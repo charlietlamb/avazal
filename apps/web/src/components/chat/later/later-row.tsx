@@ -1,6 +1,6 @@
 import type { LaterItem, LaterState } from "@avazal/schema/chat-saved";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { ListRow, RowActions } from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -19,8 +19,8 @@ import { dayClock } from "@/chat/saved-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CompleteIcon } from "@/components/chat/chat-icons";
+import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { RowLink } from "@/components/chat/home/row-link";
 import { LaterMoreMenu } from "@/components/chat/later/later-more-menu";
 import { ReminderMenu } from "@/components/chat/later/reminder-menu";
 
@@ -69,10 +69,13 @@ export function LaterRow({
   const completed = item.state === "completed";
   const move = (state: LaterState) => onChange({ state });
   return (
-    <ListRow className="h-auto items-start py-2.5">
-      <RowLink label={`Open message from ${speaker.name}`} to={target} />
+    <List.Row>
+      <List.RowLink
+        aria-label={`Open message from ${speaker.name}`}
+        render={<ChatLink to={target} />}
+      />
       <ChatAvatar speaker={speaker} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <List.Content className="gap-0.5">
         <span className="flex h-5 min-w-0 items-center gap-1.5">
           <span className="shrink-0 truncate font-medium text-ink text-label">
             {name}
@@ -97,14 +100,14 @@ export function LaterRow({
         <span className="text-ink-body text-label">
           {laterPreview(message)}
         </span>
-      </span>
+      </List.Content>
       <ReminderMenu
         defaultOpen={reminderMenu}
         onRemind={(remindAt) => onChange({ remindAt })}
         remindAt={item.remindAt}
         reminderTime={reminderTime}
       />
-      <RowActions className="w-14 gap-1 self-center">
+      <List.Actions className="w-14 gap-1 self-center">
         <button
           aria-label={completed ? "Move to in progress" : "Mark complete"}
           aria-pressed={completed}
@@ -125,7 +128,7 @@ export function LaterRow({
           onRemove={onRemove}
           state={item.state}
         />
-      </RowActions>
-    </ListRow>
+      </List.Actions>
+    </List.Row>
   );
 }

@@ -1,10 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import {
-  ListRow,
-  RowActions,
-  RowLane,
-  RowText,
-} from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ConversationLane } from "@/components/chat/conversation-lane";
@@ -25,11 +20,11 @@ export function SavedRow({
   readonly timeIcon?: ReactNode;
 }) {
   return (
-    <ListRow className="gap-3">
+    <List.Row className="gap-3">
       {overlay}
       <ConversationLane conversationId={conversationId} />
-      <RowText>{text}</RowText>
-      <RowLane
+      <List.Text>{text}</List.Text>
+      <List.Lane
         className={cn(
           "w-35 text-xs tabular-nums leading-4 [&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:text-ink-faint",
           timeIcon === undefined ? "text-ink-subtle" : "text-ink-muted"
@@ -37,8 +32,8 @@ export function SavedRow({
       >
         {timeIcon}
         <span className="truncate">{time}</span>
-      </RowLane>
-      <RowActions className="w-37.5">{actions}</RowActions>
-    </ListRow>
+      </List.Lane>
+      <List.Actions className="w-37.5">{actions}</List.Actions>
+    </List.Row>
   );
 }

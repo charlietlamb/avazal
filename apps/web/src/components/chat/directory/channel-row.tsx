@@ -1,15 +1,10 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import {
-  ListRow,
-  RowActions,
-  RowLane,
-  RowText,
-} from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
 import { PILL } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
+import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { RowLink } from "@/components/chat/home/row-link";
 
 const ACTION = "flex h-6 items-center rounded-sm font-medium text-xs leading-5";
 
@@ -62,18 +57,18 @@ function ChannelName({ channel }: { readonly channel: DirectoryChannel }) {
   const { conversation } = channel;
   if (conversation.archived) {
     return (
-      <RowLane className="w-50">
+      <List.Lane className="w-50">
         <span className="truncate font-medium text-ink-muted text-label leading-5">
           {conversation.name}
         </span>
         <span className="flex h-4 shrink-0 items-center rounded-tile bg-chip px-1.25 text-2xs text-ink-muted">
           Archived
         </span>
-      </RowLane>
+      </List.Lane>
     );
   }
   return (
-    <RowLane className="w-50 gap-2">
+    <List.Lane className="w-50 gap-2">
       <span className="truncate font-medium text-ink text-label leading-5">
         {conversation.name}
       </span>
@@ -85,7 +80,7 @@ function ChannelName({ channel }: { readonly channel: DirectoryChannel }) {
       >
         View channel
       </span>
-    </RowLane>
+    </List.Lane>
   );
 }
 
@@ -100,14 +95,18 @@ export function ChannelRow({
 }) {
   const { conversation } = channel;
   return (
-    <ListRow className="gap-3">
-      <RowLink
-        label={`Open ${conversation.name}`}
-        to={{
-          kind: "conversation",
-          conversationId: conversation.id,
-          threadId: null,
-        }}
+    <List.Row className="gap-3">
+      <List.RowLink
+        aria-label={`Open ${conversation.name}`}
+        render={
+          <ChatLink
+            to={{
+              kind: "conversation",
+              conversationId: conversation.id,
+              threadId: null,
+            }}
+          />
+        }
       />
       <span className="flex w-4 shrink-0 justify-center text-icon">
         {conversation.archived ? (
@@ -118,13 +117,13 @@ export function ChannelRow({
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <ChannelName channel={channel} />
-        <RowText className="text-ink-faint text-xs leading-4">
+        <List.Text className="text-ink-faint text-xs leading-4">
           {describe(channel)}
-        </RowText>
+        </List.Text>
       </span>
-      <RowActions always className="w-21">
+      <List.Actions className="w-21" reveal="always">
         <RowAction channel={channel} joining={joining} onJoin={onJoin} />
-      </RowActions>
-    </ListRow>
+      </List.Actions>
+    </List.Row>
   );
 }

@@ -1,3 +1,4 @@
+import { List } from "@avazal/ui/components/list";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
@@ -60,11 +61,11 @@ export function GroupsTab() {
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >
-        <div className="flex flex-col">
+        <List>
           {shown.map((group) => (
             <GroupRow group={group} key={group.externalId} />
           ))}
-        </div>
+        </List>
       </HomeBody>
     </>
   );

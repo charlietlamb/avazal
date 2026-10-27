@@ -1,3 +1,4 @@
+import { List } from "@avazal/ui/components/list";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
 import {
@@ -85,7 +86,7 @@ export function ChannelsTab() {
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >
-        <div className="flex flex-col">
+        <List>
           {shown.map((channel) => (
             <ChannelRow
               channel={channel}
@@ -96,7 +97,7 @@ export function ChannelsTab() {
               onJoin={() => join.mutate(channel.conversation.id)}
             />
           ))}
-        </div>
+        </List>
       </HomeBody>
     </>
   );

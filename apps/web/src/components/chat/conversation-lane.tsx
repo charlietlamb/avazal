@@ -1,5 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import { RowLane } from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import {
@@ -38,7 +38,7 @@ export function ConversationLane({
   const avatar =
     speaker === null ? null : <ChatAvatar size="xs" speaker={speaker} />;
   return (
-    <RowLane className={cn("w-40 gap-2", className)}>
+    <List.Lane className={cn("w-40 gap-2", className)}>
       <span className="flex size-4 shrink-0 items-center justify-center text-ink-faint [&_svg]:size-3.5">
         {mark ?? avatar ?? glyph}
       </span>
@@ -52,6 +52,6 @@ export function ConversationLane({
           ? "Conversation"
           : conversationTitle(conversation, members)}
       </span>
-    </RowLane>
+    </List.Lane>
   );
 }

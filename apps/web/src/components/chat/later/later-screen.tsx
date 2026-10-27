@@ -1,4 +1,5 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
+import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
 import { useSavedBackend } from "@/chat/saved-backend";
@@ -88,17 +89,19 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
         isEmpty={items.length === 0}
         loading={loading}
       >
-        {items.map((item, index) => (
-          <LaterRow
-            item={item}
-            key={`${item.conversationId}:${item.messageId}`}
-            members={members}
-            onChange={(patch) => later.set(keyOf(item), patch)}
-            onRemove={() => later.remove(keyOf(item))}
-            reminderMenu={scene.reminderMenu && index === 0}
-            reminderTime={preferences.reminderTime}
-          />
-        ))}
+        <List density="comfortable">
+          {items.map((item, index) => (
+            <LaterRow
+              item={item}
+              key={`${item.conversationId}:${item.messageId}`}
+              members={members}
+              onChange={(patch) => later.set(keyOf(item), patch)}
+              onRemove={() => later.remove(keyOf(item))}
+              reminderMenu={scene.reminderMenu && index === 0}
+              reminderTime={preferences.reminderTime}
+            />
+          ))}
+        </List>
       </HomeBody>
     </HomeScreen>
   );

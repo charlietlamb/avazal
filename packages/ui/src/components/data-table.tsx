@@ -1,4 +1,5 @@
-import { LIST_ROW, RowActions } from "@avazal/ui/components/list-row";
+import { ListActions } from "@avazal/ui/components/list/list-actions";
+import { ListRow } from "@avazal/ui/components/list/list-row";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -63,10 +64,11 @@ export function DataTable<Row>({
       </thead>
       <tbody className="contents">
         {rows.map((row) => (
-          <tr
-            className={cn(LIST_ROW, "gap-4")}
-            data-selected={isSelected?.(row) ? "" : undefined}
+          <ListRow
+            className="gap-4"
             key={rowKey(row)}
+            render={<tr />}
+            selected={isSelected?.(row) ?? false}
           >
             {columns.map((column, index) => (
               <td className={laneClass(column)} key={column.id}>
@@ -76,10 +78,12 @@ export function DataTable<Row>({
             ))}
             {actions === undefined ? null : (
               <td className={cn("flex shrink-0 p-0", actionsClassName)}>
-                <RowActions className="w-full gap-2">{actions(row)}</RowActions>
+                <ListActions className="w-full gap-2">
+                  {actions(row)}
+                </ListActions>
               </td>
             )}
-          </tr>
+          </ListRow>
         ))}
       </tbody>
     </table>

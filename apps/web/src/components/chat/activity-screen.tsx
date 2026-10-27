@@ -1,6 +1,6 @@
 import type { ActivityPage, SidebarRow } from "@avazal/schema/chat-api";
 import { isActivityDone } from "@avazal/schema/chat-saved";
-import { ListGroup } from "@avazal/ui/components/list-group";
+import { List } from "@avazal/ui/components/list";
 import { type ActivityRowModel, activityDays } from "@/chat/activity-rows";
 import type { ShownActivityTab } from "@/chat/chat-view";
 import { useActivityDone } from "@/chat/use-activity-done";
@@ -66,13 +66,15 @@ export function ActivityScreen({
         isEmpty={days.length === 0}
         loading={loading}
       >
-        {days.map((day) => (
-          <ListGroup key={day.key} label={day.label}>
-            {day.items.map((row) => (
-              <ActivityRow key={row.key} onDone={onDone} row={row} />
-            ))}
-          </ListGroup>
-        ))}
+        <List>
+          {days.map((day) => (
+            <List.Group key={day.key} label={day.label}>
+              {day.items.map((row) => (
+                <ActivityRow key={row.key} onDone={onDone} row={row} />
+              ))}
+            </List.Group>
+          ))}
+        </List>
       </HomeBody>
     </HomeScreen>
   );
