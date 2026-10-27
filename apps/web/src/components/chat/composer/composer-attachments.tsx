@@ -1,7 +1,5 @@
-import type {
-  ComposerAttachment,
-  UploadState,
-} from "@/chat/composer/composer-state";
+import type { UploadState } from "@/chat/composer/composer-state";
+import { useComposer } from "@/components/chat/composer/composer-context";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
 import type { AttachmentChip } from "@/mail/compose-attachments";
 
@@ -16,15 +14,12 @@ const chipState = (state: UploadState): AttachmentChip["state"] => {
   }
 };
 
-export function ComposerAttachments({
-  attachments,
-  onRemove,
-  onRetry,
-}: {
-  readonly attachments: readonly ComposerAttachment[];
-  readonly onRemove: (id: string) => void;
-  readonly onRetry: (attachment: ComposerAttachment) => void;
-}) {
+export function ComposerAttachments() {
+  const { actions, state } = useComposer();
+  const { attachments } = state;
+  if (attachments.length === 0) {
+    return null;
+  }
   return (
     <AttachmentChips
       chips={attachments.map((attachment) => ({
@@ -34,11 +29,11 @@ export function ComposerAttachments({
         state: chipState(attachment.state),
       }))}
       className="px-2 pb-1.5"
-      onRemove={(chip) => onRemove(chip.id)}
+      onRemove={(chip) => actions.removeAttachment(chip.id)}
       onRetry={(chip) => {
         const attachment = attachments.find((item) => item.id === chip.id);
         if (attachment !== undefined) {
-          onRetry(attachment);
+          actions.retryAttachment(attachment);
         }
       }}
     />

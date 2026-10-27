@@ -1,4 +1,4 @@
-import { EditingComposer } from "@/components/chat/composer/editing-composer";
+import { EditComposer } from "@/components/chat/composer/edit-composer";
 import { useMessage } from "@/components/chat/message/message-context";
 import {
   MessagePayload,
@@ -14,15 +14,12 @@ export function MessageBody({
   const { message } = state;
   if (state.editing && actions !== null && meta.conversation !== undefined) {
     return (
-      <EditingComposer
+      <EditComposer
         conversation={meta.conversation}
         initial={message.content}
         messageId={message.id}
-        onCancel={actions.stopEditing}
-        onSave={(content) => {
-          actions.api.edit(message, content);
-          actions.stopEditing();
-        }}
+        onDone={actions.stopEditing}
+        onSave={(content) => actions.api.edit(message, content)}
       />
     );
   }

@@ -11,6 +11,7 @@ import {
   composerReducer,
   initialComposer,
   uploadedFiles,
+  uploadsInFlight,
 } from "@/chat/composer/composer-state";
 import { useComposerEditor } from "@/chat/composer/use-composer-editor";
 import {
@@ -18,6 +19,14 @@ import {
   useTokenLabels,
 } from "@/chat/composer/use-composer-suggestions";
 import { useComposerUploads } from "@/chat/composer/use-composer-uploads";
+import type { ComposerContextValue } from "@/components/chat/composer/composer-context";
+
+const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
+  new: false,
+  thread: false,
+  edit: true,
+  note: true,
+};
 
 interface ComposerSubmission {
   readonly alsoSend: boolean;
@@ -25,29 +34,44 @@ interface ComposerSubmission {
   readonly files: readonly UploadedFile[];
 }
 
-export interface ComposerOptions {
+export interface ComposerEngineOptions {
+  readonly attach: boolean;
   readonly conversation: Conversation;
   readonly initial?: RichText | null;
+  readonly label: string;
   readonly mode: ComposerMode;
   readonly onBlur?: () => void;
   readonly onCancel?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onEditLast?: () => void;
   readonly onSubmit: (submission: ComposerSubmission) => void;
+  readonly placeholder: string;
+  readonly saving?: boolean;
   readonly seed: ComposerSeed | null;
 }
 
-export function useComposer({
+export interface ComposerEngine extends ComposerContextValue {
+  readonly files: () => readonly UploadedFile[];
+  readonly read: () => RichText;
+  readonly reset: () => void;
+  readonly restore: (content: RichText) => void;
+}
+
+export function useComposerEngine({
+  attach,
   conversation,
   initial = null,
+  label,
   mode,
   onBlur,
   onCancel,
   onChange,
   onEditLast,
   onSubmit,
+  placeholder,
+  saving = false,
   seed,
-}: ComposerOptions) {
+}: ComposerEngineOptions): ComposerEngine {
   const [state, dispatch] = useReducer(composerReducer, null, () =>
     initialComposer(mode, seed?.state)
   );
@@ -66,9 +90,15 @@ export function useComposer({
     onChange,
     onFiles: uploads.attach,
   });
+  const ready = canSend(state) && !saving;
+
+  const reset = () => {
+    editor.clear();
+    dispatch({ type: "sent" });
+  };
 
   const submit = () => {
-    if (!canSend(state)) {
+    if (!ready) {
       return;
     }
     onSubmit({
@@ -76,11 +106,12 @@ export function useComposer({
       files: uploadedFiles(state),
       alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
     });
-    if (state.mode.kind !== "edit") {
-      editor.clear();
-      dispatch({ type: "sent" });
+    if (!KEEPS_CONTENT[state.mode.kind]) {
+      reset();
     }
   };
+
+  const browse = () => fileInput.current?.click();
 
   const run = (intent: KeyIntent) => {
     switch (intent.kind) {
@@ -108,7 +139,7 @@ export function useComposer({
         editor.format(intent.command);
         return;
       case "upload":
-        fileInput.current?.click();
+        browse();
         return;
       case "snippet":
         dispatch({ type: "dialog", dialog: "snippet" });
@@ -121,14 +152,14 @@ export function useComposer({
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) {
       return;
     }
     const intent = composerKey(event, {
       blank: state.empty && state.attachments.length === 0,
       cancellable: onCancel !== undefined,
-      editing: state.mode.kind === "edit",
+      attachable: attach,
       mac,
       open: state.autocomplete !== null || state.menu !== "none",
       suggesting: state.autocomplete !== null && suggestions.length > 0,
@@ -141,16 +172,46 @@ export function useComposer({
   };
 
   return {
-    state,
-    dispatch,
-    editor,
-    fileInput,
-    suggestions,
-    uploads,
-    submit,
-    onKeyDown,
-    ready: canSend(state),
+    state: {
+      alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
+      attachments: state.attachments,
+      autocomplete: state.autocomplete,
+      dialog: state.dialog,
+      empty: state.empty,
+      focused: state.focused,
+      menu: state.menu,
+      ready,
+      saving,
+      suggestions,
+      waiting: uploadsInFlight(state),
+    },
+    actions: {
+      attach: uploads.attach,
+      browse,
+      cancel: () => onCancel?.(),
+      choose: editor.choose,
+      highlight: (index) => dispatch({ type: "highlighted", index }),
+      insertTrigger: editor.insertTrigger,
+      keyDown,
+      load: (content) => editor.load(content),
+      openDialog: (dialog) => dispatch({ type: "dialog", dialog }),
+      openMenu: (menu) => dispatch({ type: "menu", menu }),
+      removeAttachment: uploads.remove,
+      retryAttachment: uploads.retry,
+      submit,
+      toggleAlsoSend: () => dispatch({ type: "alsoSendToggled" }),
+    },
+    meta: {
+      capabilities: { attach },
+      conversation,
+      editor: { ref: editor.ref, ...editor.handlers },
+      fileInput,
+      label,
+      placeholder,
+    },
+    files: () => uploadedFiles(state),
+    read: editor.read,
+    reset,
+    restore: (content) => editor.load(content, false),
   };
 }
-
-export type Composer = ReturnType<typeof useComposer>;

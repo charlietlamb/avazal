@@ -10,6 +10,7 @@ import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ThreadSourceMark } from "@/components/chat/chat-source-mark";
+import { ThreadComposer } from "@/components/chat/composer/thread-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { DeletedMessage } from "@/components/chat/message/deleted-message";
@@ -135,12 +136,13 @@ export function ThreadPane({
           </div>
         </div>
       </SkeletonScope>
-      <ComposerSlot
-        className="px-5 pt-2"
-        conversation={conversation}
-        placeholder="Reply…"
-        threadRootId={thread.root.id}
-      />
+      <ComposerSlot className="px-5 pt-2" conversation={conversation}>
+        <ThreadComposer
+          conversation={conversation}
+          key={`${conversation.id}:${thread.root.id}`}
+          rootId={thread.root.id}
+        />
+      </ComposerSlot>
     </aside>
   );
 }

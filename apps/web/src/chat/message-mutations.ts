@@ -65,7 +65,7 @@ interface ReadTarget {
 export interface MessageActions {
   readonly copyLink: (message: ChatMessage) => void;
   readonly copyText: (message: ChatMessage) => void;
-  readonly edit: (message: ChatMessage, content: RichText) => void;
+  readonly edit: (message: ChatMessage, content: RichText) => Promise<unknown>;
   readonly forward: (
     message: ChatMessage,
     target: ConversationId,
@@ -380,7 +380,7 @@ export function useMessageMutations(
   return {
     copyLink: (message) => link.mutate(message),
     copyText: (message) => text.mutate(message),
-    edit: (message, content) => edit.mutate({ message, content }),
+    edit: (message, content) => edit.mutateAsync({ message, content }),
     forward: (message, target, note) =>
       forward.mutateAsync({ message, note, target }),
     markRead: markReadTo,

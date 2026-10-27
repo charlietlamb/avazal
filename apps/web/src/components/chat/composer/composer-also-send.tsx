@@ -1,21 +1,18 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { useComposer } from "@/components/chat/composer/composer-context";
 import { TickIcon } from "@/components/chat/composer/composer-icons";
+import { useConversationComposer } from "@/components/chat/composer/conversation-composer-context";
 
-export function AlsoSendRow({
-  checked,
-  label,
-  onToggle,
-}: {
-  readonly checked: boolean;
-  readonly label: string;
-  readonly onToggle: () => void;
-}) {
+export function ComposerAlsoSend() {
+  const { actions, state } = useComposer();
+  const { meta } = useConversationComposer();
+  const checked = state.alsoSend;
   return (
     <label className="flex w-fit cursor-pointer select-none items-center gap-2 pl-1 text-ink-muted text-xs">
       <input
         checked={checked}
         className="peer sr-only"
-        onChange={onToggle}
+        onChange={actions.toggleAlsoSend}
         onMouseDown={(event) => event.preventDefault()}
         type="checkbox"
       />
@@ -28,7 +25,7 @@ export function AlsoSendRow({
       >
         {checked ? <TickIcon height={10} strokeWidth="2.2" width={10} /> : null}
       </span>
-      {label}
+      {meta.alsoSendLabel}
     </label>
   );
 }

@@ -308,5 +308,3 @@ export function useComposerEditor({
     },
   };
 }
-
-export type ComposerEditor = ReturnType<typeof useComposerEditor>;

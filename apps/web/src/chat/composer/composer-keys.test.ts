@@ -19,7 +19,7 @@ const press = (key: string, extra: Partial<ComposerKey> = {}): ComposerKey => ({
 const CONTEXT: KeyContext = {
   blank: false,
   cancellable: false,
-  editing: false,
+  attachable: true,
   mac: true,
   open: false,
   suggesting: false,
@@ -53,7 +53,7 @@ describe("composerKey", () => {
       { kind: "format", command: "bold" },
     ],
     [press("u", { metaKey: true }), {}, { kind: "upload" }],
-    [press("u", { metaKey: true }), { editing: true }, null],
+    [press("u", { metaKey: true }), { attachable: false }, null],
     [press("x"), {}, null],
   ])("%o in %o is %o", (event, context, expected) => {
     expect(composerKey(event, { ...CONTEXT, ...context })).toEqual(expected);

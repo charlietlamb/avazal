@@ -6,6 +6,7 @@ import {
   COMPOSER_STRIP,
   COMPOSER_STRIP_ACTION,
 } from "@/components/chat/composer/composer-styles";
+import { useConversationComposer } from "@/components/chat/composer/conversation-composer-context";
 import { scheduledFor } from "@/mail/schedule-label";
 
 const scheduledSummary = (
@@ -23,20 +24,10 @@ const scheduledSummary = (
     : `${scheduled.length} messages scheduled, next ${when}`;
 };
 
-export function ScheduledBanner({
-  busy,
-  onCancel,
-  onEdit,
-  onSendNow,
-  scheduled,
-}: {
-  readonly busy: boolean;
-  readonly onCancel: (item: ScheduledMessage) => void;
-  readonly onEdit: (item: ScheduledMessage) => void;
-  readonly onSendNow: (item: ScheduledMessage) => void;
-  readonly scheduled: readonly ScheduledMessage[];
-}) {
+export function ComposerScheduled() {
   const { now } = useChatDirectory();
+  const { actions, state } = useConversationComposer();
+  const { scheduled } = state;
   const next = scheduled[0];
   if (next === undefined) {
     return null;
@@ -44,7 +35,7 @@ export function ScheduledBanner({
   const action = (label: string, run: (item: ScheduledMessage) => void) => (
     <button
       className={COMPOSER_STRIP_ACTION}
-      disabled={busy}
+      disabled={state.scheduling}
       onClick={() => run(next)}
       onMouseDown={(event) => event.preventDefault()}
       type="button"
@@ -58,9 +49,9 @@ export function ScheduledBanner({
       <span className="min-w-0 flex-1 truncate text-ink-secondary">
         {scheduledSummary(scheduled, now, browserTimeZone())}
       </span>
-      {action("Edit", onEdit)}
-      {action("Send now", onSendNow)}
-      {action("Cancel", onCancel)}
+      {action("Edit", actions.editScheduled)}
+      {action("Send now", actions.sendScheduledNow)}
+      {action("Cancel", actions.cancelScheduled)}
     </div>
   );
 }

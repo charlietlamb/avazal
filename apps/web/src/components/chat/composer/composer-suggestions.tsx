@@ -8,6 +8,7 @@ import {
   type Trigger,
 } from "@/chat/composer/autocomplete";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
+import { useComposer } from "@/components/chat/composer/composer-context";
 import {
   COMPOSER_HEADING,
   COMPOSER_ROW,
@@ -105,22 +106,13 @@ function Rule() {
   );
 }
 
-export function ComposerSuggestions({
-  highlighted,
-  onChoose,
-  onHighlight,
-  suggestions,
-  trigger,
-}: {
-  readonly highlighted: number;
-  readonly onChoose: (suggestion: Suggestion) => void;
-  readonly onHighlight: (index: number) => void;
-  readonly suggestions: readonly Suggestion[];
-  readonly trigger: Trigger;
-}) {
-  if (suggestions.length === 0) {
+export function ComposerSuggestions() {
+  const { actions, state } = useComposer();
+  const { autocomplete, suggestions } = state;
+  if (autocomplete === null || suggestions.length === 0) {
     return null;
   }
+  const { highlighted, trigger } = autocomplete;
   const firstBroadcast = suggestions.findIndex(
     (suggestion) => suggestion.kind === "broadcast"
   );
@@ -150,9 +142,9 @@ export function ComposerSuggestions({
             id={optionId(index)}
             onMouseDown={(event) => {
               event.preventDefault();
-              onChoose(suggestion);
+              actions.choose(suggestion);
             }}
-            onMouseMove={() => onHighlight(index)}
+            onMouseMove={() => actions.highlight(index)}
             role="option"
             tabIndex={-1}
           >

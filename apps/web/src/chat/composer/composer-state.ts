@@ -16,8 +16,8 @@ export interface Autocomplete {
   readonly trigger: Trigger;
 }
 
-type ComposerMenu = "none" | "plus" | "schedule";
-type ComposerDialog = "none" | "snippet" | "time";
+export type ComposerMenu = "none" | "plus" | "schedule";
+export type ComposerDialog = "none" | "snippet";
 
 export type UploadState =
   | { readonly _tag: "Uploading"; readonly progress: number }
@@ -43,7 +43,8 @@ export type ComposerMode =
       readonly kind: "edit";
       readonly initial: RichText;
       readonly messageId: ExternalId;
-    };
+    }
+  | { readonly kind: "note" };
 
 export interface ComposerState {
   readonly attachments: readonly ComposerAttachment[];
@@ -229,3 +230,8 @@ export const canSend = (state: ComposerState) =>
     (attachment) => attachment.state._tag === "Uploaded"
   ) &&
   (!state.empty || state.attachments.length > 0);
+
+export const uploadsInFlight = (state: ComposerState) =>
+  state.attachments.filter(
+    (attachment) => attachment.state._tag === "Uploading"
+  ).length;

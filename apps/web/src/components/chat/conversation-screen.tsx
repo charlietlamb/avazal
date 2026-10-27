@@ -13,6 +13,7 @@ import { isOwnMessage } from "@/chat/own-message";
 import { streamItems } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChannelComposer } from "@/components/chat/composer/channel-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
@@ -145,16 +146,18 @@ export function ConversationScreen({
                 provider={provider}
               />
             </SkeletonScope>
-            <ComposerSlot
-              className="px-6 pt-2"
-              conversation={conversation}
-              onEditLast={editLast}
-              placeholder={placeholderFor(
-                conversation,
-                title,
-                dmOrg?.name ?? null
-              )}
-            />
+            <ComposerSlot className="px-6 pt-2" conversation={conversation}>
+              <ChannelComposer
+                conversation={conversation}
+                key={conversation.id}
+                onEditLast={editLast}
+                placeholder={placeholderFor(
+                  conversation,
+                  title,
+                  dmOrg?.name ?? null
+                )}
+              />
+            </ComposerSlot>
           </>
         ) : (
           <ConversationPanelView conversation={conversation} panel={panel} />

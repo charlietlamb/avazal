@@ -1,8 +1,5 @@
 import { DeleteMessageDialog } from "@/components/chat/delete-message-dialog";
-import {
-  ForwardMessageDialog,
-  noteContent,
-} from "@/components/chat/forward-message-dialog";
+import { ForwardMessageDialog } from "@/components/chat/forward-message-dialog";
 import {
   useMessageActions,
   useMessageUi,
@@ -26,9 +23,7 @@ export function MessageDialogs() {
       <ForwardMessageDialog
         message={active?.overlay === "forward" ? active.message : null}
         onClose={close}
-        onForward={(message, target, note) =>
-          actions.forward(message, target, noteContent(note))
-        }
+        onForward={actions.forward}
       />
     </>
   );
