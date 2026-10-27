@@ -52,6 +52,28 @@ const created = (name: string): Conversation => ({
   purpose: null,
 });
 
+const directoryOnly = (
+  name: string,
+  purpose: string,
+  memberCount: number,
+  archived: boolean
+) => ({
+  conversation: { ...created(name), purpose, archived },
+  memberCount,
+  joined: false,
+});
+
+const UNJOINED_CHANNELS = [
+  directoryOnly("design-reviews", "Weekly crit, async feedback", 12, false),
+  directoryOnly(
+    "launch-planning",
+    "Dates, owners and the launch list",
+    9,
+    false
+  ),
+  directoryOnly("launch-2025", "Last year's launch", 14, true),
+];
+
 export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
   actOnConversation: noop,
   resolveMembers: noop,
@@ -69,7 +91,12 @@ export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
           conversation: fixtureConversation(entry),
           memberCount: entry.memberIds.length,
           joined: entry.memberIds.includes(board.me),
-        })),
+        }))
+        .concat(
+          UNJOINED_CHANNELS.filter((channel) =>
+            matches(query.toLowerCase(), channel.conversation.name)
+          )
+        ),
     }),
   fetchConversationMembers: (conversationId) =>
     Promise.resolve(membersOf(conversationId)),
