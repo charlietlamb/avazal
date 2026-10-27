@@ -1,29 +1,24 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { conversationUrl } from "@/chat/channel-admin";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import { type DetailsTab, patchChatSearch } from "@/chat/chat-view";
 
-const copy = async (id: string, title: string, text: string) => {
-  await navigator.clipboard.writeText(text);
-  showChatNotice(id, title);
-};
-
 export const copyConversationLink = (conversation: Conversation) =>
-  copy(
+  copyWithNotice(
     `chat-conversation-link:${conversation.id}`,
     "Link copied",
     conversationUrl(window.location, conversation)
   ).catch(() => undefined);
 
 export const copyConversationName = (conversation: Conversation) =>
-  copy(
+  copyWithNotice(
     `chat-conversation-name:${conversation.id}`,
     "Name copied",
     `#${conversation.name ?? ""}`
   ).catch(() => undefined);
 
 export const copyConversationId = (conversation: Conversation) =>
-  copy(
+  copyWithNotice(
     `chat-conversation-id:${conversation.id}`,
     "Channel ID copied",
     conversation.externalId

@@ -1,6 +1,6 @@
 import type { Member } from "@avazal/schema/chat";
 import type { ReactNode } from "react";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import { FieldIcon, MailIcon } from "@/components/chat/profile/profile-icons";
 
 function ContactRow({
@@ -24,10 +24,9 @@ function ContactRow({
         aria-label={`Copy ${label}`}
         className="rounded-tile text-ink-faint text-xs leading-5 outline-none hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-ring/30"
         onClick={() =>
-          navigator.clipboard
-            .writeText(value)
-            .then(() => showChatNotice(`copy:${label}`, `${label} copied`))
-            .catch(() => undefined)
+          copyWithNotice(`copy:${label}`, `${label} copied`, value).catch(
+            () => undefined
+          )
         }
         type="button"
       >
