@@ -26,6 +26,8 @@ export const COMPOSER_SCENES = [
   "thread",
   "failed",
   "editing",
+  "archived",
+  "restricted",
 ] as const;
 export type ComposerScene = (typeof COMPOSER_SCENES)[number];
 
@@ -132,7 +134,22 @@ const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   ),
   failed: null,
   editing: null,
+  archived: null,
+  restricted: null,
 };
+
+const BLOCKED: Partial<
+  Record<
+    ComposerScene,
+    { readonly archived?: true; readonly postingRestricted?: true }
+  >
+> = {
+  archived: { archived: true },
+  restricted: { postingRestricted: true },
+};
+
+export const sceneConversationPatch = (scene: ComposerScene | null) =>
+  scene === null ? {} : (BLOCKED[scene] ?? {});
 
 export const composerSeed = (scene: ComposerScene | null) =>
   scene === null ? null : SEEDS[scene];

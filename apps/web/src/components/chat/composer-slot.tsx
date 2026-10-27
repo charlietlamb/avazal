@@ -2,45 +2,34 @@ import type { Conversation } from "@avazal/schema/chat";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ArchiveIcon, LockIcon } from "@/components/chat/chat-icons";
-import { ComposerNotice } from "@/components/chat/composer-notice";
-import { ReconnectComposerNotice } from "@/components/chat/reconnect-composer-notice";
-import { UnarchiveButton } from "@/components/chat/unarchive-button";
+import { ArchivedNotice } from "@/components/chat/composer/notices/archived-notice";
+import { PausedNotice } from "@/components/chat/composer/notices/paused-notice";
+import { RestrictedNotice } from "@/components/chat/composer/notices/restricted-notice";
 
-function SlotNotice({ conversation }: { readonly conversation: Conversation }) {
-  const { sendingPaused } = useChatDirectory();
+type Blocked = "paused" | "archived" | "restricted";
+
+const blockedBy = (
+  conversation: Conversation,
+  sendingPaused: boolean
+): Blocked | null => {
   if (sendingPaused) {
-    return <ReconnectComposerNotice />;
+    return "paused";
   }
   if (conversation.archived) {
-    return (
-      <ComposerNotice
-        action={<UnarchiveButton conversation={conversation} />}
-        detail="You can read and search it. Nobody can post."
-        icon={ArchiveIcon}
-        title={`#${conversation.name ?? "channel"} was archived`}
-      />
-    );
+    return "archived";
   }
-  if (conversation.readOnly || conversation.postingRestricted) {
-    return (
-      <ComposerNotice
-        detail="You can still react and reply in threads."
-        icon={LockIcon}
-        title={`Only admins can post in #${conversation.name ?? "channel"}`}
-      />
-    );
-  }
-  return null;
-}
+  return conversation.readOnly || conversation.postingRestricted
+    ? "restricted"
+    : null;
+};
 
-const canPost = (conversation: Conversation, sendingPaused: boolean) =>
-  !(
-    sendingPaused ||
-    conversation.archived ||
-    conversation.readOnly ||
-    conversation.postingRestricted
-  );
+const NOTICE: Readonly<
+  Record<Blocked, (props: { readonly conversation: Conversation }) => ReactNode>
+> = {
+  paused: PausedNotice,
+  archived: ArchivedNotice,
+  restricted: RestrictedNotice,
+};
 
 export function ComposerSlot({
   children,
@@ -52,13 +41,15 @@ export function ComposerSlot({
   readonly conversation: Conversation;
 }) {
   const { sendingPaused } = useChatDirectory();
+  const blocked = blockedBy(conversation, sendingPaused);
+  const BlockedNotice = blocked === null ? null : NOTICE[blocked];
   return (
     <div className={cn("shrink-0", className)}>
-      {canPost(conversation, sendingPaused) ? (
+      {BlockedNotice === null ? (
         children
       ) : (
-        <div className="pb-6">
-          <SlotNotice conversation={conversation} />
+        <div className="pt-3.5 pb-6" data-composer-notice={blocked}>
+          <BlockedNotice conversation={conversation} />
         </div>
       )}
     </div>
