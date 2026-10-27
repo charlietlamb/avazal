@@ -2,6 +2,8 @@ import { ListActions } from "@avazal/ui/components/list/list-actions";
 import { ListContent } from "@avazal/ui/components/list/list-content";
 import { ListDescription } from "@avazal/ui/components/list/list-description";
 import { ListEmpty } from "@avazal/ui/components/list/list-empty";
+import { ListFootnote } from "@avazal/ui/components/list/list-footnote";
+import { ListFootnoteText } from "@avazal/ui/components/list/list-footnote-text";
 import { ListGroup } from "@avazal/ui/components/list/list-group";
 import { ListHeading } from "@avazal/ui/components/list/list-heading";
 import { ListLane } from "@avazal/ui/components/list/list-lane";
@@ -21,6 +23,8 @@ export const List = Object.assign(ListRoot, {
   Content: ListContent,
   Description: ListDescription,
   Empty: ListEmpty,
+  Footnote: ListFootnote,
+  FootnoteText: ListFootnoteText,
   Group: ListGroup,
   Heading: ListHeading,
   Lane: ListLane,

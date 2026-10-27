@@ -1,5 +1,6 @@
 import type { OutboxId } from "@avazal/schema/outbox";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { panelToasts, panelUndo } from "@avazal/ui/lib/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { SendToast } from "@/components/mail/send-toast";
@@ -10,7 +11,6 @@ import { refreshMail } from "@/mail/mail-queries";
 import type { UndoSend } from "@/mail/mail-state";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import { cancelSend, sendNow } from "@/mail/outbox-api";
-import { panelToasts, panelUndo } from "@/mail/panel-toasts";
 import type { TrackedSend } from "@/mail/send-phase";
 import { type SendToastAction, sendToastView } from "@/mail/send-toast-view";
 import { type SendSnapshot, sendTracker } from "@/mail/send-tracker";

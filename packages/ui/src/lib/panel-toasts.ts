@@ -1,6 +1,6 @@
+import { Toast } from "@avazal/ui/components/toast";
 import { dismissPanel, notifyPanel } from "@avazal/ui/lib/notify";
-import type { ReactElement } from "react";
-import { PanelToastFrame } from "@/components/mail/panel-toast-frame";
+import { createElement, type ReactElement } from "react";
 
 interface PanelUndo {
   readonly run: () => void;
@@ -45,7 +45,7 @@ export const createPanelToasts = (notifier: PanelNotifier): PanelToastStore => {
       }
       notifier.show(
         id,
-        () => <PanelToastFrame>{render()}</PanelToastFrame>,
+        () => createElement(Toast, null, render()),
         duration,
         () => undos.delete(id)
       );

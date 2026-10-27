@@ -28,7 +28,7 @@ Decisions the boards carry:
 | Tab slot | `apps/web/src/components/tabs/tab-slot.tsx` | `<TabSlot active indicator close={{ label, onClose }} />`: one 18px slot. `indicator` shows; `close` replaces it on hover, focus and when active. Omit `close` for home tabs. |
 | Tab indicator | `apps/web/src/components/tabs/tab-view.tsx` | `TabView.indicator: TabIndicator \| null`, `TabIndicator = { kind: "count"; count } \| { kind: "dot" }`. Every view returns `null` today; R04–07 wires real unread data. A non-null indicator also makes the title medium (`UNREAD_TAB`). |
 | Strip capacity | `apps/web/src/tabs/tab-model.ts` | `tabCapacity` reserves the 28px new-tab button and the 48px `+N` tile; `slotsBesideMenu(width)`. |
-| Toast frame | `apps/web/src/components/mail/panel-toast-frame.tsx` | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
+| Toast frame | `packages/ui/src/components/toast.tsx` (`Toast`) | 480 × 36, `raised`, `shadow-toast`, `rounded-md`, `pl-3 pr-1`, 10px gap. |
 
 ### Tokens added or changed
 
@@ -248,18 +248,18 @@ The esc and ↵ keys are `<Kbd>`, as drawn.
 
 ## R09 · Toasts
 
-Owner: `apps/web/src/components/mail/panel-toast-frame.tsx`, `action-toast.tsx`, `send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/mail/panel-toasts.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
+Owner: `packages/ui/src/components/toast.tsx` (+ `toast/*`, `show-action-toast.tsx`), `packages/ui/src/lib/panel-toasts.ts`, `apps/web/src/components/mail/send-toast.tsx`, `send-toast-icon.tsx`, `apps/web/src/chat/chat-toasts.tsx` (`showChatNotice`), `packages/ui/src/components/sonner.tsx` (`PanelToaster`, `Toaster`), `packages/ui/src/lib/notify.ts`, `apps/web/src/errors/show-error-toast.tsx`, `apps/web/src/components/shell/app-panel.tsx` (mounts the panel toaster).
 
 | Element | Value |
 |---|---|
-| Frame | `PanelToastFrame`: 480 × 36 (`w-120 h-9`, `max-w-full` so it narrows with the panel), `pl-3`, `pr-1.5` when there is no action (`pr-1` with one), 10px gap, `raised`, 8px radius (`rounded-md`), `shadow-toast`. Done. |
+| Frame | `Toast`: 480 × 36 (`w-120 h-9`, `max-w-full` so it narrows with the panel), `pl-3`, `pr-1.5` when there is no action (`pr-1` with one), 10px gap, `raised`, 8px radius (`rounded-md`), `shadow-toast`. Done. |
 | Position | bottom centre of the panel, 12px up, stack of three. Collapsed: the toasts behind show only their frame (0.5px `edge`, no drop, no content), the second 4px higher and 8px narrower on each side at 80% opacity, the third 8px higher and 16px narrower on each side at 50%. Hovered: the stack opens upward with 8px gaps, full width and content; only the front toast keeps the drop. |
 | Icon | 15px, stroke 1.3: check in `icon` (done), bell in `ink` (reminder), alert circle in `destructive` (failure). |
 | Title | 13 / 16 medium `ink-secondary`, `shrink-0`. |
 | Detail | 13 / 16 regular `ink-muted`, truncates, 6px after the title. |
-| Action | at most one: 28px (`h-7`), 6px radius (`rounded-sm`), `pl-2 pr-1.5`, 6px gap, 13 / 16 regular `ink-secondary`, then its `<Kbd>`: Undo `Z`, Open `↵`. Retry has no key (`px-2`). Hover `alpha-4`. Extract a `ToastAction` from `action-toast.tsx` and reuse it in chat and mail. |
+| Action | at most one: 28px (`h-7`), 6px radius (`rounded-sm`), `pl-2 pr-1.5`, 6px gap, 13 / 16 regular `ink-secondary`, then its `<Kbd>`: Undo `Z`, Open `↵`. Retry has no key (`px-2`). Hover `alpha-4`. `Toast.Action`, shared by chat and mail. |
 | Dismiss | failures only (they don't time out): 28px square, 6px radius, 10px close glyph stroke 2.5 `ink-faint`. |
-| Timing | 3s plain, 6s undoable (Z undoes the newest, `panel-toasts.tsx`), reminders and failures stay until acted on or dismissed. Hovering the stack pauses every timer. |
+| Timing | 3s plain, 6s undoable (Z undoes the newest, `panel-toasts.ts`), reminders and failures stay until acted on or dismissed. Hovering the stack pauses every timer. |
 | Errors | chat errors join the panel stack instead of the bottom-right `Toaster`. |
 
 Copy (past tense, no "successfully"; failures say what didn't happen, then why): "Link copied"; "Reminder set" + "Tomorrow at 9:00 AM"; "Left" + "#design-reviews" with Undo; "Saved for later" with Undo; reminder due "Maya Chen" + "can you book the venue in with Sarah?" with Open; "Couldn't add reaction" + "Slack is unreachable" with Retry and dismiss.

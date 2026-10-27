@@ -1,5 +1,8 @@
-import { PanelNotice } from "@/components/mail/panel-notice";
-import { panelToasts } from "@/mail/panel-toasts";
+import { Kbd } from "@avazal/ui/components/kbd";
+import { Toast } from "@avazal/ui/components/toast";
+import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { CheckIcon, CloseIcon } from "@/components/mail/nav-icons";
+import { ToastAlertIcon, ToastBellIcon } from "@/components/mail/toast-icons";
 
 const NOTICE_MS = 3000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;
@@ -9,7 +12,15 @@ export const showChatNotice = (id: string, title: string, detail = "") =>
     {
       id,
       undo: null,
-      render: () => <PanelNotice detail={detail} kind="done" title={title} />,
+      render: () => (
+        <Toast.Body>
+          <Toast.Icon render={<CheckIcon />} tone="muted" />
+          <Toast.Text>
+            <Toast.Title>{title}</Toast.Title>
+            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
+          </Toast.Text>
+        </Toast.Body>
+      ),
     },
     NOTICE_MS
   );
@@ -25,23 +36,26 @@ export const showChatFailure = (
       id,
       undo: null,
       render: () => (
-        <PanelNotice
-          action={
-            retry === undefined
-              ? undefined
-              : {
-                  label: "Retry",
-                  onClick: () => {
-                    panelToasts.dismiss(id);
-                    retry();
-                  },
-                }
-          }
-          detail={detail}
-          kind="failure"
-          onDismiss={() => panelToasts.dismiss(id)}
-          title={title}
-        />
+        <Toast.Body variant="alert">
+          <Toast.Icon render={<ToastAlertIcon />} tone="destructive" />
+          <Toast.Text>
+            <Toast.Title>{title}</Toast.Title>
+            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
+          </Toast.Text>
+          {retry === undefined ? null : (
+            <Toast.Action
+              onClick={() => {
+                panelToasts.dismiss(id);
+                retry();
+              }}
+            >
+              Retry
+            </Toast.Action>
+          )}
+          <Toast.Dismiss onClick={() => panelToasts.dismiss(id)}>
+            <CloseIcon />
+          </Toast.Dismiss>
+        </Toast.Body>
       ),
     },
     UNTIL_ACTED
@@ -58,19 +72,22 @@ export const showChatReminder = (
       id,
       undo: null,
       render: () => (
-        <PanelNotice
-          action={{
-            keyHint: "↵",
-            label: "Open",
-            onClick: () => {
+        <Toast.Body>
+          <Toast.Icon render={<ToastBellIcon />} tone="ink" />
+          <Toast.Text>
+            <Toast.Title>{title}</Toast.Title>
+            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
+          </Toast.Text>
+          <Toast.Action
+            onClick={() => {
               panelToasts.dismiss(id);
               open();
-            },
-          }}
-          detail={detail}
-          kind="reminder"
-          title={title}
-        />
+            }}
+          >
+            Open
+            <Kbd>↵</Kbd>
+          </Toast.Action>
+        </Toast.Body>
       ),
     },
     UNTIL_ACTED

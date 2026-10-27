@@ -1,10 +1,11 @@
 import type { InboxPage } from "@avazal/schema/mail";
+import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
+import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { useQueryClient } from "@tanstack/react-query";
-import { ActionToast } from "@/components/mail/action-toast";
+import { CheckIcon } from "@/components/mail/nav-icons";
 import { findThreadRow } from "@/mail/inbox-edits";
 import { useMailActions } from "@/mail/mail-actions";
 import { INBOX_KEY } from "@/mail/mail-queries";
-import { panelToasts } from "@/mail/panel-toasts";
 
 const DONE_TOAST_MS = 6000;
 
@@ -20,7 +21,6 @@ export function useDoneToast() {
       threadId
     );
     const id = `done:${threadId}`;
-    const now = Date.now();
     const undo = () => {
       panelToasts.dismiss(id);
       for (const [key, page] of before) {
@@ -30,19 +30,13 @@ export function useDoneToast() {
       onUndone();
     };
     act(threadId, "archive");
-    panelToasts.show(
-      {
-        id,
-        render: () => (
-          <ActionToast
-            onUndo={undo}
-            subject={row?.subject || "(no subject)"}
-            title="Marked done"
-          />
-        ),
-        undo: { run: undo, until: now + DONE_TOAST_MS },
-      },
-      DONE_TOAST_MS
-    );
+    showActionToast({
+      detail: row?.subject || "(no subject)",
+      duration: DONE_TOAST_MS,
+      icon: <CheckIcon />,
+      id,
+      onUndo: undo,
+      title: "Marked done",
+    });
   };
 }

@@ -1,6 +1,6 @@
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { DIRECTORY_TABS, type DirectoryTab } from "@/chat/chat-view";
 import { InvitationsLink } from "@/components/chat/directory/invitations-link";
-import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
 
@@ -19,7 +19,7 @@ export function DirectoryTabs({
   readonly counts: Readonly<Record<DirectoryTab, number | null>>;
 }) {
   return (
-    <HomeHeader>
+    <HeaderBar size="sm">
       <span className="flex gap-4.5 self-stretch">
         <HomeTabs label="Directory">
           {DIRECTORY_TABS.map((tab) => (
@@ -35,6 +35,6 @@ export function DirectoryTabs({
         </HomeTabs>
         <InvitationsLink />
       </span>
-    </HomeHeader>
+    </HeaderBar>
   );
 }

@@ -39,8 +39,8 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | Primitive | Path | API | Used by |
 |---|---|---|---|
 | `HomeScreen` | `apps/web/src/components/chat/home/home-screen.tsx` | `<section>` props; `flex min-h-0 min-w-0 flex-1 flex-col` | every home screen |
-| `HomeHeader`, `HomeTitle` | `chat/home/home-header.tsx` | header props; 32px, `pl-6 pr-3`, `border-b border-border`, `gap-0.5`; title 12 / 16 medium `ink` | Threads, Huddles |
-| `HeaderNote` | `chat/header-bar.tsx` | children, className; 11 / 14 `ink-subtle`, `pl-1.5`, `flex-1 truncate` | Threads, Huddles, channel and DM headers |
+| `HeaderBar size="sm"`, `HeaderBar.Title` | `packages/ui/src/components/header-bar.tsx` | header props; 32px, `pl-6 pr-3`, `border-b border-border`, `gap-0.5`; title 12 / 16 medium `ink` | every home header |
+| `HeaderBar.Note` | `packages/ui/src/components/header-bar/header-bar-note.tsx` | children, className; 11 / 14 `ink-subtle`, `pl-1.5`, `flex-1 truncate` | Threads, Huddles |
 | `HeaderActions` | `chat/header-actions.tsx` | `label` (aria-label of more), `bell = true`, `more?: ReactNode`, `button = iconButtonVariants({ size: "xs", variant: "faint" })` (the conversation bar passes `toolbar` `lg`); 20px bell link to Preferences · Notifications + `HeaderMoreButton` | Threads, Huddles, `HeaderBar` |
 | `HeaderMoreButton` | `chat/header-more-button.tsx` | `label`; 20px `faint` `xs` icon button dots | Activity, Drafts, Later, `HeaderActions` |
 | `IconButton` `faint` `xs` | `packages/ui/src/components/icon-button.tsx` (`iconButtonVariants`) | 20px `rounded-tile` ghost, 12px glyph `ink-faint`, `alpha-4` hover | header buttons everywhere |
@@ -58,7 +58,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `List.RowLink` | `list/list-row-link.tsx` | a props + `render` (`<ChatLink to={view} />` or a `<button />`); stretched (`absolute inset-0`, `data-row-link`) so buttons in the row stay valid; focus draws a 1px `tab-edge` inset ring | any row that opens something |
 | `DataTable<Row>` | `packages/ui/src/components/data-table.tsx` | `columns: { id, header, cell(row), className? (width; omit = flex-1), align? }[]`, `rows`, `rowKey`, `label`, `rowOverlay?(row)` (a `List.RowLink`), `actions?(row)` + `actionsClassName = "w-16"` (hover-only via `List.Actions`), `isSelected?(row)`; semantic `<table>` laid out with flex: header 32px `px-3` 16px gap 12 / 16 medium `ink-subtle`; rows are `List.Row render={<tr />}` with 16px gap | Channel files; any tabular home list |
 | `Toolbar`, `ToolbarSpacer`, `ToolbarDivider`, `ToolbarCount` | `packages/ui/src/components/toolbar.tsx` | div props; `px-6 pt-3.5 pb-2.5`, 6px gap, `role="toolbar"`, scrolls sideways when narrow; divider 1×16px `border`; count 12 / 16 `ink-subtle` tabular ("24 files", "3 results") | Directory (3 tabs), Search filter bar; Channel files in phase B |
-| `SearchField` | `chat/home/search-field.tsx` | input props, `onValue`, `placeholder`, `trailing?`, `variant: "inline" \| "header"`. Inline: 30px, 280px (`w-70`), `rounded-control`, `alpha-4` fill, 1px inset `ring-line`, 13px glyph `icon`, 13 / 16 text, `ink-subtle` placeholder, `pr-1.5` when it ends in a `<Kbd>`. Header: 48px full width, `border-b border-border`, `px-6`, 10px gap, 15px glyph, 15 / 20 (`text-title`) | Directory, Search header; Channel files (`trailing={<Kbd>/</Kbd>}`) |
+| `SearchField` | `packages/ui/src/components/search-field.tsx` | `variant: "inline" \| "header"` on the root label; `SearchField.Icon` (`render` the search glyph), `SearchField.Input` (input props, `onValue`, `placeholder`), trailing children. Inline: 30px, 280px (`w-70`), `rounded-control`, `alpha-4` fill, 1px inset `ring-line`, 13px glyph `icon`, 13 / 16 text, `ink-subtle` placeholder, `pr-1.5` when it ends in a `<Kbd>`. Header: 48px full width, `border-b border-border`, `px-6`, 10px gap, 15px glyph, 15 / 20 (`text-title`) | Directory, Search header; Channel files (a trailing `<Kbd>/</Kbd>`) |
 | `Pill`, `pillClass` | `packages/ui/src/components/pill.tsx`, `lib/pill.ts` | `variant`: `action` (28px, `rounded-control`, `px-2.5`, 12 / 16 medium `ink`, `shadow-line`, `alpha-4` hover and while open), `filter` (`pr-2` before a caret), `toggle` (`aria-pressed`); `on` = `chip` fill for a pill holding a value | every pill and toolbar button |
 | `FilterMenu` | `chat/home/filter-menu.tsx` | `label`, `options: FilterOption[]`, `value`, `onChange`, `trigger` class, children; `DropdownMenu` 224px with a check in a 14px slot | `FilterPill`, `SortMenu`, status dialog |
 | `FilterPill` | `chat/home/filter-pill.tsx` | `label`, `options`, `value`, `onChange`, `on?`; `pillClass({ variant: "filter" })` + 10px caret `icon` | Directory filters; Channel files Type / Shared by in phase B |
@@ -66,7 +66,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 | `SortMenu` | `chat/home/sort-menu.tsx` | `label = "Sort"` (ReactNode), `options`, `value`, `onChange`; label 12 / 16 `ink-muted`, value medium `ink` + caret | Directory, Search ("12 results · Sorted by") |
 | `FilterOption`, `byText`, `includesText` | `apps/web/src/chat/filter-option.ts` | option type and text helpers | filters, pickers |
 | `EmptyState variant="list"` | `packages/ui/src/components/empty-state.tsx` | `EmptyState.Icon?`, `.Content`, `.Title`, `.Description`; the pane block (15 / 20 medium `ink` title, 13 / 18 `ink-faint` body) centred with `pt-16 pb-10`, optional 18px `ink-faint` glyph above | Activity, Drafts, Scheduled, Sent, Later, Directory, channel Files (Pins moved to the surface variant, section 4) |
-| `ListFootnote` | `chat/home/list-footnote.tsx` | children, `trailing?`, className; 44px (`h-11 pt-2`), `px-3`, 8px gap, 16px info glyph `ink-subtle`, 12 / 16 `ink-faint`, trailing slot (12 / 16 medium `ink-muted` "Open in Slack ↗" via `LinkOutLabel`, or 11 / 14 `ink-subtle` "Only in Avazal") | Drafts, Scheduled, Later, Huddles |
+| `List.Footnote`, `List.FootnoteText` | `packages/ui/src/components/list/list-footnote.tsx`, `list-footnote-text.tsx` | children (the info glyph, the text, the trailing slot), className; 44px (`h-11 pt-2`), `px-3`, 8px gap, 16px info glyph `ink-subtle`, 12 / 16 `ink-faint`, trailing slot (12 / 16 medium `ink-muted` "Open in Slack ↗" via `LinkOutLabel`, or 11 / 14 `ink-subtle` "Only in Avazal") | Drafts, Scheduled, Later, Huddles |
 | `Badge variant="count"`, `Badge variant="dot"` | `packages/ui/src/components/badge.tsx` | unchanged looks | Threads new replies, `List.Mark` |
 | `ChatAvatar size="xs"` | `chat/chat-avatar.tsx` | 16px tile | row leading avatars |
 | `Kbd` | `packages/ui/src/components/kbd.tsx` | unchanged | search field `/`, dialog ⌘↵ |
@@ -88,11 +88,11 @@ Owner: `chat/chat-sidebar-nav.tsx`, `chat/chat-commands.ts`, `chat/chat-menu-ite
 
 ## 19 · Activity
 
-Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `chat/activity-rows.ts`, `chat/chat-time.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`. Built in phase A as the reference row.
+Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `chat/activity-rows.ts`, `chat/chat-time.ts`. Primitives: `HomeScreen`, `HeaderBar` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`. Built in phase A as the reference row.
 
 | Element | Value |
 |---|---|
-| Header | `HomeTabs label="Activity"` in `HomeHeader`, 10px gap to the trailing dots. Tabs All, DMs, Mentions, Threads with counts (`ink-subtle`, 0 hidden). Trailing `HeaderMoreButton label="Activity options"`. |
+| Header | `HomeTabs label="Activity"` in `HeaderBar size="sm"`, 10px gap to the trailing dots. Tabs All, DMs, Mentions, Threads with counts (`ink-subtle`, 0 hidden). Trailing `HeaderMoreButton label="Activity options"`. |
 | Body | `HomeBody` (`px-1.5 pt-2 pb-4`). Day groups via `List.Group` ("Today", "Yesterday", weekday). Rows touch. |
 | Row | `List.Row` with a `List.RowLink` to the message (or its thread). Lanes in order: `List.Mark` (6px); 16px `ChatAvatar` (app icons are a white tile with the mark, Paper `#FFFFFF` fill + 1px `#FFFFFF1A` outline: the avatar's own edge); name `List.Lane w-30` 13 / 18 medium, `ink` unread else `ink-secondary`; place `List.Lane w-32.5` 12 / 16 medium `ink-faint` with a 12px `ink-subtle` glyph (`#`, lock, shared squares, "Thread in design" with the thread-in arrow, "Direct message"); preview `List.Text` (`ink` when unread and actionable, `ink-secondary` unread, `ink-muted` read); actions `List.Actions w-72.5` (hidden below `xl`); time `List.Meta w-16`. |
 | App actions | up to two `BlockButton size="sm"` (22px, 5px radius, `action-primary` / `action-danger`, 12 / 16 medium white, 1px top highlight), then a 22px dots slot `icon`. `always` (content). Resolved approvals: 14px `success` check + "Approved by Sarah Kim · 11:20" 12 / 16 `ink-faint`, `always`. |
@@ -103,19 +103,19 @@ Owner: `chat/activity-screen.tsx`, `activity-tabs.tsx`, `activity-row.tsx`, `cha
 
 ## 20 · Threads
 
-Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `thread-row.tsx`), `chat/thread-*` helpers. Primitives: `HomeScreen`, `HomeHeader` + `HomeTitle` + `HeaderNote` + `HeaderActions`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
+Owner: `chat/threads-screen.tsx`, `thread-card.tsx` (replace with a one-line `thread-row.tsx`), `chat/thread-*` helpers. Primitives: `HomeScreen`, `HeaderBar` + `HeaderBar.Title` + `HeaderBar.Note` + `HeaderActions`, `HomeBody`, `List.Group`, `List.Row`, `List.RowLink`, `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, `Badge variant="count"`, list `EmptyState`.
 
 | Element | Value |
 |---|---|
-| Header | `HomeHeader`: "Threads" (`HomeTitle`), note "Threads you follow · 2 with new replies" (`HeaderNote`), then bell and dots (`HeaderActions label="Threads options"`). Header migrated in phase A; the note's count is phase B. |
+| Header | `HeaderBar size="sm"`: "Threads" (`HeaderBar.Title`), note "Threads you follow · 2 with new replies" (`HeaderBar.Note`), then bell and dots (`HeaderActions label="Threads options"`). Header migrated in phase A; the note's count is phase B. |
 | Body | flat rows (no cards) in day groups: Today, Yesterday, Monday. |
 | Row | `List.Row`, `List.RowLink` to the thread. `List.Mark` (unread = new replies); 16px avatar of the latest replier; name `List.Lane w-30` 13 / 18, unread semibold `ink`, else medium `ink-secondary`; place `List.Lane w-32.5` 12px glyph `ink-subtle` + 12 / 16 medium `ink-faint`; preview lane `flex-1` with a 14px comment glyph `ink-subtle` (8px gap) then `List.Text` 13 / 18, `ink-menu` unread else `ink-muted`; replies `List.Lane w-30 align="end"` 8px gap: `Badge variant="count"` (new replies, unread only, 16px) + "4 replies" 12 / 16 `ink-subtle`; time `List.Meta w-16` ("10:31 AM", "Mon"). |
 | Hover | highlighted row `alpha-4`; hover actions (if any, e.g. Unfollow) go in a reserved `List.Actions` slot before the time. |
-| Empty / end | list `EmptyState` "No threads yet"; drop the current "You've seen every thread you follow" card stack. "Following and unfollowing · Only in Avazal" moves to a `ListFootnote`. |
+| Empty / end | list `EmptyState` "No threads yet"; drop the current "You've seen every thread you follow" card stack. "Following and unfollowing · Only in Avazal" moves to a `List.Footnote`. |
 
 ## 21 · Drafts & sent
 
-Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.tsx`, `sent-list.tsx`, `saved-row.tsx` (rebuild on `List.Row`), `conversation-lane.tsx`, `chat/use-saved-lists.ts`, `chat/saved-time.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group` (Sent only), `List.Row`, `List.RowLink`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`, `ListFootnote`.
+Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.tsx`, `sent-list.tsx`, `saved-row.tsx` (rebuild on `List.Row`), `conversation-lane.tsx`, `chat/use-saved-lists.ts`, `chat/saved-time.ts`. Primitives: `HomeScreen`, `HeaderBar` + `HomeTabs` + `HeaderMoreButton`, `HomeBody`, `List.Group` (Sent only), `List.Row`, `List.RowLink`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, list `EmptyState`, `List.Footnote`.
 
 | Element | Value |
 |---|---|
@@ -123,7 +123,7 @@ Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.
 | Body | `HomeBody`; the row's own `px-3` sits inside `px-1.5`; keep `HomeBody` defaults. No list heading on Drafts or Scheduled. Sent groups by day (`List.Group`: Today, Yesterday). |
 | Row | 36px `List.Row`, 12px gap (`gap-3`). Conversation lane `List.Lane w-40` 8px gap: 16px slot with a 14px `#` glyph `ink-faint` for channels, or a 16px avatar for DMs; name 13 / 18 medium `ink-menu`, truncates. Text `List.Text` 13 / 18 `ink-muted`, one line. Time lane `List.Lane w-35`: Scheduled shows a 12px clock `ink-faint` + "Today 5:00 PM" 12 / 16 `ink-muted`; Drafts "12 min ago" / "Yesterday" and Sent "10:58 AM" in 12 / 16 `ink-subtle`. Actions `List.Actions w-37.5`. |
 | Actions | Scheduled: "Edit", "Send now" (24px `h-6`, `px-2`, 6px radius, `tab` fill + 1px `border` ring, 12 / 16 medium `ink-menu`) and a 24px trash icon button (`icon`). Drafts: "Open" + trash. Sent: "Open" + 24px dots (`ink-secondary`). Hover only; the row itself is a `List.RowLink` (Sent opens the message, Drafts opens the conversation with the draft). |
-| Footnotes | `ListFootnote`. Scheduled: "Messages scheduled outside Avazal keep their schedule but don't show up here." + "Open in Slack ↗". Drafts: "Drafts are saved to your Avazal account. Drafts started outside Avazal don't appear here." + "Only in Avazal" (11 / 14 `ink-subtle`, like every other "Only in Avazal"). |
+| Footnotes | `List.Footnote`. Scheduled: "Messages scheduled outside Avazal keep their schedule but don't show up here." + "Open in Slack ↗". Drafts: "Drafts are saved to your Avazal account. Drafts started outside Avazal don't appear here." + "Only in Avazal" (11 / 14 `ink-subtle`, like every other "Only in Avazal"). |
 | Empty | list `EmptyState` (existing copy). |
 
 ## 22 · Channel files
@@ -132,7 +132,7 @@ Owner: `chat/tabs/files-panel.tsx`, `chat/files/*` (`files-browser.tsx`, `file-e
 
 | Element | Value |
 |---|---|
-| Toolbar | `Toolbar className="pt-3 pb-2 gap-2"`: `SearchField` 28px tall (`h-7`), 280px, placeholder "Search files" 12 / 16, `trailing={<Kbd>/</Kbd>}` (focuses on `/`); `FilterPill` "Type" (all, canvases, lists, images, PDFs, documents, spreadsheets, snippets, other from `FILTER_COPY`); `FilterPill` "Shared by" (channel members); `ToolbarSpacer`; `ToolbarCount` "24 files". Pills use the shared `PILL` look (transparent, `shadow-line`, `ink`). |
+| Toolbar | `Toolbar className="pt-3 pb-2 gap-2"`: `SearchField` 28px tall (`h-7`), 280px, placeholder "Search files" 12 / 16, a trailing `<Kbd>/</Kbd>` (focuses on `/`); `FilterPill` "Type" (all, canvases, lists, images, PDFs, documents, spreadsheets, snippets, other from `FILTER_COPY`); `FilterPill` "Shared by" (channel members); `ToolbarSpacer`; `ToolbarCount` "24 files". Pills use the shared `PILL` look (transparent, `shadow-line`, `ink`). |
 | Table | `DataTable label="Files"` inside `px-3 pb-1.5`. Columns: Name (`flex-1`): 14px kind glyph tinted by kind (`file-kind.tsx`: `file-pdf-foreground`, `file-csv-foreground`, `file-image-foreground`, else `icon`) + 13 / 18 medium `ink-menu` name, truncates; Shared by (`w-50`): 16px avatar + 13 / 18 `ink-muted` name; Size (`w-20`, end) 12 / 16 `ink-subtle`; Shared (`w-22.5`, end) 12 / 16 `ink-subtle` ("Today", "Yesterday", "Mon", "21 Oct"). Actions `w-16`: 24px download and 24px dots (14px glyphs `ink-secondary`), hover only. |
 | Row | 36px, 16px gap, `alpha-4` hover; clicking selects and opens `FilePreviewPane` (selected row `isSelected` → `alpha-4`). |
 | Empty | `FilesEmpty` (list `EmptyState` + file glyph, copy from `emptyFilesCopy`). |
@@ -140,7 +140,7 @@ Owner: `chat/tabs/files-panel.tsx`, `chat/files/*` (`files-browser.tsx`, `file-e
 
 ## 23 · Huddles
 
-Owner: `chat/huddles/huddles-screen.tsx`, `live-huddle-card.tsx` (→ a live `List.Row`), `recent-huddle-row.tsx`, `huddle-place.tsx`, `chat/huddle-text.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTitle` + `HeaderNote` + `HeaderActions` (done), `HomeBody` (done), `List.Group` (done), `List.Row`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, `ListFootnote` (done).
+Owner: `chat/huddles/huddles-screen.tsx`, `live-huddle-card.tsx` (→ a live `List.Row`), `recent-huddle-row.tsx`, `huddle-place.tsx`, `chat/huddle-text.ts`. Primitives: `HomeScreen`, `HeaderBar` + `HeaderBar.Title` + `HeaderBar.Note` + `HeaderActions` (done), `HomeBody` (done), `List.Group` (done), `List.Row`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`, `List.Footnote` (done).
 
 | Element | Value |
 |---|---|
@@ -153,7 +153,7 @@ Owner: `chat/huddles/huddles-screen.tsx`, `live-huddle-card.tsx` (→ a live `Li
 
 ## 24 · Later
 
-Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `reminder-menu.tsx`, `chat/use-later.ts`. Primitives: `HomeScreen`, `HomeHeader` + `HomeTabs` (done), `HomeBody` with `footer` (done), `List.Row`-style two-line row (see below), `List.Actions`, list `EmptyState`, `ListFootnote` (done).
+Owner: `chat/later/later-screen.tsx`, `later-row.tsx`, `later-more-menu.tsx`, `reminder-menu.tsx`, `chat/use-later.ts`. Primitives: `HomeScreen`, `HeaderBar` + `HomeTabs` (done), `HomeBody` with `footer` (done), `List.Row`-style two-line row (see below), `List.Actions`, list `EmptyState`, `List.Footnote` (done).
 
 | Element | Value |
 |---|---|
@@ -180,11 +180,11 @@ Board "Search results · full width" is the target; board "Search" (narrow, 44px
 
 ## 26–29 · Directory
 
-Owner: `chat/directory/*` (`directory-screen.tsx`, `directory-tabs.tsx`, `people-tab.tsx`, `person-card.tsx`, `channels-tab.tsx`, `channel-row.tsx`, `groups-tab.tsx`, `group-row.tsx`, `create-channel-button.tsx`, `*-filters.ts`, `use-directory-data.ts`, `use-join-channel.ts`, `directory-placeholders.ts`), the user group dialog (new, `directory/edit-group-dialog.tsx`), `chat/profile/*` for 29 (profile opened from a card). Primitives: `HomeHeader` + `HomeTabs` (done), `Toolbar` + `SearchField` + `FilterPill` + `TogglePill` + `SortMenu` + `PILL` (done), `HomeBody` + list `EmptyState` (done), `List.Row`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`.
+Owner: `chat/directory/*` (`directory-screen.tsx`, `directory-tabs.tsx`, `people-tab.tsx`, `person-card.tsx`, `channels-tab.tsx`, `channel-row.tsx`, `groups-tab.tsx`, `group-row.tsx`, `create-channel-button.tsx`, `*-filters.ts`, `use-directory-data.ts`, `use-join-channel.ts`, `directory-placeholders.ts`), the user group dialog (new, `directory/edit-group-dialog.tsx`), `chat/profile/*` for 29 (profile opened from a card). Primitives: `HeaderBar` + `HomeTabs` (done), `Toolbar` + `SearchField` + `FilterPill` + `TogglePill` + `SortMenu` + `PILL` (done), `HomeBody` + list `EmptyState` (done), `List.Row`, `List.Lane`, `List.Text`, `List.Actions`, `List.Meta`.
 
 | Element | Value |
 |---|---|
-| Header | tabs People 42, Channels 18, User groups 4, External 3, then "Invitations" 12 / 16 medium `ink-faint` + 9px out-arrow `ink-subtle` (4px gap) linking to the provider's invite page (`LinkOutLabel`-style external link; beside `HomeTabs` in `HomeHeader`). No dots. |
+| Header | tabs People 42, Channels 18, User groups 4, External 3, then "Invitations" 12 / 16 medium `ink-faint` + 9px out-arrow `ink-subtle` (4px gap) linking to the provider's invite page (`LinkOutLabel`-style external link; beside `HomeTabs` in `HeaderBar`). No dots. |
 | Toolbar | `Toolbar` (`pb-1.5` on People, default `pb-2.5` elsewhere). People: `SearchField` "Search for people", Title, Timezone, "Account type: Any" (`on` when set), User group, spacer, Sort "A to Z". Channels: "Search for channels", All channels, Any channel type, Shared, Include archived (`TogglePill`), spacer, Sort "Most members", 8px, "Create channel" (`PILL` button). User groups: 340px (`w-85`) "Search by team name, project or department", Exclude deactivated (`TogglePill`, on by default), spacer, Sort "A to Z", 8px, "Create user group" (`PILL`). |
 | People (26) | grid `px-6 py-3.5`, 16px column gap, 20px row gap, cards 203px (`w-50.75`): square photo or initials tile (8px radius, 1px `avatar-edge` outline, initial 44 / 48 medium), 8px gap, name 13 / 20 medium `ink` + "That's you" 13 / 20 `ink-subtle`, or a tag (16px, `px-1.25`, 4px radius, 11 / 16 `ink-muted`: "Guest" on `chip`, org name with a `shadow-line` ring), title 12 / 16 `ink-muted`. Existing `person-card.tsx`. |
 | Profile (29) | card click opens `ProfilePane` (existing). |

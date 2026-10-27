@@ -1,5 +1,6 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
@@ -10,12 +11,11 @@ import { useSavedScene } from "@/chat/saved-scene";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
-import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LaterRow } from "@/components/chat/later/later-row";
 
 const keyOf = (item: LaterKey): LaterKey => ({
@@ -71,7 +71,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
   };
   return (
     <HomeScreen>
-      <HomeHeader className="gap-2.5">
+      <HeaderBar className="gap-2.5" size="sm">
         <HomeTabs label="Later">
           {TABS.map((tab) => (
             <HomeTab
@@ -87,7 +87,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
         <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
           Only in Avazal
         </span>
-      </HomeHeader>
+      </HeaderBar>
       <HomeBody
         empty={
           <EmptyState variant="list">
@@ -100,10 +100,13 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
           </EmptyState>
         }
         footer={
-          <ListFootnote>
-            Saved items and reminders live in Avazal. Things you saved or set
-            reminders on elsewhere won't show up here.
-          </ListFootnote>
+          <List.Footnote>
+            <InfoIcon />
+            <List.FootnoteText>
+              Saved items and reminders live in Avazal. Things you saved or set
+              reminders on elsewhere won't show up here.
+            </List.FootnoteText>
+          </List.Footnote>
         }
         isEmpty={items.length === 0}
         loading={loading}

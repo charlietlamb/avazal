@@ -1,17 +1,16 @@
 import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { huddlesQuery } from "@/chat/surfaces-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { HeaderActions } from "@/components/chat/header-actions";
-import { HeaderNote } from "@/components/chat/header-bar";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { HomeHeader, HomeTitle } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
-import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LiveHuddleRow } from "@/components/chat/huddles/live-huddle-row";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
@@ -75,17 +74,17 @@ function HuddlesBody() {
     <WithMembers members={huddles.data?.members ?? []}>
       <HomeBody
         footer={
-          <ListFootnote
-            trailing={
-              <LinkOutLabel
-                className="font-medium text-ink-muted text-xs"
-                to="workspace"
-              />
-            }
-          >
-            Huddle notes open read-only. Starting a huddle happens in the
-            desktop app.
-          </ListFootnote>
+          <List.Footnote>
+            <InfoIcon />
+            <List.FootnoteText>
+              Huddle notes open read-only. Starting a huddle happens in the
+              desktop app.
+            </List.FootnoteText>
+            <LinkOutLabel
+              className="font-medium text-ink-muted text-xs"
+              to="workspace"
+            />
+          </List.Footnote>
         }
         loading={huddles.data === undefined}
       >
@@ -98,13 +97,13 @@ function HuddlesBody() {
 export function HuddlesScreen() {
   return (
     <HomeScreen>
-      <HomeHeader>
-        <HomeTitle>Huddles</HomeTitle>
-        <HeaderNote>
+      <HeaderBar size="sm">
+        <HeaderBar.Title>Huddles</HeaderBar.Title>
+        <HeaderBar.Note>
           Live and recent huddles in your channels and DMs
-        </HeaderNote>
+        </HeaderBar.Note>
         <HeaderActions label="Huddles options" more={false} />
-      </HomeHeader>
+      </HeaderBar>
       <HuddlesBody />
     </HomeScreen>
   );

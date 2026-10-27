@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import {
+  createPanelToasts,
+  type PanelNotifier,
+} from "@avazal/ui/lib/panel-toasts";
 import { createElement } from "react";
-import { createPanelToasts, type PanelNotifier } from "@/mail/panel-toasts";
 
 const recording = () => {
   const gone = new Map<string, () => void>();

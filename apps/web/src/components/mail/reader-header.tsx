@@ -1,3 +1,4 @@
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -13,7 +14,7 @@ export function ReaderHeader({
   readonly actions?: ReactNode;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-border border-b px-3">
+    <HeaderBar className="justify-between gap-3 px-3" size="lg">
       <div className="flex min-w-0 items-center gap-0.5">
         <MailLink
           aria-keyshortcuts="Escape"
@@ -25,7 +26,9 @@ export function ReaderHeader({
         </MailLink>
         {start}
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
-    </header>
+      <HeaderBar.Actions className="shrink-0 gap-1.5">
+        {actions}
+      </HeaderBar.Actions>
+    </HeaderBar>
   );
 }

@@ -1,6 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FileFilter } from "@avazal/schema/chat-surfaces";
 import { Kbd } from "@avazal/ui/components/kbd";
+import { SearchField } from "@avazal/ui/components/search-field";
 import {
   Toolbar,
   ToolbarCount,
@@ -9,9 +10,9 @@ import {
 import { useRef } from "react";
 import { FILE_TYPE_OPTIONS, type FileFilters } from "@/chat/file-kinds";
 import type { FilterOption } from "@/chat/filter-option";
+import { SearchIcon } from "@/components/chat/chat-icons";
 import { useSlashFocus } from "@/components/chat/files/use-slash-focus";
 import { FilterPill } from "@/components/chat/home/filter-pill";
-import { SearchField } from "@/components/chat/home/search-field";
 
 export function FilesToolbar({
   count,
@@ -28,19 +29,21 @@ export function FilesToolbar({
   useSlashFocus(search);
   return (
     <Toolbar className="gap-2 pt-3 pb-2">
-      <SearchField
-        className="h-7 [&_input]:text-xs"
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.currentTarget.blur();
-          }
-        }}
-        onValue={(query) => onChange({ query })}
-        placeholder="Search files"
-        ref={search}
-        trailing={<Kbd>/</Kbd>}
-        value={filters.query}
-      />
+      <SearchField className="h-7 [&_input]:text-xs">
+        <SearchField.Icon render={<SearchIcon />} />
+        <SearchField.Input
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.currentTarget.blur();
+            }
+          }}
+          onValue={(query) => onChange({ query })}
+          placeholder="Search files"
+          ref={search}
+          value={filters.query}
+        />
+        <Kbd>/</Kbd>
+      </SearchField>
       <FilterPill<FileFilter>
         label="Type"
         on={filters.kind !== "all"}

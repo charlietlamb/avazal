@@ -1,4 +1,6 @@
 import { EmptyState } from "@avazal/ui/components/empty-state";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { List } from "@avazal/ui/components/list";
 import type { DraftsTab } from "@/chat/chat-view";
 import {
   PLACEHOLDER_DRAFTS,
@@ -7,15 +9,14 @@ import {
 } from "@/chat/saved-placeholders";
 import { useSavedLists } from "@/chat/use-saved-lists";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
 import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
-import { ListFootnote } from "@/components/chat/home/list-footnote";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
@@ -25,7 +26,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const shown = tab === "scheduled" && !scheduleSend ? "drafts" : tab;
   return (
     <HomeScreen>
-      <HomeHeader className="gap-2.5">
+      <HeaderBar className="gap-2.5" size="sm">
         <HomeTabs label="Drafts and sent">
           <HomeTab
             active={tab === "drafts"}
@@ -47,7 +48,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             Sent
           </HomeTab>
         </HomeTabs>
-      </HomeHeader>
+      </HeaderBar>
       {shown === "drafts" ? (
         <HomeBody
           empty={
@@ -62,16 +63,16 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             </EmptyState>
           }
           footer={
-            <ListFootnote
-              trailing={
-                <span className="text-2xs text-ink-subtle leading-3.5">
-                  Only in Avazal
-                </span>
-              }
-            >
-              Drafts are saved to your Avazal account. Drafts started outside
-              Avazal don't appear here.
-            </ListFootnote>
+            <List.Footnote>
+              <InfoIcon />
+              <List.FootnoteText>
+                Drafts are saved to your Avazal account. Drafts started outside
+                Avazal don't appear here.
+              </List.FootnoteText>
+              <span className="text-2xs text-ink-subtle leading-3.5">
+                Only in Avazal
+              </span>
+            </List.Footnote>
           }
           isEmpty={lists.drafts?.length === 0}
           loading={lists.drafts === null}
@@ -95,17 +96,17 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             </EmptyState>
           }
           footer={
-            <ListFootnote
-              trailing={
-                <LinkOutLabel
-                  className="font-medium text-ink-muted text-xs"
-                  to="workspace"
-                />
-              }
-            >
-              Messages scheduled outside Avazal keep their schedule but don't
-              show up here.
-            </ListFootnote>
+            <List.Footnote>
+              <InfoIcon />
+              <List.FootnoteText>
+                Messages scheduled outside Avazal keep their schedule but don't
+                show up here.
+              </List.FootnoteText>
+              <LinkOutLabel
+                className="font-medium text-ink-muted text-xs"
+                to="workspace"
+              />
+            </List.Footnote>
           }
           isEmpty={lists.scheduled?.length === 0}
           loading={lists.scheduled === null}

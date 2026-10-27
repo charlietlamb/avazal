@@ -1,5 +1,6 @@
 import type { LocalDate } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -39,10 +40,13 @@ export function CalendarHeader({
   const unit = VIEW_UNIT[view];
   const calendars = useQuery(calendarsQuery());
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-border border-b px-4">
-      <h1 className="mr-1 font-semibold text-ink text-title tabular-nums leading-5">
+    <HeaderBar size="lg">
+      <HeaderBar.Title
+        className="mr-1 tabular-nums"
+        render={(props) => <h1 {...props} />}
+      >
         {calendarTitle(view, date)}
-      </h1>
+      </HeaderBar.Title>
       <Button
         onClick={() => onPlace({ view, date: today })}
         size="mail"
@@ -70,11 +74,8 @@ export function CalendarHeader({
           <CaretRightIcon />
         </Button>
       </span>
-      <div
-        className={cn(
-          "ml-auto flex items-center gap-2",
-          calendars.isPending && "invisible"
-        )}
+      <HeaderBar.Actions
+        className={cn("ml-auto gap-2", calendars.isPending && "invisible")}
       >
         <FindTimesPopover window={window} />
         <CalendarList />
@@ -82,7 +83,7 @@ export function CalendarHeader({
           onView={(next) => onPlace({ view: next, date })}
           view={view}
         />
-      </div>
-    </header>
+      </HeaderBar.Actions>
+    </HeaderBar>
   );
 }

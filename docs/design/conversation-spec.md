@@ -69,7 +69,7 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 | `Message` | `chat/message.tsx` (parts in `chat/message/`) | provider `{ state, actions, meta }` + parts; variants `StreamMessage`, `FollowUpMessage`, `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage` (see `message-spec.md`) | message stream, thread pane |
 | Unchanged | `ChatAvatar`, `Avatar.Presence`, `HuddleChip`, `HistoryEdge`, `Kbd`, `SkeletonScope` | | |
 
-`HeaderBar` (32px) is gone; home screens keep `HomeHeader`, `HeaderNote` (`header-bar.tsx`) and `HeaderActions` with the default 20px button.
+The old chat `HeaderBar` (32px) is gone; home screens use the `packages/ui` `HeaderBar size="sm"` with `HeaderBar.Note` and `HeaderActions` with the default 20px button.
 
 ## Header (30, 35)
 

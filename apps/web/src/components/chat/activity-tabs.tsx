@@ -1,5 +1,5 @@
+import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { ACTIVITY_TABS, type ShownActivityTab } from "@/chat/chat-view";
-import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
 
@@ -18,7 +18,7 @@ export function ActivityTabs({
   readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
 }) {
   return (
-    <HomeHeader className="gap-2.5">
+    <HeaderBar className="gap-2.5" size="sm">
       <HomeTabs label="Activity">
         {ACTIVITY_TABS.map((tab) => (
           <HomeTab
@@ -31,6 +31,6 @@ export function ActivityTabs({
           </HomeTab>
         ))}
       </HomeTabs>
-    </HomeHeader>
+    </HeaderBar>
   );
 }
