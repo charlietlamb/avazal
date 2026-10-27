@@ -9,6 +9,7 @@ import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chip";
 import { ImageAttachment } from "@/components/chat/image-attachment";
+import { ImageGrid } from "@/components/chat/image-grid";
 import { EditedMark } from "@/components/chat/message-header";
 import { ReactionPills } from "@/components/chat/reaction-pills";
 import { RichTextView } from "@/components/chat/rich-text";
@@ -26,14 +27,21 @@ export const hasAppBlocks = (message: ChatMessage) =>
       (attachment.frame ?? null) === null
   );
 
-const isChipFile = (file: ChatFile) =>
-  !isImageFile(file) && file.mode !== "snippet";
+const isSnippetFile = (file: ChatFile) =>
+  !isImageFile(file) && file.mode === "snippet";
 
-function MessageFile({ file }: { readonly file: ChatFile }) {
-  return isImageFile(file) ? (
-    <ImageAttachment file={file} />
+const isChipFile = (file: ChatFile) =>
+  !(isImageFile(file) || isSnippetFile(file));
+
+function MessageImages({ files }: { readonly files: readonly ChatFile[] }) {
+  const [only, ...rest] = files;
+  if (only === undefined) {
+    return null;
+  }
+  return rest.length === 0 ? (
+    <ImageAttachment file={only} />
   ) : (
-    <SnippetFile file={file} />
+    <ImageGrid files={files} />
   );
 }
 
@@ -93,11 +101,10 @@ export function MessageBody({
           )}
         </div>
       ) : null}
-      {message.files
-        .filter((file) => !isChipFile(file))
-        .map((file) => (
-          <MessageFile file={file} key={file.id} />
-        ))}
+      <MessageImages files={message.files.filter(isImageFile)} />
+      {message.files.filter(isSnippetFile).map((file) => (
+        <SnippetFile file={file} key={file.id} />
+      ))}
       <FileChips files={message.files.filter(isChipFile)} />
       {message.attachments.map((attachment, index) => (
         <ChatAttachment

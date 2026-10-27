@@ -9,32 +9,20 @@ import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { fileExtension } from "@/mail/compose-attachments";
 
-export interface RemoteLink {
-  readonly detail: string | null;
-  readonly url: string | null;
-}
-
 const BODY =
-  "flex h-full min-w-0 items-center gap-1.5 rounded-sm pr-2 pl-1.75 outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+  "flex h-full min-w-0 items-center gap-1.5 rounded-sm pr-2 pl-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
 
 function ChipBody({
   children,
   href,
   name,
-  remote,
 }: {
   readonly children: ReactNode;
   readonly href: string | null;
   readonly name: string;
-  readonly remote: boolean;
 }) {
-  if (href === null) {
-    return <span className={BODY}>{children}</span>;
-  }
-  return remote ? (
-    <a className={BODY} href={href} rel="noreferrer" target="_blank">
-      {children}
-    </a>
+  return href === null ? (
+    <span className={BODY}>{children}</span>
   ) : (
     <a className={BODY} href={href} {...fileLinkAttributes("open", name)}>
       {children}
@@ -42,51 +30,43 @@ function ChipBody({
   );
 }
 
-export function FileChip({
-  file,
-  remote,
-}: {
-  readonly file: ChatFile;
-  readonly remote?: RemoteLink;
-}) {
+export function FileChip({ file }: { readonly file: ChatFile }) {
   const { withFiles, workspaceId } = useChatDirectory();
   const name = file.title ?? file.name;
   const extension = fileExtension(file.name) || (file.fileType ?? "");
   const { icon: Glyph, tone } = fileKindOf(extension);
   const download =
-    withFiles && workspaceId !== null && remote === undefined
+    withFiles && workspaceId !== null
       ? fileUrl(workspaceId, file.id, "full")
       : null;
-  const open = remote === undefined ? download : remote.url;
   const size = file.size === null ? null : formatSize(file.size);
-  const detail = remote === undefined ? size : remote.detail;
   return (
     <span
-      className="group/file inline-flex h-6 max-w-full shrink-0 items-center self-start rounded-sm bg-alpha-4 ring-1 ring-border-subtle ring-inset transition-colors focus-within:ring-border hover:bg-alpha-8 hover:ring-border"
+      className="group/file relative inline-flex h-6 max-w-full shrink-0 items-center self-start rounded-sm bg-alpha-4 ring-1 ring-border-subtle ring-inset transition-colors focus-within:bg-alpha-8 focus-within:ring-line-strong hover:bg-alpha-8 hover:ring-line-strong"
       data-file-chip=""
-      title={detail === null ? name : `${name} · ${detail}`}
+      title={size === null ? name : `${name} · ${size}`}
     >
-      <ChipBody href={open} name={file.name} remote={remote !== undefined}>
+      <ChipBody href={download} name={file.name}>
         <Glyph className={cn("size-3.25 shrink-0", tone)} weight="bold" />
-        <span className="max-w-50 truncate font-medium text-ink-body text-xs">
+        <span className="max-w-50 truncate font-medium text-ink-menu text-xs group-focus-within/file:text-ink group-hover/file:text-ink">
           {name}
         </span>
-        {detail === null ? null : (
+        {size === null && download === null ? null : (
           <span
             className={cn(
-              "shrink-0 text-ink-subtle text-xs tabular-nums transition-opacity",
+              "shrink-0 text-ink-subtle text-xs tabular-nums",
               download !== null &&
-                "group-focus-within/file:opacity-0 group-hover/file:opacity-0"
+                "min-w-9 group-focus-within/file:invisible group-hover/file:invisible"
             )}
           >
-            {detail}
+            {size}
           </span>
         )}
       </ChipBody>
       {download === null ? null : (
         <a
           aria-label={`Download ${file.name}`}
-          className="mr-0.5 -ml-6.5 flex size-5 shrink-0 items-center justify-center rounded-tile text-icon opacity-0 outline-none transition-opacity hover:bg-alpha-8 hover:text-ink-secondary focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/30 group-hover/file:opacity-100 [&_svg]:size-3.5"
+          className="invisible absolute top-0.75 right-1 flex h-4.5 w-10 items-center justify-center rounded-tile text-ink-menu outline-none hover:bg-alpha-8 focus-visible:visible focus-visible:ring-2 focus-visible:ring-ring/30 group-focus-within/file:visible group-hover/file:visible [&_svg]:size-3"
           href={download}
           {...fileLinkAttributes("download", file.name)}
         >

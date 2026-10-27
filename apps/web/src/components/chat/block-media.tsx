@@ -1,5 +1,4 @@
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlayIcon } from "@phosphor-icons/react";
 import type {
@@ -8,29 +7,26 @@ import type {
   AppImageSource,
   AppVideo,
 } from "@/chat/app-content/app-content";
-import { memberSpeaker } from "@/chat/chat-directory";
 import { chatClock } from "@/chat/chat-time";
 import { fileUrl } from "@/chat/file-urls";
-import {
-  ATTACHMENT_CARD,
-  AttachmentSource,
-} from "@/components/chat/attachment-source";
-import { BlockButton } from "@/components/chat/block-button";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
+import { durationLabel } from "@/chat/huddle-text";
+import { CARD_TITLE } from "@/components/chat/attachment-source";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FileChip } from "@/components/chat/file-chip";
+import { HeadphonesIcon } from "@/components/chat/chat-icons";
+import { fileKindOf } from "@/components/chat/file-kind";
 import { ImageUnavailable } from "@/components/chat/image-unavailable";
+import { MEDIA_FRAME } from "@/components/chat/media-frame";
+import { MediaRowCard } from "@/components/chat/media-row-card";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
 const PREVIEW_WIDTH = 456;
-const PREVIEW_HEIGHT = 240;
-const MAX_FACES = 3;
+const PREVIEW_HEIGHT = 228;
 
 function PlayBadge() {
   return (
     <span className="absolute inset-0 flex items-center justify-center">
-      <span className="flex size-10 items-center justify-center rounded-full bg-media-scrim text-media-ink">
-        <PlayIcon className="size-3.5 translate-x-px" weight="fill" />
+      <span className="flex size-12 items-center justify-center rounded-full bg-media-scrim text-media-ink ring-1 ring-edge ring-inset">
+        <PlayIcon className="size-4.5 translate-x-px" weight="fill" />
       </span>
     </span>
   );
@@ -43,17 +39,14 @@ export function MediaPreview({
   url,
 }: {
   readonly alt: string;
-  readonly className?: string;
+  readonly className: string;
   readonly play: boolean;
   readonly url: string;
 }) {
   const load = useImageLoad([url]);
   return (
     <span
-      className={cn(
-        "relative mt-2 block h-60 w-full overflow-hidden rounded-sm bg-raised",
-        className
-      )}
+      className={cn(MEDIA_FRAME, "block w-full shrink-0 bg-raised", className)}
     >
       {load.phase === "failed" ? (
         <ImageUnavailable />
@@ -74,105 +67,82 @@ export function MediaPreview({
 }
 
 export function VideoBlock({ video }: { readonly video: AppVideo }) {
+  const caption = [video.provider, video.caption].filter(Boolean).join(" · ");
   return (
     <a
-      className={cn(ATTACHMENT_CARD, "hover:bg-alpha-4")}
+      className="flex w-120 max-w-full flex-col gap-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
       href={video.url}
       rel="noreferrer"
       target="_blank"
     >
-      {video.provider === null ? null : (
-        <AttachmentSource
-          iconUrl={video.providerIconUrl}
-          label={video.provider}
-        />
+      <span className={CARD_TITLE}>{video.title}</span>
+      <MediaPreview
+        alt={video.alt}
+        className="h-67.5 rounded-md"
+        play
+        url={video.thumbnailUrl}
+      />
+      {caption === "" ? null : (
+        <span className="text-ink-subtle text-xs">{caption}</span>
       )}
-      <span className="font-medium text-ink text-label">{video.title}</span>
-      {video.caption === null ? null : (
-        <span className="text-ink-muted text-xs leading-4.5">
-          {video.caption}
-        </span>
-      )}
-      <MediaPreview alt={video.alt} play url={video.thumbnailUrl} />
     </a>
   );
 }
 
-const callLine = (call: AppCall) => {
-  if (call.endedAt !== null) {
-    return `Ended ${chatClock(call.endedAt)}`;
-  }
-  const started =
-    call.startedAt === null
-      ? "Started"
-      : `Started ${chatClock(call.startedAt)}`;
-  return `${started} · ${call.participants} in the call`;
-};
+const people = (count: number) =>
+  `${count} ${count === 1 ? "person" : "people"}`;
 
-export function CallBlock({
-  call,
-  source,
-}: {
-  readonly call: AppCall;
-  readonly source: string;
-}) {
-  const { members } = useChatDirectory();
+const endedLine = (call: AppCall, endedAt: Date) =>
+  [
+    "Ended",
+    call.startedAt === null ? null : durationLabel(call.startedAt, endedAt),
+    call.participants === 0 ? null : people(call.participants),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+const liveLine = (call: AppCall) =>
+  [
+    `${call.participants} in call`,
+    call.startedAt === null ? null : `started ${chatClock(call.startedAt)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+export function CallBlock({ call }: { readonly call: AppCall }) {
+  if (call.endedAt !== null) {
+    return (
+      <MediaRowCard
+        action={null}
+        detail={endedLine(call, call.endedAt)}
+        tile={<HeadphonesIcon />}
+        title={call.title}
+        tone="ended"
+      />
+    );
+  }
   return (
-    <div className={ATTACHMENT_CARD}>
-      <AttachmentSource iconUrl={null} label={source} />
-      <span className="font-medium text-ink text-label">{call.title}</span>
-      <span className="flex items-center gap-1.5">
-        {call.memberIds.length === 0 ? null : (
-          <span className="flex gap-0.5">
-            {call.memberIds.slice(0, MAX_FACES).map((memberId) => (
-              <ChatAvatar
-                key={memberId}
-                size="xs"
-                speaker={memberSpeaker(members, ExternalId.make(memberId))}
-              />
-            ))}
-          </span>
-        )}
-        <span className="text-ink-muted text-xs leading-4.5">
-          {callLine(call)}
-        </span>
-      </span>
-      {call.joinUrl === null || call.endedAt !== null ? null : (
-        <span className="flex pt-2">
-          <BlockButton
-            button={{
-              action: null,
-              confirm: null,
-              label: "Join call",
-              tone: "primary",
-              url: call.joinUrl,
-            }}
-            id="join"
-          />
-        </span>
-      )}
-    </div>
+    <MediaRowCard
+      action={
+        call.joinUrl === null ? null : { label: "Join", url: call.joinUrl }
+      }
+      detail={liveLine(call)}
+      tile={<HeadphonesIcon />}
+      title={call.title}
+      tone="live"
+    />
   );
 }
 
-const remoteFile = (file: AppFile): ChatFile => ({
-  id: ExternalId.make(file.id),
-  name: file.name,
-  title: file.name,
-  mimeType: null,
-  fileType: file.fileType,
-  mode: "remote",
-  size: null,
-  imageSize: null,
-  access: "ok",
-  deletedAt: null,
-});
-
 export function FileBlock({ file }: { readonly file: AppFile }) {
+  const { icon: Glyph, tone } = fileKindOf(file.fileType ?? "");
   return (
-    <FileChip
-      file={remoteFile(file)}
-      remote={{ detail: file.detail, url: file.url }}
+    <MediaRowCard
+      action={file.url === null ? null : { label: "Open", url: file.url }}
+      detail={file.detail}
+      tile={<Glyph className={tone} weight="bold" />}
+      title={file.name}
+      tone="quiet"
     />
   );
 }
@@ -189,9 +159,6 @@ const imageSrc = (
     : fileUrl(workspaceId, ExternalId.make(source.fileId), "full");
 };
 
-const BLOCK_IMAGE =
-  "h-50 w-90 max-w-full rounded-md bg-raised ring-1 ring-border";
-
 function BlockImage({
   alt,
   src,
@@ -200,19 +167,22 @@ function BlockImage({
   readonly src: string;
 }) {
   const load = useImageLoad([src]);
-  if (load.phase === "failed") {
-    return <ImageUnavailable className={BLOCK_IMAGE} onRetry={load.retry} />;
-  }
   return (
-    <img
-      alt={alt}
-      className={cn(BLOCK_IMAGE, "object-contain")}
-      height={200}
-      key={load.imageKey}
-      loading="lazy"
-      width={360}
-      {...load.image}
-    />
+    <span className={cn(MEDIA_FRAME, "block h-40 w-full rounded-md bg-raised")}>
+      {load.phase === "failed" ? (
+        <ImageUnavailable onRetry={load.retry} />
+      ) : (
+        <img
+          alt={alt}
+          className="size-full object-contain"
+          height={160}
+          key={load.imageKey}
+          loading="lazy"
+          width={640}
+          {...load.image}
+        />
+      )}
+    </span>
   );
 }
 

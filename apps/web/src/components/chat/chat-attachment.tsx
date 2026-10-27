@@ -1,12 +1,8 @@
 import type { Attachment, ProviderBlocks } from "@avazal/schema/chat-message";
-import { cn } from "@avazal/ui/lib/utils";
 import { APP_CONTENT } from "@/chat/app-content/decoders";
 import { AppBlocks } from "@/components/chat/app-blocks";
-import {
-  ATTACHMENT_CARD,
-  AttachmentSource,
-} from "@/components/chat/attachment-source";
-import { ColorBar, LegacyCard } from "@/components/chat/legacy-card";
+import { AttachmentSource } from "@/components/chat/attachment-source";
+import { ColorBarCard, LegacyCard } from "@/components/chat/legacy-card";
 import { MessageShare } from "@/components/chat/message-share";
 import { UnfurlCard } from "@/components/chat/unfurl-card";
 
@@ -21,19 +17,14 @@ function FramedBlocks({
     return <AppBlocks blocks={blocks} />;
   }
   return (
-    <div
-      className={cn(
-        ATTACHMENT_CARD,
-        "relative gap-1",
-        frame.color !== null && "pl-3.5"
-      )}
-    >
-      {frame.source === null ? null : (
-        <AttachmentSource iconUrl={frame.iconUrl} label={frame.source} />
-      )}
-      <AppBlocks blocks={blocks} />
-      <ColorBar color={frame.color} />
-    </div>
+    <ColorBarCard color={frame.color}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {frame.source === null ? null : (
+          <AttachmentSource iconUrl={frame.iconUrl} label={frame.source} />
+        )}
+        <AppBlocks blocks={blocks} />
+      </div>
+    </ColorBarCard>
   );
 }
 

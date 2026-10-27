@@ -1,6 +1,5 @@
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type {
   AppTable,
@@ -23,7 +22,7 @@ const cellClass = (
   last: boolean
 ) =>
   cn(
-    "px-3 align-middle",
+    "px-2.5 align-middle",
     ALIGN[column?.align ?? "left"],
     index === 0 && "w-full pl-3.5",
     last && "pr-3.5",
@@ -34,8 +33,8 @@ const cellClass = (
 
 const TONE = {
   header: "font-medium text-ink-subtle text-xs leading-4",
-  first: "font-medium text-ink text-label",
-  body: "text-ink-body text-label",
+  first: "text-ink-secondary text-xs leading-4.5",
+  body: "text-ink-body text-label leading-4.5",
 } as const;
 
 const plainCell = (value: RichText | undefined): string | null => {
@@ -66,7 +65,7 @@ function Cell({
 }) {
   const className = cn(
     TONE[tone],
-    tone !== "header" && column?.numeric === true && "tabular-nums"
+    tone === "body" && column?.numeric === true && "text-ink tabular-nums"
   );
   const text = plainCell(value);
   if (text !== null) {
@@ -88,12 +87,12 @@ export function BlockTable({ table }: { readonly table: AppTable }) {
   const width = table.columns.length;
   return (
     <div
-      className="w-150 max-w-full overflow-x-auto rounded-md bg-raised ring-1 ring-border-subtle ring-inset"
+      className="w-160 max-w-full overflow-x-auto rounded-md bg-raised ring-1 ring-border-subtle ring-inset"
       data-block-table=""
     >
       <table className="w-full border-collapse text-xs">
         <thead>
-          <tr className="h-8 border-border-subtle border-b bg-alpha-4">
+          <tr className="h-8 bg-alpha-4">
             {table.columns.map((column, index) => (
               <th
                 className={cn(
@@ -116,8 +115,8 @@ export function BlockTable({ table }: { readonly table: AppTable }) {
           {rows.map((row, at) => (
             <tr
               className={cn(
-                "h-9.5 transition-colors hover:bg-alpha-4",
-                at > 0 && "border-border-subtle border-t"
+                "h-9.5 border-border-subtle border-b transition-colors hover:bg-alpha-4",
+                at % 2 === 1 && "bg-fill-card"
               )}
               key={`row:${at}`}
             >
@@ -138,18 +137,14 @@ export function BlockTable({ table }: { readonly table: AppTable }) {
         </tbody>
       </table>
       {capped ? (
-        <div className="flex h-8.5 items-center justify-between border-border-subtle border-t pr-3.5 pl-2">
+        <div className="flex h-8.5 items-center px-3.5">
           <button
             aria-expanded={expanded}
-            className="flex h-6 items-center gap-1 rounded-sm px-1.5 font-medium text-ink-muted text-xs outline-none transition-colors hover:bg-alpha-4 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
+            className="grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/30"
             onClick={() => setExpanded(!expanded)}
             type="button"
           >
             {expanded ? "Show less" : `Show ${total - rows.length} more`}
-            <CaretDownIcon
-              className={cn("size-3", expanded && "rotate-180")}
-              weight="bold"
-            />
           </button>
           <span className="text-ink-subtle text-xs tabular-nums">
             {total} rows

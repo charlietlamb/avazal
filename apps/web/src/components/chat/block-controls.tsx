@@ -20,12 +20,14 @@ import { format, isValid, parseISO } from "date-fns";
 import { useState } from "react";
 import type { AppControl, AppOption } from "@/chat/app-content/app-content";
 import { useActionScope } from "@/components/chat/block-actions";
-import { BlockButton } from "@/components/chat/block-button";
+import { BlockButton, QUIET_CONTROL } from "@/components/chat/block-button";
 import { BlockSelect, CONTROL_FACE } from "@/components/chat/block-select";
 import { DotsIcon } from "@/components/chat/chat-icons";
 import { ThumbImage } from "@/components/chat/thumb-image";
 
 type Control<K extends AppControl["kind"]> = Extract<AppControl, { kind: K }>;
+
+const CHOICE_LABEL = "text-ink-body text-sm leading-5";
 
 const withValue = (action: Control<"overflow">["action"], value: string) =>
   action === null ? null : { ...action, value };
@@ -49,7 +51,10 @@ function Overflow({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="More actions"
-        className="flex size-6.5 shrink-0 items-center justify-center rounded-sm text-icon shadow-line outline-none hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-alpha-8 data-popup-open:text-ink"
+        className={cn(
+          QUIET_CONTROL,
+          "flex size-7 shrink-0 items-center justify-center rounded-control text-icon outline-none focus-visible:ring-2 focus-visible:ring-ring/30 data-popup-open:bg-alpha-8 data-popup-open:text-ink [&_svg]:size-3.5"
+        )}
         disabled={scope.pending !== null}
       >
         <DotsIcon />
@@ -105,13 +110,13 @@ function Picker({
   const label = pickerLabel(control, value);
   const face = (
     <>
-      <Icon className="size-3 shrink-0 text-ink-muted" />
+      <Icon className="size-3.25 shrink-0 text-icon" />
       {label === null ? (
         <span className="text-ink-subtle">
           {control.placeholder ?? "Pick a time"}
         </span>
       ) : (
-        <span className="font-medium text-ink">{label}</span>
+        label
       )}
     </>
   );
@@ -122,7 +127,7 @@ function Picker({
   if (scope.mode !== "inline") {
     return (
       <button
-        className={cn(CONTROL_FACE, "pr-2.5")}
+        className={CONTROL_FACE}
         disabled={scope.mode === "none"}
         onClick={() => scope.run(id, control.action, null)}
         type="button"
@@ -135,7 +140,7 @@ function Picker({
   return (
     <Popover>
       <PopoverTrigger
-        className={cn(CONTROL_FACE, "pr-2.5")}
+        className={CONTROL_FACE}
         disabled={scope.pending !== null}
       >
         {face}
@@ -197,10 +202,7 @@ function Choices({
         {control.options.map((option) => (
           <span className="flex items-center gap-1.5" key={option.value}>
             <Radio id={`${id}:${option.value}`} value={option.value} />
-            <label
-              className="text-ink-body text-label"
-              htmlFor={`${id}:${option.value}`}
-            >
+            <label className={CHOICE_LABEL} htmlFor={`${id}:${option.value}`}>
               {option.label}
             </label>
           </span>
@@ -209,19 +211,17 @@ function Choices({
     );
   }
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1.5 pt-0.5">
       {control.options.map((option) => (
-        <span className="flex h-6 items-center gap-2" key={option.value}>
+        <span className="flex items-center gap-2" key={option.value}>
           <Checkbox
             checked={selected.includes(option.value)}
+            className="size-4 bg-transparent shadow-none ring-[1.5px] ring-line-strong ring-inset data-checked:bg-brand data-checked:ring-0 [&_svg]:text-primary-foreground"
             disabled={scope.mode === "none" || scope.pending !== null}
             id={`${id}:${option.value}`}
             onCheckedChange={(on) => choose(option.value, on)}
           />
-          <label
-            className="text-ink-body text-label"
-            htmlFor={`${id}:${option.value}`}
-          >
+          <label className={CHOICE_LABEL} htmlFor={`${id}:${option.value}`}>
             {option.label}
           </label>
         </span>
@@ -292,7 +292,7 @@ export function ControlView({
       return (
         <ThumbImage
           alt={control.alt}
-          className="size-18 shrink-0 rounded-md ring-1 ring-border"
+          className="size-18 rounded-md"
           size={72}
           src={control.url}
         />
