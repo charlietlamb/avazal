@@ -1,3 +1,4 @@
+import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
@@ -50,6 +51,16 @@ export const PLACEHOLDER_DRAFTS: readonly ChatDraft[] = indexes(2).map(
     updatedAt: AT,
   })
 );
+
+export const PLACEHOLDER_SCHEDULED: readonly ScheduledMessage[] = indexes(
+  2
+).map((index) => ({
+  id: ExternalId.make(`placeholder-${index}`),
+  conversationId: PLACEHOLDER_CONVERSATION,
+  threadRootId: null,
+  sendAt: AT,
+  content: text(index),
+}));
 
 export const PLACEHOLDER_SENT: MessageList = {
   messages: indexes(3).map(message),

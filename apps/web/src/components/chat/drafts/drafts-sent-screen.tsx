@@ -1,6 +1,7 @@
 import type { DraftsTab } from "@/chat/chat-view";
 import {
   PLACEHOLDER_DRAFTS,
+  PLACEHOLDER_SCHEDULED,
   PLACEHOLDER_SENT,
 } from "@/chat/saved-placeholders";
 import { useSavedLists } from "@/chat/use-saved-lists";
@@ -104,7 +105,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
             onCancel={lists.cancel}
             onEdit={lists.edit}
             onSendNow={lists.sendNow}
-            scheduled={lists.scheduled ?? []}
+            scheduled={lists.scheduled ?? PLACEHOLDER_SCHEDULED}
           />
         </HomeBody>
       ) : null}
