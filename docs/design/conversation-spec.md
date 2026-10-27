@@ -11,7 +11,7 @@ Decisions the boards carry:
 - The New line is variant C from board 45 (marked chosen there and drawn on the stream boards): "New" on the left, then a 1px `edge` rule, 24px, the same grammar as day dividers, no new colour (`StreamDivider kind="new"`).
 - External DMs: no yellow. The org shows as the same `OrgBadge` as the shared-channel header, and the notice is the neutral strip with a grey globe: "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM."
 - One notice strip component (`NoticeStrip`, 36px, under the tab row) for shared, pending, external, read-only and surface-off notices. Where the action has to happen in Slack the action is "Open in Slack ↗" (`NoticeLinkOut`).
-- Lists of things (pins, list items, bookmarks menu) are flat one-line 36px rows, no cards, hover-only actions in a reserved slot (`RowActions`).
+- Lists of things (pins, list items, bookmarks menu) are flat one-line 36px rows, no cards, hover-only actions in a reserved slot (`List.Actions`).
 - Messages are approved variant A: 36px avatars, 15 / 22 text, 12-hour times (`chatClock`).
 - Narrow pane: the topic truncates first, then the member stack drops to the count. The member stack and every overlapping avatar group use one primitive (`AvatarStack`).
 
@@ -64,7 +64,7 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 | `SurfaceState` | `chat/surfaces/surface-state.tsx` | `icon`, `title`, `description`, `action?`; centred in `flex-1`, `pb-6`, 6px gap; 20px `ink-faint` glyph, `pt-1` 13 / 20 medium `ink-body` title, 12 / 16 `ink-faint` copy (max 400px), `pt-2.5` action | pins empty / off, canvas off, files off, list off / error, huddles off (replaced `SurfaceOff`) |
 | `SurfaceLinkOut` | `chat/surfaces/surface-link-out.tsx` | `to`; 28px `Button variant="line" size="mail"` look, "Open in Slack ↗" | `SurfaceState` actions |
 | Intro and state buttons | `Button variant="line" size="mail"` | 28px, `rounded-control`, 13 / 16 | View profile, Conversation details, Channel details, Add people ↗, Edit profile, Set a status, Try again |
-| Rows | `ListRow`, `RowLane`, `RowText`, `RowMeta`, `RowActions`, `DataTable` (`packages/ui`) | see `home-screens-spec.md` | pins (41), list tab (39) |
+| Rows | `List.Row`, `List.Lane`, `List.Text`, `List.Meta`, `List.Actions`, `DataTable` (`packages/ui`) | see `home-screens-spec.md` | pins (41), list tab (39) |
 | Menus | `DropdownMenu*`, `MENU_*` (`popup.ts`), `ChannelMenuItem`, `LinkOutNote` | see `shell-nav-spec.md` | More menus (32, 34), bookmark folder menu (37) |
 | Unchanged | `MessageItem`, `MessageHeader`, `ChatAvatar`, `PresenceDot`, `HuddleChip`, `HistoryEdge`, `Kbd`, `SkeletonScope` | | |
 
@@ -127,7 +127,7 @@ A 48px title row `px-6`: 15 / 20 semibold `ink` name, 13 / 20 `ink-subtle` "8 it
 
 ## Pins (41)
 
-`px-3 pt-1 pb-3`. A 28px `ListGroup` label "3 pinned". Rows are `ListRow` (36px, 12px gap): author lane 160px (16px avatar + 13 / 18 medium `ink-menu`), message `RowText` (13 / 18 `ink-muted`, optional 13px file glyph), "Pinned by Maya" lane 140px (12 / 16 `ink-subtle`, "Pinned by you" for me), date `RowMeta` 80px ("Sep 12"), `RowActions` 120px: "Jump to" (24px `line` button) + 24px unpin icon button. The whole row opens the message (`RowLink`). Replaces the current `MessageItem inset="card"` stack. Step 6.
+`px-3 pt-1 pb-3`. A 28px `List.Group` label "3 pinned". Rows are `List.Row` (36px, 12px gap): author lane 160px (16px avatar + 13 / 18 medium `ink-menu`), message `List.Text` (13 / 18 `ink-muted`, optional 13px file glyph), "Pinned by Maya" lane 140px (12 / 16 `ink-subtle`, "Pinned by you" for me), date `List.Meta` 80px ("Sep 12"), `List.Actions` 120px: "Jump to" (24px `line` button) + 24px unpin icon button. The whole row opens the message (`List.RowLink`). Replaces the current `MessageItem inset="card"` stack. Step 6.
 
 ## Surface off / empty (42)
 

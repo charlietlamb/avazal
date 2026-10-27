@@ -13,7 +13,7 @@ Decisions the boards carry:
 
 | Primitive | Path | Used for |
 |---|---|---|
-| Sidebar row | `apps/web/src/components/mail/sidebar-nav-item.tsx` `SIDEBAR_ITEM` | every nav, channel and DM row |
+| Sidebar row | `packages/ui/src/lib/list-styles.ts` `SIDEBAR_ITEM` (the `List` `compact` geometry) | every nav, channel and DM row |
 | Count slot | `apps/web/src/components/mail/sidebar-slot.tsx` `SidebarSlot` (new; `sidebar-count.tsx` stays the People pill) | nav counts, channel counts; shared with mail nav rows |
 | Keycap | `packages/ui/src/components/ui/kbd.tsx` via `KeyTiles` | New message `C`, menu shortcuts, browse `esc` / `↵`, connect `⌘↵` |
 | Menus | `packages/ui/src/lib/popup.ts`, `dropdown-menu.tsx`, `context-menu.tsx` | channel right-click, Channels + menu |

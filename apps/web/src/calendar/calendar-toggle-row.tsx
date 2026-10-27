@@ -3,9 +3,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
+import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
-import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 
 export function CalendarToggleRow({
   calendar,

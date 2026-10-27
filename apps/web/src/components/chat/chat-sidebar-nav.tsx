@@ -5,6 +5,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
+import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { unreadTotal } from "@/chat/chat-directory";
@@ -21,7 +22,6 @@ import {
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
-import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { SidebarSlot } from "@/components/mail/sidebar-slot";
 
 function NavTrailing({

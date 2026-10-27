@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { ListGroup } from "@avazal/ui/components/list-group";
+import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -48,11 +48,13 @@ export function PinsPanel({
   return (
     <WithMembers members={pins.data?.members ?? []}>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-1 pb-3 [scrollbar-gutter:stable]">
-        <ListGroup label={`${messages.length} pinned`}>
-          {messages.map((message) => (
-            <PinRow key={message.id} message={message} />
-          ))}
-        </ListGroup>
+        <List>
+          <List.Group label={`${messages.length} pinned`}>
+            {messages.map((message) => (
+              <PinRow key={message.id} message={message} />
+            ))}
+          </List.Group>
+        </List>
       </div>
     </WithMembers>
   );

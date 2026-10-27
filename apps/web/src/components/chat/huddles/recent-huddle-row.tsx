@@ -1,17 +1,12 @@
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import {
-  ListRow,
-  RowLane,
-  RowMeta,
-  RowText,
-} from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
 import { Link } from "@tanstack/react-router";
 import { panelSearch, patchChatSearch } from "@/chat/chat-view";
 import { durationLabel, huddleDay, participantsLine } from "@/chat/huddle-text";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationLane } from "@/components/chat/conversation-lane";
-import { RowLink } from "@/components/chat/home/row-link";
 import { HuddleFaces } from "@/components/chat/huddles/huddle-faces";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 
@@ -19,14 +14,18 @@ export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
   const { me, members, now } = useChatDirectory();
   const notesFileId = entry.notesFileId;
   return (
-    <ListRow className="gap-3">
-      <RowLink
-        label="Open huddle thread"
-        to={{
-          kind: "conversation",
-          conversationId: entry.conversationId,
-          threadId: entry.messageId,
-        }}
+    <List.Row className="gap-3">
+      <List.RowLink
+        aria-label="Open huddle thread"
+        render={
+          <ChatLink
+            to={{
+              kind: "conversation",
+              conversationId: entry.conversationId,
+              threadId: entry.messageId,
+            }}
+          />
+        }
       />
       <ConversationLane
         className="w-45"
@@ -34,12 +33,12 @@ export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
       />
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <HuddleFaces memberIds={entry.memberIds} />
-        <RowText>{participantsLine(entry.memberIds, me, members)}</RowText>
+        <List.Text>{participantsLine(entry.memberIds, me, members)}</List.Text>
       </span>
-      <RowLane className="w-22.5 text-ink-subtle text-xs tabular-nums leading-4">
+      <List.Lane className="w-22.5 text-ink-subtle text-xs tabular-nums leading-4">
         {durationLabel(entry.startedAt, entry.endedAt ?? now)}
-      </RowLane>
-      <RowLane className="w-30">
+      </List.Lane>
+      <List.Lane className="w-30">
         {notesFileId === null ? (
           <span className="text-ink-subtle text-xs leading-4">No notes</span>
         ) : (
@@ -61,8 +60,8 @@ export function RecentHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
             Huddle notes
           </Link>
         )}
-      </RowLane>
-      <RowMeta className="w-41">{huddleDay(entry.startedAt, now)}</RowMeta>
-    </ListRow>
+      </List.Lane>
+      <List.Meta className="w-41">{huddleDay(entry.startedAt, now)}</List.Meta>
+    </List.Row>
   );
 }

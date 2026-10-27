@@ -1,11 +1,5 @@
-import {
-  ListRow,
-  RowActions,
-  RowLane,
-  RowMark,
-  RowMeta,
-  RowText,
-} from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
+import { UnreadDot } from "@avazal/ui/components/unread-dot";
 import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { type ActivityRowModel, isThreadReply } from "@/chat/activity-rows";
@@ -19,7 +13,7 @@ import { ActivityMarkRead } from "@/components/chat/activity-mark-read";
 import { ActivityPlace } from "@/components/chat/activity-place";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { RowLink } from "@/components/chat/home/row-link";
+import { ChatLink } from "@/components/chat/chat-link";
 
 const ACTIONS_LANE = "w-72.5 max-xl:hidden";
 
@@ -44,42 +38,45 @@ export const ActivityRow = memo(function ActivityRow({
       : speakerOf(row.item.message.author, members);
   const actions = firstButtons(appBlocksOf(row.item.message));
   return (
-    <ListRow>
-      <RowLink label={`${speaker.name}: ${row.preview}`} to={row.target} />
-      <RowMark unread={row.unread} />
+    <List.Row>
+      <List.RowLink
+        aria-label={`${speaker.name}: ${row.preview}`}
+        render={<ChatLink to={row.target} />}
+      />
+      <List.Mark>{row.unread ? <UnreadDot /> : null}</List.Mark>
       <ChatAvatar size="xs" speaker={speaker} />
-      <RowLane
+      <List.Lane
         className={cn(
           "w-30 font-medium text-label leading-4.5",
           row.unread ? "text-ink" : "text-ink-secondary"
         )}
       >
         <span className="truncate">{speaker.name}</span>
-      </RowLane>
-      <RowLane className="w-32.5 gap-1 font-medium text-ink-faint text-xs">
+      </List.Lane>
+      <List.Lane className="w-32.5 gap-1 font-medium text-ink-faint text-xs">
         <ActivityPlace
           conversation={row.conversation}
           thread={isThreadReply(row.item)}
         />
-      </RowLane>
-      <RowText className={previewTone(row.unread, actions !== null)}>
+      </List.Lane>
+      <List.Text className={previewTone(row.unread, actions !== null)}>
         {row.preview}
-      </RowText>
+      </List.Text>
       {actions === null ? (
-        <RowActions className={ACTIONS_LANE}>
+        <List.Actions className={ACTIONS_LANE}>
           {row.unread ? <ActivityMarkRead item={row.item} /> : null}
           <ActivityDoneButton onDone={() => onDone(row, speaker.name)} />
-        </RowActions>
+        </List.Actions>
       ) : (
-        <RowActions always className={ACTIONS_LANE}>
+        <List.Actions className={ACTIONS_LANE} reveal="always">
           <ActivityAppActions actions={actions} />
-        </RowActions>
+        </List.Actions>
       )}
-      <RowMeta className="w-16">
+      <List.Meta className="w-16">
         <time dateTime={row.item.at.toISOString()}>
           {activityTime(row.item.at, now)}
         </time>
-      </RowMeta>
-    </ListRow>
+      </List.Meta>
+    </List.Row>
   );
 });

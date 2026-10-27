@@ -1,5 +1,5 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
-import { ListGroup } from "@avazal/ui/components/list-group";
+import { List } from "@avazal/ui/components/list";
 import {
   placeholderThreads,
   threadDays,
@@ -59,13 +59,15 @@ export function ThreadsScreen({
         isEmpty={days.length === 0}
         loading={loading}
       >
-        {days.map((day) => (
-          <ListGroup key={day.key} label={day.label}>
-            {day.items.map((row) => (
-              <ThreadRow key={row.key} row={row} />
-            ))}
-          </ListGroup>
-        ))}
+        <List>
+          {days.map((day) => (
+            <List.Group key={day.key} label={day.label}>
+              {day.items.map((row) => (
+                <ThreadRow key={row.key} row={row} />
+              ))}
+            </List.Group>
+          ))}
+        </List>
       </HomeBody>
     </HomeScreen>
   );

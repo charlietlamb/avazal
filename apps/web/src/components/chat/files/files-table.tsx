@@ -2,6 +2,7 @@ import { formatSize } from "@avazal/schema/attachment";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { type DataColumn, DataTable } from "@avazal/ui/components/data-table";
+import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { fileDay, fileTitle } from "@/chat/file-kinds";
@@ -113,13 +114,11 @@ export function FilesTable({
       label="Files"
       rowKey={(entry) => entry.file.id}
       rowOverlay={(entry) => (
-        <button
+        <List.RowLink
           aria-label={`Preview ${fileTitle(entry.file)}`}
           aria-pressed={entry.file.id === selected}
-          className="absolute inset-0 rounded-md outline-none focus-visible:ring-1 focus-visible:ring-tab-edge focus-visible:ring-inset"
-          data-row-link=""
           onClick={() => onSelect(entry.file.id)}
-          type="button"
+          render={<button type="button" />}
         />
       )}
       rows={entries}

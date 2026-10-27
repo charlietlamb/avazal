@@ -3,11 +3,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@avazal/ui/components/ui/sidebar-menu";
+import { SIDEBAR_ITEM } from "@avazal/ui/lib/list-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { ContactAvatar } from "@/components/mail/contact-avatar";
 import { MailLink } from "@/components/mail/mail-link";
 import { SidebarCount } from "@/components/mail/sidebar-count";
-import { SIDEBAR_ITEM } from "@/components/mail/sidebar-nav-item";
 import { personTime } from "@/mail/mail-time";
 import type { SidebarPerson as Person } from "@/mail/sidebar-people";
 

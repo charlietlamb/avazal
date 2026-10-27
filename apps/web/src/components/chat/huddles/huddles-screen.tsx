@@ -1,5 +1,5 @@
 import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
-import { ListGroup } from "@avazal/ui/components/list-group";
+import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -23,26 +23,26 @@ const EMPTY: HuddlesPage = { live: [], recent: [], members: [] };
 
 function HuddleList({ page }: { readonly page: HuddlesPage }) {
   return (
-    <>
+    <List>
       {page.live.length === 0 ? null : (
-        <ListGroup label="Live now">
+        <List.Group label="Live now">
           {page.live.map((entry) => (
             <LiveHuddleRow entry={entry} key={entry.messageId} />
           ))}
-        </ListGroup>
+        </List.Group>
       )}
-      <ListGroup label="Recent">
+      <List.Group label="Recent">
         {page.recent.length === 0 ? (
-          <p className="flex h-9 items-center px-3 text-ink-faint text-xs leading-4">
+          <li className="flex h-9 items-center px-3 text-ink-faint text-xs leading-4">
             Huddles from your channels and DMs will show up here.
-          </p>
+          </li>
         ) : (
           page.recent.map((entry) => (
             <RecentHuddleRow entry={entry} key={entry.messageId} />
           ))
         )}
-      </ListGroup>
-    </>
+      </List.Group>
+    </List>
   );
 }
 

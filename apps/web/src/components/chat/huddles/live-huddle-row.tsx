@@ -1,10 +1,5 @@
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import {
-  ListRow,
-  RowActions,
-  RowLane,
-  RowText,
-} from "@avazal/ui/components/list-row";
+import { List } from "@avazal/ui/components/list";
 import { durationLabel, liveLine } from "@/chat/huddle-text";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -16,7 +11,7 @@ import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
   const { me, members, now } = useChatDirectory();
   return (
-    <ListRow className="gap-3">
+    <List.Row className="gap-3">
       <ConversationLane
         className="w-45"
         conversationId={entry.conversationId}
@@ -25,12 +20,12 @@ export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
       />
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <HuddleFaces memberIds={entry.memberIds} />
-        <RowText>{liveLine(entry, me, members)}</RowText>
+        <List.Text>{liveLine(entry, me, members)}</List.Text>
       </span>
-      <RowLane className="w-22.5 font-medium text-success text-xs tabular-nums leading-4">
+      <List.Lane className="w-22.5 font-medium text-success text-xs tabular-nums leading-4">
         {durationLabel(entry.startedAt, now)}
-      </RowLane>
-      <RowActions always className="w-74">
+      </List.Lane>
+      <List.Actions className="w-74" reveal="always">
         <ChatLink
           className={ROW_BUTTON}
           to={{
@@ -51,7 +46,7 @@ export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
             Join ↗
           </a>
         )}
-      </RowActions>
-    </ListRow>
+      </List.Actions>
+    </List.Row>
   );
 }
