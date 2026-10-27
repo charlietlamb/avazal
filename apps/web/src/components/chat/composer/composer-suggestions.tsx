@@ -1,157 +1,73 @@
-import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
-import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
 import { Fragment } from "react";
-import {
-  type Suggestion,
-  suggestionKey,
-  type Trigger,
-} from "@/chat/composer/autocomplete";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
+import { suggestionKey, type Trigger } from "@/chat/composer/autocomplete";
+import { suggestionGroups } from "@/chat/composer/suggestion-groups";
 import { useComposer } from "@/components/chat/composer/composer-context";
-import {
-  COMPOSER_HEADING,
-  COMPOSER_ROW,
-  COMPOSER_ROW_NOTE,
-  COMPOSER_RULE,
-} from "@/components/chat/composer/composer-styles";
-import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { EmojiGlyph } from "@/components/chat/emoji-glyph";
+import { SuggestionRow } from "@/components/chat/composer/suggestions/suggestion-row";
 
 export const SUGGESTIONS_ID = "composer-suggestions";
 
-const WIDTH: Readonly<Record<Trigger, string>> = {
-  "@": "w-75",
-  "#": "w-60",
-  ":": "w-60",
-};
-
-const BROADCAST_NOTE: Readonly<Record<BroadcastRange, string>> = {
-  here: "Active members",
-  channel: "Everyone in the channel",
-  everyone: "Everyone in the workspace",
-};
-
 export const optionId = (index: number) => `${SUGGESTIONS_ID}-${index}`;
 
-function SuggestionFace({ suggestion }: { readonly suggestion: Suggestion }) {
-  switch (suggestion.kind) {
-    case "member":
-      return (
-        <>
-          <ChatAvatar
-            size="xs"
-            speaker={{
-              id: suggestion.member.externalId,
-              name: suggestion.member.name,
-              imageUrl: suggestion.member.avatarUrl,
-              emoji: null,
-              isApp: suggestion.member.kind !== "person",
-            }}
-          />
-          <span className="min-w-0 flex-1 truncate">
-            {suggestion.member.name}
-          </span>
-          {suggestion.member.displayName ? (
-            <span className={COMPOSER_ROW_NOTE}>
-              {suggestion.member.displayName}
-            </span>
-          ) : null}
-        </>
-      );
-    case "broadcast":
-      return (
-        <>
-          <span className="flex size-4.5 shrink-0 items-center justify-center rounded-sm bg-chip font-normal text-2xs text-ink-secondary">
-            @
-          </span>
-          <span className="flex-1">{suggestion.range}</span>
-          <span className={COMPOSER_ROW_NOTE}>
-            {BROADCAST_NOTE[suggestion.range]}
-          </span>
-        </>
-      );
-    case "channel":
-      return (
-        <>
-          <ConversationIcon
-            className="size-3.5"
-            conversation={suggestion.conversation}
-          />
-          <span className="min-w-0 flex-1 truncate">
-            {suggestion.conversation.name}
-          </span>
-        </>
-      );
-    default:
-      return (
-        <>
-          <span className="flex w-4 shrink-0 justify-center text-sm leading-4.5">
-            <EmojiGlyph name={suggestion.name} />
-          </span>
-          <span className="min-w-0 flex-1 truncate">:{suggestion.name}:</span>
-          {suggestion.custom ? (
-            <span className={COMPOSER_ROW_NOTE}>Custom</span>
-          ) : null}
-        </>
-      );
-  }
-}
+const WIDTH: Readonly<Record<Trigger, string>> = {
+  "@": "w-95",
+  "#": "w-70",
+  ":": "w-70",
+};
 
-function Rule() {
-  return (
-    <div className={COMPOSER_RULE}>
-      <span />
-    </div>
-  );
-}
+const NOTHING: Readonly<Record<Trigger, string>> = {
+  "@": "Nobody or nothing called",
+  "#": "No channel called",
+  ":": "No emoji called",
+};
 
 export function ComposerSuggestions() {
   const { actions, state } = useComposer();
   const { autocomplete, suggestions } = state;
-  if (autocomplete === null || suggestions.length === 0) {
+  if (
+    autocomplete === null ||
+    (suggestions.length === 0 && autocomplete.query === "")
+  ) {
     return null;
   }
-  const { highlighted, trigger } = autocomplete;
-  const firstBroadcast = suggestions.findIndex(
-    (suggestion) => suggestion.kind === "broadcast"
-  );
+  const { highlighted, query, trigger } = autocomplete;
   return (
-    <div
-      className={cn(
-        "absolute bottom-full left-0 z-20 mb-1.5 flex max-h-80 flex-col overflow-y-auto",
-        WIDTH[trigger],
-        FLOATING_PANEL
-      )}
-      id={SUGGESTIONS_ID}
-      role="listbox"
+    <SuggestionMenu
+      className={`absolute bottom-full left-0 z-20 mb-1.5 ${WIDTH[trigger]}`}
     >
-      {trigger === "@" && firstBroadcast !== 0 ? (
-        <p className={COMPOSER_HEADING}>People</p>
-      ) : null}
-      {suggestions.map((suggestion, index) => (
-        <Fragment key={suggestionKey(suggestion)}>
-          {index === firstBroadcast && index > 0 ? <Rule /> : null}
-          <div
-            aria-selected={index === highlighted}
-            className={cn(
-              COMPOSER_ROW,
-              suggestion.kind === "member" && "h-7.5"
-            )}
-            data-highlighted={index === highlighted ? "" : undefined}
-            id={optionId(index)}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              actions.choose(suggestion);
-            }}
-            onMouseMove={() => actions.highlight(index)}
-            role="option"
-            tabIndex={-1}
-          >
-            <SuggestionFace suggestion={suggestion} />
-          </div>
-        </Fragment>
-      ))}
-    </div>
+      {suggestions.length === 0 ? (
+        <SuggestionMenu.Empty>
+          {NOTHING[trigger]} “{query}”
+        </SuggestionMenu.Empty>
+      ) : (
+        <SuggestionMenu.List id={SUGGESTIONS_ID}>
+          {suggestionGroups(suggestions).map((group, position) => (
+            <Fragment key={group.kind}>
+              {group.label === null ? (
+                position > 0 && <SuggestionMenu.Separator />
+              ) : (
+                <SuggestionMenu.Label>{group.label}</SuggestionMenu.Label>
+              )}
+              {group.entries.map(({ index, suggestion }) => (
+                <SuggestionMenu.Item
+                  highlighted={index === highlighted}
+                  id={optionId(index)}
+                  key={suggestionKey(suggestion)}
+                  onChoose={() => actions.choose(suggestion)}
+                  onHighlight={() => actions.highlight(index)}
+                >
+                  <SuggestionRow query={query} suggestion={suggestion} />
+                </SuggestionMenu.Item>
+              ))}
+            </Fragment>
+          ))}
+        </SuggestionMenu.List>
+      )}
+      <SuggestionMenu.Footer>
+        <SuggestionMenu.Key keys="↑↓">move</SuggestionMenu.Key>
+        <SuggestionMenu.Key keys="↵">insert</SuggestionMenu.Key>
+        <SuggestionMenu.Key keys="Esc">close</SuggestionMenu.Key>
+      </SuggestionMenu.Footer>
+    </SuggestionMenu>
   );
 }

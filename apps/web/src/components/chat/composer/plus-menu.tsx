@@ -1,16 +1,16 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
+import { KbdChord } from "@avazal/ui/components/kbd";
+import { MENU_HINT } from "@avazal/ui/lib/popup";
 import type { ComponentType, ReactElement, SVGProps } from "react";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ArrowOutIcon } from "@/components/chat/chat-icons";
 import {
   AppsIcon,
   BulletListIcon,
@@ -19,11 +19,6 @@ import {
   UploadIcon,
   WorkflowIcon,
 } from "@/components/chat/composer/composer-icons";
-import {
-  COMPOSER_ROW,
-  COMPOSER_ROW_NOTE,
-  COMPOSER_RULE,
-} from "@/components/chat/composer/composer-styles";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -47,7 +42,6 @@ export function PlusMenu({
   readonly open: boolean;
   readonly trigger: ReactElement;
 }) {
-  const mod = useMetaKeyLabel();
   const { capabilities } = useChatDirectory();
   const linkOut = capabilities?.linkOut ?? null;
   const openLink = useOpenLink();
@@ -55,48 +49,38 @@ export function PlusMenu({
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent
-        className={cn("w-65", FLOATING_PANEL)}
+        align="start"
+        className="w-70"
         side="top"
         sideOffset={8}
       >
-        <DropdownMenuItem className={COMPOSER_ROW} onClick={onUpload}>
-          <UploadIcon />
-          <span className="flex-1">Upload from computer</span>
-          <span className={COMPOSER_ROW_NOTE}>
-            {mod === "⌘" ? "⌘U" : "Ctrl U"}
-          </span>
-        </DropdownMenuItem>
-        <DropdownMenuItem className={COMPOSER_ROW} onClick={onSnippet}>
-          <CodeIcon />
-          <span className="flex-1">Text snippet</span>
-          <span className={COMPOSER_ROW_NOTE}>
-            {mod === "⌘" ? "⇧⌘↵" : "Ctrl ⇧ ↵"}
-          </span>
-        </DropdownMenuItem>
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={onUpload}>
+            <UploadIcon />
+            <span className="flex-1">Upload from computer</span>
+            <KbdChord className="ml-auto" keys="mod+u" />
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onSnippet}>
+            <CodeIcon />
+            <span className="flex-1">Text snippet</span>
+            <KbdChord className="ml-auto" keys="shift+mod+enter" />
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
         {linkOut === null ? null : (
           <>
-            <div className={COMPOSER_RULE}>
-              <span />
-            </div>
-            {LINK_OUT.map(({ icon: ItemIcon, label }) => (
-              <DropdownMenuItem
-                className={COMPOSER_ROW}
-                key={label}
-                onClick={() => openLink("workspace")}
-              >
-                <ItemIcon />
-                <span className="flex-1">{label}</span>
-                <span
-                  className={cn(
-                    COMPOSER_ROW_NOTE,
-                    "flex items-center gap-1 [&_svg]:size-2.5"
-                  )}
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {LINK_OUT.map(({ icon: ItemIcon, label }) => (
+                <DropdownMenuItem
+                  key={label}
+                  onClick={() => openLink("workspace")}
                 >
-                  Open in {linkOut.label}
-                  <ArrowOutIcon />
-                </span>
-              </DropdownMenuItem>
-            ))}
+                  <ItemIcon />
+                  <span className="flex-1">{label}</span>
+                  <span className={MENU_HINT}>Open in {linkOut.label} ↗</span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
           </>
         )}
       </DropdownMenuContent>

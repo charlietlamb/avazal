@@ -12,8 +12,11 @@ import {
 import { useChatWrite } from "@/chat/composer/chat-write";
 import type { Autocomplete } from "@/chat/composer/composer-state";
 import type { TokenLabels } from "@/chat/composer/composer-tokens";
+import { orderSuggestions } from "@/chat/composer/suggestion-groups";
 import { emojiGlyph } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
+
+const MENTION_CHANNELS = 3;
 
 export function useTokenLabels(): TokenLabels {
   const { conversations, emoji, members } = useChatDirectory();
@@ -41,10 +44,11 @@ export function useComposerSuggestions(
   );
   switch (autocomplete?.trigger) {
     case "@":
-      return [
+      return orderSuggestions([
         ...memberSuggestions(search.data ?? [...members.values()], query),
+        ...channelSuggestions(conversations.values(), query, MENTION_CHANNELS),
         ...broadcastSuggestions(query, conversation),
-      ];
+      ]);
     case "#":
       return channelSuggestions(conversations.values(), query);
     case ":":

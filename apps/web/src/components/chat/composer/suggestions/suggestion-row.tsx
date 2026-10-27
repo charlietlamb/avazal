@@ -1,0 +1,31 @@
+import type { ComponentType } from "react";
+import type { Suggestion } from "@/chat/composer/autocomplete";
+import { BroadcastSuggestion } from "@/components/chat/composer/suggestions/broadcast-suggestion";
+import { ChannelSuggestion } from "@/components/chat/composer/suggestions/channel-suggestion";
+import { EmojiSuggestion } from "@/components/chat/composer/suggestions/emoji-suggestion";
+import { MemberSuggestion } from "@/components/chat/composer/suggestions/member-suggestion";
+
+type Kind = Suggestion["kind"];
+
+export interface SuggestionProps<K extends Kind> {
+  readonly query: string;
+  readonly suggestion: Extract<Suggestion, { readonly kind: K }>;
+}
+
+const ROW: { readonly [K in Kind]: ComponentType<SuggestionProps<K>> } = {
+  broadcast: BroadcastSuggestion,
+  channel: ChannelSuggestion,
+  emoji: EmojiSuggestion,
+  member: MemberSuggestion,
+};
+
+export function SuggestionRow({
+  query,
+  suggestion,
+}: {
+  readonly query: string;
+  readonly suggestion: Suggestion;
+}) {
+  const View = ROW[suggestion.kind] as ComponentType<SuggestionProps<Kind>>;
+  return <View query={query} suggestion={suggestion} />;
+}

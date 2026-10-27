@@ -26,7 +26,9 @@ const chordParts = (chord: string) => {
   const key = parts.at(-1) ?? "";
   const modifiers = parts
     .slice(0, -1)
-    .filter((modifier) => modifier !== "shift" || LETTER.test(key));
+    .filter(
+      (modifier) => modifier !== "shift" || key.length > 1 || LETTER.test(key)
+    );
   return [...modifiers, key];
 };
 

@@ -97,7 +97,8 @@ export const memberSuggestions = (
 
 export const channelSuggestions = (
   conversations: Iterable<Conversation>,
-  query: string
+  query: string,
+  limit = LIMIT
 ): readonly Suggestion[] =>
   ranked(
     [...conversations].filter(
@@ -108,7 +109,7 @@ export const channelSuggestions = (
     (conversation) => conversation.name ?? "",
     query
   )
-    .slice(0, LIMIT)
+    .slice(0, limit)
     .map((conversation) => ({ kind: "channel", conversation }));
 
 export const emojiSuggestions = (
