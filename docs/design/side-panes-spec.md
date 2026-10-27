@@ -17,7 +17,7 @@ Decisions the boards carry:
 | `SidePaneHeader` | `chat/side-pane-header.tsx` (new) | `mark?: ReactNode`, `title`, `context?: ReactNode`, `more?: ReactNode`, `close: ReactNode` (a link or button); 44px (`h-11`), `pr-2.5`, `pl-2.5` with a mark else `pl-4.5`, 6px gap; title 13 / 20 semibold `ink` truncating; context "in" `ink-subtle` + 12px `ConversationIcon` `ink-faint` + name 13 / 20 medium `ink-faint`, truncates first; `border-b border-border` | all panes |
 | `SIDE_PANE_CLOSE` | `chat/header-styles.ts` | `CONVERSATION_ICON_BUTTON` with a 14px `CloseIcon` | all panes |
 | Source mark | `ThreadSourceMark` (existing, 28px) | | thread |
-| Messages | `MessageItem` (`inset="root"`, `inset="reply" quiet`), `OutboxMessage` (existing) | | thread |
+| Messages | `ThreadRootMessage`, `ThreadReplyMessage`, `DeletedMessage` (`chat/message/`), `OutboxMessage` (existing) | | thread |
 | Composer | `ComposerSlot` with `threadRootId` and the Also send row (existing) | | thread |
 | Line buttons | `PROFILE_BUTTON` (30px, `rounded-control`, `shadow-line`) and `Button variant="line" size="mail-sm"` | | profile, file preview |
 | Loading | `SkeletonScope` over placeholder content (existing) | | all panes |
@@ -38,9 +38,9 @@ Decisions the boards carry:
 | Element | Value |
 |---|---|
 | Header | mark (`ThreadSourceMark`), "Thread", context "in #design" (DM: the person's name, no glyph). Close clears `?thread`. |
-| Root | `MessageItem inset="root" showThread={false}`, `pt-2`. App messages (with blocks and buttons) work as the root. |
+| Root | `ThreadRootMessage` (no thread summary), `pt-2`. App messages (with blocks and buttons) work as the root. |
 | Replies rule | 30px (`h-7.5`), `px-5 pt-2.5 pb-1`, 10px gap: "3 replies" 12 / 16 medium `ink-subtle`, 1px `border-subtle` rule. Hidden at 0 replies. (Exists as `RepliesRule`; rule goes from `border` to `border-subtle`.) |
-| Replies | `MessageItem inset="reply" quiet`, same 36px avatar and 15 / 22 text as the stream. |
+| Replies | `ThreadReplyMessage` (quiet body), same 36px avatar and 15 / 22 text as the stream. |
 | Your reply sending | `OutboxMessage` + `OutboxStatusLine`, styled by section 5 board 65 (System pills + outbox, not built yet): 60% row, one 12 / 16 line: "Sending…" `ink-faint`; "Waiting for connection" + Delete; "Not sent" medium `destructive` + Retry (`ink-menu`) + Delete (`ink-muted`). No banner. The pane picks this up when 65 lands; it adds nothing of its own. |
 | Composer | `ComposerSlot` `px-5 pt-2`, placeholder "Reply…", Also send to #channel (or the DM name) as a 14px checkbox row inside the composer, typing row reserved under it. |
 | Behaviour | Opens at the bottom and sticks while replies arrive (`useStickToBottom`); reading marks the thread read (`useAutoRead`). |

@@ -9,16 +9,16 @@ import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { conversationTitle } from "@/chat/chat-directory";
 import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
+import { isOwnMessage } from "@/chat/own-message";
 import { streamItems } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerSlot } from "@/components/chat/composer-slot";
-import { ConversationHeader } from "@/components/chat/conversation-header";
+import { CONVERSATION_HEADER } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
 import { ConversationNotice } from "@/components/chat/conversation-notice";
 import { HistoryLimitLine } from "@/components/chat/history-limit-line";
 import { useMessageActions } from "@/components/chat/message-actions-context";
-import { isOwnMessage } from "@/components/chat/message-menu";
 import { MessageStream } from "@/components/chat/message-stream";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel-view";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-bar";
@@ -99,6 +99,7 @@ export function ConversationScreen({
       messageActions?.store.set({ editing: { message: own, place: "stream" } });
     }
   };
+  const Header = CONVERSATION_HEADER[conversation.kind];
   useChatKeymap({
     conversation,
     messages: content.messages,
@@ -107,7 +108,7 @@ export function ConversationScreen({
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <ConversationHeader
+        <Header
           conversation={conversation}
           memberCount={content.memberCount}
           memberIds={authors}

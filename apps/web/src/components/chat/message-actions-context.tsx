@@ -24,8 +24,6 @@ interface MessageActionsValue {
 
 const MessageActionsContext = createContext<MessageActionsValue | null>(null);
 
-const CurrentMessageContext = createContext<MessageTarget | null>(null);
-
 export function MessageActionsProvider({
   actions,
   children,
@@ -66,10 +64,6 @@ export function useMessageUi<T>(
 }
 
 const noSubscribe = () => () => undefined;
-
-export const CurrentMessage = CurrentMessageContext;
-
-export const useCurrentMessage = () => use(CurrentMessageContext);
 
 export function useMessageBar(target: MessageTarget | null) {
   const value = useMessageActions();

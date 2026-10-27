@@ -1,0 +1,26 @@
+import { CARD_TITLE } from "@/components/chat/attachment-source";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { MediaPreview } from "@/components/chat/media-preview";
+
+export function VideoBlock({ block: { video } }: BlockProps<"video">) {
+  const caption = [video.provider, video.caption].filter(Boolean).join(" · ");
+  return (
+    <a
+      className="flex w-120 max-w-full flex-col gap-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+      href={video.url}
+      rel="noreferrer"
+      target="_blank"
+    >
+      <span className={CARD_TITLE}>{video.title}</span>
+      <MediaPreview
+        alt={video.alt}
+        className="h-67.5 rounded-md"
+        play
+        url={video.thumbnailUrl}
+      />
+      {caption === "" ? null : (
+        <span className="text-ink-subtle text-xs">{caption}</span>
+      )}
+    </a>
+  );
+}

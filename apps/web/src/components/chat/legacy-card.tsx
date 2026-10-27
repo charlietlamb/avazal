@@ -13,9 +13,9 @@ import {
   CARD_TITLE,
   SourceIcon,
 } from "@/components/chat/attachment-source";
-import { MediaPreview } from "@/components/chat/block-media";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { FieldGrid } from "@/components/chat/field-grid";
+import { MediaPreview } from "@/components/chat/media-preview";
+import { RichFieldGrid } from "@/components/chat/rich-field-grid";
 import { RichTextView } from "@/components/chat/rich-text";
 import { ThumbImage } from "@/components/chat/thumb-image";
 
@@ -93,7 +93,7 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
             <RichTextView className={CARD_TEXT} content={card.text} />
           )}
           {card.fields.length === 0 ? null : (
-            <FieldGrid
+            <RichFieldGrid
               fields={card.fields.map((field) => ({
                 label: field.title,
                 value: fieldValue(field.value),

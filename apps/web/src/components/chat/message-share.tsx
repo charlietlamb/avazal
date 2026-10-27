@@ -1,12 +1,12 @@
 import type { MessageShare as MessageShareAttachment } from "@avazal/schema/chat-message";
+import { Dot } from "@avazal/ui/components/dot";
+import { QuoteBar } from "@avazal/ui/components/quote-bar";
 import { chatDay } from "@/chat/chat-time";
 import { tsToDate } from "@/chat/message-ts";
 import { repliesLabel } from "@/chat/thread-rows";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
-import { DotSeparator } from "@/components/chat/dot-separator";
-import { QuoteBar } from "@/components/chat/quote-bar";
 
 export function MessageShare({
   share,
@@ -67,9 +67,7 @@ export function MessageShare({
                 View message
               </ChatLink>
             )}
-            {conversation === undefined || replyCount === 0 ? null : (
-              <DotSeparator />
-            )}
+            {conversation === undefined || replyCount === 0 ? null : <Dot />}
             {replyCount === 0 ? null : (
               <span className="text-ink-subtle">
                 {repliesLabel(replyCount)}

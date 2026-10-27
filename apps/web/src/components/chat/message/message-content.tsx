@@ -1,0 +1,24 @@
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
+import { useMessage } from "@/components/chat/message/message-context";
+
+const hasExtras = (message: ChatMessage) =>
+  message.files.length > 0 ||
+  message.attachments.length > 0 ||
+  message.reactions.length > 0 ||
+  (message.thread?.replyCount ?? 0) > 0;
+
+export function MessageContent({ children }: { readonly children: ReactNode }) {
+  const { state } = useMessage();
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 flex-col",
+        hasExtras(state.message) || state.editing ? "gap-1" : "gap-0.5"
+      )}
+    >
+      {children}
+    </div>
+  );
+}

@@ -1,8 +1,8 @@
+import { Notice } from "@avazal/ui/components/notice";
 import type { LinkTarget } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { EyeIcon } from "@/components/chat/chat-icons";
-import { NoticeLinkOut } from "@/components/chat/notice-link-out";
-import { NoticeStrip } from "@/components/chat/notice-strip";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 export function ReadOnlyNotice({
   noun,
@@ -14,10 +14,14 @@ export function ReadOnlyNotice({
   const { capabilities } = useChatDirectory();
   const service = capabilities?.linkOut?.label ?? null;
   return (
-    <NoticeStrip action={<NoticeLinkOut to={to} />} icon={<EyeIcon />}>
-      {service === null
-        ? "Read only."
-        : `Read only. ${noun} are edited in ${service}.`}
-    </NoticeStrip>
+    <Notice variant="strip">
+      <Notice.Icon render={<EyeIcon />} />
+      <Notice.Text>
+        {service === null
+          ? "Read only."
+          : `Read only. ${noun} are edited in ${service}.`}
+      </Notice.Text>
+      <Notice.Action render={<LinkOutLabel to={to} />} />
+    </Notice>
   );
 }

@@ -1,7 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { Notice } from "@avazal/ui/components/notice";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { externalOrg, externalOrgsOf, orgsById } from "@/chat/channel-admin";
 import { firstName } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-view";
@@ -13,35 +14,32 @@ import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { GlobeIcon, PendingIcon } from "@/components/chat/chat-icons";
-import { NoticeLinkOut } from "@/components/chat/notice-link-out";
-import { NOTICE_ACTION, NoticeStrip } from "@/components/chat/notice-strip";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
 
-const ICON: Record<ConversationNoticeKind, ReactNode> = {
-  external: <GlobeIcon />,
-  pending: <PendingIcon />,
-  shared: <GlobeIcon />,
-};
-
-function NoticeAction({
-  conversation,
-  kind,
-}: {
-  readonly conversation: Conversation;
-  readonly kind: ConversationNoticeKind;
-}) {
-  switch (kind) {
-    case "shared":
-      return (
-        <Link className={NOTICE_ACTION} search={detailsSearch("about")} to=".">
-          Channel details
-        </Link>
-      );
-    case "pending":
-      return <NoticeLinkOut to={conversation.id} />;
-    default:
-      return null;
-  }
+interface NoticeKindView {
+  readonly action: ComponentType<{ readonly conversation: Conversation }>;
+  readonly icon: ReactElement;
 }
+
+const NO_ACTION = () => null;
+
+const NOTICE_KIND: Record<ConversationNoticeKind, NoticeKindView> = {
+  external: { icon: <GlobeIcon />, action: NO_ACTION },
+  pending: {
+    icon: <PendingIcon />,
+    action: ({ conversation }) => (
+      <Notice.Action render={<LinkOutLabel to={conversation.id} />} />
+    ),
+  },
+  shared: {
+    icon: <GlobeIcon />,
+    action: () => (
+      <Notice.Action render={<Link search={detailsSearch("about")} to="." />}>
+        Channel details
+      </Notice.Action>
+    ),
+  },
+};
 
 export function ConversationNotice({
   conversation,
@@ -82,12 +80,12 @@ export function ConversationNotice({
   if (notice === null) {
     return null;
   }
+  const { action: Action, icon } = NOTICE_KIND[notice.kind];
   return (
-    <NoticeStrip
-      action={<NoticeAction conversation={conversation} kind={notice.kind} />}
-      icon={ICON[notice.kind]}
-    >
-      {notice.text}
-    </NoticeStrip>
+    <Notice variant="strip">
+      <Notice.Icon render={icon} />
+      <Notice.Text>{notice.text}</Notice.Text>
+      <Action conversation={conversation} />
+    </Notice>
   );
 }

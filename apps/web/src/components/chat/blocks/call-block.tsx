@@ -1,0 +1,51 @@
+import type { AppCall } from "@/chat/app-content/app-content";
+import { chatClock } from "@/chat/chat-time";
+import { durationLabel } from "@/chat/huddle-text";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { HeadphonesIcon } from "@/components/chat/chat-icons";
+import { MediaRowCard } from "@/components/chat/media-row-card";
+
+const people = (count: number) =>
+  `${count} ${count === 1 ? "person" : "people"}`;
+
+const endedLine = (call: AppCall, endedAt: Date) =>
+  [
+    "Ended",
+    call.startedAt === null ? null : durationLabel(call.startedAt, endedAt),
+    call.participants === 0 ? null : people(call.participants),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+const liveLine = (call: AppCall) =>
+  [
+    `${call.participants} in call`,
+    call.startedAt === null ? null : `started ${chatClock(call.startedAt)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+export function CallBlock({ block: { call } }: BlockProps<"call">) {
+  if (call.endedAt !== null) {
+    return (
+      <MediaRowCard
+        action={null}
+        detail={endedLine(call, call.endedAt)}
+        tile={<HeadphonesIcon />}
+        title={call.title}
+        tone="ended"
+      />
+    );
+  }
+  return (
+    <MediaRowCard
+      action={
+        call.joinUrl === null ? null : { label: "Join", url: call.joinUrl }
+      }
+      detail={liveLine(call)}
+      tile={<HeadphonesIcon />}
+      title={call.title}
+      tone="live"
+    />
+  );
+}

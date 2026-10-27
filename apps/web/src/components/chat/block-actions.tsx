@@ -6,10 +6,8 @@ import { createContext, type ReactNode, use, useState } from "react";
 import type { AppAction, AppConfirm } from "@/chat/app-content/app-content";
 import { speakerOf } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import {
-  useCurrentMessage,
-  useMessageActions,
-} from "@/components/chat/message-actions-context";
+import { useMessageTarget } from "@/components/chat/message/message-context";
+import { useMessageActions } from "@/components/chat/message-actions-context";
 
 type ActionMode = "inline" | "provider" | "none";
 
@@ -53,7 +51,7 @@ interface Request {
 
 function useActionState() {
   const { capabilities, ownAppId } = useChatDirectory();
-  const target = useCurrentMessage();
+  const target = useMessageTarget();
   const value = useMessageActions();
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);

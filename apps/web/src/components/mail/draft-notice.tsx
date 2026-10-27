@@ -1,6 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
+import { Notice } from "@avazal/ui/components/notice";
 import type { ReactNode } from "react";
-import { ThreadBar } from "@/components/mail/thread-bar";
 
 export function DraftNotice({
   action,
@@ -12,15 +11,11 @@ export function DraftNotice({
   readonly onAction?: () => void;
 }) {
   return (
-    <ThreadBar>
-      <p aria-live="polite" className="text-ink-muted text-label leading-4">
-        {children}
-      </p>
+    <Notice variant="bar">
+      <Notice.Text aria-live="polite">{children}</Notice.Text>
       {action && onAction ? (
-        <Button onClick={onAction} size="mail" variant="line">
-          {action}
-        </Button>
+        <Notice.Action onClick={onAction}>{action}</Notice.Action>
       ) : null}
-    </ThreadBar>
+    </Notice>
   );
 }

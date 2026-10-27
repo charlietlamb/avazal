@@ -7,7 +7,7 @@ import {
   CARD_TEXT,
   CARD_TITLE,
 } from "@/components/chat/attachment-source";
-import { MediaPreview } from "@/components/chat/block-media";
+import { MediaPreview } from "@/components/chat/media-preview";
 import { ThumbImage } from "@/components/chat/thumb-image";
 
 export function UnfurlCard({

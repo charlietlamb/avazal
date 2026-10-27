@@ -1,10 +1,10 @@
+import { Dot } from "@avazal/ui/components/dot";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import {
   AlertIcon,
   ClockIcon,
 } from "@/components/chat/composer/composer-icons";
-import { DotSeparator } from "@/components/chat/dot-separator";
 
 export interface OutboxAction {
   readonly busy?: boolean;
@@ -55,7 +55,7 @@ export function OutboxLine({
       <span className={textClass}>{text}</span>
       {actions.map((action) => (
         <Fragment key={action.label}>
-          <DotSeparator />
+          <Dot />
           <button
             aria-busy={action.busy}
             className={cn(

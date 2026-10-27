@@ -75,7 +75,7 @@ Generic primitives live in `packages/ui` (shadcn style, no router); app primitiv
 
 Skeletons: every screen renders its loaded tree inside `HomeBody loading` with placeholder data of realistic length (`saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`). Because rows are fixed 36px `List.Row`s and every lane has a fixed width, the skeleton matches the loaded geometry by construction.
 
-The channel List tab (`tabs/list-table.tsx`, Slack Lists content with editable cells) is `DataTable variant="sheet"` on the same `List.Row`. Not consolidated (different surfaces, not home lists): `block-table.tsx` (Block Kit tables), `surfaces/surface-note.tsx` (32px note inside canvas and list tabs), `HeaderBar` (conversation headers keep the 20px left inset and source mark).
+The channel List tab (`tabs/list-table.tsx`, Slack Lists content with editable cells) is `DataTable variant="sheet"` on the same `List.Row`. Not consolidated (different surfaces, not home lists): `blocks/table-block.tsx` (Block Kit tables), `surfaces/surface-note.tsx` (32px note inside canvas and list tabs), `HeaderBar` (conversation headers keep the 20px left inset and source mark).
 
 ## Master shell (0)
 
@@ -129,7 +129,7 @@ Owner: `chat/drafts/drafts-sent-screen.tsx`, `drafts-list.tsx`, `scheduled-list.
 
 ## 22 · Channel files
 
-Owner: `chat/tabs/files-panel.tsx`, `chat/files/*` (`files-browser.tsx`, `file-entries.tsx`, `file-row.tsx` → a `DataTable`, `file-preview-pane.tsx`, `use-file-labels.ts`, `files-empty.tsx`), `chat/file-kinds.ts`, `chat/surfaces-ui.ts`, `chat/surfaces-queries.ts`. The channel header and its Messages / Files / Pins tabs (`tabs/conversation-tabs-bar.tsx`, `channel-header.tsx`) are section 4 and stay as they are. Primitives: `Toolbar`, `SearchField`, `FilterPill`, `ToolbarSpacer`, `ToolbarCount`, `DataTable`, `List.RowLink` or a button overlay, list `EmptyState` (`FilesEmpty`).
+Owner: `chat/tabs/files-panel.tsx`, `chat/files/*` (`files-browser.tsx`, `file-entries.tsx`, `file-row.tsx` → a `DataTable`, `file-preview-pane.tsx`, `use-file-labels.ts`, `files-empty.tsx`), `chat/file-kinds.ts`, `chat/surfaces-ui.ts`, `chat/surfaces-queries.ts`. The channel header and its Messages / Files / Pins tabs (`tabs/conversation-tabs-bar.tsx`, `headers/channel-header.tsx`) are section 4 and stay as they are. Primitives: `Toolbar`, `SearchField`, `FilterPill`, `ToolbarSpacer`, `ToolbarCount`, `DataTable`, `List.RowLink` or a button overlay, list `EmptyState` (`FilesEmpty`).
 
 | Element | Value |
 |---|---|

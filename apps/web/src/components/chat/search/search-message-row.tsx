@@ -13,7 +13,7 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { MessageBody } from "@/components/chat/message-body";
+import { MessagePayload } from "@/components/chat/message/message-payload";
 import { HighlightedContent } from "@/components/chat/search/highlighted-content";
 
 const isReply = (message: ChatMessage) =>
@@ -108,7 +108,7 @@ export function SearchMessageRow({
           <HighlightedContent content={message.content} terms={terms} />
         ) : (
           <span className="relative flex flex-col gap-1">
-            <MessageBody message={message} quiet />
+            <MessagePayload message={message} tone="quiet" />
           </span>
         )}
         {replies > 0 ? (

@@ -1,8 +1,7 @@
 import type { MeetingAcceptance } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
+import { Notice } from "@avazal/ui/components/notice";
 import { CalendarCheckIcon } from "@phosphor-icons/react";
 import { RecipientChip } from "@/components/mail/recipient-chip";
-import { ThreadBar } from "@/components/mail/thread-bar";
 import { firstName } from "@/mail/addresses";
 import { useMeetingInvite } from "@/mail/use-meeting-invite";
 
@@ -16,7 +15,7 @@ export function InviteCard({
   const invite = useMeetingInvite(draftId, acceptance);
   const { label } = acceptance.slot;
   return (
-    <ThreadBar>
+    <Notice variant="bar">
       <section aria-label="Meeting invite" className="min-w-0">
         <p aria-live="polite" className="text-ink-body text-label leading-4">
           {invite.sent
@@ -45,17 +44,15 @@ export function InviteCard({
         ) : null}
       </section>
       {invite.sent ? null : (
-        <Button
+        <Notice.Action
           disabled={invite.sending || !invite.ready}
           onClick={invite.send}
-          size="mail"
           type="button"
-          variant="line"
         >
           <CalendarCheckIcon />
           {invite.conflict ? "Send anyway" : "Send invite"}
-        </Button>
+        </Notice.Action>
       )}
-    </ThreadBar>
+    </Notice>
   );
 }
