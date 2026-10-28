@@ -1,0 +1,150 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { account, chatAccount } from "@avazal/db/schema";
+import { DocumentOperation } from "@avazal/schema/document-sync";
+import { Document } from "@avazal/schema/documents";
+import { it } from "@avazal/testing/effect-test";
+import { eq } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+import { ApiHarness, apiClient } from "./api-client";
+import { documentFixture } from "./document-feature-harness";
+import { signUpWithSession } from "./worker-harness";
+
+it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
+  it.effect(
+    "imports, refreshes, publishes and preserves newer typing with real provider readback",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-roundtrip");
+        yield* f.editRemote("Remote edit 東京");
+        const refreshed = yield* f.call(`${f.path}/refresh`, {
+          method: "POST",
+        });
+        expect(refreshed.status).toBe(200);
+        const imported = yield* Schema.decodeUnknown(Document)(refreshed.body);
+        expect(imported.markdown).toBe("Remote edit 東京");
+        const drafted = yield* f.draft(imported, "Published from Avazal");
+        const publishing = yield* f.publish(1, "roundtrip");
+        expect(publishing.status).toBe(200);
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(
+          publishing.body
+        );
+        yield* f.draft(drafted, "Typing continued while publishing");
+        yield* f.process(op);
+        expect((yield* f.operation(op.id)).state).toBe("verified");
+        expect(yield* f.readRemote).toBe("Published from Avazal");
+        const after = yield* f.read();
+        expect(after.markdown).toBe("Published from Avazal");
+        expect(after.draft?.markdown).toBe("Typing continued while publishing");
+        expect(after.draft?.generation).toBe(2);
+        const retried = yield* f.publish(1, "roundtrip");
+        expect(
+          (yield* Schema.decodeUnknown(DocumentOperation)(retried.body)).id
+        ).toBe(op.id);
+        expect(
+          (yield* f.fake.requests()).filter(
+            (request) =>
+              request.method === "canvases.edit" &&
+              request.params.canvas_id === f.fileId
+          )
+        ).toHaveLength(2);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "remote changes cause conflict without overwriting either version",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-conflict");
+        yield* f.draft(f.document, "Our edit");
+        const posted = yield* f.publish(1, "conflict");
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+        yield* f.editRemote("Their edit");
+        yield* f.process(op);
+        expect((yield* f.operation(op.id)).state).toBe("conflict");
+        expect(yield* f.readRemote).toBe("Their edit");
+        expect((yield* f.read()).draft?.markdown).toBe("Our edit");
+        expect(
+          (yield* f.fake.requests()).filter(
+            (request) =>
+              request.method === "canvases.edit" &&
+              request.params.canvas_id === f.fileId
+          )
+        ).toHaveLength(1);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "recovers an applied write with a lost response without resending it",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-unknown", true);
+        yield* f.draft(f.document, "Initial\n\nOnly once");
+        const posted = yield* f.publish(1, "unknown", "append-only");
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+        yield* f.process(op);
+        expect((yield* f.operation(op.id)).state).toBe("unknown");
+        expect(yield* f.readRemote).toBe("Initial\n\nOnly once");
+        yield* f.process(op);
+        expect((yield* f.operation(op.id)).state).toBe("verified");
+        expect((yield* f.read()).draft).toBeNull();
+        expect(
+          (yield* f.fake.requests()).filter(
+            (request) =>
+              request.method === "canvases.edit" &&
+              request.params.canvas_id === f.fileId
+          )
+        ).toHaveLength(1);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "denies foreign tenants and publishing without current write scope",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-scopes");
+        const foreign = yield* apiClient(
+          yield* signUpWithSession("document-foreign")
+        );
+        expect((yield* foreign(f.path)).status).toBe(404);
+        expect(
+          (yield* foreign(`${f.path}/refresh`, { method: "POST" })).status
+        ).toBe(404);
+        yield* f.draft(f.document, "Must not write");
+        const db = yield* Database;
+        const [auth] = yield* Effect.promise(() =>
+          db
+            .select({ id: account.id })
+            .from(account)
+            .innerJoin(chatAccount, eq(chatAccount.authAccountId, account.id))
+            .where(eq(chatAccount.workspaceId, f.workspaceId))
+        );
+        if (!auth) {
+          return yield* Effect.die("missing test connection");
+        }
+        yield* Effect.promise(() =>
+          db
+            .update(account)
+            .set({ scope: "canvases:read" })
+            .where(eq(account.id, auth.id))
+        );
+        expect((yield* f.publish(1, "scope-denied")).status).toBe(422);
+        expect((yield* f.read()).source?.canWrite).toBe(false);
+        expect(yield* f.readRemote).toBe("Initial");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "revoking source access hides cached content, history and file names",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-revoked");
+        yield* f.fake.revoke(f.memberId);
+        expect((yield* f.call(f.path)).status).toBe(404);
+        expect((yield* f.call(`${f.path}/history`)).status).toBe(404);
+        const listed = yield* f.call("/v1/documents");
+        expect(listed.status).toBe(200);
+        expect(listed.body.nodes).toEqual([]);
+      }).pipe(Effect.scoped)
+  );
+});
