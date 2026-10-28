@@ -20,6 +20,7 @@ test("Slack conversation links stay inside Avazal", async ({ browser }) => {
       });
     });
     await window.goto("app://avazal/chat");
+    await expect(window.locator('[data-design="chat-sidebar"]')).toBeVisible();
     const link = await window.evaluate(async () => {
       const [connection] = await (await fetch("/v1/chat/workspaces")).json();
       const page = await (
