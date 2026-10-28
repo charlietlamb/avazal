@@ -58,7 +58,7 @@ const ICONS: Record<
   unknown: InfoIcon,
 };
 
-const ROW = "flex min-h-8 shrink-0 items-center gap-2 py-1 pr-6 pl-17.5";
+const ROW = "flex min-h-8 shrink-0 items-center gap-2 px-6 py-1";
 const PILL =
   "flex h-6 min-w-0 items-center gap-1.5 rounded-sm bg-alpha-4 pr-2 pl-1.5 text-ink-faint text-xs ring-1 ring-border-subtle ring-inset";
 const MAX_FACES = 3;

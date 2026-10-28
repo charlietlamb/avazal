@@ -136,7 +136,7 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| System row | copy comes from `systemParts` (`chat/system-text.ts`) as typed subject / text / value parts; `py-1 pr-6 pl-17.5 gap-2`; pill `h-6 pl-1.5 pr-2 rounded-sm gap-1.5 bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 14px glyph `icon`, verb text 12 / 16 `ink-faint`, names and quoted values 12 / 16 medium `ink-body`; time outside 11 / 16 `ink-subtle`. Tombstone has only the verb text. |
+| System row | copy comes from `systemParts` (`chat/system-text.ts`) as typed subject / text / value parts; `py-1 px-6 gap-2`, aligned to the message avatar edge; pill `h-6 pl-1.5 pr-2 rounded-sm gap-1.5 bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 14px glyph `icon`, verb text 12 / 16 `ink-faint`, names and quoted values 12 / 16 medium `ink-body`; time outside 11 / 16 `ink-subtle`. Tombstone has only the verb text. |
 | Folded joins | pill `pl-1`, face stack of 16px `rounded-tile` faces, 3px overlap, 1.5px `panel` ring; hover / open `bg-chip ring-tab-edge`; popover 260px `p-1`, rows `h-7 px-2 gap-2`, face, 13 / 16 medium `ink-secondary` name grows, "joined 9:02 AM" 11 / 14 `ink-subtle`. |
 | Outbox | body `opacity-55`; status line `h-4.5 gap-2`, actions separated by `Dot`. Waiting: 12px clock `ink-faint`, "Waiting for connection" 12 / 16 `ink-faint` · Delete (12 / 16 medium `ink-muted`). Not sent: 12px alert `destructive`, "Not sent" 12 / 16 `destructive` · Retry (medium `ink-menu`) · Delete. |
 
