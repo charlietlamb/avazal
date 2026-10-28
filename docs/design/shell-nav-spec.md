@@ -8,7 +8,7 @@ Decisions the boards carry:
 - "Restart to update" and the notification text are `ink`.
 - One keycap everywhere: `<Kbd>`, including the command menu's `esc` and `↵`.
 - Every menu (All tabs, tab right-click, account, pause) looks like ⌘K: sentence-case group labels, 32px rows, keycaps, no caps.
-- Tabs: one 32px tile, 192px on the main strip. Every full-app board draws this 44px strip.
+- Tabs: one 28px tile, 192px on the main strip. Every full-app board draws this 40px strip.
 
 ## Shared primitives (phase 1, done)
 
@@ -178,10 +178,10 @@ Strip:
 
 | Element | Value |
 |---|---|
-| Bar | 44px tall (`h-11`; today `h-10 pb-1`), 8px side padding, 6px gap (`gap-1.5`), items centred, on `background`, no separators anywhere. Desktop `titlebar-strip` and `--titlebar-height` must move to 44px together. |
+| Bar | 40px tall (`h-10`), 8px side padding, 6px gap (`gap-1.5`), items centred, on `background`, no separators anywhere. Desktop `titlebar-strip` and `--titlebar-height` are both 40px. |
 | Order | back, forward, home tab, tabs, `+N`, new tab, spacer, Restart to update, sidebar/pane toggle. |
 | Back / forward | 28px (`size-7`), 7px radius (`rounded-control`, `Button size="mail-icon" variant="ghost"`), 14px chevron, stroke 1.4. Enabled `icon`; disabled (nothing to go to) `ink-ghost`. Replace the Phosphor carets with the Paper chevron paths. |
-| Tab | `TAB`: 32px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
+| Tab | `TAB`: 28px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
 | Idle | `tab` fill, title 13 / 20 regular `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
 | Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |

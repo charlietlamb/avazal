@@ -17,7 +17,7 @@ export function SettingsTopBar() {
   return (
     <header
       className={cn(
-        "titlebar titlebar-strip flex h-11 shrink-0 items-center gap-4 pr-1.5",
+        "titlebar titlebar-strip flex h-10 shrink-0 items-center gap-4 pr-1.5",
         open && !isMobile && "desktop:gap-0"
       )}
     >
