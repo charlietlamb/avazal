@@ -1,5 +1,7 @@
 # Company brain
 
+Historical proposal. The current architecture is [Brain v1](brain-v1.md), with execution steps in [the implementation plan](brain-v1-implementation.md). Where these documents differ, use Brain v1.
+
 Draft, 2026-10-24. What we're building on top of the Gmail and Slack mirrors, before any of it gets built.
 
 ## The bet
