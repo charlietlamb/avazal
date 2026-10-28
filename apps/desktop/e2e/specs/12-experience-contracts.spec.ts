@@ -82,17 +82,19 @@ test("create channel dismisses back to its opener", async ({ page }) => {
 });
 
 test("a failed profile can recover in place", async ({ page, desktop }) => {
-  await desktop.app.evaluate(({ net }, pattern) => {
-    const original = net.fetch.bind(net);
+  await desktop.app.evaluate((_electron, pattern) => {
+    const original = globalThis.fetch.bind(globalThis);
     const store = globalThis as { restoreProfile?: () => void };
     store.restoreProfile = () => {
-      net.fetch = original;
+      globalThis.fetch = original;
     };
     const endpoint = new RegExp(pattern);
-    net.fetch = (...args) =>
-      endpoint.test(String(args[0]))
-        ? Promise.reject(new Error("Controlled profile failure"))
-        : original(...args);
+    Object.assign(globalThis, {
+      fetch: (...args: Parameters<typeof fetch>) =>
+        endpoint.test(String(args[0]))
+          ? Promise.reject(new Error("Controlled profile failure"))
+          : original(...args),
+    });
   }, PROFILE_ENDPOINT.source);
   await page.getByRole("link", { name: PROFILE }).first().click();
   const profile = page.getByRole("complementary", { name: "Profile" });

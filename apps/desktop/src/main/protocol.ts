@@ -106,12 +106,11 @@ const forwardToApi =
         : await request.arrayBuffer();
     const target = new URL(url.pathname + url.search, apiUrl).href;
     const send = () =>
-      net.fetch(target, {
+      fetch(target, {
         method: request.method,
         signal,
         headers,
         redirect: "manual",
-        bypassCustomProtocolHandlers: true,
         cache: "no-store",
         ...(body && body.byteLength > 0 ? { body } : {}),
       });

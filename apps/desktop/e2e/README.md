@@ -50,3 +50,7 @@ The 28 October follow-up passed 17 hidden Electron checks, 18 design checks and 
 The route smoke tests do not establish successful billing integration. Autumn is unconfigured in the disposable stack; billing settles to its recoverable error state. Fixture-only previews can also show session-error toasts, so use authenticated integration tests for application behavior.
 
 Design tests reject runtime errors and Vite overlays. Route captures wait for skeletons after network and font settlement. Populated channel tests wait for message content rather than the intentionally hidden introduction. None of these checks alone establishes full screenshot parity or physical-Mac GPU equivalence.
+
+## API connection isolation
+
+The packaged API proxy uses Node’s fetch transport. Do not move it back to `net.fetch`: Chromium’s six HTTP/1.1 connections per origin can be occupied by event streams and slow provider reads, leaving message requests queued. The 28 October live-profile reproduction stalled for over 12 seconds; `19-api-concurrency.spec.ts` reproduces this with six held upstream requests and requires a seventh read to complete within two seconds. `18-api-cache.spec.ts` also keeps authenticated API responses out of HTTP caches. Query caching remains in the renderer.

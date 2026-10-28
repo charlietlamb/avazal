@@ -33,26 +33,28 @@ test("leaving a stalled conversation cancels the native API request", async ({
       .locator("[data-tab-id]")
       .getByRole("link", { name: "design", exact: true });
     await expect(designTab).toHaveAttribute("aria-current", "page");
-    await desktop.app.evaluate(({ net }, target) => {
+    await desktop.app.evaluate((_electron, target) => {
       const pending: PendingRead = { aborted: false, started: false };
       Object.assign(globalThis, { pendingRead: pending });
-      const original = net.fetch;
-      net.fetch = (input, init) => {
-        if (new URL(input.toString()).pathname !== target) {
-          return original(input, init);
-        }
-        pending.started = true;
-        return new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener(
-            "abort",
-            () => {
-              pending.aborted = true;
-              reject(init.signal?.reason);
-            },
-            { once: true }
-          );
-        });
-      };
+      const original = globalThis.fetch;
+      Object.assign(globalThis, {
+        fetch: (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+          if (new URL(input.toString()).pathname !== target) {
+            return original(input, init);
+          }
+          pending.started = true;
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => {
+                pending.aborted = true;
+                reject(init.signal?.reason);
+              },
+              { once: true }
+            );
+          });
+        },
+      });
     }, path);
     await general.click();
     await expect(

@@ -18,15 +18,17 @@ test("authenticated API reads bypass Chromium's HTTP cache", async () => {
   }
   const desktop = await launchDesktop();
   try {
-    await desktop.app.evaluate(({ net }, url) => {
-      const original = net.fetch;
-      net.fetch = (input, init) =>
-        original(
-          new URL(input.toString()).pathname === "/v1/cache-probe"
-            ? url
-            : input,
-          init
-        );
+    await desktop.app.evaluate((_electron, url) => {
+      const original = globalThis.fetch;
+      Object.assign(globalThis, {
+        fetch: (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+          original(
+            new URL(input.toString()).pathname === "/v1/cache-probe"
+              ? url
+              : input,
+            init
+          ),
+      });
     }, `http://127.0.0.1:${address.port}/probe`);
     const read = () =>
       desktop.window.evaluate(async () => {
