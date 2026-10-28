@@ -1,0 +1,13 @@
+# Local desktop updates
+
+Run `bun desktop:update` from the repository root. It builds the renderer and Electron code once, packages Avazal and Avazal Dev with a stable local signing identity, verifies both signatures, and installs them into `/Applications`. It preserves both applications' user-data directories. Quit and reopen running apps to use the update; the command does not interrupt your desktop or take focus.
+
+One-time setup: `bash apps/desktop/scripts/setup-local-signing.sh`. This creates a self-signed identity named `Avazal Local Development` in your default keychain, trusted for code signing only. The private key stays in Keychain; temporary exports are deleted. macOS may request authorization during setup and when the newly signed app first accesses its existing Keychain item. Choose Always Allow for Avazal. Keep this identity for future builds. Replacing it would change the app's signing identity again.
+
+These builds are for this Mac, not notarized distribution. Release builds still require an Apple Developer ID. Local signing retains hardened runtime and grants Electron JIT and library loading entitlements.
+
+Override `CSC_NAME` to use another installed identity. `AVAZAL_API_URL` and `AVAZAL_WEB_URL` override the default local backend at port 3003 and web app at port 3005.
+
+The previous installed bundles are kept in `~/Library/Caches/Avazal/local-update-backup`. No login data is copied into that backup.
+
+For immediate UI iteration, use the desktop development process with Vite HMR instead of rebuilding installed bundles after every CSS change. Use `bun desktop:update` for testing the packaged build.
