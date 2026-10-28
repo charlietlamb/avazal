@@ -21,7 +21,7 @@ test.beforeAll(async ({ browser }) => {
 test.beforeEach(async ({ page }) => {
   await openChat(page);
   await sidebarLink(page, "design").click();
-  await expect(page.locator("[data-history-edge]")).toBeVisible();
+  await expect(page.locator("[data-message]").first()).toBeVisible();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
 });
 
@@ -116,7 +116,7 @@ test("conversation and thread failures can recover without leaving the view", as
   });
   await page.unroute(messages);
   await main.getByRole("button", { name: RETRY }).click();
-  await expect(page.locator("[data-history-edge]")).toBeVisible();
+  await expect(page.locator("[data-message]").first()).toBeVisible();
   const replies = (url: URL) => url.pathname.endsWith("/replies");
   await page.route(replies, (route) => route.abort());
   await page.getByRole("link").filter({ hasText: REPLIES }).first().click();

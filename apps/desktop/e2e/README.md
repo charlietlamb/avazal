@@ -15,7 +15,7 @@ Tests use hidden accessory windows and save renderer video when `E2E_DESKTOP_REC
 
 Visible QA is restricted to Namespace Devboxes. Both the runner and launcher reject `E2E_DESKTOP_VISIBLE` unless `NSC_INSTANCE_ID` is present. A separate AeroSpace workspace and `showInactive()` did not reliably prevent interruptions on this Mac, so they are not sufficient isolation.
 
-The QA bundle has its own identity, `com.avazal.desktop.qa`, starts as an accessory app, and keeps its window hidden and unfocusable. Visible remote runs promote it to a regular app with a focusable window. Hidden mode also skips system notifications and default URL handler registration. `09-background-focus.spec.ts` checks native visibility, focusability, focus events and sampled AeroSpace focus during launch when AeroSpace is installed. Run Electron verification in an isolated desktop session or VM; these revised hidden-mode checks have not been run on the working desktop.
+The QA bundle has its own identity, `com.avazal.desktop.qa`, starts as an accessory app, and keeps its window hidden and unfocusable. Visible remote runs promote it to a regular app, activate it and focus its window so native capture has an on-screen target. Hidden mode also skips system notifications and default URL handler registration. `09-background-focus.spec.ts` checks native visibility, focusability, focus events and sampled AeroSpace focus during launch when AeroSpace is installed. The hidden focus check passed on the working Mac on 28 October 2026. Visible verification still requires the isolated Devbox.
 
 Native macOS painting checks require a separate desktop session or VM. The native capture helper and prior artifacts remain available, but hidden DOM or renderer screenshots cannot establish that the reported black rectangles are fixed. Do not enable visible QA on the working desktop to collect more evidence.
 
@@ -42,3 +42,11 @@ For intermittent native rendering failures, keep GPU acceleration enabled in the
 `AVAZAL_API_URL=http://127.0.0.1:3003 AVAZAL_WEB_URL=http://localhost:3015 bun run --cwd apps/desktop package:local dev` builds `release/dev/mac-arm64/Avazal Dev.app`. Install that bundle as `/Applications/Avazal Dev.app`. It keeps the `com.avazal.desktop.dev` bundle identity and `Avazal Dev` application name used by source development, so it reuses the existing profile and encrypted session under `~/Library/Application Support/Avazal Dev`. Do not clear that directory or substitute the disposable QA profile when updating. An expired or revoked server session still requires sign-in.
 
 The profile-overlay stress test records native transitions with ffmpeg on the remote Mac; it requires ffmpeg with AVFoundation support. Its screenshots check completed painting, while the recording preserves the intermediate frames for inspection.
+
+## Latest QA evidence
+
+The 28 October follow-up passed 17 hidden Electron checks, 18 design checks and 108 browser checks. Eight native tests also passed on the remote Mac after explicitly activating the QA window. Native recordings cover repeated channel dialogs with a profile open in both themes; message-paint checks exercise hover actions. Artifacts are under the ignored `design-plans/qa-followup/` directory, with counts and limitations in `results.json`.
+
+The route smoke tests do not establish successful billing integration. Autumn is unconfigured in the disposable stack; billing settles to its recoverable error state. Fixture-only previews can also show session-error toasts, so use authenticated integration tests for application behavior.
+
+Design tests reject runtime errors and Vite overlays. Route captures wait for skeletons after network and font settlement. Populated channel tests wait for message content rather than the intentionally hidden introduction. None of these checks alone establishes full screenshot parity or physical-Mac GPU equivalence.

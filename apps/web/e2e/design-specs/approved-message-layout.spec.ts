@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../design-test";
 
 const replies = /3 replies/;
 const beginning = /This is the very beginning of/;

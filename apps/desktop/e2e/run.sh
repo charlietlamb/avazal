@@ -7,7 +7,8 @@ if [[ -n "${E2E_DESKTOP_VISIBLE:-}" && -z "${NSC_INSTANCE_ID:-}" ]]; then
   echo "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead." >&2
   exit 1
 fi
-export ELECTRON_EXEC_PATH="$(bash "$DESKTOP/scripts/dev-app.sh" qa)"
+ELECTRON_EXEC_PATH="$(bash "$DESKTOP/scripts/dev-app.sh" qa)"
+export ELECTRON_EXEC_PATH
 export E2E_RUN="${E2E_RUN:-desktop_$$}"
 export SLACK_CLIENT_ID=e2e SLACK_CLIENT_SECRET=e2e
 export SLACK_API_URL="http://127.0.0.1:9/slack/api"

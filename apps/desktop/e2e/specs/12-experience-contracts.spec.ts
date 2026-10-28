@@ -35,7 +35,7 @@ const test = base.extend<{ desktop: Desktop }>({
 test.beforeEach(async ({ page }) => {
   await page.goto("app://avazal/chat");
   await sidebarLink(page, "design").click();
-  await expect(page.locator("[data-history-edge]")).toBeVisible();
+  await expect(page.locator("[data-message]").first()).toBeVisible();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
 });
 

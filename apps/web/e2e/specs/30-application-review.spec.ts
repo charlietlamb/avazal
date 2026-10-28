@@ -64,9 +64,9 @@ for (const theme of ["light", "dark"] as const) {
             : '[data-design="tab-bar"]'
         )
       ).toBeVisible();
-      await expect(page.locator("[data-skeleton]")).toHaveCount(0);
       await page.waitForLoadState("networkidle");
       await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator("[data-skeleton]")).toHaveCount(0);
       await expect(page.locator("html")).toHaveClass(new RegExp(theme));
       await expect(page.locator("body")).not.toContainText(
         "Something went wrong"

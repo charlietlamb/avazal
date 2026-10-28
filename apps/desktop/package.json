@@ -10,7 +10,7 @@
     "build": "bun run build:renderer && electron-vite build",
     "build:renderer": "cd ../web && AVAZAL_TARGET=desktop bun x vite build",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='e2e/**'",
+    "test": "bun test ./src --pass-with-no-tests",
     "test:e2e": "bash e2e/run.sh",
     "package:local": "bash scripts/package-local.sh",
     "bench": "bash bench/run.sh"

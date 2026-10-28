@@ -92,9 +92,11 @@ export const launchDesktop = async (
   if (process.env.E2E_DESKTOP_VISIBLE) {
     await app.evaluate(({ app: electronApp, BrowserWindow }) => {
       electronApp.setActivationPolicy("regular");
+      electronApp.focus({ steal: true });
       for (const window of BrowserWindow.getAllWindows()) {
         window.setFocusable(true);
         window.show();
+        window.focus();
       }
     });
   }

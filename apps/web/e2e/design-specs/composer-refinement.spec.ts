@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../design-test";
 
 const SEND = /^Send/;
 const SYSTEM_FONT = /-apple-system/;

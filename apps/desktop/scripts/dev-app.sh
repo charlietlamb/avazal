@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-electron_bin="$(bun -e 'console.log(require("electron"))')"
+electron_bin="$(bun -e 'console.log = console.error; process.stdout.write(require("electron"))')"
 source_app="${electron_bin%/Contents/MacOS/*}"
 case "${1:-dev}" in
   dev) name="Avazal Dev"; bundle_id="com.avazal.desktop.dev"; app_dir="$PWD/.dev-app" ;;
