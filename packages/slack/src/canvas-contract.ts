@@ -12,9 +12,17 @@ export const CanvasStep = Schema.Union(
     sectionId: Schema.NonEmptyString,
     markdown: Schema.NonEmptyString,
   }),
+  Schema.TaggedStruct("ReplaceDocument", { markdown: Schema.String }),
   Schema.TaggedStruct("Append", { markdown: Schema.NonEmptyString })
 );
 export type CanvasStep = typeof CanvasStep.Type;
+
+export const CanvasWriteRequest = Schema.Struct({
+  base: CanvasSnapshot,
+  local: CanvasSnapshot,
+  bodyWrite: Schema.optional(Schema.Literal("append-only", "replace-document")),
+});
+export type CanvasWriteRequest = typeof CanvasWriteRequest.Type;
 
 export const CanvasPlan = Schema.Union(
   Schema.TaggedStruct("Unchanged", { remote: CanvasSnapshot }),
@@ -30,32 +38,27 @@ export type CanvasPlan = typeof CanvasPlan.Type;
 export const sameCanvas = (left: CanvasSnapshot, right: CanvasSnapshot) =>
   left.title === right.title && left.markdown === right.markdown;
 
-const UNSUPPORTED = /[<>]|```|~~~|\r/;
-const BLOCKS = /\n\n+/;
+const UNSUPPORTED = /[<>]|```|~~~|\r|!\[/;
+const MAX_CONTENT = 1_048_576;
+const supported = (markdown: string) =>
+  markdown.length <= MAX_CONTENT && !UNSUPPORTED.test(markdown);
 
-export const changedCanvasBlocks = (base: string, local: string) => {
-  if (UNSUPPORTED.test(base) || UNSUPPORTED.test(local)) {
-    return;
+export const canvasBodyStep = ({
+  base,
+  local,
+  bodyWrite = "append-only",
+}: CanvasWriteRequest): CanvasStep | undefined => {
+  if (bodyWrite === "replace-document") {
+    return supported(base.markdown) && supported(local.markdown)
+      ? { _tag: "ReplaceDocument", markdown: local.markdown }
+      : undefined;
   }
-  const before = base.split(BLOCKS);
-  const after = local.split(BLOCKS);
-  if (
-    before.length !== after.length ||
-    before.join("\n\n") !== base ||
-    after.join("\n\n") !== local
-  ) {
-    return;
-  }
-  const changes: { readonly text: string; readonly replacement: string }[] = [];
-  for (const [index, text] of before.entries()) {
-    const replacement = after[index];
-    if (replacement === text) {
-      continue;
-    }
-    if (!text.trim() || replacement === undefined || !replacement.trim()) {
-      return;
-    }
-    changes.push({ text, replacement });
-  }
-  return changes;
+  const prefix = `${base.markdown}\n\n`;
+  const appended = local.markdown.slice(prefix.length);
+  return base.markdown.length > 0 &&
+    local.markdown.startsWith(prefix) &&
+    appended.trim().length > 0 &&
+    supported(appended)
+    ? { _tag: "Append", markdown: appended }
+    : undefined;
 };

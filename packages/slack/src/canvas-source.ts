@@ -3,7 +3,8 @@ import {
   type CanvasPlan,
   type CanvasSnapshot,
   type CanvasStep,
-  changedCanvasBlocks,
+  type CanvasWriteRequest,
+  canvasBodyStep,
   sameCanvas,
 } from "./canvas-contract";
 import { Empty } from "./schemas/responses";
@@ -11,9 +12,6 @@ import { SurfaceFileInfo } from "./schemas/surfaces";
 import { type Caller, SlackWire, type WireError } from "./wire";
 
 const Content = Schema.Struct({ content: Schema.String });
-const Sections = Schema.Struct({
-  sections: Schema.Array(Schema.Struct({ id: Schema.String })),
-});
 
 type Call<A> = Effect.Effect<A, WireError>;
 interface CanvasSource {
@@ -25,7 +23,7 @@ interface CanvasSource {
   readonly plan: (
     caller: Caller,
     id: string,
-    input: { readonly base: CanvasSnapshot; readonly local: CanvasSnapshot }
+    input: CanvasWriteRequest
   ) => Call<CanvasPlan>;
   readonly read: (caller: Caller, id: string) => Call<CanvasSnapshot>;
   readonly verify: (
@@ -69,71 +67,27 @@ export const SlackCanvasSourceLive = Layer.effect(
         Effect.annotateLogs({ canvasId: id })
       );
 
-    const bodySteps = (
-      caller: Caller,
-      id: string,
-      base: string,
-      local: string
-    ) =>
+    const plan: CanvasSource["plan"] = (caller, id, input) =>
       Effect.gen(function* () {
-        if (base === local) {
-          return [] satisfies CanvasStep[];
-        }
-        const changes = changedCanvasBlocks(base, local);
-        if (changes === undefined) {
-          return;
-        }
-        const steps: CanvasStep[] = [];
-        for (const change of changes) {
-          const { sections } = yield* wire.call(
-            "canvases.sections.lookup",
-            {
-              canvas_id: id,
-              criteria: JSON.stringify({ contains_text: change.text }),
-            },
-            Sections,
-            caller
-          );
-          const section = sections.length === 1 ? sections[0] : undefined;
-          if (
-            section === undefined ||
-            steps.some(
-              (step) =>
-                step._tag === "ReplaceSection" && step.sectionId === section.id
-            )
-          ) {
-            return;
-          }
-          steps.push({
-            _tag: "ReplaceSection",
-            sectionId: section.id,
-            markdown: change.replacement,
-          });
-        }
-        return steps;
-      });
-
-    const plan: CanvasSource["plan"] = (caller, id, { base, local }) =>
-      Effect.gen(function* () {
+        const { base, local } = input;
         const remote = yield* read(caller, id);
-        if (sameCanvas(remote, local)) {
+        if (sameCanvas(remote, local) || sameCanvas(base, local)) {
           return { _tag: "Unchanged", remote } as const;
         }
         if (!sameCanvas(remote, base)) {
           return { _tag: "Conflict", remote } as const;
         }
-        const steps = yield* bodySteps(
-          caller,
-          id,
-          base.markdown,
-          local.markdown
-        );
-        if (steps === undefined) {
-          return {
-            _tag: "Unsupported",
-            reason:
-              "This change cannot be mapped to unique Slack sections. Edit it in Slack; your draft is preserved.",
-          } as const;
+        const steps: CanvasStep[] = [];
+        if (local.markdown !== base.markdown) {
+          const step = canvasBodyStep(input);
+          if (step === undefined) {
+            return {
+              _tag: "Unsupported",
+              reason:
+                "This edit needs explicit whole-document replacement or editing in Slack. Your draft is preserved.",
+            } as const;
+          }
+          steps.push(step);
         }
         if (local.title !== base.title) {
           steps.push({ _tag: "Rename", title: local.title });
