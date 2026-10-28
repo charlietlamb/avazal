@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { documentBinding, fileNode } from "@avazal/db/schema";
+import { documentBinding, documentRevision, fileNode } from "@avazal/db/schema";
 import {
   DocumentConflict,
   DocumentInvalid,
@@ -289,6 +289,130 @@ test(
           Effect.fail(
             new DocumentStorageFailed({ reason: "Injected upload failure" })
           ),
+      })
+    ),
+  30_000
+);
+
+test(
+  "historical reads protect drafts and restore creates a new conditional head",
+  () =>
+    run(
+      Effect.gen(function* () {
+        const member = yield* seedOrganization("history");
+        const colleague = yield* seedMember(member.organizationId, "viewer");
+        const docs = yield* Documents;
+        const node = yield* docs.create(member, {
+          parentId: null,
+          name: "History",
+          kind: "file",
+          markdown: "original",
+        });
+        const changed = yield* docs.save(member, {
+          id: node.id,
+          expectedRevisionId: revision(node.revisionId),
+          markdown: "changed",
+        });
+        const draft = yield* docs.saveDraft(member, {
+          id: node.id,
+          baseRevisionId: revision(changed.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "private",
+        });
+        const privateRevision = revision(draft.draft?.revisionId ?? null);
+        expect(
+          (yield* docs.revision(member, node.id, privateRevision)).markdown
+        ).toBe("private");
+        const denied = yield* docs
+          .revision(colleague, node.id, privateRevision)
+          .pipe(Effect.either);
+        expect(Either.isLeft(denied) && denied.left._tag).toBe(
+          "DocumentNotFound"
+        );
+        const restored = yield* docs.restore(member, {
+          id: node.id,
+          revisionId: revision(node.revisionId),
+          expectedRevisionId: revision(changed.node.revisionId),
+          expectedGeneration: 1,
+        });
+        expect(restored.markdown).toBe("original");
+        expect(restored.node.revisionId).not.toBe(node.revisionId);
+        expect(
+          (yield* docs.revision(
+            member,
+            node.id,
+            revision(changed.node.revisionId)
+          )).markdown
+        ).toBe("changed");
+        const stale = yield* docs
+          .restore(member, {
+            id: node.id,
+            revisionId: revision(node.revisionId),
+            expectedRevisionId: revision(changed.node.revisionId),
+            expectedGeneration: 1,
+          })
+          .pipe(Effect.either);
+        expect(Either.isLeft(stale) && stale.left._tag).toBe(
+          "DocumentConflict"
+        );
+      })
+    ),
+  30_000
+);
+
+test(
+  "database rejects revision pointers to another document",
+  () =>
+    run(
+      Effect.gen(function* () {
+        const member = yield* seedOrganization("references");
+        const db = yield* Database;
+        const docs = yield* Documents;
+        const first = yield* docs.create(member, {
+          parentId: null,
+          name: "First",
+          kind: "file",
+          markdown: "first",
+        });
+        const second = yield* docs.create(member, {
+          parentId: null,
+          name: "Second",
+          kind: "file",
+          markdown: "second",
+        });
+        const attempt = (query: () => Promise<unknown>) =>
+          Effect.tryPromise({ try: query, catch: () => "rejected" }).pipe(
+            Effect.either
+          );
+        const wrongHead = yield* attempt(() =>
+          db
+            .update(fileNode)
+            .set({ revisionId: second.revisionId })
+            .where(eq(fileNode.id, first.id))
+        );
+        const wrongParent = yield* attempt(() =>
+          db
+            .update(documentRevision)
+            .set({ parentRevisionId: second.revisionId })
+            .where(eq(documentRevision.id, revision(first.revisionId)))
+        );
+        const wrongBase = yield* attempt(() =>
+          db.insert(documentBinding).values({
+            documentId: first.id,
+            organizationId: member.organizationId,
+            provider: "test",
+            workspaceId: "local",
+            remoteWorkspaceId: "remote",
+            remoteObjectId: "wrong",
+            connectionId: "connection",
+            actorId: member.userId,
+            baseRevisionId: second.revisionId,
+          })
+        );
+        expect(Either.isLeft(wrongHead)).toBe(true);
+        expect(Either.isLeft(wrongParent)).toBe(true);
+        expect(Either.isLeft(wrongBase)).toBe(true);
+        expect((yield* docs.read(member, first.id)).markdown).toBe("first");
       })
     ),
   30_000

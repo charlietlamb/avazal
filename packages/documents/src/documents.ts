@@ -5,8 +5,11 @@ import type {
   DocumentError,
   DocumentId,
   DocumentRevision,
+  DocumentRevisionContent,
+  DocumentRevisionId,
   FileNode,
   MoveDocument,
+  RestoreDocument,
   SaveDocument,
   SaveDocumentDraft,
 } from "@avazal/schema/documents";
@@ -38,6 +41,15 @@ export class Documents extends Context.Tag("@avazal/documents/Documents")<
       member: Member,
       input: ArchiveDocument
     ) => Effect.Effect<void, DocumentError>;
+    readonly revision: (
+      member: Member,
+      id: DocumentId,
+      revisionId: DocumentRevisionId
+    ) => Effect.Effect<DocumentRevisionContent, DocumentError>;
+    readonly restore: (
+      member: Member,
+      input: RestoreDocument
+    ) => Effect.Effect<Document, DocumentError>;
     readonly history: (
       member: Member,
       id: DocumentId

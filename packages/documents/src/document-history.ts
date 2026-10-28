@@ -1,0 +1,95 @@
+import { Database } from "@avazal/db/client";
+import {
+  DocumentConflict,
+  type DocumentId,
+  DocumentNotFound,
+  DocumentRevision,
+  type DocumentRevisionId,
+  type RestoreDocument,
+} from "@avazal/schema/documents";
+import type { Member } from "@avazal/schema/principal";
+import { Effect, Schema } from "effect";
+import { DocumentContentStore } from "./content-store";
+import { databaseCall } from "./document-codec";
+import { documentContent } from "./document-content";
+import { makeDocumentRepository, type RevisionRow } from "./repository";
+import { makeRevisionWrites } from "./revision-writes";
+
+const revisionView = (row: RevisionRow) =>
+  Schema.decodeUnknownSync(DocumentRevision)({
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+  });
+export const documentHistory = Effect.gen(function* () {
+  const db = yield* Database;
+  const content = yield* DocumentContentStore;
+  const { authorize, prepare, read } = yield* documentContent;
+  const repo = makeDocumentRepository(db);
+  const writes = makeRevisionWrites(db);
+  const revision = (
+    member: Member,
+    id: DocumentId,
+    revisionId: DocumentRevisionId
+  ) =>
+    Effect.gen(function* () {
+      yield* authorize(member, id);
+      yield* databaseCall(() => repo.node(member.organizationId, id));
+      const row = yield* databaseCall(() =>
+        repo.revision(member.organizationId, id, revisionId)
+      );
+      if (row.origin === "draft" && row.actorId !== member.userId) {
+        return yield* new DocumentNotFound();
+      }
+      return {
+        revision: revisionView(row),
+        markdown: yield* content.get(row.objectKey),
+      };
+    }).pipe(Effect.withSpan("Documents.revision"));
+  return {
+    revision,
+    history: (member: Member, id: DocumentId) =>
+      Effect.gen(function* () {
+        yield* authorize(member, id);
+        yield* databaseCall(() => repo.node(member.organizationId, id));
+        const rows = yield* databaseCall(() =>
+          repo.history(member.organizationId, id)
+        );
+        return rows.map(revisionView);
+      }).pipe(Effect.withSpan("Documents.history")),
+    restore: (member: Member, input: RestoreDocument) =>
+      Effect.gen(function* () {
+        const previous = yield* revision(member, input.id, input.revisionId);
+        const source = yield* authorize(member, input.id);
+        const node = yield* databaseCall(() =>
+          repo.node(member.organizationId, input.id)
+        );
+        if (node.revisionId !== input.expectedRevisionId) {
+          return yield* new DocumentConflict({
+            reason: "Document changed before restoring",
+          });
+        }
+        const restored = yield* prepare(
+          member,
+          input.id,
+          previous.markdown,
+          input.expectedRevisionId,
+          source ? "draft" : "native"
+        );
+        if (source) {
+          yield* databaseCall(() =>
+            writes.draft(
+              restored,
+              input.expectedRevisionId,
+              input.expectedGeneration,
+              true
+            )
+          );
+        } else {
+          yield* databaseCall(() =>
+            writes.save(restored, input.expectedRevisionId)
+          );
+        }
+        return yield* read(member, input.id);
+      }).pipe(Effect.withSpan("Documents.restore")),
+  };
+});

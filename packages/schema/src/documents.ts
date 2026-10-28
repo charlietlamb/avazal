@@ -124,3 +124,16 @@ export type DocumentError =
   | DocumentConflict
   | DocumentInvalid
   | DocumentStorageFailed;
+
+export const DocumentRevisionContent = Schema.Struct({
+  revision: DocumentRevision,
+  markdown: Markdown,
+});
+export type DocumentRevisionContent = typeof DocumentRevisionContent.Type;
+export const RestoreDocument = Schema.Struct({
+  id: DocumentId,
+  revisionId: DocumentRevisionId,
+  expectedRevisionId: DocumentRevisionId,
+  expectedGeneration: Schema.Int.pipe(Schema.nonNegative()),
+});
+export type RestoreDocument = typeof RestoreDocument.Type;

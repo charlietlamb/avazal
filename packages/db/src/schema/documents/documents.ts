@@ -69,6 +69,11 @@ export const documentRevision = pgTable(
       columns: [t.documentId, t.organizationId],
       foreignColumns: [fileNode.id, fileNode.organizationId],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "document_revisions_parent_fk",
+      columns: [t.parentRevisionId, t.documentId, t.organizationId],
+      foreignColumns: [t.id, t.documentId, t.organizationId],
+    }),
     oneOf("document_revisions_origin", t.origin, ["native", "draft", "remote"]),
     index("document_revisions_history_idx").on(t.documentId, t.createdAt),
   ]
@@ -135,6 +140,15 @@ export const documentBinding = pgTable(
       columns: [t.documentId, t.organizationId],
       foreignColumns: [fileNode.id, fileNode.organizationId],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "document_bindings_base_fk",
+      columns: [t.baseRevisionId, t.documentId, t.organizationId],
+      foreignColumns: [
+        documentRevision.id,
+        documentRevision.documentId,
+        documentRevision.organizationId,
+      ],
+    }),
     unique("document_bindings_remote_unique").on(
       t.organizationId,
       t.provider,
@@ -172,6 +186,24 @@ export const documentSyncOperation = pgTable(
       columns: [t.documentId, t.organizationId],
       foreignColumns: [fileNode.id, fileNode.organizationId],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "document_operations_base_fk",
+      columns: [t.baseRevisionId, t.documentId, t.organizationId],
+      foreignColumns: [
+        documentRevision.id,
+        documentRevision.documentId,
+        documentRevision.organizationId,
+      ],
+    }),
+    foreignKey({
+      name: "document_operations_revision_fk",
+      columns: [t.revisionId, t.documentId, t.organizationId],
+      foreignColumns: [
+        documentRevision.id,
+        documentRevision.documentId,
+        documentRevision.organizationId,
+      ],
+    }),
     unique("document_operations_idempotency").on(
       t.documentId,
       t.actorId,

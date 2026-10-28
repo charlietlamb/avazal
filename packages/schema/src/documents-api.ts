@@ -12,9 +12,12 @@ import {
   DocumentNotFound,
   DocumentOperationId,
   DocumentRevision,
+  DocumentRevisionContent,
+  DocumentRevisionId,
   DocumentStorageFailed,
   FileNode,
   MoveDocument,
+  RestoreDocument,
   SaveDocument,
   SaveDocumentDraft,
 } from "./documents";
@@ -98,6 +101,19 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
     HttpApiEndpoint.post("resolveDraft", "/v1/documents/:id/draft/resolve")
       .setPath(path)
       .setPayload(SaveDocumentDraft.omit("id"))
+      .addSuccess(Document)
+  )
+  .add(
+    HttpApiEndpoint.get("revision", "/v1/documents/:id/revisions/:revisionId")
+      .setPath(
+        Schema.Struct({ id: DocumentId, revisionId: DocumentRevisionId })
+      )
+      .addSuccess(DocumentRevisionContent)
+  )
+  .add(
+    HttpApiEndpoint.post("restore", "/v1/documents/:id/restore")
+      .setPath(path)
+      .setPayload(RestoreDocument.omit("id"))
       .addSuccess(Document)
   )
   .addError(DocumentNotFound)

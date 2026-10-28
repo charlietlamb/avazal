@@ -3,13 +3,13 @@ import { makeBrandedId } from "@avazal/ids";
 import {
   type CreateDocument,
   DocumentId,
-  DocumentRevision,
   type SaveDocumentDraft,
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect, Layer, Schema } from "effect";
 import { databaseCall, documentCodec } from "./document-codec";
 import { documentContent } from "./document-content";
+import { documentHistory } from "./document-history";
 import { Documents } from "./documents";
 import { makeDocumentRepository } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
@@ -21,6 +21,7 @@ export const DocumentsLive = Layer.effect(
     const codec = yield* documentCodec;
     const repo = makeDocumentRepository(db);
     const writes = makeRevisionWrites(db);
+    const history = yield* documentHistory;
     const { authorize, prepare, read } = yield* documentContent;
     const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
     const create = (member: Member, input: CreateDocument) =>
@@ -153,20 +154,7 @@ export const DocumentsLive = Layer.effect(
             )
           );
         }).pipe(Effect.withSpan("Documents.archive")),
-      history: (member, id) =>
-        Effect.gen(function* () {
-          yield* authorize(member, id);
-          yield* databaseCall(() => repo.node(member.organizationId, id));
-          const revisions = yield* databaseCall(() =>
-            repo.history(member.organizationId, id)
-          );
-          return yield* Schema.decodeUnknown(Schema.Array(DocumentRevision))(
-            revisions.map((row) => ({
-              ...row,
-              createdAt: row.createdAt.toISOString(),
-            }))
-          ).pipe(Effect.orDie);
-        }).pipe(Effect.withSpan("Documents.history")),
+      ...history,
     });
   })
 );
