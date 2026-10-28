@@ -192,6 +192,7 @@ export function useComposerEngine({
       cancel: () => onCancel?.(),
       choose: editor.choose,
       highlight: (index) => dispatch({ type: "highlighted", index }),
+      insertEmoji: editor.insertEmoji,
       insertTrigger: editor.insertTrigger,
       keyDown,
       load: (content) => editor.load(content),

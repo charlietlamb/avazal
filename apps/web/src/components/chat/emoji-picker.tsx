@@ -1,141 +1,218 @@
-import { Kbd } from "@avazal/ui/components/kbd";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { Tabs } from "@avazal/ui/components/tabs-primitive";
 import { cn } from "@avazal/ui/lib/utils";
-import { Fragment, type KeyboardEvent, useState } from "react";
-import { STANDARD_EMOJI } from "@/chat/emoji";
-import { useFrequentEmoji } from "@/chat/frequent-emoji";
-import { useOpenLink } from "@/chat/provider-links";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { SearchIcon } from "@/components/chat/chat-icons";
+import {
+  AirplaneIcon,
+  FlagIcon,
+  FootballIcon,
+  HamburgerIcon,
+  LeafIcon,
+  LightbulbIcon,
+  MagnifyingGlassIcon,
+  PeaceIcon,
+  SlackLogoIcon,
+  SmileyIcon,
+} from "@phosphor-icons/react";
+import { Fragment, useState } from "react";
+import { EMOJI_CATEGORIES } from "@/chat/emoji";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
+import {
+  EMOJI_TONES,
+  useEmojiPicker,
+} from "@/components/chat/use-emoji-picker";
 
 export const PICKER_SURFACE = "overflow-hidden p-0";
-
-interface EmojiSection {
-  readonly label: string;
-  readonly names: readonly string[];
-}
-
-const sectionsFor = (
-  query: string,
-  frequent: readonly string[],
-  custom: readonly string[],
-  customLabel: string
-): readonly EmojiSection[] => {
-  const needle = query.trim().toLowerCase().replaceAll(":", "");
-  if (needle !== "") {
-    return [
-      {
-        label: "Results",
-        names: [...new Set([...custom, ...STANDARD_EMOJI])].filter((name) =>
-          name.includes(needle)
-        ),
-      },
-    ];
-  }
-  return [
-    { label: "Frequently used", names: frequent },
-    { label: customLabel, names: custom },
-    { label: "Emoji", names: STANDARD_EMOJI },
-  ].filter((section) => section.names.length > 0);
-};
+const ICONS = [
+  SmileyIcon,
+  LeafIcon,
+  HamburgerIcon,
+  AirplaneIcon,
+  FootballIcon,
+  LightbulbIcon,
+  PeaceIcon,
+  FlagIcon,
+];
+const TONE_LABELS = [
+  "No skin tone",
+  "Light",
+  "Medium-light",
+  "Medium",
+  "Medium-dark",
+  "Dark",
+];
 
 export function EmojiPicker({
   onPick,
 }: {
   readonly onPick: (name: string) => void;
 }) {
-  const { capabilities, emoji, workspaceName } = useChatDirectory();
-  const open = useOpenLink();
-  const provider = capabilities?.linkOut?.label ?? null;
-  const frequent = useFrequentEmoji();
-  const [query, setQuery] = useState("");
-  const [highlighted, setHighlighted] = useState<string | null>(null);
-  const custom = capabilities?.customEmoji ? [...emoji.keys()] : [];
-  const sections = sectionsFor(
+  const {
+    capabilities,
+    open,
+    category,
+    setCategory,
     query,
-    frequent,
-    custom,
-    workspaceName === null ? "Custom" : `${workspaceName} custom`
-  );
-  const first = sections[0]?.names[0] ?? null;
-  const shown = highlighted ?? first;
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" && shown !== null) {
-      event.preventDefault();
-      onPick(shown);
-    }
-  };
+    setQuery,
+    setHighlighted,
+    tone,
+    store,
+    grid,
+    sections,
+    shown,
+    pick,
+    move,
+  } = useEmojiPicker(onPick);
+  const [choosingTone, setChoosingTone] = useState(false);
   return (
-    <div className="flex w-88 flex-col">
-      <label className="flex h-11 shrink-0 items-center gap-2 border-border-subtle border-b px-3">
-        <SearchIcon className="shrink-0 text-ink-subtle" />
-        <input
-          aria-label="Search emoji"
-          autoFocus
-          className="min-w-0 flex-1 bg-transparent text-ink text-label leading-4.5 outline-none placeholder:text-ink-subtle"
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setHighlighted(null);
-          }}
-          onKeyDown={onKeyDown}
-          placeholder="Search emoji"
-          value={query}
-        />
-        <Kbd>esc</Kbd>
-      </label>
-      <div className="no-scrollbar flex h-60 flex-col gap-1 overflow-y-auto px-2 pt-2 pb-1">
-        {sections.length === 0 ? (
-          <p className="px-1.5 py-1 text-ink-subtle text-xs">No emoji found</p>
-        ) : null}
-        {sections.map((section, index) => (
+    <Tabs.Root
+      className="flex w-[361px] max-w-full flex-col text-[15px]"
+      onValueChange={(value) => {
+        setCategory(String(value));
+        setQuery("");
+        setHighlighted(null);
+      }}
+      value={category}
+    >
+      <Tabs.List
+        aria-label="Emoji categories"
+        className="flex h-[42px] shrink-0 border-border-subtle border-b bg-alpha-2 px-2.5 pt-1"
+      >
+        {[
+          { name: "search", label: "Search", Icon: MagnifyingGlassIcon },
+          ...EMOJI_CATEGORIES.map((item, index) => ({
+            ...item,
+            Icon: ICONS[index] ?? SmileyIcon,
+          })),
+          { name: "custom", label: "Custom", Icon: SlackLogoIcon },
+        ].map(({ name, label, Icon }) => (
+          <Tabs.Tab
+            aria-label={label}
+            className="flex min-w-0 flex-1 items-start justify-center border-transparent border-b-2 pt-1 text-ink-subtle outline-none hover:text-ink focus-visible:bg-alpha-8 data-active:border-ink data-active:text-ink"
+            key={name}
+            title={label}
+            value={name}
+          >
+            <Icon size={20} />
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+      {category === "search" ? (
+        <div className="flex h-15 shrink-0 items-center px-4">
+          <input
+            aria-label="Search emoji"
+            autoFocus
+            className="h-9 w-full rounded-md border border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setHighlighted(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                grid.current
+                  ?.querySelector<HTMLButtonElement>("button")
+                  ?.focus();
+              } else if (event.key === "Enter" && shown) {
+                event.preventDefault();
+                pick(shown);
+              }
+            }}
+            placeholder="Search all emoji"
+            value={query}
+          />
+        </div>
+      ) : null}
+      <fieldset
+        aria-label="Emoji results"
+        className={cn(
+          "overflow-y-auto overscroll-contain px-[15px] pb-2",
+          category === "search" ? "h-[306px]" : "h-[366px]"
+        )}
+        key={`${category}:${query}`}
+        ref={grid}
+      >
+        {sections.map((section, sectionIndex) => (
           <Fragment key={section.label}>
-            <h3
-              className={cn(
-                "px-1.5 font-medium text-2xs text-ink-subtle leading-3.5",
-                index === 0 ? "py-1" : "pt-2 pb-1"
-              )}
-            >
+            <h3 className="sticky top-0 bg-popover font-bold text-[13px] text-ink-secondary leading-[26px]">
               {section.label}
             </h3>
-            <div className="flex flex-wrap">
-              {section.names.map((name) => (
-                <button
-                  aria-label={`:${name}:`}
-                  className={cn(
-                    "flex h-8.5 w-9.25 shrink-0 items-center justify-center rounded-sm text-page leading-6 outline-none focus-visible:bg-alpha-8 [&_img]:size-5",
-                    name === shown && "bg-alpha-8"
-                  )}
-                  key={name}
-                  onClick={() => onPick(name)}
-                  onFocus={() => setHighlighted(name)}
-                  onMouseEnter={() => setHighlighted(name)}
-                  type="button"
-                >
-                  <EmojiGlyph name={name} />
-                </button>
-              ))}
-            </div>
+            {section.names.length === 0 ? (
+              <p className="py-4 text-ink-subtle">No emoji found</p>
+            ) : (
+              <div className="grid grid-cols-9 gap-y-px">
+                {section.names.map((name, index) => (
+                  <button
+                    aria-label={`:${name}:`}
+                    className="flex h-8 w-9 items-center justify-center rounded-sm text-[22px] leading-none outline-none hover:bg-alpha-8 focus-visible:bg-alpha-8 [&_img]:size-[22px]"
+                    key={name}
+                    onClick={() => pick(name)}
+                    onFocus={() => setHighlighted(name)}
+                    onKeyDown={(event) =>
+                      move(
+                        event,
+                        index +
+                          sections
+                            .slice(0, sectionIndex)
+                            .reduce(
+                              (count, item) => count + item.names.length,
+                              0
+                            )
+                      )
+                    }
+                    tabIndex={name === shown ? 0 : -1}
+                    type="button"
+                  >
+                    <EmojiGlyph name={name} skinTone={tone} />
+                  </button>
+                ))}
+              </div>
+            )}
           </Fragment>
         ))}
-      </div>
-      <div className="flex h-11 shrink-0 items-center gap-2 border-border-subtle border-t px-3">
-        <span className="text-subject leading-6.5 [&_img]:size-5.5">
-          {shown === null ? null : <EmojiGlyph name={shown} />}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-ink-secondary text-xs">
-          {shown === null ? "" : `:${shown}:`}
-        </span>
-        {provider === null ? null : (
+      </fieldset>
+      <div className="relative flex h-15 shrink-0 items-center justify-between gap-2 border-border-subtle border-t px-4 text-[13px] text-ink-muted">
+        {capabilities?.linkOut ? (
           <button
-            className={`shrink-0 text-2xs text-ink-subtle leading-3.5 outline-none hover:text-ink-muted ${FOCUS_RING}`}
+            className="rounded border border-border-subtle px-2 py-1 hover:bg-alpha-4"
             onClick={() => open("workspace")}
             type="button"
           >
-            Add emoji · Open in {provider} ↗
+            Add emoji ↗
           </button>
+        ) : (
+          <span className="truncate">{shown ? `:${shown}:` : "Emoji"}</span>
         )}
+        <button
+          aria-expanded={choosingTone}
+          aria-label="Choose skin tone"
+          className="flex items-center gap-1 rounded px-1 py-1 hover:bg-alpha-4"
+          onClick={() => setChoosingTone(!choosingTone)}
+          type="button"
+        >
+          <EmojiGlyph name="raised_hand" skinTone={tone} /> Skin tone
+        </button>
+        {choosingTone ? (
+          <fieldset
+            aria-label="Skin tone"
+            className="absolute right-2 bottom-12 flex rounded-md border border-border-subtle bg-popover p-1 shadow-lg"
+          >
+            {EMOJI_TONES.map((candidate, index) => (
+              <button
+                aria-label={TONE_LABELS[index]}
+                aria-pressed={tone === candidate}
+                className="flex size-9 items-center justify-center rounded text-[22px] hover:bg-alpha-8 aria-pressed:bg-alpha-8"
+                key={TONE_LABELS[index]}
+                onClick={() => {
+                  store(candidate === undefined ? "" : String(candidate));
+                  setChoosingTone(false);
+                }}
+                type="button"
+              >
+                <EmojiGlyph name="raised_hand" skinTone={candidate} />
+              </button>
+            ))}
+          </fieldset>
+        ) : null}
       </div>
-    </div>
+    </Tabs.Root>
   );
 }

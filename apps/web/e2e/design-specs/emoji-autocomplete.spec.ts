@@ -18,7 +18,7 @@ for (const theme of ["light", "dark"] as const) {
         { timeout: 30_000 }
       )
       .toBe(true);
-    await page.getByRole("button", { name: "Emoji", exact: true }).click();
+    await editor.pressSequentially(":ma");
     const list = page.getByRole("listbox", { name: "Emoji" });
     await expect(list).toBeVisible();
     await expect(list.getByRole("option")).toHaveCount(25);

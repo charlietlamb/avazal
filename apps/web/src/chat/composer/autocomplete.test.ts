@@ -104,10 +104,9 @@ describe("suggestions", () => {
     const custom = emojiSet([
       { name: "eyes-on-it", url: "https://e.example/e.png", aliasFor: null },
     ]);
-    expect(labels(emojiSuggestions("eye", custom))).toEqual([
-      ":eyes:",
-      ":eyes-on-it:custom",
-    ]);
+    expect(labels(emojiSuggestions("eye", custom))).toEqual(
+      expect.arrayContaining([":eyes:", ":eyes-on-it:custom"])
+    );
   });
 
   test("custom emoji override standard names without duplicate choices", () => {

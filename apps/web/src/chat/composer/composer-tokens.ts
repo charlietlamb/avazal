@@ -6,7 +6,7 @@ import {
 } from "@avazal/schema/chat-rich-text";
 import { mentionClass } from "@avazal/ui/lib/mention";
 import { Option, Schema } from "effect";
-import type { EmojiGlyph } from "@/chat/emoji";
+import { type EmojiGlyph, withSkinTone } from "@/chat/emoji";
 
 export type ComposerToken = Extract<
   Inline,
@@ -62,7 +62,10 @@ const tokenLabel = (token: ComposerToken, labels: TokenLabels) => {
     case "Broadcast":
       return `@${token.range}`;
     default:
-      return labels.emoji(token.name).text ?? `:${token.name}:`;
+      return (
+        withSkinTone(labels.emoji(token.name), token.skinTone).text ??
+        `:${token.name}:`
+      );
   }
 };
 
@@ -121,7 +124,14 @@ export const tokenIncludes = (
 export const relabelTokens = (root: Element, labels: TokenLabels) => {
   for (const element of root.querySelectorAll(`[${TOKEN_ATTRIBUTE}]`)) {
     const token = readToken(element);
-    if (token === null || token._tag === "Emoji") {
+    if (token === null) {
+      continue;
+    }
+    if (token._tag === "Emoji") {
+      const updated = tokenElement(root.ownerDocument, token, labels);
+      if (element.innerHTML !== updated.innerHTML) {
+        element.replaceChildren(...updated.childNodes);
+      }
       continue;
     }
     const label = tokenLabel(token, labels);

@@ -225,3 +225,51 @@ describe("writeRichText", () => {
     expect(roundTrip(content).read).toEqual(content);
   });
 });
+
+test("emoji skin tones survive rendering and draft round trips", () => {
+  const root = editor("");
+  const content: RichText = {
+    blocks: [
+      {
+        _tag: "Section",
+        inlines: [{ _tag: "Emoji", name: "wave", skinTone: 4 }],
+      },
+    ],
+  };
+  root.append(
+    writeRichText(root.ownerDocument, content, {
+      ...LABELS,
+      emoji: () => ({ text: "👋", url: null }),
+    })
+  );
+  expect(root.textContent).toBe("👋🏽");
+  expect(readRichText(root)).toEqual(content);
+});
+
+test("custom emoji tokens update when the workspace catalog arrives or changes", () => {
+  const root = editor("");
+  const content: RichText = {
+    blocks: [
+      { _tag: "Section", inlines: [{ _tag: "Emoji", name: "partyparrot" }] },
+    ],
+  };
+  root.append(
+    writeRichText(root.ownerDocument, content, {
+      ...LABELS,
+      emoji: () => ({ text: ":partyparrot:", url: null }),
+    })
+  );
+  expect(root.textContent).toBe(":partyparrot:");
+  relabelTokens(root, LABELS);
+  expect(root.querySelector("img")?.getAttribute("src")).toBe(
+    "https://emoji.example/parrot.gif"
+  );
+  relabelTokens(root, {
+    ...LABELS,
+    emoji: () => ({ text: null, url: "https://emoji.example/new.gif" }),
+  });
+  expect(root.querySelector("img")?.getAttribute("src")).toBe(
+    "https://emoji.example/new.gif"
+  );
+  expect(readRichText(root)).toEqual(content);
+});

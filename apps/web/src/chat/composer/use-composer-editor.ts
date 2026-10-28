@@ -21,6 +21,7 @@ import {
   relabelTokens,
   TOKEN_ATTRIBUTE,
   type TokenLabels,
+  tokenElement,
 } from "@/chat/composer/composer-tokens";
 import {
   convertLine,
@@ -46,6 +47,7 @@ import { blockShortcut, inlineShortcut } from "@/chat/composer/shortcuts";
 const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
 const BLOCK_KEYS = new Set([" ", "`"]);
 const ANY_EMOJI_QUERY = 0;
+const EMOJI_TONE = /^(.*)::skin-tone-([2-6])$/;
 
 const isEmpty = (root: HTMLElement) => readRichText(root).blocks.length === 0;
 
@@ -144,6 +146,7 @@ export function useComposerEditor({
 }: EditorOptions) {
   const ref = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
+  const savedSelection = useRef<Range | null>(null);
   const latest = useRef(autocomplete);
   const latestLabels = useRef(labels);
 
@@ -176,8 +179,15 @@ export function useComposerEditor({
     const onSelection = () => {
       const root = ref.current;
       const selection = document.getSelection();
-      if (root === null || !root.contains(selection?.anchorNode ?? null)) {
+      if (
+        root === null ||
+        !root.contains(document.activeElement) ||
+        !root.contains(selection?.anchorNode ?? null)
+      ) {
         return;
+      }
+      if (selection && selection.rangeCount > 0) {
+        savedSelection.current = selection.getRangeAt(0).cloneRange();
       }
       detect(root, latest.current, dispatch);
     };
@@ -239,6 +249,40 @@ export function useComposerEditor({
               : labels.group(groupId),
         });
         dispatch({ type: "autocomplete", match: null });
+        changed(root);
+      }),
+    insertEmoji: (name: string) =>
+      withRoot((root) => {
+        root.focus();
+        const selection = document.getSelection();
+        if (selection === null) {
+          return;
+        }
+        const saved = savedSelection.current;
+        if (saved !== null && root.contains(saved.commonAncestorContainer)) {
+          selection.removeAllRanges();
+          selection.addRange(saved);
+        } else {
+          placeCaretAtEnd(root);
+        }
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const toned = EMOJI_TONE.exec(name);
+        const token = tokenElement(
+          document,
+          {
+            _tag: "Emoji",
+            name: toned?.[1] ?? name,
+            ...(toned ? { skinTone: Number(toned[2]) } : {}),
+          },
+          labels
+        );
+        range.insertNode(token);
+        range.setStartAfter(token);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        savedSelection.current = range.cloneRange();
         changed(root);
       }),
     insertTrigger: (trigger: Trigger) =>

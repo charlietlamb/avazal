@@ -1,12 +1,44 @@
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@avazal/ui/components/popover";
+import { useState } from "react";
 import { useComposer } from "@/components/chat/composer/composer-context";
 import { ComposerEmojiIcon } from "@/components/chat/composer/composer-icons";
 import { ComposerTool } from "@/components/chat/composer/composer-tool";
+import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
 
 export function ComposerEmoji() {
-  const { actions } = useComposer();
+  const { actions, meta } = useComposer();
+  const [{ open, generation }, setState] = useState({
+    open: false,
+    generation: 0,
+  });
+  const setOpen = (next: boolean) =>
+    setState((state) => ({
+      open: next,
+      generation: state.generation + Number(next && !state.open),
+    }));
   return (
-    <ComposerTool aria-label="Emoji" onClick={() => actions.insertTrigger(":")}>
-      <ComposerEmojiIcon />
-    </ComposerTool>
+    <Popover onOpenChange={setOpen} open={open}>
+      <PopoverTrigger render={<ComposerTool aria-label="Emoji" />}>
+        <ComposerEmojiIcon />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className={PICKER_SURFACE}
+        finalFocus={meta.editor.ref}
+        side="top"
+      >
+        <EmojiPicker
+          key={generation}
+          onPick={(name) => {
+            actions.insertEmoji(name);
+            setOpen(false);
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   );
 }

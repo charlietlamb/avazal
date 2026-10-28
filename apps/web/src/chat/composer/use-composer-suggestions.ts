@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { memberName } from "@/chat/chat-directory";
 import { memberSearchQuery } from "@/chat/chat-queries";
 import {
@@ -28,6 +29,10 @@ export function useTokenLabels(): {
   readonly version: string;
 } {
   const { conversations, emoji, me, members } = useChatDirectory();
+  const emojiVersion = useMemo(
+    () => JSON.stringify([...emoji.values()]),
+    [emoji]
+  );
   const groups = useUsergroups().data?.usergroups ?? [];
   const groupWithId = (groupId: string) =>
     groups.find((group) => group.externalId === groupId);
@@ -39,7 +44,7 @@ export function useTokenLabels(): {
       group: (groupId) => groupWithId(groupId)?.handle ?? "group",
       mine: (token) => tokenIncludes(token, me, groupWithId),
     },
-    version: `${me}:${members.size}:${conversations.size}:${groups.length}`,
+    version: `${me}:${members.size}:${conversations.size}:${groups.length}:${emojiVersion}`,
   };
 }
 

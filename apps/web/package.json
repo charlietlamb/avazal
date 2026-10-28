@@ -17,7 +17,8 @@
     "design:report": "bun e2e/design/report.ts",
     "design:export": "bun e2e/design/export-specs.ts",
     "design:tag": "bun e2e/design/tag-layers.ts",
-    "design:styles": "bun e2e/design/compare-styles.ts"
+    "design:styles": "bun e2e/design/compare-styles.ts",
+    "emoji:generate": "bun scripts/generate-emoji-catalog.ts"
   },
   "dependencies": {
     "@avazal/scheduling": "workspace:*",
@@ -60,6 +61,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "drizzle-orm": "catalog:",
+    "emoji-datasource": "16.0.0",
     "happy-dom": "catalog:",
     "jsdom": "catalog:",
     "pg": "catalog:",

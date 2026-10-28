@@ -36,6 +36,7 @@ interface ComposerActions {
   readonly cancel: () => void;
   readonly choose: (suggestion: Suggestion) => void;
   readonly highlight: (index: number) => void;
+  readonly insertEmoji: (name: string) => void;
   readonly insertTrigger: (trigger: Trigger) => void;
   readonly keyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   readonly load: (content: RichText) => void;
