@@ -126,17 +126,10 @@ export const emojiSuggestions = (
   query: string,
   custom: EmojiSet
 ): readonly Suggestion[] => {
-  const names = [
-    ...standardEmojiNames().map((name) => ({ name, custom: false })),
-    ...[...custom.keys()].map((name) => ({ name, custom: true })),
-  ];
-  return ranked(names, (entry) => entry.name, query)
-    .slice(0, LIMIT)
-    .map(({ name, custom: isCustom }) => ({
-      kind: "emoji",
-      name,
-      custom: isCustom,
-    }));
+  const names = [...new Set([...standardEmojiNames(), ...custom.keys()])];
+  return ranked(names, (name) => name, query)
+    .slice(0, 25)
+    .map((name) => ({ kind: "emoji", name, custom: custom.has(name) }));
 };
 
 export const suggestionToken = (suggestion: Suggestion): ComposerToken => {

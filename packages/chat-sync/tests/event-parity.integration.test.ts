@@ -5,6 +5,7 @@ import { Database } from "@avazal/db/client";
 import {
   chatConversation,
   chatConversationMember,
+  chatEmoji,
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -124,6 +125,32 @@ const captured = <A, E, R>(run: Effect.Effect<A, E, R>) =>
   });
 
 it.live(harness(true), 120_000)("event parity against slack-fake", (it) => {
+  it.effect("connect imports workspace emoji images and aliases", () =>
+    Effect.gen(function* () {
+      const workspaceId = yield* connected("parity_emoji");
+      const db = yield* Database;
+      const emoji = yield* Effect.promise(() =>
+        db
+          .select({
+            name: chatEmoji.name,
+            url: chatEmoji.url,
+            aliasFor: chatEmoji.aliasFor,
+          })
+          .from(chatEmoji)
+          .where(eq(chatEmoji.workspaceId, workspaceId))
+          .orderBy(asc(chatEmoji.name))
+      );
+      expect(emoji).toEqual([
+        { name: "parrot", url: null, aliasFor: "partyparrot" },
+        {
+          name: "partyparrot",
+          url: "https://emoji.slack-edge.com/fake/partyparrot.gif",
+          aliasFor: null,
+        },
+      ]);
+    })
+  );
+
   it.effect(
     "connect fills the roster of every channel, not only group DMs",
     () =>

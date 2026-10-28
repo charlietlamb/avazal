@@ -4,15 +4,20 @@ import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 
 export function EmojiSuggestion({
   query,
-  suggestion: { custom, name },
+  suggestion: { name },
 }: SuggestionProps<"emoji">) {
   return (
     <>
-      <SuggestionMenu.Lead className="text-sm leading-4.5">
+      <SuggestionMenu.Lead className="size-5.5 text-[22px] leading-none [&_img]:size-5.5 [&_img]:object-contain">
         <EmojiGlyph name={name} />
       </SuggestionMenu.Lead>
       <SuggestionMenu.Name match={query}>{`:${name}:`}</SuggestionMenu.Name>
-      {custom ? <SuggestionMenu.Detail>Custom</SuggestionMenu.Detail> : null}
+      <span
+        aria-hidden="true"
+        className="ml-auto hidden rounded bg-fill-fold px-1 text-xs group-data-highlighted/suggestion:block"
+      >
+        Enter
+      </span>
     </>
   );
 }

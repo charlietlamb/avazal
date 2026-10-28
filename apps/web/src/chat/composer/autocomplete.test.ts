@@ -110,6 +110,31 @@ describe("suggestions", () => {
     ]);
   });
 
+  test("custom emoji override standard names without duplicate choices", () => {
+    const custom = emojiSet([
+      { name: "smile", url: "https://e.example/smile.gif", aliasFor: null },
+      { name: "smile_alias", url: null, aliasFor: "smile" },
+    ]);
+    const matches = emojiSuggestions("smile", custom);
+    expect(
+      matches.filter(
+        (entry) => entry.kind === "emoji" && entry.name === "smile"
+      )
+    ).toEqual([{ kind: "emoji", name: "smile", custom: true }]);
+    expect(labels(matches)).toContain(":smile_alias:custom");
+  });
+
+  test("emoji suggestions scroll through up to 25 matches", () => {
+    const custom = emojiSet(
+      Array.from({ length: 30 }, (_, i) => ({
+        name: `parrot_${i}`,
+        url: "https://e.example/p.gif",
+        aliasFor: null,
+      }))
+    );
+    expect(emojiSuggestions("parrot", custom)).toHaveLength(25);
+  });
+
   test("user groups match by handle, prefix first", () => {
     expect(labels(groupSuggestions(board.usergroups, "e"))).toEqual([
       "@eng",

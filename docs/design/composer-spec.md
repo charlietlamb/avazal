@@ -150,3 +150,9 @@ Paper Charlie 2 → avazal chat → `2G1E-0`. Anchor autocomplete to the editor 
 ## Automatic delivery confirmation
 
 Paper Charlie 2 / avazal chat board `2G4R-0` defines recovery after an unknown send outcome. Show “Confirming delivery…” and check history automatically in the background, including after navigation and reconnect. Offline: “Waiting for connection to confirm delivery”. If checks fail or confirmation takes longer: “Delivery not confirmed. We’ll keep checking.” with a read-only “Check status” action. Never offer resend or silently discard an unknown outcome. Only a definite rejection offers Retry. Confirmation excludes previously visible messages and matches conversation, thread, author, content and attachment IDs. A confirmed server copy replaces the pending row.
+
+### Emoji autocomplete · Slack parity
+
+Paper Charlie 2 → avazal chat → `11 · Slack emoji autocomplete · measured` (`2G5Y-0`). Measured against the live Slack web composer on 2026-10-28: 420px width, 220px maximum height, 6px corners, 8px vertical inset, 32px rows with 16px horizontal padding, 22px emoji, 8px icon/text gap and 15px labels. No section heading or footer; only the selected row shows an Enter hint. Keep Avazal's approved native typeface and semantic menu colors. Arrow keys scroll the selection, Enter inserts, Escape dismisses; selection never sends the message.
+
+Custom workspace emoji already enter through Slack `emoji.list` (`emoji:read`) and `emoji_changed`, then `/v1/chat/workspaces/:workspaceId/emoji`. Images and aliases share the same renderer in suggestions, messages and reactions. Custom names override matching standard names without duplicate suggestions. Show up to 25 search matches in the scrolling list, matching Slack's measured result limit.

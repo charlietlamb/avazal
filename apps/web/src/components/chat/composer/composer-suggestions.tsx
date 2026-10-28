@@ -1,4 +1,5 @@
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { cn } from "@avazal/ui/lib/utils";
 import { Fragment } from "react";
 import { suggestionKey, type Trigger } from "@/chat/composer/autocomplete";
 import { suggestionGroups } from "@/chat/composer/suggestion-groups";
@@ -9,10 +10,10 @@ export const SUGGESTIONS_ID = "composer-suggestions";
 
 export const optionId = (index: number) => `${SUGGESTIONS_ID}-${index}`;
 
-const WIDTH: Readonly<Record<Trigger, string>> = {
+const PANEL: Readonly<Record<Trigger, string>> = {
   "@": "w-95",
   "#": "w-70",
-  ":": "w-70",
+  ":": "w-105 max-h-[min(220px,var(--available-height))] rounded-sm px-0 py-2",
 };
 
 const NOTHING: Readonly<Record<Trigger, string>> = {
@@ -34,23 +35,30 @@ export function ComposerSuggestions() {
   return (
     <SuggestionMenu.Positioner
       anchor={meta.editor.ref}
-      className={WIDTH[trigger]}
+      className={PANEL[trigger]}
     >
       {suggestions.length === 0 ? (
         <SuggestionMenu.Empty>
           {NOTHING[trigger]} “{query}”
         </SuggestionMenu.Empty>
       ) : (
-        <SuggestionMenu.List id={SUGGESTIONS_ID}>
+        <SuggestionMenu.List
+          aria-label={trigger === ":" ? "Emoji" : undefined}
+          id={SUGGESTIONS_ID}
+        >
           {suggestionGroups(suggestions).map((group, position) => (
             <Fragment key={group.kind}>
-              {group.label === null ? (
+              {group.label === null || trigger === ":" ? (
                 position > 0 && <SuggestionMenu.Separator />
               ) : (
                 <SuggestionMenu.Label>{group.label}</SuggestionMenu.Label>
               )}
               {group.entries.map(({ index, suggestion }) => (
                 <SuggestionMenu.Item
+                  className={cn(
+                    trigger === ":" &&
+                      "rounded-none px-4 text-[15px] leading-[22.4px]"
+                  )}
                   highlighted={index === highlighted}
                   id={optionId(index)}
                   key={suggestionKey(suggestion)}
@@ -64,11 +72,13 @@ export function ComposerSuggestions() {
           ))}
         </SuggestionMenu.List>
       )}
-      <SuggestionMenu.Footer>
-        <SuggestionMenu.Key keys="↑↓">move</SuggestionMenu.Key>
-        <SuggestionMenu.Key keys="↵">insert</SuggestionMenu.Key>
-        <SuggestionMenu.Key keys="Esc">close</SuggestionMenu.Key>
-      </SuggestionMenu.Footer>
+      {trigger !== ":" && (
+        <SuggestionMenu.Footer>
+          <SuggestionMenu.Key keys="↑↓">move</SuggestionMenu.Key>
+          <SuggestionMenu.Key keys="↵">insert</SuggestionMenu.Key>
+          <SuggestionMenu.Key keys="Esc">close</SuggestionMenu.Key>
+        </SuggestionMenu.Footer>
+      )}
     </SuggestionMenu.Positioner>
   );
 }
