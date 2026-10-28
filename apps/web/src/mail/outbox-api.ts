@@ -34,8 +34,10 @@ export const rescheduleSend = async ({
   return decodeScheduled(await response.json());
 };
 
-export const listScheduledSends = async () => {
-  const response = await request("/v1/mail/outbox?status=scheduled");
+export const listScheduledSends = async (signal?: AbortSignal) => {
+  const response = await request("/v1/mail/outbox?status=scheduled", {
+    signal,
+  });
   return decodeScheduledList(await response.json());
 };
 

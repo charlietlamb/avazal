@@ -1,5 +1,7 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { slot } from "@/chat/chat-data";
 import {
@@ -19,6 +21,7 @@ import { queryFailure } from "@/chat/query-failure";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { selectConnection } from "@/chat/workspace-state";
 import { MailRequestError } from "@/mail/mail-api";
+import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
 
 const NOT_FOUND = 404;
 
@@ -35,6 +38,19 @@ export function useChatData(
   selected: ChatWorkspaceId | undefined
 ): ChatData {
   const workspaces = useQuery(workspacesQuery);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (workspaces.data === undefined) {
+      return;
+    }
+    const ids = new Set(workspaces.data.map(({ workspace }) => workspace.id));
+    forgetUnavailableWorkspaceTabs(ids);
+    if (selected !== undefined && !ids.has(selected)) {
+      navigate({ to: "/chat", search: {}, replace: true }).catch(
+        () => undefined
+      );
+    }
+  }, [workspaces.data, selected, navigate]);
   const providers = useQuery(chatProvidersQuery);
   const connections = workspaces.data ?? NO_WORKSPACES;
   const connection = selectConnection(connections, selected);

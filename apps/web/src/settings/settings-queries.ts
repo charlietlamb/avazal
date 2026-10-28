@@ -14,7 +14,7 @@ const ORGANIZATION_KEY = ["settings", "organization"] as const;
 
 export const organizationSettingsQuery = queryOptions({
   queryKey: ORGANIZATION_KEY,
-  queryFn: fetchOrganizationSettings,
+  queryFn: ({ signal }) => fetchOrganizationSettings(signal),
   meta: INLINE_ERRORS,
 });
 
@@ -40,30 +40,30 @@ export const fullOrganizationQuery = queryOptions({
 
 export const mailboxesQuery = queryOptions({
   queryKey: ["settings", "mailboxes"],
-  queryFn: fetchMailboxes,
+  queryFn: ({ signal }) => fetchMailboxes(signal),
   meta: INLINE_ERRORS,
 });
 
 export const senderRulesQuery = queryOptions({
   queryKey: ["settings", "senders"],
-  queryFn: fetchSenderRules,
+  queryFn: ({ signal }) => fetchSenderRules(signal),
   meta: INLINE_ERRORS,
 });
 
 export const sendingHealthQuery = queryOptions({
   queryKey: ["settings", "sending-health"],
-  queryFn: fetchSendingHealth,
+  queryFn: ({ signal }) => fetchSendingHealth(signal),
   meta: INLINE_ERRORS,
 });
 
 export const billingQuery = queryOptions({
   queryKey: ["settings", "billing"],
-  queryFn: fetchBillingAccount,
+  queryFn: ({ signal }) => fetchBillingAccount(signal),
   meta: INLINE_ERRORS,
 });
 
 export const schedulingPreferencesQuery = queryOptions({
   queryKey: ["settings", "scheduling"],
-  queryFn: fetchSchedulingPreferences,
+  queryFn: ({ signal }) => fetchSchedulingPreferences(signal),
   meta: INLINE_ERRORS,
 });

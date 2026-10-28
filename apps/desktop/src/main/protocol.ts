@@ -1,10 +1,11 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
-import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_READ_ID, DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { net, protocol } from "electron";
 import type { CookieJar } from "./cookie-jar";
+import { readController } from "./read-cancellation";
 
 const APP_SCHEME = "app";
 
@@ -85,6 +86,12 @@ const forwardToApi =
   (apiUrl: string, jar: CookieJar) => async (request: Request) => {
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
+    const readId = headers.get(DESKTOP_READ_ID);
+    headers.delete(DESKTOP_READ_ID);
+    const signal =
+      readId && RETRYABLE_METHODS.has(request.method)
+        ? AbortSignal.any([request.signal, readController(readId).signal])
+        : request.signal;
     for (const name of DROPPED_REQUEST_HEADERS) {
       headers.delete(name);
     }
@@ -101,6 +108,7 @@ const forwardToApi =
     const send = () =>
       net.fetch(target, {
         method: request.method,
+        signal,
         headers,
         redirect: "manual",
         bypassCustomProtocolHandlers: true,
@@ -108,13 +116,16 @@ const forwardToApi =
       });
     const response = await send()
       .catch(async (error: unknown) => {
-        if (!RETRYABLE_METHODS.has(request.method)) {
+        if (signal.aborted || !RETRYABLE_METHODS.has(request.method)) {
           throw error;
         }
         await new Promise((done) => setTimeout(done, RETRY_DELAY_MS));
         return send();
       })
       .catch((error: unknown) => {
+        if (signal.aborted) {
+          throw error;
+        }
         console.error(
           `api ${request.method} ${url.pathname} failed: ${describeFailure(error)}`
         );

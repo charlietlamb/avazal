@@ -21,7 +21,7 @@ import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const { capabilities, workspaceId } = useChatDirectory();
-  const scheduleSend = capabilities?.scheduleSend === true;
+  const scheduleSend = capabilities?.scheduleSend !== false;
   const lists = useSavedLists(workspaceId, scheduleSend);
   const shown = tab === "scheduled" && !scheduleSend ? "drafts" : tab;
   return (

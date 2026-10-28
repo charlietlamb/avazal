@@ -9,9 +9,11 @@ const decodeDomain = Schema.decodeUnknownSync(DomainHealth);
 const zoneQuery = () =>
   new URLSearchParams({ timeZone: browserTimeZone() }).toString();
 
-export const fetchSendingHealth = async () =>
+export const fetchSendingHealth = async (signal?: AbortSignal) =>
   decodeOverview(
-    await (await request(`/v1/mail/sending-health?${zoneQuery()}`)).json()
+    await (
+      await request(`/v1/mail/sending-health?${zoneQuery()}`, { signal })
+    ).json()
   );
 
 export const recheckDomain = async (domain: string) =>

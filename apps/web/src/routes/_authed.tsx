@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { useSlackLinks } from "@/chat/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
 import { Landing } from "@/components/landing/landing";
 import { AppCommandMenu } from "@/components/shell/app-command-menu";
@@ -21,6 +22,7 @@ function AuthedLayout() {
   const { session } = Route.useRouteContext();
   const live = authClient.useSession();
   useRememberTimeZone(live.data?.user.id);
+  useSlackLinks();
   useDesktopBadge();
   useDesktopTabKeys();
   useRefreshAfterLink();

@@ -5,9 +5,10 @@ import { queryClient } from "@/lib/query-client";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-  return createRouter({
+  let initialLoad = true;
+  const router = createRouter({
     routeTree,
-    context: {},
+    context: { isInitialLoad: () => initialLoad },
     defaultErrorComponent: RouteError,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
@@ -15,4 +16,8 @@ export function getRouter() {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
   });
+  router.subscribe("onResolved", () => {
+    initialLoad = false;
+  });
+  return router;
 }

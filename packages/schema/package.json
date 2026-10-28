@@ -17,6 +17,7 @@
     "./organization": "./src/organization.ts",
     "./mail-ai": "./src/mail-ai.ts",
     "./deliverability": "./src/deliverability.ts",
+    "./slack-link": "./src/slack-link.ts",
     "./desktop": "./src/desktop.ts",
     "./desktop-bridge": "./src/desktop-bridge.ts",
     "./errors": "./src/errors.ts",

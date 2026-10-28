@@ -19,7 +19,9 @@ import { handleInvokes } from "./ipc";
 import { mark } from "./marks";
 import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
+import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
+import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
 
@@ -126,6 +128,8 @@ const start = async () => {
   );
   auth = desktopAuth;
   handleInvokes({
+    openSlack,
+    cancelRead,
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu: (commands) =>

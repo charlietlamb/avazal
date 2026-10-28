@@ -42,7 +42,7 @@ const THREAD_KEY = [...MAIL_KEY, "thread"] as const;
 export const inboxQuery = (view: MailView) =>
   queryOptions({
     queryKey: [...INBOX_KEY, view],
-    queryFn: () => fetchInboxPage(view, inboxLimit(view)),
+    queryFn: ({ signal }) => fetchInboxPage(view, inboxLimit(view), signal),
     staleTime: MAIL_STALE_MS,
     refetchInterval: (query) =>
       importing(query.state.data) ? IMPORT_POLL_MS : false,
@@ -51,7 +51,9 @@ export const inboxQuery = (view: MailView) =>
 export const threadQuery = (threadId: string | null) =>
   queryOptions({
     queryKey: [...THREAD_KEY, threadId],
-    queryFn: threadId ? () => fetchThreadDetail(threadId) : skipToken,
+    queryFn: threadId
+      ? ({ signal }) => fetchThreadDetail(threadId, signal)
+      : skipToken,
     staleTime: MAIL_STALE_MS,
     meta: MISSING_INLINE,
   });
@@ -69,21 +71,21 @@ const COMPOSE_KEY = [...MAIL_KEY, "compose"] as const;
 export const composeListQuery = (enabled: boolean) =>
   queryOptions({
     queryKey: COMPOSE_KEY,
-    queryFn: listComposeDrafts,
+    queryFn: ({ signal }) => listComposeDrafts(signal),
     enabled,
   });
 
 export const composeQuery = (id: ComposeDraftId) =>
   queryOptions({
     queryKey: [...COMPOSE_KEY, id],
-    queryFn: () => fetchComposeDraft(id),
+    queryFn: ({ signal }) => fetchComposeDraft(id, signal),
     meta: MISSING_INLINE,
   });
 
 export const composeSendersQuery = (accountId: string | undefined) =>
   queryOptions({
     queryKey: ["send-as", accountId ?? "default"],
-    queryFn: () => fetchComposeSenders(accountId),
+    queryFn: ({ signal }) => fetchComposeSenders(accountId, signal),
     staleTime: SENDERS_STALE_MS,
     meta: INLINE_ERRORS,
   });
@@ -93,12 +95,15 @@ export const SCHEDULED_KEY = [...MAIL_KEY, "scheduled"] as const;
 export const scheduledQuery = () =>
   queryOptions({
     queryKey: SCHEDULED_KEY,
-    queryFn: listScheduledSends,
+    queryFn: ({ signal }) => listScheduledSends(signal),
     staleTime: MAIL_STALE_MS,
   });
 
 export const labelsQuery = () =>
-  queryOptions({ queryKey: LABELS_KEY, queryFn: fetchLabels });
+  queryOptions({
+    queryKey: LABELS_KEY,
+    queryFn: ({ signal }) => fetchLabels(signal),
+  });
 
 export const refreshMail = (queryClient: QueryClient) =>
   Promise.all([

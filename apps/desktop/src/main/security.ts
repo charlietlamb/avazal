@@ -1,4 +1,5 @@
-import { DESKTOP_ORIGIN } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
+import { parseSlackLink } from "@avazal/schema/slack-link";
 import { app, type Session, shell, type WebContents } from "electron";
 
 const EXTERNAL_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
@@ -20,14 +21,21 @@ const openOutside = (url: string) => {
 };
 
 const guardContents = (contents: WebContents) => {
+  const openLink = (url: string) => {
+    if (parseSlackLink(url)) {
+      contents.send(desktopChannel("slackLink"), url);
+    } else {
+      openOutside(url);
+    }
+  };
   contents.setWindowOpenHandler(({ url }) => {
-    openOutside(url);
+    openLink(url);
     return { action: "deny" };
   });
   const keepInApp = (event: Electron.Event, url: string) => {
     if (!isAppUrl(url)) {
       event.preventDefault();
-      openOutside(url);
+      openLink(url);
     }
   };
   contents.on("will-navigate", keepInApp);

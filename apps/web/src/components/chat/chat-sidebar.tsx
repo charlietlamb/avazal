@@ -172,7 +172,7 @@ export function ChatSidebar({
               linking={linking}
               waiting={waiting}
             />
-            <span className="flex items-center gap-0.5 [&>button]:text-ink-faint">
+            <span className="flex w-14.5 shrink-0 items-center justify-end gap-0.5 [&>button]:text-ink-faint">
               {connection === null ? null : (
                 <Button
                   aria-label="Search"

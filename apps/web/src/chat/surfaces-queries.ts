@@ -19,7 +19,9 @@ export const huddlesQuery = (
 ) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "huddles"],
-    queryFn: workspaceId ? () => backend.fetchHuddles(workspaceId) : skipToken,
+    queryFn: workspaceId
+      ? ({ signal }) => backend.fetchHuddles(workspaceId, signal)
+      : skipToken,
     staleTime: SURFACES_STALE_MS,
     refetchInterval: HUDDLES_POLL_MS,
     meta: INLINE_ERRORS,
@@ -36,8 +38,12 @@ export const conversationFilesQuery = (
       "conversation-files",
       conversationId,
     ],
-    queryFn: () =>
-      backend.fetchConversationFiles(conversationId, CONVERSATION_FILES),
+    queryFn: ({ signal }) =>
+      backend.fetchConversationFiles(
+        conversationId,
+        CONVERSATION_FILES,
+        signal
+      ),
     staleTime: SURFACES_STALE_MS,
     meta: INLINE_ERRORS,
   });
@@ -55,7 +61,9 @@ export const pinsQuery = (
 ) =>
   queryOptions({
     queryKey: pinsKey(workspaceId, conversationId),
-    queryFn: enabled ? () => backend.fetchPins(conversationId) : skipToken,
+    queryFn: enabled
+      ? ({ signal }) => backend.fetchPins(conversationId, signal)
+      : skipToken,
     staleTime: SURFACES_STALE_MS,
     meta: INLINE_ERRORS,
   });
@@ -73,7 +81,9 @@ export const bookmarksQuery = (
 ) =>
   queryOptions({
     queryKey: bookmarksKey(workspaceId, conversationId),
-    queryFn: enabled ? () => backend.fetchBookmarks(conversationId) : skipToken,
+    queryFn: enabled
+      ? ({ signal }) => backend.fetchBookmarks(conversationId, signal)
+      : skipToken,
     staleTime: SURFACES_STALE_MS,
     meta: INLINE_ERRORS,
   });
@@ -86,7 +96,8 @@ export const canvasQuery = (
 ) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "canvas", conversationId, fileId],
-    queryFn: () => backend.fetchCanvas(conversationId, fileId),
+    queryFn: ({ signal }) =>
+      backend.fetchCanvas(conversationId, fileId, signal),
     staleTime: SURFACES_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,
@@ -106,7 +117,7 @@ export const listQuery = (
 ) =>
   queryOptions({
     queryKey: listKey(workspaceId, conversationId, fileId),
-    queryFn: () => backend.fetchList(conversationId, fileId),
+    queryFn: ({ signal }) => backend.fetchList(conversationId, fileId, signal),
     staleTime: SURFACES_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,

@@ -14,8 +14,10 @@ const decodeMailboxes = Schema.decodeUnknownSync(
 );
 const decodeSenders = Schema.decodeUnknownSync(Schema.Array(SenderRule));
 
-export const fetchOrganizationSettings = async () =>
-  decodeOrganizationSettings(await (await request("/v1/org/settings")).json());
+export const fetchOrganizationSettings = async (signal?: AbortSignal) =>
+  decodeOrganizationSettings(
+    await (await request("/v1/org/settings", { signal })).json()
+  );
 
 export const putAutoJoin = async (enabled: boolean) =>
   decodeOrganizationSettings(
@@ -29,11 +31,13 @@ export const postBrandRefresh = async () =>
     await (await request("/v1/org/brand/refresh", { method: "POST" })).json()
   );
 
-export const fetchMailboxes = async () =>
-  decodeMailboxes(await (await request("/v1/mail/mailboxes")).json());
+export const fetchMailboxes = async (signal?: AbortSignal) =>
+  decodeMailboxes(
+    await (await request("/v1/mail/mailboxes", { signal })).json()
+  );
 
-export const fetchSenderRules = async () =>
-  decodeSenders(await (await request("/v1/mail/senders")).json());
+export const fetchSenderRules = async (signal?: AbortSignal) =>
+  decodeSenders(await (await request("/v1/mail/senders", { signal })).json());
 
 export const postReimport = async (mailboxId: string) => {
   await request(`/v1/mail/mailboxes/${mailboxId}/reimport`, {

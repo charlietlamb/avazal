@@ -46,13 +46,16 @@ const decodeProblem = Schema.decodeUnknownOption(
 const draftPath = (id: ComposeDraftId) =>
   `${COMPOSE_PATH}/${encodeURIComponent(id)}`;
 
-export const listComposeDrafts = async () => {
-  const response = await request(COMPOSE_PATH);
+export const listComposeDrafts = async (signal?: AbortSignal) => {
+  const response = await request(COMPOSE_PATH, { signal });
   return decodeDrafts(await response.json());
 };
 
-export const fetchComposeDraft = async (id: ComposeDraftId) => {
-  const response = await request(draftPath(id));
+export const fetchComposeDraft = async (
+  id: ComposeDraftId,
+  signal?: AbortSignal
+) => {
+  const response = await request(draftPath(id), { signal });
   return decodeDraft(await response.json());
 };
 
@@ -96,12 +99,15 @@ export const sendComposeDraft = async (
   return decodeAccepted(await response.json());
 };
 
-export const fetchComposeSenders = async (accountId: string | undefined) => {
+export const fetchComposeSenders = async (
+  accountId: string | undefined,
+  signal?: AbortSignal
+) => {
   const query =
     accountId === undefined
       ? ""
       : `?${new URLSearchParams({ accountId }).toString()}`;
-  const response = await request(`/v1/mail/send-as${query}`);
+  const response = await request(`/v1/mail/send-as${query}`, { signal });
   return decodeSenders(await response.json());
 };
 

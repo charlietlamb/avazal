@@ -15,8 +15,8 @@ const decodeLabel = Schema.decodeUnknownSync(SmartLabel);
 const labelPath = (labelId: SmartLabelId) =>
   `${LABELS_PATH}/${encodeURIComponent(labelId)}`;
 
-export const fetchLabels = async () => {
-  const response = await request(LABELS_PATH);
+export const fetchLabels = async (signal?: AbortSignal) => {
+  const response = await request(LABELS_PATH, { signal });
   return decodeLabels(await response.json());
 };
 

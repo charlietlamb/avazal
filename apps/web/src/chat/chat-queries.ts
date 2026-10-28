@@ -38,7 +38,7 @@ const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
 export const workspacesQuery = queryOptions({
   queryKey: [...CHAT_KEY, "workspaces"],
-  queryFn: fetchWorkspaces,
+  queryFn: ({ signal }) => fetchWorkspaces(signal),
   staleTime: CHAT_STALE_MS,
   refetchInterval: (query) =>
     query.state.data?.some(isSyncing) ? SYNC_POLL_MS : false,
@@ -46,7 +46,7 @@ export const workspacesQuery = queryOptions({
 
 export const chatProvidersQuery = queryOptions({
   queryKey: [...CHAT_KEY, "providers"],
-  queryFn: fetchChatProviders,
+  queryFn: ({ signal }) => fetchChatProviders(signal),
   staleTime: Number.POSITIVE_INFINITY,
 });
 
@@ -61,7 +61,9 @@ export const isSidebarKey = (queryKey: QueryKey) =>
 export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), SIDEBAR],
-    queryFn: workspaceId ? () => fetchSidebar(workspaceId) : skipToken,
+    queryFn: workspaceId
+      ? ({ signal }) => fetchSidebar(workspaceId, signal)
+      : skipToken,
     staleTime: CHAT_STALE_MS,
   });
 
@@ -72,10 +74,10 @@ export const messagesQuery = (
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "messages", conversationId],
     queryFn: conversationId
-      ? async ({ client, queryKey }) =>
+      ? async ({ client, queryKey, signal }) =>
           withLatest(
             client.getQueryData<MessagePage>(queryKey),
-            await fetchMessages(conversationId)
+            await fetchMessages(conversationId, undefined, signal)
           )
       : skipToken,
     staleTime: CHAT_STALE_MS,
@@ -89,7 +91,7 @@ export const conversationQuery = (
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "conversation", conversationId],
     queryFn: conversationId
-      ? () => fetchConversation(conversationId)
+      ? ({ signal }) => fetchConversation(conversationId, signal)
       : skipToken,
     staleTime: CHAT_STALE_MS,
     meta: MISSING_INLINE,
@@ -104,7 +106,7 @@ export const repliesQuery = (
     queryKey: [...workspaceKey(workspaceId), "replies", conversationId, rootId],
     queryFn:
       conversationId && rootId
-        ? () => fetchReplies(conversationId, rootId)
+        ? ({ signal }) => fetchReplies(conversationId, rootId, signal)
         : skipToken,
     staleTime: CHAT_STALE_MS,
     meta: MISSING_INLINE,
@@ -116,7 +118,9 @@ export const activityQuery = (
 ) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "activity", tab],
-    queryFn: workspaceId ? () => fetchActivity(workspaceId, tab) : skipToken,
+    queryFn: workspaceId
+      ? ({ signal }) => fetchActivity(workspaceId, tab, signal)
+      : skipToken,
     staleTime: CHAT_STALE_MS,
     placeholderData: keepPreviousData,
   });
@@ -124,14 +128,18 @@ export const activityQuery = (
 export const threadsQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "threads"],
-    queryFn: workspaceId ? () => fetchThreads(workspaceId) : skipToken,
+    queryFn: workspaceId
+      ? ({ signal }) => fetchThreads(workspaceId, signal)
+      : skipToken,
     staleTime: CHAT_STALE_MS,
   });
 
 export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
     queryKey: [...workspaceKey(workspaceId), "emoji"],
-    queryFn: workspaceId ? () => fetchEmoji(workspaceId) : skipToken,
+    queryFn: workspaceId
+      ? ({ signal }) => fetchEmoji(workspaceId, signal)
+      : skipToken,
     staleTime: 10 * CHAT_STALE_MS,
   });
 

@@ -58,30 +58,51 @@ const filesParams = ({ kind, sort }: FilesInput) =>
 
 export const fetchFiles = async (
   workspaceId: ChatWorkspaceId,
-  input: FilesInput
-) =>
-  decodeFiles(
-    await json(`/v1/chat/workspaces/${workspaceId}/files?${filesParams(input)}`)
-  );
-
-export const fetchHuddles = async (workspaceId: ChatWorkspaceId) =>
-  decodeHuddles(await json(`/v1/chat/workspaces/${workspaceId}/huddles`));
-
-export const fetchConversationFiles = async (
-  conversationId: ConversationId,
-  input: FilesInput
+  input: FilesInput,
+  signal?: AbortSignal
 ) =>
   decodeFiles(
     await json(
-      `${conversationPath(conversationId)}/files?${filesParams(input)}`
+      `/v1/chat/workspaces/${workspaceId}/files?${filesParams(input)}`,
+      { signal }
     )
   );
 
-export const fetchPins = async (conversationId: ConversationId) =>
-  decodeMessages(await json(`${conversationPath(conversationId)}/pins`));
+export const fetchHuddles = async (
+  workspaceId: ChatWorkspaceId,
+  signal?: AbortSignal
+) =>
+  decodeHuddles(
+    await json(`/v1/chat/workspaces/${workspaceId}/huddles`, { signal })
+  );
 
-export const fetchBookmarks = async (conversationId: ConversationId) =>
-  decodeBookmarks(await json(`${conversationPath(conversationId)}/bookmarks`));
+export const fetchConversationFiles = async (
+  conversationId: ConversationId,
+  input: FilesInput,
+  signal?: AbortSignal
+) =>
+  decodeFiles(
+    await json(
+      `${conversationPath(conversationId)}/files?${filesParams(input)}`,
+      { signal }
+    )
+  );
+
+export const fetchPins = async (
+  conversationId: ConversationId,
+  signal?: AbortSignal
+) =>
+  decodeMessages(
+    await json(`${conversationPath(conversationId)}/pins`, { signal })
+  );
+
+export const fetchBookmarks = async (
+  conversationId: ConversationId,
+  signal?: AbortSignal
+) =>
+  decodeBookmarks(
+    await json(`${conversationPath(conversationId)}/bookmarks`, { signal })
+  );
 
 export const addBookmark = async (
   conversationId: ConversationId,
@@ -117,13 +138,19 @@ export const removeBookmark = async (
 
 export const fetchCanvas = async (
   conversationId: ConversationId,
-  fileId: ExternalId
-) => decodeCanvas(await json(filePath(conversationId, "canvases", fileId)));
+  fileId: ExternalId,
+  signal?: AbortSignal
+) =>
+  decodeCanvas(
+    await json(filePath(conversationId, "canvases", fileId), { signal })
+  );
 
 export const fetchList = async (
   conversationId: ConversationId,
-  fileId: ExternalId
-) => decodeList(await json(filePath(conversationId, "lists", fileId)));
+  fileId: ExternalId,
+  signal?: AbortSignal
+) =>
+  decodeList(await json(filePath(conversationId, "lists", fileId), { signal }));
 
 export const updateListItem = async (
   conversationId: ConversationId,

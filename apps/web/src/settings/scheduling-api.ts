@@ -7,11 +7,12 @@ const PATH = "/v1/scheduling/preferences";
 
 const decodePreferences = Schema.decodeUnknownSync(SchedulingPreferences);
 
-export const fetchSchedulingPreferences = async () =>
+export const fetchSchedulingPreferences = async (signal?: AbortSignal) =>
   decodePreferences(
     await (
       await request(
-        `${PATH}?${new URLSearchParams({ timeZone: browserTimeZone() })}`
+        `${PATH}?${new URLSearchParams({ timeZone: browserTimeZone() })}`,
+        { signal }
       )
     ).json()
   );

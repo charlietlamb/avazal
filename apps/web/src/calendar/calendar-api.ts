@@ -9,22 +9,21 @@ const decodeCalendars = Schema.decodeUnknownSync(Schema.Array(CalendarView));
 const encodeSlotRequest = Schema.encodeSync(SlotRequest);
 const decodeSuggestion = Schema.decodeUnknownSync(Suggestion);
 
-export const fetchCalendarEvents = async ({
-  from,
-  to,
-  timeZone,
-}: CalendarWindow) => {
+export const fetchCalendarEvents = async (
+  { from, to, timeZone }: CalendarWindow,
+  signal?: AbortSignal
+) => {
   const query = new URLSearchParams({
     from: from.toISOString(),
     to: to.toISOString(),
     timeZone,
   });
-  const response = await request(`/v1/calendar/events?${query}`);
+  const response = await request(`/v1/calendar/events?${query}`, { signal });
   return decodeEvents(await response.json());
 };
 
-export const fetchCalendars = async () => {
-  const response = await request("/v1/calendar/calendars");
+export const fetchCalendars = async (signal?: AbortSignal) => {
+  const response = await request("/v1/calendar/calendars", { signal });
   return decodeCalendars(await response.json());
 };
 

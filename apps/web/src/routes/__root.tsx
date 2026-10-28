@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { createRootRoute } from "@tanstack/react-router";
+import { createRootRouteWithContext } from "@tanstack/react-router";
 import "@fontsource-variable/fraunces";
 import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
@@ -7,7 +7,9 @@ import { RootDocument } from "@/components/layout/root-document";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
 import "../styles/globals.css";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+  isInitialLoad: () => boolean;
+}>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },

@@ -6,6 +6,7 @@ import {
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
 import { Schema } from "effect";
+import { fetchRead } from "@/lib/desktop-read";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { DEFAULT_TAB } from "@/mail/tabs";
 
@@ -39,12 +40,20 @@ const isRead = (init?: RequestInit) =>
   (init?.method ?? "GET").toUpperCase() === "GET";
 
 const withReadTimeout = (init?: RequestInit): RequestInit | undefined =>
-  isRead(init) && !init?.signal
-    ? { ...init, signal: AbortSignal.timeout(READ_TIMEOUT_MS) }
+  isRead(init)
+    ? {
+        ...init,
+        signal: AbortSignal.any([
+          ...(init?.signal ? [init.signal] : []),
+          AbortSignal.timeout(READ_TIMEOUT_MS),
+        ]),
+      }
     : init;
 
 export const request = async (path: string, init?: RequestInit) => {
-  const response = await fetch(path, withReadTimeout(init));
+  const response = await (isRead(init)
+    ? fetchRead(path, withReadTimeout(init) ?? {})
+    : fetch(path, init));
   if (!response.ok) {
     throw new MailRequestError(
       path,
@@ -70,18 +79,26 @@ const viewParam = (view: MailView): [string, string] =>
     scheduled: () => ["tab", DEFAULT_TAB],
   });
 
-export const fetchInboxPage = async (view: MailView, limit: number) => {
+export const fetchInboxPage = async (
+  view: MailView,
+  limit: number,
+  signal?: AbortSignal
+) => {
   const params = new URLSearchParams([
     viewParam(view),
     ["limit", String(limit)],
   ]);
-  const response = await request(`/v1/mail/threads?${params}`);
+  const response = await request(`/v1/mail/threads?${params}`, { signal });
   return decodeInboxPage(await response.json());
 };
 
-export const fetchThreadDetail = async (threadId: string) => {
+export const fetchThreadDetail = async (
+  threadId: string,
+  signal?: AbortSignal
+) => {
   const response = await request(
-    `/v1/mail/threads/${encodeURIComponent(threadId)}`
+    `/v1/mail/threads/${encodeURIComponent(threadId)}`,
+    { signal }
   );
   return decodeThreadDetail(await response.json());
 };

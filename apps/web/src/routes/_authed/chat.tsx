@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authed/chat")({
     conversation: search.conversation,
   }),
   loader: async ({ context, deps }) => {
-    if (context.session !== "signedIn") {
+    if (context.session !== "signedIn" || !context.isInitialLoad()) {
       return;
     }
     const [workspaces] = await Promise.allSettled([

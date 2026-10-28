@@ -17,14 +17,14 @@ export const calendarEventsQuery = (window: CalendarWindow) =>
       window.to.toISOString(),
       window.timeZone,
     ],
-    queryFn: () => fetchCalendarEvents(window),
+    queryFn: ({ signal }) => fetchCalendarEvents(window, signal),
     placeholderData: keepPreviousData,
   });
 
 export const calendarsQuery = () =>
   queryOptions({
     queryKey: [...CALENDAR_KEY, "calendars"],
-    queryFn: fetchCalendars,
+    queryFn: ({ signal }) => fetchCalendars(signal),
   });
 
 export const refreshCalendar = (queryClient: QueryClient) =>
