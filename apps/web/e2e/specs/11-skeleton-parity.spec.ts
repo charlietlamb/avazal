@@ -84,7 +84,7 @@ for (const [subject, tab] of [
     await page.goto(`/inbox?tab=${tab}`);
     await expect(row).toBeVisible();
     const release = await holdRequests(page, THREAD_DETAIL);
-    await syntheticClick(row);
+    await syntheticClick(row.getByRole("link"));
     await expect(page.locator("article [data-skeleton]")).toBeVisible();
     const skeleton = await boxesOf(page, READER);
     release();

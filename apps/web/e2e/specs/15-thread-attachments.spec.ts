@@ -59,7 +59,7 @@ test("a reply keeps its attachment across reload, sends it, and the sent copy do
 
   await sendButton(page).click();
   await page
-    .getByRole("alertdialog")
+    .getByRole("dialog")
     .getByRole("button", { name: "Send anyway" })
     .click();
   const sent = page

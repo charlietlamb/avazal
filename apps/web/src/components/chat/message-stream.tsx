@@ -18,6 +18,7 @@ import { FollowUpMessage } from "@/components/chat/message/follow-up-message";
 import { STREAM_INSET } from "@/components/chat/message/message-inset";
 import { StreamMessage } from "@/components/chat/message/stream-message";
 import { useMessageActions } from "@/components/chat/message-actions-context";
+import { MessageLoading } from "@/components/chat/message-loading";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { MembershipRow, SystemRow } from "@/components/chat/system-row";
 import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
@@ -132,6 +133,7 @@ export function MessageStream({
   hasOlder,
   intro,
   items,
+  loading = false,
   older,
   onCaughtUpChange,
   pending = NO_PENDING,
@@ -142,6 +144,7 @@ export function MessageStream({
   readonly hasOlder: boolean;
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
+  readonly loading?: boolean;
   readonly older: OlderMessages;
   readonly onCaughtUpChange?: (caughtUp: boolean) => void;
   readonly pending?: PendingEntries;
@@ -153,6 +156,7 @@ export function MessageStream({
   const [atBottom, setAtBottom] = useState(true);
   const stick = useStickToBottom({
     content,
+    loading,
     onBottomChange: setAtBottom,
     onNearTop: hasOlder ? older.load : undefined,
     resetKey: conversation.id,
@@ -220,14 +224,21 @@ export function MessageStream({
         }}
         ref={scroller}
       >
-        <div className="mt-auto flex flex-col pb-1" ref={content}>
-          <HistoryEdge
-            backfilling={backfilling}
-            conversation={conversation}
-            hasOlder={hasOlder}
-            intro={intro}
-            provider={provider}
-          />
+        <div
+          className="flex min-h-full shrink-0 flex-col justify-end pb-1"
+          ref={content}
+        >
+          {loading ? (
+            <MessageLoading />
+          ) : (
+            <HistoryEdge
+              backfilling={backfilling}
+              hasOlder={hasOlder}
+              intro={intro}
+              older={older}
+              provider={provider}
+            />
+          )}
           {items.map((item, index) => (
             <Row
               channel={channel}

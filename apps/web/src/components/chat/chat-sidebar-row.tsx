@@ -85,7 +85,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
         <span
           className={cn(
-            "truncate",
+            "min-w-14 flex-1 truncate",
             conversation.shared === "pending" && "text-ink-subtle"
           )}
         >
@@ -95,11 +95,15 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
         {org === null ? null : (
-          <OrgBadge className="self-center" org={org} size="sm" />
+          <OrgBadge
+            className="max-w-14 shrink self-center"
+            org={org}
+            size="sm"
+          />
         )}
       </span>
       {direct ? (
-        <SidebarItem.Slot className="truncate" variant="time">
+        <SidebarItem.Slot className="w-14" variant="time">
           {latestLabel}
         </SidebarItem.Slot>
       ) : (

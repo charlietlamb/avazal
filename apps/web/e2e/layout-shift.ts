@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 interface ShiftSource {
   readonly current: string;
+  readonly inSidebarTime: boolean;
   readonly inTabBar: boolean;
   readonly node: string;
   readonly previous: string;
@@ -56,6 +57,11 @@ export const recordShifts = (page: Page) =>
           time: entry.startTime,
           sources: entry.sources.map((source) => ({
             node: describe(source.node),
+            inSidebarTime:
+              (source.node instanceof Element
+                ? source.node
+                : source.node?.parentElement
+              )?.closest("[data-slot=sidebar-time]") != null,
             inTabBar:
               source.node instanceof Element &&
               source.node.closest("[data-design=tab-bar]") !== null,

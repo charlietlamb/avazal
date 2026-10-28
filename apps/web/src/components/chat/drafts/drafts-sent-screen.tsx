@@ -62,6 +62,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
               </EmptyState.Content>
             </EmptyState>
           }
+          failure={lists.failures[shown]}
           footer={
             <List.Footnote>
               <InfoIcon />
@@ -98,6 +99,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
               </EmptyState.Content>
             </EmptyState>
           }
+          failure={lists.failures[shown]}
           footer={
             <List.Footnote>
               <InfoIcon />
@@ -135,6 +137,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
               </EmptyState.Content>
             </EmptyState>
           }
+          failure={lists.failures[shown]}
           isEmpty={lists.sent?.messages.length === 0}
           loading={lists.sent === null}
         >

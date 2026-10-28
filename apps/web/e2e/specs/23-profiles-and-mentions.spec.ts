@@ -80,7 +80,7 @@ test("a user group mention lists its members, each opening a profile", async ({
     .getByRole("button", { name: "@design-team" })
     .click();
   const list = page.getByRole("dialog");
-  await expect(list).toContainText("Design team");
+  await expect(list).toContainText("@design-team · 3 members");
   for (const name of ["Maya Chen", "Priya Raman", "Charlie Lamb"]) {
     await expect(list.getByRole("link", { name })).toBeVisible();
   }

@@ -9,10 +9,9 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { fetchMessages } from "@/chat/chat-api";
 import { messagesQuery } from "@/chat/chat-queries";
-import { latestWindow, OLDER_PAGE, withOlder } from "@/chat/message-window";
+import { OLDER_PAGE, withOlder } from "@/chat/message-window";
 
 export interface OlderMessages {
   readonly load: () => void;
@@ -45,16 +44,6 @@ export function useOlderMessages(
         (window) => window && withOlder(window, request.before, page)
       ),
   });
-
-  useEffect(
-    () => () => {
-      queryClient.setQueryData<MessagePage>(
-        messagesQuery(workspaceId, conversationId).queryKey,
-        (window) => window && latestWindow(window)
-      );
-    },
-    [queryClient, workspaceId, conversationId]
-  );
 
   const load = () => {
     const window = queryClient.getQueryData<MessagePage>(queryKey);

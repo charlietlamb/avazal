@@ -5,11 +5,7 @@ import { EmptyState } from "@avazal/ui/components/empty-state";
 import type { ReactNode } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
-import {
-  placeholderActivity,
-  placeholderMessages,
-  placeholderThread,
-} from "@/chat/placeholders";
+import { placeholderActivity, placeholderThread } from "@/chat/placeholders";
 import { workspaceState } from "@/chat/workspace-state";
 import { ActivityScreen } from "@/components/chat/activity-screen";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -51,9 +47,10 @@ function ConversationView({
       content={{
         backfilling: page?.backfilling ?? false,
         hasOlder: page?.hasOlder ?? false,
-        loading,
+        loading: loading && data.messages.loading,
+        failure: data.messages.failure ?? null,
         memberCount: data.detail?.memberCount ?? null,
-        messages: page?.messages ?? placeholderMessages(conversation, now),
+        messages: page?.messages ?? [],
         older: data.older,
         readCursor: page?.readCursor ?? null,
       }}
@@ -62,7 +59,8 @@ function ConversationView({
         threadId === null
           ? null
           : {
-              loading: data.thread.data === null,
+              loading: data.thread.loading,
+              failure: data.thread.failure ?? null,
               page:
                 data.thread.data ??
                 placeholderThread(conversation, now, ExternalId.make(threadId)),
@@ -119,6 +117,7 @@ export function ChatMain({
     case "threads":
       return (
         <ThreadsScreen
+          failure={data.threads.failure}
           loading={data.threads.data === null}
           page={data.threads.data ?? EMPTY_THREADS}
         />
@@ -152,6 +151,7 @@ function ActivityScreenFor({
   return (
     <ActivityScreen
       counts={data.activityCounts}
+      failure={data.activity.failure}
       loading={data.activity.data === null}
       page={data.activity.data ?? placeholderActivity(now)}
       rows={rows}

@@ -197,7 +197,10 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   return {
     ...(workspace ? { workspace } : {}),
     ...(conversation
-      ? conversationParams(conversation, search)
+      ? conversationParams(conversation, {
+          ...search,
+          thread: profile || link ? undefined : search.thread,
+        })
       : viewParams(search)),
     ...(profile ? { profile } : {}),
     ...(link === null || profile ? {} : { linked: crossLinkPath(link) }),
@@ -257,6 +260,8 @@ export const searchFor = (view: ChatView): ChatSearch => {
         ...CLEARED,
         conversation: view.conversationId,
         thread: view.threadId ?? undefined,
+        profile: undefined,
+        linked: undefined,
       };
     case "threads":
     case "huddles":
@@ -304,17 +309,25 @@ export const detailsSearch =
 
 export const profileSearch =
   (profile: ExternalId | null) =>
-  <Search extends object>(prev: Search) => ({
+  <Search extends object>(
+    prev: Search
+  ): Omit<Search, "thread" | "profile" | "linked"> &
+    Pick<ChatSearch, "thread" | "profile" | "linked"> => ({
     ...prev,
     profile: profile ?? undefined,
+    thread: undefined,
     linked: undefined,
   });
 
 export const linkedSearch =
   (link: CrossLink | null) =>
-  <Search extends object>(prev: Search) => ({
+  <Search extends object>(
+    prev: Search
+  ): Omit<Search, "thread" | "profile" | "linked"> &
+    Pick<ChatSearch, "thread" | "profile" | "linked"> => ({
     ...prev,
     linked: link === null ? undefined : crossLinkPath(link),
+    thread: undefined,
     profile: undefined,
   });
 

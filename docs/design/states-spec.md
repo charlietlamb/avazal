@@ -6,7 +6,8 @@ Decisions the boards carry:
 
 - Two blocks for everything empty or broken: the list empty state (`EmptyState variant="list"`) and the quiet failure row (the `DialogFailure` look plus a 30px line "Try again"). No red body text, no other empty or error looks.
 - Conversation not found is an empty state (pane variant), not a failure.
-- Loading renders the real layout over placeholder data (`SkeletonScope`); `alpha-4` bars, no shimmer, no spinners in lists. Spinners only for work you started (sending, uploading, syncing).
+- Cold conversation and thread history use a quiet “Loading messages…” status while preserving their header and composer. Cached history remains visible. Earlier history uses a compact load control, with loading feedback only during a request. These corrections are recorded on [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections); board 109 now points to that transition contract.
+- Other loading renders the real layout over placeholder data (`SkeletonScope`); `alpha-4` bars, no shimmer, no spinners in lists. Spinners only for work you started (sending, uploading, syncing).
 
 ## Connect, sync, disconnected (104–106)
 
@@ -37,7 +38,7 @@ R17 1–4 (row 2) are the source of truth for these moments in the full app: the
 
 ## Skeletons (109)
 
-Stream and thread (real message rows), home lists (36px `List.Row` with fixed lanes and the group label bar), sidebar (three nav rows, "Channels" in `ink-ghost`, four rows: 84, 64, 96 / 70, 92, 58, 80px bars), directory cards, profile pane. Placeholder data: `saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`, `placeholderProfile`.
+Cold stream and thread use the board 110 loading status. Skeletons remain for home lists (36px `List.Row` with fixed lanes and the group label bar), sidebar (three nav rows, "Channels" in `ink-ghost`, four rows: 84, 64, 96 / 70, 92, 58, 80px bars), directory cards, profile pane. Placeholder data: `saved-placeholders.ts`, `surface-placeholders.ts`, `directory-placeholders.ts`, `placeholderProfile`.
 
 ## Composition
 
@@ -49,7 +50,7 @@ Stream and thread (real message rows), home lists (36px `List.Row` with fixed la
 | Failure row | `Notice variant="failure"` with `Notice.Icon` (warning circle by default), `Notice.Body`, `Notice.Title`, `Notice.Text` and an optional `Notice.Action` (30px `hairline-chip`) | `errors/inline-error.tsx` (mail lists, settings, chat workspaces), `chat/tabs/list-tab.tsx`, `chat/search/search-screen.tsx`; the dialog failure line (row 8) reuses it without an action |
 | Not found | `EmptyState variant="pane"` | `chat/chat-main.tsx` |
 | Empty lists | `EmptyState variant="list"` (or `List.Empty` inside a list) with an optional `EmptyState.Icon` (`CheckIcon` for You're all caught up, `PendingIcon` for Nothing scheduled) | home screens, directory, search |
-| Skeletons | `SkeletonScope` over the real tree with placeholder data; `skeleton-text` / `skeleton-block` paint one flat `alpha-4`, text bars are half a line tall | `chat/placeholders.ts` (`placeholderMessages`, `PLACEHOLDER_CONVERSATION`), `history-edge.tsx`, `conversation-header-skeleton.tsx`, `sidebar-placeholder.tsx` |
+| Skeletons | `SkeletonScope` over the real tree with placeholder data; `skeleton-text` / `skeleton-block` paint one flat `alpha-4`, text bars are half a line tall | `chat/placeholders.ts` (`PLACEHOLDER_CONVERSATION`), `conversation-header-skeleton.tsx`, `sidebar-placeholder.tsx` |
 
 Dev states: `/dev/chat?state=unavailable|empty|connecting|syncing|disconnected|error|loading|paging|backfilling`.
 

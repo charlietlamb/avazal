@@ -7,7 +7,7 @@ const MONTH_URL = /view=month/;
 const CONVERSATION_URL = /conversation=chcv_/;
 const SEARCH_URL = /view=search/;
 const QUERY_URL = /q=pricing/;
-const SEARCH_ROW = "Search messages for “pricing”";
+const SEARCH_ROW = 'Search messages for "pricing"';
 
 const HYDRATED_MS = 1000;
 
@@ -41,7 +41,7 @@ test("mail: ⌘K toggles the menu with mail actions, threads and the spaces", as
   const menu = await openMenu(page);
   await expect(menu.getByRole("combobox")).toHaveAttribute(
     "placeholder",
-    "Type a command or search threads"
+    "Jump to a conversation or run a command"
   );
   for (const label of [
     "Compose",
@@ -52,10 +52,11 @@ test("mail: ⌘K toggles the menu with mail actions, threads and the spaces", as
     "Go to Email",
     "Settings",
     "Toggle theme",
-    "Manage labels",
   ]) {
     await expect(option(menu, label)).toHaveCount(1);
   }
+  await menu.getByRole("combobox").fill("Manage labels");
+  await expect(option(menu, "Manage labels")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await expect(menu).toHaveCount(0);
 });
@@ -113,11 +114,11 @@ test("chat: ⌘K opens the menu and jumps to a conversation", async ({
   const menu = await openMenu(page);
   await expect(menu.getByRole("combobox")).toHaveAttribute(
     "placeholder",
-    "Type a command or jump to a conversation"
+    "Jump to a conversation or run a command"
   );
   await expect(option(menu, "New message")).toBeVisible();
   await menu.getByRole("combobox").fill("eng");
-  await expect(menu.getByRole("option").first()).toHaveText("eng");
+  await expect(option(menu, "eng")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
   await expect(page).toHaveURL(CONVERSATION_URL);

@@ -7,7 +7,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { latestWindow, withLatest, withOlder } from "@/chat/message-window";
+import { withLatest, withOlder } from "@/chat/message-window";
 
 const conversationId = ConversationId.make("chcv_load");
 const workspaceId = ChatWorkspaceId.make("chws_one");
@@ -205,26 +205,6 @@ describe("withLatest", () => {
       "m1",
       "m2",
       "m3",
-    ]);
-  });
-});
-
-describe("latestWindow", () => {
-  test("trims a paged window back to the newest page", () => {
-    expect(span(latestWindow(page(range(0, 499), false)))).toEqual([
-      50,
-      "m450",
-      "m499",
-      true,
-    ]);
-  });
-
-  test("leaves a short window alone", () => {
-    expect(span(latestWindow(page(range(0, 9), false)))).toEqual([
-      10,
-      "m0",
-      "m9",
-      false,
     ]);
   });
 });

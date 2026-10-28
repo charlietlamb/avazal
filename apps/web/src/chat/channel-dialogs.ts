@@ -44,7 +44,11 @@ export const openChannelDialog = (
   returnFocus: HTMLElement | null = null
 ) => {
   if (current === null) {
-    returnFocusTo = returnFocus;
+    returnFocusTo =
+      returnFocus ??
+      (document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null);
   }
   set(dialog);
 };

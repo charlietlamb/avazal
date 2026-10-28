@@ -24,6 +24,7 @@ import type { TabActions } from "@/tabs/use-tab-actions";
 
 const UNMEASURED = Number.POSITIVE_INFINITY;
 const CRAMPED = { minWidth: 0 } as const;
+const MIN_STRIP = { minWidth: 200 } as const;
 
 const shownChildren = (element: Element) =>
   [...element.children].filter(
@@ -106,6 +107,7 @@ export function TabStrip({
       className="flex min-w-0 items-center gap-1.5"
       onPointerLeave={() => setFrozen(null)}
       ref={strip}
+      style={tabs.length > 0 ? MIN_STRIP : undefined}
     >
       {tabs.length > 0 || extra !== null ? (
         <ul className="flex min-w-0 items-center gap-1.5">

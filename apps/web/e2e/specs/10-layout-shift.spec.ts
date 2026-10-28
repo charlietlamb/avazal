@@ -129,7 +129,7 @@ test("opening an HTML thread cold and warm does not shift", async ({
     page,
     "cold open",
     async () => {
-      await syntheticClick(row);
+      await syntheticClick(row.getByRole("link"));
       await expect(page.locator("article h1")).toHaveText(
         "Your weekly PostHog digest"
       );
@@ -147,7 +147,7 @@ test("opening an HTML thread cold and warm does not shift", async ({
     page,
     "warm open",
     async () => {
-      await syntheticClick(row);
+      await syntheticClick(row.getByRole("link"));
       await expect(
         page.locator("[data-testid=email-frame]:not([data-measuring])")
       ).toBeVisible();
@@ -163,7 +163,9 @@ test("opening a long thread does not shift", async ({ page }) => {
     page,
     "long thread open",
     async () => {
-      await syntheticClick(threadRow(page, "Launch date and depot rollout"));
+      await syntheticClick(
+        threadRow(page, "Launch date and depot rollout").getByRole("link")
+      );
       await expect(
         page.getByRole("button", { name: MORE_MESSAGES })
       ).toBeVisible();
@@ -176,7 +178,9 @@ test("expanding and collapsing messages does not shift after the click", async (
   page,
 }) => {
   await page.goto("/inbox?tab=needs_reply");
-  await syntheticClick(threadRow(page, "Launch date and depot rollout"));
+  await syntheticClick(
+    threadRow(page, "Launch date and depot rollout").getByRole("link")
+  );
   const fold = page.getByRole("button", { name: MORE_MESSAGES });
   await expect(fold).toBeVisible();
   await settle(page);
@@ -202,7 +206,9 @@ test("opening an email with proxied images does not shift", async ({
     page,
     "open with images",
     async () => {
-      await syntheticClick(threadRow(page, "Your weekly PostHog digest"));
+      await syntheticClick(
+        threadRow(page, "Your weekly PostHog digest").getByRole("link")
+      );
       await expect
         .poll(() =>
           emailFrame(page)
@@ -217,7 +223,9 @@ test("opening an email with proxied images does not shift", async ({
 
 test("a toast does not shift the page", async ({ page }) => {
   await page.goto("/inbox?tab=updates");
-  await syntheticClick(threadRow(page, "Your weekly PostHog digest"));
+  await syntheticClick(
+    threadRow(page, "Your weekly PostHog digest").getByRole("link")
+  );
   await expect(page.locator("article h1")).toBeVisible();
   await page.route(THREAD_ACTION, (route) =>
     route.fulfill({ status: 500, body: "{}" })

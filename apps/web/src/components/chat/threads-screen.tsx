@@ -2,6 +2,7 @@ import type { ThreadsPage } from "@avazal/schema/chat-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
+import type { LoadFailure } from "@/chat/chat-data";
 import {
   placeholderThreads,
   threadDays,
@@ -23,9 +24,11 @@ const noteOf = (page: ThreadsPage, loading: boolean): string => {
 
 export function ThreadsScreen({
   loading,
+  failure,
   page,
 }: {
   readonly loading: boolean;
+  readonly failure?: LoadFailure | null;
   readonly page: ThreadsPage;
 }) {
   const { now } = useChatDirectory();
@@ -49,6 +52,7 @@ export function ThreadsScreen({
             </EmptyState.Content>
           </EmptyState>
         }
+        failure={failure}
         footer={
           <List.Footnote>
             <InfoIcon />

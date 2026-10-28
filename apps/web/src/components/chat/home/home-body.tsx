@@ -1,12 +1,15 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import type { LoadFailure } from "@/chat/chat-data";
+import { InlineError } from "@/components/errors/inline-error";
 
 export function HomeBody({
   children,
   className,
   empty,
   footer,
+  failure,
   isEmpty = false,
   loading = false,
 }: {
@@ -14,9 +17,26 @@ export function HomeBody({
   readonly className?: string;
   readonly empty?: ReactNode;
   readonly footer?: ReactNode;
+  readonly failure?: LoadFailure | null;
   readonly isEmpty?: boolean;
   readonly loading?: boolean;
 }) {
+  let body: ReactNode = (
+    <SkeletonScope loading={loading}>{children}</SkeletonScope>
+  );
+  if (isEmpty && !loading) {
+    body = empty;
+  }
+  if (failure) {
+    body = (
+      <InlineError
+        className="m-4"
+        error={failure.error}
+        onRetry={failure.retry}
+        subject="this view"
+      />
+    );
+  }
   return (
     <div
       className={cn(
@@ -24,11 +44,7 @@ export function HomeBody({
         className
       )}
     >
-      {isEmpty && !loading ? (
-        empty
-      ) : (
-        <SkeletonScope loading={loading}>{children}</SkeletonScope>
-      )}
+      <div className="grow">{body}</div>
       {footer}
     </div>
   );

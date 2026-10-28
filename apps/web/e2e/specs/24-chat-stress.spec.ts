@@ -11,10 +11,12 @@ import {
 } from "../chat";
 import { expectRowsPainted } from "../paint";
 
+const BULK_TAB = /^bulk-/;
 const SEED_SCRIPT = fileURLToPath(
   new URL("../../../server/scripts/seed-chat.ts", import.meta.url)
 );
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
+const ALL_TABS = /^All tabs,/;
 const TABS = 50;
 const KEPT_TABS = 10;
 const NEWEST = "Bulk message 1999 about the Harbor export and pricing";
@@ -72,19 +74,20 @@ test("fifty open tabs switch fast, paint and do not leak", async ({
     await expect(message(page, NEWEST)).toBeVisible();
   }
   const opened = await heapMb(page);
-  const tabHrefs = await page
-    .locator('[data-tab-strip] a[href*="conversation="]:visible')
-    .evaluateAll((links) => [
-      ...new Set(links.map((link) => link.getAttribute("href") ?? "")),
-    ]);
+  await page.getByRole("button", { name: ALL_TABS }).click();
+  const tabs = await page
+    .getByRole("menuitem")
+    .filter({ hasText: BULK_TAB })
+    .allTextContents();
+  await page.keyboard.press("Escape");
   const visited = new Set<string>();
   const switches: number[] = [];
-  for (const [index, href] of [...tabHrefs, ...tabHrefs].entries()) {
+  for (const [index, tab] of [...tabs, ...tabs].entries()) {
+    await page.getByRole("button", { name: ALL_TABS }).click();
+    await page.getByRole("textbox", { name: "Find a tab" }).fill(tab.trim());
+    const target = page.getByRole("menuitem").filter({ hasText: tab }).first();
     const started = Date.now();
-    await page
-      .locator(`[data-tab-strip] a[href="${href}"]:visible`)
-      .first()
-      .click();
+    await target.click();
     await expect(message(page, NEWEST)).toBeVisible();
     switches.push(Date.now() - started);
     visited.add(conversationOf(page) ?? "");
@@ -100,7 +103,7 @@ test("fifty open tabs switch fast, paint and do not leak", async ({
   });
   expect(
     visited.size,
-    "distinct tabs reached from the strip"
+    "distinct tabs reached from the strip and overflow menu"
   ).toBeGreaterThanOrEqual(KEPT_TABS);
   expect(slowest, "slowest tab switch").toBeLessThan(SWITCH_BUDGET_MS);
   expect(settled - opened, "heap growth while cycling tabs").toBeLessThan(

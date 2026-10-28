@@ -30,6 +30,9 @@ const chatSidebar = () => desktop.window.locator("[data-design=chat-sidebar]");
 const openChannel = async (name: string) => {
   await chatSidebar().getByText(name, { exact: true }).click();
   await expect(desktop.window).toHaveURL(CONVERSATION_URL);
+  await expect(
+    desktop.window.getByRole("button", { name: `Close ${name}`, exact: true })
+  ).toBeVisible();
 };
 
 const clickMenuItem = (id: string) =>

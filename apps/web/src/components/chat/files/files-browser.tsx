@@ -1,5 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FilesPage } from "@avazal/schema/chat-surfaces";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { plural } from "@avazal/ui/lib/plural";
 import { useState } from "react";
@@ -38,7 +39,7 @@ function Browser({ page }: { readonly page: FilesPage | undefined }) {
   ];
   const selected = all.files.find((entry) => entry.file.id === selectedFile);
   return (
-    <div className="flex min-h-0 flex-1">
+    <SidePane.Layout>
       <div className="flex min-w-0 flex-1 flex-col">
         <FilesToolbar
           count={page === undefined ? null : plural(shown.length, "file")}
@@ -68,7 +69,7 @@ function Browser({ page }: { readonly page: FilesPage | undefined }) {
       {selected === undefined ? null : (
         <FilePreviewPane entry={selected} labels={labelsOf(selected)} />
       )}
-    </div>
+    </SidePane.Layout>
   );
 }
 

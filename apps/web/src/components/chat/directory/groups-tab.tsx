@@ -3,6 +3,7 @@ import { List } from "@avazal/ui/components/list";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
+import { queryFailure } from "@/chat/query-failure";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
 import { PLACEHOLDER_GROUPS } from "@/components/chat/directory/directory-placeholders";
@@ -21,7 +22,8 @@ export function GroupsTab() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<GroupSort>("az");
   const [excludeDeactivated, setExcludeDeactivated] = useState(true);
-  const loaded = useUsergroups().data?.usergroups ?? null;
+  const result = useUsergroups();
+  const loaded = result.data?.usergroups ?? null;
   const shown = filterGroups(loaded ?? PLACEHOLDER_GROUPS, query, sort);
   return (
     <>
@@ -65,6 +67,7 @@ export function GroupsTab() {
             </EmptyState.Content>
           </EmptyState>
         }
+        failure={queryFailure(result)}
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >

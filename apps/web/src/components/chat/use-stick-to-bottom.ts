@@ -1,9 +1,17 @@
 import { observeResize } from "@avazal/ui/lib/observe-resize";
+import { useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
 const NEAR_BOTTOM_PX = 48;
 const NEAR_TOP_PX = 1200;
 const MARKERS = "[data-history-edge], [data-day-divider], [data-new-line]";
+
+interface ReadingPosition {
+  readonly bottom: boolean;
+  readonly message: string | null;
+  readonly offset: number;
+  readonly scrollTop: number;
+}
 
 interface Anchor {
   readonly element: Element;
@@ -63,17 +71,20 @@ const anchorOf = (scroller: HTMLElement, content: HTMLElement) => {
 
 export function useStickToBottom({
   content,
+  loading = false,
   onBottomChange,
   onNearTop,
   resetKey,
   scroller,
 }: {
   readonly content: RefObject<HTMLElement | null>;
+  readonly loading?: boolean;
   readonly onBottomChange?: (atBottom: boolean) => void;
   readonly onNearTop?: () => void;
   readonly resetKey: string;
   readonly scroller: RefObject<HTMLElement | null>;
 }) {
+  const queryClient = useQueryClient();
   const stuck = useRef(true);
   const anchor = useRef<Anchor | null>(null);
   const nearTop = useRef(onNearTop);
@@ -83,19 +94,40 @@ export function useStickToBottom({
 
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element === null) {
+    const inner = content.current;
+    if (loading || element === null || inner === null) {
       return;
     }
-    stuck.current = true;
-    anchor.current = null;
-    pin(element);
-    onBottomChange?.(true);
-  }, [onBottomChange, resetKey, scroller]);
+    const saved = queryClient.getQueryData<ReadingPosition>([
+      "chat-reading",
+      resetKey,
+    ]);
+    stuck.current = saved?.bottom ?? true;
+    if (stuck.current) {
+      pin(element);
+    } else if (saved) {
+      const row =
+        saved.message === null
+          ? null
+          : inner.querySelector(
+              `[data-message="${CSS.escape(saved.message)}"]`
+            );
+      element.scrollTop = saved.scrollTop;
+      if (row) {
+        element.scrollTop +=
+          row.getBoundingClientRect().top -
+          element.getBoundingClientRect().top -
+          saved.offset;
+      }
+    }
+    anchor.current = anchorOf(element, inner);
+    onBottomChange?.(stuck.current);
+  }, [content, loading, onBottomChange, queryClient, resetKey, scroller]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
     const inner = content.current;
-    if (element === null || inner === null) {
+    if (loading || element === null || inner === null) {
       return;
     }
     return observeResize([element, inner], () => {
@@ -114,12 +146,12 @@ export function useStickToBottom({
       anchor.current = anchorOf(element, inner);
       reachTop(element, nearTop.current);
     });
-  }, [content, scroller]);
+  }, [content, loading, scroller]);
 
   const onScroll = useCallback(() => {
     const element = scroller.current;
     const inner = content.current;
-    if (element === null || inner === null) {
+    if (loading || element === null || inner === null) {
       return;
     }
     const atBottom = distanceFromBottom(element) <= NEAR_BOTTOM_PX;
@@ -128,8 +160,18 @@ export function useStickToBottom({
       stuck.current = atBottom;
       onBottomChange?.(atBottom);
     }
+    const first = firstVisibleRow(element, inner);
+    const row = first === null ? null : stableRow(first);
+    queryClient.setQueryData<ReadingPosition>(["chat-reading", resetKey], {
+      bottom: atBottom,
+      message: row?.getAttribute("data-message") ?? null,
+      offset:
+        (row?.getBoundingClientRect().top ?? 0) -
+        element.getBoundingClientRect().top,
+      scrollTop: element.scrollTop,
+    });
     reachTop(element, nearTop.current);
-  }, [content, onBottomChange, scroller]);
+  }, [content, loading, onBottomChange, queryClient, resetKey, scroller]);
 
   return { onScroll };
 }

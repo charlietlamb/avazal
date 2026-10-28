@@ -56,7 +56,7 @@ const ICONS: Record<SyncTone, string | null> = {
 };
 
 const ACTION =
-  "font-medium text-ink-secondary underline-offset-2 outline-none hover:text-ink hover:underline focus-visible:underline";
+  "shrink-0 font-medium text-ink-secondary underline-offset-2 outline-none hover:text-ink hover:underline focus-visible:underline";
 
 export function SyncStatus({
   mailboxes,
@@ -68,7 +68,16 @@ export function SyncStatus({
   const status = syncStatus(mailboxes, notice);
   const icon = status ? ICONS[status.tone] : null;
   return (
-    <div aria-live="polite" className="flex min-w-0 shrink" role="status">
+    <div
+      aria-live="polite"
+      className={
+        status
+          ? "flex min-w-24 @max-3xl/titlebar:max-w-28"
+          : "flex min-w-0 shrink"
+      }
+      role="status"
+      title={status?.label}
+    >
       {status ? (
         <div
           className="flex h-7 min-w-0 items-center gap-2 rounded-md bg-tab px-2.5 text-xs leading-4"
@@ -85,11 +94,11 @@ export function SyncStatus({
               weight="bold"
             />
           )}
-          <span className="truncate font-medium text-ink-secondary max-sm:hidden">
+          <span className="@max-3xl/titlebar:sr-only truncate font-medium text-ink-secondary">
             {status.label}
           </span>
           {status.detail ? (
-            <span className="text-ink-faint tabular-nums max-sm:hidden">
+            <span className="@max-3xl/titlebar:sr-only text-ink-faint tabular-nums">
               {status.detail}
             </span>
           ) : null}

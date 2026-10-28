@@ -29,3 +29,6 @@ apps/desktop/.dev-app
 .infisical.yaml
 
 apps/desktop/.qa-app/
+
+# Local audit recordings and captured evidence
+design-plans/

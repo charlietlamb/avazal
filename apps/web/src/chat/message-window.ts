@@ -3,7 +3,6 @@ import type { MessagePage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 
-const LATEST_PAGE = 50;
 export const OLDER_PAGE = 100;
 
 const sortsBefore = (left: ChatMessage, right: ChatMessage) => {
@@ -64,13 +63,3 @@ export const withLatest = (
     backfilling: window.backfilling,
   };
 };
-
-export const latestWindow = (window: MessagePage): MessagePage =>
-  window.messages.length <= LATEST_PAGE
-    ? window
-    : {
-        ...window,
-        messages: window.messages.slice(-LATEST_PAGE),
-        hasOlder: true,
-        backfilling: false,
-      };

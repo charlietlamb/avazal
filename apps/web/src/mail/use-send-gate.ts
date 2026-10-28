@@ -45,13 +45,15 @@ const NOTHING: SendCheckSource = {
   request: () => Promise.resolve(null),
 };
 
+const check = async (source: SendCheckSource) => {
+  const request = await source.request();
+  return request === null ? CLEAR : fetchVerdict(request);
+};
+
 const checkQuery = (source: SendCheckSource) =>
   queryOptions({
     queryKey: [...SEND_CHECK_KEY, source.key],
-    queryFn: async () => {
-      const request = await source.request();
-      return request === null ? CLEAR : fetchVerdict(request);
-    },
+    queryFn: () => check(source),
     staleTime: CHECK_FRESH_MS,
     retry: false,
     meta: { inlineErrors: true },
@@ -82,17 +84,18 @@ export function useSendGate(initial: () => SendCheckSource | null) {
 
   const review = async (source: SendCheckSource): Promise<GateOutcome> => {
     clearTimeout(timer.current);
-    const checked = await queryClient.fetchQuery(checkQuery(source));
+    const checked = await check(source);
+    queryClient.setQueryData(checkQuery(source).queryKey, checked);
     setWatched(source);
-    const check = verdictCheck(checked);
-    switch (check.kind) {
+    const result = verdictCheck(checked);
+    switch (result.kind) {
       case "refused":
         return HELD;
       case "confirm":
         return new Promise<GateOutcome>((resolve) =>
           setConfirming({
-            blocks: check.blocks,
-            warnings: check.warnings,
+            blocks: result.blocks,
+            warnings: result.warnings,
             resolve,
           })
         );

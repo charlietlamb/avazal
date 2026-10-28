@@ -94,7 +94,7 @@ test("the overflow menu opens with its options", async ({ page }) => {
   await openScene(page);
   const row = message(page, "Refund request · Northwind");
   await expect(async () => {
-    await row.getByRole("button", { name: "More actions" }).click();
+    await row.getByRole("button", { name: "More actions" }).first().click();
     await expect(
       page.getByRole("menuitem", { name: "Partial refund…" })
     ).toBeVisible({ timeout: HYDRATED_MS });
@@ -109,7 +109,7 @@ test("the overflow menu opens with its options", async ({ page }) => {
 
 test("a confirm object asks before the action runs", async ({ page }) => {
   await openScene(page);
-  const dialog = page.getByRole("alertdialog");
+  const dialog = page.getByRole("dialog");
   await expect(async () => {
     await message(page, "Refund request · Northwind")
       .getByRole("button", { name: "Deny" })

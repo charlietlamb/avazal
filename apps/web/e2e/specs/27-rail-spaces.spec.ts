@@ -30,7 +30,7 @@ const unconnectedChat: Space = {
   ...connectedChat,
   shown: (page) =>
     expect(
-      page.getByRole("heading", { name: "Connect your Slack workspace" })
+      page.getByRole("heading", { name: "Chat", exact: true })
     ).toBeVisible(),
 };
 

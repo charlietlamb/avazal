@@ -4,6 +4,7 @@ import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
+import { queryFailure } from "@/chat/query-failure";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { PLACEHOLDER_LATER } from "@/chat/saved-placeholders";
 import { laterQuery } from "@/chat/saved-queries";
@@ -99,6 +100,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
             </EmptyState.Content>
           </EmptyState>
         }
+        failure={queryFailure(query)}
         footer={
           <List.Footnote>
             <InfoIcon />

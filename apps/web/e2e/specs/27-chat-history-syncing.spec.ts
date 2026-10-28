@@ -6,10 +6,10 @@ const CHANNEL = "general";
 const SYNCING = /^Loading history/;
 const CONVERSATION_URL = /conversation=/;
 const DESIGN = "chcv_c0design";
-const DESIGN_START = "This is the very beginning of the #design channel.";
-const EDGE_PX = 40;
+const DESIGN_START = "This is the very beginning of #design";
+const PROGRESS_PX = 38;
 const LANDS_MS = 30_000;
-const START = `This is the very beginning of the #${CHANNEL} channel.`;
+const START = `This is the very beginning of #${CHANNEL}`;
 
 test.use({ storageState: CHAT_STATE });
 
@@ -47,7 +47,12 @@ test("the syncing row holds the top of the stream and stored messages show under
   await page.goto(`/dev/chat?state=backfilling&conversation=${DESIGN}`);
   const edge = stream(page).locator("[data-history-edge]");
   await expect(edge.getByText(SYNCING)).toBeVisible();
-  expect((await edge.boundingBox())?.height).toBe(EDGE_PX);
+  expect((await edge.locator("output").boundingBox())?.height).toBe(
+    PROGRESS_PX
+  );
+  await expect(
+    edge.getByRole("button", { name: "Load earlier messages" })
+  ).toBeVisible();
   await expect(stream(page).getByRole("article").first()).toBeVisible();
   await expect(stream(page).getByText(DESIGN_START)).toHaveCount(0);
   await page.goto(`/dev/chat?state=design&conversation=${DESIGN}`);

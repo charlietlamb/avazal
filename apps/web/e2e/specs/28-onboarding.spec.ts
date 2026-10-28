@@ -74,7 +74,7 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
 test("without Slack configured, chat says Slack isn't available and offers no connect action", async () => {
   await page.goto("/chat");
   await expect(
-    page.getByRole("heading", { name: "Slack isn't available yet" })
+    page.getByRole("heading", { name: "Chat", exact: true })
   ).toBeVisible();
   await expect(
     page.getByText("Email and Calendar work as usual.", { exact: false })
@@ -98,16 +98,13 @@ test.describe("with Slack configured", () => {
   test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {
     await page.goto("/chat");
     await expect(
-      page.getByRole("heading", { name: "Connect your Slack workspace" })
+      page.getByRole("heading", { name: "Chat", exact: true })
     ).toBeVisible();
-    for (const grant of [
-      "Read your conversations",
-      "Act as you",
-      "Search older messages",
-      "Open files and images",
-    ]) {
-      await expect(page.getByText(grant, { exact: true })).toBeVisible();
-    }
+    await expect(
+      page.getByText("Connect Slack to read, reply and triage", {
+        exact: false,
+      })
+    ).toBeVisible();
     await expect(page.getByRole("switch")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: CARD_CONNECT })
@@ -128,7 +125,7 @@ test.describe("with Slack configured", () => {
       (url) => url.pathname === "/chat" && url.search === ""
     );
     await expect(
-      page.getByRole("heading", { name: "Connect your Slack workspace" })
+      page.getByRole("heading", { name: "Chat", exact: true })
     ).toBeVisible();
   });
 });

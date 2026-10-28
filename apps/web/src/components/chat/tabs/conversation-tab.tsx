@@ -23,7 +23,11 @@ export function ConversationTab({
     >
       {icon}
       <Tabs.Label>{children}</Tabs.Label>
-      {count === null ? null : <Tabs.Count>{count}</Tabs.Count>}
+      {panel.kind === "pins" ? (
+        <Tabs.Count className="w-5 shrink-0 text-right">
+          {count ?? "\u00a0"}
+        </Tabs.Count>
+      ) : null}
     </Tabs.Tab>
   );
 }

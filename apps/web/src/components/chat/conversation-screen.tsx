@@ -2,10 +2,11 @@ import type { Conversation, ReadCursor } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
+import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
 import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
@@ -26,9 +27,11 @@ import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-ba
 import { ThreadPane } from "@/components/chat/thread-pane";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
+import { InlineError } from "@/components/errors/inline-error";
 
 export interface ConversationContent {
   readonly backfilling: boolean;
+  readonly failure?: LoadFailure | null;
   readonly hasOlder: boolean;
   readonly loading: boolean;
   readonly memberCount: number | null;
@@ -38,6 +41,7 @@ export interface ConversationContent {
 }
 
 export interface ThreadContent {
+  readonly failure?: LoadFailure | null;
   readonly loading: boolean;
   readonly page: ThreadPage;
 }
@@ -107,7 +111,7 @@ export function ConversationScreen({
     threadOpen: thread !== null,
   });
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
+    <SidePane.Layout>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           conversation={conversation}
@@ -118,7 +122,15 @@ export function ConversationScreen({
         <ConversationNotice conversation={conversation} />
         {panel.kind === "messages" ? (
           <>
-            <SkeletonScope loading={content.loading}>
+            {content.failure && content.messages.length === 0 ? (
+              <div className="flex min-h-0 flex-1 items-start p-6">
+                <InlineError
+                  error={content.failure.error}
+                  onRetry={content.failure.retry}
+                  subject="messages"
+                />
+              </div>
+            ) : (
               <MessageStream
                 backfilling={content.backfilling}
                 conversation={conversation}
@@ -140,12 +152,13 @@ export function ConversationScreen({
                   me,
                   now
                 )}
+                loading={content.loading}
                 older={content.older}
                 onCaughtUpChange={setCaughtUp}
                 pending={pending.entries}
                 provider={provider}
               />
-            </SkeletonScope>
+            )}
             <ComposerSlot className="px-6 pt-2" conversation={conversation}>
               <ChannelComposer
                 conversation={conversation}
@@ -166,10 +179,11 @@ export function ConversationScreen({
       {thread === null ? null : (
         <ThreadPane
           conversation={conversation}
+          failure={thread.failure}
           loading={thread.loading}
           thread={thread.page}
         />
       )}
-    </div>
+    </SidePane.Layout>
   );
 }

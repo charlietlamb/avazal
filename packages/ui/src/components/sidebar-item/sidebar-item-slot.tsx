@@ -13,7 +13,7 @@ export function SidebarItemSlot({
   return (
     <span
       className={cn(SIDEBAR_ITEM_SLOT[variant], className)}
-      data-slot={variant === "count" ? "sidebar-slot" : undefined}
+      data-slot={variant === "count" ? "sidebar-slot" : `sidebar-${variant}`}
       {...props}
     />
   );

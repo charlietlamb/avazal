@@ -9,8 +9,10 @@ const currentAccount = (page: Page, email: string) =>
 
 const accountMenu = (page: Page) => page.locator("[data-design=user]");
 
+const SIGN_OUT = /^Sign out [^ ]+@/;
+
 const openMenu = async (page: Page) => {
-  const signOut = page.getByRole("menuitem", { name: "Sign out", exact: true });
+  const signOut = page.getByRole("menuitem", { name: SIGN_OUT });
   await expect(async () => {
     if (!(await signOut.isVisible())) {
       await accountMenu(page).click();
@@ -69,7 +71,7 @@ test("A second account is added, switched to, switched back and signed out alone
   await expect(page.locator("[data-thread]")).toHaveCount(0);
 
   await openMenu(page);
-  await page.getByRole("menuitem", { name: "Sign out", exact: true }).click();
+  await page.getByRole("menuitem", { name: SIGN_OUT }).click();
   await expect(currentAccount(page, OWNER.email)).toBeVisible();
   const remaining = await openAccounts(page);
   await expect(remaining.getByText(second.email)).toHaveCount(0);

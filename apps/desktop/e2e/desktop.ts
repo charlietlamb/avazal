@@ -55,8 +55,8 @@ export const launchDesktop = async (
     args: ["--use-mock-keychain", APP_DIR],
     env: {
       ...process.env,
-      AVAZAL_BACKGROUND: "1",
-      AVAZAL_HIDDEN: "1",
+      AVAZAL_BACKGROUND: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
+      AVAZAL_HIDDEN: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       AVAZAL_USER_DATA: userData,
     },
   });

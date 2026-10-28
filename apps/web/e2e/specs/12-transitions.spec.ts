@@ -25,7 +25,9 @@ const MESSAGES: readonly Tracked[] = [
 
 const openLongThread = async (page: Page) => {
   await page.goto("/inbox?tab=needs_reply");
-  await syntheticClick(threadRow(page, "Launch date and depot rollout"));
+  await syntheticClick(
+    threadRow(page, "Launch date and depot rollout").getByRole("link")
+  );
   await expect(page.locator("article [data-footer]")).toBeVisible();
   await settle(page);
 };
@@ -41,7 +43,7 @@ for (const [subject, tab] of [
     const row = threadRow(page, subject);
     await expect(row).toBeVisible();
     await startFrames(page, THREAD);
-    await syntheticClick(row);
+    await syntheticClick(row.getByRole("link"));
     await expect(newestBody(page)).toBeVisible();
     await settle(page);
     const frames = await stopFrames(page);

@@ -6,6 +6,7 @@ Decisions the boards carry:
 
 - One frame for every pane: 380px (`w-95`), a 44px header with a 1px `border` rule under it, a body that scrolls on its own. Thread, profile, file preview and the basic linked pane use this frame.
 - The Slack source mark leads the header only where the pane shows provider content (thread). Profile and file preview have no mark.
+- Below 1024px, the selected pane replaces its sibling content instead of disappearing. Closing it reveals the retained conversation or file list. This correction is recorded on [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections).
 - One pane at a time. Opening a profile from a thread replaces it; the titlebar pane toggle reopens the last one per conversation.
 - Everything drawn is backed by today's API. What isn't is marked "Parked" on the board: agent drafts in threads, Huddle and email history on the profile, the linked object panel.
 
@@ -13,7 +14,7 @@ Decisions the boards carry:
 
 | Primitive | Path | API | Used by |
 |---|---|---|---|
-| `SidePane` | `packages/ui/src/components/side-pane.tsx` | `aria-label`, children; compose `Header` and `Body`; `aside` `w-95 shrink-0 flex-col` with a 1px `border` left inset, `max-lg:hidden`; body `no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto` | thread, profile, file preview |
+| `SidePane` | `packages/ui/src/components/side-pane.tsx` | `aria-label`, children; compose `Header` and `Body`; `aside` `w-95 shrink-0 flex-col` with a 1px `border` left inset, `max-lg:w-full` within `SidePane.Layout`; body `no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto` | thread, profile, file preview |
 | `SidePane.Header` | `packages/ui/src/components/header-bar.tsx` | `size="pane"`; compose mark, `HeaderBar.Title`, context and `IconButton` close; 44px (`h-11`), `pr-2.5`, `pl-2.5` with a mark else `pl-4.5`, 6px gap; title 13 / 20 semibold `ink` truncating; context "in" `ink-subtle` + 12px `ConversationIcon` `ink-faint` + name 13 / 20 medium `ink-faint`, truncates first; `border-b border-border` | all panes |
 | Close | `packages/ui/src/components/icon-button.tsx` | `variant="toolbar" size="lg"` with a 14px `CloseIcon` | all panes |
 | Source mark | `ThreadSourceMark` (existing, 28px) | | thread |

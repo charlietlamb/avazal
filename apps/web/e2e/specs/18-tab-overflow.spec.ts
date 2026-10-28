@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const WIDTHS = [1024, 1280, 1440, 1600, 1760, 1920] as const;
+const WIDTHS = [960, 1024, 1280, 1440, 1600, 1760, 1920] as const;
 const LIST = "/dev/mail?state=design&scene=many-tabs";
 const THREAD = `${LIST}&thread=thr_design_maya`;
 
@@ -10,7 +10,7 @@ interface Box {
   readonly right: number;
 }
 
-const CONTROL_HEIGHT = 28;
+const CONTROL_HEIGHT = 32;
 
 interface BarLayout {
   readonly activeShown: boolean;
@@ -95,7 +95,11 @@ for (const width of WIDTHS) {
           await page.keyboard.press("ControlOrMeta+b");
         }
         await page.waitForTimeout(300);
-        expectNoOverlap(await barLayout(page));
+        const layout = await barLayout(page);
+        expectNoOverlap(layout);
+        expect(
+          Math.max(...layout.controls.map((control) => control.right))
+        ).toBeLessThanOrEqual(width);
       });
     }
   }

@@ -9,23 +9,18 @@ export type Tab = "needs_reply" | "waiting" | "updates" | "other";
 const HERO_PNG = readFileSync(
   new URL("./fixtures/remote.png", import.meta.url)
 );
-const SIGN_IN_ATTEMPTS = 5;
 const SEED_TIMEOUT_MS = 120_000;
 const REMOTE_IMAGE = /^https:\/\/(images|t)\.(avazal\.test|posthog\.example)\//;
 
 export const signInWithTestOrg = async (page: Page) => {
+  const response = await page.request.post("/api/dev/sign-in", {
+    timeout: SEED_TIMEOUT_MS,
+  });
+  expect(response.ok(), "test org sign-in failed").toBe(true);
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  const button = page.getByRole("button", { name: "Use test org" });
-  const mail = page.locator("[data-design=sidebar]");
-  for (let attempt = 0; attempt < SIGN_IN_ATTEMPTS; attempt++) {
-    if (await mail.isVisible()) {
-      return;
-    }
-    await button.click({ timeout: 5000 }).catch(() => undefined);
-    await mail.waitFor({ timeout: SEED_TIMEOUT_MS }).catch(() => undefined);
-  }
-  throw new Error("Use test org never reached the inbox");
+  await expect(page.locator("[data-design=sidebar]")).toBeVisible({
+    timeout: SEED_TIMEOUT_MS,
+  });
 };
 
 const IMAGE_PROXY = "/v1/mail/image";

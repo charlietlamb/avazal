@@ -34,7 +34,7 @@ test("A domain that can't receive mail asks to confirm and sends anyway", async 
 }) => {
   await compose(page, "lee@nowhere.invalid", `Hello ${Date.now()}`);
   await send(page);
-  const dialog = page.getByRole("alertdialog");
+  const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("This email might not arrive");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -61,5 +61,5 @@ test("A recipient that bounced is refused with the reason", async ({
         "priya@northwind-old.example bounced before because the address doesn't exist. Remove it to send."
       )
   ).toBeVisible();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

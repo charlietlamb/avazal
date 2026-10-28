@@ -117,7 +117,7 @@ test("A failed label delete keeps the confirm open and explains why", async ({
       : route.continue()
   );
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  const confirm = page.getByRole("alertdialog");
+  const confirm = page.getByRole("dialog");
   await confirm.getByRole("button", { name: DELETE_LABEL }).click();
   await expect(
     toasts(page).filter({ hasText: "Something went wrong on our side" })
@@ -266,7 +266,7 @@ test("Leaving a settings page with an unsaved edit asks first", async ({
   await name.fill("Someone Else");
   const nav = page.getByRole("navigation", { name: "Settings" });
   await nav.getByRole("link", { name: "Members" }).click();
-  const confirm = page.getByRole("alertdialog", {
+  const confirm = page.getByRole("dialog", {
     name: "Discard unsaved changes?",
   });
   await expect(confirm).toBeVisible();
@@ -285,9 +285,14 @@ test("A read that never answers gives up with a retry", async ({ page }) => {
   await page.route("**/v1/mail/senders", () => new Promise(() => undefined));
   await page.goto("/settings/senders");
   await expect(
-    page.getByText("Couldn't load sender rules. Can't reach Avazal.")
+    page.getByText("Couldn't load sender rules", { exact: true })
   ).toBeVisible({ timeout: 45_000 });
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.waitForTimeout(3500);
+  await expect(
+    page.getByText("Couldn't load sender rules", { exact: true })
+  ).toBeVisible();
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
 });
 
 test("Leaving labels with an unsaved label edit asks first, and Escape cancels the edit", async ({
@@ -299,7 +304,7 @@ test("Leaving labels with an unsaved label edit asks first, and Escape cancels t
   await name.fill("Intros renamed");
   const nav = page.getByRole("navigation", { name: "Settings" });
   await nav.getByRole("link", { name: "Members" }).click();
-  const confirm = page.getByRole("alertdialog", { name: "Discard changes?" });
+  const confirm = page.getByRole("dialog", { name: "Discard changes?" });
   await expect(confirm).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(confirm).toHaveCount(0);

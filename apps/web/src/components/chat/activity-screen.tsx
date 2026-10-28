@@ -3,6 +3,7 @@ import { isActivityDone } from "@avazal/schema/chat-saved";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { type ActivityRowModel, activityDays } from "@/chat/activity-rows";
+import type { LoadFailure } from "@/chat/chat-data";
 import type { ShownActivityTab } from "@/chat/chat-view";
 import { useActivityDone } from "@/chat/use-activity-done";
 import { ActivityRow } from "@/components/chat/activity-row";
@@ -22,12 +23,14 @@ const EMPTY_COPY: Record<ShownActivityTab, string> = {
 export function ActivityScreen({
   counts,
   loading,
+  failure,
   page,
   rows,
   tab,
 }: {
   readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
   readonly loading: boolean;
+  readonly failure?: LoadFailure | null;
   readonly page: ActivityPage;
   readonly rows: readonly SidebarRow[];
   readonly tab: ShownActivityTab;
@@ -69,6 +72,7 @@ export function ActivityScreen({
             </EmptyState.Content>
           </EmptyState>
         }
+        failure={failure}
         isEmpty={days.length === 0}
         loading={loading}
       >

@@ -20,6 +20,7 @@ import { ProfileActions } from "@/components/chat/profile/profile-actions";
 import { ProfileContact } from "@/components/chat/profile/profile-contact";
 import { ProfileMeta } from "@/components/chat/profile/profile-meta";
 import { StatusDialog } from "@/components/chat/status/status-dialog";
+import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
 type ProfileDialog = "status" | "edit" | null;
@@ -90,10 +91,10 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
           <CloseIcon />
         </IconButton>
       </SidePane.Header>
-      <SkeletonScope loading={query.data === undefined}>
+      <SkeletonScope loading={query.isPending}>
         <SidePane.Body className="gap-3.5 p-5 pt-1">
           <MemberPhoto
-            className="aspect-square h-auto w-full rounded-md"
+            className="aspect-square h-auto w-full max-w-85 self-center rounded-md"
             member={member}
           />
           <div className="flex flex-col gap-0.5">
@@ -114,7 +115,15 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
             )}
             <ProfileBadges member={member} />
           </div>
-          <ProfileMeta profile={profile} self={self} />
+          {query.isError ? (
+            <InlineError
+              error={query.error}
+              onRetry={() => query.refetch().catch(() => undefined)}
+              subject="this profile"
+            />
+          ) : (
+            <ProfileMeta profile={profile} self={self} />
+          )}
           <ProfileActions
             member={member}
             onEditProfile={() => setDialog("edit")}

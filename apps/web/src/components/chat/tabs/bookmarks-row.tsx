@@ -1,8 +1,6 @@
 import type { Bookmark } from "@avazal/schema/chat-surfaces";
-import { IconButton } from "@avazal/ui/components/icon-button";
 import type { BookmarkNode } from "@/chat/bookmark-cache";
-import { setSurfacesUi } from "@/chat/surfaces-ui";
-import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
+import { AddBookmarkButton } from "@/components/chat/tabs/add-bookmark-button";
 import { BookmarkItems } from "@/components/chat/tabs/bookmark-items";
 
 export function BookmarksRow({
@@ -23,16 +21,7 @@ export function BookmarksRow({
         <span className="mx-1.5 h-3.5 w-px shrink-0 bg-border" />
       ) : null}
       <BookmarkItems editable={editable} nodes={folders} onRemove={onRemove} />
-      {editable ? (
-        <IconButton
-          aria-label="Add a bookmark"
-          onClick={() => setSurfacesUi({ bookmarkDialog: { kind: "add" } })}
-          size="md"
-          variant="quiet"
-        >
-          <PlusSmallIcon />
-        </IconButton>
-      ) : null}
+      {editable ? <AddBookmarkButton /> : null}
     </div>
   );
 }

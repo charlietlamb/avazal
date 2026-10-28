@@ -1,0 +1,72 @@
+# Experience corrections — 28 October 2026
+
+Baseline: `e6694b27`. This pass fixes the interaction defects established in the product experience audit and checks their sibling surfaces. It keeps Paper's visual language, Slack's conversation structure, and restrained motion. It does not treat screenshots alone as evidence that an interaction works.
+
+## Corrections and contracts
+
+| Surface | Root problem | Correction | User-visible contract |
+| --- | --- | --- | --- |
+| Conversation side pane | Independent search parameters allowed a thread and profile/linked pane together | Route transitions and search validation select one pane | Opening a profile replaces the thread; the conversation remains usable |
+| Reading position | Remount always pinned to bottom; leaving discarded fetched history | Cache the visible message anchor, offset and bottom-follow state alongside retained query history | Switching away and back preserves the reading position |
+| Channel dialogs | Programmatic open did not remember the focused trigger | Capture the active opener when starting a dialog flow | Escape/Cancel returns focus to the original control |
+| Profile and mention preview | Missing data was treated as loading even after failure | Separate pending, available and failed states; retain known identity and offer retry | A failed request stops the skeleton and can recover in place |
+| Chat home, saved lists, directory | The same missing-data/loading conflation | Shared typed failure state and existing inline error primitive | Activity, Threads, Drafts, Scheduled, Sent, Later, People, Channels and Groups can recover without navigation |
+| Messages and replies | Failed initial queries left placeholder messages | Explicit recovery in the affected stream/pane | Composer and surrounding navigation remain available |
+| Conversation tabs | Empty bookmarks created an entire second row containing only a plus | Keep the add control alongside tabs; show the bookmark row only when populated | No stranded plus below Messages/Files/Pins |
+| Connected-provider add controls | Moving the bookmark control could create two adjacent plus buttons | One add menu where both bookmark and provider tab actions exist; direct bookmark action otherwise | One understandable add control per row |
+| Cold conversation load | Header metadata arrived after the conversation was published | Fetch structural header data together at the route boundary | Tabs, bookmarks and header dimensions are established before the view appears |
+| Header and home counts | Unknown counts and faces occupied different widths | Reserve count/avatar space; cap large home counts at 99+ | Data arriving does not move neighboring controls |
+| List footnotes | Placeholder and real list lengths moved explanatory text | Keep footnotes below a growing content region | Short lists and their loading state share a stable footer position |
+| DM sidebar | Clock/date labels were clipped; external badge crowded the name | Size the time slot for a full clock and bound the badge | Names and timestamps remain readable |
+| Compact panes | Below 1024px the selected pane disappeared even though Electron allows 960px | Shared pane layout replaces sibling content at compact widths | Profile, thread and file-preview actions open a usable pane and close back to retained content |
+| Cold message content | Generic invented rows did not match the eventual history | Quiet loading status within the stable conversation/thread frame, with a viewport-sized stream content region | Composer stays available and still; warm visits use cached messages |
+| Earlier history | Two fake message rows remained whenever older history existed | Replace permanent skeleton rows with a compact load/retry control | Loading feedback corresponds to an active request; history remains keyboard accessible |
+| Loading boundaries | Removing the skeleton wrapper remounted its contents | Keep one stable contents wrapper while toggling loading semantics | Data arriving preserves DOM identity and component state |
+| Mail send preflight | Background query invalidation cancelled the check awaited by Send | Run the explicit send check independently, then refresh its cached verdict | Sending and undo complete even during background refresh |
+| Mail cold navigation | Server and client mail state disagreed during hydration | Match the client-rendered authenticated chat/settings routes | Reloading mail leaves compose and navigation interactive |
+| Hung reads | A healthy server probe automatically retried a timed-out request forever | Keep timeouts in their recoverable error state until explicit retry | A request that never answers stops loading and offers recovery |
+| Responsive title bar | Fixed controls crowded the open-tab strip | Reserve a usable tab slot and compact the sync status in narrow headers | Tabs and trailing actions remain within the window |
+
+## Verification loop
+
+1. Record the reported interaction, with the baseline revision and data fixture.
+2. Add a user-observable regression: focus, pane count, message anchor, recovery or geometry. Preserve the failing result outside the runner's replaceable output directory.
+3. Change the owner of that behavior, then run the same contract and nearby interactions.
+4. Record and inspect transitions in native Electron on the Devbox. Keep GPU enabled and capture GPU status. Renderer screenshots cannot establish that the macOS compositor painted correctly.
+5. Audit fully loaded screens in light and dark. Require the actual application shell and completed loading state before accepting captures; network idle alone is insufficient.
+6. Run the repository checks, package the Dev app, verify its bundle identity, and replace the installed bundle without deleting the session profile or restarting the user's app.
+
+Permanent suites: `29-experience-contracts`, `30-application-review`, `31-chat-recovery` in web E2E; `12-experience-contracts` in desktop E2E. The existing layout-shift suite no longer skips the known chat first-load failures.
+
+## Verification evidence
+
+- Route regressions: three failing cases before the pane correction; all route tests passed afterward.
+- Browser contracts: reading position, pane replacement, dialog focus, profile recovery, and empty-bookmark geometry passed.
+- Cold-load/layout suite: all 18 cases passed after correction, including previously skipped cases.
+- Recovery matrix: all nine affected home/directory views passed controlled request failure and retry.
+- Screen audit: all 37 route variants captured in both themes, with no page errors or document-level horizontal overflow. Calendar showed its disconnected state; Billing showed the existing recovery UI because billing is not configured in the isolated stack. Those captures do not establish successful provider integration.
+- Native Electron: the final broad run passed 24 paint/behavior cases, including repeated overlays in both themes and the 960px window. All six interaction contracts passed again after the final message-frame correction. One earlier run lost its virtual display and one build exhausted Node’s default heap; neither is counted as product validation. The build succeeded with an 8GB heap.
+- Targeted correction rerun: all 50 browser cases passed, including header geometry at six widths with the sidebar open/collapsed, account switching, failed send actions, timeouts, and profile loading DOM continuity.
+- Across the initial regression run and corrected reruns, all 470 listed browser cases have a recorded pass. This is cumulative coverage, not a claim that the initial full run passed.
+- Final browser comparison and capture pass: all 105 cases passed, including 14 visual comparisons, the conversation paint sweep, loading/pane contracts, the signed-out landing page and all 74 route/theme captures. Previous failing results are retained.
+- All 18 chat layout-shift cases passed after the final geometry corrections. The DM timestamp test separately asserts its reserved rectangle is unchanged while excluding only clock-text changes whose old and new rectangles match.
+- The 50-tab stress case reaches at least ten distinct retained tabs through the overflow menu and keeps its original one-second switch and 60MB heap-growth limits. The 10,000-message performance and pagination cases passed, including the under-one-pixel anchor tolerance.
+- The repository lint, typecheck, unused-code and unit-test commands passed. The web package reports 1,462 passing unit tests; all 27 workspace test tasks succeeded.
+
+Local evidence: `design-plans/experience-correction/` (ignored recordings and logs). Earlier failing contracts remain in `design-plans/experience-audit/`.
+
+## Reference decisions
+
+The requested [Emil Kowalski skills](https://github.com/emilkowalski/skills) favor fast, predictable frequent interactions, interruption support and restraint. [Vercel composition patterns](https://github.com/vercel-labs/agent-skills/tree/main/skills/composition-patterns) inform ownership and reuse. The local Charlie skill governs React/TypeScript changes.
+
+Slack documents adding content from the [top-of-conversation add control](https://slack.com/help/articles/32562841868307-Add-and-manage-tabs-in-channels-and-direct-messages). Linear's [design refresh](https://linear.app/now/behind-the-latest-design-refresh) emphasizes consistent placement for header actions. These are behavioral references; Paper remains Avazal's visual source of truth. This pass did not inspect an authenticated live Slack session.
+
+## Remaining evidence boundaries
+
+Paper access recovered during the final pass. [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections) now records the corrected tab row and runtime contracts. The index and skeleton board point to this addendum; existing boards were retained. JSX readback verified the written content. No Paper window was brought to the foreground.
+
+A passing VM paint run does not prove that the original intermittent black rectangle on a physical Mac is fixed. Keep that report distinct from deterministic dialog/focus defects and attach a native recording if it recurs. No visible QA or app restart is permitted on the working Mac.
+
+## Local delivery
+
+The signed `com.avazal.desktop.dev` bundle was installed at `/Applications/Avazal Dev.app`, configured for API port 3003 and browser auth port 3015. Its `app.asar` matches the packaged output; strict deep signature verification passed. The existing `Avazal Dev/session.bin` hash was unchanged. The previous bundle is retained with the local evidence. The running app was not restarted; the new bundle takes effect on the next launch.

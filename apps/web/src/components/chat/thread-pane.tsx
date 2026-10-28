@@ -4,9 +4,9 @@ import { Divider } from "@avazal/ui/components/divider";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";
-import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { plural } from "@avazal/ui/lib/plural";
 import { useRef } from "react";
+import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
 import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
@@ -23,9 +23,11 @@ import {
 } from "@/components/chat/message/message-inset";
 import { ThreadReplyMessage } from "@/components/chat/message/thread-reply-message";
 import { ThreadRootMessage } from "@/components/chat/message/thread-root-message";
+import { MessageLoading } from "@/components/chat/message-loading";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
+import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
 function RepliesRule({ count }: { readonly count: number }) {
@@ -42,10 +44,12 @@ function RepliesRule({ count }: { readonly count: number }) {
 export function ThreadPane({
   conversation,
   loading,
+  failure,
   thread,
 }: {
   readonly conversation: Conversation;
   readonly loading: boolean;
+  readonly failure?: LoadFailure | null;
   readonly thread: ThreadPage;
 }) {
   const { members } = useChatDirectory();
@@ -58,7 +62,8 @@ export function ThreadPane({
   const content = useRef<HTMLDivElement>(null);
   const stick = useStickToBottom({
     content,
-    resetKey: thread.root.id,
+    loading,
+    resetKey: `${conversation.id}:${thread.root.id}`,
     scroller,
   });
   useAutoRead({
@@ -102,21 +107,31 @@ export function ThreadPane({
           <CloseIcon />
         </IconButton>
       </SidePane.Header>
-      <SkeletonScope loading={loading}>
+      {failure ? (
+        <SidePane.Body className="p-5">
+          <InlineError
+            error={failure.error}
+            onRetry={failure.retry}
+            subject="this thread"
+          />
+        </SidePane.Body>
+      ) : (
         <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
           <div className="flex flex-col pt-2" ref={content}>
-            {thread.root.deletedAt === null ? (
-              <ThreadRootMessage message={thread.root} />
-            ) : (
-              <DeletedMessage
-                className={THREAD_ROOT_INSET}
-                message={thread.root}
-              />
-            )}
-            {thread.replies.length === 0 ? null : (
+            {loading ? <MessageLoading /> : null}
+            {!loading &&
+              (thread.root.deletedAt === null ? (
+                <ThreadRootMessage message={thread.root} />
+              ) : (
+                <DeletedMessage
+                  className={THREAD_ROOT_INSET}
+                  message={thread.root}
+                />
+              ))}
+            {loading || thread.replies.length === 0 ? null : (
               <RepliesRule count={thread.replies.length} />
             )}
-            {thread.replies.map((reply) =>
+            {(loading ? [] : thread.replies).map((reply) =>
               reply.deletedAt === null ? (
                 <ThreadReplyMessage key={rowKey(reply.id)} message={reply} />
               ) : (
@@ -141,7 +156,7 @@ export function ThreadPane({
             })}
           </div>
         </SidePane.Body>
-      </SkeletonScope>
+      )}
       <ComposerSlot className="px-5 pt-2" conversation={conversation}>
         <ThreadComposer
           conversation={conversation}

@@ -66,7 +66,7 @@ test("a thread opens beside the channel and takes a reply", async ({
   await expect(message(pane, reply)).toBeVisible();
   await page.reload();
   await expect(message(pane, reply)).toBeVisible();
-  await pane.getByRole("link", { name: "Close thread" }).click();
+  await pane.getByRole("button", { name: "Close thread" }).click();
   await expect(pane).toBeHidden();
   await expect(message(page, "Northwind signed page is live")).toBeVisible();
 });
@@ -151,15 +151,15 @@ test("a sent message can be edited and deleted", async ({ page }) => {
   await edited.hover();
   await edited.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete message" }).click();
-  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  const confirm = page.getByRole("dialog", { name: "Delete message?" });
   await expect(confirm).toContainText("Delete message?");
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByText(`Web e2e edited ${STAMP}`)).toBeHidden();
+  await expect(message(page, `Web e2e edited ${STAMP}`)).toHaveCount(0);
   await page.reload();
   await expect(
     message(page, "Offsite dates are locked: 12 to 14 March in Lisbon.")
   ).toBeVisible();
-  await expect(page.getByText(`Web e2e edited ${STAMP}`)).toBeHidden();
+  await expect(message(page, `Web e2e edited ${STAMP}`)).toHaveCount(0);
 });
 
 test("a reaction can be added and removed", async ({ page }) => {

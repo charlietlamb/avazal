@@ -14,11 +14,12 @@ import type { OlderMessages } from "@/chat/use-older-messages";
 
 export interface Slot<T> {
   readonly data: T | null;
+  readonly failure?: LoadFailure | null;
   readonly loading: boolean;
   readonly missing: boolean;
 }
 
-interface LoadFailure {
+export interface LoadFailure {
   readonly error: unknown;
   readonly retry: () => void;
 }
@@ -43,5 +44,6 @@ export interface ChatData {
 export const slot = <T>(
   data: T | null | undefined,
   loading = false,
-  missing = false
-): Slot<T> => ({ data: data ?? null, loading, missing });
+  missing = false,
+  failure: LoadFailure | null = null
+): Slot<T> => ({ data: data ?? null, loading, missing, failure });

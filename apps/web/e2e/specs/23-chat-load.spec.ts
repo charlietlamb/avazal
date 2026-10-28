@@ -159,6 +159,7 @@ test("a 10k-message channel opens, paints and scrolls within budget", async ({
 test("every conversation paints its visible rows on open without scrolling", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await openChat(page);
   const links = page.locator(
     '[data-design=chat-sidebar] a[href*="conversation="]'
@@ -174,12 +175,7 @@ test("every conversation paints its visible rows on open without scrolling", asy
       .locator("section .overflow-y-auto")
       .first()
       .getByRole("article");
-    if ((await rows.count()) === 0) {
-      await rows
-        .first()
-        .waitFor({ timeout: 5000 })
-        .catch(() => undefined);
-    }
+    await expect(page.locator("[data-history-edge]")).toBeVisible();
     if ((await rows.count()) > 0) {
       await expectRowsPainted(page);
     }

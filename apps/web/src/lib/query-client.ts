@@ -20,7 +20,8 @@ const reconnect = makeReconnectWatch({
     queryClient
       .refetchQueries({
         type: "active",
-        predicate: (query) => query.state.status === "error",
+        predicate: (query) =>
+          query.state.status === "error" && !isTimedOut(query.state.error),
       })
       .catch(() => undefined);
   },
@@ -39,7 +40,7 @@ export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
       const appError = toAppError(error);
-      if (isOffline(appError._tag)) {
+      if (isOffline(appError._tag) && !isTimedOut(error)) {
         reconnect.start();
       }
       if (

@@ -9,6 +9,7 @@ import {
   sidebarLink,
 } from "../chat";
 
+const MARK_READ = /^Mark as read/;
 const SEED_SCRIPT = fileURLToPath(
   new URL("../../../server/scripts/seed-chat.ts", import.meta.url)
 );
@@ -38,8 +39,7 @@ test.beforeAll(async ({ browser }) => {
 const stream = (page: Page) => page.locator("section .overflow-y-auto").first();
 const newLine = (page: Page) => stream(page).locator("[data-new-line]");
 const jumpPill = (page: Page) => page.getByRole("button", { name: JUMP_PILL });
-const markRead = (page: Page) =>
-  page.getByRole("button", { name: "Mark read", exact: true });
+const markRead = (page: Page) => page.getByRole("button", { name: MARK_READ });
 
 const sidebarUnread = async (link: Locator) => {
   const text = (await link.textContent()) ?? "";

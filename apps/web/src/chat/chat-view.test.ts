@@ -160,3 +160,33 @@ describe("directory, search and panes", () => {
     });
   });
 });
+
+describe("side pane ownership", () => {
+  const maya = ExternalId.make("U0MAYA");
+  test("opening a profile replaces a thread", () => {
+    expect(
+      profileSearch(maya)({ conversation: design, thread: root }).thread
+    ).toBeUndefined();
+    expect(
+      validateChatSearch({ conversation: design, thread: root, profile: maya })
+        .thread
+    ).toBeUndefined();
+  });
+  test("opening a thread replaces a profile or linked pane", () => {
+    const next = patchChatSearch({
+      kind: "conversation",
+      conversationId: design,
+      threadId: root,
+    })({ profile: maya, linked: "/?thread=thr_1" });
+    expect(next.profile).toBeUndefined();
+    expect(next.linked).toBeUndefined();
+  });
+  test("opening a linked object replaces a thread", () => {
+    expect(
+      linkedSearch({ kind: "mail-thread", threadId: "thr_1" })({
+        conversation: design,
+        thread: root,
+      }).thread
+    ).toBeUndefined();
+  });
+});

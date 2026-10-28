@@ -66,12 +66,22 @@ for (const colorScheme of ["dark", "light"] as const) {
           window.locator("[data-design=workspace-menu-trigger]")
         ).toBeFocused();
         if (baseline !== null) {
-          const pixels = await captureNativeWindow(
-            desktop,
-            test.info().outputPath(`native-after-${attempt}.png`),
-            [outside]
-          );
-          expect(pixels).toEqual(baseline);
+          const closedAt = Date.now();
+          await expect
+            .poll(
+              () =>
+                captureNativeWindow(
+                  desktop,
+                  test.info().outputPath(`native-after-${attempt}.png`),
+                  [outside]
+                ),
+              { timeout: 500, intervals: [16, 32, 50] }
+            )
+            .toEqual(baseline);
+          await test.info().attach(`native-close-${attempt}-ms`, {
+            body: String(Date.now() - closedAt),
+            contentType: "text/plain",
+          });
         }
       }
       if (!process.env.E2E_DESKTOP_VISIBLE) {

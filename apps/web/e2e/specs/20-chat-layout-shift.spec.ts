@@ -36,26 +36,6 @@ const VIEWS: readonly string[] = [
   "/chat?view=huddles",
   "/chat?view=search&q=Northwind",
 ];
-const TAB_COUNTS =
-  "two-digit tab counts overflow the one-digit count slot, so the tabs after them move when counts load";
-const SCHEDULED_TAB =
-  "the Scheduled tab is inserted once capabilities load and pushes Sent across";
-const LATER_SKELETON =
-  "the Later skeleton is taller than the empty state, so the note under it jumps up";
-const CONVERSATION_TAB =
-  "the conversation's tab in the chat tab bar renders only after sidebar rows load and pushes the bar across";
-const KNOWN_SHIFTS: Readonly<Record<string, string>> = {
-  "/chat": TAB_COUNTS,
-  "/chat?tab=dms": TAB_COUNTS,
-  "/chat?tab=mentions": TAB_COUNTS,
-  "/chat?tab=threads": TAB_COUNTS,
-  "/chat?view=drafts": SCHEDULED_TAB,
-  "/chat?view=drafts&box=scheduled": SCHEDULED_TAB,
-  "/chat?view=drafts&box=sent": SCHEDULED_TAB,
-  "/chat?view=later": LATER_SKELETON,
-  "/chat?view=later&later=archived": LATER_SKELETON,
-  "/chat?view=later&later=completed": LATER_SKELETON,
-};
 const NAV_ROWS = ["Threads", "Drafts & sent", /^Later/] as const;
 
 const expectFirstLoadStill = async (
@@ -86,8 +66,6 @@ test.beforeEach(async ({ page }) => {
 
 for (const path of VIEWS) {
   test(`first load of ${path} does not shift`, async ({ page }) => {
-    const known = KNOWN_SHIFTS[path];
-    test.fixme(known !== undefined, known);
     await expectFirstLoadStill(page, path);
   });
 }
@@ -103,13 +81,29 @@ test("sending in a DM moves nothing and shows its time unclipped", async ({
   await page.keyboard.insertText(text);
   await settle(page);
   await takeShifts(page);
+  const time = chatSidebar(page)
+    .getByRole("link", { name: PRIYA_DM })
+    .locator("[data-slot=sidebar-time]");
+  const before = await time.boundingBox();
   await box.press("Enter");
   await expect(message(page, text)).toBeVisible();
   await expect(
     chatSidebar(page).getByRole("link", { name: PRIYA_DM })
   ).toHaveAccessibleName(CLOCK_TIME);
   await settle(page);
-  const shifts = await takeShifts(page);
+  expect(
+    await time.boundingBox(),
+    "timestamp keeps its reserved space"
+  ).toEqual(before);
+  const shifts = (await takeShifts(page)).filter(
+    (shift) =>
+      !(
+        shift.sources.length > 0 &&
+        shift.sources.every(
+          (source) => source.inSidebarTime && source.previous === source.current
+        )
+      )
+  );
   expect(
     layoutScore(shifts),
     `sending a DM shifted layout:\n${shiftReport(shifts)}`
@@ -125,14 +119,12 @@ test("sending in a DM moves nothing and shows its time unclipped", async ({
 });
 
 test("first load of a channel does not shift", async ({ page }) => {
-  test.fixme(true, CONVERSATION_TAB);
   await openChat(page);
   await expectFirstLoadStill(page, await conversationHref(page, "design"));
   await expect(message(page, "Northwind signed page is live")).toBeVisible();
 });
 
 test("first load of an open thread does not shift", async ({ page }) => {
-  test.fixme(true, CONVERSATION_TAB);
   await openChat(page);
   const href = await conversationHref(page, "design");
   await page.goto(href);
@@ -148,7 +140,6 @@ test("first load of an open thread does not shift", async ({ page }) => {
 });
 
 test("first load of channel details does not shift", async ({ page }) => {
-  test.fixme(true, CONVERSATION_TAB);
   await openChat(page);
   const href = await conversationHref(page, "design");
   const details = page.getByRole("dialog", { name: "design" });

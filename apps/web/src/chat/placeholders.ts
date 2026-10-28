@@ -52,7 +52,7 @@ const placeholder = (
   deletedAt: null,
 });
 
-export const placeholderMessages = (
+const placeholderMessages = (
   conversation: Conversation,
   now: Date,
   count: number = PLACEHOLDER_LINES.length

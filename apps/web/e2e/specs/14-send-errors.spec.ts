@@ -4,6 +4,7 @@ import {
   outboxRows,
   sendButton,
   setMailboxStatus,
+  threadRow,
   toasts,
 } from "../support";
 
@@ -55,7 +56,7 @@ const openScheduled = async (page: Page, subject: string) => {
     .filter({ hasText: SCHEDULED_LINK })
     .first()
     .click();
-  await page.getByText(subject).click();
+  await threadRow(page, subject).getByRole("link").click();
   await expect(page.getByRole("button", { name: "Cancel send" })).toBeVisible();
 };
 

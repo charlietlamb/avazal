@@ -4,6 +4,7 @@ import { mailView, validateMailSearch } from "@/mail/mail-search";
 
 export const Route = createFileRoute("/_authed/")({
   validateSearch: validateMailSearch,
+  ssr: false,
   component: InboxRoute,
 });
 

@@ -14,7 +14,7 @@ import {
   updateListItem,
 } from "@/chat/surfaces-api";
 
-const API_SURFACES_BACKEND = {
+export const API_SURFACES_BACKEND = {
   addBookmark,
   editBookmark,
   fetchBookmarks,

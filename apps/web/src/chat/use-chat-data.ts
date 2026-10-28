@@ -15,6 +15,7 @@ import {
 } from "@/chat/chat-queries";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
 import { useConnectPending } from "@/chat/connect-pending";
+import { queryFailure } from "@/chat/query-failure";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { selectConnection } from "@/chat/workspace-state";
 import { MailRequestError } from "@/mail/mail-api";
@@ -64,20 +65,36 @@ export function useChatData(
     messages: slot(
       messages.isPlaceholderData ? null : messages.data,
       messages.isPending,
-      isMissing(messages.error)
+      isMissing(messages.error),
+      queryFailure(messages)
     ),
     older,
     detail: detail.data ?? null,
     linking: linking !== null && connection === null,
-    thread: slot(thread.data, thread.isPending, isMissing(thread.error)),
-    activity: slot(activity.data, activity.isPending),
+    thread: slot(
+      thread.data,
+      thread.isPending,
+      isMissing(thread.error),
+      queryFailure(thread)
+    ),
+    activity: slot(
+      activity.data,
+      activity.isPending,
+      false,
+      queryFailure(activity)
+    ),
     activityCounts: {
       all: countOf(all.data),
       dms: countOf(dms.data),
       mentions: countOf(mentions.data),
       threads: countOf(threadReplies.data),
     },
-    threads: slot(threads.data, threads.isPending),
+    threads: slot(
+      threads.data,
+      threads.isPending,
+      false,
+      queryFailure(threads)
+    ),
     emoji: emoji.data ?? [],
     workspaces: connections,
     workspacesFailure:

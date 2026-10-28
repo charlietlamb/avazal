@@ -3,6 +3,7 @@ import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
+import { queryFailure } from "@/chat/query-failure";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { PLACEHOLDER_PEOPLE } from "@/components/chat/directory/directory-placeholders";
@@ -118,6 +119,7 @@ export function PeopleTab({ external }: { readonly external: boolean }) {
             </EmptyState.Content>
           </EmptyState>
         }
+        failure={queryFailure(people)}
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >

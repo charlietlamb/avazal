@@ -8,6 +8,7 @@ import { showChatNotice } from "@/chat/chat-toasts";
 import { patchChatSearch } from "@/chat/chat-view";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { withDraft, withoutDraft } from "@/chat/composer/draft-sync";
+import { queryFailure } from "@/chat/query-failure";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved-queries";
 
@@ -106,6 +107,11 @@ export function useSavedLists(
   });
 
   return {
+    failures: {
+      drafts: queryFailure(drafts),
+      scheduled: queryFailure(scheduled),
+      sent: queryFailure(sent),
+    },
     drafts: drafts.data?.drafts ?? null,
     scheduled: scheduled.data?.toSorted(bySendAt) ?? null,
     sent: sent.data ?? null,

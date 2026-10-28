@@ -15,12 +15,13 @@ export function SkeletonScope({
   readonly children: ReactNode;
   readonly loading?: boolean;
 }) {
-  if (!loading) {
-    return children;
-  }
-
   return (
-    <div aria-busy="true" className={SCOPE} data-skeleton inert>
+    <div
+      aria-busy={loading || undefined}
+      className={loading ? SCOPE : "contents"}
+      data-skeleton={loading ? "" : undefined}
+      inert={loading}
+    >
       {children}
     </div>
   );

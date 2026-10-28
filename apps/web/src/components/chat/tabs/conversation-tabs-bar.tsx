@@ -18,6 +18,7 @@ import {
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks-row";
+import { ConversationAddButton } from "@/components/chat/tabs/conversation-add-button";
 import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
 
 const TAB_ICONS: Partial<Record<ConversationPanel["kind"], ReactNode>> = {
@@ -71,9 +72,13 @@ export function ConversationTabsBar({
             {tab.label}
           </ConversationTab>
         ))}
-        <AddTabButton to={conversation.id} />
+        {nodes.length === 0 && withBookmarks ? (
+          <ConversationAddButton to={conversation.id} />
+        ) : (
+          <AddTabButton to={conversation.id} />
+        )}
       </Tabs>
-      {nodes.length === 0 && !withBookmarks ? null : (
+      {nodes.length === 0 ? null : (
         <BookmarksRow
           editable={withBookmarks}
           nodes={nodes}

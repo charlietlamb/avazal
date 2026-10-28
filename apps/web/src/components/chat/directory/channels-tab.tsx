@@ -3,6 +3,7 @@ import { List } from "@avazal/ui/components/list";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
+import { queryFailure } from "@/chat/query-failure";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import {
   CHANNEL_SORT_OPTIONS,
@@ -91,6 +92,7 @@ export function ChannelsTab() {
             </EmptyState.Content>
           </EmptyState>
         }
+        failure={queryFailure(directory)}
         isEmpty={shown.length === 0}
         loading={loaded === null}
       >

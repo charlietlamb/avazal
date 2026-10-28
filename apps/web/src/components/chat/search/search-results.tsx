@@ -70,7 +70,7 @@ function MainList({
     case "dms":
       return (
         <>
-          <List density="comfortable">
+          <List className="flex-1" density="comfortable">
             {page.messages.map((hit) => (
               <SearchMessageRow
                 conversation={lookups.conversations.get(

@@ -22,7 +22,7 @@ export function HomeTab({
   return (
     <MailLink
       aria-current={active ? "page" : undefined}
-      className={cn(TAB, "shrink-0", active && ACTIVE_TAB)}
+      className={cn(TAB, "@max-2xl/titlebar:hidden", active && ACTIVE_TAB)}
       data-design="home-tab"
       go={inInbox ? BACK_TO_LIST : INBOX}
     >

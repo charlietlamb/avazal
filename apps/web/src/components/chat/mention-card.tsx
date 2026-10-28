@@ -18,6 +18,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
 import { MentionCardMenu } from "@/components/chat/mention-card-menu";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
+import { InlineError } from "@/components/errors/inline-error";
 
 export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();
@@ -28,15 +29,17 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
     placeholderData:
       known === undefined ? undefined : { member: known, presence: null },
   });
-  const { member, presence: fetched } =
-    query.data ?? placeholderProfile(memberId);
+  const { member, presence: fetched } = query.data ?? {
+    ...placeholderProfile(memberId),
+    ...(known ? { member: known } : {}),
+  };
   const self = memberId === me;
   const presence = useLivePresence(self ? null : memberId, fetched);
   const look = presenceLook(presence, now);
   const status = member.status?.text ? member.status : null;
   const openDm = useOpenDirectMessage();
   return (
-    <SkeletonScope loading={query.data === undefined}>
+    <SkeletonScope loading={query.isPending}>
       <div className="flex flex-col gap-3 p-3.5">
         <div className="flex min-w-0 gap-3">
           <span className="relative size-12 shrink-0">
@@ -72,6 +75,15 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
             {clock12(now, member.timeZone)} local time
           </p>
         )}
+        {query.isError ? (
+          <InlineError
+            error={query.error}
+            onRetry={() => {
+              query.refetch().catch(() => undefined);
+            }}
+            subject="this profile"
+          />
+        ) : null}
         <div className="flex gap-2">
           <Button
             className="flex-1 px-3"

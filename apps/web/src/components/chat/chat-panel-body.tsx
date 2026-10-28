@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";
 import type { CrossLink } from "@/chat/cross-link";
@@ -45,10 +46,10 @@ export function ChatPanelBody({
     return <ConnectCard />;
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
+    <SidePane.Layout>
       <ChatMain conversation={conversation} data={data} view={view} />
       {profile === null ? null : <ProfilePane memberId={profile} />}
       {linked === null ? null : <LinkedPane link={linked} />}
-    </div>
+    </SidePane.Layout>
   );
 }
