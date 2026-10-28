@@ -11,6 +11,11 @@ import type {
 } from "@/chat/app-content/app-content";
 import { markdownBlocks } from "@/chat/app-content/markdown";
 import { control } from "@/chat/app-content/slack-elements";
+import {
+  planTask,
+  SlackPlan,
+  SlackTaskCard,
+} from "@/chat/app-content/slack-plan";
 import { TableBlock, table } from "@/chat/app-content/slack-table";
 import {
   inlinesOf,
@@ -46,6 +51,8 @@ const RemoteFile = Schema.Struct({
 });
 
 const Block = Schema.Union(
+  SlackPlan,
+  SlackTaskCard,
   Schema.Struct({ type: Schema.Literal("header"), text: TextObject }),
   Schema.Struct({ type: Schema.Literal("divider") }),
   Schema.Struct({
@@ -263,6 +270,12 @@ const sectionOf = (
 
 const fromBlock = (block: Block): readonly AppBlock[] => {
   switch (block.type) {
+    case "plan":
+      return [
+        { kind: "plan", title: block.title, tasks: block.tasks.map(planTask) },
+      ];
+    case "task_card":
+      return [{ kind: "task", task: planTask(block) }];
     case "header":
       return [{ kind: "heading", text: shortcodeText(block.text.text) }];
     case "divider":

@@ -19,6 +19,7 @@ import {
   say,
   t,
 } from "@avazal/testing/chat-board-builders";
+import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
 import { TYPE_BLOCKS } from "@/components/dev/chat-type-blocks";
 
 const MESSAGE_TYPES_CHANNEL = "C0TYPES";
@@ -525,6 +526,12 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
     say(at(9), by("U0SARAH"), plain("Final pricing hero:"), {
       files: [imageFile("F0PRICINGHERO", "pricing-hero.png")],
     }),
+    say(
+      at(7),
+      app("A0DEVIN", "Devin"),
+      plain("✅ Read routes ✅ inspect dependencies ✅ Files: edited 2"),
+      { attachments: blocks([AGENT_PLAN_FIXTURE]), editedAt: at(6) }
+    ),
     say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
       files: ROUND_FILES,
     }),

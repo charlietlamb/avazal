@@ -184,3 +184,7 @@ Rich text must shrink within its message column. Code blocks scroll inside that 
 ## Branded message links (Charlie 2 · avazal chat · 2G2Q-0)
 
 Slack and Avazal conversation links use their existing brand marks and readable conversation/message labels. A standalone Slack permalink is omitted only when a matching shared-message preview is available; surrounding prose and unrelated links remain. Shared previews render mentions and formatting through the existing rich-text renderer. Message targets preserve the message timestamp separately from a thread root, load the surrounding history and highlight the target. Linked history offers an explicit return to latest messages. Unknown Slack destinations retain the native Slack fallback.
+
+## Agent plans and task cards
+
+Charlie 2 · avazal chat · “07 · Agent worklog · structured tasks” adds Slack `plan` and `task_card` rendering. Plans start collapsed, showing the source title, aggregate status and step count in the existing bounded app-content column. Expanding lists ordered task titles and statuses; tasks with details, output or sources have a second keyboard-accessible disclosure. Rich text preserves line breaks and long paths wrap within the column. Titles remain plain text. Supported plans replace their flattened fallback rather than duplicating it; malformed blocks keep the existing fallback. Edited timestamps stay with the message header when only app content is shown.

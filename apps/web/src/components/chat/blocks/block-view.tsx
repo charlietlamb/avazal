@@ -13,13 +13,17 @@ import { FileBlock } from "@/components/chat/blocks/file-block";
 import { HeadingBlock } from "@/components/chat/blocks/heading-block";
 import { ImageBlock } from "@/components/chat/blocks/image-block";
 import { InputBlock } from "@/components/chat/blocks/input-block";
+import { PlanBlock } from "@/components/chat/blocks/plan-block";
 import { RichBlock } from "@/components/chat/blocks/rich-block";
 import { TableBlock } from "@/components/chat/blocks/table-block";
+import { TaskBlock } from "@/components/chat/blocks/task-block";
 import { TextBlock } from "@/components/chat/blocks/text-block";
 import { UnknownBlock } from "@/components/chat/blocks/unknown-block";
 import { VideoBlock } from "@/components/chat/blocks/video-block";
 
 const BLOCK: { readonly [K in BlockKind]: ComponentType<BlockProps<K>> } = {
+  plan: PlanBlock,
+  task: TaskBlock,
   actions: ActionsBlock,
   call: CallBlock,
   context: ContextBlock,

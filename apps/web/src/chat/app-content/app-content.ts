@@ -140,7 +140,22 @@ export type AppImageSource =
   | { readonly kind: "url"; readonly url: string }
   | { readonly kind: "file"; readonly fileId: string };
 
+export interface AppTask {
+  readonly details: RichText | null;
+  readonly id: string;
+  readonly output: RichText | null;
+  readonly sources: RichText;
+  readonly status: "pending" | "in_progress" | "complete" | "error";
+  readonly title: string;
+}
+
 export type AppBlock =
+  | {
+      readonly kind: "plan";
+      readonly title: string;
+      readonly tasks: readonly AppTask[];
+    }
+  | { readonly kind: "task"; readonly task: AppTask }
   | { readonly kind: "heading"; readonly text: string }
   | {
       readonly kind: "text";
