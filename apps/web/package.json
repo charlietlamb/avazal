@@ -9,7 +9,7 @@
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='e2e/**'",
+    "test": "bun test ./src ./tests --pass-with-no-tests",
     "perf:inbox": "bash scripts/perf/inbox-lane.sh",
     "perf:pages": "cd ../.. && E2E_WEB_MODE=production bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/pages.ts",
     "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts",

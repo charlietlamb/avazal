@@ -86,6 +86,8 @@ export function ChatPreview({
             </ChatScreen>
             {composer === "editing" ? <EditingPreview data={data} /> : null}
             {(state === "design" ||
+              state === "paper" ||
+              state === "channel-empty" ||
               state === "types" ||
               state === "image-error") &&
             composer === null ? null : (

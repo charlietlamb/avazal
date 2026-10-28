@@ -14,7 +14,9 @@ Charlie selected **04 · Messages · baseline native 15** on Charlie 2 → avaza
 
 This confirms the shipped native font, 15px / 22px message body, 700-weight sender names, and unconstrained message width. Variants 05–07 (600-weight names, compact text or capped prose width) are explorations, not implementation requirements. Preserve the approved 14px / 20px composer and omit its @ toolbar button.
 
-No renderer change was needed for this selection: these values already shipped in `f3b1a2b8`. Both installed application archives were verified against their packaged builds and both macOS signatures passed verification.
+The font values shipped in `f3b1a2b8`, but archive checks alone did not establish visual parity. A same-content Electron comparison subsequently found layout differences: continued messages now have no bottom padding before the next row’s 2px top inset, thread summaries are 24px high, and populated channels omit the large channel introduction. Empty channels retain their introduction; DM introductions are unchanged.
+
+The `paper` dev scene repeats the approved message copy, grouping, thread summary, file pills and reactions. `approved-message-layout.spec.ts` verifies the 50px first continued row, 24px thread summary, native message size/weight, and populated/empty channel states in light and dark mode. Hidden Electron captures use a 1440×900 viewport at 2× density; compare reference captures at the same density. Different avatars, content and available provider tabs are not pixel-parity evidence.
 
 ## Data
 

@@ -234,7 +234,7 @@ export function MessageStream({
             <HistoryEdge
               backfilling={backfilling}
               hasOlder={hasOlder}
-              intro={intro}
+              intro={channel === null || items.length === 0 ? intro : null}
               older={older}
               provider={provider}
             />

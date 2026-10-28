@@ -26,12 +26,15 @@ import {
   fixtureThread,
   isTopLevel,
 } from "@/components/dev/chat-fixture-board";
+import { paperMessages } from "@/components/dev/chat-paper-messages";
 import { designThreadsPage } from "@/components/dev/chat-threads-fixture";
 import { messageTypesConversation } from "@/components/dev/chat-type-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 
 export const CHAT_FIXTURE_STATES = [
   "design",
+  "paper",
+  "channel-empty",
   "types",
   "paging",
   "backfilling",
@@ -87,6 +90,11 @@ const detailOf = (
   };
 };
 
+const membersFor = (state: ChatFixtureState) =>
+  fixtureMembers(board).map((member) =>
+    state === "paper" ? { ...member, displayName: member.name } : member
+  );
+
 const DEV_LOGOS = "/dev/logos/";
 
 const brokenUrl = (url: string | null | undefined) =>
@@ -129,18 +137,21 @@ const messagePage = (
   if (entry === undefined) {
     return null;
   }
-  const read = entry.messages.find(
-    (message) => message.id === entry.lastReadId
-  );
+  const messages =
+    state === "paper" ? paperMessages(CHAT_FIXTURE_NOW) : entry.messages;
+  const read =
+    state === "paper"
+      ? messages[3]
+      : messages.find((message) => message.id === entry.lastReadId);
   return {
     conversation: fixtureConversation(entry),
-    messages: entry.messages
+    messages: (state === "channel-empty" ? [] : messages)
       .filter(isTopLevel)
       .map((message) => fixtureMessage(entry, message))
       .map((message) =>
         state === "image-error" ? withBrokenImages(message) : message
       ),
-    members: fixtureMembers(board),
+    members: membersFor(state),
     readCursor:
       read === undefined
         ? null
@@ -234,6 +245,8 @@ const activityPage = (tab: ShownActivityTab): ActivityPage => {
 const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
+    paper: "live",
+    "channel-empty": "live",
     types: "live",
     paging: "live",
     backfilling: "live",
@@ -317,7 +330,7 @@ export const chatFixtureData = (
         : {
             workspace: connection.workspace,
             rows,
-            members: fixtureMembers(board),
+            members: membersFor(state),
             orgs: board.orgs,
           }
     ),

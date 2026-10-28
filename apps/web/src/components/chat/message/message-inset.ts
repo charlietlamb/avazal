@@ -17,6 +17,6 @@ export const streamInset = ({ compact, continued, grouped }: StreamRun) => {
   return cn(
     "px-6",
     grouped ? "pt-0.5" : "pt-1.5",
-    continued ? "pb-0.5" : "pb-1.5"
+    continued ? "pb-0" : "pb-1.5"
   );
 };
