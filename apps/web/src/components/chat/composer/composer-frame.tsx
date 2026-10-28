@@ -15,7 +15,7 @@ export function ComposerFrame({
   return (
     <section
       aria-label={meta.label}
-      className={cn("relative font-system", className)}
+      className={cn("relative", className)}
       data-composer=""
       {...drop.dropzone}
       {...props}

@@ -5,7 +5,7 @@ import { useDom } from "@/mail/fixtures/dom";
 import { EMAIL_CORPUS } from "@/mail/fixtures/emails";
 
 const THEME = {
-  fontUrl: "https://app.test/geist.woff2",
+  fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif",
   ink: "rgb(40, 40, 40)",
   link: "rgb(10, 10, 10)",
   muted: "rgb(150, 150, 150)",

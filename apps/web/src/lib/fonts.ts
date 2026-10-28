@@ -1,5 +1,3 @@
-import geistLatinExt from "@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2?url";
-import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import monoLatinExt from "@fontsource-variable/geist-mono/files/geist-mono-latin-ext-wght-normal.woff2?url";
 import monoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import interLatinExt from "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url";
@@ -17,8 +15,6 @@ interface Face {
 }
 
 const FACES: readonly Face[] = [
-  { family: "Geist Variable", url: geistLatin, range: LATIN },
-  { family: "Geist Variable", url: geistLatinExt, range: LATIN_EXT },
   { family: "Geist Mono Variable", url: monoLatin, range: LATIN },
   { family: "Geist Mono Variable", url: monoLatinExt, range: LATIN_EXT },
   { family: "Inter Variable", url: interLatin, range: LATIN },
@@ -38,6 +34,6 @@ const preload = (href: string) => ({
   crossOrigin: "anonymous" as const,
 });
 
-export const FONT_PRELOADS = [geistLatin, monoLatin].map(preload);
+export const FONT_PRELOADS = [monoLatin].map(preload);
 
 export const DISPLAY_FONT_PRELOAD = preload(interLatin);

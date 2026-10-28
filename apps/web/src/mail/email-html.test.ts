@@ -4,7 +4,7 @@ import { emailDocument } from "@/mail/email-html";
 import { useDom } from "@/mail/fixtures/dom";
 
 const THEME = {
-  fontUrl: "f.woff2",
+  fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif",
   ink: "#111",
   link: "#000",
   muted: "#999",
@@ -20,6 +20,14 @@ const LOCAL_IMAGES_ONLY = /img-src 'self'[^;]* data:(;|$)/;
 useDom();
 
 describe("emailDocument", () => {
+  test("simple mail inherits application typography without a webfont", () => {
+    const document = bodyOf("<p>Hello world</p>").ownerDocument;
+    expect(document.head.textContent).toContain(
+      `font-family:${THEME.fontFamily}`
+    );
+    expect(document.head.textContent).not.toContain("@font-face");
+  });
+
   test("a body of only blank lines renders nothing", () => {
     expect(bodyOf("<div><br></div><p>&nbsp;</p><br>\n").innerHTML).toBe("");
   });

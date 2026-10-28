@@ -14,7 +14,7 @@ export interface EmailView {
 }
 
 export interface EmailTheme {
-  readonly fontUrl: string;
+  readonly fontFamily: string;
   readonly ink: string;
   readonly link: string;
   readonly muted: string;
@@ -96,9 +96,8 @@ pre{white-space:pre-wrap}`;
 
 const appCss = (
   theme: EmailTheme
-) => `@font-face{font-family:"Geist Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(${JSON.stringify(theme.fontUrl)}) format("woff2-variations")}
-html,body{background:transparent!important}
-body{font-family:"Geist Variable",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:22px;color:${theme.ink}}
+) => `html,body{background:transparent!important}
+body{font-family:${theme.fontFamily};font-size:14px;line-height:22px;color:${theme.ink}}
 body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important;border-color:${theme.muted}!important}
 body :where(div,p,span,font,a,b,strong,i,em,u,s,small,big,li,ul,ol,dl,dt,dd,td,th,blockquote,center,address,cite,code,pre){font-size:inherit!important;line-height:inherit!important}
 body a[href],body a[href] *{color:${theme.link}!important;text-decoration:underline;text-underline-offset:2px}

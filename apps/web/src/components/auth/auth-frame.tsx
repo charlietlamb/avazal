@@ -22,7 +22,7 @@ export function AuthFrame({
       <section className="flex flex-1 flex-col items-center justify-center gap-6 pb-10">
         <Logo className="size-10 text-ink" />
         <div className="flex flex-col items-center gap-1.5 text-center">
-          <h1 className="font-display font-medium text-ink text-page">
+          <h1 className="font-heading font-medium text-ink text-page">
             {title}
           </h1>
           <p className="text-label text-muted-foreground">{body}</p>

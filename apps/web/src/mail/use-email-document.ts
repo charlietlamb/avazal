@@ -1,4 +1,3 @@
-import geistFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import { useTheme } from "next-themes";
 import { useMemo, useState } from "react";
 import {
@@ -17,7 +16,7 @@ const currentTheme = (): EmailTheme => ({
   link: cssVariable("--ink"),
   muted: cssVariable("--ink-ghost"),
   quiet: cssVariable("--ink-muted"),
-  fontUrl: new URL(geistFont, window.location.href).href,
+  fontFamily: getComputedStyle(document.body).fontFamily,
 });
 
 export function useEmailDocument(html: string) {

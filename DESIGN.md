@@ -114,7 +114,7 @@ In-flow content such as rows, lists and empty states never has a shadow. Control
 
 ## Type scale
 
-Geist for sans, Geist Mono for mono (`--font-sans`, `--font-mono`). Chat composers use `font-system` (native San Francisco on macOS) with 14 / 20 regular editor and placeholder text (`text-sm`), set in `composer-frame.tsx` and `composer-input.tsx`; Paper Charlie 2, avazal chat, approved board `2EME-0`. Inter (`font-display`) is only for the landing page headline.
+Native system sans for application text and headings (`--font-system`, shared by `--font-sans` and `--font-heading`); San Francisco on macOS. Geist Mono remains the code font. Inter (`font-display`) is only for the marketing headline. Paper Charlie 2 → Avazal run → approved typography board `2EPT-0` supersedes earlier Geist family values without changing the role sizes below. Chat editor and placeholder are 14 / 20 regular (`text-sm`); approved composer board `2EME-0`. The simplified email reader inherits the application font; original HTML emails retain sender typography.
 
 Every size is a `--text-*` token in `theme.css`, paired with its default line height. App code never uses `text-[13px]`, `leading-[18px]`, `font-[450]` or `tracking-[-0.01em]`. Line heights off the token default use the spacing scale (`leading-4`, `leading-4.5`).
 

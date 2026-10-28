@@ -5,7 +5,6 @@ import { Landing } from "@/components/landing/landing";
 import { AppCommandMenu } from "@/components/shell/app-command-menu";
 import { authClient } from "@/lib/auth-client";
 import { desktop } from "@/lib/desktop";
-import { DISPLAY_FONT_PRELOAD } from "@/lib/fonts";
 import { currentSession } from "@/lib/get-session";
 import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
@@ -14,7 +13,6 @@ import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),
-  head: () => ({ links: [DISPLAY_FONT_PRELOAD] }),
   component: AuthedLayout,
 });
 

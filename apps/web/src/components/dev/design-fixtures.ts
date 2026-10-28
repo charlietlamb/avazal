@@ -138,7 +138,7 @@ const STRIPE_INVOICE = `<!doctype html>
 <head>
 <meta name="color-scheme" content="light dark">
 <style>
-body{margin:0;font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#ffffff;color:#1a1a1a}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#ffffff;color:#1a1a1a}
 .card{width:100%;border:0.5px solid rgba(0,0,0,0.12);border-radius:8px;border-collapse:separate;border-spacing:0}
 .pad{padding:24px}
 .meta{font-size:12px;line-height:16px;color:#6b6b6b}
