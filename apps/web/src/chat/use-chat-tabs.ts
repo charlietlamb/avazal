@@ -21,11 +21,22 @@ export function useChatTabs({
       previewTabs(preview);
     }
   }, [preview]);
+  const id = current?.id;
+  const workspaceId = current?.workspaceId;
+  const title = current?.title;
+  const glyph = current?.glyph;
+  const image = current?.image;
   useLayoutEffect(() => {
-    if (current !== null) {
-      rememberChatTab(current);
+    if (
+      id !== undefined &&
+      workspaceId !== undefined &&
+      title !== undefined &&
+      glyph !== undefined &&
+      image !== undefined
+    ) {
+      rememberChatTab({ id, kind: "chat", workspaceId, title, glyph, image });
     }
-  }, [current]);
+  }, [id, workspaceId, title, glyph, image]);
   return useTabActions({
     activeId,
     onEmpty: () => {

@@ -106,6 +106,6 @@ export function useDesktopTabKeys() {
         run(action)
       );
     },
-    { ignore: (event) => event.defaultPrevented }
+    { capture: true, ignore: (event) => event.defaultPrevented }
   );
 }

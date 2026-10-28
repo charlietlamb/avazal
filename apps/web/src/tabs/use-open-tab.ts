@@ -1,6 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { use, useCallback } from "react";
-import { MailHomeContext } from "@/components/mail/mail-link";
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
 import {
@@ -31,7 +30,9 @@ export const chatTabSearch = (tab: ChatTab) => ({
 
 export function useOpenTab() {
   const navigate = useNavigate();
-  const home = use(MailHomeContext);
+  const mailHere = useLocation({
+    select: ({ pathname }) => pathname === "/" || pathname === "/dev/mail",
+  });
   return useCallback(
     (tab: MenuTab | null) => {
       if (tab !== null && isHomeTab(tab)) {
@@ -47,12 +48,12 @@ export function useOpenTab() {
         return;
       }
       const target = tabTarget(tab);
-      if (home === ".") {
+      if (mailHere) {
         navigate({ to: ".", search: patchSearch(target) });
         return;
       }
       navigate({ to: "/", search: patchSearch(target)({}) });
     },
-    [navigate, home]
+    [navigate, mailHere]
   );
 }
