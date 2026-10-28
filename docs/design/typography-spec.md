@@ -8,6 +8,14 @@ Source: Paper Charlie 2 → Avazal run → `00 · Approved native typography · 
 - Simplified email bodies inherit the application family across the iframe boundary. Original HTML email preserves sender typography.
 - Code retains Geist Mono; marketing headlines retain Inter. The application no longer downloads or preloads Geist sans.
 
+## Approved message comparison — 28 October 2026
+
+Charlie selected **04 · Messages · baseline native 15** on Charlie 2 → avazal chat (`2EQO-0`): https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-J-0.
+
+This confirms the shipped native font, 15px / 22px message body, 700-weight sender names, and unconstrained message width. Variants 05–07 (600-weight names, compact text or capped prose width) are explorations, not implementation requirements. Preserve the approved 14px / 20px composer and omit its @ toolbar button.
+
+No renderer change was needed for this selection: these values already shipped in `f3b1a2b8`. Both installed application archives were verified against their packaged builds and both macOS signatures passed verification.
+
 ## Data
 
 | Surface | Reads / writes |
