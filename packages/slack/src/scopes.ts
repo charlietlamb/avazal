@@ -35,6 +35,7 @@ export const OPTIONAL_USER_SCOPES = [
   "files:write",
   "search:read",
   "canvases:read",
+  "canvases:write",
   "lists:read",
   "lists:write",
 ] as const;

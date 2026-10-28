@@ -15,7 +15,9 @@
     "./slack-provider": "./src/slack-provider.ts",
     "./socket-mode": "./src/socket-mode.ts",
     "./tiers": "./src/tiers.ts",
-    "./wire": "./src/wire.ts"
+    "./wire": "./src/wire.ts",
+    "./canvas-source": "./src/canvas-source.ts",
+    "./canvas-contract": "./src/canvas-contract.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

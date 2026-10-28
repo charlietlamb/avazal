@@ -44,6 +44,7 @@ oauth_config:
       - files:write
       - search:read
       - canvases:read
+      - canvases:write
       - lists:read
       - lists:write
     user_optional:
@@ -51,6 +52,7 @@ oauth_config:
       - files:write
       - search:read
       - canvases:read
+      - canvases:write
       - lists:read
       - lists:write
     bot:

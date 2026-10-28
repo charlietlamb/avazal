@@ -5,6 +5,7 @@ import { receiveUpload, serveFile } from "./files";
 import { rateLimitedFor, takeFailure, throttleFor } from "./harness";
 import type { FakeEvent } from "./messages";
 import { authMethods } from "./methods/auth";
+import { canvasMethods } from "./methods/canvases";
 import { channelsMethods } from "./methods/channels";
 import { chatMethods } from "./methods/chat";
 import { conversationsMethods } from "./methods/conversations";
@@ -38,6 +39,7 @@ export interface RouteDeps {
 const METHODS: ReadonlyMap<string, SlackMethod> = new Map(
   Object.entries({
     ...authMethods,
+    ...canvasMethods,
     ...usersMethods,
     ...conversationsMethods,
     ...channelsMethods,
