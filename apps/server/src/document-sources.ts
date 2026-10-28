@@ -1,0 +1,142 @@
+import { DocumentProviders } from "@avazal/documents/document-providers";
+import { DocumentSourceAccess } from "@avazal/documents/source-access";
+import {
+  DocumentSnapshot,
+  DocumentWritePlan,
+} from "@avazal/schema/document-sync";
+import {
+  type DocumentError,
+  DocumentInvalid,
+  DocumentNotFound,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents";
+import {
+  SlackCanvasSource,
+  SlackCanvasSourceLive,
+} from "@avazal/slack/canvas-source";
+import type { WireError } from "@avazal/slack/wire";
+import { Effect, Layer, Schema } from "effect";
+import {
+  DocumentSourceIdentity,
+  DocumentSourceIdentityLive,
+} from "./document-source-identity";
+
+const inaccessible = new Set([
+  "canvas_not_found",
+  "file_not_found",
+  "access_denied",
+  "no_permission",
+  "not_authed",
+]);
+const documentError = (error: WireError): DocumentError => {
+  if (
+    error._tag === "AuthRevoked" ||
+    (error._tag === "SlackApiError" && inaccessible.has(error.error))
+  ) {
+    return new DocumentNotFound();
+  }
+  if (error._tag === "SlackApiError" && error.error === "missing_scope") {
+    return new DocumentInvalid({
+      reason: "Reconnect Slack to grant canvas access",
+    });
+  }
+  return new DocumentStorageFailed({
+    reason:
+      error._tag === "OutcomeUnknown"
+        ? "Slack may have applied this edit. Readback is required before retrying."
+        : "Slack could not complete this operation",
+  });
+};
+const invalidResponse = () =>
+  new DocumentInvalid({
+    reason: "Slack returned unsupported document content",
+  });
+
+const ProvidersLive = Layer.effect(
+  DocumentProviders,
+  Effect.gen(function* () {
+    const identity = yield* DocumentSourceIdentity;
+    const slack = yield* SlackCanvasSource;
+    return DocumentProviders.of({
+      read: (member, source) =>
+        Effect.gen(function* () {
+          const { caller } = yield* identity.resolve(member, source);
+          const remote = yield* slack
+            .read(caller, source.remoteObjectId)
+            .pipe(Effect.mapError(documentError));
+          return yield* Schema.decodeUnknown(DocumentSnapshot)(remote).pipe(
+            Effect.orElseFail(invalidResponse)
+          );
+        }).pipe(Effect.withSpan("DocumentProviders.read")),
+      plan: (member, source, request) =>
+        Effect.gen(function* () {
+          const { caller, canWrite } = yield* identity.resolve(member, source);
+          if (!canWrite) {
+            return yield* new DocumentInvalid({
+              reason: "Reconnect Slack to grant canvas write access",
+            });
+          }
+          const plan = yield* slack
+            .plan(caller, source.remoteObjectId, request)
+            .pipe(Effect.mapError(documentError));
+          return yield* Schema.decodeUnknown(DocumentWritePlan)(plan).pipe(
+            Effect.orElseFail(invalidResponse)
+          );
+        }).pipe(Effect.withSpan("DocumentProviders.plan")),
+      applyStep: (member, source, step) =>
+        Effect.gen(function* () {
+          const { caller, canWrite } = yield* identity.resolve(member, source);
+          if (!canWrite) {
+            return yield* new DocumentInvalid({
+              reason: "Reconnect Slack to grant canvas write access",
+            });
+          }
+          yield* slack
+            .applyStep(caller, source.remoteObjectId, step)
+            .pipe(Effect.mapError(documentError));
+        }).pipe(Effect.withSpan("DocumentProviders.applyStep")),
+      verify: (member, source, expected) =>
+        Effect.gen(function* () {
+          const { caller } = yield* identity.resolve(member, source);
+          const remote = yield* slack
+            .verify(caller, source.remoteObjectId, expected)
+            .pipe(Effect.mapError(documentError));
+          const snapshot = yield* Schema.decodeUnknown(DocumentSnapshot)(
+            remote.snapshot
+          ).pipe(Effect.orElseFail(invalidResponse));
+          return { matches: remote.matches, snapshot };
+        }).pipe(Effect.withSpan("DocumentProviders.verify")),
+    });
+  })
+);
+const AccessLive = Layer.effect(
+  DocumentSourceAccess,
+  Effect.gen(function* () {
+    const identity = yield* DocumentSourceIdentity;
+    const slack = yield* SlackCanvasSource;
+    return DocumentSourceAccess.of({
+      check: (member, binding) =>
+        Effect.gen(function* () {
+          if (binding.organizationId !== member.organizationId) {
+            return yield* new DocumentNotFound();
+          }
+          const { caller, canWrite } = yield* identity.resolve(member, binding);
+          yield* slack
+            .read(caller, binding.remoteObjectId)
+            .pipe(Effect.mapError(documentError));
+          return {
+            canWrite,
+            url: `https://app.slack.com/docs/${encodeURIComponent(binding.remoteWorkspaceId)}/${encodeURIComponent(binding.remoteObjectId)}`,
+          };
+        }).pipe(Effect.withSpan("DocumentSourceAccess.check")),
+    });
+  })
+);
+
+export const DocumentSourcesLive = Layer.mergeAll(
+  ProvidersLive,
+  AccessLive
+).pipe(
+  Layer.provideMerge(DocumentSourceIdentityLive),
+  Layer.provide(SlackCanvasSourceLive)
+);

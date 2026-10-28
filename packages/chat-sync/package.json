@@ -20,7 +20,8 @@
     "./member-resolve": "./src/services/member-resolve.ts",
     "./poll-presence": "./src/services/poll-presence.ts",
     "./read-refresh": "./src/services/read-refresh.ts",
-    "./write-context": "./src/services/write-context.ts"
+    "./write-context": "./src/services/write-context.ts",
+    "./chat-tokens": "./src/services/chat-tokens.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
