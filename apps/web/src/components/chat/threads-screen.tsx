@@ -9,7 +9,6 @@ import {
   withNewReplies,
 } from "@/chat/thread-rows";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { InfoIcon } from "@/components/chat/chat-icons";
 import { HeaderActions } from "@/components/chat/header-actions";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeScreen } from "@/components/chat/home/home-screen";
@@ -53,15 +52,6 @@ export function ThreadsScreen({
           </EmptyState>
         }
         failure={failure}
-        footer={
-          <List.Footnote>
-            <InfoIcon />
-            <List.FootnoteText>Following and unfollowing</List.FootnoteText>
-            <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
-              Only in Avazal
-            </span>
-          </List.Footnote>
-        }
         isEmpty={days.length === 0}
         loading={loading}
       >
