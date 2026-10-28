@@ -103,6 +103,7 @@ import { contactDetail } from "./contacts/detail";
 import { listContacts } from "./contacts/list";
 import { searchContacts } from "./contacts/search";
 import { updateContact } from "./contacts/update";
+import { DocumentsApiLive } from "./documents";
 import {
   downloadAttachment,
   removeAttachment,
@@ -457,6 +458,7 @@ const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
     Layer.provide(
       Layer.mergeAll(
+        DocumentsApiLive,
         InboxLive,
         LabelsLive,
         DraftsLive,

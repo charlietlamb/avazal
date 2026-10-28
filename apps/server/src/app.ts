@@ -18,6 +18,9 @@ import { PostmasterConfigLive } from "@avazal/deliverability/postmaster-config";
 import { RampConfigLive } from "@avazal/deliverability/ramp-config";
 import { SystemDnsResolverLive } from "@avazal/deliverability/system-dns-resolver";
 import { WebRiskConfigLive } from "@avazal/deliverability/web-risk-config";
+import { DocumentContentStoreLive } from "@avazal/documents/content-store";
+import { DocumentsLive } from "@avazal/documents/documents-live";
+import { DocumentSourceAccessDenied } from "@avazal/documents/source-access";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
@@ -125,6 +128,10 @@ const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
   KeyLifecycleLive,
+  DocumentsLive.pipe(
+    Layer.provide(DocumentContentStoreLive),
+    Layer.provide(DocumentSourceAccessDenied)
+  ),
   Layer.mergeAll(MailLive, ChatLive).pipe(
     Layer.provideMerge(AiLive),
     Layer.provideMerge(

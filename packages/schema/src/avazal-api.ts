@@ -15,6 +15,7 @@ import { ChatChannelsApi } from "./chat-channels-api";
 import { ChatSearchApi } from "./chat-search-api";
 import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
 import { ContactsApi } from "./contacts-api";
+import { DocumentsApi } from "./documents-api";
 import { ImagesApi } from "./images-api";
 import {
   ComposeApi,
@@ -31,6 +32,7 @@ import { SchedulingApi } from "./scheduling";
 import { SendingHealthApi } from "./sending-health";
 
 export class AvazalApi extends HttpApi.make("avazal")
+  .add(DocumentsApi)
   .add(InboxApi)
   .add(LabelsApi)
   .add(DraftsApi)

@@ -51,6 +51,7 @@ import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
 import { PostmasterConfig } from "@avazal/deliverability/postmaster-config";
 import { RampConfig } from "@avazal/deliverability/ramp-config";
 import { WebRiskConfig } from "@avazal/deliverability/web-risk-config";
+import { TestDocuments } from "@avazal/documents/testing";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailConfig } from "@avazal/gmail/config";
@@ -297,7 +298,7 @@ export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
 ) =>
-  Layer.merge(MailLive, ChatLive).pipe(
+  Layer.mergeAll(MailLive, ChatLive, TestDocuments).pipe(
     Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),
@@ -307,7 +308,7 @@ export const servicesHarness = (
 
 export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(Layer.merge(MailLive, ChatLive)),
+    Layer.provideMerge(Layer.mergeAll(MailLive, ChatLive, TestDocuments)),
     Layer.provideMerge(
       ContactReadyMessages.pipe(
         Layer.provide(ReadyMessagesLive),
