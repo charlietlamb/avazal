@@ -10,6 +10,7 @@ export const SIDEBAR_PANEL =
 export const PANEL_SURFACE =
   "relative flex min-h-0 flex-1 overflow-clip rounded-panel border-thin border-border bg-panel";
 
-export const PANEL_JOINED = "rounded-l-none border-l-0";
+export const PANEL_JOINED =
+  "-ml-(--radius-panel) border-l-transparent pl-[calc(var(--radius-panel)-0.5px)]";
 
 export const PANEL_ALONE = "shadow-panel";

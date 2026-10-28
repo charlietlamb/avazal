@@ -52,7 +52,13 @@ export const launchDesktop = async (
           },
         }
       : {}),
-    args: ["--use-mock-keychain", APP_DIR],
+    args: [
+      "--use-mock-keychain",
+      ...(process.env.E2E_GPU_MEMORY_MB
+        ? [`--force-gpu-mem-available-mb=${process.env.E2E_GPU_MEMORY_MB}`]
+        : []),
+      APP_DIR,
+    ],
     env: {
       ...process.env,
       AVAZAL_BACKGROUND: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
