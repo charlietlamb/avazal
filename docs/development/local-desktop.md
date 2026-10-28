@@ -6,8 +6,20 @@ One-time setup: `bash apps/desktop/scripts/setup-local-signing.sh`. This creates
 
 These builds are for this Mac, not notarized distribution. Release builds still require an Apple Developer ID. Local signing retains hardened runtime and grants Electron JIT and library loading entitlements. It skips online timestamps and individual signatures on non-executable fonts, images and locale packs; the enclosing bundle still seals these files in its resource signature. Native code is signed normally.
 
-Override `CSC_NAME` to use another installed identity. `AVAZAL_API_URL` and `AVAZAL_WEB_URL` override the default local backend at port 3003 and web app at port 3005.
+Override `CSC_NAME` to use another installed identity. `AVAZAL_API_URL` and `AVAZAL_WEB_URL` override the default stable local API at port 3008 and web app at port 3005.
 
 The previous installed bundles are kept in `~/Library/Caches/Avazal/local-update-backup`. No login data is copied into that backup.
 
 For immediate UI iteration, use the desktop development process with Vite HMR instead of rebuilding installed bundles after every CSS change. Use `bun desktop:update` for testing the packaged build.
+
+## Stable local API
+
+`bun desktop:update` builds a self-contained API snapshot and runs it through the `com.avazal.local-api` LaunchAgent on loopback port 3008. Source edits cannot restart this process. The watched development API stays on port 3003. Both installed apps use 3008; source development continues to use 3003.
+
+The installer validates a new bundle on port 3009 before replacing the service. An unchanged healthy bundle is reused. Run `bash apps/desktop/scripts/local-api.sh` to update the API independently. The service restarts after a crash and starts at login.
+
+Configuration comes from the main checkout's local env files and Infisical profile `avazal`. Override `AVAZAL_LOCAL_ENV_DIR` or `AVAZAL_INFISICAL_PROFILE` when needed. Local config copies are mode 600 inside the private `~/Library/Caches/Avazal/local-api` directory. Secrets fetched from Infisical are injected at launch, never embedded in the bundle or plist. Logs are in that directory's `server.log`, `build.log`, and `preflight.log`.
+
+This process serves API requests only: `WORKER_ENABLED=false` and `SLACK_SOCKET_MODE=false`. Keep the existing development worker running for mail/Slack sync and queued deliveries. Both processes use the same database and encryption configuration.
+
+Check `curl -f http://127.0.0.1:3008/healthz/deep` for database and encryption health. To uninstall the service, run `launchctl bootout gui/$(id -u)/com.avazal.local-api` and remove `~/Library/LaunchAgents/com.avazal.local-api.plist`.
