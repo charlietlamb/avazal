@@ -138,7 +138,9 @@ export function MessageStream({
   onCaughtUpChange,
   pending = NO_PENDING,
   provider,
+  targetMessage,
 }: {
+  readonly targetMessage?: string;
   readonly backfilling: boolean;
   readonly conversation: Conversation;
   readonly hasOlder: boolean;
@@ -159,7 +161,8 @@ export function MessageStream({
     loading,
     onBottomChange: setAtBottom,
     onNearTop: hasOlder ? older.load : undefined,
-    resetKey: conversation.id,
+    resetKey: `${conversation.id}:${targetMessage ?? "latest"}`,
+    targetMessage,
     scroller,
   });
   const [place, setPlace] = useState<LinePlace>("none");

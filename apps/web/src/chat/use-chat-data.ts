@@ -15,7 +15,11 @@ import {
   threadsQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
-import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
+import {
+  type ChatView,
+  messageAnchor,
+  type ShownActivityTab,
+} from "@/chat/chat-view";
 import { useConnectPending } from "@/chat/connect-pending";
 import { queryFailure } from "@/chat/query-failure";
 import { useOlderMessages } from "@/chat/use-older-messages";
@@ -61,8 +65,11 @@ export function useChatData(
   const tab: ShownActivityTab = view.kind === "activity" ? view.tab : "all";
   const linking = useConnectPending();
   const sidebar = useQuery(sidebarQuery(workspaceId));
-  const messages = useQuery(messagesQuery(workspaceId, conversationId));
-  const older = useOlderMessages(workspaceId, conversationId);
+  const messageId = messageAnchor(view);
+  const messages = useQuery(
+    messagesQuery(workspaceId, conversationId, messageId)
+  );
+  const older = useOlderMessages(workspaceId, conversationId, messageId);
   const detail = useQuery(conversationQuery(workspaceId, conversationId));
   const thread = useQuery(repliesQuery(workspaceId, conversationId, threadId));
   const activity = useQuery(activityQuery(workspaceId, tab));

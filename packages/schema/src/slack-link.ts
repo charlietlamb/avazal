@@ -23,8 +23,7 @@ export const parseSlackLink = (raw: string) => {
     team: client?.[1] ?? url.searchParams.get("team"),
     domain: archive ? (domain ?? null) : null,
     channel: client?.[2] ?? archive?.[1] ?? url.searchParams.get("channel"),
-    thread:
-      url.searchParams.get("thread_ts") ??
-      (archive?.[2] && archive[3] ? `${archive[2]}.${archive[3]}` : null),
+    message: archive?.[2] && archive[3] ? `${archive[2]}.${archive[3]}` : null,
+    thread: url.searchParams.get("thread_ts"),
   };
 };

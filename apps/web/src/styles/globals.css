@@ -253,3 +253,8 @@
       "dlig" 0;
   }
 }
+
+[data-linked-message] {
+  background: var(--color-alpha-4);
+  box-shadow: inset 2px 0 var(--color-ink-muted);
+}

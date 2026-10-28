@@ -5,6 +5,10 @@ import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
 import { isImageFile } from "@/chat/file-kinds";
+import {
+  sharedMessageContent,
+  sharedMessageUrl,
+} from "@/chat/shared-message-content";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chips";
@@ -46,7 +50,7 @@ function MessageImages({ files }: { readonly files: readonly ChatFile[] }) {
 }
 
 const showsContent = (message: ChatMessage) =>
-  message.content.blocks.length > 0 &&
+  sharedMessageContent(message).blocks.length > 0 &&
   !(hasAppBlocks(message) && coversText(appBlocksOf(message)));
 
 export const editedInHeader = (message: ChatMessage) =>
@@ -85,6 +89,7 @@ export function MessagePayload({
     );
   }
   const showContent = showsContent(message);
+  const content = sharedMessageContent(message);
   const me = message.kind === "me";
   const actor = speakerOf(message.author, members).name;
   return (
@@ -96,7 +101,7 @@ export function MessagePayload({
               tone === "quiet" && "text-ink-secondary",
               me && "text-ink-secondary italic"
             )}
-            content={me ? withActor(message.content, actor) : message.content}
+            content={me ? withActor(content, actor) : content}
           />
           {message.editedAt === null ? null : (
             <EditedMark at={message.editedAt} />
@@ -112,6 +117,7 @@ export function MessagePayload({
         <ChatAttachment
           attachment={attachment}
           key={`${attachment._tag}:${index}`}
+          sourceUrl={sharedMessageUrl(message, attachment)}
         />
       ))}
       {message.reactions.length === 0 ? null : (

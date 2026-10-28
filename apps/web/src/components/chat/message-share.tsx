@@ -1,4 +1,5 @@
 import type { MessageShare as MessageShareAttachment } from "@avazal/schema/chat-message";
+import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { Dot } from "@avazal/ui/components/dot";
 import { QuoteBar } from "@avazal/ui/components/quote-bar";
 import { plural } from "@avazal/ui/lib/plural";
@@ -6,14 +7,17 @@ import { dayLabel } from "@avazal/ui/lib/time-label";
 import { tsToDate } from "@/chat/message-ts";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { ChatLink } from "@/components/chat/chat-link";
+import { RichTextView } from "@/components/chat/rich-text";
+import { SharedMessageLink } from "@/components/chat/shared-message-link";
 
 export function MessageShare({
   share,
+  sourceUrl,
 }: {
+  readonly sourceUrl?: string;
   readonly share: typeof MessageShareAttachment.Type;
 }) {
-  const { conversations, now } = useChatDirectory();
+  const { conversations, now, provider } = useChatDirectory();
   const conversation = conversations.get(share.conversationExternalId);
   const sentAt = tsToDate(share.messageId);
   const author = share.preview?.authorName ?? null;
@@ -29,7 +33,7 @@ export function MessageShare({
       <QuoteBar />
       <span className="flex min-w-0 flex-col gap-1 py-0.5">
         {author === null ? null : (
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <ChatAvatar
               size="xs"
               speaker={{
@@ -50,23 +54,19 @@ export function MessageShare({
             )}
           </span>
         )}
-        <span className="text-ink-body text-message">
-          {share.preview?.text ?? "Shared message"}
-        </span>
-        {conversation === undefined && replyCount === 0 ? null : (
+        <RichTextView
+          content={mrkdwnToRichText(share.preview?.text ?? "Shared message")}
+        />
+        {conversation === undefined &&
+        sourceUrl === undefined &&
+        replyCount === 0 ? null : (
           <span className="flex items-center gap-2.5 pt-0.5 text-xs leading-4">
-            {conversation === undefined ? null : (
-              <ChatLink
-                className="font-medium text-ink-muted hover:text-ink"
-                to={{
-                  kind: "conversation",
-                  conversationId: conversation.id,
-                  threadId: null,
-                }}
-              >
-                View message
-              </ChatLink>
-            )}
+            <SharedMessageLink
+              conversation={conversation}
+              provider={provider}
+              share={share}
+              sourceUrl={sourceUrl}
+            />
             {conversation === undefined || replyCount === 0 ? null : <Dot />}
             {replyCount === 0 ? null : (
               <span className="text-ink-subtle">

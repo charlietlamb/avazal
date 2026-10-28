@@ -69,15 +69,25 @@ export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
 
 export const messagesQuery = (
   workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId | null
+  conversationId: ConversationId | null,
+  around?: ExternalId
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "messages", conversationId],
+    queryKey: [
+      ...workspaceKey(workspaceId),
+      "messages",
+      conversationId,
+      ...(around ? [around] : []),
+    ],
     queryFn: conversationId
       ? async ({ client, queryKey, signal }) =>
           withLatest(
             client.getQueryData<MessagePage>(queryKey),
-            await fetchMessages(conversationId, undefined, signal)
+            await fetchMessages(
+              conversationId,
+              around ? { around } : undefined,
+              signal
+            )
           )
       : skipToken,
     staleTime: CHAT_STALE_MS,

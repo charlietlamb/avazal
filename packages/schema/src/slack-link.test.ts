@@ -7,6 +7,7 @@ test("Slack client, permalink and redirect URLs retain their target", () => {
     domain: null,
     channel: "C456",
     thread: null,
+    message: null,
   });
   expect(
     parseSlackLink(
@@ -17,10 +18,11 @@ test("Slack client, permalink and redirect URLs retain their target", () => {
     domain: "avazal",
     channel: "C456",
     thread: "1710000000.000001",
+    message: "1720000000.123456",
   });
   expect(
     parseSlackLink("https://avazal.slack.com/archives/C456/p1720000000123456")
-      ?.thread
+      ?.message
   ).toBe("1720000000.123456");
   expect(
     parseSlackLink("https://slack.com/app_redirect?team=T123&channel=C456")

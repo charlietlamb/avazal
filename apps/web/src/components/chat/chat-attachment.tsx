@@ -30,8 +30,10 @@ function FramedBlocks({
 
 export function ChatAttachment({
   attachment,
+  sourceUrl,
 }: {
   readonly attachment: Attachment;
+  readonly sourceUrl?: string;
 }) {
   switch (attachment._tag) {
     case "Unfurl":
@@ -39,7 +41,7 @@ export function ChatAttachment({
     case "Card":
       return <LegacyCard card={attachment} />;
     case "MessageShare":
-      return <MessageShare share={attachment} />;
+      return <MessageShare share={attachment} sourceUrl={sourceUrl} />;
     default:
       return <FramedBlocks attachment={attachment} />;
   }

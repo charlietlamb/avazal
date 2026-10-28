@@ -180,3 +180,7 @@ Owner decisions that override the boards:
 Paper Charlie 2 → avazal chat: approved board `2EQO-0` retains native 15 / 22 message typography. Timestamps, edited labels and last-reply metadata use `ink-muted` (dark `#A0A0A1`) for readable contrast. Compact-state reference: `2G1E-0`.
 
 Rich text must shrink within its message column. Code blocks scroll inside that width, keeping Copy reachable. App-link pills are capped at the smaller of 100% and 320px, so adjacent actions remain separate.
+
+## Branded message links (Charlie 2 · avazal chat · 2G2Q-0)
+
+Slack and Avazal conversation links use their existing brand marks and readable conversation/message labels. A standalone Slack permalink is omitted only when a matching shared-message preview is available; surrounding prose and unrelated links remain. Shared previews render mentions and formatting through the existing rich-text renderer. Message targets preserve the message timestamp separately from a thread root, load the surrounding history and highlight the target. Linked history offers an explicit return to latest messages. Unknown Slack destinations retain the native Slack fallback.

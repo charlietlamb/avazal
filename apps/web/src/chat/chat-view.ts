@@ -56,6 +56,7 @@ export type ChatView =
       readonly kind: "conversation";
       readonly conversationId: ConversationId;
       readonly threadId: ExternalId | null;
+      readonly messageId?: ExternalId;
     };
 
 const VIEWS = [
@@ -76,6 +77,7 @@ export interface ChatSearch {
   readonly error?: string;
   readonly later?: LaterState;
   readonly linked?: string;
+  readonly message?: ExternalId;
   readonly panel?: string;
   readonly prefs?: PreferencesPage;
   readonly profile?: ExternalId;
@@ -95,6 +97,7 @@ export interface ChatSearchInput {
   readonly error?: unknown;
   readonly later?: unknown;
   readonly linked?: unknown;
+  readonly message?: unknown;
   readonly panel?: unknown;
   readonly prefs?: unknown;
   readonly profile?: unknown;
@@ -173,11 +176,13 @@ const conversationParams = (
   search: ChatSearchInput
 ): ChatSearch => {
   const thread = Option.getOrUndefined(decodeExternal(search.thread));
+  const message = Option.getOrUndefined(decodeExternal(search.message));
   const details = Option.getOrUndefined(decodeDetailsTab(search.details));
   const panel = panelParam(conversationPanel({ panel: search.panel }));
   return {
     conversation,
     ...(thread ? { thread } : {}),
+    ...(message ? { message } : {}),
     ...(details ? { details } : {}),
     ...(panel ? { panel } : {}),
   };
@@ -215,6 +220,7 @@ export const chatView = (search: ChatSearch): ChatView => {
       kind: "conversation",
       conversationId: search.conversation,
       threadId: search.thread ?? null,
+      ...(search.message ? { messageId: search.message } : {}),
     };
   }
   switch (search.view) {
@@ -241,6 +247,7 @@ export const chatView = (search: ChatSearch): ChatView => {
 
 const CLEARED = {
   conversation: undefined,
+  message: undefined,
   thread: undefined,
   details: undefined,
   panel: undefined,
@@ -260,6 +267,7 @@ export const searchFor = (view: ChatView): ChatSearch => {
         ...CLEARED,
         conversation: view.conversationId,
         thread: view.threadId ?? undefined,
+        message: view.messageId,
         profile: undefined,
         linked: undefined,
       };
@@ -386,3 +394,8 @@ export const preferencesSearch =
     ...prev,
     prefs: prefs ?? undefined,
   });
+
+export const messageAnchor = (view: ChatView) =>
+  view.kind === "conversation" && view.messageId
+    ? (view.threadId ?? view.messageId)
+    : undefined;

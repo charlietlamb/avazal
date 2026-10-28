@@ -68,7 +68,7 @@ export interface OlderCursor {
 
 export const fetchMessages = async (
   conversationId: ConversationId,
-  older?: OlderCursor,
+  older?: OlderCursor | { readonly around: ExternalId },
   signal?: AbortSignal
 ) =>
   decodeMessages(
@@ -76,7 +76,7 @@ export const fetchMessages = async (
       `/v1/chat/conversations/${conversationId}/messages${
         older === undefined
           ? ""
-          : `?${new URLSearchParams({ before: older.before, limit: String(older.limit) })}`
+          : `?${new URLSearchParams("around" in older ? { around: older.around } : { before: older.before, limit: String(older.limit) })}`
       }`,
       signal
     )

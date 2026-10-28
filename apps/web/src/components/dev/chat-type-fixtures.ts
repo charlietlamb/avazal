@@ -57,6 +57,16 @@ const inlineStyles: RichText = paragraph(
 );
 
 const linksAndMentions: RichText = paragraph(
+  {
+    _tag: "Link",
+    url: "https://autumn.slack.com/archives/C0DESIGN/p1792310400000100",
+  },
+  t(" "),
+  {
+    _tag: "Link",
+    url: "https://app.avazal.com/chat?conversation=chcv_c0design&message=1792310400.000100",
+  },
+  t(" "),
   mention("U0MAYA"),
   t(" can you sanity check the refund flow in "),
   { _tag: "ConversationMention", conversationExternalId: id("C0BILLING") },
@@ -281,7 +291,7 @@ const ATTACHMENTS = {
       preview: {
         authorName: "Maya Chen",
         authorIconUrl: null,
-        text: "Pricing page needs one plan per row on mobile, the comparison table is unreadable at 375.",
+        text: "<@U0CHARLIE> pricing page needs *one plan per row* on mobile, the comparison table is unreadable at 375.",
         replyCount: 4,
       },
     },
@@ -446,7 +456,21 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
     say(
       at(40),
       by("U0PRIYA"),
-      plain("Good talk on usage pricing, and see Maya's note below"),
+      {
+        blocks: [
+          ...plain("Good talk on usage pricing, and see Maya's note below")
+            .blocks,
+          {
+            _tag: "Section",
+            inlines: [
+              {
+                _tag: "Link",
+                url: "https://autumn.slack.com/archives/C0DESIGN/p1792310400000100",
+              },
+            ],
+          },
+        ],
+      },
       { attachments: ATTACHMENTS.video }
     ),
     say(

@@ -76,9 +76,11 @@ export function useStickToBottom({
   onNearTop,
   resetKey,
   scroller,
+  targetMessage,
 }: {
   readonly content: RefObject<HTMLElement | null>;
   readonly loading?: boolean;
+  readonly targetMessage?: string;
   readonly onBottomChange?: (atBottom: boolean) => void;
   readonly onNearTop?: () => void;
   readonly resetKey: string;
@@ -102,8 +104,16 @@ export function useStickToBottom({
       "chat-reading",
       resetKey,
     ]);
-    stuck.current = saved?.bottom ?? true;
-    if (stuck.current) {
+    const target = targetMessage
+      ? inner.querySelector<HTMLElement>(
+          `[data-message="${CSS.escape(targetMessage)}"]`
+        )
+      : null;
+    stuck.current = target ? false : (saved?.bottom ?? true);
+    if (target) {
+      target.scrollIntoView({ block: "center" });
+      target.setAttribute("data-linked-message", "");
+    } else if (stuck.current) {
       pin(element);
     } else if (saved) {
       const row =
@@ -122,7 +132,16 @@ export function useStickToBottom({
     }
     anchor.current = anchorOf(element, inner);
     onBottomChange?.(stuck.current);
-  }, [content, loading, onBottomChange, queryClient, resetKey, scroller]);
+    return () => target?.removeAttribute("data-linked-message");
+  }, [
+    content,
+    loading,
+    onBottomChange,
+    queryClient,
+    resetKey,
+    scroller,
+    targetMessage,
+  ]);
 
   useLayoutEffect(() => {
     const element = scroller.current;

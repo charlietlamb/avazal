@@ -5,6 +5,7 @@ import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { plural } from "@avazal/ui/lib/plural";
+import { useSearch } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
@@ -60,7 +61,9 @@ export function ThreadPane({
   );
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const search = useSearch({ strict: false });
   const stick = useStickToBottom({
+    targetMessage: search.message,
     content,
     loading,
     resetKey: `${conversation.id}:${thread.root.id}`,
@@ -69,7 +72,7 @@ export function ThreadPane({
   useAutoRead({
     conversationId: conversation.id,
     cursor: null,
-    enabled: !loading && thread.replies.length > 0,
+    enabled: !(search.message || loading) && thread.replies.length > 0,
     messages: thread.replies,
     threadRootId: thread.root.id,
   });

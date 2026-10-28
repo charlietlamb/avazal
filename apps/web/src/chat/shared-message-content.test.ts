@@ -1,0 +1,70 @@
+import { expect, test } from "bun:test";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { sharedMessageContent } from "./shared-message-content";
+
+const share: ChatMessage["attachments"][number] = {
+  _tag: "MessageShare",
+  conversationExternalId: ExternalId.make("C123"),
+  messageId: ExternalId.make("1720000000.123456"),
+  preview: { authorName: "Charlie", text: "Hello" },
+};
+const url = "https://avazal.slack.com/archives/C123/p1720000000123456";
+test("only a standalone permalink with an available matching preview is suppressed", () => {
+  const content = {
+    blocks: [
+      { _tag: "Section" as const, inlines: [{ _tag: "Link" as const, url }] },
+    ],
+  };
+  expect(
+    sharedMessageContent({ content, attachments: [share] }).blocks
+  ).toEqual([]);
+  expect(sharedMessageContent({ content, attachments: [] })).toEqual(content);
+  for (const other of [
+    url.replace("C123", "C456"),
+    url.replace("slack.com", "slack.com.evil.test"),
+    url.replace("123456", "654321"),
+  ]) {
+    const different = {
+      blocks: [
+        {
+          _tag: "Section" as const,
+          inlines: [{ _tag: "Link" as const, url: other }],
+        },
+      ],
+    };
+    expect(
+      sharedMessageContent({ content: different, attachments: [share] })
+    ).toEqual(different);
+  }
+  const sentence = {
+    blocks: [
+      {
+        _tag: "Section" as const,
+        inlines: [
+          { _tag: "Text" as const, text: "See " },
+          { _tag: "Link" as const, url },
+        ],
+      },
+    ],
+  };
+  expect(
+    sharedMessageContent({ content: sentence, attachments: [share] })
+  ).toEqual(sentence);
+});
+
+test("a descriptive link label remains part of the message", () => {
+  const content = {
+    blocks: [
+      {
+        _tag: "Section" as const,
+        inlines: [
+          { _tag: "Link" as const, url, text: "Read this before deploying" },
+        ],
+      },
+    ],
+  };
+  expect(sharedMessageContent({ content, attachments: [share] })).toEqual(
+    content
+  );
+});

@@ -34,6 +34,17 @@ test("connected Slack channels resolve locally and unavailable targets fall back
       workspace: connection.workspace.id,
       conversation: row.conversation.id,
     });
+    const permalink = `https://${connection.workspace.domain}.slack.com/archives/${row.conversation.externalId}/p1720000000123456`;
+    expect(await resolveSlackLink(client, permalink)).toMatchObject({
+      message: "1720000000.123456",
+    });
+    expect((await resolveSlackLink(client, permalink))?.thread).toBeUndefined();
+    expect(
+      await resolveSlackLink(client, `${permalink}?thread_ts=1710000000.000001`)
+    ).toMatchObject({
+      message: "1720000000.123456",
+      thread: "1710000000.000001",
+    });
     expect(await resolveSlackLink(client, `${base}/C_UNKNOWN`)).toBeNull();
     expect(
       await resolveSlackLink(

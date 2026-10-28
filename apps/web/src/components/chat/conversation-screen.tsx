@@ -20,6 +20,7 @@ import { CONVERSATION_HEADER } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
 import { ConversationNotice } from "@/components/chat/conversation-notice";
 import { HistoryLimitLine } from "@/components/chat/history-limit-line";
+import { LinkedHistoryNotice } from "@/components/chat/linked-history-notice";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageStream } from "@/components/chat/message-stream";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel-view";
@@ -68,6 +69,13 @@ const placeholderFor = (
   return org === null ? `Message ${title}` : `Message ${title} (${org})`;
 };
 
+const canMarkRead = (
+  messageId: string | undefined,
+  caughtUp: boolean,
+  loading: boolean,
+  panel: string
+) => !messageId && caughtUp && !loading && panel === "messages";
+
 export function ConversationScreen({
   content,
   conversation,
@@ -87,11 +95,13 @@ export function ConversationScreen({
   const authors = authorsOf(content.messages);
   const pending = usePendingMessages(conversation.id, null, content.messages);
   const [caughtUp, setCaughtUp] = useState(true);
-  const panel = conversationPanel(useSearch({ strict: false }));
+  const search = useSearch({ strict: false });
+  const panel = conversationPanel(search);
+  const messageId = search.message;
   useAutoRead({
     conversationId: conversation.id,
     cursor: content.readCursor,
-    enabled: caughtUp && !content.loading && panel.kind === "messages",
+    enabled: canMarkRead(messageId, caughtUp, content.loading, panel.kind),
     messages: content.messages,
     threadRootId: null,
   });
@@ -157,8 +167,13 @@ export function ConversationScreen({
                 onCaughtUpChange={setCaughtUp}
                 pending={pending.entries}
                 provider={provider}
+                targetMessage={search.thread ?? messageId}
               />
             )}
+            <LinkedHistoryNotice
+              content={content}
+              conversation={conversation}
+            />
             <ComposerSlot className="px-6 pt-2" conversation={conversation}>
               <ChannelComposer
                 conversation={conversation}

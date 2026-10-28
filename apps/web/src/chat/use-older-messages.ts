@@ -26,10 +26,11 @@ interface OlderRequest {
 
 export function useOlderMessages(
   workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId | null
+  conversationId: ConversationId | null,
+  around?: ExternalId
 ): OlderMessages {
   const queryClient = useQueryClient();
-  const queryKey = messagesQuery(workspaceId, conversationId).queryKey;
+  const queryKey = messagesQuery(workspaceId, conversationId, around).queryKey;
   const mutationKey = ["chat", "older-messages", conversationId];
   const older = useMutation({
     mutationKey,

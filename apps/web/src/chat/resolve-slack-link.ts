@@ -29,6 +29,7 @@ export const resolveSlackLink = async (client: QueryClient, url: string) => {
         workspace,
         conversation: row.conversation.id,
         thread: link.thread,
+        message: link.message,
       })
     : null;
 };
