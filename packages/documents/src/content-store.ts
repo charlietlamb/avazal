@@ -77,7 +77,11 @@ export const DocumentContentStoreLive = Layer.scoped(
   DocumentContentStore,
   Effect.gen(function* () {
     const bucket = yield* Config.string("DOCUMENTS_BUCKET").pipe(
-      Config.withDefault("documents")
+      Config.orElse(() =>
+        Config.string("ATTACHMENTS_BUCKET").pipe(
+          Config.withDefault("mail-attachments")
+        )
+      )
     );
     const region = yield* Config.string("AWS_REGION").pipe(
       Config.withDefault("us-east-2")

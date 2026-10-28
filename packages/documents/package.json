@@ -8,7 +8,8 @@
     "./documents-live": "./src/documents-live.ts",
     "./content-store": "./src/content-store.ts",
     "./sealed-registry": "./src/sealed-registry.ts",
-    "./source-access": "./src/source-access.ts"
+    "./source-access": "./src/source-access.ts",
+    "./testing": "./tests/testing.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
