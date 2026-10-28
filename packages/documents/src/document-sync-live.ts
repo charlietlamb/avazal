@@ -1,0 +1,228 @@
+import { Membership } from "@avazal/auth/membership";
+import { Database } from "@avazal/db/client";
+import { makeBrandedId } from "@avazal/ids";
+import {
+  DocumentOperation,
+  type DocumentSourceRef,
+  type PublishDocument,
+} from "@avazal/schema/document-sync";
+import {
+  DocumentId,
+  DocumentInvalid,
+  DocumentNotFound,
+  DocumentOperationId,
+  type DocumentId as Id,
+} from "@avazal/schema/documents";
+import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
+import { Clock, Effect, Layer, Option, Schema } from "effect";
+import { DocumentContentStore } from "./content-store";
+import { databaseCall, documentCodec } from "./document-codec";
+import { documentContent } from "./document-content";
+import { DocumentProviders } from "./document-providers";
+import { DocumentSync } from "./document-sync";
+import { Documents } from "./documents";
+import { publishWorker } from "./publish-worker";
+import { makeDocumentRepository } from "./repository";
+import { DocumentSourceAccess } from "./source-access";
+import { makeSyncRepository, type OperationRow } from "./sync-repository";
+
+const operationView = (op: OperationRow) =>
+  Schema.decodeUnknownSync(DocumentOperation)({
+    ...op,
+    updatedAt: op.updatedAt.toISOString(),
+  });
+export const DocumentSyncLive = Layer.effect(
+  DocumentSync,
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const members = yield* Membership;
+    const docs = yield* Documents;
+    const providers = yield* DocumentProviders;
+    const access = yield* DocumentSourceAccess;
+    const content = yield* DocumentContentStore;
+    const { prepare } = yield* documentContent;
+    const codec = yield* documentCodec;
+    const sync = makeSyncRepository(db);
+    const repo = makeDocumentRepository(db);
+    const { process, ops } = yield* publishWorker;
+    const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
+    const refresh = (member: Member, id: Id) =>
+      Effect.gen(function* () {
+        const binding = yield* databaseCall(() =>
+          sync.binding(member.organizationId, id)
+        );
+        yield* access.check(member, binding);
+        const remote = yield* providers.read(member, binding);
+        const base = binding.baseRevisionId
+          ? yield* databaseCall(() =>
+              repo.revision(
+                member.organizationId,
+                id,
+                binding.baseRevisionId ?? ""
+              )
+            ).pipe(Effect.flatMap((row) => content.get(row.objectKey)))
+          : null;
+        const revision =
+          base === remote.markdown
+            ? null
+            : yield* prepare(
+                member,
+                id,
+                remote.markdown,
+                binding.baseRevisionId,
+                "remote"
+              );
+        const time = yield* now;
+        yield* databaseCall(() => sync.import(binding, revision, time));
+        return yield* docs.read(member, id);
+      }).pipe(Effect.withSpan("DocumentSync.refresh"));
+    const refreshBinding = (binding: import("./sync-repository").BindingRow) =>
+      Effect.gen(function* () {
+        const member = yield* members.lookup(
+          UserId.make(binding.actorId),
+          OrganizationId.make(binding.organizationId)
+        );
+        if (Option.isNone(member)) {
+          const time = yield* now;
+          yield* databaseCall(() => sync.unavailable(binding, time));
+          return;
+        }
+        yield* refresh(
+          member.value,
+          Schema.decodeUnknownSync(DocumentId)(binding.documentId)
+        );
+      }).pipe(
+        Effect.catchAll(() =>
+          Effect.gen(function* () {
+            const time = yield* now;
+            yield* databaseCall(() => sync.unavailable(binding, time));
+          })
+        )
+      );
+    return DocumentSync.of({
+      refresh,
+      process,
+      refreshSource: (workspaceId, remoteObjectId) =>
+        databaseCall(() => sync.forSource(workspaceId, remoteObjectId)).pipe(
+          Effect.flatMap((bindings) =>
+            Effect.forEach(bindings, refreshBinding, { discard: true })
+          ),
+          Effect.withSpan("DocumentSync.refreshSource")
+        ),
+      refreshAll: () =>
+        Effect.gen(function* () {
+          const time = yield* now;
+          const bindings = yield* databaseCall(() => sync.stale(time));
+          yield* Effect.forEach(bindings, refreshBinding, { discard: true });
+        }).pipe(Effect.withSpan("DocumentSync.refreshAll")),
+      connect: (member: Member, source: DocumentSourceRef) =>
+        Effect.gen(function* () {
+          const existing = yield* databaseCall(() =>
+            sync.find(member.organizationId, source)
+          );
+          if (existing) {
+            return yield* refresh(
+              member,
+              Schema.decodeUnknownSync(DocumentId)(existing.documentId)
+            );
+          }
+          const snapshot = yield* providers.read(member, source);
+          const id = yield* makeBrandedId(DocumentId, "doc");
+          const revision = yield* prepare(
+            member,
+            id,
+            snapshot.markdown,
+            null,
+            "remote"
+          );
+          const name = yield* codec.sealName(
+            member.organizationId,
+            id,
+            snapshot.title || "Untitled canvas"
+          );
+          const actualId = yield* databaseCall(() =>
+            sync.connect(
+              {
+                id,
+                organizationId: member.organizationId,
+                parentId: null,
+                name,
+                kind: "file",
+                revisionId: revision.id,
+                createdAt: revision.createdAt,
+                updatedAt: revision.createdAt,
+              },
+              revision,
+              source
+            )
+          );
+          return yield* docs.read(
+            member,
+            Schema.decodeUnknownSync(DocumentId)(actualId)
+          );
+        }).pipe(Effect.withSpan("DocumentSync.connect")),
+      publish: (member: Member, input: PublishDocument) =>
+        Effect.gen(function* () {
+          const binding = yield* databaseCall(() =>
+            sync.binding(member.organizationId, input.id)
+          );
+          const permission = yield* access.check(member, binding);
+          if (!permission.canWrite) {
+            return yield* new DocumentInvalid({
+              reason: "This source does not allow publishing",
+            });
+          }
+          const operationId = yield* makeBrandedId(DocumentOperationId, "dop");
+          const time = yield* now;
+          const op = yield* databaseCall(() =>
+            ops.freeze(
+              member.organizationId,
+              input.id,
+              member.userId,
+              operationId,
+              input.idempotencyKey,
+              input.expectedGeneration,
+              input.bodyWrite,
+              time
+            )
+          );
+          return operationView(yield* databaseCall(() => ops.get(op.id)));
+        }).pipe(Effect.withSpan("DocumentSync.publish")),
+      operation: (member, id, operationId) =>
+        Effect.gen(function* () {
+          const binding = yield* databaseCall(() =>
+            sync.binding(member.organizationId, id)
+          );
+          yield* access.check(member, binding);
+          const op = yield* databaseCall(() => ops.get(operationId));
+          if (
+            op.organizationId !== member.organizationId ||
+            op.documentId !== id ||
+            op.actorId !== member.userId
+          ) {
+            return yield* new DocumentNotFound();
+          }
+          return operationView(op);
+        }).pipe(Effect.withSpan("DocumentSync.operation")),
+      recover: () =>
+        Effect.gen(function* () {
+          const time = yield* now;
+          const due = yield* databaseCall(() => ops.due(time));
+          yield* Effect.forEach(
+            due,
+            (op) =>
+              process(
+                Schema.decodeUnknownSync(DocumentOperationId)(op.id)
+              ).pipe(
+                Effect.catchAll(() =>
+                  Effect.logWarning(
+                    "Document operation requires reconciliation"
+                  ).pipe(Effect.annotateLogs({ operationId: op.id }))
+                )
+              ),
+            { discard: true }
+          );
+        }).pipe(Effect.withSpan("DocumentSync.recover")),
+    });
+  })
+);

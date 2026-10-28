@@ -1,0 +1,211 @@
+import {
+  documentBinding,
+  documentDraft,
+  documentRevision,
+  documentSyncOperation,
+  fileNode,
+} from "@avazal/db/schema";
+import { DocumentConflict, DocumentNotFound } from "@avazal/schema/documents";
+import { and, eq, inArray, lt, ne, or } from "drizzle-orm";
+import {
+  type DocumentDatabase,
+  lockOrganization,
+  requireNode,
+} from "./repository";
+import {
+  activeStates,
+  type OperationRow,
+  type RevisionInsert,
+} from "./sync-repository";
+
+const matching = (op: OperationRow) =>
+  and(
+    eq(documentSyncOperation.id, op.id),
+    eq(documentSyncOperation.fence, op.fence)
+  );
+export const makeOperationRepository = (db: DocumentDatabase) => ({
+  get: async (id: string) => {
+    const [op] = await db
+      .select()
+      .from(documentSyncOperation)
+      .where(eq(documentSyncOperation.id, id));
+    if (!op) {
+      throw new DocumentNotFound();
+    }
+    return op;
+  },
+  freeze: (
+    org: string,
+    id: string,
+    actorId: string,
+    operationId: string,
+    key: string,
+    generation: number,
+    bodyWrite: string,
+    now: Date
+  ) =>
+    db.transaction(async (tx) => {
+      await lockOrganization(tx, org);
+      await requireNode(tx, org, id);
+      const [existing] = await tx
+        .select()
+        .from(documentSyncOperation)
+        .where(
+          and(
+            eq(documentSyncOperation.documentId, id),
+            eq(documentSyncOperation.actorId, actorId),
+            eq(documentSyncOperation.idempotencyKey, key)
+          )
+        );
+      if (existing) {
+        if (
+          existing.draftGeneration !== generation ||
+          existing.bodyWrite !== bodyWrite
+        ) {
+          throw new DocumentConflict({
+            reason: "Idempotency key was used for another publish",
+          });
+        }
+        return existing;
+      }
+      const [draft] = await tx
+        .select()
+        .from(documentDraft)
+        .where(
+          and(
+            eq(documentDraft.documentId, id),
+            eq(documentDraft.authorId, actorId)
+          )
+        );
+      if (!draft || draft.generation !== generation) {
+        throw new DocumentConflict({
+          reason: "Draft changed before publishing",
+        });
+      }
+      const [op] = await tx
+        .insert(documentSyncOperation)
+        .values({
+          id: operationId,
+          organizationId: org,
+          documentId: id,
+          actorId,
+          idempotencyKey: key,
+          state: "queued",
+          revisionId: draft.revisionId,
+          baseRevisionId: draft.baseRevisionId,
+          draftGeneration: generation,
+          bodyWrite,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      if (!op) {
+        throw new DocumentNotFound();
+      }
+      return op;
+    }),
+  claim: (op: OperationRow, now: Date) =>
+    db.transaction(async (tx) => {
+      await lockOrganization(tx, op.organizationId);
+      await requireNode(tx, op.organizationId, op.documentId);
+      const [busy] = await tx
+        .select({ id: documentSyncOperation.id })
+        .from(documentSyncOperation)
+        .where(
+          and(
+            eq(documentSyncOperation.documentId, op.documentId),
+            ne(documentSyncOperation.id, op.id),
+            inArray(documentSyncOperation.state, activeStates)
+          )
+        )
+        .limit(1);
+      if (busy) {
+        return null;
+      }
+      const [claimed] = await tx
+        .update(documentSyncOperation)
+        .set({
+          state: "applying",
+          fence: op.fence + 1,
+          attempts: op.attempts + 1,
+          leaseUntil: new Date(now.getTime() + 60_000),
+          updatedAt: now,
+        })
+        .where(and(matching(op), eq(documentSyncOperation.state, "queued")))
+        .returning();
+      return claimed ?? null;
+    }),
+  mark: (op: OperationRow, state: string, now: Date) =>
+    db
+      .update(documentSyncOperation)
+      .set({ state, updatedAt: now, leaseUntil: null })
+      .where(matching(op)),
+  plan: (op: OperationRow, planKey: string, now: Date) =>
+    db
+      .update(documentSyncOperation)
+      .set({ planKey, updatedAt: now })
+      .where(and(matching(op), eq(documentSyncOperation.state, "applying"))),
+  step: (op: OperationRow, nextStep: number, now: Date) =>
+    db
+      .update(documentSyncOperation)
+      .set({
+        nextStep,
+        updatedAt: now,
+        leaseUntil: new Date(now.getTime() + 60_000),
+      })
+      .where(and(matching(op), eq(documentSyncOperation.state, "applying"))),
+  finish: (op: OperationRow, revision: RevisionInsert, now: Date) =>
+    db.transaction(async (tx) => {
+      await lockOrganization(tx, op.organizationId);
+      const [current] = await tx
+        .select()
+        .from(documentSyncOperation)
+        .where(matching(op));
+      if (!(current && activeStates.includes(current.state))) {
+        return;
+      }
+      const node = await requireNode(tx, op.organizationId, op.documentId);
+      await tx.insert(documentRevision).values(revision);
+      await tx
+        .update(fileNode)
+        .set({
+          revisionId: revision.id,
+          version: node.version + 1,
+          updatedAt: now,
+        })
+        .where(eq(fileNode.id, node.id));
+      await tx
+        .update(documentBinding)
+        .set({ baseRevisionId: revision.id, refreshedAt: now })
+        .where(eq(documentBinding.documentId, node.id));
+      await tx
+        .delete(documentDraft)
+        .where(
+          and(
+            eq(documentDraft.documentId, node.id),
+            eq(documentDraft.authorId, op.actorId),
+            eq(documentDraft.generation, op.draftGeneration),
+            eq(documentDraft.revisionId, op.revisionId)
+          )
+        );
+      await tx
+        .update(documentSyncOperation)
+        .set({ state: "verified", leaseUntil: null, updatedAt: now })
+        .where(matching(op));
+    }),
+  due: (now: Date) =>
+    db
+      .select()
+      .from(documentSyncOperation)
+      .where(
+        or(
+          eq(documentSyncOperation.state, "queued"),
+          eq(documentSyncOperation.state, "unknown"),
+          and(
+            eq(documentSyncOperation.state, "applying"),
+            lt(documentSyncOperation.leaseUntil, now)
+          )
+        )
+      )
+      .limit(100),
+});

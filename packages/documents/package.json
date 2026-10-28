@@ -9,6 +9,9 @@
     "./content-store": "./src/content-store.ts",
     "./sealed-registry": "./src/sealed-registry.ts",
     "./source-access": "./src/source-access.ts",
+    "./document-providers": "./src/document-providers.ts",
+    "./document-sync": "./src/document-sync.ts",
+    "./document-sync-live": "./src/document-sync-live.ts",
     "./testing": "./tests/testing.ts"
   },
   "scripts": {
@@ -26,7 +29,8 @@
     "@aws-sdk/s3-request-presigner": "catalog:",
     "files-sdk": "3.1.2",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "@avazal/auth": "workspace:*"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",

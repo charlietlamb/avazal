@@ -42,6 +42,10 @@ export class Documents extends Context.Tag("@avazal/documents/Documents")<
       member: Member,
       id: DocumentId
     ) => Effect.Effect<readonly DocumentRevision[], DocumentError>;
+    readonly resolveDraft: (
+      member: Member,
+      input: SaveDocumentDraft
+    ) => Effect.Effect<Document, DocumentError>;
     readonly saveDraft: (
       member: Member,
       input: SaveDocumentDraft

@@ -1,0 +1,132 @@
+import { Database } from "@avazal/db/client";
+import {
+  DocumentBodyWrite,
+  DocumentSnapshot,
+  DocumentSourceStep,
+} from "@avazal/schema/document-sync";
+import { DocumentId } from "@avazal/schema/documents";
+import type { Member } from "@avazal/schema/principal";
+import { Clock, Effect, Schema } from "effect";
+import { DocumentContentStore } from "./content-store";
+import { databaseCall } from "./document-codec";
+import { documentContent } from "./document-content";
+import { DocumentProviders } from "./document-providers";
+import { makeOperationRepository } from "./operation-repository";
+import { makeDocumentRepository } from "./repository";
+import type { BindingRow, OperationRow } from "./sync-repository";
+
+const StoredPlan = Schema.parseJson(
+  Schema.Struct({
+    expected: DocumentSnapshot,
+    steps: Schema.Array(DocumentSourceStep),
+  })
+);
+export const publishExecution = Effect.gen(function* () {
+  const db = yield* Database;
+  const providers = yield* DocumentProviders;
+  const content = yield* DocumentContentStore;
+  const { prepare } = yield* documentContent;
+  const repo = makeDocumentRepository(db);
+  const ops = makeOperationRepository(db);
+  const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
+  const mark = (op: OperationRow, state: string) =>
+    Effect.flatMap(now, (time) =>
+      databaseCall(() => ops.mark(op, state, time))
+    );
+  const complete = (
+    actor: Member,
+    op: OperationRow,
+    snapshot: typeof DocumentSnapshot.Type
+  ) =>
+    Effect.gen(function* () {
+      const revision = yield* prepare(
+        actor,
+        Schema.decodeUnknownSync(DocumentId)(op.documentId),
+        snapshot.markdown,
+        op.baseRevisionId,
+        "remote"
+      );
+      const time = yield* now;
+      yield* databaseCall(() => ops.finish(op, revision, time));
+    });
+  const apply = (
+    actor: Member,
+    binding: BindingRow,
+    op: OperationRow,
+    plan: typeof StoredPlan.Type
+  ) =>
+    Effect.gen(function* () {
+      const planKey = `org/${op.organizationId}/documents/${op.documentId}/operations/${op.id}/plan.enc`;
+      const encoded = yield* Schema.encode(StoredPlan)(plan).pipe(Effect.orDie);
+      yield* content.put(op.organizationId, planKey, encoded);
+      const plannedAt = yield* now;
+      yield* databaseCall(() => ops.plan(op, planKey, plannedAt));
+      yield* Effect.gen(function* () {
+        for (const [index, step] of plan.steps.entries()) {
+          const current = yield* databaseCall(() => ops.get(op.id));
+          if (current.fence !== op.fence || current.state !== "applying") {
+            return;
+          }
+          yield* providers.applyStep(actor, binding, step);
+          const appliedAt = yield* now;
+          yield* databaseCall(() => ops.step(op, index + 1, appliedAt));
+        }
+        const result = yield* providers.verify(actor, binding, plan.expected);
+        if (result.matches) {
+          yield* complete(actor, op, result.snapshot);
+        } else {
+          yield* mark(op, "conflict");
+        }
+      }).pipe(Effect.catchAll(() => Effect.asVoid(mark(op, "unknown"))));
+    });
+  const execute = (actor: Member, binding: BindingRow, op: OperationRow) =>
+    Effect.gen(function* () {
+      const baseRow = yield* databaseCall(() =>
+        repo.revision(op.organizationId, op.documentId, op.baseRevisionId)
+      );
+      const localRow = yield* databaseCall(() =>
+        repo.revision(op.organizationId, op.documentId, op.revisionId)
+      );
+      const baseMarkdown = yield* content.get(baseRow.objectKey);
+      const localMarkdown = yield* content.get(localRow.objectKey);
+      const remote = yield* providers.read(actor, binding);
+      const expected = { title: remote.title, markdown: localMarkdown };
+      const plan = yield* providers.plan(actor, binding, {
+        base: { title: remote.title, markdown: baseMarkdown },
+        local: expected,
+        bodyWrite: Schema.decodeUnknownSync(DocumentBodyWrite)(op.bodyWrite),
+      });
+      switch (plan._tag) {
+        case "Conflict":
+          return yield* Effect.asVoid(mark(op, "conflict"));
+        case "Unsupported":
+          return yield* Effect.asVoid(mark(op, "failed"));
+        case "Unchanged":
+          return yield* complete(actor, op, plan.remote);
+        case "Ready":
+          return yield* apply(actor, binding, op, {
+            expected,
+            steps: plan.steps,
+          });
+        default:
+          return plan satisfies never;
+      }
+    }).pipe(
+      Effect.catchAll(() => Effect.asVoid(mark(op, "failed"))),
+      Effect.onInterrupt(() => mark(op, "unknown").pipe(Effect.ignore))
+    );
+  const reconcile = (actor: Member, binding: BindingRow, op: OperationRow) =>
+    Effect.gen(function* () {
+      if (!op.planKey) {
+        return;
+      }
+      const plan = yield* content
+        .get(op.planKey)
+        .pipe(Effect.flatMap(Schema.decodeUnknown(StoredPlan)), Effect.orDie);
+      const result = yield* providers.verify(actor, binding, plan.expected);
+      if (result.matches) {
+        yield* complete(actor, op, result.snapshot);
+      }
+    });
+  return { execute, reconcile, mark, ops };
+});

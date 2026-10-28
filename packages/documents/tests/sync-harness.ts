@@ -1,0 +1,169 @@
+import { Membership } from "@avazal/auth/membership";
+import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import type { Database } from "@avazal/db/client";
+import type {
+  DocumentSnapshot,
+  DocumentWritePlan,
+} from "@avazal/schema/document-sync";
+import {
+  type DocumentError,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents";
+import type { Member } from "@avazal/schema/principal";
+import { seedOrganization } from "@avazal/testing/fixtures";
+import { TestDatabase } from "@avazal/testing/test-database";
+import { Effect, Layer, Option, Ref } from "effect";
+import { DocumentProviders } from "../src/document-providers";
+import type { DocumentSync } from "../src/document-sync";
+import { DocumentSyncLive } from "../src/document-sync-live";
+import type { Documents } from "../src/documents";
+import { DocumentsLive } from "../src/documents-live";
+import { DocumentSourceAccess } from "../src/source-access";
+import { TestDocumentContentStore } from "./testing";
+
+interface Controls {
+  readonly afterWrite: Ref.Ref<Effect.Effect<void, DocumentError>>;
+  readonly member: Member;
+  readonly mode: Ref.Ref<"normal" | "lost" | "partial">;
+  readonly readOnce: Ref.Ref<
+    Option.Option<Effect.Effect<DocumentSnapshot, DocumentError>>
+  >;
+  readonly remote: Ref.Ref<DocumentSnapshot>;
+  readonly writes: Ref.Ref<number>;
+}
+export const source = {
+  provider: "test",
+  workspaceId: "local",
+  remoteWorkspaceId: "remote",
+  remoteObjectId: "canvas",
+  connectionId: "connection",
+  conversationId: null,
+};
+export const runSync = <A, E>(
+  program: (
+    controls: Controls
+  ) => Effect.Effect<A, E, Documents | DocumentSync | Database>
+) =>
+  Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const member = yield* seedOrganization("sync");
+        const remote = yield* Ref.make<DocumentSnapshot>({
+          title: "Canvas",
+          markdown: "base",
+        });
+        const writes = yield* Ref.make(0);
+        const mode = yield* Ref.make<"normal" | "lost" | "partial">("normal");
+        const readOnce = yield* Ref.make<
+          Option.Option<Effect.Effect<DocumentSnapshot, DocumentError>>
+        >(Option.none());
+        const afterWrite = yield* Ref.make<Effect.Effect<void, DocumentError>>(
+          Effect.void
+        );
+        const providers = DocumentProviders.of({
+          read: () =>
+            Ref.getAndSet(readOnce, Option.none()).pipe(
+              Effect.flatMap(
+                Option.match({
+                  onNone: () => Ref.get(remote),
+                  onSome: (effect) => effect,
+                })
+              )
+            ),
+          plan: (_member, _source, request) =>
+            Effect.gen(function* () {
+              const current = yield* Ref.get(remote);
+              if (current.markdown === request.local.markdown) {
+                return {
+                  _tag: "Unchanged",
+                  remote: current,
+                } satisfies DocumentWritePlan;
+              }
+              if (current.markdown !== request.base.markdown) {
+                return {
+                  _tag: "Conflict",
+                  remote: current,
+                } satisfies DocumentWritePlan;
+              }
+              const state = yield* Ref.get(mode);
+              return {
+                _tag: "Ready",
+                remote: current,
+                steps:
+                  state === "partial"
+                    ? [
+                        { _tag: "Append", markdown: " partial" },
+                        { _tag: "Append", markdown: " done" },
+                      ]
+                    : [
+                        {
+                          _tag: "ReplaceDocument",
+                          markdown: request.local.markdown,
+                        },
+                      ],
+              } satisfies DocumentWritePlan;
+            }),
+          applyStep: (_member, _source, step) =>
+            Effect.gen(function* () {
+              yield* Ref.update(writes, (n) => n + 1);
+              yield* Ref.update(remote, (current) =>
+                step._tag === "Rename"
+                  ? { ...current, title: step.title }
+                  : {
+                      ...current,
+                      markdown:
+                        step._tag === "Append"
+                          ? current.markdown + step.markdown
+                          : step.markdown,
+                    }
+              );
+              yield* yield* Ref.get(afterWrite);
+              if ((yield* Ref.get(mode)) !== "normal") {
+                return yield* new DocumentStorageFailed({
+                  reason: "Applied; response lost",
+                });
+              }
+            }),
+          verify: (_member, _source, expected) =>
+            Ref.get(remote).pipe(
+              Effect.map((snapshot) => ({
+                matches:
+                  snapshot.markdown === expected.markdown &&
+                  snapshot.title === expected.title,
+                snapshot,
+              }))
+            ),
+        });
+        const shared = Layer.mergeAll(
+          TestDocumentContentStore,
+          Layer.succeed(DocumentProviders, providers),
+          Layer.succeed(DocumentSourceAccess, {
+            check: () => Effect.succeed({ canWrite: true, url: null }),
+          }),
+          Layer.succeed(Membership, {
+            lookup: (userId, orgId) =>
+              Effect.succeed(
+                userId === member.userId && orgId === member.organizationId
+                  ? Option.some(member)
+                  : Option.none()
+              ),
+            resolve: () => Effect.succeed(Option.some(member)),
+          })
+        );
+        const services = DocumentSyncLive.pipe(
+          Layer.provideMerge(DocumentsLive),
+          Layer.provideMerge(shared)
+        );
+        return yield* program({
+          member,
+          remote,
+          writes,
+          mode,
+          readOnce,
+          afterWrite,
+        }).pipe(Effect.provide(services));
+      })
+    ).pipe(
+      Effect.provide(CryptoMemoryKmsLive.pipe(Layer.provideMerge(TestDatabase)))
+    )
+  );

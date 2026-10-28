@@ -49,7 +49,8 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
   draft: (
     revision: typeof documentRevision.$inferInsert,
     baseRevisionId: string,
-    expectedGeneration: number
+    expectedGeneration: number,
+    resolve = false
   ) =>
     db.transaction(async (tx) => {
       const {
@@ -76,7 +77,12 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
           reason: "Draft changed in another window",
         });
       }
-      if (draft && draft.baseRevisionId !== baseRevisionId) {
+      if (resolve && node.revisionId !== baseRevisionId) {
+        throw new DocumentConflict({
+          reason: "Remote revision changed before resolving",
+        });
+      }
+      if (draft && draft.baseRevisionId !== baseRevisionId && !resolve) {
         throw new DocumentConflict({
           reason: "Draft base changed; resolve the conflict first",
         });
@@ -109,7 +115,11 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
         })
         .onConflictDoUpdate({
           target: [documentDraft.documentId, documentDraft.authorId],
-          set: { revisionId: revision.id, generation: expectedGeneration + 1 },
+          set: {
+            revisionId: revision.id,
+            baseRevisionId,
+            generation: expectedGeneration + 1,
+          },
         });
     }),
 });

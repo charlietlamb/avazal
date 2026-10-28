@@ -1,5 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { ConversationId, ExternalId } from "./chat-ids";
+import { DocumentOperation, PublishDocument } from "./document-sync";
 import {
   ArchiveDocument,
   CreateDocument,
@@ -8,6 +10,7 @@ import {
   DocumentId,
   DocumentInvalid,
   DocumentNotFound,
+  DocumentOperationId,
   DocumentRevision,
   DocumentStorageFailed,
   FileNode,
@@ -62,6 +65,40 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
     HttpApiEndpoint.get("history", "/v1/documents/:id/history")
       .setPath(path)
       .addSuccess(Schema.Struct({ revisions: Schema.Array(DocumentRevision) }))
+  )
+  .add(
+    HttpApiEndpoint.post("connectSlack", "/v1/documents/slack/connect")
+      .setPayload(
+        Schema.Struct({ conversationId: ConversationId, fileId: ExternalId })
+      )
+      .addSuccess(Document)
+  )
+  .add(
+    HttpApiEndpoint.post("refresh", "/v1/documents/:id/refresh")
+      .setPath(path)
+      .addSuccess(Document)
+  )
+  .add(
+    HttpApiEndpoint.post("publish", "/v1/documents/:id/publish")
+      .setPath(path)
+      .setPayload(PublishDocument.omit("id"))
+      .addSuccess(DocumentOperation)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "operation",
+      "/v1/documents/:id/operations/:operationId"
+    )
+      .setPath(
+        Schema.Struct({ id: DocumentId, operationId: DocumentOperationId })
+      )
+      .addSuccess(DocumentOperation)
+  )
+  .add(
+    HttpApiEndpoint.post("resolveDraft", "/v1/documents/:id/draft/resolve")
+      .setPath(path)
+      .setPayload(SaveDocumentDraft.omit("id"))
+      .addSuccess(Document)
   )
   .addError(DocumentNotFound)
   .addError(DocumentConflict)

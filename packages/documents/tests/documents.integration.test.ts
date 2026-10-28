@@ -229,9 +229,11 @@ test(
             documentId: node.id,
             organizationId: member.organizationId,
             provider: "slack",
+            workspaceId: "chws_local",
             remoteWorkspaceId: "T1",
             remoteObjectId: "F1",
             connectionId: "C1",
+            actorId: member.userId,
             baseRevisionId: node.revisionId,
           })
         );

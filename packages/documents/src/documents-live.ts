@@ -53,7 +53,11 @@ export const DocumentsLive = Layer.effect(
         );
         return yield* codec.node(row);
       }).pipe(Effect.withSpan("Documents.create"));
-    const saveDraft = (member: Member, input: SaveDocumentDraft) =>
+    const saveDraft = (
+      member: Member,
+      input: SaveDocumentDraft,
+      resolve = false
+    ) =>
       Effect.gen(function* () {
         yield* authorize(member, input.id);
         yield* databaseCall(() => repo.node(member.organizationId, input.id));
@@ -65,7 +69,12 @@ export const DocumentsLive = Layer.effect(
           "draft"
         );
         yield* databaseCall(() =>
-          writes.draft(revision, input.baseRevisionId, input.expectedGeneration)
+          writes.draft(
+            revision,
+            input.baseRevisionId,
+            input.expectedGeneration,
+            resolve
+          )
         );
         return yield* read(member, input.id);
       }).pipe(Effect.withSpan("Documents.saveDraft"));
@@ -73,6 +82,10 @@ export const DocumentsLive = Layer.effect(
       read,
       create,
       saveDraft,
+      resolveDraft: (member, input) =>
+        saveDraft(member, input, true).pipe(
+          Effect.withSpan("Documents.resolveDraft")
+        ),
       list: (member) =>
         databaseCall(() => repo.list(member.organizationId)).pipe(
           Effect.flatMap((rows) =>

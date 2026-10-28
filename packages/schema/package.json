@@ -51,7 +51,8 @@
     "./principal": "./src/principal.ts",
     "./access/org-permissions": "./src/access/org-permissions.ts",
     "./documents": "./src/documents.ts",
-    "./documents-api": "./src/documents-api.ts"
+    "./documents-api": "./src/documents-api.ts",
+    "./document-sync": "./src/document-sync.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

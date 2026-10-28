@@ -1,0 +1,39 @@
+import type {
+  DocumentSnapshot,
+  DocumentSourceRef,
+  DocumentSourceStep,
+  DocumentWritePlan,
+  DocumentWriteRequest,
+} from "@avazal/schema/document-sync";
+import type { DocumentError } from "@avazal/schema/documents";
+import type { Member } from "@avazal/schema/principal";
+import { Context, type Effect } from "effect";
+export class DocumentProviders extends Context.Tag(
+  "@avazal/documents/Providers"
+)<
+  DocumentProviders,
+  {
+    readonly read: (
+      member: Member,
+      source: DocumentSourceRef
+    ) => Effect.Effect<DocumentSnapshot, DocumentError>;
+    readonly plan: (
+      member: Member,
+      source: DocumentSourceRef,
+      request: DocumentWriteRequest
+    ) => Effect.Effect<DocumentWritePlan, DocumentError>;
+    readonly applyStep: (
+      member: Member,
+      source: DocumentSourceRef,
+      step: DocumentSourceStep
+    ) => Effect.Effect<void, DocumentError>;
+    readonly verify: (
+      member: Member,
+      source: DocumentSourceRef,
+      expected: DocumentSnapshot
+    ) => Effect.Effect<
+      { readonly matches: boolean; readonly snapshot: DocumentSnapshot },
+      DocumentError
+    >;
+  }
+>() {}
