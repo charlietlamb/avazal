@@ -1,3 +1,4 @@
+import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -24,8 +25,8 @@ const LOOK = {
     arrow: "text-ink-faint text-xs leading-4",
     tone: {
       primary: "bg-action-primary text-primary-foreground hover:brightness-110",
-      default: "text-ink-secondary hover:bg-alpha-4",
-      danger: "text-destructive hover:bg-alpha-4",
+      default: cn(SOFT_FILL, "text-ink-menu"),
+      danger: cn(SOFT_FILL, "text-destructive"),
     },
   },
   sm: {
@@ -33,8 +34,8 @@ const LOOK = {
     arrow: "",
     tone: {
       primary: cn("bg-action-primary", FILLED),
-      danger: cn("bg-action-danger", FILLED),
-      default: "text-ink shadow-line hover:bg-alpha-4",
+      danger: cn(SOFT_FILL, "text-destructive"),
+      default: cn(SOFT_FILL, "text-ink-menu"),
     },
   },
 } satisfies Record<
