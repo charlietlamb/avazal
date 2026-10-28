@@ -51,7 +51,7 @@ Decisions the boards carry:
 | Element | Value |
 |---|---|
 | Header | "Profile", no mark. Close clears `?profile`. |
-| Body | `p-5 pt-1`, 14px gap (`gap-3.5`). |
+| Body | `p-5` (20px above the photo), 14px gap (`gap-3.5`). |
 | Photo | square, full width (`aspect-square w-full`, 340 × 340 in the 380px pane), `rounded-md`, `avatar-edge`, as in Slack. No photo: the `ContactAvatar` tile with the initial.  |
 | Name | 17 / 24 semibold `ink` (`text-lead leading-6`) + pronouns 13 / 20 `ink-faint` on the same line; title 13 / 20 `ink-body`; under it `OrgBadge sm`, "External", "Workspace admin", "Guest" or "Deactivated account" 12 / 16 `ink-faint`. |
 | Meta | `ProfileMeta` lines 13 / 20 `ink-body`, 14px glyph slot, `ink-faint` note: status (emoji, text, "until 3:00 PM"), presence (Active, Away, active N min ago; "notifications paused until tomorrow"), local time ("8 hours behind you", or your city for you). |

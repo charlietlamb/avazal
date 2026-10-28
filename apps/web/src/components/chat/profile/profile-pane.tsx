@@ -92,7 +92,7 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
         </IconButton>
       </SidePane.Header>
       <SkeletonScope loading={query.isPending}>
-        <SidePane.Body className="gap-3.5 p-5 pt-1">
+        <SidePane.Body className="gap-3.5 p-5">
           <MemberPhoto
             className="aspect-square h-auto w-full max-w-85 self-center rounded-md"
             member={member}
