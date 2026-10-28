@@ -25,6 +25,14 @@ test("leaving a stalled conversation cancels the native API request", async ({
       "conversation"
     );
     const path = `/v1/chat/conversations/${id}/messages`;
+    await window
+      .locator('[data-design="chat-sidebar"]')
+      .getByText("design", { exact: true })
+      .click();
+    const designTab = window
+      .locator("[data-tab-id]")
+      .getByRole("link", { name: "design", exact: true });
+    await expect(designTab).toHaveAttribute("aria-current", "page");
     await desktop.app.evaluate(({ net }, target) => {
       const pending: PendingRead = { aborted: false, started: false };
       Object.assign(globalThis, { pendingRead: pending });
@@ -57,6 +65,19 @@ test("leaving a stalled conversation cancels the native API request", async ({
         )
       )
       .toBe(true);
+    const generalTab = window
+      .locator("[data-tab-id]")
+      .getByRole("link", { name: "general", exact: true });
+    for (const tab of [designTab, generalTab, designTab, generalTab]) {
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-current", "page", {
+        timeout: 1000,
+      });
+      const href = await tab.getAttribute("href");
+      expect(new URL(window.url()).searchParams.get("conversation")).toBe(
+        new URL(href ?? "", window.url()).searchParams.get("conversation")
+      );
+    }
     await window
       .getByRole("navigation", { name: "Apps" })
       .getByRole("link", { name: "Calendar" })
