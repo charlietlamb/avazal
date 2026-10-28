@@ -23,6 +23,14 @@ const labels = (
   );
 
 describe("conversationTabs", () => {
+  test("empty or unknown pin counts do not add a Pins tab", () => {
+    expect(labels([tab("pins", "Pins")], true, 0)).toEqual([
+      "Messages",
+      "Files",
+    ]);
+    expect(labels([], true, null)).toEqual(["Messages", "Files"]);
+  });
+
   test("Avazal order: messages, files, pins, canvases, lists", () => {
     expect(
       labels(

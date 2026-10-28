@@ -40,7 +40,7 @@ export const conversationTabs = (
     panel: { kind: "messages" },
   },
   { key: "files", label: "Files", count: null, panel: { kind: "files" } },
-  ...(pins
+  ...(pins !== null && pins.count !== null && pins.count > 0
     ? [
         {
           key: "pins",
