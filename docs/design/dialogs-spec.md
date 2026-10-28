@@ -113,3 +113,7 @@ Built: shared frame, footer, failure row and recipient field; confirms and retry
 Every dialog in light and dark at 1440, idle, filled, pending and failed; confirm dialogs keyboard-only (⌘↵ confirms, Esc cancels); pickers with long names wrap chips without moving the results; channel details switches tabs without resizing.
 
 The completion pass covered 90 browser cases and 40 interaction cases in light and dark, plus narrow-layout and pending-submission stress checks. Local evidence is in `apps/web/test-results/paper-finish`. Provider writes were exercised with fixture backends.
+
+## Recipient directory correction · 28 October 2026
+
+Paper Charlie 2 → avazal chat → `2G1E-0`. New message reserves a 216px results area across loading, results and failure. Pending directory requests show “Loading people…”, not an empty-search message. Directory failures expose the shared inline error with a recovery action. Retry retains the query and chosen recipients; successfully loaded results remain available if another directory source fails.

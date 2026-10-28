@@ -18,12 +18,15 @@ export function HuddleChip({
   const { capabilities, members } = useChatDirectory();
   const open = useOpenLink();
   return (
-    <span className="mr-1.5 flex h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-background pr-0.5 pl-2">
+    <span
+      className="mr-1.5 flex h-6 shrink-0 items-center gap-2 rounded-sm border border-border bg-background pr-0.5 pl-2"
+      title={`Huddle in #${conversation.name}`}
+    >
       <HeadphonesIcon className="size-3 text-icon" />
-      <span className="text-ink-secondary text-xs">
+      <span className="@max-xl/conversation-bar:hidden text-ink-secondary text-xs">
         Huddle in #{conversation.name}
       </span>
-      <span className="flex">
+      <span className="flex @max-xl/conversation-bar:hidden">
         {huddle.memberIds.slice(0, MAX_FACES).map((memberId) => (
           <ChatAvatar
             className="ring-2 ring-background"

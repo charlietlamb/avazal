@@ -36,7 +36,10 @@ function CrossLinkPillView({
         render={
           <Link
             aria-busy={loading || undefined}
-            className={pillClass({ variant: "inline" }, "max-w-80")}
+            className={pillClass(
+              { variant: "inline" },
+              "max-w-[min(100%,20rem)]"
+            )}
             data-cross-link={link.kind}
             search={linkedSearch(link)}
             to="."

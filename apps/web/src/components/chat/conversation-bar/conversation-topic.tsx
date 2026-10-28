@@ -8,7 +8,7 @@ export function ConversationTopic({
   return (
     <span
       className={cn(
-        "min-w-0 flex-1 basis-0 truncate pl-1 text-ink-faint text-label",
+        "@max-xl/conversation-bar:hidden min-w-0 flex-1 basis-0 truncate pl-1 text-ink-faint text-label",
         className
       )}
       {...props}

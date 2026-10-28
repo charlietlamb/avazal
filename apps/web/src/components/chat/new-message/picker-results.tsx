@@ -63,22 +63,24 @@ const partsOf = (
 
 export function PickerResults({
   active,
+  empty = "No people or groups match",
   items,
   onChoose,
 }: {
   readonly active: number;
+  readonly empty?: string;
   readonly items: readonly PickerItem[];
   readonly onChoose: (item: PickerItem) => void;
 }) {
   if (items.length === 0) {
     return (
-      <div className="flex h-54 items-start pt-3 text-ink-faint text-label">
-        No people or groups match
+      <div className="flex items-start pt-3 text-ink-faint text-label">
+        {empty}
       </div>
     );
   }
   return (
-    <div className="h-54 overflow-y-auto [scrollbar-gutter:stable]">
+    <div className="[scrollbar-gutter:stable]">
       <div className="flex flex-col" role="listbox">
         {items.map((item, index) => {
           const { icon, name, note } = partsOf(item);

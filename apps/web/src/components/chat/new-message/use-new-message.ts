@@ -29,8 +29,10 @@ export const useNewMessage = (onClose = closeNewMessage) => {
   const navigate = useNavigate();
   const open = useOpenDirectMessage();
   const [state, setState] = useState<PickerState>(EMPTY);
-  const people = usePeople("").data ?? [];
-  const groups = useUsergroups().data?.usergroups ?? [];
+  const peopleQuery = usePeople("");
+  const groupsQuery = useUsergroups();
+  const people = peopleQuery.data ?? [];
+  const groups = groupsQuery.data?.usergroups ?? [];
   const items = pickerItems(state.query, {
     channels: [...conversations.values()],
     groups,
@@ -107,6 +109,12 @@ export const useNewMessage = (onClose = closeNewMessage) => {
   };
   return {
     active: state.active,
+    directoryError: peopleQuery.error ?? groupsQuery.error,
+    loading: peopleQuery.isPending || groupsQuery.isPending,
+    retryDirectory: () => {
+      peopleQuery.refetch().catch(() => undefined);
+      groupsQuery.refetch().catch(() => undefined);
+    },
     choose,
     items,
     onKey,

@@ -16,7 +16,7 @@ export function LinkInline({ inline }: InlineProps<"Link">) {
   const { label, detail } = linkLabel(url, text);
   return (
     <a
-      className={pillClass({ variant: "inline" }, "max-w-80")}
+      className={pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]")}
       href={url}
       rel="noreferrer"
       target="_blank"

@@ -20,7 +20,7 @@ export function JumpToUnread({
 }) {
   const { now } = useChatDirectory();
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
+    <div className="@container/unread flex shrink-0 justify-center px-3 py-2">
       <div className="pointer-events-auto flex h-8 items-center gap-0.5 rounded-full bg-brand pr-1 pl-3 text-primary-foreground shadow-floating ring-1 ring-brand-key ring-inset">
         <button
           className={cn(
@@ -32,7 +32,11 @@ export function JumpToUnread({
         >
           <JumpUpIcon />
           <span className="pr-2 pl-1.5">
-            {plural(count, "new message")} since {stampTime(since, now)}
+            {plural(count, "new message")}
+            <span className="@max-sm/unread:hidden">
+              {" "}
+              since {stampTime(since, now)}
+            </span>
           </span>
         </button>
         <span className="h-3.5 w-px shrink-0 bg-brand-key" />

@@ -44,7 +44,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
         <span
           className={cn(
             SLOT,
-            "text-ink-subtle group-hover/thread:invisible group-focus-visible/thread:invisible"
+            "text-ink-muted group-hover/thread:invisible group-focus-visible/thread:invisible"
           )}
         >
           {thread.latestReplyAt === null

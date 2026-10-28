@@ -142,3 +142,7 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 Paper Charlie 2 → avazal chat → “01 · Exact Avazal run · icon cleanup” (`2DXL-0`), file variant `2E3B-0`, is the approved refinement. Preserve the Avazal run card, spacing, file chips and split send control. Use consistent 16px plus, smile and ellipsis glyphs in the existing 24px buttons. Order channel and thread composers as editor → attachments → toolbar (thread broadcast checkbox remains before the toolbar).
 
 The @ toolbar button is removed. Typing @ still opens mention suggestions.
+
+## Suggestion viewport correction · 28 October 2026
+
+Paper Charlie 2 → avazal chat → `2G1E-0`. Anchor autocomplete to the editor through a portalled positioner: prefer above with a 6px gap, retain 8px viewport clearance, cap height at the smaller of 400px and available space, and cap width to the available viewport. Keep focus in the editor; arrow keys and Enter select without sending the draft. This applies to @, # and emoji suggestions in all composer modes.

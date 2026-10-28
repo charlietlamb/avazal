@@ -10,6 +10,7 @@ import { closeNewMessage } from "@/components/chat/new-message/new-message-store
 import { PickerResults } from "@/components/chat/new-message/picker-results";
 import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 import { useNewMessage } from "@/components/chat/new-message/use-new-message";
+import { InlineError } from "@/components/errors/inline-error";
 
 export function NewMessageForm({
   onClose = closeNewMessage,
@@ -47,11 +48,29 @@ export function NewMessageForm({
           value={picker.query}
         />
       </RecipientField>
-      <PickerResults
-        active={picker.active}
-        items={picker.items}
-        onChoose={picker.choose}
-      />
+      <div className="h-54 overflow-y-auto">
+        {picker.directoryError === null ? null : (
+          <InlineError
+            error={picker.directoryError}
+            onRetry={picker.retryDirectory}
+            subject="recipients"
+          />
+        )}
+        {picker.loading && picker.items.length === 0 ? (
+          <div className="pt-3 text-ink-muted text-label" role="status">
+            Loading people…
+          </div>
+        ) : (
+          <PickerResults
+            active={picker.active}
+            empty={
+              picker.directoryError === null ? "No people or groups match" : ""
+            }
+            items={picker.items}
+            onChoose={picker.choose}
+          />
+        )}
+      </div>
       {picker.picked.length === 0 ? null : (
         <DialogFrame.Note>
           {picker.picked.length === 1

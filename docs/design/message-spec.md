@@ -48,9 +48,9 @@ Owner decisions that override the boards:
 | Element | Value |
 |---|---|
 | Row | `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` 1px `avatar-edge`. The first message of a group that is followed by a grouped follow-up is `pt-1.5 pb-0.5`; a follow-up is `py-0.5`, the last follow-up `pt-0.5 pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
-| Header | `h-5`, `gap-1.5`: name 15 / 22 bold `ink`, `Badge variant="app"`, 12 / 16 `ink-subtle` 12-hour time, `(edited)` 12 / 16 `ink-subtle`. |
+| Header | `h-5`, `gap-1.5`: name 15 / 22 bold `ink`, `Badge variant="app"`, 12 / 16 `ink-muted` 12-hour time, `(edited)` 12 / 16 `ink-muted`. |
 | Column gaps | header→body `gap-0.5`; with extras (files, reactions, thread, blocks) `gap-1`; rich blocks inside the body `gap-1.5`. |
-| Gutter time | follow-up rows: 36px slot, 10 / 12 `ink-subtle` right-aligned, `h-5.5` centred, visible on hover only. |
+| Gutter time | follow-up rows: 36px slot, 10 / 12 `ink-muted` right-aligned, `h-5.5` centred, visible on hover only. |
 | `Badge variant="app"` | `h-4 px-1 rounded-tile bg-chip`, 10 / 12 semibold `ink-muted` `tracking-[0.04em]` "APP". |
 | Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-6 px-2 rounded-full` 12 semibold), add button `w-8 h-6` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
 | Thread summary | `h-7 -ml-1 pl-1 pr-2 rounded-md gap-2 w-fit`: `Avatar.Stack` 20, "3 replies" 13 / 16 semibold `ink-menu`, "Last reply today at 10:02 AM" 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-4 ring-1 ring-border ring-inset`, the last-reply text swaps for "View thread" 12 / 16 `ink-muted` + 12px chevron `ink-muted` in the same slot (no width jump below the row). |
@@ -174,3 +174,9 @@ Owner decisions that override the boards:
 ## Verification
 
 `/dev/chat?state=types` (and `design`, `loading`) in dark at 1440 and a 640px split, Chrome DevTools MCP. Per board: one screenshot of the matching fixture, and computed-style checks (`apps/web/e2e/design/compare-styles.ts` function injected with `evaluate_script`) for the values in the tables. Gates: `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run --cwd apps/web test`.
+
+## QA corrections · 28 October 2026
+
+Paper Charlie 2 → avazal chat: approved board `2EQO-0` retains native 15 / 22 message typography. Timestamps, edited labels and last-reply metadata use `ink-muted` (dark `#A0A0A1`) for readable contrast. Compact-state reference: `2G1E-0`.
+
+Rich text must shrink within its message column. Code blocks scroll inside that width, keeping Copy reachable. App-link pills are capped at the smaller of 100% and 320px, so adjacent actions remain separate.

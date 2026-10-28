@@ -11,11 +11,11 @@ export function MessageTime() {
     </time>
   );
   if (actions === null) {
-    return <span className="shrink-0 text-ink-subtle text-xs">{time}</span>;
+    return <span className="shrink-0 text-ink-muted text-xs">{time}</span>;
   }
   return (
     <button
-      className={`shrink-0 rounded-xs text-ink-subtle text-xs underline-offset-2 outline-none hover:text-ink-muted hover:underline ${FOCUS_RING}`}
+      className={`shrink-0 rounded-xs text-ink-muted text-xs underline-offset-2 outline-none hover:text-ink-muted hover:underline ${FOCUS_RING}`}
       onClick={() => actions.api.copyLink(message)}
       title="Copy link to message"
       type="button"

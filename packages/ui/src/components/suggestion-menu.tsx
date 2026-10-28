@@ -7,10 +7,12 @@ import { SuggestionMenuLabel } from "@avazal/ui/components/suggestion-menu/sugge
 import { SuggestionMenuLead } from "@avazal/ui/components/suggestion-menu/suggestion-menu-lead";
 import { SuggestionMenuList } from "@avazal/ui/components/suggestion-menu/suggestion-menu-list";
 import { SuggestionMenuName } from "@avazal/ui/components/suggestion-menu/suggestion-menu-name";
+import { SuggestionMenuPositioner } from "@avazal/ui/components/suggestion-menu/suggestion-menu-positioner";
 import { SuggestionMenuRoot } from "@avazal/ui/components/suggestion-menu/suggestion-menu-root";
 import { SuggestionMenuSeparator } from "@avazal/ui/components/suggestion-menu/suggestion-menu-separator";
 
 export const SuggestionMenu = Object.assign(SuggestionMenuRoot, {
+  Positioner: SuggestionMenuPositioner,
   Detail: SuggestionMenuDetail,
   Empty: SuggestionMenuEmpty,
   Footer: SuggestionMenuFooter,
