@@ -70,3 +70,9 @@ A passing VM paint run does not prove that the original intermittent black recta
 ## Local delivery
 
 The signed `com.avazal.desktop.dev` bundle was installed at `/Applications/Avazal Dev.app`, configured for API port 3003 and browser auth port 3015. Its `app.asar` matches the packaged output; strict deep signature verification passed. The existing `Avazal Dev/session.bin` hash was unchanged. The previous bundle is retained with the local evidence. The running app was not restarted; the new bundle takes effect on the next launch.
+
+## Tab-close regression, 28 October
+
+The 12:52 recording showed an inactive tab's close glyph disappearing as the pointer crossed from its label into the close slot. The tab tile inherited Electron's window-drag region; only the link and visible button were excluded. Native clicks in the hidden close slot never reached the renderer. The shared titlebar rule now excludes the entire `[data-tab-id]` tile from dragging, preserving draggable empty header space and the existing visual design.
+
+A browser regression failed with `-webkit-app-region: drag` before the fix and passed afterward. Thirty browser checks cover tab closing, persistence after reload, closing the final active tab, and overflow layouts. The remote macOS Electron build reproduced the failure using a real desktop click: no renderer click event, tab still open. The rebuilt renderer received the same native click and removed the tab. The desktop regression also covers closing an inactive chat tab while Calendar is active. Evidence is retained locally in `design-plans/tab-close/`.

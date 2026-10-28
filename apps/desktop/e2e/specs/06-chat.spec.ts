@@ -71,6 +71,22 @@ test("chat opens the seeded workspace clear of the traffic lights", async () => 
   ).toContain("drag");
 });
 
+test("an inactive chat tab stays clickable through its close slot on Calendar", async () => {
+  const { window } = desktop;
+  await openChannel("design");
+  await window.goto("app://avazal/calendar");
+  const tab = window.locator("[data-tab-id]").filter({ hasText: "design" });
+  await expect(tab).toHaveCSS("-webkit-app-region", "no-drag");
+  await tab.getByRole("link").hover();
+  const close = tab.getByRole("button", { name: "Close design", exact: true });
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(tab).toHaveCount(0);
+  await expect(window).toHaveURL(CALENDAR_URL);
+  await window.reload();
+  await expect(tab).toHaveCount(0);
+});
+
 test("the native menu carries chat's commands on the chat page", async () => {
   const menus = await desktop.app.evaluate(({ Menu }) =>
     Menu.getApplicationMenu()?.items.map((item) => item.label)
