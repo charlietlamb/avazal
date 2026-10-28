@@ -112,6 +112,7 @@ const forwardToApi =
         headers,
         redirect: "manual",
         bypassCustomProtocolHandlers: true,
+        cache: "no-store",
         ...(body && body.byteLength > 0 ? { body } : {}),
       });
     const response = await send()
@@ -137,6 +138,7 @@ const forwardToApi =
     jar.merge(response.headers.getSetCookie());
     const out = new Headers(response.headers);
     out.delete("set-cookie");
+    out.set("cache-control", "no-store");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

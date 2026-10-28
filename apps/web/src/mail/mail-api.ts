@@ -43,6 +43,7 @@ const withReadTimeout = (init?: RequestInit): RequestInit | undefined =>
   isRead(init)
     ? {
         ...init,
+        cache: "no-store",
         signal: AbortSignal.any([
           ...(init?.signal ? [init.signal] : []),
           AbortSignal.timeout(READ_TIMEOUT_MS),
