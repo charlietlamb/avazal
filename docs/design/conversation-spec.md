@@ -112,7 +112,7 @@ Group DM More menu (300px, `MENU_SURFACE`, `MENU_ITEM` 28px, 14px glyphs `icon`,
 
 | Element | Value |
 |---|---|
-| Tab row | `ConversationTabsBar`: 36px, `pl-6 pr-3`, 20px gap, `border-b border-border`. Order: Messages, Files, Pins (+count), then canvas tabs (14px doc glyph), list tabs (14px list glyph), then a 22px "+" (`rounded-sm`, 12px glyph `ink-faint`) to add a tab ("Open in Slack"). |
+| Tab row | `ConversationTabsBar`: 36px, `pl-6 pr-3`, 20px gap, `border-b border-border`. Order: Messages, Files, Pins (+count, left-aligned in a reserved 20px slot with a 6px label gap), then canvas tabs (14px doc glyph), list tabs (14px list glyph), then a 22px "+" (`rounded-sm`, 12px glyph `ink-faint`) to add a tab ("Open in Slack"). |
 | Bookmarks row | A second 36px row under the tab row, `pl-4.5 pr-3`, 2px gap, inside the same bottom line (the tab row loses its line when this row shows; the block keeps one). Chips: `BOOKMARK_CHIP` with a 14px leading tile (site favicon / org tile via `ContactAvatar`, `rounded-xs`) or 14px globe. Then a 1×14px `border` divider (`mx-1.5`), folders (`BOOKMARK_CHIP` `px-1.5`, 14px folder glyph, 10px caret; open = `chip` + `ink`), then a 26px "+" `BOOKMARK_ICON_BUTTON`. Hidden entirely when there are no bookmarks. When adding is enabled and the row is empty, the bookmark add control sits in the tab row; it must not create a second empty row. User-directed correction, 2026-10-28; synchronized to [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections). |
 | Folder menu | 300px `MENU_SURFACE`: rows with a 14px tile, 13 / 16 medium label, 11 / 14 `ink-subtle` domain on the right ("paper.design"); separator; "Add a link", "Edit folder". |
 

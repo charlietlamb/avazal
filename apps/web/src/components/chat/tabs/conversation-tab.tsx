@@ -24,7 +24,7 @@ export function ConversationTab({
       {icon}
       <Tabs.Label>{children}</Tabs.Label>
       {panel.kind === "pins" ? (
-        <Tabs.Count className="w-5 shrink-0 text-right">
+        <Tabs.Count className="w-5 shrink-0 text-left">
           {count ?? "\u00a0"}
         </Tabs.Count>
       ) : null}
