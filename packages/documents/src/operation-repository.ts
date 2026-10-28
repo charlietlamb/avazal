@@ -6,7 +6,7 @@ import {
   fileNode,
 } from "@avazal/db/schema";
 import { DocumentConflict, DocumentNotFound } from "@avazal/schema/documents";
-import { and, eq, inArray, lt, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import {
   type DocumentDatabase,
   lockOrganization,
@@ -67,6 +67,21 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           });
         }
         return existing;
+      }
+      const [uncertain] = await tx
+        .select({ id: documentSyncOperation.id })
+        .from(documentSyncOperation)
+        .where(
+          and(
+            eq(documentSyncOperation.documentId, id),
+            eq(documentSyncOperation.state, "unknown")
+          )
+        )
+        .limit(1);
+      if (uncertain) {
+        throw new DocumentConflict({
+          reason: "A previous publish has an unknown outcome and needs review",
+        });
       }
       const [draft] = await tx
         .select()
@@ -138,8 +153,31 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
   mark: (op: OperationRow, state: string, now: Date) =>
     db
       .update(documentSyncOperation)
-      .set({ state, updatedAt: now, leaseUntil: null })
-      .where(matching(op)),
+      .set({
+        state,
+        updatedAt: now,
+        leaseUntil: null,
+        attempts:
+          state === "unknown" && op.state === "unknown"
+            ? op.attempts + 1
+            : op.attempts,
+        retryAt:
+          state === "unknown"
+            ? new Date(
+                now.getTime() +
+                  Math.min(
+                    300_000,
+                    30_000 * 2 ** Math.min(Math.max(op.attempts - 1, 0), 4)
+                  )
+              )
+            : null,
+      })
+      .where(
+        and(
+          matching(op),
+          inArray(documentSyncOperation.state, ["queued", ...activeStates])
+        )
+      ),
   plan: (op: OperationRow, planKey: string, now: Date) =>
     db
       .update(documentSyncOperation)
@@ -200,12 +238,23 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       .where(
         or(
           eq(documentSyncOperation.state, "queued"),
-          eq(documentSyncOperation.state, "unknown"),
+          and(
+            eq(documentSyncOperation.state, "unknown"),
+            or(
+              isNull(documentSyncOperation.retryAt),
+              lt(documentSyncOperation.retryAt, now)
+            )
+          ),
           and(
             eq(documentSyncOperation.state, "applying"),
             lt(documentSyncOperation.leaseUntil, now)
           )
         )
+      )
+      .orderBy(
+        sql`case when ${documentSyncOperation.state} = 'queued' then 0 when ${documentSyncOperation.state} = 'applying' then 1 else 2 end`,
+        documentSyncOperation.updatedAt,
+        documentSyncOperation.id
       )
       .limit(100),
 });

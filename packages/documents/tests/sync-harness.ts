@@ -24,6 +24,7 @@ import { TestDocumentContentStore } from "./testing";
 interface Controls {
   readonly afterWrite: Ref.Ref<Effect.Effect<void, DocumentError>>;
   readonly member: Member;
+  readonly membershipActive: Ref.Ref<boolean>;
   readonly mode: Ref.Ref<"normal" | "lost" | "partial">;
   readonly readOnce: Ref.Ref<
     Option.Option<Effect.Effect<DocumentSnapshot, DocumentError>>
@@ -60,6 +61,7 @@ export const runSync = <A, E>(
         const afterWrite = yield* Ref.make<Effect.Effect<void, DocumentError>>(
           Effect.void
         );
+        const membershipActive = yield* Ref.make(true);
         const providers = DocumentProviders.of({
           read: () =>
             Ref.getAndSet(readOnce, Option.none()).pipe(
@@ -142,10 +144,14 @@ export const runSync = <A, E>(
           }),
           Layer.succeed(Membership, {
             lookup: (userId, orgId) =>
-              Effect.succeed(
-                userId === member.userId && orgId === member.organizationId
-                  ? Option.some(member)
-                  : Option.none()
+              Ref.get(membershipActive).pipe(
+                Effect.map((active) =>
+                  active &&
+                  userId === member.userId &&
+                  orgId === member.organizationId
+                    ? Option.some(member)
+                    : Option.none()
+                )
               ),
             resolve: () => Effect.succeed(Option.some(member)),
           })
@@ -161,6 +167,7 @@ export const runSync = <A, E>(
           mode,
           readOnce,
           afterWrite,
+          membershipActive,
         }).pipe(Effect.provide(services));
       })
     ).pipe(

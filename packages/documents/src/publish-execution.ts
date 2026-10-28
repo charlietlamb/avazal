@@ -118,6 +118,7 @@ export const publishExecution = Effect.gen(function* () {
   const reconcile = (actor: Member, binding: BindingRow, op: OperationRow) =>
     Effect.gen(function* () {
       if (!op.planKey) {
+        yield* mark(op, "unknown");
         return;
       }
       const plan = yield* content
@@ -126,6 +127,8 @@ export const publishExecution = Effect.gen(function* () {
       const result = yield* providers.verify(actor, binding, plan.expected);
       if (result.matches) {
         yield* complete(actor, op, result.snapshot);
+      } else {
+        yield* mark(op, "unknown");
       }
     });
   return { execute, reconcile, mark, ops };

@@ -105,7 +105,10 @@ export const DocumentSyncLive = Layer.effect(
       refreshSource: (workspaceId, remoteObjectId) =>
         databaseCall(() => sync.forSource(workspaceId, remoteObjectId)).pipe(
           Effect.flatMap((bindings) =>
-            Effect.forEach(bindings, refreshBinding, { discard: true })
+            Effect.forEach(bindings, refreshBinding, {
+              discard: true,
+              concurrency: 2,
+            })
           ),
           Effect.withSpan("DocumentSync.refreshSource")
         ),
@@ -113,7 +116,10 @@ export const DocumentSyncLive = Layer.effect(
         Effect.gen(function* () {
           const time = yield* now;
           const bindings = yield* databaseCall(() => sync.stale(time));
-          yield* Effect.forEach(bindings, refreshBinding, { discard: true });
+          yield* Effect.forEach(bindings, refreshBinding, {
+            discard: true,
+            concurrency: 2,
+          });
         }).pipe(Effect.withSpan("DocumentSync.refreshAll")),
       connect: (member: Member, source: DocumentSourceRef) =>
         Effect.gen(function* () {

@@ -21,6 +21,26 @@ export const publishWorker = Effect.gen(function* () {
   const sync = makeSyncRepository(db);
   const { execute, reconcile, mark, ops } = yield* publishExecution;
   const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
+  const refuse = (op: OperationRow) =>
+    mark(op, op.state === "queued" ? "failed" : "unknown");
+  const authorize = (op: OperationRow) =>
+    Effect.gen(function* () {
+      const member = yield* members.lookup(
+        UserId.make(op.actorId),
+        OrganizationId.make(op.organizationId)
+      );
+      if (Option.isNone(member)) {
+        return Option.none();
+      }
+      const actor = member.value;
+      const binding = yield* databaseCall(() =>
+        sync.binding(op.organizationId, op.documentId)
+      );
+      const permission = yield* access.check(actor, binding);
+      return !permission.canWrite && op.state === "queued"
+        ? Option.none()
+        : Option.some({ actor, binding });
+    }).pipe(Effect.catchAll(() => Effect.succeedNone));
   const executeQueued = (
     actor: Member,
     binding: BindingRow,
@@ -39,23 +59,6 @@ export const publishWorker = Effect.gen(function* () {
       if (!["queued", "unknown", "applying"].includes(op.state)) {
         return;
       }
-      const member = yield* members.lookup(
-        UserId.make(op.actorId),
-        OrganizationId.make(op.organizationId)
-      );
-      if (Option.isNone(member)) {
-        yield* mark(op, "failed");
-        return;
-      }
-      const actor = member.value;
-      const binding = yield* databaseCall(() =>
-        sync.binding(op.organizationId, op.documentId)
-      );
-      const permission = yield* access.check(actor, binding);
-      if (!permission.canWrite) {
-        yield* mark(op, "failed");
-        return;
-      }
       const time = yield* now;
       if (stillRunning(op, time)) {
         return;
@@ -63,8 +66,16 @@ export const publishWorker = Effect.gen(function* () {
       if (op.state === "applying") {
         yield* mark(op, "unknown");
       }
+      const authorized = yield* authorize(op);
+      if (Option.isNone(authorized)) {
+        yield* refuse(op);
+        return;
+      }
+      const { actor, binding } = authorized.value;
       if (op.state !== "queued") {
-        return yield* reconcile(actor, binding, op);
+        return yield* reconcile(actor, binding, op).pipe(
+          Effect.catchAll(() => Effect.asVoid(mark(op, "unknown")))
+        );
       }
       yield* executeQueued(actor, binding, op, time);
     }).pipe(Effect.withSpan("DocumentSync.process"));

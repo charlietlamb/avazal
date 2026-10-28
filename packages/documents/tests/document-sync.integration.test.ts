@@ -1,8 +1,21 @@
 import { expect, test } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { documentSyncOperation } from "@avazal/db/schema";
 import { DocumentRevisionId } from "@avazal/schema/documents";
-import { Deferred, Effect, Fiber, Option, Ref, Schema } from "effect";
+import { eq } from "drizzle-orm";
+import {
+  Clock,
+  Deferred,
+  Effect,
+  Either,
+  Fiber,
+  Option,
+  Ref,
+  Schema,
+} from "effect";
 import { DocumentSync } from "../src/document-sync";
 import { Documents } from "../src/documents";
+import { makeOperationRepository } from "../src/operation-repository";
 import { runSync, source } from "./sync-harness";
 
 const revision = (id: string | null) =>
@@ -134,7 +147,7 @@ test(
         expect(
           (yield* docs.read(member, initial.node.id)).draft?.markdown
         ).toBe("accepted");
-        yield* sync.recover();
+        yield* sync.process(op.id);
         expect(
           (yield* sync.operation(member, initial.node.id, op.id)).state
         ).toBe("verified");
@@ -257,6 +270,138 @@ test(
         expect(current.draft?.markdown).toBe("later typing");
         expect(current.draft?.generation).toBe(2);
         expect(yield* Ref.get(writes)).toBe(1);
+      })
+    ),
+  30_000
+);
+
+test(
+  "revocation never releases an in-flight unknown publish barrier",
+  () =>
+    runSync(({ member, afterWrite, membershipActive, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "in flight",
+        });
+        const started = yield* Deferred.make<void>();
+        const release = yield* Deferred.make<void>();
+        yield* Ref.set(
+          afterWrite,
+          Effect.zipRight(
+            Deferred.succeed(started, undefined),
+            Deferred.await(release)
+          )
+        );
+        const op = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "in-flight",
+          bodyWrite: "replace-document",
+        });
+        const pending = yield* Effect.fork(sync.process(op.id));
+        yield* Deferred.await(started);
+        yield* Ref.set(membershipActive, false);
+        yield* sync.process(op.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, op.id)).state
+        ).toBe("applying");
+        yield* Effect.promise(() =>
+          db
+            .update(documentSyncOperation)
+            .set({ leaseUntil: new Date(0) })
+            .where(eq(documentSyncOperation.id, op.id))
+        );
+        yield* sync.process(op.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, op.id)).state
+        ).toBe("unknown");
+        const blocked = yield* sync
+          .publish(member, {
+            id: initial.node.id,
+            expectedGeneration: 1,
+            idempotencyKey: "next-write",
+            bodyWrite: "replace-document",
+          })
+          .pipe(Effect.either);
+        expect(Either.isLeft(blocked) && blocked.left._tag).toBe(
+          "DocumentConflict"
+        );
+        expect(yield* Ref.get(writes)).toBe(1);
+        yield* Deferred.succeed(release, undefined);
+        yield* Fiber.join(pending);
+      })
+    ),
+  30_000
+);
+
+test(
+  "unknown readbacks back off and cannot starve new queued work",
+  () =>
+    runSync(({ member, mode }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const ops = makeOperationRepository(db);
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "accepted",
+        });
+        yield* Ref.set(mode, "lost");
+        const op = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "backoff",
+          bodyWrite: "replace-document",
+        });
+        yield* sync.process(op.id);
+        const current = yield* Effect.promise(() => ops.get(op.id));
+        const now = new Date(yield* Clock.currentTimeMillis);
+        expect(current.retryAt && current.retryAt > now).toBe(true);
+        expect(
+          (yield* Effect.promise(() => ops.due(now))).some(
+            (row) => row.id === op.id
+          )
+        ).toBe(false);
+        const other = yield* sync.connect(member, {
+          ...source,
+          remoteObjectId: "another",
+        });
+        yield* docs.saveDraft(member, {
+          id: other.node.id,
+          baseRevisionId: revision(other.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "new",
+        });
+        const queued = yield* sync.publish(member, {
+          id: other.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "fresh",
+          bodyWrite: "replace-document",
+        });
+        const backlog = Array.from({ length: 105 }, (_, index) => ({
+          ...current,
+          id: `dop_backlog_${index}`,
+          idempotencyKey: `backlog-${index}`,
+          retryAt: new Date(0),
+          updatedAt: new Date(0),
+        }));
+        yield* Effect.promise(() =>
+          db.insert(documentSyncOperation).values(backlog)
+        );
+        const due = yield* Effect.promise(() => ops.due(now));
+        expect(due[0]?.id).toBe(queued.id);
+        expect(due).toHaveLength(100);
       })
     ),
   30_000
