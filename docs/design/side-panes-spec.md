@@ -4,7 +4,7 @@ Source: Paper file "Charlie 2", page "Avazal run", section 6 "Side panes", row 6
 
 Decisions the boards carry:
 
-- One frame for every pane: 380px (`w-95`), a 44px header with a 1px `border` rule under it, a body that scrolls on its own. Thread, profile, file preview and the basic linked pane use this frame.
+- One frame for every pane: 380px initially, resizable from 300px to 640px, a 44px header with a 1px `border` rule under it, a body that scrolls on its own. Thread, profile, file preview and the basic linked pane use this frame.
 - The Slack source mark leads the header only where the pane shows provider content (thread). Profile and file preview have no mark.
 - Below 1024px, the selected pane replaces its sibling content instead of disappearing. Closing it reveals the retained conversation or file list. This correction is recorded on [Paper board 110](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0) (`2CQG-0`, Runtime behavior corrections).
 - One pane at a time. Opening a profile from a thread replaces it; the titlebar pane toggle reopens the last one per conversation.
@@ -104,3 +104,7 @@ Thread, profile and file preview use the shared frame. The basic linked mail/eve
 ## Verification
 
 `/dev/chat?state=design` with `&thread=` and `&profile=` set, and a channel's Files tab with a file selected, in light and dark at 1440; check the pane header sits on the conversation title row with its rule, and nothing moves when the pane loads.
+
+## Resizing
+
+Paper Charlie 2 / avazal chat, board `2G4G-0` (08 · Side panes · resize behavior). The shared shadcn Resizable layout owns the divider for threads, profiles, files and linked content. It starts at 380px, bounds the pane to 300–640px and keeps at least 320px for the main content. A quiet hairline gains contrast on hover, drag and keyboard focus; the hit target is wider than the visible line. Arrow keys resize. Below 1024px the pane fills the content area and the divider is hidden. Opening, closing and dragging retain the main component and its draft.

@@ -46,10 +46,16 @@ export function ChatPanelBody({
     return <ConnectCard />;
   }
   return (
-    <SidePane.Layout>
+    <SidePane.Layout
+      pane={
+        profile === null ? (
+          linked && <LinkedPane link={linked} />
+        ) : (
+          <ProfilePane memberId={profile} />
+        )
+      }
+    >
       <ChatMain conversation={conversation} data={data} view={view} />
-      {profile === null ? null : <ProfilePane memberId={profile} />}
-      {linked === null ? null : <LinkedPane link={linked} />}
     </SidePane.Layout>
   );
 }

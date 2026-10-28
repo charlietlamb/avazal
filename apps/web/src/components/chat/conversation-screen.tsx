@@ -121,7 +121,18 @@ export function ConversationScreen({
     threadOpen: thread !== null,
   });
   return (
-    <SidePane.Layout>
+    <SidePane.Layout
+      pane={
+        thread === null ? null : (
+          <ThreadPane
+            conversation={conversation}
+            failure={thread.failure}
+            loading={thread.loading}
+            thread={thread.page}
+          />
+        )
+      }
+    >
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Header
           conversation={conversation}
@@ -191,14 +202,6 @@ export function ConversationScreen({
           <ConversationPanelView conversation={conversation} panel={panel} />
         )}
       </section>
-      {thread === null ? null : (
-        <ThreadPane
-          conversation={conversation}
-          failure={thread.failure}
-          loading={thread.loading}
-          thread={thread.page}
-        />
-      )}
     </SidePane.Layout>
   );
 }
