@@ -36,3 +36,9 @@ Use `devbox desktop screenshot avazal-dev --file <path.png>` to inspect the remo
 5. Inspect saved native screenshots and video, then run the repository checks. Record failures that are not reproducible; a passing DOM assertion does not prove a compositor artifact is fixed.
 
 For intermittent native rendering failures, keep GPU acceleration enabled in the reproduction and attach `app.getGPUFeatureStatus()` output. A GPU flag experiment is evidence only if the original symptom is reproduced and the same interaction passes afterward.
+
+## Updating the local Dev app
+
+`AVAZAL_API_URL=http://127.0.0.1:3003 AVAZAL_WEB_URL=http://localhost:3015 bun run --cwd apps/desktop package:local dev` builds `release/dev/mac-arm64/Avazal Dev.app`. Install that bundle as `/Applications/Avazal Dev.app`. It keeps the `com.avazal.desktop.dev` bundle identity and `Avazal Dev` application name used by source development, so it reuses the existing profile and encrypted session under `~/Library/Application Support/Avazal Dev`. Do not clear that directory or substitute the disposable QA profile when updating. An expired or revoked server session still requires sign-in.
+
+The profile-overlay stress test records native transitions with ffmpeg on the remote Mac; it requires ffmpeg with AVFoundation support. Its screenshots check completed painting, while the recording preserves the intermediate frames for inspection.
