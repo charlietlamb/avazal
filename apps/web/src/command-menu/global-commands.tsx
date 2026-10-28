@@ -4,6 +4,7 @@ import {
   ChatsCircleIcon,
   CircleHalfIcon,
   EnvelopeSimpleIcon,
+  FileTextIcon,
   GearSixIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -29,6 +30,7 @@ const SPACE_COMMANDS: Readonly<
   chat: { icon: ChatsCircleIcon, label: "Go to Slack" },
   calendar: { icon: CalendarBlankIcon, label: "Go to Calendar" },
   mail: { icon: EnvelopeSimpleIcon, label: "Go to Email" },
+  files: { icon: FileTextIcon, label: "Go to Files" },
 };
 
 const glyphs = (keys: string, mod: ModKey) => keyGlyphs(keys, mod).join(" ");

@@ -5,6 +5,7 @@ import { sectionTarget } from "@/mail/section-tabs";
 import {
   type ChatTab,
   isChatTab,
+  isDocumentTab,
   isHomeTab,
   isSectionTab,
   type MenuTab,
@@ -35,6 +36,10 @@ export function useOpenTab() {
   });
   return useCallback(
     (tab: MenuTab | null) => {
+      if (tab !== null && isDocumentTab(tab)) {
+        navigate({ to: "/files", search: { document: tab.id } });
+        return;
+      }
       if (tab !== null && isHomeTab(tab)) {
         navigate({ to: "/chat" });
         return;

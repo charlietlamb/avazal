@@ -78,7 +78,7 @@ export function ConversationTabsBar({
           <AddTabButton to={conversation.id} />
         )}
       </Tabs>
-      {nodes.length === 0 ? null : (
+      {nodes.length === 0 || panel.kind === "canvas" ? null : (
         <BookmarksRow
           editable={withBookmarks}
           nodes={nodes}

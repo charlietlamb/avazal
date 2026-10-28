@@ -4,7 +4,12 @@ import {
   type RecentPlace,
   recordRecentPlace,
 } from "@/command-menu/recent-places";
-import { isChatTab, isSectionTab, type OpenTab } from "@/tabs/tab-model";
+import {
+  isChatTab,
+  isDocumentTab,
+  isSectionTab,
+  type OpenTab,
+} from "@/tabs/tab-model";
 import { useOpenTabs } from "@/tabs/tab-store";
 
 const searchParam = (search: Record<string, unknown>, name: string) => {
@@ -18,7 +23,7 @@ const shownPlace = (
   thread: string | null
 ): RecentPlace | null => {
   for (const tab of tabs) {
-    if (isSectionTab(tab)) {
+    if (isSectionTab(tab) || isDocumentTab(tab)) {
       continue;
     }
     const id = isChatTab(tab) ? conversation : thread;

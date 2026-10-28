@@ -9,14 +9,17 @@ import { useMemo } from "react";
 import { canvasFragment } from "@/chat/canvas-html";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { rejectionReason } from "@/chat/surface-errors";
-import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import {
+  API_SURFACES_BACKEND,
+  useSurfacesBackend,
+} from "@/chat/surfaces-backend";
 import { canvasQuery } from "@/chat/surfaces-queries";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
-import { ReadOnlyNotice } from "@/components/chat/tabs/read-only-notice";
+import { SlackCanvasDocument } from "@/documents/slack-canvas-document";
 
 const PROSE = [
   "flex flex-col gap-5 text-ink-body text-message leading-6",
@@ -91,7 +94,7 @@ function CanvasBody({ canvas }: { readonly canvas: CanvasDocument }) {
   );
 }
 
-export function CanvasTab({
+function ReadOnlyCanvasTab({
   conversation,
   fileId,
 }: {
@@ -105,7 +108,7 @@ export function CanvasTab({
     ...canvasQuery(backend, workspaceId, conversation.id, fileId),
     enabled,
   });
-  if (!enabled || (canvas.isError && canvas.data === undefined)) {
+  if (!enabled || canvas.isError) {
     return (
       <EmptyState variant="surface">
         <EmptyState.Icon>
@@ -125,13 +128,34 @@ export function CanvasTab({
     );
   }
   return (
-    <>
-      <ReadOnlyNotice noun="Canvases" to={conversation.id} />
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-10 [scrollbar-gutter:stable]">
-        <SkeletonScope loading={canvas.data === undefined}>
-          <CanvasBody canvas={canvas.data ?? PLACEHOLDER} />
-        </SkeletonScope>
-      </div>
-    </>
+    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-10 [scrollbar-gutter:stable]">
+      <SkeletonScope loading={canvas.data === undefined}>
+        <CanvasBody canvas={canvas.data ?? PLACEHOLDER} />
+      </SkeletonScope>
+    </div>
+  );
+}
+
+export function CanvasTab(props: {
+  readonly conversation: Conversation;
+  readonly fileId: ExternalId;
+}) {
+  const backend = useSurfacesBackend();
+  const { capabilities, workspaceId } = useChatDirectory();
+  const fallback = <ReadOnlyCanvasTab {...props} />;
+  if (
+    backend !== API_SURFACES_BACKEND ||
+    capabilities?.canvases !== true ||
+    workspaceId === null
+  ) {
+    return fallback;
+  }
+  return (
+    <SlackCanvasDocument
+      conversationId={props.conversation.id}
+      fallback={fallback}
+      fileId={props.fileId}
+      workspaceId={workspaceId}
+    />
   );
 }

@@ -1,4 +1,4 @@
-import { ShieldCheckIcon } from "@phosphor-icons/react";
+import { FileTextIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
@@ -18,6 +18,7 @@ import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
   type ChatTab,
   isChatTab,
+  isDocumentTab,
   isHomeTab,
   isSectionTab,
   isThreadTab,
@@ -137,6 +138,18 @@ export function useTabView() {
   const markConversationRead = useMarkConversationRead();
   const act = useThreadActions();
   return (tab: MenuTab): TabView => {
+    if (isDocumentTab(tab)) {
+      return {
+        design: "document-tab",
+        indicator: null,
+        markRead: null,
+        title: tab.title,
+        mark: <FileTextIcon />,
+        link: (props) => (
+          <Link {...props} search={{ document: tab.id }} to="/files" />
+        ),
+      };
+    }
     if (isHomeTab(tab)) {
       return homeView(chat.activity);
     }

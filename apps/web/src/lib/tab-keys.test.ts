@@ -57,7 +57,7 @@ describe("resolveTabKey", () => {
     });
   });
 
-  test("command 1 to 3 switch between the rail spaces in order", () => {
+  test("command 1 to 4 switch between the rail spaces in order", () => {
     expect(resolveTabKey(press("1", { metaKey: true }))).toEqual({
       kind: "space",
       to: "/chat",
@@ -70,7 +70,11 @@ describe("resolveTabKey", () => {
       kind: "space",
       to: "/",
     });
-    expect(resolveTabKey(press("4", { metaKey: true }))).toBeNull();
+    expect(resolveTabKey(press("4", { metaKey: true }))).toEqual({
+      kind: "space",
+      to: "/files",
+    });
+    expect(resolveTabKey(press("5", { metaKey: true }))).toBeNull();
   });
 
   test("control tab and command shift brackets step through tabs", () => {

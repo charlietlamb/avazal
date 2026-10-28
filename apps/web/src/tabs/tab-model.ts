@@ -1,4 +1,5 @@
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { DocumentId } from "@avazal/schema/documents";
 import { Schema } from "effect";
 
 export const MAX_TABS = 24;
@@ -43,7 +44,19 @@ export const ChatTab = Schema.Struct({
 });
 export type ChatTab = typeof ChatTab.Type;
 
-export const OpenTab = Schema.Union(SectionTab, ChatTab, ThreadTab);
+export const DocumentTab = Schema.Struct({
+  id: DocumentId,
+  kind: Schema.Literal("document"),
+  title: Schema.String,
+});
+export type DocumentTab = typeof DocumentTab.Type;
+
+export const OpenTab = Schema.Union(
+  SectionTab,
+  ChatTab,
+  ThreadTab,
+  DocumentTab
+);
 export type OpenTab = typeof OpenTab.Type;
 
 export const ThreadTabs = Schema.Array(OpenTab);
@@ -76,6 +89,9 @@ export const isChatTab = (tab: MenuTab): tab is ChatTab =>
 export const isHomeTab = (tab: MenuTab): tab is HomeTab =>
   "kind" in tab && tab.kind === "home";
 
+export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
+  "kind" in tab && tab.kind === "document";
+
 export const isThreadTab = (tab: MenuTab): tab is ThreadTab => !("kind" in tab);
 
 const sameTab = (current: OpenTab, next: OpenTab) => {
@@ -84,6 +100,9 @@ const sameTab = (current: OpenTab, next: OpenTab) => {
   }
   if (isChatTab(current) && isChatTab(next)) {
     return current.title === next.title && current.glyph === next.glyph;
+  }
+  if (isDocumentTab(current) && isDocumentTab(next)) {
+    return current.title === next.title;
   }
   return current.id === next.id;
 };
@@ -185,11 +204,19 @@ export const shownRange = (
   return { start, end: start + capacity };
 };
 
-export type TabGroup = "Chat" | "Mail" | "Calendar";
+export type TabGroup = "Chat" | "Mail" | "Calendar" | "Files";
 
-export const TAB_GROUPS: readonly TabGroup[] = ["Chat", "Mail", "Calendar"];
+export const TAB_GROUPS: readonly TabGroup[] = [
+  "Chat",
+  "Mail",
+  "Calendar",
+  "Files",
+];
 
 export const tabGroup = (tab: MenuTab): TabGroup => {
+  if (isDocumentTab(tab)) {
+    return "Files";
+  }
   if (isChatTab(tab) || isHomeTab(tab)) {
     return "Chat";
   }

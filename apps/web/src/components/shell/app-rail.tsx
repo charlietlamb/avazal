@@ -1,6 +1,7 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { Logo } from "@avazal/ui/components/logo";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { FileTextIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { ProviderMark } from "@/components/chat/provider-mark";
 import {
@@ -41,6 +42,7 @@ export function AppRail({
     chat: <ProviderMark provider={provider} />,
     calendar: <RailCalendarIcon day={now.getDate()} />,
     mail: <RailMailIcon />,
+    files: <FileTextIcon className="size-4.5" />,
   };
   return (
     <nav
