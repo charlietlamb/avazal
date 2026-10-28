@@ -4,9 +4,9 @@ Source: Paper file "Charlie 2", page "Avazal run", section 7 "Composer", row 7 b
 
 Decisions the boards carry:
 
-- The editor is 15 / 22, the size of a sent message. Today it is 13 / 20 (`text-label`); change it.
+- Approved typography: Paper "Charlie 2" → "avazal chat" → "03 · Approved · Native system composer · 14 / 20" (`2EME-0`). Composer text uses the native system font (`font-system`); editor and placeholder are 14 / 20 regular (`text-sm`), matching Codex desktop’s default size and line height. Cursor’s conversation scale also defaults to 14px. File pills and Send retain their 12 / 16 sizing.
 - Every composer popover is the ⌘K menu (`MENU_SURFACE`, `MENU_ITEM` 32px, `MENU_LABEL`, `MENU_HINT`, `<Kbd>`): the @ menu, # and : menus, + menu, schedule. `COMPOSER_POPOVER`, `COMPOSER_ROW` (28px), `COMPOSER_ROW_NOTE` and `COMPOSER_HEADING` go away.
-- No formatting bar. The composer is the editor plus one row of buttons (+, emoji, @, More, Send). Bold, italic, lists and code come from the keyboard only. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
+- No formatting bar. The composer is the editor plus one row of buttons (+, emoji, More, Send). Bold, italic, lists and code come from the keyboard only. The Aa button, `FormattingBar`, its link field and `CodeLanguageMenu` go away (board 78 is on the superseded page).
 - Mentions follow Slack, the same in the composer and the stream (section 5, board 50): `@Name`, `@group`, `#channel` as plain 15 / 22 text in `mention` on `mention-surface`, 4px radius, 3px sides, no face, no ring. Anything that includes you (`@you`, a group you're in, `@here`, `@channel`, `@everyone`) uses `attention` on `attention-surface`. The message row itself doesn't change. New tokens: `mention` (dark `#1D9BD1`, light `#1264A3`) and `mention-surface` (`#1D9BD1` at 13% dark, 10% light).
 - @ opens one menu for everything: people, groups, channels, mail threads and events (parked), then here / channel.
 - Text carets are `ink` (foreground), never `brand`.
@@ -29,9 +29,9 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Variants | `channel-composer.tsx`, `thread-composer.tsx`, `edit-composer.tsx`, `chat/forward/forward-body.tsx` | `ChannelComposer`, `ThreadComposer` (adds `Composer.AlsoSend` in the card), `EditComposer` (edit card and footer), the forward dialog's note. | stream, thread pane, message edit, forward |
 | Frame and card | `Composer.Frame`, `Composer.Card`, `Composer.Body`, `Composer.EditCard` | Frame: the `section`, the drop target (`ComposerDropOverlay`) and hidden file input when `capabilities.attach`. Card: `raised`, `rounded-lg`, `border` ring, `edge` when focused. Body: 10 / 6 / 6 padding, 4px gap. EditCard: `alpha-4`, edge ring. | 77, 84, 86 |
 | `Composer.Header`, `Composer.HeaderAction`, `Composer.Scheduled` | `composer-header*.tsx`, `composer-scheduled.tsx` | 36px strip inside the top of the card, `border-subtle` rule; Scheduled renders it only when something is scheduled. | 83 |
-| `Composer.Input` | `composer-input.tsx` | 15 / 22 `ink-body` editor, `ink` caret, placeholder (or "Add a message, if you like" with files), 40vh max, `className` for the forward note's 13 / 20. | all |
+| `Composer.Input` | `composer-input.tsx` | 14 / 20 native-system `ink-body` editor, `ink` caret, placeholder (or "Add a message, if you like" with files), 40vh max; forwarding uses the same typography. | all |
 | `Composer.Attachments` | `composer-attachments.tsx`, `composer-file.tsx` | Wrapping row of `ComposerFile` on the shared `FileChip` (`packages/ui`): remove ×, percent and bar while uploading, "Upload failed · Retry". | 81 |
-| `Composer.Toolbar`, `Plus`, `Emoji`, `Mention`, `More`, `Spacer` | `composer-toolbar.tsx`, `composer-plus.tsx`, … | 28px row; + is the 24px round `chip` opening `PlusMenu` (`DropdownMenuContent`, 280px, `KbdChord`s); tools are `ComposerTool` (24px, `ink-faint`). | 77, 80 |
+| `Composer.Toolbar`, `Plus`, `Emoji`, `More`, `Spacer` | `composer-toolbar.tsx`, `composer-plus.tsx`, … | 28px row; + is the 24px round `chip` opening `PlusMenu` (`DropdownMenuContent`, 280px, `KbdChord`s); tools are `ComposerTool` (24px, `ink-faint`). | 77, 80 |
 | `Composer.Waiting`, `Composer.Submit`, `Composer.Schedule` | `composer-waiting.tsx`, `composer-submit.tsx`, `composer-schedule.tsx` | "Waiting for N uploads"; the 24px split button (`Kbd variant="brand-tile"`); the caret and `SendLaterMenu` (renders nothing without `scheduleSend`). | 81, 82 |
 | `Composer.Suggestions` | `composer-suggestions.tsx`, `suggestions/*` | `SuggestionMenu` (`packages/ui`): @ is 380px with People, Groups, Channels, then here / channel / everyone; # and : 280px; nothing matches line; ↑↓ ↵ Esc footer. Rows per kind through a registry. | 79 |
 | `Composer.AlsoSend` | `composer-also-send.tsx` | 22px row with the shared 14px `Checkbox`, `ink-muted`, `ink-secondary` on. | 84 |
@@ -48,7 +48,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
 | Tokens | Slack mentions, as in the stream: `mention` text on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you. Links underline in `ink-faint`; inline code `alpha-8` mono. |
-| Toolbar | Only buttons: +, emoji, @, More, then Send. `COMPOSER_TOOL` 24px, 16px glyphs in a 24×24 viewBox with 1.75 stroke, `ink-muted`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
+| Toolbar | Only buttons: +, emoji, More, then Send. `COMPOSER_TOOL` 24px, 16px glyphs in a 24×24 viewBox with 1.75 stroke, `ink-muted`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
 | Keys | ↵ or ⌘↵ sends, ⇧↵ new line, ↑ in an empty composer edits your last message, ⌘U upload, ⇧⌘↵ snippet. Formatting: ⌘B, ⌘I, ⇧⌘X, ⇧⌘8, ⇧⌘7, ⇧⌘9, ⇧⌘C, ⌥⇧⌘C. |
 | Drop | Whole composer is the target: 1.5px dashed `brand/60` ring over a 92% `panel` wash, "Drop files to attach" 13 / 20 medium `ink-secondary`. |
 
@@ -87,7 +87,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Element | Value |
 |---|---|
 | Thread | Composer at pane width, "Reply…", Also send row inside the card above the toolbar: 14px checkbox, "Also send to #design" (DMs: the name), 12 / 16 `ink-muted`, `ink-secondary` on. |
-| Edit | The body becomes a card: `alpha-4`, `edge` ring, `rounded-lg`, 15 / 22, no toolbar; row gets `fill-card`. Under it "Esc to cancel · ↵ to save" 12 / 16 `ink-subtle`, Cancel (26px line), Save (26px brand); saving "Saving…" on `brand/60`. Saved shows "(edited)" 12px `ink-subtle`. |
+| Edit | The body becomes a card: `alpha-4`, `edge` ring, `rounded-lg`, 14 / 20 native system, no toolbar; row gets `fill-card`. Under it "Esc to cancel · ↵ to save" 12 / 16 `ink-subtle`, Cancel (26px line), Save (26px brand); saving "Saving…" on `brand/60`. Saved shows "(edited)" 12px `ink-subtle`. |
 
 ## Snippet dialog (85)
 
@@ -139,4 +139,6 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 
 ## Approved composer refinement · 28 October
 
-Paper Charlie 2 → avazal chat → “01 · Exact Avazal run · icon cleanup” (`2DXL-0`), file variant `2E3B-0`, is the approved refinement. Preserve the Avazal run card, spacing, file chips and split send control. Use consistent 16px plus, smile, mention and ellipsis glyphs in the existing 24px buttons. Order channel and thread composers as editor → attachments → toolbar (thread broadcast checkbox remains before the toolbar).
+Paper Charlie 2 → avazal chat → “01 · Exact Avazal run · icon cleanup” (`2DXL-0`), file variant `2E3B-0`, is the approved refinement. Preserve the Avazal run card, spacing, file chips and split send control. Use consistent 16px plus, smile and ellipsis glyphs in the existing 24px buttons. Order channel and thread composers as editor → attachments → toolbar (thread broadcast checkbox remains before the toolbar).
+
+The @ toolbar button is removed. Typing @ still opens mention suggestions.

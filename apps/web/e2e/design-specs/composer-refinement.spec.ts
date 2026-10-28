@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const SEND = /^Send/;
+const SYSTEM_FONT = /-apple-system/;
 
 const preview = "/dev/chat?conversation=chcv_c0design&composer=";
 
@@ -20,9 +21,18 @@ for (const theme of ["dark", "light"] as const) {
     await composer.evaluate((element) => {
       element.style.width = "620px";
     });
+    await expect(
+      composer.getByRole("button", { name: "Mention someone" })
+    ).toHaveCount(0);
     const input = composer.getByRole("textbox");
-    await expect(input).toBeFocused();
+    await expect(input).toBeFocused({ timeout: 30_000 });
     await page.evaluate(() => document.fonts.ready);
+    const placeholder = composer.getByText("Add a message, if you like", {
+      exact: true,
+    });
+    await expect(placeholder).toHaveCSS("font-family", SYSTEM_FONT);
+    await expect(placeholder).toHaveCSS("font-size", "14px");
+    await expect(placeholder).toHaveCSS("line-height", "20px");
     const chip = composer.locator("[data-file-chip]").first();
     const attach = composer.getByRole("button", {
       name: "Attach",
@@ -39,11 +49,13 @@ for (const theme of ["dark", "light"] as const) {
     }
     expect(chipBox.y).toBe(editorBox.y + editorBox.height + 4);
     expect(toolbarBox.y).toBeGreaterThan(chipBox.y + chipBox.height);
-    await expect(input).toHaveCSS("font-size", "15px");
-    await expect(input).toHaveCSS("line-height", "22px");
+    await expect(input).toHaveCSS("font-family", SYSTEM_FONT);
+    await expect(input).toHaveCSS("font-size", "14px");
+    await expect(input).toHaveCSS("font-weight", "400");
+    await expect(input).toHaveCSS("line-height", "20px");
     await expect(chip).toHaveCSS("height", "24px");
     await expect(chip).toHaveCSS("border-radius", "6px");
-    for (const name of ["Attach", "Emoji", "Mention someone", "More"]) {
+    for (const name of ["Attach", "Emoji", "More"]) {
       const button = composer.getByRole("button", { name, exact: true });
       await expect(button).toHaveCSS("width", "24px");
       await expect(button).toHaveCSS("height", "24px");
@@ -86,7 +98,7 @@ test("upload states remain below the draft and block sending", async ({
 }) => {
   await page.goto(`${preview}attachments`);
   const composer = page.locator("[data-composer]");
-  await expect(composer.getByRole("textbox")).toBeFocused();
+  await expect(composer.getByRole("textbox")).toBeFocused({ timeout: 30_000 });
   await expect(
     composer.locator('[data-file-chip][data-state="uploading"]')
   ).toBeVisible();
@@ -104,4 +116,19 @@ test("upload states remain below the draft and block sending", async ({
   await expect(
     composer.getByRole("button", { name: SEND }).first()
   ).toBeEnabled();
+});
+
+test("typing @ still opens mentions without a toolbar button", async ({
+  page,
+}) => {
+  await page.goto(`${preview}focused`);
+  const composer = page.locator("[data-composer]");
+  const input = composer.getByRole("textbox");
+  await expect(input).toBeFocused({ timeout: 30_000 });
+  await expect(
+    composer.getByRole("button", { name: "Mention someone" })
+  ).toHaveCount(0);
+  await input.fill("");
+  await input.pressSequentially("@");
+  await expect(page.locator("#composer-suggestions")).toBeVisible();
 });

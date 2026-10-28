@@ -28,7 +28,6 @@ export function ThreadComposer({
             <Composer.Toolbar>
               <Composer.Plus />
               <Composer.Emoji />
-              <Composer.Mention />
               <Composer.More />
               <Composer.Spacer />
               <Composer.Waiting />

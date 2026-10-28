@@ -11,7 +11,6 @@ import { ComposerHeader } from "@/components/chat/composer/composer-header";
 import { ComposerHeaderAction } from "@/components/chat/composer/composer-header-action";
 import { ComposerHint } from "@/components/chat/composer/composer-hint";
 import { ComposerInput } from "@/components/chat/composer/composer-input";
-import { ComposerMention } from "@/components/chat/composer/composer-mention";
 import { ComposerMore } from "@/components/chat/composer/composer-more";
 import { ComposerPlus } from "@/components/chat/composer/composer-plus";
 import { ComposerProvider } from "@/components/chat/composer/composer-provider";
@@ -39,7 +38,6 @@ export const Composer = {
   HeaderAction: ComposerHeaderAction,
   Hint: ComposerHint,
   Input: ComposerInput,
-  Mention: ComposerMention,
   More: ComposerMore,
   Plus: ComposerPlus,
   Provider: ComposerProvider,

@@ -35,7 +35,7 @@ export function ComposerInput({ className }: { readonly className?: string }) {
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-x-2 top-0 truncate text-ink-subtle text-message",
+            "pointer-events-none absolute inset-x-2 top-0 truncate text-ink-subtle text-sm",
             className
           )}
         >
@@ -47,7 +47,7 @@ export function ComposerInput({ className }: { readonly className?: string }) {
       <div
         {...textbox}
         className={cn(
-          "max-h-[40vh] min-h-5.5 overflow-y-auto whitespace-pre-wrap break-words text-ink-body text-message caret-ink outline-none",
+          "max-h-[40vh] min-h-5 overflow-y-auto whitespace-pre-wrap break-words text-ink-body text-sm caret-ink outline-none",
           TOKENS,
           BLOCKS,
           className

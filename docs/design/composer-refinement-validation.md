@@ -9,3 +9,12 @@ Approved source: Charlie 2 → avazal chat → `01 · Exact Avazal run · icon c
 - Rebuilt and installed Avazal and Avazal Dev. Verified signatures, source/installed file hashes and unchanged login-session hashes. Reloaded both at the user's request; authenticated native renderers displayed all four approved toolbar icons. Restored their prior routes after inspection.
 
 Evidence: `design-plans/composer-refinement/` and the Playwright outputs in `apps/web/test-results/design/playwright/`. Regression checks: `apps/web/e2e/design-specs/composer-refinement.spec.ts`.
+
+## Native typography follow-up
+
+Approved source: Charlie 2 → avazal chat → `03 · Approved · Native system composer · 14 / 20`, board `2EME-0`.
+
+- Composer frame uses the native system font, including file pills and toolbar labels. Editor and placeholder use 14px regular text with a 20px line height, matching the installed Codex desktop defaults; Cursor’s conversation scale also defaults to 14px. Forward notes use the same input typography. Sent messages keep their existing scale.
+- Chrome DevTools `CSS.getPlatformFontsForNode` confirmed `.SF NS` / `.SFNS-Regular`, non-custom, for the actual “Hello world” editor text on macOS.
+- Four headless Chrome checks pass: exact light/dark editor and placeholder typography and file geometry, remove/send, upload gating, and typed @ suggestions with no mention toolbar button. The focused fixture contains an existing draft, so the mention check clears it before typing a trigger. Cold Vite startup is allowed 30 seconds to hydrate before interaction checks.
+- Lint, typecheck, knip and unit tests passed. Evidence: `design-plans/composer-system-font/`.
