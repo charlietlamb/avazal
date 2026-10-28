@@ -25,7 +25,7 @@ import {
 import { sendFailureStatus } from "@/chat/composer/send-failure";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
-const land = (
+export const land = (
   queryClient: QueryClient,
   entry: OutboxEntry,
   message: ChatMessage

@@ -151,3 +151,16 @@ describe("outbox delivery", () => {
     expect(reconnects).toEqual([]);
   });
 });
+
+test("an unknown send outcome cannot be sent again", async () => {
+  const { delivery, queue, outbox, sent } = harness(new Error("lost response"));
+  queue("a");
+  await flush();
+  const queued = outbox.entries()[0];
+  if (!queued) {
+    throw new Error("pending message missing");
+  }
+  delivery.deliver(queued);
+  await flush();
+  expect(sent).toEqual([pendingId("a")]);
+});

@@ -30,6 +30,7 @@ export interface OutgoingMessage {
 export interface OutboxEntry extends OutgoingMessage {
   readonly createdAt: Date;
   readonly id: ExternalId;
+  readonly seenMessageIds?: readonly ExternalId[];
   readonly status: OutboxStatus;
   readonly workspaceId: ChatWorkspaceId;
 }
@@ -117,6 +118,11 @@ const isOwnSyncedCopy = (
   message: ChatMessage,
   me: ExternalId
 ) =>
+  message.conversationId === entry.conversationId &&
+  !entry.seenMessageIds?.includes(message.id) &&
+  (entry.threadRootId === null
+    ? message.thread === null || message.thread.rootId === message.id
+    : message.thread?.rootId === entry.threadRootId) &&
   message.author._tag === "Member" &&
   message.author.memberId === me &&
   !message.id.startsWith(PENDING_PREFIX) &&
@@ -124,15 +130,25 @@ const isOwnSyncedCopy = (
   message.sentAt.getTime() >=
     entry.createdAt.getTime() - LANDED_CLOCK_SKEW_MS &&
   message.files.length === entry.files.length &&
+  entry.files.every((file) =>
+    message.files.some((copy) => copy.id === file.fileId)
+  ) &&
   comparableText(message.content) === comparableText(entry.content);
+
+export const landedCopy = (
+  entry: OutboxEntry,
+  messages: readonly ChatMessage[],
+  me: ExternalId | null
+) =>
+  me === null
+    ? undefined
+    : messages.find((message) => isOwnSyncedCopy(entry, message, me));
 
 export const hasLanded = (
   entry: OutboxEntry,
   messages: readonly ChatMessage[],
   me: ExternalId | null
-) =>
-  me !== null &&
-  messages.some((message) => isOwnSyncedCopy(entry, message, me));
+) => landedCopy(entry, messages, me) !== undefined;
 
 const MAYBE_DELIVERED: ReadonlySet<OutboxStatus["_tag"]> = new Set([
   "Unconfirmed",

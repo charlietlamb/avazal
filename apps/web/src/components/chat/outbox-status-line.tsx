@@ -36,13 +36,7 @@ export function OutboxStatusLine({
         />
       );
     case "Unconfirmed":
-      return (
-        <UnconfirmedLine
-          entry={entry}
-          onDismiss={onDiscard}
-          onResend={onRetry}
-        />
-      );
+      return <UnconfirmedLine entry={entry} />;
     default:
       return (
         <OutboxLine

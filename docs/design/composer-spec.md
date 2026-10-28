@@ -146,3 +146,7 @@ The @ toolbar button is removed. Typing @ still opens mention suggestions.
 ## Suggestion viewport correction · 28 October 2026
 
 Paper Charlie 2 → avazal chat → `2G1E-0`. Anchor autocomplete to the editor through a portalled positioner: prefer above with a 6px gap, retain 8px viewport clearance, cap height at the smaller of 400px and available space, and cap width to the available viewport. Keep focus in the editor; arrow keys and Enter select without sending the draft. This applies to @, # and emoji suggestions in all composer modes.
+
+## Automatic delivery confirmation
+
+Paper Charlie 2 / avazal chat board `2G4R-0` defines recovery after an unknown send outcome. Show “Confirming delivery…” and check history automatically in the background, including after navigation and reconnect. Offline: “Waiting for connection to confirm delivery”. If checks fail or confirmation takes longer: “Delivery not confirmed. We’ll keep checking.” with a read-only “Check status” action. Never offer resend or silently discard an unknown outcome. Only a definite rejection offers Retry. Confirmation excludes previously visible messages and matches conversation, thread, author, content and attachment IDs. A confirmed server copy replaces the pending row.

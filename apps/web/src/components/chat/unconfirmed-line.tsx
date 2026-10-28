@@ -1,43 +1,41 @@
+import { useQuery } from "@tanstack/react-query";
+import { deliveryQuery } from "@/chat/composer/delivery-query";
 import type { OutboxEntry } from "@/chat/composer/outbox";
-import { useCheckBeforeResend } from "@/chat/composer/use-check-before-resend";
-import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
 import { OutboxLine } from "@/components/chat/outbox-line";
 
-export function UnconfirmedLine({
-  entry,
-  onDismiss,
-  onResend,
-}: {
-  readonly entry: OutboxEntry;
-  readonly onDismiss: () => void;
-  readonly onResend: () => void;
-}) {
-  const resend = useCheckBeforeResend(entry);
-  return (
-    <>
+export function UnconfirmedLine({ entry }: { readonly entry: OutboxEntry }) {
+  const check = useQuery(deliveryQuery(entry));
+  if (check.fetchStatus === "paused") {
+    return (
       <OutboxLine
-        actions={[
-          {
-            busy: resend.checking,
-            label: "Retry",
-            onClick: resend.check,
-            primary: true,
-          },
-          { label: "Dismiss", onClick: onDismiss },
-        ]}
-        text="May have sent. Check before retrying."
-        tone="unsure"
+        text="Waiting for connection to confirm delivery"
+        tone="waiting"
       />
-      {resend.confirming ? (
-        <ChannelConfirmDialog
-          confirmLabel="Send again"
-          description="It isn't in the conversation yet, but it may still arrive. Sending again could post it twice."
-          destructive={false}
-          onClose={resend.cancel}
-          onConfirm={() => Promise.resolve(onResend())}
-          title="Send this message again?"
-        />
-      ) : null}
-    </>
+    );
+  }
+  const delayed =
+    check.isError || check.dataUpdatedAt - entry.createdAt.getTime() > 60_000;
+  return (
+    <OutboxLine
+      actions={
+        delayed
+          ? [
+              {
+                label: "Check status",
+                busy: check.isFetching,
+                onClick: () => {
+                  check.refetch();
+                },
+              },
+            ]
+          : []
+      }
+      text={
+        delayed
+          ? "Delivery not confirmed. We’ll keep checking."
+          : "Confirming delivery…"
+      }
+      tone="syncing"
+    />
   );
 }

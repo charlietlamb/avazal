@@ -28,11 +28,6 @@ const TONE = {
     role: "alert",
     text: "text-destructive",
   },
-  unsure: {
-    icon: <AlertIcon className="shrink-0 text-warning" strokeWidth="1.4" />,
-    role: "status",
-    text: "text-ink-muted",
-  },
 } as const satisfies Record<
   string,
   { icon: ReactNode; role: "alert" | "status"; text: string }

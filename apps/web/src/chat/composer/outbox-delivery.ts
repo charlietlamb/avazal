@@ -28,6 +28,13 @@ export const createOutboxDelivery = ({
   send,
 }: DeliveryPorts): OutboxDelivery => {
   const deliver = (entry: OutboxEntry) => {
+    const current = outbox.entries().find((pending) => pending.id === entry.id);
+    if (
+      current?.status._tag === "Unconfirmed" ||
+      current?.status._tag === "Unsynced"
+    ) {
+      return;
+    }
     if (!isOnline()) {
       outbox.setStatus(entry.id, WAITING);
       return;

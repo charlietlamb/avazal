@@ -158,3 +158,51 @@ describe("outbox", () => {
     expect(hasLanded(unsure, [older, theirs], me)).toBe(false);
   });
 });
+
+test("delivery confirmation ignores other conversations and already-visible copies", () => {
+  const queued = entry("hi bro");
+  const copy = {
+    ...pendingMessage(queued, me),
+    id: ExternalId.make("1793216400.000001"),
+  };
+  expect(hasLanded(queued, [{ ...copy, conversationId: eng }], me)).toBe(false);
+  expect(hasLanded({ ...queued, seenMessageIds: [copy.id] }, [copy], me)).toBe(
+    false
+  );
+});
+
+test("confirmation compares attachment identities and reply destinations", () => {
+  const queued = entry("file", {
+    files: [
+      {
+        fileId: ExternalId.make("F1"),
+        name: "file.txt",
+        mimeType: "text/plain",
+        size: 1,
+      },
+    ],
+  });
+  const copy = {
+    ...pendingMessage(queued, me),
+    id: ExternalId.make("1793216401.123456"),
+  };
+  expect(hasLanded(queued, [copy], me)).toBe(true);
+  expect(
+    hasLanded(
+      queued,
+      [
+        {
+          ...copy,
+          files: copy.files.map((file) => ({
+            ...file,
+            id: ExternalId.make("F2"),
+          })),
+        },
+      ],
+      me
+    )
+  ).toBe(false);
+  expect(hasLanded({ ...queued, threadRootId: rootId }, [copy], me)).toBe(
+    false
+  );
+});
