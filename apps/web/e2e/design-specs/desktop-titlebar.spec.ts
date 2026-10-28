@@ -85,3 +85,40 @@ test("Mail sidebar and content share the desktop title bar baseline", async ({
       .evaluate((element) => element.getBoundingClientRect().top)
   ).toBe(40);
 });
+
+test("Mail and chat reserve the same home-tab space", async ({ page }) => {
+  const positions: { x: number; width: number }[][] = [];
+  for (const route of [
+    "/dev/mail",
+    "/dev/chat?state=types&conversation=chcv_c0types",
+  ]) {
+    await page.goto(route);
+    const home = page.locator('[data-design="home-tab"]');
+    await expect(home).toBeVisible();
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-desktop", "")
+    );
+    const sizes: { x: number; width: number }[] = [];
+    for (const width of [1440, 1000, 650]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (width < 672) {
+        await expect(home).toBeHidden();
+      } else {
+        await expect
+          .poll(() =>
+            home.evaluate((element) => element.getBoundingClientRect().width)
+          )
+          .toBe(192);
+      }
+      sizes.push(
+        await home.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return { x: rect.x, width: rect.width };
+        })
+      );
+    }
+    positions.push(sizes);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  expect(positions[0]).toEqual(positions[1]);
+});

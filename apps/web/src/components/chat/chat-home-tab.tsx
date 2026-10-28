@@ -12,7 +12,11 @@ import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 import { TabFace } from "@/components/tabs/tab-face";
 import { BellMark } from "@/components/tabs/tab-icons";
 import { TabSlot } from "@/components/tabs/tab-slot";
-import { ACTIVE_TAB, INDICATOR_TONE, TAB } from "@/components/tabs/tab-styles";
+import {
+  ACTIVE_TAB,
+  HOME_TAB,
+  INDICATOR_TONE,
+} from "@/components/tabs/tab-styles";
 import { useChatUnread } from "@/tabs/use-chat-unread";
 
 const NO_WORKSPACES = [] as const;
@@ -71,8 +75,7 @@ export function ChatHomeTab({ view }: { readonly view: ChatView }) {
     <ChatLink
       aria-current={active ? "page" : undefined}
       className={cn(
-        TAB,
-        "shrink-0",
+        HOME_TAB,
         active && ACTIVE_TAB,
         activity && INDICATOR_TONE[activity.kind]
       )}

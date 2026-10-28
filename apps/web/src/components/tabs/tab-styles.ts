@@ -1,6 +1,8 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${FOCUS_RING}`;
 
+export const HOME_TAB = `${TAB} shrink-0 @max-2xl/titlebar:hidden`;
+
 export const ACTIVE_TAB =
   "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active";
 

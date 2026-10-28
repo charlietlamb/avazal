@@ -3,7 +3,7 @@ import { MailLink } from "@/components/mail/mail-link";
 import { InboxIcon } from "@/components/mail/nav-icons";
 import { TabFace } from "@/components/tabs/tab-face";
 import { TabSlot } from "@/components/tabs/tab-slot";
-import { ACTIVE_TAB, TAB } from "@/components/tabs/tab-styles";
+import { ACTIVE_TAB, HOME_TAB } from "@/components/tabs/tab-styles";
 import type { MailTarget } from "@/mail/mail-navigation";
 import type { MailView } from "@/mail/mail-view";
 import { sectionOf } from "@/mail/section-tabs";
@@ -22,7 +22,7 @@ export function HomeTab({
   return (
     <MailLink
       aria-current={active ? "page" : undefined}
-      className={cn(TAB, "@max-2xl/titlebar:hidden", active && ACTIVE_TAB)}
+      className={cn(HOME_TAB, active && ACTIVE_TAB)}
       data-design="home-tab"
       go={inInbox ? BACK_TO_LIST : INBOX}
     >
