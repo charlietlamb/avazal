@@ -2,7 +2,7 @@ import type { ReactNode, SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-const line = (children: ReactNode, size = 14) =>
+const line = (children: ReactNode, size = 14, defaults: IconProps = {}) =>
   function Icon(props: IconProps) {
     return (
       <svg
@@ -15,6 +15,7 @@ const line = (children: ReactNode, size = 14) =>
         strokeWidth="1.3"
         viewBox="0 0 16 16"
         width={size}
+        {...defaults}
         {...props}
       >
         {children}
@@ -69,4 +70,61 @@ export const AlertIcon = line(
 
 export const CaretDownIcon = line(<path d="m4 6 4 4 4-4" />, 10);
 
-export const ComposerPlusIcon = line(<path d="M8 3v10M3 8h10" />, 12);
+const tool = (children: ReactNode) =>
+  line(children, 16, { viewBox: "0 0 24 24", strokeWidth: "1.75" });
+
+export const ComposerPlusIcon = tool(<path d="M12 5v14M5 12h14" />);
+
+export const ComposerEmojiIcon = tool(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+  </>
+);
+
+export const ComposerMentionIcon = tool(
+  <>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+  </>
+);
+
+export const ComposerMoreIcon = tool(
+  <g fill="currentColor" stroke="none">
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </g>
+);
+
+const DocumentIcon = line(
+  <>
+    <path d="M4 1.8h5.2L12.5 5v9.2H4Z" />
+    <path d="M9 2v3.2h3.3" />
+  </>,
+  13,
+  { strokeWidth: "1.5" }
+);
+
+const ImageIcon = line(
+  <>
+    <rect height="11" rx="2" width="11" x="2.5" y="2.5" />
+    <path d="m3 11.5 3-3 2.5 2.5 2-2 2.5 2.5" />
+  </>,
+  13,
+  { strokeWidth: "1.5" }
+);
+
+export const COMPOSER_FILE_ICONS: Readonly<
+  Record<string, typeof DocumentIcon>
+> = {
+  PDF: DocumentIcon,
+  XLS: DocumentIcon,
+  XLSX: DocumentIcon,
+  CSV: DocumentIcon,
+  PNG: ImageIcon,
+  JPG: ImageIcon,
+  JPEG: ImageIcon,
+  GIF: ImageIcon,
+  WEBP: ImageIcon,
+};

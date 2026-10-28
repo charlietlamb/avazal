@@ -7,6 +7,7 @@ import type {
   UploadState,
 } from "@/chat/composer/composer-state";
 import { useComposer } from "@/components/chat/composer/composer-context";
+import { COMPOSER_FILE_ICONS } from "@/components/chat/composer/composer-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { fileExtension } from "@/mail/compose-attachments";
 
@@ -23,16 +24,15 @@ export function ComposerFile({
 }) {
   const { actions } = useComposer();
   const upload = attachment.state;
-  const { icon: Glyph, tone } = fileKindOf(fileExtension(attachment.name));
+  const extension = fileExtension(attachment.name);
+  const { icon, tone } = fileKindOf(extension);
+  const Glyph = COMPOSER_FILE_ICONS[extension.toUpperCase()] ?? icon;
   return (
     <FileChip state={CHIP_STATE[upload._tag]} title={attachment.name}>
       <FileChip.Body className="pr-1.5">
         <FileChip.Icon
           render={
-            <Glyph
-              className={upload._tag === "Failed" ? undefined : tone}
-              weight="bold"
-            />
+            <Glyph className={upload._tag === "Failed" ? undefined : tone} />
           }
         />
         <FileChip.Name>{attachment.name}</FileChip.Name>

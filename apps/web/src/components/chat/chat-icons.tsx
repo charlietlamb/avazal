@@ -125,30 +125,6 @@ export const DownloadIcon = glyph(
   />
 );
 
-export const EmojiIcon = glyph(
-  <>
-    <circle cx="8" cy="8" r="5.75" strokeWidth="1.3" {...STROKE} />
-    <path
-      d="M5.8 9.4c.5.7 1.3 1.1 2.2 1.1s1.7-.4 2.2-1.1M6 6.6h.01M10 6.6h.01"
-      strokeWidth="1.3"
-      {...STROKE}
-    />
-  </>,
-  13
-);
-
-export const MentionIcon = glyph(
-  <>
-    <circle cx="8" cy="8" r="2.4" strokeWidth="1.3" {...STROKE} />
-    <path
-      d="M10.4 8v.9a1.6 1.6 0 0 0 3.1.5A5.75 5.75 0 1 0 11 12.6"
-      strokeWidth="1.3"
-      {...STROKE}
-    />
-  </>,
-  13
-);
-
 export const ReplyIcon = glyph(
   <path
     d="M6.5 4 3 7.5 6.5 11M3 7.5h6.5a4 4 0 0 1 4 4V13"

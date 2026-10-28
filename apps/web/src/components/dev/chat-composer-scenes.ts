@@ -19,6 +19,7 @@ export const COMPOSER_SCENES = [
   "emoji",
   "plus",
   "attachments",
+  "files-ready",
   "schedule",
   "time",
   "banner",
@@ -120,6 +121,13 @@ const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   plus: seed(null, { menu: "plus" }),
   attachments: seed(section("Q4 launch files attached"), {
     attachments: ATTACHMENTS,
+  }),
+  "files-ready": seed(null, {
+    attachments: [
+      uploaded("pilot-brief.pdf", 412 * 1024),
+      uploaded("flow-v3.png", 1.1 * 1024 * 1024),
+      uploaded("pilot-metrics.xlsx", 88 * 1024),
+    ],
   }),
   schedule: seed(TYPED, { menu: "schedule" }),
   time: seed(TYPED, {}, { picking: true }),

@@ -24,8 +24,8 @@ export function ChannelComposer({
         <Composer.Card>
           <Composer.Scheduled />
           <Composer.Body>
-            <Composer.Attachments />
             <Composer.Input />
+            <Composer.Attachments />
             <Composer.Toolbar>
               <Composer.Plus />
               <Composer.Emoji />

@@ -18,7 +18,7 @@ export function ComposerPlus() {
           onMouseDown={(event) => event.preventDefault()}
           type="button"
         >
-          <ComposerPlusIcon strokeWidth="1.6" />
+          <ComposerPlusIcon />
         </button>
       }
     />

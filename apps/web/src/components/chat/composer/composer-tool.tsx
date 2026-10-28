@@ -9,7 +9,7 @@ export function ComposerTool({
   return (
     <button
       className={cn(
-        `flex size-6 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-muted ${FOCUS_RING} aria-expanded:bg-alpha-8 aria-expanded:text-ink-secondary [&_svg]:size-3.25`,
+        `flex size-6 shrink-0 items-center justify-center rounded-sm text-ink-muted outline-none transition-colors hover:bg-alpha-4 hover:text-ink-muted ${FOCUS_RING} aria-expanded:bg-alpha-8 aria-expanded:text-ink-secondary [&_svg]:size-4`,
         className
       )}
       onMouseDown={(event) => event.preventDefault()}

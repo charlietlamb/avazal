@@ -1,5 +1,5 @@
-import { MentionIcon } from "@/components/chat/chat-icons";
 import { useComposer } from "@/components/chat/composer/composer-context";
+import { ComposerMentionIcon } from "@/components/chat/composer/composer-icons";
 import { ComposerTool } from "@/components/chat/composer/composer-tool";
 
 export function ComposerMention() {
@@ -9,7 +9,7 @@ export function ComposerMention() {
       aria-label="Mention someone"
       onClick={() => actions.insertTrigger("@")}
     >
-      <MentionIcon />
+      <ComposerMentionIcon />
     </ComposerTool>
   );
 }

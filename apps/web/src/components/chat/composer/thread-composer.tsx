@@ -22,8 +22,8 @@ export function ThreadComposer({
         <Composer.Card>
           <Composer.Scheduled />
           <Composer.Body>
-            <Composer.Attachments />
             <Composer.Input />
+            <Composer.Attachments />
             <Composer.AlsoSend />
             <Composer.Toolbar>
               <Composer.Plus />

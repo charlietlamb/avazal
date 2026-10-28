@@ -48,7 +48,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Editor | 15 / 22 `ink`, `px-2`; placeholder `ink-subtle`. Grows to 40% of the panel, then scrolls inside. |
 | Placeholder | Message #channel · Message Maya Chen · Message Jonas Weber (Northwind) · Message Maya, Daniel, Priya · Jot something down (self) · Reply… (thread). |
 | Tokens | Slack mentions, as in the stream: `mention` text on `mention-surface` for others and channels, `attention` on `attention-surface` when it includes you. Links underline in `ink-faint`; inline code `alpha-8` mono. |
-| Toolbar | Only buttons: +, emoji, @, More, then Send. `COMPOSER_TOOL` 24px, glyph `ink-faint`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
+| Toolbar | Only buttons: +, emoji, @, More, then Send. `COMPOSER_TOOL` 24px, 16px glyphs in a 24×24 viewBox with 1.75 stroke, `ink-muted`, hover `alpha-4`, open `alpha-8` + `ink-secondary`. |
 | Keys | ↵ or ⌘↵ sends, ⇧↵ new line, ↑ in an empty composer edits your last message, ⌘U upload, ⇧⌘↵ snippet. Formatting: ⌘B, ⌘I, ⇧⌘X, ⇧⌘8, ⇧⌘7, ⇧⌘9, ⇧⌘C, ⌥⇧⌘C. |
 | Drop | Whole composer is the target: 1.5px dashed `brand/60` ring over a 92% `panel` wash, "Drop files to attach" 13 / 20 medium `ink-secondary`. |
 
@@ -68,7 +68,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | Element | Value |
 |---|---|
 | + menu | 280px: Upload from computer (`<Kbd>⌘U</Kbd>`), Text snippet (`<Kbd>⇧⌘↵</Kbd>`), separator, Canvas, List, Workflows, Apps and shortcuts with "Open in Slack ↗" `MENU_HINT` (hidden without a link-out). |
-| Chip | The stream's `FileChip`, so a file looks the same before and after sending: 24px, radius 6, `alpha-4`, 1px `border-subtle` ring, `pl-1.5 pr-1.5`, 6px gap, 13px kind glyph (`file-*-foreground`), name 12 / 16 medium `ink-menu`, size 12 / 16 `ink-subtle`, then a 16px remove × (`ink-faint`) while writing. Chips wrap above the text, 6px apart. |
+| Chip | The stream's `FileChip`, so a file looks the same before and after sending: 24px, radius 6, `alpha-4`, 1px `border-subtle` ring, `pl-1.5 pr-1.5`, 6px gap, 13px kind glyph (`file-*-foreground`), name 12 / 16 medium `ink-menu`, size 12 / 16 `ink-subtle`, then a 16px remove × (`ink-faint`) while writing. Chips wrap below the text and above the toolbar, 6px apart. |
 | Uploading | Percent in place of the size, 2px `brand` bar along the chip's bottom edge. |
 | Failed | `destructive` glyph, reason + "Retry" medium in `destructive`, `destructive/5` fill and `destructive/30` ring. |
 | Send | Disabled while any file is uploading or failed (`canSend`), with "Waiting for N uploads" 12 / 16 `ink-subtle` beside it. Files alone can send; placeholder "Add a message, if you like". |
@@ -136,3 +136,7 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 ## Verification
 
 `/dev/chat?state=design` in light and dark at 1440 and in the thread pane: idle, focused, typing with pills, the @ menu (empty, filtered, nothing matches), # and : menus, + menu, uploads (uploading, ready, failed), schedule menu and Pick a time, scheduled strip, editing, snippet dialog, each notice. The stream must not move when the composer switches to a notice or the formatting row opens.
+
+## Approved composer refinement · 28 October
+
+Paper Charlie 2 → avazal chat → “01 · Exact Avazal run · icon cleanup” (`2DXL-0`), file variant `2E3B-0`, is the approved refinement. Preserve the Avazal run card, spacing, file chips and split send control. Use consistent 16px plus, smile, mention and ellipsis glyphs in the existing 24px buttons. Order channel and thread composers as editor → attachments → toolbar (thread broadcast checkbox remains before the toolbar).
