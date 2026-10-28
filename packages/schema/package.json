@@ -49,7 +49,9 @@
     "./search-query": "./src/search-query.ts",
     "./search-text": "./src/search-text.ts",
     "./principal": "./src/principal.ts",
-    "./access/org-permissions": "./src/access/org-permissions.ts"
+    "./access/org-permissions": "./src/access/org-permissions.ts",
+    "./documents": "./src/documents.ts",
+    "./documents-api": "./src/documents-api.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

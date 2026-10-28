@@ -351,6 +351,13 @@
       "when": 1793095805040,
       "tag": "0049_chat_activity_done",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793230346798,
+      "tag": "0050_sudden_iron_monger",
+      "breakpoints": true
     }
   ]
 }

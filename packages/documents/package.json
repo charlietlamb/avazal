@@ -1,0 +1,36 @@
+{
+  "name": "@avazal/documents",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./documents": "./src/documents.ts",
+    "./documents-live": "./src/documents-live.ts",
+    "./content-store": "./src/content-store.ts",
+    "./sealed-registry": "./src/sealed-registry.ts",
+    "./source-access": "./src/source-access.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@avazal/crypto": "workspace:*",
+    "@avazal/db": "workspace:*",
+    "@avazal/ids": "workspace:*",
+    "@avazal/schema": "workspace:*",
+    "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-presigned-post": "3.1152.0",
+    "@aws-sdk/s3-request-presigner": "catalog:",
+    "files-sdk": "3.1.2",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@avazal/testing": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -27,7 +27,8 @@
     "@avazal/mail": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "@avazal/documents": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

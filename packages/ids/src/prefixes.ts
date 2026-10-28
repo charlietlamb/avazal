@@ -1,4 +1,7 @@
 const ID_PREFIXES = [
+  "doc",
+  "drev",
+  "dop",
   "usr",
   "org",
   "mem",

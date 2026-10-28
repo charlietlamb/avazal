@@ -45,6 +45,13 @@ import { contactInteraction } from "./schema/contacts/contact-interactions";
 import { contact } from "./schema/contacts/contacts";
 import { peopleProfile } from "./schema/contacts/people-profiles";
 import { dataKey } from "./schema/crypto/data-keys";
+import {
+  documentBinding,
+  documentDraft,
+  documentRevision,
+  documentSyncOperation,
+  fileNode,
+} from "./schema/documents/documents";
 import { mailAccount } from "./schema/mail/accounts";
 import { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 import { mailEvent } from "./schema/mail/events";
@@ -112,6 +119,13 @@ export { contactInteraction } from "./schema/contacts/contact-interactions";
 export { contact } from "./schema/contacts/contacts";
 export { peopleProfile } from "./schema/contacts/people-profiles";
 export { dataKey } from "./schema/crypto/data-keys";
+export {
+  documentBinding,
+  documentDraft,
+  documentRevision,
+  documentSyncOperation,
+  fileNode,
+} from "./schema/documents/documents";
 export { mailAccount } from "./schema/mail/accounts";
 export { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 export { mailEvent } from "./schema/mail/events";
@@ -133,6 +147,11 @@ export { calendarHold } from "./schema/scheduling/holds";
 export { schedulingPreferences } from "./schema/scheduling/preferences";
 
 export const schema = {
+  fileNode,
+  documentRevision,
+  documentDraft,
+  documentBinding,
+  documentSyncOperation,
   account,
   invitation,
   member,
