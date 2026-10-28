@@ -6,7 +6,7 @@ const MESSAGE_PARAM = /message=/;
 test.use({ storageState: CHAT_STATE });
 test.beforeAll(async ({ browser }) => prepareChat(browser));
 
-test("message permalink loads surrounding history and returns to latest", async ({
+test("message permalink loads surrounding history without a navigation banner", async ({
   page,
 }) => {
   await page.goto("/chat");
@@ -29,7 +29,11 @@ test("message permalink loads surrounding history and returns to latest", async 
   const target = page.locator("[data-linked-message]");
   await expect(target).toHaveAttribute("data-message", id ?? "");
   await expect(target).toBeInViewport();
-  await page.getByRole("link", { name: "Back to latest messages" }).click();
+  await expect(page.getByText("Viewing a linked message")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Back to latest messages" })
+  ).toHaveCount(0);
+  await sidebarLink(page, "design").click();
   await expect(page).not.toHaveURL(MESSAGE_PARAM);
   await expect(page.locator("[data-linked-message]")).toHaveCount(0);
   await expect(page.getByText("This message is unavailable.")).toHaveCount(0);

@@ -209,3 +209,7 @@ App avatars resolve workspace emoji (including aliases) inside their fixed tile.
 ## Compact-state corrections · 28 October 2026
 
 Paper Charlie 2 → avazal chat → `2G1E-0`. Below 576px of conversation-header width, hide the topic and huddle caption/avatars; preserve the conversation title, Join and action controls. The unread banner has its own row so message hover controls cannot cover it. Below 384px of banner width, hide the “since” suffix while preserving the unread count and Mark as read.
+
+## Linked-message navigation
+
+Paper Charlie 2 → avazal chat → “14 · Linked message · direct navigation” (`2GLY-0`). Opening a message link loads its surrounding history and scrolls to/highlights the target without a “Viewing a linked message” banner or return-to-latest row. Only an unavailable target shows recovery copy and a return link. Normal conversation navigation clears the target.

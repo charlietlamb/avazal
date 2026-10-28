@@ -34,20 +34,28 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("a linked historical message is centered and returning to latest clears the target", async ({
-  page,
-}) => {
-  await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
-  const first = page.locator("[data-message]").first();
-  await expect(first).toBeAttached();
-  const id = await first.getAttribute("data-message");
-  await page.goto(
-    `/dev/chat?conversation=chcv_c0types&state=design&message=${id}`
-  );
-  const target = page.locator("[data-linked-message]");
-  await expect(target).toHaveAttribute("data-message", id ?? "");
-  await expect(target).toBeInViewport();
-  await page.getByRole("link", { name: "Back to latest messages" }).click();
-  await expect(page).not.toHaveURL(MESSAGE_PARAM);
-  await expect(page.locator("[data-linked-message]")).toHaveCount(0);
-});
+for (const theme of ["light", "dark"] as const) {
+  test(`a linked historical message is centered without a navigation banner · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
+    const first = page.locator("[data-message]").first();
+    await expect(first).toBeAttached();
+    const id = await first.getAttribute("data-message");
+    await page.goto(
+      `/dev/chat?conversation=chcv_c0types&state=design&message=${id}`
+    );
+    const target = page.locator("[data-linked-message]");
+    await expect(target).toHaveAttribute("data-message", id ?? "");
+    await expect(target).toBeInViewport();
+    await page.screenshot({ path: info.outputPath(`linked-${theme}.png`) });
+    await expect(page.getByText("Viewing a linked message")).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Back to latest messages" })
+    ).toHaveCount(0);
+    await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
+    await expect(page).not.toHaveURL(MESSAGE_PARAM);
+    await expect(page.locator("[data-linked-message]")).toHaveCount(0);
+  });
+}

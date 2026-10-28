@@ -18,11 +18,12 @@ export function LinkedHistoryNotice({
   const found =
     content.loading ||
     content.messages.some((message) => message.id === messageId);
+  if (found) {
+    return null;
+  }
   return (
     <div className="flex items-center justify-between px-6 py-2 text-ink-muted text-xs">
-      <span>
-        {found ? "Viewing a linked message" : "This message is unavailable."}
-      </span>
+      <span>This message is unavailable.</span>
       <ChatLink
         className="hover:text-ink"
         to={{
