@@ -21,7 +21,7 @@ export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid 
 export const MENU_SURFACE = `${SURFACE} rounded-panel bg-menu p-1.5 text-ink-menu shadow-dropdown`;
 
 export const MENU_ITEM =
-  "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2.5 rounded-sm px-2 text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2.5 rounded-sm px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 export const MENU_LABEL =
   "px-2.5 pt-2 pb-1 font-medium text-ink-subtle text-xs leading-4";
