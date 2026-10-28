@@ -41,7 +41,7 @@ function Section({
 }) {
   return (
     <>
-      <div className="group/section flex h-7 shrink-0 items-center justify-between pr-1 pl-2">
+      <div className="group/section flex h-8 shrink-0 items-center justify-between pr-1 pl-2">
         <h3 className="font-medium text-ink-faint text-xs">{label}</h3>
         {action}
       </div>
@@ -83,7 +83,7 @@ function ConversationSections({
       />
       {directShown ? (
         <>
-          <div className="h-3 shrink-0" />
+          <div className="h-4.5 shrink-0" />
           <Section
             activeId={activeId}
             label="Direct messages"
@@ -211,7 +211,6 @@ export function ChatSidebar({
                 view={view}
                 workspaceId={connection.workspace.id}
               />
-              <div className="mx-4 h-px shrink-0 bg-border-subtle" />
               {rows === null ? null : (
                 <ConversationSections
                   activeId={activeId}

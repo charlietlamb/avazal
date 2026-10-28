@@ -134,3 +134,7 @@ Gaps: mute (no write API, link-out), which conversation is syncing now (spinner 
 ## Verification
 
 `apps/web/e2e/design/compare-styles.ts` (`bun run design:styles` prints a paste-ready snippet) takes `{ selector, expect }` checks and returns computed-style mismatches (px values within 0.5px; `width` and `height` come from the bounding box). Run it in the browser against `/dev/chat?state=design|empty|connecting|syncing|disconnected`. A spinning svg reports its rotated bounding box, so check its computed width instead.
+
+## Approved Capy direction · 28 October 2026
+
+Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0` supersede the row appearance above: native 13px / 500 labels in `ink-secondary`, 28px rows, 6px corners, 16px glyphs and 18px DM avatars with 11px initials. Section headers are 32px tall with 18px between conversation groups. Active rows use a flat `tab-active` fill without a decorative ring or shadow; keyboard focus retains its distinct focus ring. Unread rows remain semibold. Remove the navigation divider and the Later promotional note. Use the shared SidebarItem styling across chat and mail; preserve their navigation and counts.

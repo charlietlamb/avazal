@@ -7,7 +7,7 @@ export function SidebarItemIcon({
 }: ComponentProps<"span">) {
   return (
     <span
-      className={cn("flex w-3.5 shrink-0 justify-center", className)}
+      className={cn("flex w-4 shrink-0 justify-center", className)}
       {...props}
     />
   );

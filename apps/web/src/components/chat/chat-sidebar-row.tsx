@@ -30,7 +30,13 @@ const leadingOf = (
     return <ChannelRowIcon conversation={row.conversation} />;
   }
   if (avatars) {
-    return <ChatAvatar className="rounded-xs" size="xs" speaker={speaker} />;
+    return (
+      <ChatAvatar
+        className="rounded-xs text-2xs"
+        size="row"
+        speaker={speaker}
+      />
+    );
   }
   return (
     <span className="flex w-4 shrink-0 justify-center">
@@ -66,7 +72,6 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
     <SidebarItem.Button
       active={active}
       className={cn(
-        direct && !unread && "font-book",
         unread && "font-semibold text-ink",
         row.muted && "opacity-60",
         sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"

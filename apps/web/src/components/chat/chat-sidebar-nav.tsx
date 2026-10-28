@@ -19,36 +19,17 @@ import {
 import { ChatLink } from "@/components/chat/chat-link";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
 
-function NavTrailing({
-  count,
-  note,
-}: {
-  readonly count: number;
-  readonly note: string | undefined;
-}) {
-  if (note !== undefined) {
-    return <SidebarItem.Slot variant="note">{note}</SidebarItem.Slot>;
-  }
-  return (
-    <SidebarItem.Slot variant="count">
-      {count > 0 ? count : null}
-    </SidebarItem.Slot>
-  );
-}
-
 function NavRow({
   active,
   count,
   icon,
   label,
-  note,
   to,
 }: {
   readonly active: boolean;
   readonly count: number;
   readonly icon: ReactNode;
   readonly label: string;
-  readonly note?: string;
   readonly to: ChatView;
 }) {
   return (
@@ -56,7 +37,9 @@ function NavRow({
       <SidebarItem.Button active={active} render={<ChatLink to={to} />}>
         <SidebarItem.Icon>{icon}</SidebarItem.Icon>
         <SidebarItem.Label>{label}</SidebarItem.Label>
-        <NavTrailing count={count} note={note} />
+        <SidebarItem.Slot variant="count">
+          {count > 0 ? count : null}
+        </SidebarItem.Slot>
       </SidebarItem.Button>
     </SidebarItem>
   );
@@ -106,7 +89,6 @@ export function ChatSidebarNav({
         count={0}
         icon={<BookmarkIcon />}
         label="Later"
-        note="Only in Avazal"
         to={{ kind: "later", state: "in_progress" }}
       />
       {preferences.dmsTab ? (
