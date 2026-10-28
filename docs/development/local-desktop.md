@@ -4,7 +4,7 @@ Run `bun desktop:update` from the repository root. It builds the renderer and El
 
 One-time setup: `bash apps/desktop/scripts/setup-local-signing.sh`. This creates a self-signed identity named `Avazal Local Development` in your default keychain, trusted for code signing only. The private key stays in Keychain; temporary exports are deleted. macOS may request authorization during setup and when the newly signed app first accesses its existing Keychain item. Choose Always Allow for Avazal. Keep this identity for future builds. Replacing it would change the app's signing identity again.
 
-These builds are for this Mac, not notarized distribution. Release builds still require an Apple Developer ID. Local signing retains hardened runtime and grants Electron JIT and library loading entitlements.
+These builds are for this Mac, not notarized distribution. Release builds still require an Apple Developer ID. Local signing retains hardened runtime and grants Electron JIT and library loading entitlements. It skips online timestamps and individual signatures on non-executable fonts, images and locale packs; the enclosing bundle still seals these files in its resource signature. Native code is signed normally.
 
 Override `CSC_NAME` to use another installed identity. `AVAZAL_API_URL` and `AVAZAL_WEB_URL` override the default local backend at port 3003 and web app at port 3005.
 
