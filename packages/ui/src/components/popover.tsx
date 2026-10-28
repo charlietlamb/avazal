@@ -1,4 +1,4 @@
-import { POPUP, POPUP_MOTION } from "@avazal/ui/lib/popup";
+import { POPOVER_SURFACE, POPUP_MOTION } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
@@ -25,7 +25,7 @@ export function PopoverContent({
         <PopoverPrimitive.Popup
           className={cn(
             "max-h-(--available-height) max-w-(--available-width) overflow-y-auto",
-            POPUP,
+            POPOVER_SURFACE,
             POPUP_MOTION,
             className
           )}

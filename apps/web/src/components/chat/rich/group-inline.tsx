@@ -6,7 +6,6 @@ import {
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { mentionClass } from "@avazal/ui/lib/mention";
 import { plural } from "@avazal/ui/lib/plural";
-import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
@@ -36,10 +35,7 @@ export function GroupInline({
       >
         @{group.handle}
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className={cn(FLOATING_PANEL, "flex w-60 flex-col")}
-      >
+      <PopoverContent align="start" className="flex w-60 flex-col p-1">
         <p className="flex h-6.5 shrink-0 items-center px-2 font-medium text-ink-subtle text-xs leading-4">
           @{group.handle} · {plural(count, "member")}
         </p>

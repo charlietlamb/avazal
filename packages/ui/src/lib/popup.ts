@@ -8,7 +8,7 @@ export const FLOATING_PANEL = `${FLOATING_SURFACE} rounded-md p-1`;
 export const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
 export const POPUP_MOTION =
-  "origin-(--transform-origin) duration-100 data-open:fade-in-0 data-open:zoom-in-95 data-open:animate-in data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:animate-out";
+  "origin-(--transform-origin) duration-100 data-open:fade-in-0 data-open:zoom-in-98 data-open:animate-in data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:animate-out motion-reduce:animate-none";
 
 export const OVERLAY =
   "fixed inset-0 isolate z-50 bg-white/70 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/70";
@@ -18,10 +18,12 @@ export const SCRIM_BACKDROP =
 
 export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
-export const MENU_SURFACE = `${SURFACE} rounded-panel bg-menu p-1.5 text-ink-menu shadow-dropdown`;
+export const POPOVER_SURFACE = `${SURFACE} rounded-md bg-menu text-ink-menu shadow-dropdown`;
+
+export const MENU_SURFACE = `${POPOVER_SURFACE} p-1`;
 
 export const MENU_ITEM =
-  "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2.5 rounded-sm px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2 rounded-sm px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 export const MENU_LABEL =
   "px-2.5 pt-2 pb-1 font-medium text-ink-subtle text-xs leading-4";

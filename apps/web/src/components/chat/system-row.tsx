@@ -225,10 +225,14 @@ export function MembershipRow({
           </span>
           <span className="shrink-0">{verb}</span>
         </PopoverTrigger>
-        <PopoverContent align="start" className="flex w-65 flex-col p-1">
+        <PopoverContent
+          align="start"
+          aria-label="Membership activity"
+          className="flex w-67 flex-col p-1"
+        >
           {changes.map((change) => (
             <MemberLink
-              className="flex h-7 items-center gap-2 rounded-sm px-2 font-medium text-label leading-4 hover:bg-alpha-4"
+              className="flex h-7 items-center gap-2 rounded-sm px-2 font-medium text-label leading-4 outline-none hover:bg-menu-selected focus-visible:bg-menu-selected"
               key={`${change.memberId}:${change.at.getTime()}`}
               memberId={change.memberId}
             >
@@ -237,10 +241,10 @@ export function MembershipRow({
                 speaker={memberSpeaker(members, change.memberId)}
               />
               <MemberName
-                className="min-w-0 flex-1 truncate text-ink-secondary"
+                className="min-w-0 flex-1 truncate text-ink-menu"
                 memberId={change.memberId}
               />
-              <span className="shrink-0 font-normal text-2xs text-ink-subtle leading-3.5">
+              <span className="shrink-0 font-normal text-2xs text-ink-muted tabular-nums leading-3.5">
                 {change.joined ? "joined" : "left"} {clock12(change.at)}
               </span>
             </MemberLink>

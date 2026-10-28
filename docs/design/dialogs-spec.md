@@ -117,3 +117,7 @@ The completion pass covered 90 browser cases and 40 interaction cases in light a
 ## Recipient directory correction · 28 October 2026
 
 Paper Charlie 2 → avazal chat → `2G1E-0`. New message reserves a 216px results area across loading, results and failure. Pending directory requests show “Loading people…”, not an empty-search message. Directory failures expose the shared inline error with a recovery action. Retry retains the query and chosen recipients; successfully loaded results remain available if another directory source fails.
+
+## Compact popovers and menus
+
+Charlie 2 / avazal chat board `2G50-0` follows the Cursor model-menu reference (https://mobbin.com/screens/5086a06b-e76b-49ad-a5e4-c2100759b758). Shared popovers, dropdowns, context menus, selects and suggestion lists use the same menu surface: 8px corners, one inset hairline, soft downward shadow, no extra border or top bevel. Menus have 4px outer padding, 32px action rows, 13px native text and 8px icon gaps. Compact membership lists retain 28px rows and 16px avatars, with 13px medium names and 11px tabular timestamps. Popup motion uses 98% scale over 100ms, disabled under reduced motion. Dialog geometry remains separate.
