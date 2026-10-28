@@ -182,7 +182,7 @@ Strip:
 | Order | back, forward, home tab, tabs, `+N`, new tab, spacer, Restart to update, sidebar/pane toggle. |
 | Back / forward | 28px (`size-7`), 7px radius (`rounded-control`, `Button size="mail-icon" variant="ghost"`), 14px chevron, stroke 1.4. Enabled `icon`; disabled (nothing to go to) `ink-ghost`. Replace the Phosphor carets with the Paper chevron paths. |
 | Tab | `TAB`: 28px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
-| Idle | `tab` fill, title 13 / 20 regular `ink-secondary`, mark `icon`. |
+| Idle | `tab` fill, title 13 / 20 medium `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
 | Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |
 | Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `Badge variant="dot"`. |
@@ -284,3 +284,5 @@ Gaps: none in this section.
 - `apps/web/e2e/design/*.json` parity snapshots (tabs, toasts, menus) were captured against the old 28px tabs, 30px menu rows and chip key tiles; regenerate them after each board lands.
 - The menu surface tokens apply to every menu in the app, so chat and mail menus already moved to 32px rows and the `menu` fill; check each board's dev route in light and dark.
 - `done-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
+
+Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
