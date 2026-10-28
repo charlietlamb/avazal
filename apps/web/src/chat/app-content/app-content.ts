@@ -1,4 +1,5 @@
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { Chart } from "./slack-chart";
 
 export type ButtonTone = "primary" | "danger" | "default";
 
@@ -19,6 +20,7 @@ export interface AppConfirm {
 export interface AppButton {
   readonly action: AppAction | null;
   readonly confirm: AppConfirm | null;
+  readonly icon?: string;
   readonly label: string;
   readonly tone: ButtonTone;
   readonly url: string | null;
@@ -142,6 +144,7 @@ export type AppImageSource =
 
 export interface AppTask {
   readonly details: RichText | null;
+  readonly hideTitle?: boolean;
   readonly id: string;
   readonly output: RichText | null;
   readonly sources: RichText;
@@ -149,7 +152,47 @@ export interface AppTask {
   readonly title: string;
 }
 
-export type AppBlock =
+export interface AppCard {
+  readonly body: RichText;
+  readonly controls: readonly AppControl[];
+  readonly icon: { readonly url: string; readonly alt: string } | null;
+  readonly image: { readonly url: string; readonly alt: string } | null;
+  readonly kind: "card";
+  readonly subtext: RichText;
+  readonly subtitle: RichText;
+  readonly title: RichText;
+}
+export interface DataCell {
+  readonly control: AppControl | null;
+  readonly sort: string | number;
+  readonly text: RichText;
+}
+export interface AppDataTable {
+  readonly caption: string;
+  readonly pageSize: number;
+  readonly rowHeader: number;
+  readonly rows: readonly (readonly DataCell[])[];
+}
+export type AppChart = Chart;
+
+export type AppBlock = AppBlockContent & { readonly sourceId?: string };
+
+type AppBlockContent =
+  | AppCard
+  | { readonly kind: "carousel"; readonly cards: readonly AppCard[] }
+  | { readonly kind: "chart"; readonly title: string; readonly chart: AppChart }
+  | { readonly kind: "data_table"; readonly table: AppDataTable }
+  | {
+      readonly kind: "container";
+      readonly title: RichText;
+      readonly subtitle: RichText;
+      readonly icon: AppCard["icon"];
+      readonly blocks: readonly AppBlock[];
+      readonly collapsible: boolean;
+      readonly collapsed: boolean;
+      readonly divider: boolean;
+      readonly width: "narrow" | "standard" | "wide" | "full";
+    }
   | {
       readonly kind: "plan";
       readonly title: string;

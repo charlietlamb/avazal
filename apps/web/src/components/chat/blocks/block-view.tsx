@@ -20,8 +20,18 @@ import { TaskBlock } from "@/components/chat/blocks/task-block";
 import { TextBlock } from "@/components/chat/blocks/text-block";
 import { UnknownBlock } from "@/components/chat/blocks/unknown-block";
 import { VideoBlock } from "@/components/chat/blocks/video-block";
+import { CardBlock } from "./card-block";
+import { CarouselBlock } from "./carousel-block";
+import { ChartBlock } from "./chart-block";
+import { ContainerBlock } from "./container-block";
+import { DataTableBlock } from "./data-table-block";
 
 const BLOCK: { readonly [K in BlockKind]: ComponentType<BlockProps<K>> } = {
+  container: ContainerBlock,
+  card: CardBlock,
+  carousel: CarouselBlock,
+  data_table: DataTableBlock,
+  chart: ChartBlock,
   plan: PlanBlock,
   task: TaskBlock,
   actions: ActionsBlock,

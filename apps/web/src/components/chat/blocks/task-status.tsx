@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import {
   CheckCircleIcon,
   CircleIcon,
@@ -15,7 +16,13 @@ const STATUS = {
 export function TaskStatus({ status }: { readonly status: AppTask["status"] }) {
   const { Icon, label } = STATUS[status];
   return (
-    <span className="inline-flex size-4 shrink-0 items-center text-ink-muted">
+    <span
+      className={cn(
+        "inline-flex size-4 shrink-0 items-center text-ink-muted",
+        status === "complete" && "text-success",
+        status === "error" && "text-warning"
+      )}
+    >
       <Icon aria-hidden="true" className="size-4" />
       <span className="sr-only">{label}</span>
     </span>

@@ -24,6 +24,7 @@ import {
   TextObject,
 } from "@/chat/app-content/slack-text";
 import { shortcodeText } from "@/chat/emoji";
+import { richBlock } from "./slack-rich-blocks";
 
 const FIELD_LABEL = /^\*([^*\n]+)\*\n([\s\S]*)$/;
 
@@ -349,13 +350,18 @@ const unknownBlock = (raw: unknown): AppBlock => ({
   }),
 });
 
-export const slackBlocks = (payload: unknown): readonly AppBlock[] =>
+export const slackBlocks = (payload: unknown, depth = 0): readonly AppBlock[] =>
   Option.match(decodeBlocks(payload), {
     onNone: () => [],
     onSome: (raw) =>
       raw.flatMap((entry) =>
         Option.match(decodeBlock(entry), {
-          onNone: () => [unknownBlock(entry)],
+          onNone: () => [
+            depth < 8
+              ? (richBlock(entry, (items) => slackBlocks(items, depth + 1)) ??
+                unknownBlock(entry))
+              : unknownBlock(entry),
+          ],
           onSome: fromBlock,
         })
       ),

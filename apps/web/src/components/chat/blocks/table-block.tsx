@@ -30,8 +30,8 @@ const cellClass = (
   );
 
 const TONE = {
-  header: "font-medium text-ink-subtle text-xs leading-4",
-  first: "text-ink-secondary text-xs leading-4.5",
+  header: "font-medium text-ink-muted text-xs leading-4",
+  first: "text-ink-secondary text-label leading-5",
   body: "text-ink-body text-label leading-4.5",
 } as const;
 
@@ -85,7 +85,7 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
   const width = table.columns.length;
   return (
     <div
-      className="w-160 max-w-full overflow-x-auto rounded-md bg-raised ring-1 ring-border-subtle ring-inset"
+      className="w-160 max-w-full overflow-x-auto rounded-lg ring-1 ring-border-subtle ring-inset"
       data-block-table=""
     >
       <table className="w-full border-collapse text-xs">
@@ -113,8 +113,7 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
           {rows.map((row, at) => (
             <tr
               className={cn(
-                "h-9.5 border-border-subtle border-b transition-colors hover:bg-alpha-4",
-                at % 2 === 1 && "bg-fill-card"
+                "h-9 border-border-subtle border-b transition-colors hover:bg-alpha-4"
               )}
               key={`row:${at}`}
             >
@@ -144,7 +143,7 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
           >
             {expanded ? "Show less" : `Show ${total - rows.length} more`}
           </button>
-          <span className="text-ink-subtle text-xs tabular-nums">
+          <span className="text-ink-muted text-xs tabular-nums">
             {total} rows
           </span>
         </div>

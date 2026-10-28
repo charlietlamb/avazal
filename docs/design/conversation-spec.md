@@ -213,3 +213,10 @@ Paper Charlie 2 → avazal chat → `2G1E-0`. Below 576px of conversation-header
 ## Linked-message navigation
 
 Paper Charlie 2 → avazal chat → “14 · Linked message · direct navigation” (`2GLY-0`). Opening a message link loads its surrounding history and scrolls to/highlights the target without a “Viewing a linked message” banner or return-to-latest row. Only an unavailable target shows recovery copy and a return link. Normal conversation navigation clears the target.
+
+## Approved rich components (2026-10-28)
+
+Source: Charlie 2 / avazal rich, refined boards 2I5X-0 through 2IX9-0.
+Use the existing semantic palette in both themes. Rich details are native 14/20, controls 13/16 at 28px, metadata 12/16. Plans, task rows, containers and feedback remain inline. Cards and tables have one subtle border, 8px radius, no shadow. Cards use 12px padding. Completed tasks have muted text; status icons alone carry semantic color. Structured output uses the raised surface. Charts use neutral series with brand color only for focus. Narrow panes scroll tables internally and wrap actions.
+
+The renderer decodes Slack container, card, carousel, context_actions, data_table and data_visualization payloads. Nested content preserves the standard block renderer. Table filtering/sorting/paging and chart detail are local view state; callback actions use the existing message action scope and provider fallback. No third-party callback proxy is introduced.

@@ -1,8 +1,20 @@
-import { SOFT_FILL } from "@avazal/ui/lib/button-variants";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
+import {
+  CopyIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import type { AppButton, ButtonTone } from "@/chat/app-content/app-content";
 import { ActionSpinner, useActionScope } from "@/components/chat/block-actions";
+
+const ICONS: Readonly<Record<string, typeof CopyIcon>> = {
+  thumbs_up: ThumbsUpIcon,
+  thumbs_down: ThumbsDownIcon,
+  copy: CopyIcon,
+  trash: TrashIcon,
+};
 
 const FILLED = "text-primary-foreground shadow-action hover:brightness-110";
 
@@ -12,8 +24,8 @@ const LOOK = {
     arrow: "text-ink-faint text-xs leading-4",
     tone: {
       primary: "bg-action-primary text-primary-foreground hover:brightness-110",
-      default: cn(SOFT_FILL, "text-ink-menu"),
-      danger: cn(SOFT_FILL, "text-destructive"),
+      default: "text-ink-secondary hover:bg-alpha-4",
+      danger: "text-destructive hover:bg-alpha-4",
     },
   },
   sm: {
@@ -43,7 +55,21 @@ export function BlockButton({
 }) {
   const scope = useActionScope();
   const look = LOOK[size];
-  const className = cn(BLOCK_CONTROL, look.base, look.tone[button.tone]);
+  const Icon = button.icon && button.icon in ICONS ? ICONS[button.icon] : null;
+  const content = Icon ? (
+    <>
+      <Icon aria-hidden className="size-4" />
+      <span className="sr-only">{button.label}</span>
+    </>
+  ) : (
+    button.label
+  );
+  const className = cn(
+    BLOCK_CONTROL,
+    look.base,
+    look.tone[button.tone],
+    Icon && "w-7 justify-center px-0"
+  );
   if (button.url !== null) {
     return (
       <a
@@ -51,14 +77,15 @@ export function BlockButton({
         href={button.url}
         rel="noreferrer"
         target="_blank"
+        title={button.label}
       >
-        {button.label}
+        {content}
         <span className={look.arrow}>↗</span>
       </a>
     );
   }
   if (scope.mode === "none") {
-    return <span className={className}>{button.label}</span>;
+    return <span className={className}>{content}</span>;
   }
   const pending = scope.pending === id;
   return (
@@ -67,10 +94,11 @@ export function BlockButton({
       className={className}
       disabled={scope.pending !== null}
       onClick={() => scope.run(id, button.action, button.confirm)}
+      title={button.label}
       type="button"
     >
       {pending ? <ActionSpinner /> : null}
-      {button.label}
+      {content}
     </button>
   );
 }

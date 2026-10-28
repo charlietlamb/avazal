@@ -21,6 +21,7 @@ import {
 } from "@avazal/testing/chat-board-builders";
 import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
 import { TYPE_BLOCKS } from "@/components/dev/chat-type-blocks";
+import { RICH_FIXTURES } from "./chat-rich-fixtures";
 
 const MESSAGE_TYPES_CHANNEL = "C0TYPES";
 
@@ -532,6 +533,9 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
       plain("✅ Read routes ✅ inspect dependencies ✅ Files: edited 2"),
       { attachments: blocks([AGENT_PLAN_FIXTURE]), editedAt: at(6) }
     ),
+    say(at(5), app("A0DEVIN", "Devin"), plain("Rich component review"), {
+      attachments: blocks(RICH_FIXTURES),
+    }),
     say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
       files: ROUND_FILES,
     }),

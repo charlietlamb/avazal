@@ -15,8 +15,8 @@ export function PlanBlock({ block }: BlockProps<"plan">) {
     block.tasks.find((task) => task.status !== "complete")?.status ??
     "complete";
   return (
-    <Disclosure className="min-w-0 rounded-lg border border-border-subtle">
-      <DisclosureTrigger className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-ink-body text-label hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong">
+    <Disclosure className="min-w-0">
+      <DisclosureTrigger className="flex w-full items-center gap-2 rounded-md py-1.5 text-left text-ink-body text-sm leading-5 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong">
         <TaskStatus status={status} />
         <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
           {block.title}
@@ -30,7 +30,7 @@ export function PlanBlock({ block }: BlockProps<"plan">) {
         />
       </DisclosureTrigger>
       <DisclosurePanel>
-        <div className="border-border-subtle border-t py-1">
+        <div className="ml-2 border-border-subtle border-l py-1">
           {block.tasks.map((task) => (
             <TaskRow key={task.id} task={task} />
           ))}

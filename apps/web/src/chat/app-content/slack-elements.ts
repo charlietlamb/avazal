@@ -29,6 +29,7 @@ const Confirm = Schema.Struct({
 
 const Element = Schema.Struct({
   type: Schema.String,
+  icon: Schema.optional(Schema.String),
   action_id: Schema.optional(Schema.String),
   text: Schema.optional(TextObject),
   value: Schema.optional(Schema.String),
@@ -205,12 +206,14 @@ const fromElement = (
     };
   }
   switch (element.type) {
+    case "icon_button":
     case "button":
       return element.text === undefined
         ? unknownControl(element.type)
         : {
             kind: "button",
             button: {
+              ...(element.icon ? { icon: element.icon } : {}),
               action,
               confirm,
               label: shortcodeText(element.text.text),

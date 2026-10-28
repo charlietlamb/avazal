@@ -124,7 +124,8 @@
     "db:seed": "bun --cwd apps/server db:seed",
     "db:seed:chat": "bun --cwd apps/server db:seed:chat",
     "db:studio": "bun --cwd packages/db db:studio",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:rich-ui": "bun apps/web/e2e/rich-components.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
