@@ -58,7 +58,7 @@ const LOGOS = {
 } as const;
 
 const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
-  iconUrl: LOGOS.autumn,
+  iconEmoji: ":autumn:",
   memberId: id("U0AUTUMNBILL"),
 });
 const GITHUB = app("A0GITHUB", "GitHub", {

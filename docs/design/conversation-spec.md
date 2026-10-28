@@ -203,3 +203,5 @@ Shared primitives above are done; change them only by adding a variant. `chat-ic
 ## Verification
 
 `/dev/chat?state=design` (and the `types`, `loading`, `paging`, `backfilling` states) in light and dark at 1440 and a 640px split; `bun run --cwd apps/web design:styles` against the board where a counterpart exists; `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`. No layout shift: dividers, the New line, the typing row, notices and skeletons must not move the stream.
+
+App avatars resolve workspace emoji (including aliases) inside their fixed tile. Unknown or failed icons use the existing initial fallback, never raw shortcode text. Paper app-block board `24AG-0`, annotation `24AJ-0`.

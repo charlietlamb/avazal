@@ -1,8 +1,11 @@
 import type { AvatarSize } from "@avazal/ui/lib/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import type { Speaker } from "@/chat/chat-directory";
-import { shortcodeText } from "@/chat/emoji";
+import { emojiGlyph } from "@/chat/emoji";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { ContactAvatar } from "@/contacts/contact-avatar";
+
+const SHORTCODE_EDGES = /^:|:$/g;
 
 const SHAPE = {
   xs: "rounded-tile",
@@ -40,17 +43,23 @@ export function ChatAvatar({
   readonly size?: keyof typeof SHAPE;
   readonly speaker: Speaker;
 }) {
-  if (speaker.emoji !== null && speaker.imageUrl === null) {
+  const { emoji } = useChatDirectory();
+  const glyph = emojiGlyph(
+    (speaker.emoji ?? "").replace(SHORTCODE_EDGES, ""),
+    emoji
+  );
+  const image = speaker.imageUrl ?? glyph.url;
+  if (image === null && glyph.text !== null && !glyph.text.startsWith(":")) {
     return (
       <span
         className={cn(
-          "avatar-edge flex shrink-0 items-center justify-center bg-chip",
+          "avatar-edge flex shrink-0 items-center justify-center overflow-hidden bg-chip",
           SHAPE[size],
           TILE[size],
           className
         )}
       >
-        {shortcodeText(speaker.emoji)}
+        {glyph.text}
       </span>
     );
   }
@@ -58,7 +67,7 @@ export function ChatAvatar({
     <ContactAvatar
       className={cn("shrink-0", SHAPE[size], className)}
       email={speaker.id}
-      image={speaker.imageUrl}
+      image={image}
       name={speaker.name}
       size={AVATAR_SIZE[size]}
     />

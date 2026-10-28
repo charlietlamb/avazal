@@ -584,3 +584,5 @@ Non-visual helpers have one home each in `packages/ui`. Features never reimpleme
 ## Previewing
 
 Every settings state has a dev route with fixtures. `/dev/sending-health?state=design` matches Paper screen 15. `/dev/mail?state=design` renders the v1 dataset at Wednesday 21 October 2026, 10:15, and the `scene` param (`row-focus`, `move-menu`, `gap-filled`, `reply-typing`, `done-toast`) drives the store to a designed moment. The other states are `verifying`, `healthy`, `held`, `loading` and `empty`. `/dev/labels`, `/dev/drafts`, `/dev/mail` and `/dev/calendar` cover the rest. The mail and calendar previews seed People and a fixture week of events (`apps/web/src/components/dev/use-fixture-sidebar-data.ts`) and never hit the API. Dev routes 404 in production.
+
+Chat app avatars (`chat-avatar.tsx`) resolve workspace emoji and aliases using the chat directory; unknown or failed icons use `ContactAvatar` initials. Shortcode text must not overflow avatar tiles (Paper `24AG-0`).
