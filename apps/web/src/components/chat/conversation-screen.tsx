@@ -133,7 +133,10 @@ export function ConversationScreen({
         )
       }
     >
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <section
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        data-chat-dropzone=""
+      >
         <Header
           conversation={conversation}
           memberCount={content.memberCount}

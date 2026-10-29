@@ -17,7 +17,7 @@ export function ThreadComposer({
       placeholder="Reply…"
       threadRootId={rootId}
     >
-      <Composer.Frame>
+      <Composer.Frame expandDropzone>
         <Composer.Suggestions />
         <Composer.Card>
           <Composer.Scheduled />

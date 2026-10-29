@@ -160,3 +160,7 @@ Custom workspace emoji already enter through Slack `emoji.list` (`emoji:read`) a
 ### Full emoji picker (2026-10-28)
 
 Paper Charlie 2 / avazal chat: `2LAU-0`. Emoji toolbar opens the full picker; colon typing retains autocomplete. Slack measured reference: 361px surface, 42px category strip, 366px category viewport (306px below 60px search), nine columns of 36×32px tiles with 22px glyphs, 60px footer. Category switches reset scroll and hide search; search spans Unicode and workspace emoji. Use Avazal native typography/colors. Preserve composer selection and focus on insertion. Custom images and alias resolution use current workspace data. GIFs remain parked: no GIF API is connected.
+
+### Full-chat file drag-over
+
+Approved in Charlie 2, avazal chat: “03 · File drag-over · full chat overlay · existing pills unchanged” (2LXS-0). File drags cover the destination conversation, including its header and composer, with a muted translucent overlay and centred instruction. Thread panes are separate drop targets. Leaving or cancelling clears the overlay. Dropping attaches to the existing draft without sending; existing file pills remain unchanged. Text and link drags do not activate it.
