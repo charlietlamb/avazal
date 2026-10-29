@@ -7,7 +7,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const [view, title, tab] of [
       ["activity", "Activity", "All"],
       ["drafts", "Drafts & sent", "Drafts"],
-      ["threads", "Threads", null],
+      ["threads", "Threads", "Following"],
       ["later", "Later", "In progress"],
       ["huddles", "Huddles", null],
     ] as const) {
