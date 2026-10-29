@@ -1,0 +1,8 @@
+ts	phase	decision	why	evidence	result
+2026-10-28T23:32:33Z	architecture	Use durable publish operations with Files SDK blob transport	Lost provider responses need persisted intent; database owns revision concurrency	docs/plans/files-sync-validation.md	open
+2026-10-28T23:48:06Z	native	Verified native storage and HTTP conditional writes	Real persistence and tenant tests passed before sync integration	.audit/files-sync/native-api.log	5 storage integration tests and 1 HTTP test passed
+2026-10-29T00:06:38Z	live	Real Slack marker imported into connected Avazal canvas	Browser MCP edit and rendered source match observed	.audit/files-sync/screenshots/avazal-inbound-marker.jpg	inbound read verified; event latency measurement pending
+2026-10-29T00:24:35Z	live	Separate exported Slack title from editable body	Live write duplicated title and strict readback caught it	75d0a183;33f0ea17	Corrected replacement verified in real Slack
+2026-10-29T00:28:13Z	live	Disable both browser polling intervals for push verification	Polling must not stand in for event evidence	live-journal.json;screenshots/avazal-push-verified.jpg	New Slack marker visible without reload at17.6s observation; repair timers restored
+2026-10-29T00:33:37Z	verification	Skip timeout registration for completed auth bindings	Baseline retry tests advanced unnecessary timer by5s	d3b0914e	Original assertions and new clock regression pass
+2026-10-29T00:37:01Z	live	Resolve conflict explicitly then append merged local content	Must preserve both competing edits	live-journal.json;screenshots/live-conflict-comparison.jpg	Conflict refused before write; reviewed append verified in Slack
