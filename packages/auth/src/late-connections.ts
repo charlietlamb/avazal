@@ -1,4 +1,4 @@
-import { Context, Deferred, Duration, Effect, Layer } from "effect";
+import { Context, Deferred, Duration, Effect, Layer, Option } from "effect";
 import {
   type ConnectionRef,
   Connections,
@@ -18,12 +18,15 @@ type TokenMethod = keyof ConnectionsShape;
 const lateConnections = (
   slot: Deferred.Deferred<ConnectionsShape>
 ): ConnectionsShape => {
-  const bound = Deferred.await(slot).pipe(
+  const waiting = Deferred.await(slot).pipe(
     Effect.timeoutFail({
       duration: BIND_WAIT,
       onTimeout: () =>
         new TokenUnavailable({ reason: "connections not bound yet" }),
     })
+  );
+  const bound = Deferred.poll(slot).pipe(
+    Effect.flatMap(Option.getOrElse(() => waiting))
   );
   const late = (method: TokenMethod) => (ref: ConnectionRef) =>
     Effect.flatMap(bound, (connections) => connections[method](ref));

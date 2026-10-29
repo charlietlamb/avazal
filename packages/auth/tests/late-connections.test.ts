@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { Effect, Fiber, Layer, Redacted, TestClock, TestContext } from "effect";
+import {
+  Clock,
+  Effect,
+  Fiber,
+  Layer,
+  Redacted,
+  TestClock,
+  TestContext,
+} from "effect";
 import { Connections, makeConnectionsMemory } from "../src/connections";
 import {
   BindConnectionsLive,
@@ -14,6 +22,8 @@ const run = <A, E>(effect: Effect.Effect<A, E>) =>
 test("late connections answer through the bound connections", async () => {
   const memory = makeConnectionsMemory();
   memory.control.grant(REF.accountId, "xoxp-late");
+  let sleeps = 0;
+  const clock = Clock.make();
   const tokens = await run(
     Effect.flatMap(Connections, (connections) =>
       Effect.all([
@@ -22,6 +32,14 @@ test("late connections answer through the bound connections", async () => {
         connections.refreshToken(REF),
       ])
     ).pipe(
+      Effect.withClock({
+        ...clock,
+        sleep: (duration) =>
+          Effect.suspend(() => {
+            sleeps += 1;
+            return clock.sleep(duration);
+          }),
+      }),
       Effect.provide(
         BindConnectionsLive.pipe(
           Layer.provide(memory.layer),
@@ -30,6 +48,7 @@ test("late connections answer through the bound connections", async () => {
       )
     )
   );
+  expect(sleeps).toBe(0);
   expect(tokens.map(Redacted.value)).toEqual([
     "xoxp-late",
     "xoxp-late",
