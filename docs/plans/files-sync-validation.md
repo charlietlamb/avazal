@@ -38,13 +38,14 @@ Slack has no documented expected-revision edit precondition. The test suite must
 | Real native Files | Created `Files QA 2026-10-29`; saved Unicode and a task list; reloaded; restored an older revision; restored the edited revision again. History retained every version. |
 | Real Slack inbound | Edited the Avazal test canvas through Chrome MCP. Markers appeared without reload. With both browser document polling intervals disabled, `No browser polling QA 0029` was visible at the next observation 17.6 seconds after typing began. This is an observed upper bound, not an SLA. Both 15-second repair intervals were restored. |
 | Real Slack outbound | Operation `dop_myeyqc6r8rf09kbfj8cm` reached `verified` after one acknowledged step. The marker appeared in real Slack and Avazal showed Published. Dispatch-to-verification took 9.48 seconds. |
+| Real rich-editor outbound | Typed a new paragraph in Milkdown and published without editing its serialized source. Operation `dop_vgyak34pr0b9cej9gwer` reached `verified` in 10.78 seconds; the exact marker appeared in real Slack. |
 | Shared identity | Files and the channel opened `doc_ygadgcnxkbayvam9n7kh`, with the same source content. |
 | Real concurrent edits | Created a private local draft, then changed Slack. Publishing reported a conflict before any remote step; Slack retained its competing edit and the local draft remained intact. Reviewed both, merged them, then verified an append-only publish in Slack. Operation `dop_9djtcks95qbc84dxbfdt` reached `verified` in 14.47 seconds. |
 | Persistence and recovery tests | 21 tests / 101 assertions against real Postgres and LocalStack, covering storage failures, history, isolation, conditional writes, unknown append barriers and worker lifetime. |
 | Slack HTTP integration | 7 tests / 57 assertions against the Slack protocol fake, including OAuth identities, readback, conflicts, lost responses and definitive permission rejection. |
-| Adapter fuzz | 11 tests / 549 assertions, including seeded state sequences, Unicode and export-envelope cases. |
-| Chrome regressions | 8 tests passed: source/rich switching, last-keystroke preservation, toolbar commands, unsupported syntax, sanitization, autosave/reload, failed-save retention, navigation blocking and history restore. |
-| Static checks | Repository formatting, typecheck and knip passed. Final full test rerun pending after the auth timer correction. |
+| Adapter fuzz | 13 tests / 582 assertions, including seeded state sequences, Unicode and export-envelope cases. |
+| Chrome regressions | 11 tests passed: source/rich switching, last-keystroke preservation, toolbar commands, unsupported syntax, sanitization, autosave/reload, failed-save retention, navigation blocking, history restore, empty paragraphs/list items and compatibility checks on editor entry. |
+| Static checks | Repository formatting, typecheck and knip passed. Full repository test command passed all 28 targets (26 cached on the final rerun; the preceding uncached server run passed 227 tests). |
 
 The real canvas is [Test canvas in Avazal](https://avazal.slack.com/docs/T0CB9435L4X/F0CCDUAGA6T). Only Avazal / Avazal Dev permissions were changed. Autumn permissions were not changed. The expired OAuth tunnel was replaced locally with a Slack-approved localhost callback; no development server was exposed publicly.
 
@@ -55,16 +56,19 @@ Evidence is in `.audit/files-sync/`: browser screenshots, `live-journal.json`, `
 - Registered the Markdown field with TanStack Form so typing actually triggers autosave.
 - Froze form defaults so incoming revisions cannot silently reset dirty text or leave stale revision expectations.
 - Unified ProseMirror model versions and serialized rich-editor changes synchronously before source switching.
+- Disabled optional empty-line HTML serialization and checked rich compatibility once per editing session, preventing typing from unexpectedly closing the editor. Reopening rich mode rechecks source compatibility.
+- Accepted only the observed removal of one terminal newline from supported prose during Slack verification. Preflight remains exact; meaningful whitespace and content differences remain conflicts.
 - Removed exactly one provider-generated Slack title heading before treating export content as the editable body. Preserved legitimate subsequent headings.
 - Kept unacknowledged appends unresolved even when another edit happens to produce matching content. Never replay them blindly.
 - Distinguished explicit write rejection from ambiguous delivery, so permission denial cannot permanently lock an unchanged canvas.
 - Isolated unavailable connected rows so native files still load; direct source reads continue to fail closed.
 - Prevented unknown operations and oldest-binding polling from starving new work; kept recovery running after defects and stopped it when its scope closes.
+- Fixed a send-later test race by waiting for both sent status and settlement before comparing its unchanged-row sentinel. Full-row assertions remain intact.
 - Found an existing auth timer issue through the full suite. Already-bound connections no longer register an unnecessary five-second timeout. Timing assertions were retained.
 
 ## Boundaries and deferred work
 
-Slack has no conditional write API. A competing edit between comparison and dispatch can still be overwritten by an explicitly approved replacement. Unsupported Markdown transformations or unrecognized export envelopes refuse safely; exact dialect parity is not claimed. A provider normalization mismatch remains a conflict for review.
+Slack has no conditional write API. A competing edit between comparison and dispatch can still be overwritten by an explicitly approved replacement. Unsupported Markdown transformations or unrecognized export envelopes refuse safely; exact dialect parity is not claimed. Other provider normalization mismatches remain conflicts for review.
 
 Unknown append outcomes remain blocked for operator investigation. This release does not add an unsafe force-retry action. Native documents are organisation-shared and drafts author-private. Per-file sharing, remote title editing, automatic section edits, Linear integration, raw provider JSON archives, full-text indexing and orphan-object collection are deferred. Production metrics dashboards, persisted cross-worker parent trace context and independently configurable read/write rollout flags are also follow-ups; current service spans and durable operation IDs support inspection.
 

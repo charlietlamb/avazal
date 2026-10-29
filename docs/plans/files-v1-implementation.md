@@ -22,13 +22,13 @@ Use Files SDK 3.1.2 with its S3 adapter for encrypted object transport, plus exi
 | --- | --- |
 | `file_nodes` | Stable ID, organisation, parent folder, encrypted display name, kind, current revision, lifecycle state. Folder/file constraints and cycle-safe moves. |
 | `document_revisions` | Immutable revision ID, document ID, content object reference, parent revision, actor/origin, creation time, byte count, creation metadata. |
-| `document_bindings` | Document, provider, remote workspace/object ID, connection reference, last reconciled remote revision, optional provider version, refresh times and access/sync state. |
+| `document_bindings` | Document, provider, remote workspace/object ID, connection reference, last reconciled revision, actor, refresh time and unavailable timestamp. |
 | `document_drafts` | Document + author, base revision, draft revision, generation. Updating a draft requires its expected generation. |
 | `document_sync_operations` | Operation/idempotency ID, binding, actor, frozen draft/base, planned steps, next step, status, attempts, retry time, lease/fence. |
 
 One external binding per document in v1. Enforce uniqueness for `(organisation, provider, remote workspace, remote object)`; two channel links to one canvas resolve to one document. Access remains caller-specific. Credentials are references to existing connections, never copied into these records.
 
-**Content layout:** `org/{orgId}/documents/{documentId}/revisions/{revisionId}/body.enc`. Native content decrypts to UTF-8 Markdown. Source imports retain the provider Markdown as immutable encrypted revisions. Raw provider JSON archival is deferred. Attachments use immutable object references; never persist expiring download URLs as their identity. No titles, body text or credentials in object keys.
+**Content layout:** `org/{orgId}/documents/{documentId}/revisions/{revisionId}/body.enc`. Native content decrypts to UTF-8 Markdown. Source imports retain the provider Markdown as immutable encrypted revisions. Raw provider JSON archival is deferred. Binary attachment uploads are deferred; a future attachment model must use immutable object references rather than expiring download URLs. No titles, body text or credentials in object keys.
 
 Upload immutable content first, then commit the revision, conditional head change and required sync work in one database transaction. A failed transaction leaves an unreferenced object, not a broken head. Garbage collection is deferred until pending uploads can be protected from concurrent collection. Retain objects referenced by drafts, conflicts and unfinished operations. History restore creates a new revision; restoring a connected document creates a draft, not an immediate remote write.
 
@@ -78,6 +78,7 @@ The sync coordinator owns drafts, conflicts, work and recovery. Adapters own pro
 **Slack details:**
 
 - Read Markdown with `canvases.getContent`, using the shared document reader. Add and verify `canvases:write` through the existing connection/reconnect flow before enabling publishing. Reading requires `canvases:read`. [Slack content API](https://docs.slack.dev/reference/methods/canvases.getContent/)
+- Strip exactly one matching provider-generated title prefix from Slack exports. Verify the observed single terminal newline removal for supported prose only; preflight remains exact.
 - Default to append-only changes. Section lookup cannot prove complete section boundaries, so automatic section replacement is disabled. Other edits require explicit whole-document replacement confirmation. There is no silent replacement fallback. [Section lookup](https://docs.slack.dev/reference/methods/canvases.sections.lookup/)
 - Slack currently accepts one change per edit call. Journal each step, stop on partial failure and reconcile the actual result. Separate title changes from body steps. Respect rate limits and editing-lock errors. [Edit operations](https://docs.slack.dev/reference/methods/canvases.edit/)
 - Reuse signed event ingestion and existing file-change mapping. Events request refreshes; they are not text patches. Verify actual canvas event delivery, coalesce notifications and retain periodic/on-open refresh as repair paths. A matching readback suppresses echo revisions without ignoring other users' subsequent edits.
@@ -93,7 +94,7 @@ The sync coordinator owns drafts, conflicts, work and recovery. Adapters own pro
 | `packages/db/src/schema/documents/` | Records, constraints, indexes and migrations. |
 | `packages/documents/src/` | `Documents` service; `DocumentSync` coordinator; repository and encrypted content-store adapters; source contract; pure reconciliation rules. |
 | `packages/slack/src/canvas-source.ts` | Slack source adapter, reusing existing wire client and connections. |
-| `apps/server/src/routes/documents/` | Thin authenticated handlers; worker/dispatcher wiring in existing composition roots. |
+| `apps/server/src/routes/documents.ts` | Thin authenticated handlers; worker/dispatcher wiring in existing composition roots. |
 | `apps/web/src/documents/` | Shared reader/editor, draft state, conflict view, queries and file navigation; reused by existing canvas tab. |
 
 Reuse `Context.Tag` and `Layer` for the pinned **Effect 3.22.3**. Use `Effect.gen` for dependent work; `.pipe` for retries, tracing and Layer composition. Decode boundaries with Schema and derive types. Use Clock/Config/scoped resources. Pure reconciliation is a function, not another injectable service. Restore the missing `context/effect` submodule at its recorded revision before implementation examples are needed; do not copy incompatible Effect 4 examples.
@@ -123,7 +124,7 @@ Each stage runs relevant unit, integration and end-to-end tests, plus `bun run c
 
 # Repository evidence and review decisions
 
-Existing foundations inspected: `packages/slack/src/slack-surfaces.ts`, `packages/slack/src/mapping/workspace-events.ts`, `packages/mail/src/services/s3-attachment-store.ts`, `packages/jobs/src/job-queue.ts`, `packages/schema/src/access/org-permissions.ts`, `packages/chat-sync/tests/harness.ts`, and `apps/web/src/components/chat/tabs/canvas-tab.tsx`. The current canvas implementation fetches HTML on demand; it is not durable two-way sync. The existing webhook delivery-record/enqueue sequence is separate, so the new sync path needs durable work recovery rather than assuming an atomic outbox already exists.
+Existing foundations inspected: `packages/slack/src/slack-surfaces.ts`, `packages/slack/src/mapping/workspace-events.ts`, `packages/mail/src/services/s3-attachment-store.ts`, `packages/jobs/src/job-queue.ts`, `packages/schema/src/access/org-permissions.ts`, `packages/chat-sync/tests/harness.ts`, and `apps/web/src/components/chat/tabs/canvas-tab.tsx`. Before this work, the canvas implementation fetched HTML on demand without durable two-way sync. The existing webhook delivery-record/enqueue sequence is separate, so the new sync path needs durable work recovery rather than assuming an atomic outbox already exists.
 
 Applied skills: repository Effect, Effect best practises, Effect composition, Effect service design and code standards. Existing brain plans remain broader context; this plan implements only files and document sync. Official API/editor references were checked on 28 October 2026.
 
