@@ -27,7 +27,7 @@ export function ChannelHeader({
     <ConversationBar
       source={{ name: `#${conversation.name}`, to: conversation.id }}
     >
-      <ConversationBar.Title>
+      <ConversationBar.Title className="mr-auto">
         {pending ? (
           <PendingIcon className="text-ink-muted!" />
         ) : (
@@ -45,9 +45,6 @@ export function ChannelHeader({
           <OrgBadge key={org.externalId} org={org} />
         ))}
       </ConversationBar.Title>
-      <ConversationBar.Topic>
-        {conversation.topic ?? conversation.purpose}
-      </ConversationBar.Topic>
       {conversation.huddle === null ? null : (
         <HuddleChip conversation={conversation} huddle={conversation.huddle} />
       )}

@@ -26,9 +26,7 @@ export function DocumentView({
   mode,
   onChange,
   layout = "file",
-  title,
 }: {
-  readonly title?: string;
   readonly layout?: "file" | "canvas";
   readonly markdown: string;
   readonly mode: DocumentMode;
@@ -45,28 +43,18 @@ export function DocumentView({
       </div>
     );
   }
-  const omitTitle = layout === "canvas" ? title : undefined;
   return (
     <div
       className={cn(
         "flex min-h-0 flex-1 justify-center",
-        layout === "file"
-          ? "overflow-y-auto [scrollbar-gutter:stable_both-edges]"
-          : "pt-2"
+        layout === "file" &&
+          "overflow-y-auto [scrollbar-gutter:stable_both-edges]"
       )}
       data-document-layout={layout}
     >
       <div className="document-edit-frame flex w-full min-w-0 max-w-full flex-col">
-        <Suspense
-          fallback={
-            <DocumentReader markdown={markdown} omitTitle={omitTitle} />
-          }
-        >
-          <RichDocumentEditor
-            omitTitle={omitTitle}
-            onChange={onChange}
-            value={markdown}
-          />
+        <Suspense fallback={<DocumentReader markdown={markdown} />}>
+          <RichDocumentEditor onChange={onChange} value={markdown} />
         </Suspense>
       </div>
     </div>

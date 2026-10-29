@@ -25,6 +25,7 @@ import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageStream } from "@/components/chat/message-stream";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel-view";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-bar";
+import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/thread-pane";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
@@ -95,6 +96,7 @@ export function ConversationScreen({
   const authors = authorsOf(content.messages);
   const pending = usePendingMessages(conversation.id, null, content.messages);
   const [caughtUp, setCaughtUp] = useState(true);
+  const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
   const search = useSearch({ strict: false });
   const panel = conversationPanel(search);
   const messageId = search.message;
@@ -142,7 +144,11 @@ export function ConversationScreen({
           memberCount={content.memberCount}
           memberIds={authors}
         />
-        <ConversationTabsBar conversation={conversation} panel={panel} />
+        <ConversationTabsBar
+          conversation={conversation}
+          onActions={setTabActions}
+          panel={panel}
+        />
         <ConversationNotice conversation={conversation} />
         {panel.kind === "messages" ? (
           <>
@@ -202,7 +208,9 @@ export function ConversationScreen({
             </ComposerSlot>
           </>
         ) : (
-          <ConversationPanelView conversation={conversation} panel={panel} />
+          <TabActionsSlot value={tabActions}>
+            <ConversationPanelView conversation={conversation} panel={panel} />
+          </TabActionsSlot>
         )}
       </section>
     </SidePane.Layout>

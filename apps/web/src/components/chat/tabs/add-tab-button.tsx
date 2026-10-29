@@ -13,7 +13,7 @@ export function AddTabButton({ to }: { readonly to: ConversationId }) {
   return (
     <button
       aria-label={`Add a tab in ${linkOut.label}`}
-      className={`-ml-2.5 flex size-5.5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-3`}
+      className={`flex size-5.5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-3`}
       onClick={() => open(to)}
       title={`Add a tab in ${linkOut.label}`}
       type="button"

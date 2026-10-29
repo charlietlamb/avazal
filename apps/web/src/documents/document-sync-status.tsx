@@ -5,6 +5,8 @@ import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { useDocumentAutosync } from "@/documents/use-document-autosync";
 import { startChatConnect } from "@/errors/show-error-toast";
 
+const SYNCED = "Synced with Slack";
+
 export function DocumentSyncStatus({
   document,
   markdown,
@@ -19,7 +21,7 @@ export function DocumentSyncStatus({
   const sync = useDocumentAutosync(document, markdown, saved);
   let status =
     document.draft === null && markdown === document.markdown
-      ? "Synced with Slack"
+      ? SYNCED
       : "Waiting to sync…";
   let retry: (() => void) | undefined;
   if (sync.pending) {
@@ -80,7 +82,7 @@ export function DocumentSyncStatus({
   }
   return (
     <>
-      <DocumentSaveIndicator status={status} />
+      <DocumentSaveIndicator status={status} synced={status === SYNCED} />
       {retry ? (
         <Button
           disabled={!saved || sync.pending}

@@ -13,17 +13,7 @@ import { DocumentBreadcrumb } from "@/documents/document-breadcrumb";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import type { DocumentMode } from "@/documents/document-view";
-
-const downloadMarkdown = (name: string, markdown: string) => {
-  const url = URL.createObjectURL(
-    new Blob([markdown], { type: "text/markdown" })
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name.endsWith(".md") ? name : `${name}.md`;
-  link.click();
-  URL.revokeObjectURL(url);
-};
+import { downloadMarkdown } from "@/documents/download-markdown";
 
 export function DocumentHeader({
   children,

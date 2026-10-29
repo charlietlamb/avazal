@@ -267,7 +267,7 @@
   padding-bottom: 40px;
   cursor: text;
 }
-[data-document-layout="file"] .document-editor .ProseMirror {
+[data-document-layout] .document-editor .ProseMirror {
   padding-top: 40px;
 }
 

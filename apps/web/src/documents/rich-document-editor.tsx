@@ -9,9 +9,7 @@ import "@/documents/documents.css";
 export function RichDocumentEditor({
   value,
   onChange,
-  omitTitle,
 }: {
-  readonly omitTitle?: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
@@ -22,7 +20,7 @@ export function RichDocumentEditor({
         <p className="mb-5 text-ink-muted text-xs" role="status">
           {issue}
         </p>
-        <DocumentReader markdown={value} omitTitle={omitTitle} />
+        <DocumentReader markdown={value} />
       </>
     );
   }

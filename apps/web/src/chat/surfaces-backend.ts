@@ -13,9 +13,11 @@ import {
   removeBookmark,
   updateListItem,
 } from "@/chat/surfaces-api";
+import { connectSlackCanvas } from "@/documents/document-sync-api";
 
 export const API_SURFACES_BACKEND = {
   addBookmark,
+  connectCanvas: connectSlackCanvas,
   editBookmark,
   fetchBookmarks,
   fetchCanvas,

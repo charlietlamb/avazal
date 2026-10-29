@@ -9,7 +9,7 @@ export const FIXTURE_TABS: Readonly<
 > = {
   C0DESIGN: [
     { kind: "canvas", label: "Pilot plan", fileId: PILOT_PLAN_ID },
-    { kind: "list", label: "Q4 launch tracker", fileId: LAUNCH_TRACKER_ID },
+    { kind: "list", label: "Launch tracker", fileId: LAUNCH_TRACKER_ID },
     { kind: "files", label: "Files", fileId: null },
     { kind: "pins", label: "Pins", fileId: null },
   ],
