@@ -63,9 +63,15 @@ for (const source of [false, true]) {
       });
     });
     await page.goto(`/dev/document-sync?source=${source}`);
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    if (source) {
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+    }
+    const rich = page.getByRole("textbox", { name: "Document editor" });
+    await expect(rich).toBeVisible();
+    expect(saves).toBe(0);
+    await rich.locator("p").click({ clickCount: 3 });
+    await page.keyboard.type("Saved after debounce 👩🏽‍💻");
     const editor = page.getByRole("textbox", { name: "Markdown document" });
-    await editor.fill("# Persistence\n\nSaved after debounce 👩🏽‍💻");
     await expect.poll(() => saves, { timeout: 3000 }).toBe(1);
     await page.reload();
     await expect(

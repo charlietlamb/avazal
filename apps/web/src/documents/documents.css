@@ -44,6 +44,19 @@
 .document-prose .milkdown {
   min-width: 0;
 }
+.document-prose .document-task {
+  display: flex;
+  align-items: baseline;
+  list-style: none;
+}
+.document-prose .document-task > div {
+  flex: 1;
+  min-width: 0;
+}
+.document-prose .document-task:has(> input:checked) > div {
+  color: var(--color-ink-faint);
+  text-decoration: line-through;
+}
 .document-prose img {
   max-width: 100%;
   height: auto;

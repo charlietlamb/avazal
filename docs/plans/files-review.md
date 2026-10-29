@@ -1,5 +1,9 @@
 # Files and Slack canvas review
 
+Inline editing update, October 29: Files now opens in formatted Edit mode with Read and Markdown available. Headings, lists, selection formatting, keyboard undo/redo and task checkboxes work directly in the document. Slack publishing stays explicit. Unsupported syntax uses the source editor to avoid loss. This is formatted editing, not Obsidian's cursor-dependent syntax reveal or a full Notion block editor.
+
+Validated with 18 Chrome editor/persistence tests, all 28 repository test and typecheck targets, formatting and knip. Live Chrome confirmed checkbox interaction. Evidence: `.audit/files-sync/inline-editor-final.log` and `screenshots/inline-editor.png`. React Doctor reported 76/100 for the full branch; its findings predate this change, including a false positive interpreting Milkdown's `.use()` as a conditional React hook. The signed Dev update is installed; reopen Dev to load it.
+
 Latest `main` through `90c46ee6` is merged in `daeba3c6`. The signed Avazal Dev build is installed at `/Applications/Avazal Dev.app`; quit and reopen it to use this branch. The stable API on port 3008 passed database and encryption health checks. The existing worker on port 3003 remains running. The app was not restarted automatically.
 
 Final checks passed: 39 focused integration tests, 16 Chrome tests, all 28 repository targets without cache, formatting, typecheck, knip and production web build.

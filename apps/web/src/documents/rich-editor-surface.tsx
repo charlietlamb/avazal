@@ -16,6 +16,7 @@ import { Plugin } from "@milkdown/kit/prose/state";
 import { Milkdown, useEditor } from "@milkdown/react";
 import { useEffectEvent, useState } from "react";
 import { readEditorSelection } from "@/documents/editor-selection";
+import { taskListView } from "@/documents/task-list-view";
 import "@/documents/documents.css";
 import {
   type EditorSelection,
@@ -63,6 +64,7 @@ export function RichEditor({ value, onChange }: Props) {
           ctx.update(prosePluginsCtx, (plugins) => [
             ...plugins,
             new Plugin({
+              props: { nodeViews: { list_item: taskListView } },
               view: () => ({
                 update: (view, previous) => {
                   setSelection(readEditorSelection(view));

@@ -12,7 +12,7 @@ import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import { useDocumentForm } from "@/documents/use-document-form";
 
-const MODES = ["read", "markdown"] as const;
+const MODES = ["read", "edit", "markdown"] as const;
 export function NativeDocument({
   document,
   nodes,
@@ -24,7 +24,7 @@ export function NativeDocument({
   readonly onProperties: () => void;
   readonly onHistory: () => void;
 }) {
-  const [mode, setMode] = useState<DocumentMode>("read");
+  const [mode, setMode] = useState<DocumentMode>("edit");
   const state = useDocumentForm(document);
   let status =
     document.source !== null && document.draft !== null

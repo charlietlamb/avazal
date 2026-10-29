@@ -1,6 +1,65 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
 
+test("Inline Markdown shortcuts, undo and mode switches preserve edits", async ({
+  page,
+}) => {
+  await page.goto("/dev/files");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const source = page.getByRole("textbox", { name: "Markdown document" });
+  await source.fill("");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const rich = page.getByRole("textbox", { name: "Document editor" });
+  await rich.click();
+  await page.keyboard.type("## A heading");
+  await expect(rich.locator("h2")).toHaveText("A heading");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("- A list item");
+  await expect(rich.locator("li")).toHaveText("A list item");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+b");
+  await page.keyboard.type("Bold text");
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(rich.locator("strong")).toHaveText("Bold text");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(rich).not.toContainText("Bold text");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(rich.locator("strong")).toHaveText("Bold text");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(source).toContainText("## A heading");
+  await expect(source).toContainText("**Bold text**");
+  const saved = await source.innerText();
+  await page.getByRole("button", { name: "Read", exact: true }).click();
+  await expect(page.locator(".document-prose strong")).toHaveText("Bold text");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(rich.locator("li")).toHaveText("A list item");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect.poll(() => source.innerText()).toBe(saved);
+});
+
+test("Inline checkboxes retain Markdown state and support undo", async ({
+  page,
+}) => {
+  await page.goto("/dev/files");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const rich = page.getByRole("textbox", { name: "Document editor" });
+  const task = rich.getByRole("checkbox", {
+    name: "Agree retention wording for 7.2 with Ana",
+  });
+  await task.check();
+  await expect(task).toBeChecked();
+  await rich.press("ControlOrMeta+z");
+  await expect(task).not.toBeChecked();
+  await task.focus();
+  await task.press("Space");
+  await expect(task).toBeChecked();
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Markdown document" })
+  ).toContainText("[x] Agree retention wording");
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`Files editor preserves source and immediate rich edits · ${theme}`, async ({
     page,
