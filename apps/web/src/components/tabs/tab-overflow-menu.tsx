@@ -17,13 +17,7 @@ import { TAB_OVERFLOW } from "@/components/tabs/tab-styles";
 import { useTabView } from "@/components/tabs/tab-view";
 import { hasClosed } from "@/tabs/closed-tabs";
 import { setTabMenuOpen, useTabMenuOpen } from "@/tabs/tab-menu";
-import {
-  isHomeTab,
-  menuTabs,
-  type OpenTab,
-  TAB_GROUPS,
-  tabGroup,
-} from "@/tabs/tab-model";
+import { menuTabs, type OpenTab, TAB_GROUPS, tabGroup } from "@/tabs/tab-model";
 import { useOpenTab } from "@/tabs/use-open-tab";
 import { useReopenTab } from "@/tabs/use-reopen-tab";
 import type { TabActions } from "@/tabs/use-tab-actions";
@@ -109,7 +103,7 @@ export function TabOverflowMenu({
                 <TabMenuRow
                   active={tab.id === activeId}
                   key={tab.id}
-                  onClose={isHomeTab(tab) ? null : () => actions.close(tab.id)}
+                  onClose={() => actions.close(tab.id)}
                   onOpen={() => openTab(tab)}
                   view={view}
                 />

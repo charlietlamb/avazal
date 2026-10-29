@@ -52,7 +52,7 @@ describe("conversationNotice", () => {
     });
   });
 
-  test("shared channels count the outside people once members load", () => {
+  test("shared channels have no banner before or after members load", () => {
     const shared = { ...channel, shared: "external" } as const;
     expect(
       conversationNotice({
@@ -61,17 +61,15 @@ describe("conversationNotice", () => {
         home: "Autumn",
         shared: null,
       })
-    ).toEqual({ kind: "shared", text: "" });
+    ).toBeNull();
     expect(
       conversationNotice({
         conversation: shared,
         dm: null,
         home: "Autumn",
-        shared: { orgs: [northwind], people: 4 },
-      })?.text
-    ).toBe(
-      "Shared with Northwind. 4 people from their org can read everything here."
-    );
+        shared: { orgs: [northwind] },
+      })
+    ).toBeNull();
   });
 
   test("pending shares wait for the other company", () => {
@@ -80,7 +78,7 @@ describe("conversationNotice", () => {
         conversation: { ...channel, shared: "pending" },
         dm: null,
         home: "Autumn",
-        shared: { orgs: [harbor], people: 0 },
+        shared: { orgs: [harbor] },
       })?.text
     ).toBe(
       "Waiting for Harbor to accept. They'll see everything sent here once they join."

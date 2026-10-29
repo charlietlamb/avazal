@@ -182,12 +182,12 @@ Strip:
 | Order | back, forward, home tab, tabs, `+N`, new tab, spacer, Restart to update, sidebar/pane toggle. |
 | Back / forward | 28px (`size-7`), 7px radius (`rounded-control`, `Button size="mail-icon" variant="ghost"`), 14px chevron, stroke 1.4. Enabled `icon`; disabled (nothing to go to) `ink-ghost`. Replace the Phosphor carets with the Paper chevron paths. |
 | Tab | `TAB`: 28px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
-| Idle | `tab` fill, title 13 / 20 regular `ink-secondary`, mark `icon`. |
+| Idle | `tab` fill, title 13 / 20 medium `ink-secondary`, mark `icon`. |
 | Hover | `tab-hover` fill; the slot shows close. |
 | Active | `ACTIVE_TAB`: `tab-active` fill, 1px inset `tab-edge` ring; title and mark `ink`; the slot shows close. |
 | Unread, plain | `indicator: { kind: "dot" }`: title medium (`ink-secondary`), slot `Badge variant="dot"`. |
 | DM or mention | `indicator: { kind: "count", count }`: title medium `ink`, slot `Badge variant="count"`. Paper puts the unread title in `ink` for DMs and `ink-secondary` for channels; add `text-ink` for count tabs. |
-| Home tab | the same tile (`TAB shrink-0`), 192px, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`Badge variant="count"`), never close. |
+| Home tab | the same tile (`HOME_TAB`), fixed 192px in both mail and chat, hidden below the same 672px titlebar width so switching apps never changes its reserved space, bell (`ActivityIcon`) "Activity" or the view's label; slot holds the count of unread Activity (`Badge variant="count"`), never close. |
 | Marks | 16px slot (`TAB_MARK`). Glyphs 14px, stroke 1.3: bell (Activity), `#` (`HashIcon`), lock (`LockIcon`), envelope (mail thread; today the sender avatar), thread lines (thread). People: 16px avatar, `rounded-tile`, 9 / 12 semibold initial. |
 | Close | 10px X, stroke 2.5, `ink-muted`, inside the 18px slot; hover `alpha-8` and `ink`. Middle click closes. |
 | `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `Badge variant="dot"` when any hidden tab has an indicator. Opens All tabs. Wired. |
@@ -284,3 +284,9 @@ Gaps: none in this section.
 - `apps/web/e2e/design/*.json` parity snapshots (tabs, toasts, menus) were captured against the old 28px tabs, 30px menu rows and chip key tiles; regenerate them after each board lands.
 - The menu surface tokens apply to every menu in the app, so chat and mail menus already moved to 32px rows and the `menu` fill; check each board's dev route in light and dark.
 - `done-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
+
+Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
+
+The far-right titlebar action is a 28px icon button with a 16px Phosphor ArrowClockwise icon, labelled “Reload Avazal”. It reloads the UI at the current URL from the installed renderer. When a downloaded desktop update is ready, the same slot shows DownloadSimple in the success colour and offers “Restart to update Avazal”.
+
+Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab list. Activity, Threads, Drafts & sent and Later close by button, middle-click, keyboard or context menu, selecting the adjacent tab. Sidebar navigation opens the home tab again.

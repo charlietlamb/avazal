@@ -19,7 +19,7 @@ export function AppPanel({
   const { open, isMobile } = useSidebar();
   const joined = open && !isMobile;
   return (
-    <div className="flex min-w-0 flex-1 flex-col desktop:pt-11 pt-2 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
+    <div className="flex min-w-0 flex-1 flex-col desktop:pt-(--titlebar-height) pt-2 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
       {bar}
       <main
         className={cn(

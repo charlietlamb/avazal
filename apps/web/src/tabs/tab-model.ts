@@ -51,29 +51,28 @@ export const DocumentTab = Schema.Struct({
 });
 export type DocumentTab = typeof DocumentTab.Type;
 
+export const HomeTab = Schema.Struct({
+  id: Schema.Literal("home:chat"),
+  kind: Schema.Literal("home"),
+});
+export type HomeTab = typeof HomeTab.Type;
+
 export const OpenTab = Schema.Union(
   SectionTab,
   ChatTab,
   ThreadTab,
+  HomeTab,
   DocumentTab
 );
 export type OpenTab = typeof OpenTab.Type;
 
 export const ThreadTabs = Schema.Array(OpenTab);
 
-export interface HomeTab {
-  readonly id: "home:chat";
-  readonly kind: "home";
-}
-
 export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
 
-export type MenuTab = OpenTab | HomeTab;
+export type MenuTab = OpenTab;
 
-export const menuTabs = (tabs: readonly OpenTab[]): readonly MenuTab[] => [
-  CHAT_HOME_TAB,
-  ...tabs,
-];
+export const menuTabs = (tabs: readonly OpenTab[]): readonly MenuTab[] => tabs;
 
 export const sectionTab = (id: Section): SectionTab => ({
   id,

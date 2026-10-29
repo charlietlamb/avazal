@@ -1,8 +1,8 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
 
 export function AddTabButton({ to }: { readonly to: ConversationId }) {
   const linkOut = useChatDirectory().capabilities?.linkOut ?? null;
@@ -18,7 +18,7 @@ export function AddTabButton({ to }: { readonly to: ConversationId }) {
       title={`Add a tab in ${linkOut.label}`}
       type="button"
     >
-      <PlusSmallIcon />
+      <PlusIcon aria-hidden="true" weight="bold" />
     </button>
   );
 }

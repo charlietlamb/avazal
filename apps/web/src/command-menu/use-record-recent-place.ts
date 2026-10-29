@@ -7,6 +7,7 @@ import {
 import {
   isChatTab,
   isDocumentTab,
+  isHomeTab,
   isSectionTab,
   type OpenTab,
 } from "@/tabs/tab-model";
@@ -23,7 +24,7 @@ const shownPlace = (
   thread: string | null
 ): RecentPlace | null => {
   for (const tab of tabs) {
-    if (isSectionTab(tab) || isDocumentTab(tab)) {
+    if (isSectionTab(tab) || isDocumentTab(tab) || isHomeTab(tab)) {
       continue;
     }
     const id = isChatTab(tab) ? conversation : thread;

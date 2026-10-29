@@ -82,7 +82,7 @@ Board 1ZZY-0, a sheet of nine states. One 44px title row for every conversation,
 | Topic | `ConversationTopic`, 13 / 20 `ink-faint`, `pl-1`, one line, truncates first. |
 | Members | `MemberStack`: 28px, `shadow-line`, faces 20px `rounded-item` 4px overlap 2px `panel` ring, count 13 / 16 medium `ink-secondary`. |
 | Bell, More | 28px `IconButton` `toolbar` `lg`, 16px glyph `icon`. Muted: bell with a slash on an `alpha-4` tile, glyph `ink-secondary`; the name stays full contrast. More open: `alpha-8`, glyph `ink`. |
-| Shared (Slack Connect) | `OrgBadge` (md) after the name. Notice: globe, "Shared with Northwind. 4 people from their org can read everything here." + "Channel details" (opens details · about). |
+| Shared (Slack Connect) | `OrgBadge` (md) after the name. No persistent shared-channel banner below the tabs. Sharing details remain in Channel details. |
 | Pending | Notice: clock, "Waiting for Harbor to accept. They'll see everything sent here once they join." + "Open in Slack ↗". Sending still works. |
 | External DM | 20px avatar with presence, name, `OrgBadge` (md). No members, no topic. Notice: globe, "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM." No action. |
 | Tab row | 36px, `pl-6 pr-3`, 20px gap, `border-b border-border` (see 36). |
@@ -222,3 +222,21 @@ Use the existing semantic palette in both themes. Rich details are native 14/20,
 The renderer decodes Slack container, card, carousel, context_actions, data_table and data_visualization payloads. Nested content preserves the standard block renderer. Table filtering/sorting/paging and chart detail are local view state; callback actions use the existing message action scope and provider fallback. No third-party callback proxy is introduced.
 
 Secondary rich-message actions use the shared soft-button surface: `bg-tab`, inset 1px `border`, `hover:bg-alpha-8`, 28px height and 12px horizontal padding. Default labels use `ink-menu`; destructive labels use `destructive` on the same neutral surface. Compact actions use the same treatment at 22px. Primary actions retain their semantic fill. Updated dark/light boards 2ITN-0 and 2IX9-0.
+
+## Quiet plan disclosure — 2026-10-29
+
+Paper Charlie 2, avazal rich: `2M9L-0`. Plan headings fit their content,
+with 8px horizontal padding, a 34px minimum height and a subtle hover fill.
+Step counts and chevrons sit next to the title. Plain steps remain informational;
+steps with detail retain disclosure behavior. Hovering a plan control does not
+also fill the surrounding message. Status colors retain their existing meaning.
+
+Lower tab refinement (Paper `2MFY-0`): match measured Slack tabs with
+13px bold labels, 38px rows and a 2px active underline. This supersedes
+the earlier 36px/medium treatment; retain Avazal font, colours and spacing.
+
+Agent tool steps (Paper avazal rich `2MG9-0`): use 30px single-line rows
+with 13px labels. Shell-prefixed tasks show “Run command”; file reads show
+the filename. Expand to reveal the exact command/path in the existing code
+block with copy support. Preserve rich descriptions, outputs and sources.
+Keep the outer plan rail, removing the redundant nested rail around details.

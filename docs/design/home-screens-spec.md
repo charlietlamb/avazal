@@ -225,3 +225,26 @@ Fixtures: each agent adds its own scenes to the dev fixtures it already reads (`
 ## Verification
 
 `apps/web/e2e/design/compare-styles.ts` (`bun run design:styles`) against `/dev/chat?state=design` plus the params above. Rows must measure 36px, lanes their fixed widths, and hovering a row must not move any lane (actions are `opacity`, not `display`).
+
+## Consistent home headers — 2026-10-29
+
+Paper Charlie 2, avazal chat: approved Activity `2LK7-0`; family `2MEN-0`.
+Activity, Drafts & sent, Threads, Later and Huddles share a 44px title row,
+18px regular Phosphor icon, 15px semibold title and 18px left inset.
+Tabbed screens use the conversation header's 36px underline tabs, with a
+single bottom separator. Existing notification controls and data remain unchanged.
+
+Threads correction: Paper `2MFM-0` uses the same 44px + 36px header rhythm,
+with a Following tab and unread count. Remove the old inline subtitle and
+notification shortcut; use the right-turning Phosphor ArrowElbowDownRight.
+
+Lower tab refinement (Paper `2MFY-0`): match measured Slack tabs with
+13px bold labels, 38px rows and a 2px active underline. This supersedes
+the earlier 36px/medium treatment; retain Avazal font, colours and spacing.
+
+Icon refinement: home header icons and conversation tab file/list/add controls
+use Phosphor bold at their existing dimensions (Paper `2MFY-0`).
+
+Tab wrappers size to their 38px contents plus the bottom border; do not
+constrain the border-box to 38px. Hide scrollbar chrome and disable vertical
+overflow while preserving horizontal scrolling on narrow panes.

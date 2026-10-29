@@ -2,6 +2,7 @@ import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
+import { BookmarkSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
 import { queryFailure } from "@/chat/query-failure";
@@ -14,6 +15,7 @@ import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { InfoIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
@@ -72,23 +74,32 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
   };
   return (
     <HomeScreen>
-      <HeaderBar className="gap-2.5" size="sm">
-        <HomeTabs label="Later">
-          {TABS.map((tab) => (
-            <HomeTab
-              active={tab.state === state}
-              count={countOf(tab)}
-              key={tab.state}
-              to={{ kind: "later", state: tab.state }}
-            >
-              {tab.label}
-            </HomeTab>
-          ))}
-        </HomeTabs>
-        <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
-          Only in Avazal
-        </span>
-      </HeaderBar>
+      <HomeHeader
+        icon={BookmarkSimpleIcon}
+        tabs={
+          <HeaderBar
+            className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
+            size="sm"
+          >
+            <HomeTabs label="Later">
+              {TABS.map((tab) => (
+                <HomeTab
+                  active={tab.state === state}
+                  count={countOf(tab)}
+                  key={tab.state}
+                  to={{ kind: "later", state: tab.state }}
+                >
+                  {tab.label}
+                </HomeTab>
+              ))}
+            </HomeTabs>
+            <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
+              Only in Avazal
+            </span>
+          </HeaderBar>
+        }
+        title="Later"
+      />
       <HomeBody
         empty={
           <EmptyState variant="list">

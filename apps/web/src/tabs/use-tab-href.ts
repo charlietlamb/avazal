@@ -3,6 +3,7 @@ import { patchSearch } from "@/mail/mail-navigation";
 import {
   isChatTab,
   isDocumentTab,
+  isHomeTab,
   isSectionTab,
   type OpenTab,
 } from "@/tabs/tab-model";
@@ -16,6 +17,13 @@ export function useTabHref() {
         to: "/files",
         search: { document: tab.id },
       }).href;
+    }
+    if (isHomeTab(tab)) {
+      const location = router.state.location;
+      return location.pathname.endsWith("/chat") &&
+        !location.search.conversation
+        ? location.href
+        : router.buildLocation({ to: "/chat" }).href;
     }
     if (isChatTab(tab)) {
       return router.buildLocation({ to: "/chat", search: chatTabSearch(tab) })

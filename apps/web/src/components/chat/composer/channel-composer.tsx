@@ -19,7 +19,7 @@ export function ChannelComposer({
       placeholder={placeholder}
       threadRootId={null}
     >
-      <Composer.Frame>
+      <Composer.Frame expandDropzone>
         <Composer.Suggestions />
         <Composer.Card>
           <Composer.Scheduled />

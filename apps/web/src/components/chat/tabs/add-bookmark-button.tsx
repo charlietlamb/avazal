@@ -1,6 +1,6 @@
 import { IconButton } from "@avazal/ui/components/icon-button";
+import { PlusIcon } from "@phosphor-icons/react";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
-import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
 
 export function AddBookmarkButton() {
   return (
@@ -10,7 +10,7 @@ export function AddBookmarkButton() {
       size="md"
       variant="quiet"
     >
-      <PlusSmallIcon />
+      <PlusIcon aria-hidden="true" weight="bold" />
     </IconButton>
   );
 }

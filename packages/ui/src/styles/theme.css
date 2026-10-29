@@ -173,7 +173,7 @@
   --shadow-line: inset 0 0 0 1px var(--line-strong);
   --shadow-hairline: inset 0 0 0 1px var(--hairline);
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
-  --shadow-underline: inset 0 -1.5px 0 var(--ink);
+  --shadow-underline: inset 0 -2px 0 var(--ink);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
   --shadow-rule: inset 0 -1px 0 var(--border-subtle);
   --shadow-popup: inset 0 1px 0 0 rgb(255 255 255 / 6%), var(--shadow-popover);

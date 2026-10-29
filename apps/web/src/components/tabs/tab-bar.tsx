@@ -47,10 +47,10 @@ export function TabBar({
         section={section}
       />
       <div className="flex flex-1 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">
-        <UpdateButton />
         {end}
         {more}
         {pane}
+        <UpdateButton />
       </div>
     </header>
   );

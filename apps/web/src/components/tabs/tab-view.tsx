@@ -1,7 +1,13 @@
 import { FileTextIcon, ShieldCheckIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import {
+  chatView as parseChatView,
+  searchFor,
+  validateChatSearch,
+} from "@/chat/chat-view";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
+import { homeTab } from "@/components/chat/chat-home-tab";
 import { LockIcon } from "@/components/chat/chat-icons";
 import { MailLink } from "@/components/mail/mail-link";
 import {
@@ -9,7 +15,7 @@ import {
   DraftsIcon,
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
-import { BellMark, EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
+import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { sectionTarget } from "@/mail/section-tabs";
 import { useThreadActions } from "@/mail/use-thread-actions";
@@ -118,16 +124,28 @@ const threadView = (
   link: (props) => <MailLink {...props} go={{ thread: tab.id }} />,
 });
 
-const homeView = (indicator: TabIndicator | null): TabView => ({
+const homeView = (
+  indicator: TabIndicator | null,
+  home: ReturnType<typeof homeTab>,
+  chatHere: boolean
+): TabView => ({
   design: "home-tab",
   indicator,
   markRead: null,
-  title: "Activity",
-  mark: <BellMark />,
-  link: (props) => <Link {...props} to="/chat" />,
+  title: home.label,
+  mark: home.icon,
+  link: (props) => (
+    <Link
+      {...props}
+      search={searchFor(home.to)}
+      to={chatHere ? "." : "/chat"}
+    />
+  ),
 });
 
 export function useTabView() {
+  const location = useLocation();
+  const home = homeTab(parseChatView(validateChatSearch(location.search)));
   const tabs = useOpenTabs();
   const chat = useChatUnread(
     tabs.filter(isChatTab).map((tab) => tab.workspaceId)
@@ -151,7 +169,7 @@ export function useTabView() {
       };
     }
     if (isHomeTab(tab)) {
-      return homeView(chat.activity);
+      return homeView(chat.activity, home, location.pathname.endsWith("/chat"));
     }
     if (isSectionTab(tab)) {
       return sectionView(tab.id);

@@ -77,7 +77,7 @@ export function ThreadPane({
     threadRootId: thread.root.id,
   });
   return (
-    <SidePane aria-label="Thread">
+    <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
       <SidePane.Header className="pl-2.5" size="pane">
         <ThreadSourceMark root={thread.root} />
         <HeaderBar.Title>Thread</HeaderBar.Title>

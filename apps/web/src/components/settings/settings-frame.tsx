@@ -51,7 +51,7 @@ export function SettingsFrame({
         >
           <SettingsCommands>
             <MailSidebar now={now} page={page} user={user} view={null} />
-            <div className="flex min-w-0 flex-1 flex-col desktop:pt-11 pt-1 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
+            <div className="flex min-w-0 flex-1 flex-col desktop:pt-(--titlebar-height) pt-1 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
               <SettingsTopBar />
               <SettingsPanel>
                 <SettingsNav />

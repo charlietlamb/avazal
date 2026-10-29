@@ -32,7 +32,9 @@ export function MessageRow({
       className={cn(
         "group/message relative flex gap-2.5",
         className,
-        highlighted && "bg-fill-card"
+        highlighted && "bg-fill-card",
+        !(state.editing || state.threadOpen) &&
+          "has-[[data-plan]:hover]:bg-transparent"
       )}
       data-message={state.message.id}
       ref={trackHover}

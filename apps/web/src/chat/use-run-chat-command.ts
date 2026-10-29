@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ChatCommandId, chatCommandView } from "@/chat/chat-commands";
 import { type ChatView, patchChatSearch } from "@/chat/chat-view";
 import { openNewMessage } from "@/components/chat/new-message/new-message-store";
+import { CHAT_HOME_TAB } from "@/tabs/tab-model";
 
 export interface ChatCommandRunner {
   readonly run: (id: ChatCommandId) => boolean;
@@ -14,7 +15,7 @@ export function useRunChatCommand({
   closeTab,
 }: {
   readonly activeId: ConversationId | null;
-  readonly closeTab: (id: ConversationId) => void;
+  readonly closeTab: (id: string) => void;
 }): ChatCommandRunner {
   const navigate = useNavigate();
 
@@ -30,10 +31,7 @@ export function useRunChatCommand({
     }
     switch (id) {
       case "chat.closeTab":
-        if (activeId === null) {
-          return false;
-        }
-        closeTab(activeId);
+        closeTab(activeId ?? CHAT_HOME_TAB.id);
         return true;
       case "chat.newMessage":
         openNewMessage();

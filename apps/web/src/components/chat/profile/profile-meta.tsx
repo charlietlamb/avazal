@@ -22,18 +22,13 @@ function MetaLine({
   icon,
   label,
   note,
-  row,
 }: {
   readonly icon: ReactNode;
   readonly label: string;
   readonly note: string | null;
-  readonly row: 1 | 2 | 3;
 }) {
   return (
-    <p
-      className="flex min-w-0 items-center gap-2 text-label"
-      style={{ gridRow: row }}
-    >
+    <p className="flex min-w-0 items-center gap-2 text-label">
       <span className="flex w-3.5 shrink-0 justify-center text-icon">
         {icon}
       </span>
@@ -66,8 +61,11 @@ export function ProfileMeta({
     paused && presence?.dndUntil
       ? `notifications paused ${untilLabel(presence.dndUntil, now, myZone)}`
       : null;
+  if (!status?.text && look === null && member.timeZone === null) {
+    return null;
+  }
   return (
-    <div className="grid h-17 grid-rows-3 gap-1">
+    <div className="flex flex-col gap-1">
       {status === null || status.text === "" ? null : (
         <MetaLine
           icon={
@@ -85,7 +83,6 @@ export function ProfileMeta({
               ? null
               : untilLabel(status.expiresAt, now, myZone)
           }
-          row={1}
         />
       )}
       {look === null ? null : (
@@ -93,7 +90,6 @@ export function ProfileMeta({
           icon={<Avatar.Presence className="size-2" status={look.dot} />}
           label={look.label}
           note={presenceNote}
-          row={2}
         />
       )}
       {member.timeZone === null ? null : (
@@ -105,7 +101,6 @@ export function ProfileMeta({
               ? zoneCity(member.timeZone)
               : offsetLabel(now, member.timeZone, myZone)
           }
-          row={3}
         />
       )}
     </div>
