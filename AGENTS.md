@@ -8,6 +8,10 @@
 - The "00 · Avazal run · index" board tracks every surface's status (Built ✓, Design ✓ · build, Old design, No design, Not in code).
 - Paper's desktop MCP server runs locally at `http://127.0.0.1:29979/mcp` (streamable HTTP). Read values with `get_jsx` / `get_computed_styles`, never from screenshots.
 
+## Product controls
+
+Use the shared dropdown/menu components for product choices. Do not use native `<select>` menus in application UI.
+
 ## Checks
 
 `bunx ultracite check`, `bun run typecheck`, `bun run knip`, `bun run test`. UI work previews on `/dev/chat` in light and dark.
