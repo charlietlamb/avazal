@@ -86,6 +86,26 @@
       "body_write": "append-only",
       "created_at": "2026-10-29T00:57:47.356Z",
       "updated_at": "2026-10-29T00:57:58.134Z"
+    },
+    {
+      "id": "dop_nf0bq5mnetxegb024xnn",
+      "document_id": "doc_ygadgcnxkbayvam9n7kh",
+      "state": "conflict",
+      "next_step": 0,
+      "attempts": 1,
+      "body_write": "replace-document",
+      "created_at": "2026-10-29T08:20:02.385Z",
+      "updated_at": "2026-10-29T08:20:09.558Z"
+    },
+    {
+      "id": "dop_80my1cbwzgvafaztvjej",
+      "document_id": "doc_ygadgcnxkbayvam9n7kh",
+      "state": "verified",
+      "next_step": 1,
+      "attempts": 1,
+      "body_write": "append-only",
+      "created_at": "2026-10-29T08:22:33.510Z",
+      "updated_at": "2026-10-29T08:22:43.193Z"
     }
   ]
 }

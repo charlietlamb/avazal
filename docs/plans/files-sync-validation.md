@@ -41,15 +41,15 @@ Slack has no documented expected-revision edit precondition. The test suite must
 | Real rich-editor outbound | Typed a new paragraph in Milkdown and published without editing its serialized source. Operation `dop_vgyak34pr0b9cej9gwer` reached `verified` in 10.78 seconds; the exact marker appeared in real Slack. |
 | Shared identity | Files and the channel opened `doc_ygadgcnxkbayvam9n7kh`, with the same source content. |
 | Real concurrent edits | Created a private local draft, then changed Slack. Publishing reported a conflict before any remote step; Slack retained its competing edit and the local draft remained intact. Reviewed both, merged them, then verified an append-only publish in Slack. Operation `dop_9djtcks95qbc84dxbfdt` reached `verified` in 14.47 seconds. |
-| Persistence and recovery tests | 21 tests / 101 assertions against real Postgres and LocalStack, covering storage failures, history, isolation, conditional writes, unknown append barriers and worker lifetime. |
+| Persistence and recovery tests | 29 tests / 166 assertions against real Postgres and LocalStack, covering storage failures, history, isolation, conditional writes, unknown append barriers and worker lifetime. |
 | Slack HTTP integration and source identity | 10 tests / 66 assertions against the Slack protocol fake, including OAuth identities, readback, conflicts, lost responses and definitive permission rejection. |
 | Adapter fuzz | 13 tests / 582 assertions, including seeded state sequences, Unicode and export-envelope cases. |
-| Chrome regressions | 11 tests passed: source/rich switching, last-keystroke preservation, toolbar commands, unsupported syntax, sanitization, autosave/reload, failed-save retention, navigation blocking, history restore, empty paragraphs/list items and compatibility checks on editor entry. |
-| Static checks | Repository formatting, typecheck and knip passed. Full repository test command passed all 28 targets (26 cached on the final rerun; the preceding uncached server run passed 227 tests). |
+| Chrome regressions | 16 tests passed: source/rich switching, last-keystroke preservation, toolbar commands, unsupported syntax, sanitization, autosave/reload, failed-save retention, denied-read recovery, conflict resolution, source-owned archive controls, navigation blocking, history restore, empty paragraphs/list items and compatibility checks on editor entry. |
+| Static checks | Repository formatting, typecheck and knip passed. All 28 repository targets passed with cache bypassed under Bun 1.3.14, matching CI. Production web build passed. |
 
 The real canvas is [Test canvas in Avazal](https://avazal.slack.com/docs/T0CB9435L4X/F0CCDUAGA6T). Only Avazal / Avazal Dev permissions were changed. Autumn permissions were not changed. The expired OAuth tunnel was replaced locally with a Slack-approved localhost callback; no development server was exposed publicly.
 
-Evidence is in `.audit/files-sync/`: browser screenshots, `live-journal.json`, `documents-final.log`, `slack-http-final.log`, `browser-final.log`, and repository check logs. Logs are local evidence, not required deployment inputs.
+Evidence is in `.audit/files-sync/`: browser screenshots, `live-journal.json`, `integration-audit-final.log`, `browser-audit-final.log`, `test-ci-runtime.log`, `build-web.log`, and repository check logs. The final combined integration run passed 39 tests and 232 assertions. Logs are local evidence, not required deployment inputs.
 
 ## Defects found and fixed
 
@@ -62,7 +62,7 @@ Evidence is in `.audit/files-sync/`: browser screenshots, `live-journal.json`, `
 - Kept unacknowledged appends unresolved even when another edit happens to produce matching content. Never replay them blindly.
 - Distinguished explicit write rejection from ambiguous delivery, so permission denial cannot permanently lock an unchanged canvas.
 - Isolated unavailable connected rows so native files still load; direct source reads continue to fail closed.
-- Prevented unknown operations and oldest-binding polling from starving new work; kept recovery running after defects and stopped it when its scope closes.
+- Excluded blocked queued operations and active bindings from recovery/refresh selection; eligible work is ordered by age; kept recovery running after defects and stopped it when its scope closes.
 - Fixed a send-later test race by waiting for both sent status and settlement before comparing its unchanged-row sentinel. Full-row assertions remain intact.
 - Found an existing auth timer issue through the full suite. Already-bound connections no longer register an unnecessary five-second timeout. Timing assertions were retained.
 
@@ -70,6 +70,27 @@ Evidence is in `.audit/files-sync/`: browser screenshots, `live-journal.json`, `
 
 Slack has no conditional write API. A competing edit between comparison and dispatch can still be overwritten by an explicitly approved replacement. Unsupported Markdown transformations or unrecognized export envelopes refuse safely; exact dialect parity is not claimed. Other provider normalization mismatches remain conflicts for review.
 
-Unknown append outcomes remain blocked for operator investigation. This release does not add an unsafe force-retry action. Native documents are organisation-shared and drafts author-private. Per-file sharing, remote title editing, automatic section edits, Linear integration, raw provider JSON archives, full-text indexing and orphan-object collection are deferred. Production metrics dashboards, persisted cross-worker parent trace context and independently configurable read/write rollout flags are also follow-ups; current service spans and durable operation IDs support inspection.
+Unknown append outcomes remain blocked for operator investigation. This release does not add an unsafe force-retry action. Native documents are organisation-shared and drafts author-private. Connected archive is refused by the API and disabled in properties; unlink/reconnect is deferred. Per-file sharing, remote title editing, automatic section edits, Linear integration, raw provider JSON archives, full-text indexing and orphan-object collection are deferred. Production metrics dashboards, persisted cross-worker parent trace context and independently configurable read/write rollout flags are also follow-ups; current service spans and durable operation IDs support inspection.
 
 Applied Poteto principles: **Model the domain** produced explicit operation states; **Sequence verifiable units** kept storage, sync and UI gates separate; **Prove it works** required real Chrome and provider readback, which exposed the autosave and title-envelope defects.
+
+## Conflict hardening follow-up
+
+The second audit reproduced the following failures before fixing them. Tests run against real Postgres and LocalStack unless marked browser.
+
+| Failure reproduced | Regression and resulting guarantee |
+| --- | --- |
+| Exact remote conflict body disappeared before refresh | Definitive preflight/readback conflicts retain the observed body in immutable history without changing the head, binding or any draft; later refresh and terminal retries preserve it. |
+| Draft generation reset after publish | Old publish requests cannot target a replacement draft; three publish cycles keep prior idempotency results and preserve another author's complete draft. |
+| 100 blocked queued writes hid uncertain recovery | The blocked rows no longer occupy the due-work batch; the uncertain operation is reconciled without resending. |
+| 32 active bindings filled the refresh batch | Unrelated documents still receive background updates. |
+| Archive during preflight still sent a write | Dispatch checks the current row before sending; an already dispatched request cannot be retracted. |
+| Failed read unmounted an unsaved editor | Browser tests retain its buffer and unload/navigation guards across denied access and recovery; unavailable content is hidden. |
+| Resolved conflict retained obsolete status text | Browser test confirms both reviewed edits remain and the obsolete conflict message disappears. Pending operations are not reset. |
+| Dependency changes reused server test cache | Turbo now includes dependency tests in its hash graph. Dry-run evidence is saved in `test-cache-proof.json`. |
+
+A fresh real Slack conflict refused operation `dop_nf0bq5mnetxegb024xnn` before any remote step. After reviewing both edits, append-only operation `dop_80my1cbwzgvafaztvjej` verified in 9.68 seconds. Both markers appeared exactly once in Slack and Avazal.
+
+For a short walkthrough, see [the review guide](files-review.md).
+
+Final checks supersede earlier cached results. The global Bun 1.3.5 ignored exclusion flags; the final forced run used CI's Bun 1.3.14 through an isolated npm invocation. The repository-wide crypto import check no longer uses a package-local cache.

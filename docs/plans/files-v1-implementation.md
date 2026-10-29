@@ -55,17 +55,17 @@ For a draft, retain three Markdown bodies: B is its source base, L is the local 
 | L equals R | Already converged; reconcile without another write. |
 | L and R both differ from B | Preserve both; show a comparison and require resolution. No last-writer-wins overwrite. |
 
-V1 uses conservative conflict detection, not automatic merging. Resolving a conflict creates a new draft based on the latest observed R. A second user’s draft remains based on its original revision, so it must reconcile after someone else publishes.
+V1 uses conservative conflict detection, not automatic merging. A definitive preflight or readback conflict stores its observed remote body as an immutable revision without advancing the current head or clearing any draft. Ambiguous recovery stays unknown; not every intermediate provider response is archived. Resolving a conflict creates a new draft based on the latest observed R. A second user’s draft remains based on its original revision, so it must reconcile after someone else publishes.
 
 **Publish sequence:**
 
-1. Authenticate the actor, verify organisation membership and provider write access, then freeze the requested draft generation into a durable operation. Return an operation ID.
+1. Authenticate the actor, verify organisation membership, source visibility and write scope, then freeze the requested draft generation into a durable operation. Return an operation ID.
 2. Claim the binding's work. Fetch current remote content, validate B/L/R, and produce an explicit write plan. Reject unsupported/lossy conversions before any remote mutation.
-3. Persist the intent before each provider call. Apply the smallest supported change. Record each completed step; a multi-step publish is not atomic.
+3. Persist the complete plan before dispatch, then record the completed-step cursor after each acknowledgement. Apply the smallest supported change. A multi-step publish is not atomic, and Slack can still reject its per-canvas editor permission at dispatch.
 4. Read the provider back. Reconcile its normalised result into a new revision and acknowledge the operation only after verification. Clear only the exact draft generation published; later typing remains a draft.
 5. On a timeout or crash after dispatch, mark the result **unknown**, fetch and reconcile before considering another write. Never blindly retry a potentially applied append or create. An unprovable result requires review.
 
-A durable Postgres operation record is the work queue. A scoped worker scans due operations every two seconds; a separate thirty-second loop repairs source freshness. No new SQS job is needed. Workers reload records, claim database leases, and fence commits. Recovery prioritises queued and expired work; unknown operations back off and source repair visits oldest bindings first. Never hold a database transaction open during network I/O. Expired in-flight writes enter recovery, not immediate concurrent retransmission.
+A durable Postgres operation record is the work queue. A scoped worker scans due operations every two seconds; a separate thirty-second loop repairs source freshness. No new SQS job is needed. Workers reload records, claim database leases, and fence commits. Recovery processes the oldest eligible work, excluding queued rows blocked by an active operation; unknown operations back off and source repair visits oldest eligible bindings first and excludes active publications. Never hold a database transaction open during network I/O. Expired in-flight writes enter recovery, not immediate concurrent retransmission.
 
 **Important Slack boundary:** its documented edit arguments expose no expected-revision/ETag precondition. Fetch-before-write and readback reduce risk but cannot prevent every concurrent Slack edit from being overwritten, nor detect every lost intermediate edit. Local fencing cannot fence Slack's servers. Strict zero-lost-update publishing is therefore not a guarantee we can offer on this API. Keep Slack publishing behind a separate release gate; if that guarantee is required, retain provider-native editing or publish an explicit new copy until stronger provider support exists. [Slack canvas edits](https://docs.slack.dev/reference/methods/canvases.edit/)
 
@@ -97,11 +97,11 @@ The sync coordinator owns drafts, conflicts, work and recovery. Adapters own pro
 | `apps/server/src/routes/documents.ts` | Thin authenticated handlers; worker/dispatcher wiring in existing composition roots. |
 | `apps/web/src/documents/` | Shared reader/editor, draft state, conflict view, queries and file navigation; reused by existing canvas tab. |
 
-Reuse `Context.Tag` and `Layer` for the pinned **Effect 3.22.3**. Use `Effect.gen` for dependent work; `.pipe` for retries, tracing and Layer composition. Decode boundaries with Schema and derive types. Use Clock/Config/scoped resources. Pure reconciliation is a function, not another injectable service. Restore the missing `context/effect` submodule at its recorded revision before implementation examples are needed; do not copy incompatible Effect 4 examples.
+Reuse `Context.Tag` and `Layer` for the pinned **Effect 3.22.3**. Use `Effect.gen` for dependent work; `.pipe` for retries, tracing and Layer composition. Decode boundaries with Schema and derive types. Use Clock/Config/scoped resources. Pure reconciliation is a function, not another injectable service. Use the pinned installed Effect source and repository conventions; do not copy incompatible Effect 4 examples.
 
 The minimum HTTP operations are list/read/history, create/move/archive, conditional native save, conditional draft save, connect/refresh, publish/status and resolve conflict. Every content write carries an expected revision or draft generation. Publish additionally carries an idempotency key. The API returns saved revision and sync status separately. A future MCP wrapper calls these same services; it never accesses buckets directly.
 
-Better Auth remains the authority for organisation roles. Reuse existing membership, connection and source-access checks; a background operation uses its recorded organisation and actor rather than the UI's active organisation. Local unlink/archive stops future sync without deleting the remote object. Disconnect during an in-flight write records the uncertain result and prevents further dispatch.
+Better Auth remains the authority for organisation roles. Reuse existing membership, connection and source-access checks; a background operation uses its recorded organisation and actor rather than the UI's active organisation. Native archive is supported. Connected archive is refused until an explicit unlink/reconnect flow is implemented. Disconnect during an in-flight write records the uncertain result and prevents further dispatch.
 
 # Implementation sequence and verification
 
