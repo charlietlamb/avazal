@@ -248,3 +248,19 @@ use Phosphor bold at their existing dimensions (Paper `2MFY-0`).
 Tab wrappers size to their 38px contents plus the bottom border; do not
 constrain the border-box to 38px. Hide scrollbar chrome and disable vertical
 overflow while preserving horizontal scrolling on narrow panes.
+
+## Shared underline tab icons · 29 October 2026
+
+Every underline tab has a decorative, regular-weight Phosphor icon before its label. Both tab sizes use 14px icons and 6px spacing; icons inherit active/idle text colour. Counts, labels, links and keyboard focus are unchanged. `HomeTab` requires an icon. Segmented view controls are a separate pattern.
+
+| Tab bar | Icons |
+| --- | --- |
+| Activity | All: Bell; DMs: ChatCircle; Mentions: At; Threads: Chats |
+| Drafts & sent | Drafts: PencilSimple; Scheduled: Clock; Sent: PaperPlaneTilt |
+| Threads | Following: Chats |
+| Later | In progress: Clock; Archived: Archive; Completed: CheckCircle |
+| Directory | People: Users; Channels: Hash; User groups: UsersThree; External: Globe; Invitations: EnvelopeSimple |
+| Channel details | About: Info; Members: Users; Settings: Gear; Agents and apps: Robot; Automations: Lightning |
+| Channel | Messages: ChatCircle; Files: Paperclip; Pins: PushPin; Canvas: Note; List: ListChecks |
+
+The shared rule is shown on Paper board `2MJC-0`, "Underline tabs · shared icon rule", on [Avazal run](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-H-0). This supersedes icon-free tab examples in older boards. Directory and details rows scroll horizontally when needed. Chrome checked all seven tab bars for leading 14px icons; evidence is `.audit/files-sync/all-tab-icons-browser.log` and `screenshots/underline-*.png`.

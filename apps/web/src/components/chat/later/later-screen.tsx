@@ -2,7 +2,13 @@ import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
-import { BookmarkSimpleIcon } from "@phosphor-icons/react";
+import {
+  ArchiveIcon,
+  BookmarkSimpleIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { membersById } from "@/chat/chat-directory";
 import { queryFailure } from "@/chat/query-failure";
@@ -20,6 +26,12 @@ import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
 import { LaterRow } from "@/components/chat/later/later-row";
+
+const TAB_ICONS: Record<LaterState, Icon> = {
+  in_progress: ClockIcon,
+  archived: ArchiveIcon,
+  completed: CheckCircleIcon,
+};
 
 const keyOf = (item: LaterKey): LaterKey => ({
   conversationId: item.conversationId,
@@ -86,6 +98,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
                 <HomeTab
                   active={tab.state === state}
                   count={countOf(tab)}
+                  icon={TAB_ICONS[tab.state]}
                   key={tab.state}
                   to={{ kind: "later", state: tab.state }}
                 >

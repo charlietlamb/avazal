@@ -23,7 +23,7 @@ export const TABS_LOOK = {
   underline: {
     sm: {
       list: "flex gap-4.5",
-      tab: "flex h-8 items-center gap-1.25 font-medium text-xs outline-none focus-visible:text-ink",
+      tab: "flex h-8 items-center gap-1.5 font-medium text-xs outline-none focus-visible:text-ink [&_svg]:size-3.5 [&_svg]:shrink-0",
       active: "text-ink shadow-underline",
       idle: "text-ink-faint hover:text-ink-muted",
       count: UNDERLINE_COUNT,

@@ -1,3 +1,4 @@
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
@@ -16,6 +17,7 @@ export function InvitationsLink() {
       onClick={() => open("workspace")}
       type="button"
     >
+      <EnvelopeSimpleIcon aria-hidden="true" className="size-3.5" />
       Invitations
       <ArrowOutIcon className="size-2.25 text-ink-subtle" />
     </button>

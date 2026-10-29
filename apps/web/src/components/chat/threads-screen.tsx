@@ -2,7 +2,7 @@ import type { ThreadsPage } from "@avazal/schema/chat-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
-import { ArrowElbowDownRightIcon } from "@phosphor-icons/react";
+import { ArrowElbowDownRightIcon, ChatsIcon } from "@phosphor-icons/react";
 import type { LoadFailure } from "@/chat/chat-data";
 import {
   placeholderThreads,
@@ -41,6 +41,7 @@ export function ThreadsScreen({
               <HomeTab
                 active
                 count={loading ? null : withNewReplies(page)}
+                icon={ChatsIcon}
                 to={{ kind: "threads" }}
               >
                 Following

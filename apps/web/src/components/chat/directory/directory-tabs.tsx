@@ -1,4 +1,11 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar";
+import {
+  GlobeIcon,
+  HashIcon,
+  type Icon,
+  UsersIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react";
 import { DIRECTORY_TABS, type DirectoryTab } from "@/chat/chat-view";
 import { InvitationsLink } from "@/components/chat/directory/invitations-link";
 import { HomeTab } from "@/components/chat/home/home-tab";
@@ -11,6 +18,13 @@ const LABEL: Readonly<Record<DirectoryTab, string>> = {
   external: "External",
 };
 
+const ICONS: Record<DirectoryTab, Icon> = {
+  people: UsersIcon,
+  channels: HashIcon,
+  groups: UsersThreeIcon,
+  external: GlobeIcon,
+};
+
 export function DirectoryTabs({
   active,
   counts,
@@ -19,13 +33,17 @@ export function DirectoryTabs({
   readonly counts: Readonly<Record<DirectoryTab, number | null>>;
 }) {
   return (
-    <HeaderBar size="sm">
+    <HeaderBar
+      className="no-scrollbar overflow-x-auto overflow-y-hidden"
+      size="sm"
+    >
       <span className="flex gap-4.5 self-stretch">
         <HomeTabs label="Directory">
           {DIRECTORY_TABS.map((tab) => (
             <HomeTab
               active={tab === active}
               count={counts[tab]}
+              icon={ICONS[tab]}
               key={tab}
               to={{ kind: "directory", tab }}
             >
