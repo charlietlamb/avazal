@@ -29,7 +29,12 @@ export function DocumentView({
 }) {
   if (mode === "markdown") {
     return (
-      <div className="min-h-0 flex-1 overflow-auto px-4">
+      <div
+        className={cn(
+          "min-h-0 px-4",
+          layout === "file" && "flex-1 overflow-auto"
+        )}
+      >
         <Suspense
           fallback={<p className="p-4 text-ink-muted">Opening editor…</p>}
         >
@@ -41,8 +46,10 @@ export function DocumentView({
   return (
     <div
       className={cn(
-        "flex min-h-0 flex-1 justify-center overflow-y-auto px-6 [scrollbar-gutter:stable]",
-        layout === "file" ? "py-10" : "py-5"
+        "flex min-h-0 justify-center px-6",
+        layout === "file"
+          ? "flex-1 overflow-y-auto py-10 [scrollbar-gutter:stable]"
+          : "pt-2 pb-10"
       )}
       data-document-layout={layout}
     >

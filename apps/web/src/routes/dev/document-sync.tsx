@@ -44,42 +44,44 @@ function DocumentSyncFixture() {
       onSelect={() => undefined}
       user={PREVIEW_USER}
     >
-      <Link className="p-2" to="/dev/files">
-        Leave document fixture
-      </Link>
-      <Button onClick={() => setDialog("properties")} size="sm">
-        Document properties fixture
-      </Button>
-      {source ? (
-        <SlackCanvasDocument
-          conversationId={ConversationId.make("chcv_qa")}
-          fallback={<p>Source unavailable</p>}
-          fileId={ExternalId.make("FTEST")}
-          workspaceId={ChatWorkspaceId.make("chws_qa")}
-        />
-      ) : (
-        <OpenDocument
-          id={id}
-          nodes={[document.data.node]}
-          onHistory={() => setDialog("history")}
-          onProperties={() => setDialog("properties")}
-        />
-      )}
-      {dialog === "history" ? (
-        <DocumentHistory id={id} onClose={() => setDialog(null)} />
-      ) : null}
-      {dialog === "create" || dialog === "properties" ? (
-        <FilePropertiesDialog
-          dialog={
-            dialog === "create"
-              ? { kind: "create", type: "file", parentId: null }
-              : { kind: "properties", node: document.data.node }
-          }
-          nodes={[]}
-          onClose={() => setDialog(null)}
-          onSaved={() => undefined}
-        />
-      ) : null}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Link className="p-2" to="/dev/files">
+          Leave document fixture
+        </Link>
+        <Button onClick={() => setDialog("properties")} size="sm">
+          Document properties fixture
+        </Button>
+        {source ? (
+          <SlackCanvasDocument
+            conversationId={ConversationId.make("chcv_qa")}
+            fallback={<p>Source unavailable</p>}
+            fileId={ExternalId.make("FTEST")}
+            workspaceId={ChatWorkspaceId.make("chws_qa")}
+          />
+        ) : (
+          <OpenDocument
+            id={id}
+            nodes={[document.data.node]}
+            onHistory={() => setDialog("history")}
+            onProperties={() => setDialog("properties")}
+          />
+        )}
+        {dialog === "history" ? (
+          <DocumentHistory id={id} onClose={() => setDialog(null)} />
+        ) : null}
+        {dialog === "create" || dialog === "properties" ? (
+          <FilePropertiesDialog
+            dialog={
+              dialog === "create"
+                ? { kind: "create", type: "file", parentId: null }
+                : { kind: "properties", node: document.data.node }
+            }
+            nodes={[]}
+            onClose={() => setDialog(null)}
+            onSaved={() => undefined}
+          />
+        ) : null}
+      </div>
     </FilesScreen>
   );
 }

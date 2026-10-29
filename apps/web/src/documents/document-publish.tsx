@@ -39,7 +39,7 @@ const operationMessage = (
   completedSteps: number
 ) => {
   if (state === "verified" && !changed) {
-    return "Published";
+    return "Synced with Slack";
   }
   if (state === "conflict") {
     return "Slack changed. Review your draft.";
@@ -152,7 +152,7 @@ export function DocumentPublish({
           size="compact-sm"
           variant="quiet"
         >
-          Reconnect Slack to publish
+          Reconnect Slack
         </Button>
       ) : (
         <Button
@@ -163,9 +163,9 @@ export function DocumentPublish({
           }
           onClick={() => setConfirm(true)}
           size="compact-sm"
-          variant="quiet"
+          variant="soft"
         >
-          {pending ? "Publishing…" : "Publish changes ↗"}
+          {pending ? "Syncing…" : "Sync to Slack"}
         </Button>
       )}
       <span className="text-ink-subtle text-xs" role="status">
@@ -189,14 +189,14 @@ export function DocumentPublish({
           open
           title={
             bodyWrite === "append-only"
-              ? "Publish new content to Slack?"
-              : "Replace this canvas in Slack?"
+              ? "Add changes to Slack?"
+              : "Sync changes to Slack?"
           }
         >
           <p className="text-ink-muted text-sm">
             {bodyWrite === "append-only"
               ? "The new content will be added to the connected canvas."
-              : "This replaces the canvas body with your draft. Slack does not provide an atomic revision check, so simultaneous edits in Slack could be overwritten."}
+              : "Your draft will replace the content of this Slack canvas. Edits made in Slack at the same time could be overwritten."}
           </p>
           {publish.isError || prepare.isError ? (
             <p className="text-destructive text-xs" role="alert">
@@ -223,7 +223,7 @@ export function DocumentPublish({
               }}
               size="sm"
             >
-              {pending ? "Publishing…" : "Publish"}
+              {pending ? "Syncing…" : "Sync changes"}
             </Button>
           </div>
         </BaseDialog>

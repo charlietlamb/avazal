@@ -136,3 +136,27 @@ DESIGN_BASE_URL=http://localhost:3015 node node_modules/@playwright/test/cli.js 
 Logs and the manual Chrome screenshot are under `.audit/files-sync/notion-*` and `.audit/files-sync/screenshots/notion-editor-parity.png`. UI persistence tests use controlled API responses; this editor-only pass does not claim a fresh live Slack publish round trip.
 
 Final result: all 45 Chrome cases passed in one run. Typecheck passed for all 28 packages; repository tests passed for all 28 targets; lint and knip passed. React Doctor remained 76/100, unchanged from the preceding editor work. A fresh signed Avazal Dev build was produced; installation does not restart the user's running app.
+
+## Save-state and scrolling stress pass · 29 October 2026
+
+Scope: the connected canvas header, scrolling document, local draft autosave and existing outbound-sync controls. The user screenshots showed status competing with the document title and touching scrolled text. The old layout pinned the title and status above a separately scrolling body. The new layout fixes only the toolbar; title and body share one scroll container. The status no longer claims a draft is saved during the debounce window. Retry save is explicit after failure. Sync to Slack replaces the external-link-styled Publish action; the actual external link is an icon with an accessible label.
+
+Verification phases completed: inspect references and save path; update Paper and implementation; construct deterministic hostile inputs; run Chrome checks; inspect screenshots; package the signed Dev build. Existing draft and publish protocols were retained.
+
+| Scenario | Result |
+| --- | --- |
+| 375, 768, 1440px; 312-character unbroken title; 100 Unicode sections; scroll to bottom | Toolbar remains stationary and above the scroll region; no toolbar overflow |
+| Save delayed 1.2 seconds while replacing the text again | Latest edit survives the older response and reload |
+| Save returns 500, then retry succeeds | Text remains; Retry save restores the saved state |
+| Seeds 7, 31 and 101; five replacements each, with headings, tasks, dividers, links, bold, inline code, Arabic, Japanese, emoji and final deletion | Saved source remains exact; mode switching and reload retain the result |
+| Generated source begins with a frontmatter delimiter | Rich-editing safeguard remains visible; Markdown remains accessible and the source is preserved |
+| Unknown, failed and conflict publish outcomes | Draft remains; no success claim; unknown operation prevents another publish |
+| Save while scrolled through 150 paragraphs | Editor DOM instance, caret, toolbar geometry and scroll offset remain stable |
+| Delete all, await save, undo | Original text is restored and saved |
+| Existing eight persistence/review checks | Autosave, history, archive ownership, failed reads, unload protection and conflict-review behaviour pass |
+
+Final run: 21/21 Chrome cases passed in one run. New tests are `apps/web/e2e/design-specs/canvas-save-stress.spec.ts`; existing persistence cases were updated for the new labels. The first narrow-screen run uncovered a dev-fixture layout error: helper controls and the canvas were siblings in a horizontal flex container. The fixture now uses a column. Initial fuzz expectations also incorrectly demanded rich editing of generated frontmatter; tests now verify the intended preservation fallback without removing those inputs.
+
+Evidence: `.audit/files-sync/save-stress-confirmed.log`; screenshots `save-toolbar-after.png`, `save-toolbar-scrolled.png` and `save-scroll-{375,768,1440}.png` under `.audit/files-sync/screenshots/`. Live Chrome confirmed the new toolbar and scrolling with the existing Avazal test canvas, without modifying Charlie's active draft. Network failure and sync outcomes use controlled API responses; this pass does not claim a fresh live Slack write or guaranteed concurrent-edit safety. Native application packaging/signature verification is separate from browser interaction verification. React Doctor remains 76/100, unchanged.
+
+Reproduce from `apps/web` with `DESIGN_BASE_URL=http://localhost:3015 node node_modules/@playwright/test/cli.js test --config e2e/design.config.ts canvas-save-stress document-persistence`.

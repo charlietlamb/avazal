@@ -124,7 +124,7 @@ for (const connected of [false, true]) {
     const editor = page.getByRole("textbox", { name: "Markdown document" });
     await editor.fill("# Preserve my unsaved changes");
     await expect(
-      page.getByText(connected ? "Couldn't save draft" : "Couldn't save", {
+      page.getByText("Couldn't save", {
         exact: true,
       })
     ).toBeVisible();
@@ -136,7 +136,7 @@ for (const connected of [false, true]) {
     await expect(
       page.getByText(
         connected
-          ? "Your edits are preserved. The source may have changed; review before publishing."
+          ? "Your edits are preserved. The source may have changed; review before syncing."
           : "A newer version is available; copy your changes before reloading.",
         { exact: false }
       )
@@ -370,8 +370,8 @@ test("Reviewed draft clears only the obsolete publish conflict message", async (
   });
   await page.goto("/dev/document-sync?source=true");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Publish changes ↗" }).click();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("button", { name: "Sync to Slack" }).click();
+  await page.getByRole("button", { name: "Sync changes", exact: true }).click();
   await expect(
     page.getByText("Slack changed. Review your draft.", { exact: true })
   ).toBeVisible();

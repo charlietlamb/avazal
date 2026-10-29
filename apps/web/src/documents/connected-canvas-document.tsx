@@ -1,4 +1,6 @@
 import type { Document } from "@avazal/schema/documents";
+import { Button } from "@avazal/ui/components/button";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentConflict } from "@/documents/document-conflict";
@@ -22,14 +24,17 @@ export function ConnectedCanvasDocument({
   const session = useDocumentForm(document);
   const [mode, setMode] = useState<DocumentMode>("edit");
   let status = "Synced with Slack";
-  if (document.draft !== null || session.dirty) {
-    status = "Local draft · not published";
+  if (session.markdown !== document.markdown) {
+    status = "Draft saved";
+  }
+  if (session.dirty) {
+    status = "Unsaved changes";
   }
   if (session.save.isPending) {
-    status = "Saving draft…";
+    status = "Saving…";
   }
   if (session.save.isError) {
-    status = "Couldn't save draft";
+    status = "Couldn't save";
   }
   if (query.isError) {
     return (
@@ -43,58 +48,73 @@ export function ConnectedCanvasDocument({
       aria-label={document.node.name}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <div className="flex shrink-0 justify-center px-6 pt-10">
-        <div className="w-170 min-w-0 max-w-full">
-          <header className="flex flex-wrap items-center gap-3">
-            <h1 className="min-w-0 flex-1 font-semibold text-2xl text-ink tracking-heading">
-              {document.node.name}
-            </h1>
-            <DocumentModeSwitch
-              mode={mode}
-              modes={EDIT_MODES}
-              onMode={setMode}
-            />
-            <DocumentPublish
-              document={document}
-              flush={() => session.save.mutateAsync(session.markdown)}
-              markdown={session.markdown}
-            />
-            {document.source?.url === null ||
-            document.source === null ? null : (
-              <a
-                className="text-ink-muted text-xs hover:text-ink"
-                href={document.source.url}
-                rel="noreferrer noopener"
-                target="_blank"
-              >
-                Open in Slack ↗
-              </a>
-            )}
-            <DocumentConflict
-              document={document}
-              markdown={session.markdown}
-              onResolved={session.accept}
-            />
-          </header>
-          <p aria-live="polite" className="mt-3 text-ink-subtle text-xs">
-            {status}
-          </p>
-          {session.save.isError || (session.incoming && session.dirty) ? (
-            <p className="mt-3 text-destructive text-xs" role="alert">
-              Your edits are preserved. The source may have changed; review
-              before publishing.
-            </p>
-          ) : null}
+      <header
+        className="flex shrink-0 flex-wrap items-center gap-2 border-border border-b px-5 py-2"
+        data-canvas-toolbar
+      >
+        <span
+          aria-live="polite"
+          className="min-w-28 flex-1 text-ink-subtle text-xs"
+        >
+          {status}
+        </span>
+        {session.save.isError ? (
+          <Button
+            onClick={() => session.save.mutate(session.markdown)}
+            size="compact-sm"
+            variant="soft"
+          >
+            Retry save
+          </Button>
+        ) : null}
+        <DocumentModeSwitch mode={mode} modes={EDIT_MODES} onMode={setMode} />
+        <DocumentPublish
+          document={document}
+          flush={() => session.save.mutateAsync(session.markdown)}
+          markdown={session.markdown}
+        />
+        <DocumentConflict
+          document={document}
+          markdown={session.markdown}
+          onResolved={session.accept}
+        />
+        {document.source?.url ? (
+          <a
+            aria-label="Open in Slack"
+            className="flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:bg-alpha-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            href={document.source.url}
+            rel="noreferrer noopener"
+            target="_blank"
+            title="Open in Slack"
+          >
+            <ArrowSquareOutIcon aria-hidden="true" className="size-4" />
+          </a>
+        ) : null}
+      </header>
+      {session.save.isError || (session.incoming && session.dirty) ? (
+        <p className="shrink-0 px-5 py-2 text-destructive text-xs" role="alert">
+          Your edits are preserved. The source may have changed; review before
+          syncing.
+        </p>
+      ) : null}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+        data-canvas-scroll
+      >
+        <div className="flex justify-center px-6 pt-10 pb-4">
+          <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-2xl text-ink tracking-heading">
+            {document.node.name}
+          </h1>
         </div>
+        <DocumentView
+          key={session.editorKey}
+          layout="canvas"
+          markdown={session.markdown}
+          mode={mode}
+          onChange={session.change}
+          title={document.node.name}
+        />
       </div>
-      <DocumentView
-        key={session.editorKey}
-        layout="canvas"
-        markdown={session.markdown}
-        mode={mode}
-        onChange={session.change}
-        title={document.node.name}
-      />
     </section>
   );
 }
