@@ -7,7 +7,9 @@ import {
   FolderOpenIcon,
   MarkdownLogoIcon,
 } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { documentQuery } from "@/documents/documents-queries";
 import { containsNode } from "@/documents/file-tree";
 
 export function FileTreeRow({
@@ -24,6 +26,12 @@ export function FileTreeRow({
   readonly depth?: number;
 }) {
   const folder = node.kind === "folder";
+  const queryClient = useQueryClient();
+  const prefetch = () => {
+    if (!folder) {
+      queryClient.prefetchQuery(documentQuery(node.id)).catch(() => undefined);
+    }
+  };
   const children = nodes.filter(
     (item) => item.parentId === node.id && item.id !== node.id
   );
@@ -49,6 +57,8 @@ export function FileTreeRow({
           }
           onSelect(node);
         }}
+        onFocus={prefetch}
+        onPointerEnter={prefetch}
         style={{ paddingLeft: (folder ? 8 : 26) + depth * 16 }}
         type="button"
       >

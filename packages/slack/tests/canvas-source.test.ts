@@ -211,6 +211,17 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
       ).toBe("Ready");
     })
   );
+  it.effect("checks access without downloading the canvas", () =>
+    Effect.gen(function* () {
+      const { fake, source, id, caller } = yield* canvasFixture("Body");
+      const before = (yield* fake.requests()).length;
+      yield* source.access(caller, id);
+      const methods = (yield* fake.requests())
+        .slice(before)
+        .map((request) => request.method);
+      expect(methods).toEqual(["files.info"]);
+    })
+  );
   it.effect("does not retry an applied mutation whose response was lost", () =>
     Effect.gen(function* () {
       const { fake, source, id, caller } = yield* canvasFixture("Before", true);

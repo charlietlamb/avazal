@@ -159,7 +159,7 @@ const AccessLive = Layer.effect(
           }
           const { caller, canWrite } = yield* identity.resolve(member, binding);
           yield* slack
-            .read(caller, binding.remoteObjectId)
+            .access(caller, binding.remoteObjectId)
             .pipe(Effect.mapError(documentError));
           return {
             canWrite,

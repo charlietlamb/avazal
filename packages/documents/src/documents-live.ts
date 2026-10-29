@@ -109,7 +109,9 @@ export const DocumentsLive = Layer.effect(
       list: (member) =>
         databaseCall(() => repo.list(member.organizationId)).pipe(
           Effect.flatMap((rows) =>
-            Effect.forEach(rows, (row) => listNode(member, row))
+            Effect.forEach(rows, (row) => listNode(member, row), {
+              concurrency: 8,
+            })
           ),
           Effect.map((rows) => rows.flat()),
           Effect.withSpan("Documents.list")
