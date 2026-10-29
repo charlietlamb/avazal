@@ -4,17 +4,27 @@ import { useRef, useState } from "react";
 import { CanvasOutline } from "@/documents/canvas-outline";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
-import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
+import {
+  PILOT_MARKDOWN,
+  TYPOGRAPHY_MARKDOWN,
+} from "@/documents/files-fixtures";
 
 export const Route = createFileRoute("/dev/canvas-outline")({
+  validateSearch: (search) => ({
+    sample: search.sample === true || search.sample === "typography",
+    file: search.file === true || search.file === "true",
+  }),
   ssr: false,
   component: CanvasOutlinePreview,
 });
 
 function CanvasOutlinePreview() {
+  const { sample, file } = Route.useSearch();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<DocumentMode>("edit");
-  const form = useForm({ defaultValues: { markdown: PILOT_MARKDOWN } });
+  const form = useForm({
+    defaultValues: { markdown: sample ? TYPOGRAPHY_MARKDOWN : PILOT_MARKDOWN },
+  });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   return (
     <main className="flex h-dvh bg-background p-4 text-ink">
@@ -35,7 +45,7 @@ function CanvasOutlinePreview() {
               />
             </header>
             <DocumentView
-              layout="canvas"
+              layout={file ? "file" : "canvas"}
               markdown={markdown}
               mode={mode}
               onChange={(value) => form.setFieldValue("markdown", value)}

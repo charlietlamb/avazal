@@ -57,7 +57,7 @@ export function ConnectedCanvasDocument({
         ref={scrollRef}
       >
         <div data-canvas-content>
-          <div className="px-6 pt-6">
+          <div className="px-6 pt-4">
             <header
               className="mx-auto flex w-170 max-w-full flex-wrap items-center gap-2"
               data-canvas-toolbar
@@ -116,8 +116,8 @@ export function ConnectedCanvasDocument({
               </p>
             ) : null}
           </div>
-          <div className="flex justify-center px-6 pt-6 pb-4">
-            <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-2xl text-ink tracking-heading">
+          <div className="flex justify-center px-6 pt-4 pb-2">
+            <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-[28px] text-ink leading-9 tracking-heading">
               {document.node.name}
             </h1>
           </div>

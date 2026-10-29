@@ -74,3 +74,49 @@ Get Northwind live on the pilot by mid-November with a six-month retention term 
 
 [Pilot timeline.png](#timeline)
 `;
+
+export const TYPOGRAPHY_MARKDOWN = `# Northwind launch guide
+
+A shared guide for the team preparing the customer launch. Review the [launch checklist](https://example.com/launch) before making changes.
+
+Keep updates concise so the next person can quickly understand what changed.
+
+## Before the launch
+
+Confirm the owner of each task and record any remaining questions.
+
+- Review the customer requirements.
+- Check the release plan with engineering.
+  - Confirm the deployment window.
+  - Keep a rollback plan ready.
+
+### Final checks
+
+1. Run the smoke checks.
+2. Share the release summary.
+
+- [x] Confirm the launch owner
+- [ ] Review the handover notes and make sure the next person has enough context to continue without needing another meeting
+
+> Keep the customer informed before changing the rollout date.
+>
+> Record the decision here so everyone can find it.
+
+## Technical handover
+
+Set \`release.ready\` only after the checks pass.
+
+\`\`\`ts
+const release = { ready: true };
+await publish(release);
+\`\`\`
+
+| Owner | Responsibility |
+| --- | --- |
+| Maya | Customer communication |
+| Daniel | Deployment and rollback |
+
+---
+
+Questions go in the launch channel. Keep this document current.
+`;
