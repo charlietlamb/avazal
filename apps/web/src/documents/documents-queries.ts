@@ -18,6 +18,7 @@ export const documentQuery = (id: DocumentId) =>
   queryOptions({
     queryKey: [...DOCUMENTS_KEY, id],
     queryFn: ({ signal }) => fetchDocument(id, signal),
+    staleTime: 15_000,
     refetchInterval: 15_000,
     meta: INLINE_ERRORS,
   });

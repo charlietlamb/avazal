@@ -32,7 +32,7 @@ export function SlackCanvasDocument({
       );
       return current;
     },
-    refetchInterval: 15_000,
+    staleTime: 15_000,
     retry: false,
     meta: INLINE_ERRORS,
   });

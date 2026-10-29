@@ -157,6 +157,27 @@ async function setup(
   };
 }
 
+test("Opening reuses the document response and only the saved document polls", async ({
+  page,
+}) => {
+  let connections = 0;
+  let reads = 0;
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path === "/v1/documents/slack/connect") {
+      connections++;
+    }
+    if (path === "/v1/documents/doc_auto") {
+      reads++;
+    }
+  });
+  await setup(page);
+  expect(connections).toBe(1);
+  expect(reads).toBe(0);
+  await expect.poll(() => reads, { timeout: 20_000 }).toBe(1);
+  expect(connections).toBe(1);
+});
+
 test("Edits autosync without a button or confirmation and verify remotely", async ({
   page,
 }) => {
