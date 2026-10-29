@@ -108,3 +108,5 @@ Thread, profile and file preview use the shared frame. The basic linked mail/eve
 ## Resizing
 
 Paper Charlie 2 / avazal chat, board `2G4G-0` (08 · Side panes · resize behavior). The shared shadcn Resizable layout owns the divider for threads, profiles, files and linked content. It starts at 380px, bounds the pane to 300–640px and keeps at least 320px for the main content. A quiet hairline gains contrast on hover, drag and keyboard focus; the hit target is wider than the visible line. Arrow keys resize. Below 1024px the pane fills the content area and the divider is hidden. Opening, closing and dragging retain the main component and its draft.
+
+Profile metadata uses content-sized rows with a 4px gap. Missing status, presence, or time-zone fields reserve no empty rows.
