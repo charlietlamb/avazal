@@ -31,6 +31,14 @@ for (const theme of ["light", "dark"] as const) {
         expect((await active.boundingBox())?.height).toBe(38);
         await expect(active).toHaveCSS("font-weight", "700");
         await expect(active).toHaveCSS("font-size", "13px");
+        const overflow = await active.evaluate((element) => {
+          const row = element.closest("header");
+          if (!row) {
+            throw new Error("Missing tab header");
+          }
+          return row.scrollHeight - row.clientHeight;
+        });
+        expect(overflow).toBe(0);
       }
       await page.screenshot({ path: `/tmp/home-${view}-${theme}.png` });
     }

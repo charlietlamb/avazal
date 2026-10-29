@@ -18,7 +18,10 @@ export function ActivityTabs({
   readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
 }) {
   return (
-    <HeaderBar className="h-9.5 gap-2.5 overflow-x-auto" size="sm">
+    <HeaderBar
+      className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
+      size="sm"
+    >
       <HomeTabs label="Activity">
         {ACTIVITY_TABS.map((tab) => (
           <HomeTab
