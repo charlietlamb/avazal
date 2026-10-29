@@ -13,6 +13,7 @@ import { MailLink } from "@/components/mail/mail-link";
 import {
   CalendarIcon,
   DraftsIcon,
+  InboxIcon,
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
 import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
@@ -23,9 +24,10 @@ import type { TabIndicator } from "@/tabs/tab-indicator";
 import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
   type ChatTab,
+  isChatHomeTab,
   isChatTab,
   isDocumentTab,
-  isHomeTab,
+  isMailHomeTab,
   isSectionTab,
   isThreadTab,
   type MenuTab,
@@ -143,6 +145,20 @@ const homeView = (
   ),
 });
 
+const mailHomeView = (mailHere: boolean): TabView => ({
+  design: "home-tab",
+  indicator: null,
+  markRead: null,
+  title: "Inbox",
+  mark: <InboxIcon />,
+  link: (props) => (
+    <MailLink
+      {...props}
+      go={mailHere ? { thread: undefined } : { tab: "all" }}
+    />
+  ),
+});
+
 export function useTabView() {
   const location = useLocation();
   const home = homeTab(parseChatView(validateChatSearch(location.search)));
@@ -168,7 +184,10 @@ export function useTabView() {
         ),
       };
     }
-    if (isHomeTab(tab)) {
+    if (isMailHomeTab(tab)) {
+      return mailHomeView(location.pathname === "/");
+    }
+    if (isChatHomeTab(tab)) {
       return homeView(chat.activity, home, location.pathname.endsWith("/chat"));
     }
     if (isSectionTab(tab)) {

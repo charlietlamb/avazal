@@ -15,7 +15,6 @@ import { daysWindow, rangeDays } from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
 import { CONNECTABLE } from "@/chat/provider-display";
-import { HomeTab } from "@/components/mail/inbox-home-tab";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { MailTabBar } from "@/components/mail/mail-tab-bar";
@@ -106,13 +105,7 @@ export function CalendarScreen({
               </div>
             </Sidebar>
             <AppPanel
-              bar={
-                <MailTabBar
-                  activeId="calendar"
-                  home={<HomeTab active={false} view={null} />}
-                  section="calendar"
-                />
-              }
+              bar={<MailTabBar activeId="calendar" section="calendar" />}
             >
               <main className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <CalendarHeader

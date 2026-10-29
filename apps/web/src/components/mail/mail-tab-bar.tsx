@@ -13,7 +13,6 @@ export function MailTabBar({
   activeId,
   composing = false,
   end,
-  home,
   more,
   section = null,
   send = null,
@@ -21,7 +20,6 @@ export function MailTabBar({
   readonly activeId: string | null;
   readonly composing?: boolean;
   readonly end?: ReactNode;
-  readonly home: ReactNode;
   readonly more?: ReactNode;
   readonly section?: Section | null;
   readonly send?: OpenSend | null;
@@ -41,7 +39,6 @@ export function MailTabBar({
       activeId={activeId}
       end={end}
       extra={drafting ? <DraftTabs composing={composing} send={send} /> : null}
-      home={home}
       more={more}
       newTab={
         <NewTabButton label="New email" onClick={() => run("compose.open")} />

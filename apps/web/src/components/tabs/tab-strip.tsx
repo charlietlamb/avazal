@@ -20,6 +20,7 @@ import {
   tabCapacity,
 } from "@/tabs/tab-model";
 import { useOpenTabs } from "@/tabs/tab-store";
+import { keepTabWindow, useTabWindowAnchor } from "@/tabs/tab-window";
 import type { TabActions } from "@/tabs/use-tab-actions";
 
 const UNMEASURED = Number.POSITIVE_INFINITY;
@@ -82,7 +83,13 @@ export function TabStrip({
   const width = useStripWidth(strip) - reserved;
   const capacity = tabCapacity(width, tabs.length);
   const activeIndex = tabs.findIndex((tab) => tab.id === activeId);
-  const { start, end } = shownRange(tabs.length, capacity, activeIndex);
+  const anchor = useTabWindowAnchor();
+  const { start, end } = shownRange(tabs.length, capacity, activeIndex, anchor);
+  useLayoutEffect(() => {
+    if (Number.isFinite(width)) {
+      keepTabWindow(start);
+    }
+  }, [start, width]);
   const hidden = tabs.length - (end - start);
   const overflowing = hidden > 0;
   const hiddenUnread = tabs.some(

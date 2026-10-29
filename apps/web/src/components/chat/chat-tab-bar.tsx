@@ -21,7 +21,6 @@ export function ChatTabBar({
         activeId={
           view.kind === "conversation" ? view.conversationId : CHAT_HOME_TAB.id
         }
-        home={null}
         newTab={<NewTabButton label="New message" onClick={openNewMessage} />}
         pane={<ChatPaneToggle />}
       />

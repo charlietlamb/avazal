@@ -12,7 +12,6 @@ export function TabBar({
   activeId,
   end,
   extra,
-  home,
   more,
   newTab,
   pane,
@@ -22,7 +21,6 @@ export function TabBar({
   readonly activeId: string | null;
   readonly end?: ReactNode;
   readonly extra?: ReactNode;
-  readonly home: ReactNode;
   readonly more?: ReactNode;
   readonly newTab: ReactNode;
   readonly pane: ReactNode;
@@ -38,7 +36,6 @@ export function TabBar({
     >
       <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}
-      {home}
       <TabStrip
         actions={actions}
         activeId={activeId}

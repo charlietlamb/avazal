@@ -52,7 +52,7 @@ export const DocumentTab = Schema.Struct({
 export type DocumentTab = typeof DocumentTab.Type;
 
 export const HomeTab = Schema.Struct({
-  id: Schema.Literal("home:chat"),
+  id: Schema.Literal("home:chat", "home:mail"),
   kind: Schema.Literal("home"),
 });
 export type HomeTab = typeof HomeTab.Type;
@@ -69,6 +69,7 @@ export type OpenTab = typeof OpenTab.Type;
 export const ThreadTabs = Schema.Array(OpenTab);
 
 export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
+export const MAIL_HOME_TAB: HomeTab = { id: "home:mail", kind: "home" };
 
 export type MenuTab = OpenTab;
 
@@ -87,6 +88,12 @@ export const isChatTab = (tab: MenuTab): tab is ChatTab =>
 
 export const isHomeTab = (tab: MenuTab): tab is HomeTab =>
   "kind" in tab && tab.kind === "home";
+
+export const isChatHomeTab = (tab: MenuTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === CHAT_HOME_TAB.id;
+
+export const isMailHomeTab = (tab: MenuTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === MAIL_HOME_TAB.id;
 
 export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
   "kind" in tab && tab.kind === "document";
@@ -188,7 +195,8 @@ export const tabCapacity = (width: number, count: number) => {
 export const shownRange = (
   count: number,
   capacity: number,
-  activeIndex: number
+  activeIndex: number,
+  anchor = 0
 ): { readonly start: number; readonly end: number } => {
   if (count <= capacity) {
     return { start: 0, end: count };
@@ -196,9 +204,16 @@ export const shownRange = (
   if (capacity <= 0) {
     return { start: 0, end: 0 };
   }
+  const kept = Math.min(Math.max(anchor, 0), count - capacity);
+  if (
+    activeIndex < 0 ||
+    (activeIndex >= kept && activeIndex < kept + capacity)
+  ) {
+    return { start: kept, end: kept + capacity };
+  }
   const start =
-    activeIndex < capacity
-      ? 0
+    activeIndex < kept
+      ? activeIndex
       : Math.min(activeIndex, count - 1) - capacity + 1;
   return { start, end: start + capacity };
 };
@@ -216,7 +231,7 @@ export const tabGroup = (tab: MenuTab): TabGroup => {
   if (isDocumentTab(tab)) {
     return "Files";
   }
-  if (isChatTab(tab) || isHomeTab(tab)) {
+  if (isChatTab(tab) || isChatHomeTab(tab)) {
     return "Chat";
   }
   return isSectionTab(tab) && tab.id === "calendar" ? "Calendar" : "Mail";

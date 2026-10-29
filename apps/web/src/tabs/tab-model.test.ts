@@ -149,6 +149,20 @@ describe("tabCapacity", () => {
 });
 
 describe("shownRange", () => {
+  test("keeps the current window while the active tab is inside it", () => {
+    expect(shownRange(10, 4, 3, 2)).toEqual({ start: 2, end: 6 });
+    expect(shownRange(10, 4, 5, 2)).toEqual({ start: 2, end: 6 });
+  });
+
+  test("moves the window only as far as needed to show the active tab", () => {
+    expect(shownRange(10, 4, 1, 3)).toEqual({ start: 1, end: 5 });
+    expect(shownRange(10, 4, 8, 2)).toEqual({ start: 5, end: 9 });
+  });
+
+  test("clamps a stale window to the tabs that exist", () => {
+    expect(shownRange(6, 4, -1, 5)).toEqual({ start: 2, end: 6 });
+  });
+
   test("shows everything that fits", () => {
     expect(shownRange(3, 5, 2)).toEqual({ start: 0, end: 3 });
   });

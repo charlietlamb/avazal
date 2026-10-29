@@ -5,9 +5,10 @@ import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
 import {
   type ChatTab,
+  isChatHomeTab,
   isChatTab,
   isDocumentTab,
-  isHomeTab,
+  isMailHomeTab,
   isSectionTab,
   type MenuTab,
   type OpenTab,
@@ -16,7 +17,7 @@ import {
 const INBOX: MailTarget = { tab: "all" };
 
 export const tabTarget = (tab: OpenTab | null): MailTarget => {
-  if (tab === null) {
+  if (tab === null || isMailHomeTab(tab)) {
     return INBOX;
   }
   if (!isSectionTab(tab)) {
@@ -44,7 +45,7 @@ export function useOpenTab() {
         navigate({ to: "/files", search: { document: tab.id } });
         return;
       }
-      if (tab !== null && isHomeTab(tab)) {
+      if (tab !== null && isChatHomeTab(tab)) {
         navigate({
           to: chatHere ? "." : "/chat",
           search: patchChatSearch({ kind: "activity", tab: "all" }),

@@ -1,9 +1,9 @@
 import { useRouter } from "@tanstack/react-router";
 import { patchSearch } from "@/mail/mail-navigation";
 import {
+  isChatHomeTab,
   isChatTab,
   isDocumentTab,
-  isHomeTab,
   isSectionTab,
   type OpenTab,
 } from "@/tabs/tab-model";
@@ -18,7 +18,7 @@ export function useTabHref() {
         search: { document: tab.id },
       }).href;
     }
-    if (isHomeTab(tab)) {
+    if (isChatHomeTab(tab)) {
       const location = router.state.location;
       return location.pathname.endsWith("/chat") &&
         !location.search.conversation
