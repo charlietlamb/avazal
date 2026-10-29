@@ -17,12 +17,12 @@ import { eq } from "drizzle-orm";
 import { Effect, Either, Layer, Schema } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";
+import { Documents } from "../src/documents";
+import { DocumentsLive } from "../src/documents-live";
 import {
   DocumentContentStore,
   makeDocumentContentStore,
-} from "../src/content-store";
-import { Documents } from "../src/documents";
-import { DocumentsLive } from "../src/documents-live";
+} from "../src/repositories/content-store";
 import { DocumentSourceAccessDenied } from "../src/source-access";
 
 const infrastructure = CryptoMemoryKmsLive.pipe(

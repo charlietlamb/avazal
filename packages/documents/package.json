@@ -6,8 +6,8 @@
   "exports": {
     "./documents": "./src/documents.ts",
     "./documents-live": "./src/documents-live.ts",
-    "./content-store": "./src/content-store.ts",
-    "./sealed-registry": "./src/sealed-registry.ts",
+    "./content-store": "./src/repositories/content-store.ts",
+    "./sealed-registry": "./src/repositories/sealed-registry.ts",
     "./source-access": "./src/source-access.ts",
     "./document-providers": "./src/document-providers.ts",
     "./document-sync": "./src/document-sync.ts",

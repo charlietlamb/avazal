@@ -9,9 +9,9 @@ import {
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Effect, Schema } from "effect";
-import { DocumentContentStore } from "./content-store";
-import { databaseCall } from "./document-codec";
 import { documentContent } from "./document-content";
+import { DocumentContentStore } from "./repositories/content-store";
+import { databaseCall } from "./repositories/document-codec";
 import { makeDocumentRepository, type RevisionRow } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
 

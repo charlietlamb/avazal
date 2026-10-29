@@ -8,7 +8,7 @@ import {
   FileNode,
 } from "@avazal/schema/documents";
 import { Effect, Schema } from "effect";
-import type { NodeRow } from "./repository";
+import type { NodeRow } from "../repository";
 import { FileNodes } from "./sealed-registry";
 
 export const databaseCall = <A>(run: () => Promise<A>) =>

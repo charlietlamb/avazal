@@ -6,7 +6,7 @@ import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { Effect, Either } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";
-import { makeDocumentContentStore } from "../src/content-store";
+import { makeDocumentContentStore } from "../src/repositories/content-store";
 
 test(
   "Files SDK stores ciphertext in S3 and rejects substitution across keys",

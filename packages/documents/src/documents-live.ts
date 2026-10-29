@@ -7,10 +7,10 @@ import {
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect, Layer } from "effect";
-import { databaseCall, documentCodec } from "./document-codec";
 import { documentContent } from "./document-content";
 import { documentHistory } from "./document-history";
 import { Documents } from "./documents";
+import { databaseCall, documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
 import { DocumentSourceAccess } from "./source-access";

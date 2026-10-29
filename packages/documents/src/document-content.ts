@@ -7,8 +7,8 @@ import {
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect, Schema } from "effect";
-import { DocumentContentStore } from "./content-store";
-import { databaseCall, documentCodec } from "./document-codec";
+import { DocumentContentStore } from "./repositories/content-store";
+import { databaseCall, documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
 export const documentContent = Effect.gen(function* () {

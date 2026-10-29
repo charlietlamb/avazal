@@ -13,12 +13,12 @@ import type { Member } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Ref } from "effect";
-import { DocumentContentStore } from "../src/content-store";
 import { DocumentProviders } from "../src/document-providers";
 import type { DocumentSync } from "../src/document-sync";
 import { DocumentSyncLive } from "../src/document-sync-live";
 import type { Documents } from "../src/documents";
 import { DocumentsLive } from "../src/documents-live";
+import { DocumentContentStore } from "../src/repositories/content-store";
 import { DocumentSourceAccess } from "../src/source-access";
 import { TestDocumentContentStore } from "./testing";
 

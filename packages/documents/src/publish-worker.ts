@@ -3,8 +3,8 @@ import { Database } from "@avazal/db/client";
 import type { DocumentOperationId } from "@avazal/schema/documents";
 import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
 import { Clock, Effect, Option } from "effect";
-import { databaseCall } from "./document-codec";
 import { publishExecution } from "./publish-execution";
+import { databaseCall } from "./repositories/document-codec";
 import { DocumentSourceAccess } from "./source-access";
 import {
   type BindingRow,

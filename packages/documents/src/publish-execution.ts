@@ -7,11 +7,11 @@ import {
 import { DocumentId, DocumentStorageFailed } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect, Schema } from "effect";
-import { DocumentContentStore } from "./content-store";
-import { databaseCall } from "./document-codec";
 import { documentContent } from "./document-content";
 import { DocumentProviders, DocumentWriteRejected } from "./document-providers";
 import { makeOperationRepository } from "./operation-repository";
+import { DocumentContentStore } from "./repositories/content-store";
+import { databaseCall } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import type { BindingRow, OperationRow } from "./sync-repository";
 

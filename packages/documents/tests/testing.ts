@@ -3,11 +3,11 @@ import { localstackUrl } from "@avazal/testing/test-queue";
 import { Effect, Layer } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";
+import { DocumentsLive } from "../src/documents-live";
 import {
   DocumentContentStore,
   makeDocumentContentStore,
-} from "../src/content-store";
-import { DocumentsLive } from "../src/documents-live";
+} from "../src/repositories/content-store";
 import { DocumentSourceAccessDenied } from "../src/source-access";
 export const TestDocumentContentStore = Layer.scoped(
   DocumentContentStore,

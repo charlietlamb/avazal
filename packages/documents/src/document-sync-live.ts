@@ -15,13 +15,13 @@ import {
 } from "@avazal/schema/documents";
 import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
 import { Clock, Effect, Layer, Option, Schema } from "effect";
-import { DocumentContentStore } from "./content-store";
-import { databaseCall, documentCodec } from "./document-codec";
 import { documentContent } from "./document-content";
 import { DocumentProviders } from "./document-providers";
 import { DocumentSync } from "./document-sync";
 import { Documents } from "./documents";
 import { publishWorker } from "./publish-worker";
+import { DocumentContentStore } from "./repositories/content-store";
+import { databaseCall, documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
 import { makeSyncRepository, type OperationRow } from "./sync-repository";
