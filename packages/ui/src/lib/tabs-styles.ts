@@ -48,6 +48,14 @@ export const TABS_LOOK = {
       count: { active: "text-ink-faint", idle: "text-ink-subtle" },
       label: { active: "text-ink", idle: "text-ink-muted" },
     },
+    md: {
+      list: "flex items-center gap-1",
+      tab: `flex h-7.5 items-center rounded-md px-2.5 text-sm leading-5 outline-none ${FOCUS_RING}`,
+      active: "bg-menu-selected text-ink",
+      idle: "text-ink-muted hover:text-ink-secondary",
+      count: NONE,
+      label: NONE,
+    },
   },
   segmented: {
     md: {

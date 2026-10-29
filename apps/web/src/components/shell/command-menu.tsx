@@ -15,6 +15,7 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { type KeyboardEvent, useState } from "react";
 import type {
+  CommandMenuApp,
   CommandMenuContents,
   CommandMenuItem,
 } from "@/command-menu/command-menu-types";
@@ -23,25 +24,50 @@ import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuRow } from "@/components/shell/command-menu-row";
 import { CommandMenuSearchRow } from "@/components/shell/command-menu-search-row";
+import {
+  CommandMenuTabs,
+  commandMenuAppLabel,
+  stepCommandMenuApp,
+} from "@/components/shell/command-menu-tabs";
 import { openInNewTab } from "@/tabs/tab-store";
 
 const COMMAND_MENU_PLACEHOLDER = "Jump to a conversation or run a command";
 
+const APP_STEP: Readonly<Record<string, 1 | -1>> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+};
+
+const appStep = (event: KeyboardEvent<HTMLDivElement>, query: string) => {
+  if (event.key === "Tab") {
+    return event.shiftKey ? -1 : 1;
+  }
+  return query === "" ? APP_STEP[event.key] : undefined;
+};
+
 export function CommandMenu({
+  app,
   contents,
+  onAppChange,
   onClose,
   onQueryChange,
   open,
   query,
 }: {
+  readonly app: CommandMenuApp;
   readonly contents: CommandMenuContents;
+  readonly onAppChange: (app: CommandMenuApp) => void;
   readonly onClose: () => void;
   readonly onQueryChange: (query: string) => void;
   readonly open: boolean;
   readonly query: string;
 }) {
-  const { sections, searchText } = commandMenuView(contents, query);
+  const { sections, searchText } = commandMenuView(contents, query, app);
   const [selected, setSelected] = useState("");
+  const switchApp = (next: CommandMenuApp) => {
+    setSelected("");
+    onAppChange(next);
+  };
   const run = (item: CommandMenuItem) => {
     onClose();
     item.onSelect();
@@ -69,6 +95,12 @@ export function CommandMenu({
     contents.search(searchText);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = appStep(event, query);
+    if (step !== undefined) {
+      event.preventDefault();
+      switchApp(stepCommandMenuApp(app, step));
+      return;
+    }
     if (event.key === "Enter" && event.shiftKey && searchText !== null) {
       event.preventDefault();
       runSearch();
@@ -82,7 +114,7 @@ export function CommandMenu({
       event.preventDefault();
     }
   };
-  const nothing = query.trim() !== "" && sections.length === 0;
+  const nothing = sections.length === 0;
   return (
     <CommandDialog
       className={cn(PALETTE_PANEL, "w-150 sm:max-w-150", SCRIM_BACKDROP)}
@@ -111,10 +143,13 @@ export function CommandMenu({
           trailing={<Kbd>esc</Kbd>}
           value={query}
         />
+        <CommandMenuTabs app={app} onAppChange={switchApp} />
         <CommandList className="max-h-105 scroll-py-1.5 p-1.5">
           {nothing ? (
             <p className="px-2.5 pt-2.5 pb-2 text-ink-faint text-label">
-              No conversation or command called that.
+              {query.trim() === ""
+                ? `Nothing in ${commandMenuAppLabel(app)} yet.`
+                : "No conversation or command called that."}
             </p>
           ) : null}
           {sections.map((section) => (

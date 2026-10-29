@@ -12,6 +12,7 @@ export function ChatCommandSource({
 }) {
   const { me, members } = useChatDirectory();
   useCommandSource({
+    app: "chat",
     scope: "space",
     build: () => chatMenuGroups({ me, members, rows, run, show }),
     search: (query) => show({ kind: "search", query, type: "messages" }),

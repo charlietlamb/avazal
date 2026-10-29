@@ -51,6 +51,7 @@ export const globalCommandGroups = ({
     items: [
       ...RAIL_SPACES.map((space, index) =>
         commandItem({
+          app: space.id,
           key: `space:${space.id}`,
           label: SPACE_COMMANDS[space.id].label,
           icon: <CommandMenuIcon icon={SPACE_COMMANDS[space.id].icon} />,

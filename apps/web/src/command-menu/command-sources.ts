@@ -7,6 +7,7 @@ import type {
   CommandSource,
   CommandSourceScope,
 } from "@/command-menu/command-menu-types";
+import type { RailSpace } from "@/components/shell/rail-spaces";
 
 const SCOPE_ORDER: readonly CommandSourceScope[] = ["space", "global"];
 
@@ -25,9 +26,11 @@ export const mergeSources = (
       items: [...(merged?.items ?? []), ...group.items],
     });
   }
+  const searching = ordered.find((source) => source.search);
   return {
     groups: [...byHeading.values()].filter((group) => group.items.length > 0),
-    search: ordered.find((source) => source.search)?.search ?? null,
+    search: searching?.search ?? null,
+    ...(searching?.app ? { searchApp: searching.app } : {}),
   };
 };
 
@@ -60,27 +63,41 @@ export const useCommandMenuContents = () =>
 
 const NO_GROUPS: readonly CommandMenuGroup[] = [];
 
+const inApp = (
+  groups: readonly CommandMenuGroup[],
+  app: RailSpace | undefined
+): readonly CommandMenuGroup[] =>
+  app === undefined
+    ? groups
+    : groups.map((group) => ({
+        ...group,
+        items: group.items.map((item) => ({ app, ...item })),
+      }));
+
 export function useCommandSource({
+  app,
   build,
   scope,
   search,
 }: {
+  readonly app?: RailSpace;
   readonly build: () => readonly CommandMenuGroup[];
   readonly scope: CommandSourceScope;
   readonly search?: CommandSearch;
 }) {
   const id = useId();
   const open = useCommandMenuOpen();
-  const groups = open ? build() : NO_GROUPS;
+  const groups = open ? inApp(build(), app) : NO_GROUPS;
   const shownSearch = open ? search : undefined;
   useLayoutEffect(() => {
     sources.set(id, {
+      ...(app ? { app } : {}),
       groups,
       scope,
       ...(shownSearch ? { search: shownSearch } : {}),
     });
     publish();
-  }, [id, groups, scope, shownSearch]);
+  }, [app, id, groups, scope, shownSearch]);
   useLayoutEffect(
     () => () => {
       sources.delete(id);

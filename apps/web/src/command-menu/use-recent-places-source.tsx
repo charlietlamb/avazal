@@ -48,6 +48,7 @@ export function useRecentPlacesSource() {
         shown: "browsing",
         items: places.map((place) =>
           commandItem({
+            app: isChatTab(place) ? "chat" : "mail",
             key: recentPlaceKey(place),
             label: placeLabel(place),
             hint: placeKind(place),

@@ -28,6 +28,7 @@ export const calendarMenuItems = ({
   readonly today: LocalDate;
 }): readonly CommandMenuItem[] => [
   commandItem({
+    app: "calendar",
     key: "calendar:new",
     label: "New event",
     hint: null,
@@ -35,6 +36,7 @@ export const calendarMenuItems = ({
     onSelect: onNewEvent,
   }),
   commandItem({
+    app: "calendar",
     key: "calendar:today",
     label: "Go to today",
     hint: null,
@@ -43,6 +45,7 @@ export const calendarMenuItems = ({
   }),
   ...CALENDAR_VIEWS.map((candidate) =>
     commandItem({
+      app: "calendar",
       key: `calendar:${candidate}`,
       label: VIEW_COMMAND[candidate],
       hint: null,

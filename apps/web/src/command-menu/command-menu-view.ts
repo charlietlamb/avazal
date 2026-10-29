@@ -1,4 +1,5 @@
 import type {
+  CommandMenuApp,
   CommandMenuContents,
   CommandMenuGroup,
   CommandMenuItem,
@@ -33,16 +34,51 @@ const withLiveItems = (
     ? { ...group, items: group.items.map((item) => live.get(item.key) ?? item) }
     : group;
 
-const browse = (groups: readonly CommandMenuGroup[]): CommandMenuSection[] => {
+const inApp = (
+  groups: readonly CommandMenuGroup[],
+  app: CommandMenuApp
+): readonly CommandMenuGroup[] =>
+  app === "all"
+    ? groups
+    : groups.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.app === app),
+      }));
+
+const withoutRepeats = (
+  sections: readonly CommandMenuSection[]
+): CommandMenuSection[] => {
+  const seen = new Set<string>();
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => {
+        if (seen.has(item.key)) {
+          return false;
+        }
+        seen.add(item.key);
+        return true;
+      }),
+    }))
+    .filter((section) => section.items.length > 0);
+};
+
+const browse = (
+  groups: readonly CommandMenuGroup[],
+  app: CommandMenuApp
+): CommandMenuSection[] => {
   const live = placeItems(
     groups.filter((group) => group.heading !== RECENT_HEADING)
   );
-  return groups
-    .filter((group) => (group.shown ?? "always") !== "searching")
-    .filter((group) => group.items.length > 0)
-    .map((group) => withLiveItems(group, live))
-    .toSorted((a, b) => headingRank(a.heading) - headingRank(b.heading))
-    .map((group) => ({ heading: group.heading, items: group.items }));
+  const hidden = app === "all" ? "searching" : null;
+  return withoutRepeats(
+    groups
+      .filter((group) => (group.shown ?? "always") !== hidden)
+      .filter((group) => group.items.length > 0)
+      .map((group) => withLiveItems(group, live))
+      .toSorted((a, b) => headingRank(a.heading) - headingRank(b.heading))
+      .map((group) => ({ heading: group.heading, items: group.items }))
+  );
 };
 
 interface Ranked {
@@ -94,15 +130,18 @@ const searchSections = (
 };
 
 export const commandMenuView = (
-  { groups, search }: CommandMenuContents,
-  query: string
+  { groups, search, searchApp }: CommandMenuContents,
+  query: string,
+  app: CommandMenuApp = "all"
 ): CommandMenuView => {
   const text = query.trim();
+  const shown = inApp(groups, app);
   if (text === "") {
-    return { sections: browse(groups), searchText: null };
+    return { sections: browse(shown, app), searchText: null };
   }
   return {
-    sections: searchSections(groups, text),
-    searchText: search === null ? null : text,
+    sections: searchSections(shown, text),
+    searchText:
+      search === null || (app !== "all" && searchApp !== app) ? null : text,
   };
 };

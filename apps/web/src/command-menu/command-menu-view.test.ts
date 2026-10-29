@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type {
+  CommandMenuApp,
   CommandMenuContents,
   CommandMenuGroup,
   CommandMenuItem,
@@ -41,8 +42,12 @@ const GROUPS: readonly CommandMenuGroup[] = [
   },
 ];
 
-const shape = (contents: CommandMenuContents, query: string) => {
-  const view = commandMenuView(contents, query);
+const shape = (
+  contents: CommandMenuContents,
+  query: string,
+  app: CommandMenuApp = "all"
+) => {
+  const view = commandMenuView(contents, query, app);
   return {
     searchText: view.searchText,
     sections: view.sections.map((section) => [
@@ -93,5 +98,36 @@ describe("commandMenuView", () => {
       { searchText: "refund approvals q3", sections: [] },
       { searchText: null, sections: [] },
     ]);
+  });
+
+  test("shows only one app's items, conversations included, without repeats", () => {
+    const chat = (entry: CommandMenuItem): CommandMenuItem => ({
+      ...entry,
+      app: "chat",
+    });
+    const groups = GROUPS.map((group) =>
+      group.heading === "Actions"
+        ? group
+        : {
+            ...group,
+            items: group.items.map((entry) =>
+              entry.label === "Re: MSA redlines"
+                ? { ...entry, app: "mail" as const }
+                : chat(entry)
+            ),
+          }
+    );
+    expect(shape({ groups, search: null }, "", "chat").sections).toEqual([
+      ["Recent", ["design"]],
+      ["Go to", ["Activity", "Design system"]],
+      ["Conversations", ["general", "team-design"]],
+    ]);
+  });
+
+  test("searches inside the chosen app only", () => {
+    expect([
+      shape({ ...WITH_SEARCH, searchApp: "chat" }, "des", "mail"),
+      shape({ ...WITH_SEARCH, searchApp: "chat" }, "zzz", "chat").searchText,
+    ]).toEqual([{ searchText: null, sections: [] }, "zzz"]);
   });
 });
