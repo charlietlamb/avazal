@@ -1,5 +1,4 @@
 import type { ChatView } from "@/chat/chat-view";
-import { ChatHomeTab } from "@/components/chat/chat-home-tab";
 import { ChatPaneToggle } from "@/components/chat/chat-pane-toggle";
 import { openNewMessage } from "@/components/chat/new-message/new-message-store";
 import { MailHomeContext } from "@/components/mail/mail-link";
@@ -22,7 +21,7 @@ export function ChatTabBar({
         activeId={
           view.kind === "conversation" ? view.conversationId : CHAT_HOME_TAB.id
         }
-        home={<ChatHomeTab view={view} />}
+        home={null}
         newTab={<NewTabButton label="New message" onClick={openNewMessage} />}
         pane={<ChatPaneToggle />}
       />

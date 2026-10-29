@@ -172,8 +172,24 @@ describe("shownRange", () => {
 
 describe("menuTabs", () => {
   test("lists the chat home first, grouped under Chat", () => {
-    const listed = menuTabs([tab("a"), sectionTab("drafts")]);
+    const listed = menuTabs([CHAT_HOME_TAB, tab("a"), sectionTab("drafts")]);
     expect(listed[0]).toEqual(CHAT_HOME_TAB);
     expect(listed.map(tabGroup)).toEqual(["Chat", "Mail", "Mail"]);
+  });
+});
+
+test("Activity closes and reopens through the same tab list", () => {
+  const tabs = [CHAT_HOME_TAB, tab("a")];
+  const closed = closeTab(tabs, CHAT_HOME_TAB.id);
+  expect(closed.tabs).toEqual([tab("a")]);
+  expect(closed.next).toEqual(tab("a"));
+  expect(menuTabs(closed.tabs)).toEqual([tab("a")]);
+  expect(openTab(closed.tabs, CHAT_HOME_TAB)).toEqual([
+    tab("a"),
+    CHAT_HOME_TAB,
+  ]);
+  expect(closeTab([CHAT_HOME_TAB], CHAT_HOME_TAB.id)).toEqual({
+    tabs: [],
+    next: null,
   });
 });

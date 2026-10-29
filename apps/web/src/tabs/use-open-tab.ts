@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { patchChatSearch } from "@/chat/chat-view";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
 import {
@@ -30,17 +31,33 @@ export const chatTabSearch = (tab: ChatTab) => ({
 
 export function useOpenTab() {
   const navigate = useNavigate();
+  const chatHere = useLocation({
+    select: ({ pathname }) => pathname === "/chat" || pathname === "/dev/chat",
+  });
   const mailHere = useLocation({
     select: ({ pathname }) => pathname === "/" || pathname === "/dev/mail",
   });
   return useCallback(
     (tab: MenuTab | null) => {
       if (tab !== null && isHomeTab(tab)) {
-        navigate({ to: "/chat" });
+        navigate({
+          to: chatHere ? "." : "/chat",
+          search: patchChatSearch({ kind: "activity", tab: "all" }),
+        });
         return;
       }
       if (tab !== null && isChatTab(tab)) {
-        navigate({ to: "/chat", search: chatTabSearch(tab) });
+        navigate({
+          to: chatHere ? "." : "/chat",
+          search: (previous) => ({
+            ...patchChatSearch({
+              kind: "conversation",
+              conversationId: tab.id,
+              threadId: null,
+            })(chatHere ? previous : {}),
+            workspace: tab.workspaceId,
+          }),
+        });
         return;
       }
       if (tab !== null && isSectionTab(tab) && tab.id === "calendar") {
@@ -54,6 +71,6 @@ export function useOpenTab() {
       }
       navigate({ to: "/", search: patchSearch(target)({}) });
     },
-    [navigate, mailHere]
+    [navigate, mailHere, chatHere]
   );
 }

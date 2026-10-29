@@ -288,3 +288,5 @@ Gaps: none in this section.
 Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
 
 The far-right titlebar action is a 28px icon button with a 16px Phosphor ArrowClockwise icon, labelled “Reload Avazal”. It reloads the UI at the current URL from the installed renderer. When a downloaded desktop update is ready, the same slot shows DownloadSimple in the success colour and offers “Restart to update Avazal”.
+
+Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab list. Activity, Threads, Drafts & sent and Later close by button, middle-click, keyboard or context menu, selecting the adjacent tab. Sidebar navigation opens the home tab again.
