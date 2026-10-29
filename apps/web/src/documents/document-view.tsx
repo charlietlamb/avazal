@@ -1,7 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { lazy, Suspense } from "react";
 import { DocumentReader } from "@/documents/document-reader";
-import { richEditingIssue } from "@/documents/markdown-profile";
 
 const MarkdownSourceEditor = lazy(() =>
   import("@/documents/markdown-source-editor").then((module) => ({
@@ -28,7 +27,6 @@ export function DocumentView({
   readonly mode: DocumentMode;
   readonly onChange: (markdown: string) => void;
 }) {
-  const issue = mode === "edit" ? richEditingIssue(markdown) : null;
   if (mode === "markdown") {
     return (
       <div className="min-h-0 flex-1 overflow-auto px-4">
@@ -49,12 +47,7 @@ export function DocumentView({
       data-document-layout={layout}
     >
       <div className="w-170 min-w-0 max-w-full">
-        {issue === null ? null : (
-          <p className="mb-5 text-ink-muted text-xs" role="status">
-            {issue}
-          </p>
-        )}
-        {mode === "edit" && issue === null ? (
+        {mode === "edit" ? (
           <Suspense
             fallback={
               <DocumentReader
@@ -63,7 +56,11 @@ export function DocumentView({
               />
             }
           >
-            <RichDocumentEditor onChange={onChange} value={markdown} />
+            <RichDocumentEditor
+              omitTitle={layout === "canvas" ? title : undefined}
+              onChange={onChange}
+              value={markdown}
+            />
           </Suspense>
         ) : (
           <DocumentReader

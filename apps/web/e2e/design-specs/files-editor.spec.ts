@@ -142,3 +142,49 @@ for (const markdown of ["# Draft\n\nHello", "* Hello"]) {
     await expect(rich).toContainText("After blank line");
   });
 }
+
+test("Rich compatibility stays fixed while typing and revalidates on entry", async ({
+  page,
+}) => {
+  await page.goto("/dev/files");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const source = page.getByRole("textbox", { name: "Markdown document" });
+  await source.fill("Plain text");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const rich = page.getByRole("textbox", { name: "Document editor" });
+  await rich.locator("p").click({ clickCount: 3 });
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.type(" <widget>still editing</widget>");
+  await expect(rich).toBeVisible();
+  await expect(rich).toContainText("<widget>still editing</widget>");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(source).toContainText("still editing");
+  const typed = await source.innerText();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(rich).toHaveCount(0);
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect.poll(() => source.innerText()).toBe(typed);
+  await source.fill(
+    "```html\n<div>keep this code</div>\n```\n\n<!-- Preserve comment -->"
+  );
+  const authored = await source.innerText();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(rich).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "This document contains embedded content. Use Markdown to preserve it."
+    )
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect.poll(() => source.innerText()).toBe(authored);
+  await source.fill("```html\nplain\n```");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await rich.locator("pre").click({ clickCount: 3 });
+  await page.keyboard.type("<div>code remains editable</div>");
+  await expect(rich).toBeVisible();
+  await expect(rich.locator("pre")).toContainText(
+    "<div>code remains editable</div>"
+  );
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(source).toContainText("<div>code remains editable</div>");
+});
