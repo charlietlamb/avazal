@@ -30,8 +30,8 @@ export const TABS_LOOK = {
       label: TRUNCATE,
     },
     md: {
-      list: "flex h-9 items-center gap-5",
-      tab: "flex h-9 max-w-50 shrink-0 items-center gap-1.5 font-medium text-label leading-4 outline-none focus-visible:text-ink [&_svg]:size-3.5 [&_svg]:shrink-0",
+      list: "flex h-9.5 items-center gap-5",
+      tab: "flex h-9.5 max-w-50 shrink-0 items-center gap-1.5 font-bold text-label leading-4 outline-none focus-visible:text-ink [&_svg]:size-3.5 [&_svg]:shrink-0",
       active: "text-ink shadow-underline",
       idle: "text-ink-muted hover:text-ink-secondary",
       count: UNDERLINE_COUNT,

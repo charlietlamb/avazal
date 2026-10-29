@@ -77,7 +77,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
       <HomeHeader
         icon={BookmarkSimpleIcon}
         tabs={
-          <HeaderBar className="h-9 gap-2.5 overflow-x-auto" size="sm">
+          <HeaderBar className="h-9.5 gap-2.5 overflow-x-auto" size="sm">
             <HomeTabs label="Later">
               {TABS.map((tab) => (
                 <HomeTab

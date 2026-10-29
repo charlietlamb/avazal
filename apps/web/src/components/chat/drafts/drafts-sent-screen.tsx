@@ -31,7 +31,7 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       <HomeHeader
         icon={PaperPlaneTiltIcon}
         tabs={
-          <HeaderBar className="h-9 gap-2.5 overflow-x-auto" size="sm">
+          <HeaderBar className="h-9.5 gap-2.5 overflow-x-auto" size="sm">
             <HomeTabs label="Drafts and sent">
               <HomeTab
                 active={tab === "drafts"}

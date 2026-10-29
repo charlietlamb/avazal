@@ -237,3 +237,7 @@ single bottom separator. Existing notification controls and data remain unchange
 Threads correction: Paper `2MFM-0` uses the same 44px + 36px header rhythm,
 with a Following tab and unread count. Remove the old inline subtitle and
 notification shortcut; use the right-turning Phosphor ArrowElbowDownRight.
+
+Lower tab refinement (Paper `2MFY-0`): match measured Slack tabs with
+13px bold labels, 38px rows and a 2px active underline. This supersedes
+the earlier 36px/medium treatment; retain Avazal font, colours and spacing.

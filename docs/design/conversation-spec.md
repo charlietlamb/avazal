@@ -230,3 +230,7 @@ with 8px horizontal padding, a 34px minimum height and a subtle hover fill.
 Step counts and chevrons sit next to the title. Plain steps remain informational;
 steps with detail retain disclosure behavior. Hovering a plan control does not
 also fill the surrounding message. Status colors retain their existing meaning.
+
+Lower tab refinement (Paper `2MFY-0`): match measured Slack tabs with
+13px bold labels, 38px rows and a 2px active underline. This supersedes
+the earlier 36px/medium treatment; retain Avazal font, colours and spacing.

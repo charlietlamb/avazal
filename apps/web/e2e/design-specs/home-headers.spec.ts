@@ -28,7 +28,9 @@ for (const theme of ["light", "dark"] as const) {
           })
           .getByRole("link", { name: new RegExp(`^${tab}`) });
         await expect(active).toBeVisible();
-        expect((await active.boundingBox())?.height).toBe(36);
+        expect((await active.boundingBox())?.height).toBe(38);
+        await expect(active).toHaveCSS("font-weight", "700");
+        await expect(active).toHaveCSS("font-size", "13px");
       }
       await page.screenshot({ path: `/tmp/home-${view}-${theme}.png` });
     }
