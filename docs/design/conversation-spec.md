@@ -305,3 +305,9 @@ Paper board `2MSH-0` duplicates the approved Slack shell and replaces the docume
 Remove the comparison editor and Review changes action. A genuine conflict pauses autosync and exposes a compact Sync paused popover with Use Slack version and Use my version. Existing immutable revisions remain in storage; the current history UI lists source revisions, not local drafts. Choices require a saved draft, preserve revision/generation guards, and fail safely if either side changes. Unknown writes remain paused and must not report success. Failed saves remain actionable. Reference: Notion document header, https://mobbin.com/screens/fa0f3ae6-c4cc-432f-87ba-77e66f63146e. No claim of exact external parity.
 
 Paper board `2N4B-0` shows the compact sync choice in the same Slack shell. If someone types while a choice is saving, preserve that newer text and save it against the resolved base. Verified with a delayed response, both version choices, a stale revision rejection, and editable H1 content that autosyncs without renaming the file. Light/dark and narrow/wide previews use the production document components.
+
+### Raw Markdown theme · D2
+
+Use Paper `Documents` / `D2 · Drive · Markdown mode (raw, editable) · Dark`, board `1EB8-0`, as the shared source-editor theme for Files and canvases. Geist Mono 13/20, 12px faint line numbers in a 52px gutter, 12px top inset, borderless panel, subtle active row. Headings are foreground semibold with muted syntax; links and YAML keys cyan, inline code and strings green, list/task markers and numbers yellow, destinations/comments muted. Use the existing code color tokens for light/dark. Keep the newer compact header controls. This applies to raw source mode, not prose typography.
+
+Paper source-mode board: `2NEK-0` (07 · Canvas · Markdown source · D2 theme), using a clone of D2’s source content inside the current Slack shell.

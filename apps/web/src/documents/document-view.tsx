@@ -30,10 +30,7 @@ export function DocumentView({
   if (mode === "markdown") {
     return (
       <div
-        className={cn(
-          "min-h-0 px-4",
-          layout === "file" && "flex-1 overflow-auto"
-        )}
+        className={cn("min-h-0", layout === "file" && "flex-1 overflow-auto")}
       >
         <Suspense
           fallback={<p className="p-4 text-ink-muted">Opening editor…</p>}
