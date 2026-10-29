@@ -121,7 +121,7 @@ it.live(Harness, 60_000)("send later API", (it) => {
         const { outboxId } = accepted.body;
         const sent = yield* eventually(
           outboxRow(outboxId),
-          (row) => row?.status === "sent"
+          (row) => row?.status === "sent" && row.settledAt !== null
         );
         const late = yield* reschedule(call, outboxId, hoursFromNow(2));
         const after = yield* outboxRow(outboxId);
