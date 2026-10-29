@@ -139,6 +139,12 @@ export const publishExecution = Effect.gen(function* () {
           )
         )
       );
+      if (
+        plan.steps.slice(op.nextStep).some((step) => step._tag === "Append")
+      ) {
+        yield* mark(op, "unknown");
+        return;
+      }
       const result = yield* providers.verify(actor, binding, plan.expected);
       if (result.matches) {
         yield* complete(actor, op, result.snapshot);

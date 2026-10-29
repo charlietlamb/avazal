@@ -6,19 +6,21 @@ import {
   type SaveDocumentDraft,
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import { Clock, Effect, Layer, Schema } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import { databaseCall, documentCodec } from "./document-codec";
 import { documentContent } from "./document-content";
 import { documentHistory } from "./document-history";
 import { Documents } from "./documents";
 import { makeDocumentRepository } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
+import { DocumentSourceAccess } from "./source-access";
 
 export const DocumentsLive = Layer.effect(
   Documents,
   Effect.gen(function* () {
     const db = yield* Database;
     const codec = yield* documentCodec;
+    const sourceAccess = yield* DocumentSourceAccess;
     const repo = makeDocumentRepository(db);
     const writes = makeRevisionWrites(db);
     const history = yield* documentHistory;
@@ -79,6 +81,23 @@ export const DocumentsLive = Layer.effect(
         );
         return yield* read(member, input.id);
       }).pipe(Effect.withSpan("Documents.saveDraft"));
+    const listNode = (member: Member, row: Parameters<typeof codec.node>[0]) =>
+      Effect.gen(function* () {
+        const binding = yield* databaseCall(() =>
+          repo.binding(member.organizationId, row.id)
+        );
+        const available = binding
+          ? yield* sourceAccess
+              .check(member, binding)
+              .pipe(
+                Effect.match({ onFailure: () => false, onSuccess: () => true })
+              )
+          : true;
+        if (!available) {
+          return [];
+        }
+        return [yield* codec.node(row)];
+      });
     return Documents.of({
       read,
       create,
@@ -90,16 +109,7 @@ export const DocumentsLive = Layer.effect(
       list: (member) =>
         databaseCall(() => repo.list(member.organizationId)).pipe(
           Effect.flatMap((rows) =>
-            Effect.forEach(rows, (row) =>
-              authorize(
-                member,
-                Schema.decodeUnknownSync(DocumentId)(row.id)
-              ).pipe(
-                Effect.flatMap(() => codec.node(row)),
-                Effect.map((node) => [node]),
-                Effect.catchTag("DocumentNotFound", () => Effect.succeed([]))
-              )
-            )
+            Effect.forEach(rows, (row) => listNode(member, row))
           ),
           Effect.map((rows) => rows.flat()),
           Effect.withSpan("Documents.list")

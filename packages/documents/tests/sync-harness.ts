@@ -22,12 +22,14 @@ import { DocumentsLive } from "../src/documents-live";
 import { DocumentSourceAccess } from "../src/source-access";
 import { TestDocumentContentStore } from "./testing";
 
+type ProviderMode = "normal" | "lost" | "partial" | "delayed-append";
 interface Controls {
+  readonly accessFailure: Ref.Ref<Option.Option<DocumentError>>;
   readonly afterWrite: Ref.Ref<Effect.Effect<void, DocumentError>>;
   readonly contentFailure: Ref.Ref<boolean>;
   readonly member: Member;
   readonly membershipActive: Ref.Ref<boolean>;
-  readonly mode: Ref.Ref<"normal" | "lost" | "partial">;
+  readonly mode: Ref.Ref<ProviderMode>;
   readonly readOnce: Ref.Ref<
     Option.Option<Effect.Effect<DocumentSnapshot, DocumentError>>
   >;
@@ -56,7 +58,7 @@ export const runSync = <A, E>(
           markdown: "base",
         });
         const writes = yield* Ref.make(0);
-        const mode = yield* Ref.make<"normal" | "lost" | "partial">("normal");
+        const mode = yield* Ref.make<ProviderMode>("normal");
         const readOnce = yield* Ref.make<
           Option.Option<Effect.Effect<DocumentSnapshot, DocumentError>>
         >(Option.none());
@@ -65,6 +67,9 @@ export const runSync = <A, E>(
         );
         const membershipActive = yield* Ref.make(true);
         const contentFailure = yield* Ref.make(false);
+        const accessFailure = yield* Ref.make<Option.Option<DocumentError>>(
+          Option.none()
+        );
         const providers = DocumentProviders.of({
           read: () =>
             Ref.getAndSet(readOnce, Option.none()).pipe(
@@ -91,6 +96,20 @@ export const runSync = <A, E>(
                 } satisfies DocumentWritePlan;
               }
               const state = yield* Ref.get(mode);
+              if (state === "delayed-append") {
+                return {
+                  _tag: "Ready",
+                  remote: current,
+                  steps: [
+                    {
+                      _tag: "Append",
+                      markdown: request.local.markdown.slice(
+                        current.markdown.length
+                      ),
+                    },
+                  ],
+                } satisfies DocumentWritePlan;
+              }
               return {
                 _tag: "Ready",
                 remote: current,
@@ -111,6 +130,11 @@ export const runSync = <A, E>(
           applyStep: (_member, _source, step) =>
             Effect.gen(function* () {
               yield* Ref.update(writes, (n) => n + 1);
+              if ((yield* Ref.get(mode)) === "delayed-append") {
+                return yield* new DocumentStorageFailed({
+                  reason: "Request timed out while still pending remotely",
+                });
+              }
               yield* Ref.update(remote, (current) =>
                 step._tag === "Rename"
                   ? { ...current, title: step.title }
@@ -160,7 +184,15 @@ export const runSync = <A, E>(
           ).pipe(Layer.provide(TestDocumentContentStore)),
           Layer.succeed(DocumentProviders, providers),
           Layer.succeed(DocumentSourceAccess, {
-            check: () => Effect.succeed({ canWrite: true, url: null }),
+            check: () =>
+              Ref.get(accessFailure).pipe(
+                Effect.flatMap(
+                  Option.match({
+                    onNone: () => Effect.succeed({ canWrite: true, url: null }),
+                    onSome: Effect.fail,
+                  })
+                )
+              ),
           }),
           Layer.succeed(Membership, {
             lookup: (userId, orgId) =>
@@ -189,6 +221,7 @@ export const runSync = <A, E>(
           afterWrite,
           membershipActive,
           contentFailure,
+          accessFailure,
         }).pipe(Effect.provide(services));
       })
     ).pipe(

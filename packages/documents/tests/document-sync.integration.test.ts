@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { documentBinding, documentSyncOperation } from "@avazal/db/schema";
-import { DocumentRevisionId } from "@avazal/schema/documents";
+import {
+  DocumentInvalid,
+  DocumentRevisionId,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents";
 import { eq, gt } from "drizzle-orm";
 import {
   Clock,
@@ -484,6 +488,84 @@ test(
           (yield* sync.operation(member, initial.node.id, op.id)).state
         ).toBe("verified");
         expect(yield* Ref.get(writes)).toBe(1);
+      })
+    ),
+  30_000
+);
+
+test(
+  "unacknowledged append remains unknown even if an independent edit matches expected content",
+  () =>
+    runSync(({ member, mode, remote, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "base tail",
+        });
+        yield* Ref.set(mode, "delayed-append");
+        const op = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "pending-append",
+          bodyWrite: "append-only",
+        });
+        yield* sync.process(op.id);
+        expect((yield* Ref.get(remote)).markdown).toBe("base");
+        yield* Ref.set(remote, { title: "Canvas", markdown: "base tail" });
+        yield* sync.process(op.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, op.id)).state
+        ).toBe("unknown");
+        yield* Ref.update(remote, (snapshot) => ({
+          ...snapshot,
+          markdown: `${snapshot.markdown} tail`,
+        }));
+        yield* sync.process(op.id);
+        expect((yield* Ref.get(remote)).markdown).toBe("base tail tail");
+        expect(
+          (yield* sync.operation(member, initial.node.id, op.id)).state
+        ).toBe("unknown");
+        expect(yield* Ref.get(writes)).toBe(1);
+        expect(
+          (yield* docs.read(member, initial.node.id)).draft?.markdown
+        ).toBe("base tail");
+      })
+    ),
+  30_000
+);
+
+test(
+  "unavailable connected rows do not prevent listing native documents",
+  () =>
+    runSync(({ member, accessFailure }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const linked = yield* sync.connect(member, source);
+        const native = yield* docs.create(member, {
+          parentId: null,
+          name: "Native",
+          kind: "file",
+          markdown: "available",
+        });
+        for (const failure of [
+          new DocumentInvalid({ reason: "Missing scope" }),
+          new DocumentStorageFailed({ reason: "Provider unavailable" }),
+        ]) {
+          yield* Ref.set(accessFailure, Option.some(failure));
+          expect((yield* docs.list(member)).map((node) => node.id)).toEqual([
+            native.id,
+          ]);
+          const read = yield* docs
+            .read(member, linked.node.id)
+            .pipe(Effect.either);
+          expect(Either.isLeft(read) && read.left._tag).toBe(failure._tag);
+        }
       })
     ),
   30_000
