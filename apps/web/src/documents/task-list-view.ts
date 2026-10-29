@@ -27,6 +27,17 @@ export const taskListView: NodeViewConstructor = (node, view, getPos) => {
   return {
     dom,
     contentDOM,
+    update: (updated) => {
+      if (
+        updated.type !== node.type ||
+        typeof updated.attrs.checked !== "boolean"
+      ) {
+        return false;
+      }
+      checkbox.checked = updated.attrs.checked;
+      checkbox.setAttribute("aria-label", updated.textContent || "Task");
+      return true;
+    },
     stopEvent: (event) => event.target === checkbox,
     ignoreMutation: (mutation) => mutation.target === checkbox,
   };

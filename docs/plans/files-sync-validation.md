@@ -94,3 +94,45 @@ A fresh real Slack conflict refused operation `dop_nf0bq5mnetxegb024xnn` before 
 For a short walkthrough, see [the review guide](files-review.md).
 
 Final checks supersede earlier cached results. The global Bun 1.3.5 ignored exclusion flags; the final forced run used CI's Bun 1.3.14 through an isolated npm invocation. The repository-wide crypto import check no longer uses a package-local cache.
+
+## Notion editor comparison · 29 October 2026
+
+Compared live Notion in Charlie's Chrome testing profile with the shared Avazal Files/Slack editor. Used private scratch pages, not existing company documents:
+
+- [Shortcuts and block transitions](https://app.notion.com/p/Avazal-editor-parity-29-October-2026-408dce3c8fdd80ef9dedf4d46a8781b8)
+- [Lists, inline marks and paste](https://app.notion.com/p/Avazal-parity-lists-and-inline-marks-408dce3c8fdd806c9120e9af18222fe5)
+- [Notion's shortcut reference](https://www.notion.com/en-gb/help/keyboard-shortcuts)
+
+| Interaction | Result covered by the Chrome regression suite |
+| --- | --- |
+| `# `, `## `, `### ` | Convert on Space; Enter starts a paragraph |
+| `- `, `* `, `+ `, `1. ` | Start lists; Enter continues; Tab/Shift+Tab nest/outdent; empty Enter exits |
+| `[] `, `[ ] `, `[x] ` | Start tasks; next task is unchecked; labels and checked state survive edits and Markdown round trips |
+| `" ` | Starts a quote; Enter exits; Shift+Enter stays within the block |
+| Three backticks | Start a code block immediately; Enter and Markdown markers remain literal inside |
+| `---` | Inserts a divider immediately and places the caret in a paragraph after it; further typing must retain the divider |
+| Bold, italic, strike, inline-code delimiters | Apply formatting; undo removes the conversion |
+| Cmd/Ctrl+B, I, E; Cmd/Ctrl+Shift+S | Format selected text |
+| Repeated Shift+Enter | Keep soft breaks within one paragraph, including after switching editor modes |
+| Backspace in an empty heading | Return to the previous block |
+| Plain-text Markdown paste | Parse headings, lists, tasks, marks and tables; preserve unsupported frontmatter/HTML as literal text |
+| Persistence and UI | Existing save/reload, failed-save buffer, history, source ownership, toolbar, light/dark and theme-shortcut checks remain covered |
+
+Implementation stays in Milkdown/ProseMirror: small input rules, keyboard handlers and a plain-text paste handler. Rich HTML paste and paste inside code retain the existing editor handling. No storage or sync contract changed.
+
+The initial comparison reproduced four failures: quote alias, immediate code fences, top-level tasks and Markdown paste. Expanded checks found completed-task continuation and the missing inline-code shortcut. Manual Chrome testing also exposed a divider disappearing when typing immediately after it; its regression now checks both insertion and retention. The first persistence check exceeded the default five-second wait during dev-module startup, so its editor readiness wait is now fifteen seconds; save timing assertions are unchanged.
+
+### Limits of parity
+
+This is verified Markdown editing coverage, not an assertion that every Notion interaction matches. Avazal retains Markdown `> ` quotes; Notion turns `> ` into a toggle. Toggle blocks, slash commands, block dragging, databases, mentions, comments and Notion-specific embeds are not implemented by this change. Language selection and code-block exit gestures, table cell navigation, IME composition and every clipboard source have not been established as equivalent. Inline-code keyboard formatting is verified on selected text; toggling code before typing still differs because the underlying mark is non-inclusive. These are follow-up gaps, not passing cases.
+
+Reproduce with the running QA web server:
+
+```sh
+cd apps/web
+DESIGN_BASE_URL=http://localhost:3015 node node_modules/@playwright/test/cli.js test --config e2e/design.config.ts notion-editor-parity files-editor document-persistence theme-shortcut
+```
+
+Logs and the manual Chrome screenshot are under `.audit/files-sync/notion-*` and `.audit/files-sync/screenshots/notion-editor-parity.png`. UI persistence tests use controlled API responses; this editor-only pass does not claim a fresh live Slack publish round trip.
+
+Final result: all 45 Chrome cases passed in one run. Typecheck passed for all 28 packages; repository tests passed for all 28 targets; lint and knip passed. React Doctor remained 76/100, unchanged from the preceding editor work. A fresh signed Avazal Dev build was produced; installation does not restart the user's running app.

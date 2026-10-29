@@ -9,12 +9,16 @@ import {
 import { history } from "@milkdown/kit/plugin/history";
 import {
   commonmark,
+  insertHrInputRule,
   remarkPreserveEmptyLinePlugin,
 } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { Plugin } from "@milkdown/kit/prose/state";
 import { Milkdown, useEditor } from "@milkdown/react";
 import { useEffectEvent, useState } from "react";
+import { editorInputRules } from "@/documents/editor-input-rules";
+import { editorKeyDown } from "@/documents/editor-keydown";
+import { editorPaste } from "@/documents/editor-paste";
 import { readEditorSelection } from "@/documents/editor-selection";
 import { taskListView } from "@/documents/task-list-view";
 import "@/documents/documents.css";
@@ -25,6 +29,7 @@ import {
 
 const markdownPreset = commonmark.filter(
   (plugin) =>
+    plugin !== insertHrInputRule &&
     plugin !== remarkPreserveEmptyLinePlugin.plugin &&
     plugin !== remarkPreserveEmptyLinePlugin.options
 );
@@ -45,16 +50,7 @@ export function RichEditor({ value, onChange }: Props) {
           ctx.set(defaultValueCtx, value);
           ctx.update(editorViewOptionsCtx, (options) => ({
             ...options,
-            handleKeyDown: (view, event) => {
-              if (event.altKey && event.key === "F10") {
-                view.dom
-                  .closest("[data-rich-editor]")
-                  ?.querySelector<HTMLElement>("[aria-label='Text style']")
-                  ?.focus();
-                return true;
-              }
-              return false;
-            },
+            handleKeyDown: editorKeyDown,
             attributes: {
               role: "textbox",
               "aria-label": "Document editor",
@@ -78,6 +74,8 @@ export function RichEditor({ value, onChange }: Props) {
         })
         .use(markdownPreset)
         .use(gfm)
+        .use(editorInputRules)
+        .use(editorPaste)
         .use(history),
     []
   );

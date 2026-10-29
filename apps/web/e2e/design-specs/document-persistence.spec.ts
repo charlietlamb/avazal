@@ -67,7 +67,7 @@ for (const source of [false, true]) {
       await page.getByRole("button", { name: "Edit", exact: true }).click();
     }
     const rich = page.getByRole("textbox", { name: "Document editor" });
-    await expect(rich).toBeVisible();
+    await expect(rich).toBeVisible({ timeout: 15_000 });
     expect(saves).toBe(0);
     await rich.locator("p").click({ clickCount: 3 });
     await page.keyboard.type("Saved after debounce 👩🏽‍💻");
