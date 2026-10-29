@@ -2,16 +2,39 @@ import {
   documentBinding,
   documentDraft,
   documentRevision,
+  documentSyncOperation,
   fileNode,
 } from "@avazal/db/schema";
 import { DocumentConflict, DocumentInvalid } from "@avazal/schema/documents";
-import { and, eq } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
 import {
   type DocumentDatabase,
+  type DocumentTransaction,
   lockOrganization,
   nodeWhere,
   requireNode,
 } from "./repository";
+
+const nextDraftGeneration = async (
+  tx: DocumentTransaction,
+  revision: typeof documentRevision.$inferInsert,
+  draft: typeof documentDraft.$inferSelect | undefined
+) => {
+  if (draft) {
+    return draft.generation + 1;
+  }
+  const [previous] = await tx
+    .select({ generation: max(documentSyncOperation.draftGeneration) })
+    .from(documentSyncOperation)
+    .where(
+      and(
+        eq(documentSyncOperation.organizationId, revision.organizationId),
+        eq(documentSyncOperation.documentId, revision.documentId),
+        eq(documentSyncOperation.actorId, revision.actorId)
+      )
+    );
+  return (previous?.generation ?? 0) + 1;
+};
 
 export const makeRevisionWrites = (db: DocumentDatabase) => ({
   save: (revision: typeof documentRevision.$inferInsert, expected: string) =>
@@ -102,6 +125,7 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
           reason: "Draft base must be a document revision",
         });
       }
+      const generation = await nextDraftGeneration(tx, revision, draft);
       await tx.insert(documentRevision).values(revision);
       await tx
         .insert(documentDraft)
@@ -111,14 +135,14 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
           authorId,
           baseRevisionId,
           revisionId: revision.id,
-          generation: expectedGeneration + 1,
+          generation,
         })
         .onConflictDoUpdate({
           target: [documentDraft.documentId, documentDraft.authorId],
           set: {
             revisionId: revision.id,
             baseRevisionId,
-            generation: expectedGeneration + 1,
+            generation,
           },
         });
     }),

@@ -23,7 +23,7 @@ Use Files SDK 3.1.2 with its S3 adapter for encrypted object transport, plus exi
 | `file_nodes` | Stable ID, organisation, parent folder, encrypted display name, kind, current revision, lifecycle state. Folder/file constraints and cycle-safe moves. |
 | `document_revisions` | Immutable revision ID, document ID, content object reference, parent revision, actor/origin, creation time, byte count, creation metadata. |
 | `document_bindings` | Document, provider, remote workspace/object ID, connection reference, last reconciled revision, actor, refresh time and unavailable timestamp. |
-| `document_drafts` | Document + author, base revision, draft revision, generation. Updating a draft requires its expected generation. |
+| `document_drafts` | Document + author, base revision, draft revision, generation. Updating a draft requires its expected generation. Generations stay monotonic across publish/clear cycles using the retained operation journal; any future journal pruning must preserve each document/author generation high-water mark. |
 | `document_sync_operations` | Operation/idempotency ID, binding, actor, frozen draft/base, planned steps, next step, status, attempts, retry time, lease/fence. |
 
 One external binding per document in v1. Enforce uniqueness for `(organisation, provider, remote workspace, remote object)`; two channel links to one canvas resolve to one document. Access remains caller-specific. Credentials are references to existing connections, never copied into these records.
