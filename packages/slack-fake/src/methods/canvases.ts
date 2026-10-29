@@ -74,6 +74,9 @@ export const canvasMethods: MethodFamily = {
   }),
   "canvases.edit": userMethod((context, caller) => {
     const { canvas, file } = canvasOf(context, caller, "canvases:write");
+    if (canvas.readOnly) {
+      throw new SlackError("no_permission");
+    }
     const decoded = decodeChanges(jsonParam(context.params, "changes"));
     if (decoded._tag === "None" || decoded.value.length !== 1) {
       throw new SlackError("invalid_arguments");

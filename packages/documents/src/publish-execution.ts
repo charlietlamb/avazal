@@ -49,6 +49,19 @@ export const publishExecution = Effect.gen(function* () {
       const time = yield* now;
       yield* databaseCall(() => ops.finish(op, revision, time));
     });
+  const dispatch = (
+    actor: Member,
+    binding: BindingRow,
+    op: OperationRow,
+    step: typeof DocumentSourceStep.Type,
+    index: number
+  ) =>
+    providers.applyStep(actor, binding, step).pipe(
+      Effect.as(true),
+      Effect.catchTag("DocumentWriteRejected", () =>
+        mark(op, index === 0 ? "failed" : "unknown").pipe(Effect.as(false))
+      )
+    );
   const apply = (
     actor: Member,
     binding: BindingRow,
@@ -67,7 +80,9 @@ export const publishExecution = Effect.gen(function* () {
           if (current.fence !== op.fence || current.state !== "applying") {
             return;
           }
-          yield* providers.applyStep(actor, binding, step);
+          if (!(yield* dispatch(actor, binding, op, step, index))) {
+            return;
+          }
           const appliedAt = yield* now;
           yield* databaseCall(() => ops.step(op, index + 1, appliedAt));
         }

@@ -6,7 +6,11 @@ import { SlackFake } from "@avazal/slack-fake";
 import { Effect, Schema } from "effect";
 import { connectSlack, SLACK } from "./chat-write-harness";
 
-export const documentFixture = (slug: string, loseNextResponse = false) =>
+export const documentFixture = (
+  slug: string,
+  loseNextResponse = false,
+  readOnly = false
+) =>
   Effect.gen(function* () {
     const linked = yield* connectSlack(slug);
     const fake = yield* SlackFake;
@@ -16,6 +20,7 @@ export const documentFixture = (slug: string, loseNextResponse = false) =>
       markdown: "Initial",
       user: linked.memberId,
       loseNextResponse,
+      readOnly,
     });
     const token = yield* fake.grantToken(linked.memberId, [
       "canvases:read",

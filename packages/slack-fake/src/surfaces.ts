@@ -20,6 +20,7 @@ interface FakeCanvas {
   lastEditor: string;
   loseNextResponse: boolean;
   markdown: string;
+  readOnly: boolean;
   updated: number;
 }
 
@@ -104,6 +105,7 @@ export interface FakeCanvasInput {
   readonly html: string;
   readonly loseNextResponse?: boolean;
   readonly markdown?: string;
+  readonly readOnly?: boolean;
   readonly title: string;
   readonly user: string;
 }
@@ -184,6 +186,7 @@ export const makeSurfaceOperations = (
         surfaces.canvases.set(id, {
           markdown: input.markdown ?? "",
           loseNextResponse: input.loseNextResponse ?? false,
+          readOnly: input.readOnly ?? false,
           id,
           lastEditor: input.user,
           updated: Math.floor(now / 1000),

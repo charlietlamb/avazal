@@ -1,4 +1,7 @@
-import { DocumentProviders } from "@avazal/documents/document-providers";
+import {
+  DocumentProviders,
+  DocumentWriteRejected,
+} from "@avazal/documents/document-providers";
 import { DocumentSourceAccess } from "@avazal/documents/source-access";
 import {
   DocumentSnapshot,
@@ -47,6 +50,20 @@ const documentError = (error: WireError): DocumentError => {
         : "Slack could not complete this operation",
   });
 };
+const writeError = (error: WireError) =>
+  error._tag === "SlackApiError" &&
+  [
+    "no_permission",
+    "access_denied",
+    "missing_scope",
+    "canvas_not_found",
+    "file_not_found",
+  ].includes(error.error)
+    ? new DocumentWriteRejected({
+        reason: "Slack refused this edit without changing the canvas",
+      })
+    : documentError(error);
+
 const invalidResponse = () =>
   new DocumentInvalid({
     reason: "Slack returned unsupported document content",
@@ -85,15 +102,25 @@ const ProvidersLive = Layer.effect(
         }).pipe(Effect.withSpan("DocumentProviders.plan")),
       applyStep: (member, source, step) =>
         Effect.gen(function* () {
-          const { caller, canWrite } = yield* identity.resolve(member, source);
+          const { caller, canWrite } = yield* identity
+            .resolve(member, source)
+            .pipe(
+              Effect.mapError(
+                () =>
+                  new DocumentWriteRejected({
+                    reason:
+                      "Source access could not be confirmed before writing",
+                  })
+              )
+            );
           if (!canWrite) {
-            return yield* new DocumentInvalid({
+            return yield* new DocumentWriteRejected({
               reason: "Reconnect Slack to grant canvas write access",
             });
           }
           yield* slack
             .applyStep(caller, source.remoteObjectId, step)
-            .pipe(Effect.mapError(documentError));
+            .pipe(Effect.mapError(writeError));
         }).pipe(Effect.withSpan("DocumentProviders.applyStep")),
       verify: (member, source, expected) =>
         Effect.gen(function* () {

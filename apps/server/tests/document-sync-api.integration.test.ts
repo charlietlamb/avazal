@@ -120,6 +120,32 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
   );
 
   it.effect(
+    "fails a definitively rejected edit without locking future publishing",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-read-only", false, true);
+        yield* f.draft(f.document, "Must stay private");
+        const posted = yield* f.publish(1, "read-only");
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+        yield* f.process(op);
+        expect((yield* f.operation(op.id)).state).toBe("failed");
+        expect(yield* f.readRemote).toBe("Initial");
+        expect((yield* f.read()).draft?.markdown).toBe("Must stay private");
+        const retry = yield* f.publish(1, "read-only-second-attempt");
+        const next = yield* Schema.decodeUnknown(DocumentOperation)(retry.body);
+        yield* f.process(next);
+        expect((yield* f.operation(next.id)).state).toBe("failed");
+        expect(
+          (yield* f.fake.requests()).filter(
+            (request) =>
+              request.method === "canvases.edit" &&
+              request.params.canvas_id === f.fileId
+          )
+        ).toHaveLength(2);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "denies foreign tenants and publishing without current write scope",
     () =>
       Effect.gen(function* () {

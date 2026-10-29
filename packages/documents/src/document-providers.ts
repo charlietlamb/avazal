@@ -7,7 +7,12 @@ import type {
 } from "@avazal/schema/document-sync";
 import type { DocumentError } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import { Context, type Effect } from "effect";
+import { Context, type Effect, Schema } from "effect";
+export class DocumentWriteRejected extends Schema.TaggedError<DocumentWriteRejected>()(
+  "DocumentWriteRejected",
+  { reason: Schema.String }
+) {}
+
 export class DocumentProviders extends Context.Tag(
   "@avazal/documents/Providers"
 )<
@@ -26,7 +31,7 @@ export class DocumentProviders extends Context.Tag(
       member: Member,
       source: DocumentSourceRef,
       step: DocumentSourceStep
-    ) => Effect.Effect<void, DocumentError>;
+    ) => Effect.Effect<void, DocumentError | DocumentWriteRejected>;
     readonly verify: (
       member: Member,
       source: DocumentSourceRef,
