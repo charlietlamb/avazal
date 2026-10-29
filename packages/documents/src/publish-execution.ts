@@ -4,7 +4,7 @@ import {
   DocumentSnapshot,
   DocumentSourceStep,
 } from "@avazal/schema/document-sync";
-import { DocumentId } from "@avazal/schema/documents";
+import { DocumentId, DocumentStorageFailed } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { Clock, Effect, Schema } from "effect";
 import { DocumentContentStore } from "./content-store";
@@ -112,7 +112,13 @@ export const publishExecution = Effect.gen(function* () {
           return plan satisfies never;
       }
     }).pipe(
-      Effect.catchAll(() => Effect.asVoid(mark(op, "failed"))),
+      Effect.catchAll(() =>
+        databaseCall(() => ops.get(op.id)).pipe(
+          Effect.flatMap((current) =>
+            Effect.asVoid(mark(op, current.planKey ? "unknown" : "failed"))
+          )
+        )
+      ),
       Effect.onInterrupt(() => mark(op, "unknown").pipe(Effect.ignore))
     );
   const reconcile = (actor: Member, binding: BindingRow, op: OperationRow) =>
@@ -121,9 +127,18 @@ export const publishExecution = Effect.gen(function* () {
         yield* mark(op, "unknown");
         return;
       }
-      const plan = yield* content
-        .get(op.planKey)
-        .pipe(Effect.flatMap(Schema.decodeUnknown(StoredPlan)), Effect.orDie);
+      const plan = yield* content.get(op.planKey).pipe(
+        Effect.flatMap((value) =>
+          Schema.decodeUnknown(StoredPlan)(value).pipe(
+            Effect.mapError(
+              () =>
+                new DocumentStorageFailed({
+                  reason: "Saved publish plan could not be decoded",
+                })
+            )
+          )
+        )
+      );
       const result = yield* providers.verify(actor, binding, plan.expected);
       if (result.matches) {
         yield* complete(actor, op, result.snapshot);

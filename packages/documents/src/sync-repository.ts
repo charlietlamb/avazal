@@ -6,7 +6,7 @@ import {
 } from "@avazal/db/schema";
 import type { DocumentSourceRef } from "@avazal/schema/document-sync";
 import { DocumentNotFound } from "@avazal/schema/documents";
-import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import {
   type DocumentDatabase,
   lockOrganization,
@@ -51,6 +51,10 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
           isNull(documentBinding.refreshedAt),
           lt(documentBinding.refreshedAt, new Date(now.getTime() - 30_000))
         )
+      )
+      .orderBy(
+        sql`${documentBinding.refreshedAt} asc nulls first`,
+        documentBinding.documentId
       )
       .limit(32),
   unavailable: (binding: BindingRow, now: Date) =>

@@ -13,6 +13,7 @@ import type { Member } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Ref } from "effect";
+import { DocumentContentStore } from "../src/content-store";
 import { DocumentProviders } from "../src/document-providers";
 import type { DocumentSync } from "../src/document-sync";
 import { DocumentSyncLive } from "../src/document-sync-live";
@@ -23,6 +24,7 @@ import { TestDocumentContentStore } from "./testing";
 
 interface Controls {
   readonly afterWrite: Ref.Ref<Effect.Effect<void, DocumentError>>;
+  readonly contentFailure: Ref.Ref<boolean>;
   readonly member: Member;
   readonly membershipActive: Ref.Ref<boolean>;
   readonly mode: Ref.Ref<"normal" | "lost" | "partial">;
@@ -62,6 +64,7 @@ export const runSync = <A, E>(
           Effect.void
         );
         const membershipActive = yield* Ref.make(true);
+        const contentFailure = yield* Ref.make(false);
         const providers = DocumentProviders.of({
           read: () =>
             Ref.getAndSet(readOnce, Option.none()).pipe(
@@ -137,7 +140,24 @@ export const runSync = <A, E>(
             ),
         });
         const shared = Layer.mergeAll(
-          TestDocumentContentStore,
+          Layer.effect(
+            DocumentContentStore,
+            Effect.map(DocumentContentStore, (store) => ({
+              ...store,
+              get: (key: string) =>
+                Ref.get(contentFailure).pipe(
+                  Effect.flatMap((failed) =>
+                    failed && key.endsWith("plan.enc")
+                      ? Effect.fail(
+                          new DocumentStorageFailed({
+                            reason: "Temporary object read failure",
+                          })
+                        )
+                      : store.get(key)
+                  )
+                ),
+            }))
+          ).pipe(Layer.provide(TestDocumentContentStore)),
           Layer.succeed(DocumentProviders, providers),
           Layer.succeed(DocumentSourceAccess, {
             check: () => Effect.succeed({ canWrite: true, url: null }),
@@ -168,6 +188,7 @@ export const runSync = <A, E>(
           readOnce,
           afterWrite,
           membershipActive,
+          contentFailure,
         }).pipe(Effect.provide(services));
       })
     ).pipe(

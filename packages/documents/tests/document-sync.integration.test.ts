@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { documentSyncOperation } from "@avazal/db/schema";
+import { documentBinding, documentSyncOperation } from "@avazal/db/schema";
 import { DocumentRevisionId } from "@avazal/schema/documents";
-import { eq } from "drizzle-orm";
+import { eq, gt } from "drizzle-orm";
 import {
   Clock,
   Deferred,
@@ -402,6 +402,88 @@ test(
         const due = yield* Effect.promise(() => ops.due(now));
         expect(due[0]?.id).toBe(queued.id);
         expect(due).toHaveLength(100);
+      })
+    ),
+  30_000
+);
+
+test(
+  "oldest-first repair reaches every binding beyond its batch size",
+  () =>
+    runSync(({ member, remote }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const connected = yield* Effect.forEach(
+          Array.from({ length: 35 }, (_, index) => index),
+          (index) =>
+            sync.connect(member, {
+              ...source,
+              remoteObjectId: `canvas-${index}`,
+            })
+        );
+        yield* Effect.promise(() =>
+          db.update(documentBinding).set({ refreshedAt: new Date(0) })
+        );
+        yield* Ref.set(remote, { title: "Canvas", markdown: "new" });
+        yield* sync.refreshAll();
+        const first = yield* Effect.promise(() =>
+          db.select().from(documentBinding)
+        );
+        expect(
+          first.filter((row) => row.refreshedAt?.getTime() === 0)
+        ).toHaveLength(3);
+        const old = new Date((yield* Clock.currentTimeMillis) - 31_000);
+        yield* Effect.promise(() =>
+          db
+            .update(documentBinding)
+            .set({ refreshedAt: old })
+            .where(gt(documentBinding.refreshedAt, new Date(0)))
+        );
+        yield* sync.refreshAll();
+        const bodies = yield* Effect.forEach(connected, (item) =>
+          docs.read(member, item.node.id)
+        );
+        expect(bodies.every((item) => item.markdown === "new")).toBe(true);
+      })
+    ),
+  30_000
+);
+
+test(
+  "temporary saved-plan read failure stays typed and later recovery succeeds",
+  () =>
+    runSync(({ member, mode, contentFailure, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "accepted",
+        });
+        yield* Ref.set(mode, "lost");
+        const op = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "storage-recovery",
+          bodyWrite: "replace-document",
+        });
+        yield* sync.process(op.id);
+        yield* Ref.set(contentFailure, true);
+        yield* sync.process(op.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, op.id)).state
+        ).toBe("unknown");
+        yield* Ref.set(contentFailure, false);
+        yield* sync.process(op.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, op.id)).state
+        ).toBe("verified");
+        expect(yield* Ref.get(writes)).toBe(1);
       })
     ),
   30_000
