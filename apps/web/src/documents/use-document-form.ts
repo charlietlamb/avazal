@@ -92,9 +92,15 @@ export function useDocumentForm(document: Document) {
   });
   return {
     markdown,
-    accept: (result: Document) => {
+    accept: (result: Document, expectedMarkdown?: string) => {
       accepted.current = result;
       setSaved(contentOf(result));
+      if (
+        expectedMarkdown !== undefined &&
+        form.state.values.markdown !== expectedMarkdown
+      ) {
+        return;
+      }
       setEditorKey(versionOf(result));
       form.reset({ markdown: contentOf(result) }, { keepDefaultValues: true });
     },

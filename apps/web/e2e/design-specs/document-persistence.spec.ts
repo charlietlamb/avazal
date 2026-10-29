@@ -136,7 +136,7 @@ for (const connected of [false, true]) {
     await expect(
       page.getByText(
         connected
-          ? "Your edits are preserved. The source may have changed; review before syncing."
+          ? "Your edits are still here. Retry saving."
           : "A newer version is available; copy your changes before reloading.",
         { exact: false }
       )
@@ -311,7 +311,7 @@ for (const connected of [false, true]) {
   });
 }
 
-test("Reviewed draft clears only the obsolete publish conflict message", async ({
+test("Choosing a version clears only the obsolete publish conflict message", async ({
   page,
 }) => {
   const document = {
@@ -369,28 +369,13 @@ test("Reviewed draft clears only the obsolete publish conflict message", async (
     await route.fulfill({ json: document });
   });
   await page.goto("/dev/document-sync?source=true");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(
-    page.getByText("Slack changed · review changes", { exact: true })
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Sync paused", exact: true }).click();
   await page
-    .getByRole("button", { name: "Review changes", exact: true })
-    .click();
-  await page
-    .getByRole("textbox", { name: "Markdown document" })
-    .fill("Remote changed\n\nLocal");
-  await page
-    .getByRole("button", { name: "Keep reviewed draft", exact: true })
+    .getByRole("button", { name: "Use my version", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Review changes", exact: true })
+    page.getByRole("button", { name: "Sync paused", exact: true })
   ).toHaveCount(0);
-  await expect(
-    page.getByText("Slack changed · review changes", { exact: true })
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("textbox", { name: "Document editor" })
-  ).toContainText("Remote changed");
   await expect(
     page.getByRole("textbox", { name: "Document editor" })
   ).toContainText("Local");

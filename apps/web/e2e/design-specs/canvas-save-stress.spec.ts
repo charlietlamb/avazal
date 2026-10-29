@@ -175,7 +175,15 @@ for (const seed of [7, 31, 101]) {
               random = (random * 16_807) % 2_147_483_647;
               return parts[random % parts.length];
             }).join("\n\n");
-      await page.getByRole("button", { name: "Markdown", exact: true }).click();
+      if (
+        !(await page
+          .getByRole("textbox", { name: "Markdown document" })
+          .isVisible())
+      ) {
+        await page
+          .getByRole("button", { name: "Markdown", exact: true })
+          .click();
+      }
       await page.getByRole("textbox", { name: "Markdown document" }).fill(text);
       await expect.poll(() => state.document.draft?.markdown).toBe(text);
       await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -215,8 +223,8 @@ for (const operation of ["unknown", "failed", "conflict"]) {
     await expect(
       page.getByText(
         {
-          conflict: "Slack changed · review changes",
-          unknown: "Sync needs review · edits saved",
+          conflict: "Sync paused",
+          unknown: "Sync paused · waiting for Slack confirmation",
           failed: "Saved · couldn't sync",
         }[operation] ?? "",
         { exact: true }

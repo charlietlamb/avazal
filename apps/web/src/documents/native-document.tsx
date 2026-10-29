@@ -7,6 +7,7 @@ import {
 import { useState } from "react";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
+import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
@@ -61,12 +62,7 @@ export function NativeDocument({
         </nav>
         <span className="flex-1" />
         {document.source === null ? (
-          <span
-            aria-live="polite"
-            className="shrink-0 text-ink-subtle text-xs max-lg:hidden"
-          >
-            {status}
-          </span>
+          <DocumentSaveIndicator status={status} />
         ) : (
           <DocumentSyncStatus
             document={document}
@@ -104,6 +100,7 @@ export function NativeDocument({
           document={document}
           markdown={state.markdown}
           onResolved={state.accept}
+          saved={!(state.dirty || state.save.isPending || state.save.isError)}
         />
       </header>
       {state.save.isError || (state.incoming && state.dirty) ? (

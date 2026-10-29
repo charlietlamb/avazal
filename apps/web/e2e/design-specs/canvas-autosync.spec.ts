@@ -8,6 +8,7 @@ async function setup(
     outcome?: string;
     lost?: boolean;
     draft?: string;
+    resolveDelay?: number;
   } = {}
 ) {
   const document = {
@@ -60,7 +61,7 @@ async function setup(
       generation: number;
     }
   >();
-  await page.route("**/v1/documents**", (route) => {
+  await page.route("**/v1/documents**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/draft")) {
       const input = route.request().postDataJSON();
@@ -81,6 +82,28 @@ async function setup(
         baseRevisionId: input.baseRevisionId,
         generation,
       };
+    }
+    if (path.endsWith("/draft/resolve")) {
+      const input = route.request().postDataJSON();
+      if (
+        input.baseRevisionId !== document.node.revisionId ||
+        input.expectedGeneration !== document.draft?.generation
+      ) {
+        return route.fulfill({
+          status: 409,
+          json: { reason: "Changed again" },
+        });
+      }
+      generation++;
+      document.draft = {
+        markdown: input.markdown,
+        baseRevisionId: input.baseRevisionId,
+        revisionId: `drev_draft${generation}`,
+        generation,
+      };
+    }
+    if (path.endsWith("/draft/resolve") && options.resolveDelay) {
+      await new Promise((done) => setTimeout(done, options.resolveDelay));
     }
     if (path.endsWith("/publish")) {
       const input = route.request().postDataJSON();
@@ -264,9 +287,9 @@ test("Reload resumes a saved draft with the same operation identity", async ({
 });
 
 for (const [outcome, label] of [
-  ["unknown", "Sync needs review · edits saved"],
+  ["unknown", "Sync paused · waiting for Slack confirmation"],
   ["failed", "Saved · couldn't sync"],
-  ["conflict", "Slack changed · review changes"],
+  ["conflict", "Sync paused"],
 ]) {
   test(`${outcome} pauses autosync and keeps subsequent edits`, async ({
     page,
@@ -380,8 +403,129 @@ test("An unchanged saved draft is verified before showing synced", async ({
 }) => {
   const state = await setup(page, { draft: "Original" });
   await expect.poll(() => state.requests.length).toBe(1);
-  await expect.poll(() => state.document.draft).toBeNull();
+  await expect
+    .poll(() => state.document.markdown)
+    .toContain("# Northwind pilot brief");
+  await expect(
+    page.getByRole("button", { name: "Synced with Slack", exact: true })
+  ).toBeVisible();
   await expect(
     page.getByText("Synced with Slack", { exact: true })
   ).toBeVisible();
 });
+
+test("Filename stays in chrome while Markdown headings edit and autosync", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await expect(
+    page.getByRole("heading", { name: "Autosync", exact: true })
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Markdown document" })
+    .fill("# Editable title\n\nBody");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(state.editor.getByRole("heading", { level: 1 })).toHaveText(
+    "Editable title"
+  );
+  await expect
+    .poll(() => state.document.markdown)
+    .toContain("# Editable title");
+  expect(state.document.node.name).toBe("Autosync");
+  await expect(
+    page.getByRole("button", { name: "Review changes" })
+  ).toHaveCount(0);
+});
+
+for (const choice of ["Slack", "my"]) {
+  test(`Compact conflict choice uses ${choice} version and resumes autosync`, async ({
+    page,
+  }) => {
+    const state = await setup(page, { outcome: "conflict" });
+    await state.editor.fill("My version");
+    await page
+      .getByRole("button", { name: "Sync paused", exact: true })
+      .click();
+    await expect(
+      page.getByText("Edited in two places", { exact: true })
+    ).toBeVisible();
+    state.complete();
+    await page
+      .getByRole("button", { name: `Use ${choice} version`, exact: true })
+      .click();
+    await expect
+      .poll(() => state.document.markdown.trim())
+      .toBe(choice === "my" ? "My version" : "Edited in Slack");
+    await expect(state.editor).toContainText(
+      choice === "my" ? "My version" : "Edited in Slack"
+    );
+    await expect(
+      page.getByRole("button", { name: "Sync paused", exact: true })
+    ).toHaveCount(0);
+  });
+}
+
+test("Conflict choices reject a stale remote version without losing edits", async ({
+  page,
+}) => {
+  const state = await setup(page, { outcome: "conflict" });
+  await state.editor.fill("Keep my draft");
+  await page.getByRole("button", { name: "Sync paused", exact: true }).click();
+  state.document.node.revisionId = "drev_changed_again";
+  await page.getByRole("button", { name: "Use my version" }).click();
+  await expect(page.getByRole("alert")).toContainText("changed again");
+  await expect(state.editor).toContainText("Keep my draft");
+  expect(state.requests).toHaveLength(1);
+});
+
+test("Typing during conflict resolution survives the chosen version", async ({
+  page,
+}) => {
+  const state = await setup(page, { outcome: "conflict", resolveDelay: 1200 });
+  await state.editor.fill("My original version");
+  await page.getByRole("button", { name: "Sync paused", exact: true }).click();
+  state.complete();
+  const resolving = page.waitForRequest("**/draft/resolve");
+  await page.getByRole("button", { name: "Use Slack version" }).click();
+  await resolving;
+  await state.editor.fill("New typing during resolution");
+  await expect
+    .poll(() => state.document.markdown.trim())
+    .toBe("New typing during resolution");
+  await expect(state.editor).toHaveText("New typing during resolution");
+});
+
+for (const theme of ["light", "dark"]) {
+  for (const width of [375, 1440]) {
+    test(`Quiet canvas header fits ${theme} at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const state = await setup(page);
+      await page.evaluate((value) => {
+        document.documentElement.classList.toggle("dark", value === "dark");
+      }, theme);
+      await page.getByRole("button", { name: "Markdown", exact: true }).click();
+      await page
+        .getByRole("textbox", { name: "Markdown document" })
+        .fill(
+          "# Northwind pilot brief\n\nSix-week pilot with the Northwind ops team.\n\n## Goals\n\n- Cut billing disputes by half\n- Close month-end in under three days"
+        );
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await expect
+        .poll(() => state.document.markdown)
+        .toContain("# Northwind pilot brief");
+      await expect(
+        page.getByRole("button", { name: "Synced with Slack", exact: true })
+      ).toBeVisible();
+      const toolbar = page.locator("[data-canvas-toolbar]");
+      expect(
+        await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+      await page.locator(".canvas-document").screenshot({
+        path: `../../.audit/files-sync/screenshots/quiet-header-${theme}-${width}.png`,
+      });
+    });
+  }
+}

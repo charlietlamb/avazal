@@ -297,3 +297,11 @@ Validation: five typography cases compare block rectangles across Read/Edit at 1
 ### Full document click-to-edit area
 
 Keep the 680px text column but move horizontal gutters and bottom padding inside the contenteditable surface. The editor and its Milkdown wrappers stretch to fill remaining canvas space for short documents. Native caret placement handles clicks beside a line and below the content. Keep toolbar, section rail, read mode and source mode separate; do not intercept clicks or synthesize editor transactions. Paper canvas board `2MIY-0` records this behavior.
+
+### Canvas header simplification · 29 October
+
+Paper board `2MSH-0` duplicates the approved Slack shell and replaces the document controls. Keep the source filename in a small, truncated 12px row. Render headings exclusively from Markdown; never inject the source filename into the body or mutate Slack content merely by opening it. The first H1 uses the shared 24/32 document scale. Use a single code icon to toggle source mode on connected canvases, with a tooltip and accessible state. Normal sync is a muted icon with details on hover/focus, not a sentence above the document.
+
+Remove the comparison editor and Review changes action. A genuine conflict pauses autosync and exposes a compact Sync paused popover with Use Slack version and Use my version. Both revisions remain in history. Choices require a saved draft, preserve revision/generation guards, and fail safely if either side changes. Unknown writes remain paused and must not report success. Failed saves remain actionable. Reference: Notion document header, https://mobbin.com/screens/fa0f3ae6-c4cc-432f-87ba-77e66f63146e. No claim of exact external parity.
+
+Paper board `2N4B-0` shows the compact sync choice in the same Slack shell. If someone types while a choice is saving, preserve that newer text and save it against the resolved base. Verified with a delayed response, both version choices, a stale revision rejection, and editable H1 content that autosyncs without renaming the file. Light/dark and narrow/wide previews use the production document components.

@@ -57,11 +57,17 @@ export function ConnectedCanvasDocument({
         ref={scrollRef}
       >
         <div data-canvas-content>
-          <div className="px-6 pt-4">
+          <div className="px-6 pt-4 pb-4">
             <header
               className="mx-auto flex w-170 max-w-full flex-wrap items-center gap-2"
               data-canvas-toolbar
             >
+              <span
+                className="min-w-0 flex-1 truncate text-ink-muted text-xs"
+                title={document.node.name}
+              >
+                {document.node.name}
+              </span>
               <DocumentSyncStatus
                 document={document}
                 localStatus={status}
@@ -92,6 +98,13 @@ export function ConnectedCanvasDocument({
                 document={document}
                 markdown={session.markdown}
                 onResolved={session.accept}
+                saved={
+                  !(
+                    session.dirty ||
+                    session.save.isPending ||
+                    session.save.isError
+                  )
+                }
               />
               {document.source?.url ? (
                 <a
@@ -106,20 +119,14 @@ export function ConnectedCanvasDocument({
                 </a>
               ) : null}
             </header>
-            {session.save.isError || (session.incoming && session.dirty) ? (
+            {session.save.isError ? (
               <p
                 className="mx-auto mt-2 w-170 max-w-full text-destructive text-xs"
                 role="alert"
               >
-                Your edits are preserved. The source may have changed; review
-                before syncing.
+                Your edits are still here. Retry saving.
               </p>
             ) : null}
-          </div>
-          <div className="flex justify-center px-6 pt-4 pb-2">
-            <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-[28px] text-ink leading-9 tracking-heading">
-              {document.node.name}
-            </h1>
           </div>
           <DocumentView
             key={session.editorKey}

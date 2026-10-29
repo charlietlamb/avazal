@@ -1,13 +1,18 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { Button } from "@avazal/ui/components/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
+import { CodeIcon, EyeIcon, TextTIcon } from "@phosphor-icons/react";
 import type { DocumentMode } from "@/documents/document-view";
 
-const LABELS: Record<DocumentMode, string> = {
-  read: "Read",
-  edit: "Edit",
-  markdown: "Markdown",
+const VIEWS = {
+  read: { label: "Read", icon: EyeIcon },
+  edit: { label: "Edit", icon: TextTIcon },
+  markdown: { label: "Markdown", icon: CodeIcon },
 };
-
 export function DocumentModeSwitch({
   mode,
   onMode,
@@ -17,26 +22,41 @@ export function DocumentModeSwitch({
   readonly onMode: (mode: DocumentMode) => void;
   readonly modes: readonly DocumentMode[];
 }) {
+  const sourceToggle = !modes.includes("read");
+  const visibleModes = sourceToggle
+    ? ([mode === "markdown" ? "edit" : "markdown"] as const)
+    : modes;
   return (
     <fieldset
       aria-label="Document view"
-      className="flex h-6 shrink-0 gap-0.5 rounded-[7px] bg-chip p-0.5"
+      className="flex shrink-0 items-center gap-0.5"
     >
-      {modes.map((item) => (
-        <button
-          aria-pressed={mode === item}
-          className={cn(
-            "rounded-[5px] px-2 font-medium text-ink-muted text-xs outline-none hover:text-ink",
-            FOCUS_RING,
-            mode === item && "bg-tab-active text-ink shadow-line"
-          )}
-          key={item}
-          onClick={() => onMode(item)}
-          type="button"
-        >
-          {LABELS[item]}
-        </button>
-      ))}
+      {visibleModes.map((item) => {
+        const { label, icon: Icon } = VIEWS[item];
+        return (
+          <Tooltip key={item}>
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label={label}
+                  aria-pressed={mode === item}
+                  className={cn(
+                    !sourceToggle && mode === item && "bg-alpha-4 text-ink"
+                  )}
+                  onClick={() => onMode(item)}
+                  size="icon-xs"
+                  variant="quiet"
+                />
+              }
+            >
+              <Icon aria-hidden="true" className="size-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              {item === "markdown" ? "Edit Markdown source" : label}
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
     </fieldset>
   );
 }

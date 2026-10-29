@@ -1,6 +1,7 @@
 import type { Document } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
 import { CONNECTABLE } from "@/chat/provider-display";
+import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { useDocumentAutosync } from "@/documents/use-document-autosync";
 import { startChatConnect } from "@/errors/show-error-toast";
 
@@ -56,7 +57,7 @@ export function DocumentSyncStatus({
     };
   }
   if (sync.state === "unknown") {
-    status = "Sync needs review · edits saved";
+    status = "Sync paused · waiting for Slack confirmation";
     retry = undefined;
   }
   if (
@@ -64,7 +65,7 @@ export function DocumentSyncStatus({
     (sync.state === "conflict" &&
       document.draft?.generation === sync.publish.variables?.expectedGeneration)
   ) {
-    status = "Slack changed · review changes";
+    status = "Sync paused · edited in two places";
     retry = undefined;
   }
   if (!document.source?.canWrite) {
@@ -74,15 +75,12 @@ export function DocumentSyncStatus({
   if (!saved) {
     status = localStatus;
   }
+  if (sync.conflict) {
+    return null;
+  }
   return (
     <>
-      <span
-        aria-live="polite"
-        className="min-w-28 flex-1 text-ink-subtle text-xs"
-        role="status"
-      >
-        {status}
-      </span>
+      <DocumentSaveIndicator status={status} />
       {retry ? (
         <Button
           disabled={!saved || sync.pending}
