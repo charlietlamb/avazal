@@ -63,7 +63,8 @@ export function DocumentConflict({
       <PopoverContent className="w-72 p-3">
         <p className="font-medium text-ink text-sm">Edited in two places</p>
         <p className="mt-1 text-ink-muted text-xs leading-5">
-          Choose which version to use. Both are kept in version history.
+          Choose which version to sync. Your current edits stay here until you
+          choose.
         </p>
         <div className="mt-3 flex gap-2">
           <Button

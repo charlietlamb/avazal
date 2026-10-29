@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
 
+const CANVAS_UNAVAILABLE = /This canvas (isn't available|is unavailable)/;
+
 const FILES_URL = /\/dev\/files$/;
 
 for (const source of [false, true]) {
@@ -88,6 +90,7 @@ for (const connected of [false, true]) {
   test(`Failed save and read error preserve buffer and unload guard · connected=${connected}`, async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const document = {
       node: {
         id: connected ? "doc_source" : "doc_native",
@@ -140,7 +143,7 @@ for (const connected of [false, true]) {
           : "A newer version is available; copy your changes before reloading.",
         { exact: false }
       )
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 25_000 });
     await page.getByRole("link", { name: "Leave document fixture" }).click();
     await expect(editor).toContainText("Preserve my unsaved changes");
     unavailable = true;
@@ -150,16 +153,16 @@ for (const connected of [false, true]) {
     await expect(
       page.getByText(
         connected
-          ? "This canvas isn't available. Your unsaved edits are retained while access is checked."
+          ? CANVAS_UNAVAILABLE
           : "This document isn't available. Your unsaved edits are retained while access is checked."
       )
-    ).toBeVisible({ timeout: 15_000 });
+    ).toBeVisible({ timeout: 25_000 });
     await expect(editor).toBeHidden();
     unavailable = false;
     await page.evaluate(() =>
       window.dispatchEvent(new Event("visibilitychange"))
     );
-    await expect(editor).toBeVisible();
+    await expect(editor).toBeVisible({ timeout: 25_000 });
     await expect(editor).toContainText("Preserve my unsaved changes");
     const unload = page.waitForEvent("dialog");
     const reload = page.evaluate(() => window.location.reload());

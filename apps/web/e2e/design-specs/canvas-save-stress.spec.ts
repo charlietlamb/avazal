@@ -223,7 +223,7 @@ for (const operation of ["unknown", "failed", "conflict"]) {
     await expect(
       page.getByText(
         {
-          conflict: "Sync paused",
+          conflict: "Sync paused · edited in two places",
           unknown: "Sync paused · waiting for Slack confirmation",
           failed: "Saved · couldn't sync",
         }[operation] ?? "",
