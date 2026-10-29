@@ -272,3 +272,9 @@ References: [Attio selected-text toolbar](https://mobbin.com/screens/dfa751fd-6d
 Toolbar validation, 29 October 2026: 51 Chrome scenarios passed, covering 15 toolbar interactions and 36 existing Markdown cases. Verified heading conversions, toggled marks, partial selections, undo, links, unsafe-link rejection, cancel/Escape, keyboard movement, click-away focus, code-block suppression, and light/dark narrow layouts. A full-document selection anchor now uses the first content position so the toolbar does not overlap the selected first line. React Doctor reports 100/100 for this branch's changes. Reference evidence supports the minimal interaction model, not complete Notion parity.
 
 The final style-menu pass also verifies the H1/H2/H3 trigger label after whole-document conversion. This caught and fixed reading the document node instead of its selected text block. All 15 toolbar scenarios were rerun after that correction.
+
+### Automatic Slack sync
+
+Connected canvases save the local draft after 600ms idle, then enqueue its saved revision after another 750ms idle. Remove the routine sync button and replacement confirmation. Use one quiet saving/syncing/synced status; only failures, reconnects and conflicts expose actions. A deterministic request identity per saved revision recovers acknowledgement loss and reloads without duplicate writes. Persisted drafts resume syncing when reopened; once queued, the existing worker completes independently of the browser. Do not call a draft synced until remote readback verifies it. Genuine conflicts and uncertain outcomes pause new writes. Slack lacks an atomic conditional write, so the provider's existing read/check/write race limitation remains.
+
+New typing during a verified publish is preserved and rebased only for that same author's newer draft on the published base. Other authors and genuinely changed remote bases remain conflicts. Refresh publication metadata without replacing a dirty editor buffer.

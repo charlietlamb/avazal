@@ -370,10 +370,8 @@ test("Reviewed draft clears only the obsolete publish conflict message", async (
   });
   await page.goto("/dev/document-sync?source=true");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Sync to Slack" }).click();
-  await page.getByRole("button", { name: "Sync changes", exact: true }).click();
   await expect(
-    page.getByText("Slack changed. Review your draft.", { exact: true })
+    page.getByText("Slack changed · review changes", { exact: true })
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Review changes", exact: true })
@@ -388,7 +386,7 @@ test("Reviewed draft clears only the obsolete publish conflict message", async (
     page.getByRole("button", { name: "Review changes", exact: true })
   ).toHaveCount(0);
   await expect(
-    page.getByText("Slack changed. Review your draft.", { exact: true })
+    page.getByText("Slack changed · review changes", { exact: true })
   ).toHaveCount(0);
   await expect(
     page.getByRole("textbox", { name: "Document editor" })

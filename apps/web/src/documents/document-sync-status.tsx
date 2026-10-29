@@ -1,0 +1,98 @@
+import type { Document } from "@avazal/schema/documents";
+import { Button } from "@avazal/ui/components/button";
+import { CONNECTABLE } from "@/chat/provider-display";
+import { useDocumentAutosync } from "@/documents/use-document-autosync";
+import { startChatConnect } from "@/errors/show-error-toast";
+
+export function DocumentSyncStatus({
+  document,
+  markdown,
+  saved,
+  localStatus,
+}: {
+  readonly document: Document;
+  readonly markdown: string;
+  readonly saved: boolean;
+  readonly localStatus: string;
+}) {
+  const sync = useDocumentAutosync(document, markdown, saved);
+  let status =
+    document.draft === null && markdown === document.markdown
+      ? "Synced with Slack"
+      : "Waiting to sync…";
+  let retry: (() => void) | undefined;
+  if (sync.pending) {
+    status = "Syncing…";
+  }
+  if (sync.publish.isError) {
+    status = "Saved · couldn't sync";
+    retry = () => {
+      if (sync.publish.variables) {
+        sync.publish.mutate(sync.publish.variables);
+      }
+    };
+  }
+  if (sync.state === "failed") {
+    status = "Saved · couldn't sync";
+    retry = () => {
+      if (document.draft) {
+        sync.publish.mutate({
+          id: document.node.id,
+          expectedGeneration: document.draft.generation,
+          bodyWrite: "replace-document",
+          idempotencyKey: crypto.randomUUID(),
+        });
+      }
+    };
+  }
+  if (sync.operation.isError || sync.refresh.isError) {
+    status = "Saved · couldn't verify sync";
+    retry = () => {
+      if (sync.refresh.isError) {
+        sync.refresh.mutate();
+      } else {
+        sync.operation.refetch();
+      }
+    };
+  }
+  if (sync.state === "unknown") {
+    status = "Sync needs review · edits saved";
+    retry = undefined;
+  }
+  if (
+    sync.conflict ||
+    (sync.state === "conflict" &&
+      document.draft?.generation === sync.publish.variables?.expectedGeneration)
+  ) {
+    status = "Slack changed · review changes";
+    retry = undefined;
+  }
+  if (!document.source?.canWrite) {
+    status = saved ? "Saved · reconnect to sync" : localStatus;
+    retry = () => startChatConnect(CONNECTABLE);
+  }
+  if (!saved) {
+    status = localStatus;
+  }
+  return (
+    <>
+      <span
+        aria-live="polite"
+        className="min-w-28 flex-1 text-ink-subtle text-xs"
+        role="status"
+      >
+        {status}
+      </span>
+      {retry ? (
+        <Button
+          disabled={!saved || sync.pending}
+          onClick={retry}
+          size="compact-sm"
+          variant="quiet"
+        >
+          {document.source?.canWrite ? "Retry sync" : "Reconnect Slack"}
+        </Button>
+      ) : null}
+    </>
+  );
+}

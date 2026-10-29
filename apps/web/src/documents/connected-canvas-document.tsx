@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
-import { DocumentPublish } from "@/documents/document-publish";
+import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
 import { useDocumentForm } from "@/documents/use-document-form";
@@ -57,12 +57,18 @@ export function ConnectedCanvasDocument({
             className="mx-auto flex w-170 max-w-full flex-wrap items-center gap-2"
             data-canvas-toolbar
           >
-            <span
-              aria-live="polite"
-              className="min-w-28 flex-1 text-ink-subtle text-xs"
-            >
-              {status}
-            </span>
+            <DocumentSyncStatus
+              document={document}
+              localStatus={status}
+              markdown={session.markdown}
+              saved={
+                !(
+                  session.dirty ||
+                  session.save.isPending ||
+                  session.save.isError
+                )
+              }
+            />
             {session.save.isError ? (
               <Button
                 onClick={() => session.save.mutate(session.markdown)}
@@ -76,11 +82,6 @@ export function ConnectedCanvasDocument({
               mode={mode}
               modes={EDIT_MODES}
               onMode={setMode}
-            />
-            <DocumentPublish
-              document={document}
-              flush={() => session.save.mutateAsync(session.markdown)}
-              markdown={session.markdown}
             />
             <DocumentConflict
               document={document}

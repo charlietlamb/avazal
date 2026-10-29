@@ -283,7 +283,24 @@ test(
         expect(current.markdown).toBe("publish this");
         expect(current.draft?.markdown).toBe("later typing");
         expect(current.draft?.generation).toBe(2);
-        expect(yield* Ref.get(writes)).toBe(1);
+        expect(current.draft?.baseRevisionId).toBe(
+          revision(current.node.revisionId)
+        );
+        yield* Ref.set(afterWrite, Effect.void);
+        const next = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 2,
+          idempotencyKey: "typing-next",
+          bodyWrite: "replace-document",
+        });
+        yield* sync.process(next.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, next.id)).state
+        ).toBe("verified");
+        expect((yield* docs.read(member, initial.node.id)).markdown).toBe(
+          "later typing"
+        );
+        expect(yield* Ref.get(writes)).toBe(2);
       })
     ),
   30_000

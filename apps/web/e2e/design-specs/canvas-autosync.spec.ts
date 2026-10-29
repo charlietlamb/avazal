@@ -1,0 +1,366 @@
+import { expect, type Page } from "@playwright/test";
+import { test } from "../design-test";
+
+async function setup(
+  page: Page,
+  options: {
+    canWrite?: boolean;
+    outcome?: string;
+    lost?: boolean;
+    draft?: string;
+  } = {}
+) {
+  const document = {
+    node: {
+      id: "doc_auto",
+      name: "Autosync",
+      parentId: null,
+      kind: "file",
+      revisionId: "drev_base",
+      version: 1,
+      updatedAt: "2026-10-29T00:00:00Z",
+    },
+    markdown: "Original",
+    draft: options.draft
+      ? {
+          markdown: options.draft,
+          revisionId: "drev_draft1",
+          baseRevisionId: "drev_base",
+          generation: 1,
+        }
+      : (null as null | {
+          markdown: string;
+          revisionId: string;
+          baseRevisionId: string;
+          generation: number;
+        }),
+    source: {
+      provider: "slack",
+      remoteId: "FAUTO",
+      url: "https://example.com/canvas",
+      canWrite: options.canWrite ?? true,
+    },
+  };
+  let generation = document.draft?.generation ?? 0;
+  let outcome = options.outcome ?? "verified";
+  const requests: Array<{
+    idempotencyKey: string;
+    expectedGeneration: number;
+  }> = [];
+  const operations = new Map<
+    string,
+    {
+      id: string;
+      documentId: string;
+      state: string;
+      nextStep: number;
+      revisionId: string;
+      updatedAt: string;
+      markdown: string;
+      generation: number;
+    }
+  >();
+  await page.route("**/v1/documents**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/draft")) {
+      const input = route.request().postDataJSON();
+      if (
+        input.expectedGeneration !== (document.draft?.generation ?? 0) ||
+        (document.draft &&
+          input.baseRevisionId !== document.draft.baseRevisionId)
+      ) {
+        return route.fulfill({
+          status: 409,
+          json: { reason: "Draft changed" },
+        });
+      }
+      generation++;
+      document.draft = {
+        markdown: input.markdown,
+        revisionId: `drev_draft${generation}`,
+        baseRevisionId: input.baseRevisionId,
+        generation,
+      };
+    }
+    if (path.endsWith("/publish")) {
+      const input = route.request().postDataJSON();
+      requests.push(input);
+      let op = operations.get(input.idempotencyKey);
+      if (!op) {
+        if (
+          !document.draft ||
+          input.expectedGeneration !== document.draft.generation
+        ) {
+          return route.fulfill({
+            status: 409,
+            json: { reason: "Stale draft" },
+          });
+        }
+        op = {
+          id: `dop_${operations.size + 1}`,
+          documentId: "doc_auto",
+          state: "queued",
+          nextStep: 0,
+          revisionId: document.draft.revisionId,
+          updatedAt: document.node.updatedAt,
+          markdown: document.draft.markdown,
+          generation: document.draft.generation,
+        };
+        operations.set(input.idempotencyKey, op);
+      }
+      if (options.lost && requests.length === 1) {
+        return route.fulfill({
+          status: 500,
+          json: { reason: "Acknowledgement lost" },
+        });
+      }
+      return route.fulfill({ json: op });
+    }
+    if (path.includes("/operations/")) {
+      const op = [...operations.values()].find((item) =>
+        path.endsWith(item.id)
+      );
+      if (!op) {
+        return route.fulfill({ status: 404 });
+      }
+      if (op.state === "queued" && outcome !== "queued") {
+        op.state = outcome;
+        if (outcome === "verified") {
+          document.markdown = op.markdown;
+          document.node.revisionId = `drev_remote${op.generation}`;
+          if (document.draft?.generation === op.generation) {
+            document.draft = null;
+          } else if (document.draft) {
+            document.draft.baseRevisionId = document.node.revisionId;
+          }
+        }
+        if (outcome === "conflict") {
+          document.markdown = "Edited in Slack";
+          document.node.revisionId = "drev_conflict";
+        }
+      }
+      return route.fulfill({ json: op });
+    }
+    return route.fulfill({ json: document });
+  });
+  await page.goto("/dev/document-sync?source=true");
+  const editor = page.getByRole("textbox", { name: "Document editor" });
+  await expect(editor).toBeVisible({ timeout: 20_000 });
+  return {
+    editor,
+    document,
+    requests,
+    operations,
+    complete: () => {
+      outcome = "verified";
+    },
+  };
+}
+
+test("Edits autosync without a button or confirmation and verify remotely", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await state.editor.fill("Automatically saved");
+  await expect(
+    page.getByText("Synced with Slack", { exact: true })
+  ).toBeVisible();
+  await expect
+    .poll(() => state.document.markdown.trim())
+    .toBe("Automatically saved");
+  expect(state.requests).toHaveLength(1);
+  await expect(page.getByRole("button", { name: "Sync to Slack" })).toHaveCount(
+    0
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(state.editor).toHaveText("Automatically saved");
+});
+
+test("Rapid edits coalesce into the latest saved revision", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  for (const text of ["One", "Two", "Latest café 👋"]) {
+    await state.editor.fill(text);
+  }
+  await expect
+    .poll(() => state.document.markdown.trim())
+    .toBe("Latest café 👋");
+  expect(state.requests).toHaveLength(1);
+});
+
+test("Typing during a publish sends the newer revision next without resetting the editor", async ({
+  page,
+}) => {
+  const state = await setup(page, { outcome: "queued" });
+  await state.editor.fill("First");
+  await expect.poll(() => state.requests.length).toBe(1);
+  await state.editor.evaluate((element) =>
+    element.setAttribute("data-instance", "original")
+  );
+  await state.editor.fill("Second while syncing");
+  await expect
+    .poll(() => state.document.draft?.markdown.trim())
+    .toBe("Second while syncing");
+  expect(state.requests).toHaveLength(1);
+  state.complete();
+  await expect
+    .poll(() => state.document.markdown.trim(), { timeout: 15_000 })
+    .toBe("Second while syncing");
+  await expect(state.editor).toHaveAttribute("data-instance", "original");
+  expect(state.requests).toHaveLength(2);
+});
+
+test("A lost publish acknowledgement retries the same operation identity", async ({
+  page,
+}) => {
+  const state = await setup(page, { lost: true });
+  await state.editor.fill("Once only");
+  await expect
+    .poll(() => state.document.markdown.trim(), { timeout: 15_000 })
+    .toBe("Once only");
+  expect(state.requests).toHaveLength(2);
+  expect(state.requests[0]?.idempotencyKey).toBe(
+    state.requests[1]?.idempotencyKey
+  );
+  expect(state.operations.size).toBe(1);
+});
+
+test("Reload resumes a saved draft with the same operation identity", async ({
+  page,
+}) => {
+  const state = await setup(page, { outcome: "queued", draft: "Resume me" });
+  await expect.poll(() => state.requests.length).toBe(1);
+  await page.reload();
+  await expect.poll(() => state.requests.length).toBe(2);
+  expect(state.requests[0]?.idempotencyKey).toBe(
+    state.requests[1]?.idempotencyKey
+  );
+  state.complete();
+  await expect.poll(() => state.document.markdown.trim()).toBe("Resume me");
+  expect(state.operations.size).toBe(1);
+});
+
+for (const [outcome, label] of [
+  ["unknown", "Sync needs review · edits saved"],
+  ["failed", "Saved · couldn't sync"],
+  ["conflict", "Slack changed · review changes"],
+]) {
+  test(`${outcome} pauses autosync and keeps subsequent edits`, async ({
+    page,
+  }) => {
+    const state = await setup(page, { outcome });
+    await state.editor.fill("Preserve this");
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await state.editor.fill("Preserve newer typing too");
+    await expect
+      .poll(() => state.document.draft?.markdown.trim())
+      .toBe("Preserve newer typing too");
+    await page.waitForTimeout(1700);
+    expect(state.requests).toHaveLength(1);
+    await expect(state.editor).toContainText("Preserve newer typing too");
+    await expect(
+      page.getByText("Synced with Slack", { exact: true })
+    ).toHaveCount(0);
+  });
+}
+
+test("Missing write permission saves locally without publishing", async ({
+  page,
+}) => {
+  const state = await setup(page, { canWrite: false });
+  await state.editor.fill("Local copy");
+  await expect(
+    page.getByText("Saved · reconnect to sync", { exact: true })
+  ).toBeVisible();
+  await page.waitForTimeout(1700);
+  expect(state.requests).toHaveLength(0);
+  expect(state.document.draft?.markdown.trim()).toBe("Local copy");
+});
+
+test("A save racing its own verified publish retries with the acknowledged base", async ({
+  page,
+}) => {
+  const state = await setup(page, { draft: "Original" });
+  let rejected = false;
+  await page.route("**/v1/documents/*/draft", async (route) => {
+    if (rejected) {
+      return route.fallback();
+    }
+    rejected = true;
+    state.document.draft = null;
+    state.document.node.revisionId = "drev_acknowledged";
+    await route.fulfill({ status: 409, json: { reason: "Publish completed" } });
+  });
+  await state.editor.fill("New typing after publish");
+  await expect
+    .poll(() => state.document.markdown.trim())
+    .toBe("New typing after publish");
+  await expect(state.editor).toContainText("New typing after publish");
+});
+
+test("A save racing another window never overwrites its draft", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  let writes = 0;
+  await page.route("**/v1/documents/*/draft", async (route) => {
+    writes++;
+    state.document.draft = {
+      markdown: "Other window",
+      revisionId: "drev_other",
+      baseRevisionId: "drev_base",
+      generation: 7,
+    };
+    await route.fulfill({
+      status: 409,
+      json: { reason: "Another window saved" },
+    });
+  });
+  await state.editor.fill("My unsaved typing");
+  await expect(page.getByRole("button", { name: "Retry save" })).toBeVisible();
+  expect(writes).toBe(1);
+  expect(state.document.draft?.markdown).toBe("Other window");
+  expect(state.requests).toHaveLength(0);
+  await expect(state.editor).toContainText("My unsaved typing");
+});
+
+test("Deleting all content syncs the empty document", async ({ page }) => {
+  const state = await setup(page);
+  await state.editor.fill("");
+  await expect.poll(() => state.document.markdown).toBe("");
+  await expect(
+    page.getByText("Synced with Slack", { exact: true })
+  ).toBeVisible();
+  expect(state.requests).toHaveLength(1);
+});
+
+test("Retrying a rejected sync uses the latest saved generation", async ({
+  page,
+}) => {
+  const state = await setup(page, { outcome: "failed" });
+  await state.editor.fill("Rejected revision");
+  await expect(page.getByRole("button", { name: "Retry sync" })).toBeVisible();
+  await state.editor.fill("Newer revision to retry");
+  await expect
+    .poll(() => state.document.draft?.markdown.trim())
+    .toBe("Newer revision to retry");
+  state.complete();
+  await page.getByRole("button", { name: "Retry sync" }).click();
+  await expect
+    .poll(() => state.document.markdown.trim())
+    .toBe("Newer revision to retry");
+  expect(state.requests[1]?.expectedGeneration).toBe(2);
+});
+
+test("An unchanged saved draft is verified before showing synced", async ({
+  page,
+}) => {
+  const state = await setup(page, { draft: "Original" });
+  await expect.poll(() => state.requests.length).toBe(1);
+  await expect.poll(() => state.document.draft).toBeNull();
+  await expect(
+    page.getByText("Synced with Slack", { exact: true })
+  ).toBeVisible();
+});

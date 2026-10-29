@@ -7,7 +7,7 @@ import {
 import { useState } from "react";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
-import { DocumentPublish } from "@/documents/document-publish";
+import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import { useDocumentForm } from "@/documents/use-document-form";
@@ -60,12 +60,21 @@ export function NativeDocument({
           ))}
         </nav>
         <span className="flex-1" />
-        <span
-          aria-live="polite"
-          className="shrink-0 text-ink-subtle text-xs max-lg:hidden"
-        >
-          {status}
-        </span>
+        {document.source === null ? (
+          <span
+            aria-live="polite"
+            className="shrink-0 text-ink-subtle text-xs max-lg:hidden"
+          >
+            {status}
+          </span>
+        ) : (
+          <DocumentSyncStatus
+            document={document}
+            localStatus={status}
+            markdown={state.markdown}
+            saved={!(state.dirty || state.save.isPending || state.save.isError)}
+          />
+        )}
         <DocumentModeSwitch mode={mode} modes={MODES} onMode={setMode} />
         <Button
           aria-label="Version history"
@@ -91,13 +100,6 @@ export function NativeDocument({
         >
           <DotsThreeIcon />
         </Button>
-        {document.source === null ? null : (
-          <DocumentPublish
-            document={document}
-            flush={() => state.save.mutateAsync(state.markdown)}
-            markdown={state.markdown}
-          />
-        )}
         <DocumentConflict
           document={document}
           markdown={state.markdown}
