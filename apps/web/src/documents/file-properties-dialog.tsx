@@ -3,11 +3,17 @@ import { Button } from "@avazal/ui/components/button";
 import { FormDialog } from "@avazal/ui/components/dialog/form-dialog";
 import { Input } from "@avazal/ui/components/input";
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Schema } from "effect";
 import {
   archiveDocument,
   createDocument,
+  fetchDocument,
   moveDocument,
 } from "@/documents/documents-api";
 import { DOCUMENTS_KEY } from "@/documents/documents-queries";
@@ -35,6 +41,18 @@ export function FilePropertiesDialog({
   const queryClient = useQueryClient();
   const node = dialog.kind === "properties" ? dialog.node : null;
   const kind = dialog.kind === "create" ? dialog.type : dialog.node.kind;
+  const document = useQuery({
+    queryKey: [...DOCUMENTS_KEY, node?.id],
+    queryFn:
+      node?.kind === "file"
+        ? ({ signal }) => fetchDocument(node.id, signal)
+        : skipToken,
+    meta: INLINE_ERRORS,
+  });
+  const sourceManaged = Boolean(document.data?.source);
+  const canArchive =
+    node?.kind === "folder" ||
+    (document.isSuccess && document.data.source === null);
   const folders = nodes.filter(
     (item) =>
       item.kind === "folder" &&
@@ -156,10 +174,15 @@ export function FilePropertiesDialog({
           again.
         </p>
       ) : null}
+      {sourceManaged ? (
+        <p className="text-ink-muted text-xs">
+          Connected documents remain managed by their source.
+        </p>
+      ) : null}
       <div className="flex items-center gap-2">
         {node === null ? null : (
           <Button
-            disabled={pending}
+            disabled={pending || !canArchive}
             onClick={() => archive.mutate()}
             size="sm"
             variant="quiet"

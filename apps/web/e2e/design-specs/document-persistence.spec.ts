@@ -263,3 +263,47 @@ test("Native document create, save, history preview, restore, reload", async ({
     page.getByRole("heading", { name: "Initial", exact: true })
   ).toBeVisible();
 });
+
+for (const connected of [false, true]) {
+  test(`Archive availability respects source ownership · connected=${connected}`, async ({
+    page,
+  }) => {
+    const document = {
+      node: {
+        id: connected ? "doc_source" : "doc_native",
+        name: "Archive check",
+        parentId: null,
+        kind: "file",
+        revisionId: "drev_1",
+        version: 1,
+        updatedAt: "2026-10-29T00:00:00.000Z",
+      },
+      markdown: "# Archive check",
+      draft: null,
+      source: connected
+        ? {
+            provider: "slack",
+            remoteId: "FTEST",
+            url: "https://example.com/canvas",
+            canWrite: true,
+          }
+        : null,
+    };
+    await page.route("**/v1/documents**", (route) =>
+      route.fulfill({ json: document })
+    );
+    await page.goto(`/dev/document-sync?source=${connected}`);
+    await page
+      .getByRole("button", { name: "Document properties fixture", exact: true })
+      .click();
+    const archive = page.getByRole("button", { name: "Archive", exact: true });
+    if (connected) {
+      await expect(archive).toBeDisabled();
+      await expect(
+        page.getByText("Connected documents remain managed by their source.")
+      ).toBeVisible();
+    } else {
+      await expect(archive).toBeEnabled();
+    }
+  });
+}

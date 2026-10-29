@@ -4,6 +4,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { DocumentId } from "@avazal/schema/documents";
+import { Button } from "@avazal/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -28,7 +29,9 @@ function DocumentSyncFixture() {
   const { source } = Route.useSearch();
   const id = DocumentId.make(source ? "doc_source" : "doc_native");
   const document = useQuery(documentQuery(id));
-  const [dialog, setDialog] = useState<"create" | "history" | null>(null);
+  const [dialog, setDialog] = useState<
+    "create" | "history" | "properties" | null
+  >(null);
   if (document.data === undefined) {
     return <p>Loading document…</p>;
   }
@@ -44,6 +47,9 @@ function DocumentSyncFixture() {
       <Link className="p-2" to="/dev/files">
         Leave document fixture
       </Link>
+      <Button onClick={() => setDialog("properties")} size="sm">
+        Document properties fixture
+      </Button>
       {source ? (
         <SlackCanvasDocument
           conversationId={ConversationId.make("chcv_qa")}
@@ -56,15 +62,19 @@ function DocumentSyncFixture() {
           id={id}
           nodes={[document.data.node]}
           onHistory={() => setDialog("history")}
-          onProperties={() => setDialog("create")}
+          onProperties={() => setDialog("properties")}
         />
       )}
       {dialog === "history" ? (
         <DocumentHistory id={id} onClose={() => setDialog(null)} />
       ) : null}
-      {dialog === "create" ? (
+      {dialog === "create" || dialog === "properties" ? (
         <FilePropertiesDialog
-          dialog={{ kind: "create", type: "file", parentId: null }}
+          dialog={
+            dialog === "create"
+              ? { kind: "create", type: "file", parentId: null }
+              : { kind: "properties", node: document.data.node }
+          }
           nodes={[]}
           onClose={() => setDialog(null)}
           onSaved={() => undefined}
