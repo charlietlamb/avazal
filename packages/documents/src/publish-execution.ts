@@ -33,10 +33,11 @@ export const publishExecution = Effect.gen(function* () {
     Effect.flatMap(now, (time) =>
       databaseCall(() => ops.mark(op, state, time))
     );
-  const complete = (
+  const settle = (
     actor: Member,
     op: OperationRow,
-    snapshot: typeof DocumentSnapshot.Type
+    snapshot: typeof DocumentSnapshot.Type,
+    outcome: "verified" | "conflict" = "verified"
   ) =>
     Effect.gen(function* () {
       const revision = yield* prepare(
@@ -47,7 +48,7 @@ export const publishExecution = Effect.gen(function* () {
         "remote"
       );
       const time = yield* now;
-      yield* databaseCall(() => ops.finish(op, revision, time));
+      yield* databaseCall(() => ops.finish(op, revision, time, outcome));
     });
   const dispatch = (
     actor: Member,
@@ -96,9 +97,9 @@ export const publishExecution = Effect.gen(function* () {
         }
         const result = yield* providers.verify(actor, binding, plan.expected);
         if (result.matches) {
-          yield* complete(actor, op, result.snapshot);
+          yield* settle(actor, op, result.snapshot);
         } else {
-          yield* mark(op, "conflict");
+          yield* settle(actor, op, result.snapshot, "conflict");
         }
       }).pipe(Effect.catchAll(() => Effect.asVoid(mark(op, "unknown"))));
     });
@@ -121,11 +122,11 @@ export const publishExecution = Effect.gen(function* () {
       });
       switch (plan._tag) {
         case "Conflict":
-          return yield* Effect.asVoid(mark(op, "conflict"));
+          return yield* settle(actor, op, plan.remote, "conflict");
         case "Unsupported":
           return yield* Effect.asVoid(mark(op, "failed"));
         case "Unchanged":
-          return yield* complete(actor, op, plan.remote);
+          return yield* settle(actor, op, plan.remote);
         case "Ready":
           return yield* apply(actor, binding, op, {
             expected,
@@ -170,7 +171,7 @@ export const publishExecution = Effect.gen(function* () {
       }
       const result = yield* providers.verify(actor, binding, plan.expected);
       if (result.matches) {
-        yield* complete(actor, op, result.snapshot);
+        yield* settle(actor, op, result.snapshot);
       } else {
         yield* mark(op, "unknown");
       }

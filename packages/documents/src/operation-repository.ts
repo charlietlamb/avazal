@@ -202,7 +202,12 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
         leaseUntil: new Date(now.getTime() + 60_000),
       })
       .where(and(matching(op), eq(documentSyncOperation.state, "applying"))),
-  finish: (op: OperationRow, revision: RevisionInsert, now: Date) =>
+  finish: (
+    op: OperationRow,
+    revision: RevisionInsert,
+    now: Date,
+    outcome: "verified" | "conflict" = "verified"
+  ) =>
     db.transaction(async (tx) => {
       await lockOrganization(tx, op.organizationId);
       const [current] = await tx
@@ -214,31 +219,33 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       }
       const node = await requireNode(tx, op.organizationId, op.documentId);
       await tx.insert(documentRevision).values(revision);
-      await tx
-        .update(fileNode)
-        .set({
-          revisionId: revision.id,
-          version: node.version + 1,
-          updatedAt: now,
-        })
-        .where(eq(fileNode.id, node.id));
-      await tx
-        .update(documentBinding)
-        .set({ baseRevisionId: revision.id, refreshedAt: now })
-        .where(eq(documentBinding.documentId, node.id));
-      await tx
-        .delete(documentDraft)
-        .where(
-          and(
-            eq(documentDraft.documentId, node.id),
-            eq(documentDraft.authorId, op.actorId),
-            eq(documentDraft.generation, op.draftGeneration),
-            eq(documentDraft.revisionId, op.revisionId)
-          )
-        );
+      if (outcome === "verified") {
+        await tx
+          .update(fileNode)
+          .set({
+            revisionId: revision.id,
+            version: node.version + 1,
+            updatedAt: now,
+          })
+          .where(eq(fileNode.id, node.id));
+        await tx
+          .update(documentBinding)
+          .set({ baseRevisionId: revision.id, refreshedAt: now })
+          .where(eq(documentBinding.documentId, node.id));
+        await tx
+          .delete(documentDraft)
+          .where(
+            and(
+              eq(documentDraft.documentId, node.id),
+              eq(documentDraft.authorId, op.actorId),
+              eq(documentDraft.generation, op.draftGeneration),
+              eq(documentDraft.revisionId, op.revisionId)
+            )
+          );
+      }
       await tx
         .update(documentSyncOperation)
-        .set({ state: "verified", leaseUntil: null, updatedAt: now })
+        .set({ state: outcome, leaseUntil: null, updatedAt: now })
         .where(matching(op));
     }),
   due: (now: Date) =>
