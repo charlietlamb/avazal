@@ -205,6 +205,62 @@ test(
         yield* docs.archive(member, { id: b.id, expectedVersion: 0 });
         yield* docs.archive(member, { id: a.id, expectedVersion: 0 });
         expect(yield* docs.list(member)).toEqual([]);
+        const archivedParent = yield* docs
+          .create(member, {
+            parentId: a.id,
+            name: "Hidden child",
+            kind: "file",
+          })
+          .pipe(Effect.either);
+        expect(
+          Either.isLeft(archivedParent) && archivedParent.left
+        ).toBeInstanceOf(DocumentNotFound);
+        const left = yield* docs.create(member, {
+          parentId: null,
+          name: "Left",
+          kind: "folder",
+        });
+        const right = yield* docs.create(member, {
+          parentId: null,
+          name: "Right",
+          kind: "folder",
+        });
+        const archivedMove = yield* docs
+          .move(member, {
+            id: left.id,
+            parentId: a.id,
+            name: "Left",
+            expectedVersion: 0,
+          })
+          .pipe(Effect.either);
+        expect(Either.isLeft(archivedMove) && archivedMove.left).toBeInstanceOf(
+          DocumentNotFound
+        );
+        const moves = yield* Effect.all(
+          [
+            docs
+              .move(member, {
+                id: left.id,
+                parentId: right.id,
+                name: "Left",
+                expectedVersion: 0,
+              })
+              .pipe(Effect.either),
+            docs
+              .move(member, {
+                id: right.id,
+                parentId: left.id,
+                name: "Right",
+                expectedVersion: 0,
+              })
+              .pipe(Effect.either),
+          ],
+          { concurrency: 2 }
+        );
+        expect(moves.filter(Either.isRight)).toHaveLength(1);
+        expect(
+          moves.filter(Either.isLeft).map(({ left: failure }) => failure._tag)
+        ).toEqual(["DocumentInvalid"]);
       })
     ),
   30_000
