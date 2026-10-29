@@ -1,10 +1,38 @@
 import { expect } from "bun:test";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Redacted } from "effect";
+import { Effect, Redacted, Schema } from "effect";
+import { SlackWire } from "../src/wire";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
 
 it.live(CanvasTestLive)("Slack canvas source", (it) => {
+  it.effect(
+    "keeps the exported title separate while preserving a matching body heading",
+    () =>
+      Effect.gen(function* () {
+        const { source, id, caller } = yield* canvasFixture("Before");
+        const wire = yield* SlackWire;
+        expect((yield* source.read(caller, id)).markdown).toBe("Before");
+        const body = "# Plan\n\nA deliberate body heading";
+        yield* source.applyStep(caller, id, {
+          _tag: "ReplaceDocument",
+          markdown: body,
+        });
+        const raw = yield* wire.call(
+          "canvases.getContent",
+          { canvas_id: id, content_type: "markdown" },
+          Schema.Struct({ content: Schema.String }),
+          caller
+        );
+        expect(raw.content).toBe(`# Plan\n\n${body}`);
+        expect((yield* source.read(caller, id)).markdown).toBe(body);
+        expect(
+          (yield* source.verify(caller, id, { title: "Plan", markdown: body }))
+            .matches
+        ).toBe(true);
+      })
+  );
+
   it.effect(
     "requires explicit document replacement, writes and verifies Markdown",
     () =>
@@ -37,7 +65,8 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
         });
         expect(
           (yield* fake.emitted()).filter(
-            (entry) => entry.event.type === "file_change"
+            (entry) =>
+              entry.event.type === "file_change" && entry.event.file_id === id
           )
         ).toHaveLength(2);
       })

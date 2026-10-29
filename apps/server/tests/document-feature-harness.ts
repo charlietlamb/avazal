@@ -59,7 +59,11 @@ export const documentFixture = (
           Schema.Struct({ ok: Schema.Literal(true), content: Schema.String })
         )
       ),
-      Effect.map((result) => result.content)
+      Effect.map((result) => {
+        const heading = `# Canvas ${slug}\n\n`;
+        expect(result.content.startsWith(heading)).toBe(true);
+        return result.content.slice(heading.length);
+      })
     );
     const connected = yield* linked.call("/v1/documents/slack/connect", {
       method: "POST",

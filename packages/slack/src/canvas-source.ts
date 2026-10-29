@@ -4,6 +4,7 @@ import {
   type CanvasSnapshot,
   type CanvasStep,
   type CanvasWriteRequest,
+  canvasBody,
   canvasBodyStep,
   sameCanvas,
 } from "./canvas-contract";
@@ -58,10 +59,8 @@ export const SlackCanvasSourceLive = Layer.effect(
           Content,
           caller
         );
-        return {
-          title: file.title ?? file.name ?? "Untitled",
-          markdown: content,
-        };
+        const title = file.title ?? file.name ?? "Untitled";
+        return { title, markdown: canvasBody(content, title) };
       }).pipe(
         Effect.withSpan("SlackCanvasSource.read"),
         Effect.annotateLogs({ canvasId: id })

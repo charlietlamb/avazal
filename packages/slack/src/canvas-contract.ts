@@ -35,6 +35,11 @@ export const CanvasPlan = Schema.Union(
 );
 export type CanvasPlan = typeof CanvasPlan.Type;
 
+export const canvasBody = (content: string, title: string) => {
+  const heading = `# ${title}\n\n`;
+  return content.startsWith(heading) ? content.slice(heading.length) : content;
+};
+
 export const sameCanvas = (left: CanvasSnapshot, right: CanvasSnapshot) =>
   left.title === right.title && left.markdown === right.markdown;
 
