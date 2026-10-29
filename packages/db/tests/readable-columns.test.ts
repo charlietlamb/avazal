@@ -194,6 +194,55 @@ const READABLE: Readonly<Record<string, string>> = {
   "contacts.strength": ENUM,
   "data_keys.scope": "key scope, chat|mail|org plus an id",
   "data_keys.kms_key_id": "KMS key ARN",
+  "file_nodes.id": ID,
+  "file_nodes.organization_id": ID,
+  "file_nodes.parent_id": "folder id used for hierarchy and cycle checks",
+  "file_nodes.kind": ENUM,
+  "file_nodes.revision_id": "current immutable revision id",
+  "document_revisions.id": ID,
+  "document_revisions.document_id": ID,
+  "document_revisions.organization_id": ID,
+  "document_revisions.parent_revision_id": "prior revision id for history",
+  "document_revisions.actor_id": "author user id, not a display name",
+  "document_revisions.origin": "native, draft or remote revision tag",
+  "document_revisions.object_key":
+    "server-generated org/document/revision ids and ciphertext filename; no title or body",
+  "document_drafts.document_id": ID,
+  "document_drafts.organization_id": ID,
+  "document_drafts.author_id": "user id enforcing private draft ownership",
+  "document_drafts.base_revision_id":
+    "immutable source revision id for conflict detection",
+  "document_drafts.revision_id": "immutable private draft revision id",
+  "document_bindings.document_id": ID,
+  "document_bindings.organization_id": ID,
+  "document_bindings.provider": "adapter discriminator, not credentials",
+  "document_bindings.workspace_id": "local chat workspace id for access checks",
+  "document_bindings.conversation_id":
+    "local conversation id for access checks",
+  "document_bindings.remote_workspace_id":
+    "opaque provider workspace id for identity",
+  "document_bindings.remote_object_id":
+    "opaque provider document id for sync and deduplication",
+  "document_bindings.connection_id":
+    "connection record id, never an OAuth token",
+  "document_bindings.actor_id": "user id for background membership rechecks",
+  "document_bindings.base_revision_id": "last reconciled immutable revision id",
+  "document_sync_operations.id": ID,
+  "document_sync_operations.document_id": ID,
+  "document_sync_operations.organization_id": ID,
+  "document_sync_operations.actor_id":
+    "publishing user id for authorization rechecks",
+  "document_sync_operations.idempotency_key":
+    "SHA-256 dedupe digest scoped to org/document/actor; submitted client token is not retained",
+  "document_sync_operations.state": ENUM,
+  "document_sync_operations.base_revision_id":
+    "frozen base revision id, not source content",
+  "document_sync_operations.revision_id":
+    "frozen desired revision id, not draft content",
+  "document_sync_operations.body_write":
+    "explicit append-only or replace-document policy tag",
+  "document_sync_operations.plan_key":
+    "server-generated org/document/operation ids referencing an encrypted plan; no steps or content",
   "google_sync_states.account_id": ID,
   "google_sync_states.resource": "sync resource name",
   "google_sync_states.organization_id": ID,

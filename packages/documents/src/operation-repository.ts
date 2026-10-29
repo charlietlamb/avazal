@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   documentBinding,
   documentDraft,
@@ -47,6 +48,9 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     db.transaction(async (tx) => {
       await lockOrganization(tx, org);
       await requireNode(tx, org, id);
+      const keyDigest = createHash("sha256")
+        .update(JSON.stringify([org, id, actorId, key]))
+        .digest("hex");
       const [existing] = await tx
         .select()
         .from(documentSyncOperation)
@@ -54,7 +58,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           and(
             eq(documentSyncOperation.documentId, id),
             eq(documentSyncOperation.actorId, actorId),
-            eq(documentSyncOperation.idempotencyKey, key)
+            eq(documentSyncOperation.idempotencyKey, keyDigest)
           )
         );
       if (existing) {
@@ -104,7 +108,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           organizationId: org,
           documentId: id,
           actorId,
-          idempotencyKey: key,
+          idempotencyKey: keyDigest,
           state: "queued",
           revisionId: draft.revisionId,
           baseRevisionId: draft.baseRevisionId,

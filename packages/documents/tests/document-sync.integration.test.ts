@@ -22,6 +22,7 @@ import { Documents } from "../src/documents";
 import { makeOperationRepository } from "../src/operation-repository";
 import { runSync, source } from "./sync-harness";
 
+const SHA256_HEX = /^[a-f0-9]{64}$/;
 const revision = (id: string | null) =>
   Schema.decodeUnknownSync(DocumentRevisionId)(id);
 
@@ -118,6 +119,15 @@ test(
         expect((yield* docs.read(member, initial.node.id)).draft).toBeNull();
         expect((yield* sync.publish(member, request)).id).toBe(published.id);
         expect(yield* Ref.get(writes)).toBe(1);
+        const db = yield* Database;
+        const [stored] = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(documentSyncOperation)
+            .where(eq(documentSyncOperation.id, published.id))
+        );
+        expect(stored?.idempotencyKey).toMatch(SHA256_HEX);
+        expect(stored?.idempotencyKey).not.toContain(request.idempotencyKey);
       })
     ),
   30_000
