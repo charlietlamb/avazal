@@ -1,13 +1,8 @@
 import type { Document, FileNode } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
-import {
-  ClockCounterClockwiseIcon,
-  DotsThreeIcon,
-} from "@phosphor-icons/react";
 import { useState } from "react";
-import { DocumentBreadcrumb } from "@/documents/document-breadcrumb";
 import { DocumentConflict } from "@/documents/document-conflict";
-import { DocumentModeSwitch } from "@/documents/document-mode-switch";
+import { DocumentHeader } from "@/documents/document-header";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
@@ -45,51 +40,42 @@ export function NativeDocument({
       aria-label={document.node.name}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <header className="flex h-11 shrink-0 items-center gap-2 border-border-subtle border-b pr-3 pl-5">
-        <DocumentBreadcrumb trail={fileAncestors(nodes, document.node.id)} />
-        <span className="flex-1" />
-        {document.source === null ? (
-          <DocumentSaveIndicator status={status} />
-        ) : (
-          <DocumentSyncStatus
-            document={document}
-            localStatus={status}
-            markdown={state.markdown}
-            saved={!(state.dirty || state.save.isPending || state.save.isError)}
-          />
-        )}
-        <DocumentModeSwitch mode={mode} onMode={setMode} />
-        <Button
-          aria-label="Version history"
-          disabled={state.save.isPending}
-          onClick={async () => {
-            try {
-              await state.save.mutateAsync(state.markdown);
-              onHistory();
-            } catch {
-              return;
-            }
-          }}
-          size="icon-xs"
-          variant="quiet"
-        >
-          <ClockCounterClockwiseIcon />
-        </Button>
-        <Button
-          aria-label="Document properties"
-          onClick={onProperties}
-          size="icon-xs"
-          variant="quiet"
-        >
-          <DotsThreeIcon />
-        </Button>
+      <DocumentHeader
+        markdown={state.markdown}
+        mode={mode}
+        onHistory={async () => {
+          try {
+            await state.save.mutateAsync(state.markdown);
+            onHistory();
+          } catch {
+            return;
+          }
+        }}
+        onMode={setMode}
+        onProperties={onProperties}
+        status={
+          document.source === null ? (
+            <DocumentSaveIndicator status={status} />
+          ) : (
+            <DocumentSyncStatus
+              document={document}
+              localStatus={status}
+              markdown={state.markdown}
+              saved={
+                !(state.dirty || state.save.isPending || state.save.isError)
+              }
+            />
+          )
+        }
+        trail={fileAncestors(nodes, document.node.id)}
+      >
         <DocumentConflict
           document={document}
           markdown={state.markdown}
           onResolved={state.accept}
           saved={!(state.dirty || state.save.isPending || state.save.isError)}
         />
-      </header>
+      </DocumentHeader>
       {state.save.isError || (state.incoming && state.dirty) ? (
         <div
           className="mx-5 flex items-center gap-3 rounded-control bg-chip px-3 py-2 text-xs"

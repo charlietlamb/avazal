@@ -6,73 +6,58 @@ import {
 export const PILOT_ID = DocumentId.make("doc_pilot");
 const FOLDER_ID = DocumentId.make("doc_customers");
 const NOW = "2026-10-28T22:00:00.000Z";
+
+const fixtureNode = (
+  id: `doc_${string}`,
+  name: string,
+  parentId: DocumentId | null,
+  kind: FileNode["kind"]
+): FileNode => ({
+  id: DocumentId.make(id),
+  parentId,
+  name,
+  kind,
+  revisionId: kind === "file" ? DocumentRevisionId.make(`drev_${id}`) : null,
+  version: 1,
+  updatedAt: NOW,
+});
+
 export const FILES_FIXTURE: readonly FileNode[] = [
-  {
-    id: FOLDER_ID,
-    parentId: null,
-    name: "Customers",
-    kind: "folder",
-    revisionId: null,
-    version: 1,
-    updatedAt: NOW,
-  },
-  {
-    id: PILOT_ID,
-    parentId: FOLDER_ID,
-    name: "Northwind pilot plan",
-    kind: "file",
-    revisionId: DocumentRevisionId.make("drev_pilot"),
-    version: 1,
-    updatedAt: NOW,
-  },
-  {
-    id: DocumentId.make("doc_harbor"),
-    parentId: FOLDER_ID,
-    name: "Harbor renewal notes",
-    kind: "file",
-    revisionId: DocumentRevisionId.make("drev_harbor"),
-    version: 1,
-    updatedAt: NOW,
-  },
-  {
-    id: DocumentId.make("doc_engineering"),
-    parentId: null,
-    name: "Engineering",
-    kind: "folder",
-    revisionId: null,
-    version: 1,
-    updatedAt: NOW,
-  },
-  {
-    id: DocumentId.make("doc_handbook"),
-    parentId: null,
-    name: "Handbook",
-    kind: "folder",
-    revisionId: null,
-    version: 1,
-    updatedAt: NOW,
-  },
+  fixtureNode("doc_customers", "customers", null, "folder"),
+  fixtureNode("doc_pilot", "northwind-pilot.md", FOLDER_ID, "file"),
+  fixtureNode("doc_harbor", "harbor-renewal.md", FOLDER_ID, "file"),
+  fixtureNode("doc_acme", "acme-onboarding.md", FOLDER_ID, "file"),
+  fixtureNode("doc_engineering", "engineering", null, "folder"),
+  fixtureNode("doc_handbook", "handbook", null, "folder"),
+  fixtureNode("doc_roadmap", "roadmap.md", null, "file"),
 ];
+
 export const PILOT_MARKDOWN = `# Northwind pilot plan
+
+Draft by Maya Chen for the Northwind ops team. Builds on the October usage export. Status: in review.
 
 ## Goal
 
-Get Northwind live on the pilot by mid-November with a six-month retention term and an option to extend, so legal can sign this week.
+Get Northwind live on usage-based billing in two regions by mid-November, with a six-month retention term and an option to extend, so legal can sign this week.
 
 ## Where things stand
 
-- Legal is fine with everything except clause 7.2, per [Re: Pilot contract redlines](#redlines)
-- Refund to be agreed before the renewal call in [#billing-approvals](#billing)
+- **Legal.** Fine with everything except clause 7.2, per [Re: Pilot contract redlines](#redlines).
+- **Billing.** Refund policy to be agreed before the renewal call in #billing-approvals.
+- **Usage.** Metering reads from \`usage_events\` in both regions.
 
 ## Next steps
 
 - [x] Send redlined contract to Northwind
 - [ ] Agree retention wording for 7.2 with Ana
-- [ ] Book onboarding for week of 10 Nov
+- [ ] Book onboarding for the week of 10 November
 
-## Reference material
+---
 
-[Pilot timeline.png](#timeline)
+### Open questions
+
+1. Do we bill the EU region in euros from day one, or convert at month end?
+2. Who owns dispute triage while the pilot runs?
 `;
 
 export const TYPOGRAPHY_MARKDOWN = `# Northwind launch guide

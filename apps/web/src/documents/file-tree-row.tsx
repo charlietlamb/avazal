@@ -22,24 +22,24 @@ export function FileTreeRow({
   readonly onSelect: (node: FileNode) => void;
   readonly depth?: number;
 }) {
-  const [open, setOpen] = useState(true);
   const folder = node.kind === "folder";
+  const children = nodes.filter(
+    (item) => item.parentId === node.id && item.id !== node.id
+  );
+  const [open, setOpen] = useState(children.length > 0);
   let NodeIcon = MarkdownLogoIcon;
   if (folder) {
     NodeIcon = open ? FolderOpenIcon : FolderIcon;
   }
-  const children = nodes.filter(
-    (item) => item.parentId === node.id && item.id !== node.id
-  );
   return (
     <li>
       <button
         aria-current={active === node.id ? "page" : undefined}
         aria-expanded={folder ? open : undefined}
         className={cn(
-          "flex h-6.5 w-full items-center gap-1.5 rounded-[7px] pr-2 text-left text-ink-secondary text-label outline-none hover:bg-alpha-4",
+          "flex h-6.5 w-full items-center gap-1.5 rounded-sm pr-2 text-left text-ink-secondary text-label outline-none hover:bg-alpha-4",
           FOCUS_RING,
-          active === node.id && "bg-selected text-ink"
+          active === node.id && "bg-selected text-ink hover:bg-selected"
         )}
         onClick={() => {
           if (folder) {
@@ -47,20 +47,24 @@ export function FileTreeRow({
           }
           onSelect(node);
         }}
-        style={{ paddingLeft: 8 + depth * 16 }}
+        style={{ paddingLeft: (folder ? 8 : 26) + depth * 16 }}
         type="button"
       >
         {folder ? (
-          <CaretRightIcon
-            className={cn(
-              "size-3 shrink-0 text-ink-subtle",
-              open && "rotate-90"
-            )}
-          />
-        ) : (
-          <span className="w-3 shrink-0" />
-        )}
-        <NodeIcon className="size-3.5 shrink-0 text-icon" />
+          <span className="flex w-3 shrink-0 justify-center">
+            <CaretRightIcon
+              className={cn("size-2.5 text-ink-subtle", open && "rotate-90")}
+              weight="bold"
+            />
+          </span>
+        ) : null}
+        <NodeIcon
+          className={cn(
+            "shrink-0",
+            folder ? "size-3.75 text-icon" : "size-4 text-ink-faint",
+            active === node.id && "text-ink"
+          )}
+        />
         <span className="truncate">{node.name}</span>
       </button>
       {folder && open && depth < 32 ? (

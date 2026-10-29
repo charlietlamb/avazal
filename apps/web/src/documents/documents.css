@@ -1,6 +1,6 @@
 .document-prose {
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 22px;
   color: var(--color-ink-body);
   overflow-wrap: anywhere;
 }
@@ -8,76 +8,106 @@
   margin-top: 6px;
 }
 .document-prose :is(h1, h2, h3, h4, h5, h6) {
-  margin-top: 20px;
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--color-ink);
 }
 .document-prose h1 {
-  font-size: 20px;
-  line-height: 1.4;
-  letter-spacing: var(--tracking-heading);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.02em;
 }
 .document-prose h2 {
+  margin-top: 24px;
   font-size: 17px;
-  line-height: 1.411765;
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
 .document-prose :is(h3, h4, h5, h6) {
-  margin-top: 16px;
+  margin-top: 20px;
   font-size: 15px;
-  line-height: 1.466667;
+  line-height: 22px;
+}
+.document-prose h1 + p {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.document-prose :is(h1 + h2, h1 + p + h2) {
+  margin-top: 28px;
 }
 .document-prose > :first-child,
 .document-prose .ProseMirror > :first-child {
   margin-top: 0;
 }
-.document-prose ul {
-  padding-left: 22px;
-  list-style: disc;
+.document-prose :is(strong, b) {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.document-prose :is(ul, ol) {
+  padding-left: 24px;
+  list-style: none;
 }
 .document-prose ol {
-  padding-left: 22px;
-  list-style: decimal;
+  counter-reset: document-item;
 }
-.document-prose li + li {
-  margin-top: 2px;
+.document-prose li {
+  position: relative;
 }
-.document-prose li p {
-  margin: 0;
-}
+.document-prose li + li,
 .document-prose li :is(ul, ol),
 .document-prose li p + p {
   margin-top: 4px;
 }
-.document-prose li:has(> input[type="checkbox"]) {
-  position: relative;
-  list-style: none;
+.document-prose li p {
+  margin: 0;
+}
+.document-prose ul > li:not(.document-task)::before {
+  position: absolute;
+  top: 8.5px;
+  left: -19.5px;
+  width: 5px;
+  height: 5px;
+  content: "";
+  background: var(--color-ink-faint);
+  border-radius: 50%;
+}
+.document-prose ol > li {
+  counter-increment: document-item;
+}
+.document-prose ol > li::before {
+  position: absolute;
+  top: 0;
+  left: -24px;
+  width: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-faint);
+  content: counter(document-item) ".";
 }
 .document-prose input[type="checkbox"] {
   position: absolute;
-  top: 3px;
-  left: -22px;
+  top: 4px;
+  left: -24px;
   width: 14px;
   height: 14px;
   margin: 0;
   appearance: none;
   cursor: pointer;
   background: transparent;
-  border: 1px solid var(--color-ink-muted);
-  border-radius: 3px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.25px var(--color-ink-subtle);
 }
 .document-prose input[type="checkbox"]:checked {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
+  background: var(--color-ink-faint);
+  box-shadow: none;
 }
 .document-prose input[type="checkbox"]:checked::after {
   position: absolute;
-  top: 1px;
-  left: 4px;
-  width: 4px;
-  height: 8px;
+  inset: 2px;
   content: "";
-  border: solid var(--color-background);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
+  background: var(--color-panel);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='m2.25 5.25 1.75 1.75 3.75-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 .document-prose input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--color-ink);
@@ -94,7 +124,7 @@
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--color-ink-faint);
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
 }
 .document-prose a:hover {
   color: var(--color-ink);
@@ -103,7 +133,7 @@
 .document-prose table {
   width: 100%;
   font-size: 13px;
-  line-height: 1.538462;
+  line-height: 20px;
   border-collapse: collapse;
 }
 .document-prose :is(th, td) {
@@ -134,35 +164,42 @@
 .document-prose [data-type="html"] {
   font-family: var(--font-mono);
   font-size: 12px;
+  line-height: 18px;
 }
 .document-prose code {
-  padding: 1px 4px;
+  padding: 1.25px 5px;
+  color: var(--color-ink-secondary);
   background: var(--color-chip);
   border-radius: 4px;
 }
 .document-prose pre {
   padding: 12px 16px;
   overflow-x: auto;
-  font-size: 13px;
-  line-height: 1.538462;
+  line-height: 20px;
   overflow-wrap: normal;
   background: var(--color-raised);
   border-radius: var(--radius-control);
 }
 .document-prose pre code {
   padding: 0;
+  color: inherit;
   background: none;
 }
 .document-prose blockquote {
   padding-left: 14px;
+  color: var(--color-ink-muted);
   border-left: 2px solid var(--color-border);
 }
 .document-prose blockquote > * + * {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .document-prose hr {
-  margin-block: 12px;
-  border-color: var(--color-border);
+  margin-top: 24px;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.document-prose hr + * {
+  margin-top: 20px;
 }
 
 .canvas-document {
@@ -225,15 +262,15 @@
 }
 .document-editor .ProseMirror {
   flex: 1;
-  padding-inline: max(24px, calc((100% - 680px) / 2));
+  padding-inline: max(24px, calc((100% - 660px) / 2));
   padding-bottom: 40px;
   cursor: text;
 }
 [data-document-layout="file"] .document-editor .ProseMirror {
-  padding-top: 32px;
+  padding-top: 40px;
 }
 
 .document-edit-frame > .document-prose:not(.document-editor) {
-  width: min(680px, calc(100% - 48px));
+  width: min(660px, calc(100% - 48px));
   margin-inline: auto;
 }

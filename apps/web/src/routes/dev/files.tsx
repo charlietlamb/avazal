@@ -3,8 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
-import { DocumentBreadcrumb } from "@/documents/document-breadcrumb";
-import { DocumentModeSwitch } from "@/documents/document-mode-switch";
+import { DocumentHeader } from "@/documents/document-header";
+import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import {
@@ -33,11 +33,15 @@ function DevFiles() {
       user={PREVIEW_USER}
     >
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex h-11 shrink-0 items-center gap-2 border-border-subtle border-b pr-3 pl-5">
-          <DocumentBreadcrumb trail={fileAncestors(FILES_FIXTURE, PILOT_ID)} />
-          <span className="flex-1" />
-          <DocumentModeSwitch mode={mode} onMode={setMode} />
-        </header>
+        <DocumentHeader
+          markdown={markdown}
+          mode={mode}
+          onHistory={() => undefined}
+          onMode={setMode}
+          onProperties={() => undefined}
+          status={<DocumentSaveIndicator status="Synced with Slack" />}
+          trail={fileAncestors(FILES_FIXTURE, PILOT_ID)}
+        />
         <DocumentView
           markdown={markdown}
           mode={mode}

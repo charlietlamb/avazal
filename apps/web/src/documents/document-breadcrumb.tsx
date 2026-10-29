@@ -1,6 +1,7 @@
 import type { FileNode } from "@avazal/schema/documents";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, MarkdownLogoIcon } from "@phosphor-icons/react";
+import { Fragment } from "react";
 
 export function DocumentBreadcrumb({
   trail,
@@ -11,29 +12,30 @@ export function DocumentBreadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex min-w-0 items-center gap-1.5 text-label"
+      className="flex min-w-0 items-center gap-2 text-label"
     >
       <MarkdownLogoIcon
         aria-hidden="true"
         className="size-4 shrink-0 text-icon"
       />
-      <span className="text-ink-subtle">Files</span>
-      {trail.map((node) => (
-        <span className="flex min-w-0 items-center gap-1.5" key={node.id}>
-          <CaretRightIcon
-            aria-hidden="true"
-            className="size-3 shrink-0 text-ink-ghost"
-          />
+      {trail.map((node, index) => (
+        <Fragment key={node.id}>
+          {index === 0 ? null : (
+            <CaretRightIcon
+              aria-hidden="true"
+              className="size-2.5 shrink-0 text-ink-ghost"
+            />
+          )}
           <span
             aria-current={node === current ? "page" : undefined}
             className={cn(
               "truncate",
-              node === current ? "text-ink" : "text-ink-subtle"
+              node === current ? "text-ink" : "text-ink-faint"
             )}
           >
             {node.name}
           </span>
-        </span>
+        </Fragment>
       ))}
     </nav>
   );

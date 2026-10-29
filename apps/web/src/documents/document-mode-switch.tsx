@@ -4,7 +4,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
+import { cn } from "@avazal/ui/lib/utils";
 import { CodeIcon } from "@phosphor-icons/react";
+import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
 import type { DocumentMode } from "@/documents/document-view";
 
 export function DocumentModeSwitch({
@@ -23,14 +25,14 @@ export function DocumentModeSwitch({
           <Button
             aria-label={label}
             aria-pressed={source}
-            className={source ? "bg-alpha-4 text-ink" : undefined}
+            className={cn(HEADER_ICON_BUTTON, source && "bg-alpha-4 text-ink")}
             onClick={() => onMode(source ? "edit" : "markdown")}
-            size="icon-xs"
-            variant="quiet"
+            size="icon-sm"
+            variant="bare"
           />
         }
       >
-        <CodeIcon aria-hidden="true" className="size-4" />
+        <CodeIcon aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

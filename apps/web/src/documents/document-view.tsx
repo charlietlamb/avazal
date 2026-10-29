@@ -50,7 +50,9 @@ export function DocumentView({
     <div
       className={cn(
         "flex min-h-0 flex-1 justify-center",
-        layout === "file" ? "overflow-y-auto [scrollbar-gutter:stable]" : "pt-2"
+        layout === "file"
+          ? "overflow-y-auto [scrollbar-gutter:stable_both-edges]"
+          : "pt-2"
       )}
       data-document-layout={layout}
     >
