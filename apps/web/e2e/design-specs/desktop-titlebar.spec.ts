@@ -86,39 +86,41 @@ test("Mail sidebar and content share the desktop title bar baseline", async ({
   ).toBe(40);
 });
 
-test("Mail and chat reserve the same home-tab space", async ({ page }) => {
-  const positions: { x: number; width: number }[][] = [];
-  for (const route of [
-    "/dev/mail",
-    "/dev/chat?state=types&conversation=chcv_c0types",
-  ]) {
-    await page.goto(route);
-    const home = page.locator('[data-design="home-tab"]');
-    await expect(home).toBeVisible();
-    await page.evaluate(() =>
-      document.documentElement.setAttribute("data-desktop", "")
-    );
-    const sizes: { x: number; width: number }[] = [];
-    for (const width of [1440, 1000, 650]) {
-      await page.setViewportSize({ width, height: 900 });
-      if (width < 672) {
-        await expect(home).toBeHidden();
-      } else {
-        await expect
-          .poll(() =>
-            home.evaluate((element) => element.getBoundingClientRect().width)
-          )
-          .toBe(192);
-      }
-      sizes.push(
-        await home.evaluate((element) => {
-          const rect = element.getBoundingClientRect();
-          return { x: rect.x, width: rect.width };
-        })
-      );
+test("Mail keeps its fixed home tab while chat uses shared tabs", async ({
+  page,
+}) => {
+  await page.goto("/dev/mail");
+  const mailHome = page.locator('[data-design="home-tab"]');
+  await expect(mailHome).toBeVisible();
+  for (const width of [1440, 1000, 650]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 672) {
+      await expect(mailHome).toBeHidden();
+    } else {
+      await expect
+        .poll(() =>
+          mailHome.evaluate((element) => element.getBoundingClientRect().width)
+        )
+        .toBe(192);
     }
-    positions.push(sizes);
-    await page.setViewportSize({ width: 1440, height: 900 });
   }
-  expect(positions[0]).toEqual(positions[1]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dev/chat?view=activity");
+  const chatHome = page.locator('[data-tab-id="home:chat"]');
+  await expect(
+    chatHome.getByRole("button", { name: "Close Activity" })
+  ).toBeVisible();
+  for (const width of [1440, 1000]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        chatHome.evaluate((element) => element.getBoundingClientRect().width)
+      )
+      .toBeGreaterThanOrEqual(104);
+    await expect
+      .poll(() =>
+        chatHome.evaluate((element) => element.getBoundingClientRect().width)
+      )
+      .toBeLessThanOrEqual(192);
+  }
 });

@@ -1,5 +1,7 @@
 # Files and Slack canvas review
 
+Latest `main` through `90c46ee6` is merged in `daeba3c6`. The signed Avazal Dev build is installed at `/Applications/Avazal Dev.app`; quit and reopen it to use this branch. The stable API on port 3008 passed database and encryption health checks. The existing worker on port 3003 remains running. The app was not restarted automatically.
+
 Final checks passed: 39 focused integration tests, 16 Chrome tests, all 28 repository targets without cache, formatting, typecheck, knip and production web build.
 
 Start with the [implementation plan](files-v1-implementation.md) or the [validation record](files-sync-validation.md). Work is committed on `charlie/files-canvas-sync`; it has not been deployed. Existing unrelated shell/settings edits were left untouched.
