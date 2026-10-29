@@ -6,14 +6,15 @@ const CONTENT =
 for (const theme of ["light", "dark"]) {
   test(`D2 Markdown theme renders and edits in ${theme}`, async ({ page }) => {
     await page.goto("/dev/canvas-outline");
+    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    const editor = page.getByRole("textbox", { name: "Markdown document" });
+    await editor.fill(CONTENT);
     await page.evaluate(
       (value) =>
         document.documentElement.classList.toggle("dark", value === "dark"),
       theme
     );
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
-    const editor = page.getByRole("textbox", { name: "Markdown document" });
-    await editor.fill(CONTENT);
+
     await expect(page.locator(".cm-scroller")).toHaveCSS("line-height", "20px");
     await expect(page.locator(".cm-editor")).toHaveCSS("font-size", "13px");
     const heading = editor.getByText("Northwind pilot plan", { exact: true });

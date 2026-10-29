@@ -55,7 +55,7 @@ export function MarkdownSourceEditor({
           syntaxHighlighting(markdownHighlight),
           syntaxHighlighting(yamlHighlight),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          markdownTheme,
+          EditorView.theme(markdownTheme),
           highlightActiveLine(),
           highlightActiveLineGutter(),
           EditorView.lineWrapping,

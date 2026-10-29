@@ -1,6 +1,5 @@
 import { yamlLanguage } from "@codemirror/lang-yaml";
 import { HighlightStyle } from "@codemirror/language";
-import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 
 export const markdownHighlight = HighlightStyle.define([
@@ -29,7 +28,7 @@ export const yamlHighlight = HighlightStyle.define(
   { scope: yamlLanguage }
 );
 
-export const markdownTheme = EditorView.theme({
+export const markdownTheme = {
   "&": {
     height: "100%",
     color: "var(--color-code-plain)",
@@ -56,4 +55,4 @@ export const markdownTheme = EditorView.theme({
   "&.cm-focused": { outline: "none" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
     { background: "var(--color-selected)" },
-});
+};
