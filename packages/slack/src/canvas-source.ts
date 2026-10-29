@@ -7,6 +7,7 @@ import {
   canvasBody,
   canvasBodyStep,
   sameCanvas,
+  verifiesCanvas,
 } from "./canvas-contract";
 import { Empty } from "./schemas/responses";
 import { SurfaceFileInfo } from "./schemas/surfaces";
@@ -134,7 +135,7 @@ export const SlackCanvasSourceLive = Layer.effect(
     const verify: CanvasSource["verify"] = (caller, id, expected) =>
       read(caller, id).pipe(
         Effect.map((snapshot) => ({
-          matches: sameCanvas(snapshot, expected),
+          matches: verifiesCanvas(snapshot, expected),
           snapshot,
         })),
         Effect.withSpan("SlackCanvasSource.verify")

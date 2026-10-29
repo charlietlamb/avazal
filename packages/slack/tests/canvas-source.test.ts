@@ -69,6 +69,27 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
   );
 
   it.effect(
+    "verifies Slack dropping one terminal prose LF without relaxing preflight",
+    () =>
+      Effect.gen(function* () {
+        const body =
+          "* hello world\n* Avazal inbound QA\n\nRich editor QA 0052";
+        const { source, id, caller } = yield* canvasFixture(body);
+        const expected = { title: "Plan", markdown: `${body}\n` };
+        const result = yield* source.verify(caller, id, expected);
+        expect(result.matches).toBe(true);
+        expect(result.snapshot.markdown).toBe(body);
+        expect(
+          (yield* source.plan(caller, id, {
+            base: expected,
+            local: { ...expected, markdown: "Another edit" },
+            bodyWrite: "replace-document",
+          }))._tag
+        ).toBe("Conflict");
+      })
+  );
+
+  it.effect(
     "requires explicit document replacement, writes and verifies Markdown",
     () =>
       Effect.gen(function* () {
