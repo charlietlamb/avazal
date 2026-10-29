@@ -9,6 +9,7 @@ import {
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
+  placeholder,
 } from "@codemirror/view";
 import { styleTags, tags } from "@lezer/highlight";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -59,6 +60,7 @@ export function MarkdownSourceEditor({
           highlightActiveLine(),
           highlightActiveLineGutter(),
           EditorView.lineWrapping,
+          placeholder("Write in Markdown…"),
           EditorView.contentAttributes.of({
             "aria-label": "Markdown document",
             role: "textbox",

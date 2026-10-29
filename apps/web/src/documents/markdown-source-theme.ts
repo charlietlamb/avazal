@@ -48,6 +48,7 @@ export const markdownTheme = {
     padding: "0 16px 0 8px",
   },
   ".cm-line": { padding: "0 24px 0 0" },
+  ".cm-placeholder": { color: "var(--color-ink-faint)" },
   ".cm-activeLine, .cm-activeLineGutter": {
     background: "var(--color-alpha-4)",
   },
