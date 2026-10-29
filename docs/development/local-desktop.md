@@ -23,3 +23,5 @@ Configuration comes from the main checkout's local env files and Infisical profi
 This process serves API requests only: `WORKER_ENABLED=false` and `SLACK_SOCKET_MODE=false`. Keep the existing development worker running for mail/Slack sync and queued deliveries. Both processes use the same database and encryption configuration.
 
 Check `curl -f http://127.0.0.1:3008/healthz/deep` for database and encryption health. To uninstall the service, run `launchctl bootout gui/$(id -u)/com.avazal.local-api` and remove `~/Library/LaunchAgents/com.avazal.local-api.plist`.
+
+`package-local.sh` always rebuilds the Electron main/preload bundles after setting the embedded API/web URLs. `AVAZAL_SKIP_BUILD=1` only reuses the renderer. Do not package a previously compiled main bundle: URLs are embedded at build time, not when electron-builder runs.

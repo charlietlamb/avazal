@@ -27,8 +27,9 @@ if [[ "$CSC_NAME" == "Avazal Local Development" ]]; then
   options+=('-c.mac.signIgnore=\.(pak|woff2?|ttf|otf|png|jpe?g|webp|icns|car)$' -c.mac.timestamp=none -c.mac.entitlements=scripts/entitlements-local.plist -c.mac.entitlementsInherit=scripts/entitlements-local.plist)
 fi
 if [[ "${AVAZAL_SKIP_BUILD:-0}" != 1 ]]; then
-  bun run build
+  bun run build:renderer
 fi
+bun x electron-vite build
 bun x electron-builder --mac --dir --config electron-builder.yml \
   -c.mac.identity="$CSC_NAME" -c.forceCodeSigning=true -c.publish=null "${options[@]}"
 echo "Built $name.app"
