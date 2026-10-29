@@ -22,6 +22,7 @@ import { Milkdown, useEditor } from "@milkdown/react";
 import { useEffectEvent, useState } from "react";
 import { editorInputRules } from "@/documents/editor-input-rules";
 import { editorKeyDown } from "@/documents/editor-keydown";
+import { openLinkAt } from "@/documents/editor-links";
 import { editorPaste } from "@/documents/editor-paste";
 import { readEditorSelection } from "@/documents/editor-selection";
 import { taskListView } from "@/documents/task-list-view";
@@ -72,7 +73,10 @@ export function RichEditor({ value, onChange }: Props) {
           ctx.update(prosePluginsCtx, (plugins) => [
             ...plugins,
             new Plugin({
-              props: { nodeViews: { list_item: taskListView } },
+              props: {
+                nodeViews: { list_item: taskListView },
+                handleClick: (_view, _pos, event) => openLinkAt(event),
+              },
               view: () => ({
                 update: (view, previous) => {
                   setSelection(readEditorSelection(view));

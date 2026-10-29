@@ -125,6 +125,7 @@
   text-decoration: underline;
   text-decoration-color: var(--color-ink-faint);
   text-underline-offset: 2px;
+  cursor: pointer;
 }
 .document-prose a:hover {
   color: var(--color-ink);

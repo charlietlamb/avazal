@@ -74,7 +74,7 @@ export function FilesSidebar({
         </form.Field>
         <ul
           aria-label="Documents"
-          className="min-h-0 flex-1 overflow-y-auto pt-1.5"
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto pt-1.5"
         >
           {roots.map((node) => (
             <FileTreeRow
