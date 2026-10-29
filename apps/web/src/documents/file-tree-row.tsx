@@ -8,6 +8,7 @@ import {
   MarkdownLogoIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
+import { containsNode } from "@/documents/file-tree";
 
 export function FileTreeRow({
   node,
@@ -26,7 +27,8 @@ export function FileTreeRow({
   const children = nodes.filter(
     (item) => item.parentId === node.id && item.id !== node.id
   );
-  const [open, setOpen] = useState(children.length > 0);
+  const [expanded, setOpen] = useState(children.length > 0);
+  const open = expanded || containsNode(nodes, node.id, active);
   let NodeIcon = MarkdownLogoIcon;
   if (folder) {
     NodeIcon = open ? FolderOpenIcon : FolderIcon;

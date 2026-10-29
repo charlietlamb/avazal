@@ -46,6 +46,7 @@ export function FilesPage({
     <>
       <FilesScreen
         active={id}
+        loading={nodes.isPending}
         nodes={nodes.data ?? []}
         onCreate={create}
         onEmpty={() => onSelect(null)}

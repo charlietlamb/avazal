@@ -15,11 +15,13 @@ const SIDEBAR_ICON_BUTTON =
   "rounded-sm text-icon hover:text-ink-secondary [&_svg]:size-3.75";
 
 export function FilesSidebar({
+  loading = false,
   nodes,
   active,
   onSelect,
   onCreate,
 }: {
+  readonly loading?: boolean;
   readonly nodes: readonly FileNode[];
   readonly active: DocumentId | null;
   readonly onSelect: (node: FileNode) => void;
@@ -83,7 +85,7 @@ export function FilesSidebar({
               onSelect={onSelect}
             />
           ))}
-          {roots.length === 0 ? (
+          {roots.length === 0 && !loading ? (
             <li className="px-2.5 py-4 text-ink-muted text-label">
               {query === ""
                 ? "Your documents will appear here."

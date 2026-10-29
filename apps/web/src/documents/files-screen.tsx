@@ -14,6 +14,7 @@ import { FilesSidebar } from "@/documents/files-sidebar";
 import { FilesTabBar } from "@/documents/files-tab-bar";
 
 export function FilesScreen({
+  loading,
   nodes,
   active,
   onSelect,
@@ -22,6 +23,7 @@ export function FilesScreen({
   user,
   children,
 }: {
+  readonly loading?: boolean;
   readonly nodes: readonly FileNode[];
   readonly active: DocumentId | null;
   readonly onSelect: (node: FileNode) => void;
@@ -48,6 +50,7 @@ export function FilesScreen({
               />
               <FilesSidebar
                 active={active}
+                loading={loading}
                 nodes={nodes}
                 onCreate={onCreate}
                 onSelect={onSelect}
