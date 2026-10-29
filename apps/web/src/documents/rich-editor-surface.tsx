@@ -4,6 +4,7 @@ import {
   editorViewCtx,
   editorViewOptionsCtx,
   prosePluginsCtx,
+  remarkStringifyOptionsCtx,
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
@@ -51,6 +52,10 @@ export function RichEditor({ value, onChange }: Props) {
         .config((ctx) => {
           ctx.set(rootCtx, root);
           ctx.set(defaultValueCtx, value);
+          ctx.update(remarkStringifyOptionsCtx, (options) => ({
+            ...options,
+            bullet: "-" as const,
+          }));
           ctx.get(listenerCtx).mounted((mountedCtx) => {
             const view = mountedCtx.get(editorViewCtx);
             view.dispatch(view.state.tr.setMeta("addToHistory", false));

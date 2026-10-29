@@ -5,6 +5,7 @@ import {
   DotsThreeIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
+import { DocumentBreadcrumb } from "@/documents/document-breadcrumb";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
@@ -13,7 +14,6 @@ import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import { useDocumentForm } from "@/documents/use-document-form";
 
-const MODES = ["read", "edit", "markdown"] as const;
 export function NativeDocument({
   document,
   nodes,
@@ -45,21 +45,8 @@ export function NativeDocument({
       aria-label={document.node.name}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <header className="flex h-11 shrink-0 items-center gap-2 pr-3 pl-5">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-2 text-xs"
-        >
-          <span className="text-ink-subtle">Files</span>
-          {fileAncestors(nodes, document.node.id).map((node) => (
-            <span className="flex min-w-0 items-center gap-2" key={node.id}>
-              <span aria-hidden className="text-ink-ghost">
-                /
-              </span>
-              <span className="truncate text-ink">{node.name}</span>
-            </span>
-          ))}
-        </nav>
+      <header className="flex h-11 shrink-0 items-center gap-2 border-border-subtle border-b pr-3 pl-5">
+        <DocumentBreadcrumb trail={fileAncestors(nodes, document.node.id)} />
         <span className="flex-1" />
         {document.source === null ? (
           <DocumentSaveIndicator status={status} />
@@ -71,7 +58,7 @@ export function NativeDocument({
             saved={!(state.dirty || state.save.isPending || state.save.isError)}
           />
         )}
-        <DocumentModeSwitch mode={mode} modes={MODES} onMode={setMode} />
+        <DocumentModeSwitch mode={mode} onMode={setMode} />
         <Button
           aria-label="Version history"
           disabled={state.save.isPending}

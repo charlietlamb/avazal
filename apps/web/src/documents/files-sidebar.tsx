@@ -1,6 +1,6 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
-import { Input } from "@avazal/ui/components/input";
+import { SearchField } from "@avazal/ui/components/search-field";
 import {
   FolderPlusIcon,
   MagnifyingGlassIcon,
@@ -52,37 +52,20 @@ export function FilesSidebar({
           </Button>
         </div>
       </div>
-      <div className="px-4 py-2">
+      <div className="px-3 pt-1 pb-2">
         <form.Field name="search">
           {(field) => (
-            <div className="relative">
-              <MagnifyingGlassIcon
-                aria-hidden
-                className="pointer-events-none absolute top-2 left-2 size-3.5 text-icon"
-              />
-              <Input
-                aria-label="Search files"
-                className="h-7 border-transparent bg-transparent pl-7 text-xs shadow-none"
-                onChange={(event) => field.handleChange(event.target.value)}
-                placeholder="Search files"
+            <SearchField className="w-full">
+              <SearchField.Icon render={<MagnifyingGlassIcon />} />
+              <SearchField.Input
+                onValue={field.handleChange}
+                placeholder="Filter files"
                 value={field.state.value}
               />
-            </div>
+            </SearchField>
           )}
         </form.Field>
       </div>
-      <div className="px-2">
-        <Button
-          className="w-full justify-start px-2 font-normal"
-          onClick={() => onCreate("file")}
-          size="compact-md"
-          variant="quiet"
-        >
-          New document
-        </Button>
-      </div>
-      <div className="mx-4 my-2 border-border border-t" />
-      <div className="px-4 py-1.5 text-ink-muted text-xs">Workspace</div>
       <ul
         aria-label="Documents"
         className="min-h-0 flex-1 overflow-y-auto px-2"

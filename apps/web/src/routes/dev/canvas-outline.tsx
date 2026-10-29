@@ -38,11 +38,7 @@ function CanvasOutlinePreview() {
           <div data-canvas-content>
             <header className="mx-auto flex w-170 max-w-full items-center justify-between px-6 py-6">
               <span className="text-ink-muted text-xs">Local preview</span>
-              <DocumentModeSwitch
-                mode={mode}
-                modes={["read", "edit", "markdown"]}
-                onMode={setMode}
-              />
+              <DocumentModeSwitch mode={mode} onMode={setMode} />
             </header>
             <DocumentView
               layout={file ? "file" : "canvas"}

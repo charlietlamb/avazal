@@ -1,40 +1,40 @@
 .document-prose {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--color-ink-body);
   overflow-wrap: anywhere;
 }
 :where(.document-prose, .document-prose .ProseMirror) > * + * {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .document-prose :is(h1, h2, h3, h4, h5, h6) {
-  margin-top: 24px;
-  font-weight: 600;
-  color: var(--color-ink);
+  margin-top: 20px;
+  font-weight: 500;
 }
 .document-prose h1 {
-  font-size: 24px;
-  line-height: 1.333333;
+  font-size: 20px;
+  line-height: 1.4;
   letter-spacing: var(--tracking-heading);
 }
 .document-prose h2 {
-  font-size: 20px;
-  line-height: 1.4;
+  font-size: 17px;
+  line-height: 1.411765;
 }
 .document-prose :is(h3, h4, h5, h6) {
-  font-size: 16px;
-  line-height: 1.5;
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.466667;
 }
 .document-prose > :first-child,
 .document-prose .ProseMirror > :first-child {
   margin-top: 0;
 }
 .document-prose ul {
-  padding-left: 24px;
+  padding-left: 22px;
   list-style: disc;
 }
 .document-prose ol {
-  padding-left: 24px;
+  padding-left: 22px;
   list-style: decimal;
 }
 .document-prose li + li {
@@ -53,7 +53,7 @@
 }
 .document-prose input[type="checkbox"] {
   position: absolute;
-  top: 5px;
+  top: 3px;
   left: -22px;
   width: 14px;
   height: 14px;
@@ -102,8 +102,8 @@
 }
 .document-prose table {
   width: 100%;
-  font-size: 14px;
-  line-height: 1.571429;
+  font-size: 13px;
+  line-height: 1.538462;
   border-collapse: collapse;
 }
 .document-prose :is(th, td) {
@@ -133,10 +133,10 @@
 .document-prose code,
 .document-prose [data-type="html"] {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
 }
 .document-prose code {
-  padding: 2px 4px;
+  padding: 1px 4px;
   background: var(--color-chip);
   border-radius: 4px;
 }
@@ -161,7 +161,7 @@
   margin-top: 8px;
 }
 .document-prose hr {
-  margin-block: 16px;
+  margin-block: 12px;
   border-color: var(--color-border);
 }
 
@@ -230,7 +230,7 @@
   cursor: text;
 }
 [data-document-layout="file"] .document-editor .ProseMirror {
-  padding-top: 40px;
+  padding-top: 32px;
 }
 
 .document-edit-frame > .document-prose:not(.document-editor) {

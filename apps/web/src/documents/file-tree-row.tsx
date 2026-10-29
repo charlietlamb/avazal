@@ -3,8 +3,9 @@ import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CaretRightIcon,
-  FileTextIcon,
   FolderIcon,
+  FolderOpenIcon,
+  MarkdownLogoIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
 
@@ -23,6 +24,10 @@ export function FileTreeRow({
 }) {
   const [open, setOpen] = useState(true);
   const folder = node.kind === "folder";
+  let NodeIcon = MarkdownLogoIcon;
+  if (folder) {
+    NodeIcon = open ? FolderOpenIcon : FolderIcon;
+  }
   const children = nodes.filter(
     (item) => item.parentId === node.id && item.id !== node.id
   );
@@ -32,7 +37,7 @@ export function FileTreeRow({
         aria-current={active === node.id ? "page" : undefined}
         aria-expanded={folder ? open : undefined}
         className={cn(
-          "flex h-7 w-full items-center gap-1.5 rounded-[7px] pr-2 text-left text-ink-secondary text-label outline-none hover:bg-alpha-4",
+          "flex h-6.5 w-full items-center gap-1.5 rounded-[7px] pr-2 text-left text-ink-secondary text-label outline-none hover:bg-alpha-4",
           FOCUS_RING,
           active === node.id && "bg-selected text-ink"
         )}
@@ -55,11 +60,7 @@ export function FileTreeRow({
         ) : (
           <span className="w-3 shrink-0" />
         )}
-        {folder ? (
-          <FolderIcon className="size-3.5 shrink-0 text-icon" />
-        ) : (
-          <FileTextIcon className="size-3.5 shrink-0 text-icon" />
-        )}
+        <NodeIcon className="size-3.5 shrink-0 text-icon" />
         <span className="truncate">{node.name}</span>
       </button>
       {folder && open && depth < 32 ? (

@@ -11,7 +11,6 @@ import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
 import { useDocumentForm } from "@/documents/use-document-form";
 
-const EDIT_MODES = ["edit", "markdown"] as const;
 export function ConnectedCanvasDocument({
   initial,
 }: {
@@ -89,11 +88,7 @@ export function ConnectedCanvasDocument({
                   Retry save
                 </Button>
               ) : null}
-              <DocumentModeSwitch
-                mode={mode}
-                modes={EDIT_MODES}
-                onMode={setMode}
-              />
+              <DocumentModeSwitch mode={mode} onMode={setMode} />
               <DocumentConflict
                 document={document}
                 markdown={session.markdown}

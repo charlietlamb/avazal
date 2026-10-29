@@ -5,6 +5,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/tooltip";
 import { PauseCircleIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { resolveDocumentDraft } from "@/documents/document-sync-api";
@@ -57,9 +62,25 @@ export function DocumentConflict({
   }
   return (
     <Popover>
-      <PopoverTrigger render={<Button size="compact-sm" variant="quiet" />}>
-        <PauseCircleIcon aria-hidden="true" className="size-4" /> Sync paused
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  aria-label="Sync paused"
+                  className="text-ink-secondary"
+                  size="icon-xs"
+                  variant="quiet"
+                />
+              }
+            />
+          }
+        >
+          <PauseCircleIcon aria-hidden="true" className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>Sync paused · edited in two places</TooltipContent>
+      </Tooltip>
       <PopoverContent className="w-72 p-3">
         <p className="font-medium text-ink text-sm">Edited in two places</p>
         <p className="mt-1 text-ink-muted text-xs leading-5">
