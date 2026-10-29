@@ -29,6 +29,7 @@ const COMMANDS = [
     group: "App",
     accelerator: "CmdOrCtrl+,",
   },
+  { id: "theme.toggle", label: "Toggle theme", group: "App", accelerator: "T" },
 ];
 
 const submenu = (template: MenuItemConstructorOptions[], label: string) =>
@@ -36,6 +37,15 @@ const submenu = (template: MenuItemConstructorOptions[], label: string) =>
     []) as MenuItemConstructorOptions[];
 
 describe("native menu", () => {
+  test("single-letter shortcuts stay in the renderer so typing cannot trigger menus", () => {
+    const template = menuTemplate(COMMANDS, () => undefined, false);
+    const theme = submenu(template, "View").find(
+      (item) => item.id === "theme.toggle"
+    );
+    expect(theme?.accelerator).toBeUndefined();
+    expect(theme?.label).toBe("Toggle theme    T");
+    expect(submenu(template, "Thread")[0]?.accelerator).toBeUndefined();
+  });
   test("puts commands in their menus and sends their id on click", () => {
     const sent: string[] = [];
     const template = menuTemplate(COMMANDS, (id) => sent.push(id), false);

@@ -9,14 +9,18 @@ const GROUP_MENUS = [
 
 const commandItem =
   (send: (id: string) => void) =>
-  (command: MenuCommand): MenuItemConstructorOptions => ({
-    id: command.id,
-    label: command.hint ? `${command.label}    ${command.hint}` : command.label,
-    ...(command.accelerator
-      ? { accelerator: command.accelerator, registerAccelerator: false }
-      : {}),
-    click: () => send(command.id),
-  });
+  (command: MenuCommand): MenuItemConstructorOptions => {
+    const typingKey = command.accelerator?.length === 1;
+    const hint = command.hint ?? (typingKey ? command.accelerator : undefined);
+    return {
+      id: command.id,
+      label: hint ? `${command.label}    ${hint}` : command.label,
+      ...(command.accelerator && !typingKey
+        ? { accelerator: command.accelerator, registerAccelerator: false }
+        : {}),
+      click: () => send(command.id),
+    };
+  };
 
 export const menuTemplate = (
   commands: readonly MenuCommand[],
