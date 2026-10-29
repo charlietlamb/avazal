@@ -32,7 +32,9 @@ for (const [prefix, selector] of [
     if (selector.includes("li")) {
       await expect(editor.locator(selector)).toHaveCount(2);
     } else {
-      await expect(editor.locator(":scope > p")).toHaveText("Next");
+      await expect(
+        editor.locator(":scope > p").filter({ hasText: "Next" })
+      ).toHaveText("Next");
     }
   });
 }
@@ -90,7 +92,9 @@ test("Notion task shortcut starts at the top level and continues unchecked", asy
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Outside tasks");
-  await expect(editor.locator(":scope > p")).toHaveText("Outside tasks");
+  await expect(
+    editor.locator(":scope > p").filter({ hasText: "Outside tasks" })
+  ).toHaveText("Outside tasks");
 });
 
 test("Notion lists indent, outdent and exit on empty Enter", async ({
@@ -107,7 +111,9 @@ test("Notion lists indent, outdent and exit on empty Enter", async ({
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Outside list");
-  await expect(editor.locator(":scope > p")).toHaveText("Outside list");
+  await expect(
+    editor.locator(":scope > p").filter({ hasText: "Outside list" })
+  ).toHaveText("Outside list");
 });
 
 test("Notion plain-text Markdown paste becomes formatted blocks", async ({
@@ -230,3 +236,70 @@ test("Markdown paste retains tables and literal unsupported content", async ({
   await expect(editor).toContainText("<!-- keep comment -->");
   await expect(editor.locator("hr")).toHaveCount(0);
 });
+
+for (const [name, markdown, selector] of [
+  ["code", "```js\nconst ok = true;\n```", "pre"],
+  ["table", "| Name |\n| --- |\n| Avazal |", "table"],
+  ["quote", "> Quoted text", "blockquote"],
+  ["list", "- First\n- Second", "ul"],
+  ["task", "- [ ] Check this", "ul"],
+  ["divider", "---", "hr"],
+] as const) {
+  test(`Terminal ${name} has a clickable paragraph after opening and round trip`, async ({
+    page,
+  }) => {
+    const editor = await openEditor(page, markdown);
+    await expect(editor.locator(selector)).toBeVisible();
+    const after = editor.locator(":scope > p:last-child");
+    await expect(after).toBeVisible();
+    await after.click();
+    await page.keyboard.type("Outside block");
+    await expect(after).toHaveText("Outside block");
+    await expect(editor.locator(selector)).not.toContainText("Outside block");
+    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(after).toHaveText("Outside block");
+  });
+}
+
+test("Arrow Down exits terminal code, Arrow Up returns, Enter keeps code newlines", async ({
+  page,
+}) => {
+  const editor = await openEditor(page);
+  await page.keyboard.type("```first");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("second");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("third");
+  await expect(editor.locator("pre")).toContainText("third");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("Outside");
+  await expect(editor.locator(":scope > p:last-child")).toHaveText("Outside");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.type(" returned");
+  await expect(editor.locator("pre")).toContainText("returned");
+});
+
+for (const seed of [1, 17, 99]) {
+  test(`Block boundary edit/delete/undo cycle seed ${seed}`, async ({
+    page,
+  }) => {
+    const editor = await openEditor(page, "```\npreserved\n```");
+    for (let step = 0; step < 4; step++) {
+      const after = editor.locator(":scope > p:last-child");
+      await after.click();
+      const text = `Text ${seed * (step + 1)} café 👋`;
+      await page.keyboard.insertText(text);
+      await expect(after).toHaveText(text);
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(after).toBeEmpty();
+      await expect(editor.locator("pre")).toHaveText("preserved");
+      await page.keyboard.press("Backspace");
+      await expect(editor.locator(":scope > p")).toHaveCount(1);
+      await page.getByRole("button", { name: "Markdown", exact: true }).click();
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await expect(editor.locator(":scope > p")).toHaveCount(1);
+      await expect(editor.locator("pre")).toHaveText("preserved");
+    }
+  });
+}

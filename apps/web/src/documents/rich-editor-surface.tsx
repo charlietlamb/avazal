@@ -1,12 +1,15 @@
 import {
   defaultValueCtx,
   Editor,
+  editorViewCtx,
   editorViewOptionsCtx,
   prosePluginsCtx,
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
 import { history } from "@milkdown/kit/plugin/history";
+import { listener, listenerCtx } from "@milkdown/kit/plugin/listener";
+import { trailing } from "@milkdown/kit/plugin/trailing";
 import {
   commonmark,
   insertHrInputRule,
@@ -48,6 +51,10 @@ export function RichEditor({ value, onChange }: Props) {
         .config((ctx) => {
           ctx.set(rootCtx, root);
           ctx.set(defaultValueCtx, value);
+          ctx.get(listenerCtx).mounted((mountedCtx) => {
+            const view = mountedCtx.get(editorViewCtx);
+            view.dispatch(view.state.tr.setMeta("addToHistory", false));
+          });
           ctx.update(editorViewOptionsCtx, (options) => ({
             ...options,
             handleKeyDown: editorKeyDown,
@@ -74,6 +81,8 @@ export function RichEditor({ value, onChange }: Props) {
         })
         .use(markdownPreset)
         .use(gfm)
+        .use(trailing)
+        .use(listener)
         .use(editorInputRules)
         .use(editorPaste)
         .use(history),
