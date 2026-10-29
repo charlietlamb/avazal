@@ -1,15 +1,20 @@
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
 import { DocumentId } from "@avazal/schema/documents";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
-import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
 import { DocumentHistory } from "@/documents/document-history";
 import { documentQuery } from "@/documents/documents-queries";
 import { FilePropertiesDialog } from "@/documents/file-properties-dialog";
 import { FilesScreen } from "@/documents/files-screen";
-import { NativeDocument } from "@/documents/native-document";
+import { OpenDocument } from "@/documents/open-document";
+import { SlackCanvasDocument } from "@/documents/slack-canvas-document";
 
 export const Route = createFileRoute("/dev/document-sync")({
   ssr: false,
@@ -40,10 +45,15 @@ function DocumentSyncFixture() {
         Leave document fixture
       </Link>
       {source ? (
-        <ConnectedCanvasDocument initial={document.data} />
+        <SlackCanvasDocument
+          conversationId={ConversationId.make("chcv_qa")}
+          fallback={<p>Source unavailable</p>}
+          fileId={ExternalId.make("FTEST")}
+          workspaceId={ChatWorkspaceId.make("chws_qa")}
+        />
       ) : (
-        <NativeDocument
-          document={document.data}
+        <OpenDocument
+          id={id}
           nodes={[document.data.node]}
           onHistory={() => setDialog("history")}
           onProperties={() => setDialog("create")}

@@ -81,56 +81,92 @@ for (const source of [false, true]) {
   });
 }
 
-test("Failed save preserves buffer, blocks navigation, and warns before unload", async ({
-  page,
-}) => {
-  const document = {
-    node: {
-      id: "doc_native",
-      name: "Unsaved",
-      parentId: null,
-      kind: "file",
-      revisionId: "drev_1",
-      version: 1,
-      updatedAt: "2026-10-29T00:00:00.000Z",
-    },
-    markdown: "# Unsaved",
-    draft: null,
-    source: null,
-  };
-  await page.route("**/v1/documents**", (route) =>
-    route.fulfill(
-      route.request().method() === "PUT"
-        ? { status: 409, json: { error: "conflict" } }
-        : { json: document }
-    )
-  );
-  await page.goto("/dev/document-sync");
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
-  const editor = page.getByRole("textbox", { name: "Markdown document" });
-  await editor.fill("# Preserve my unsaved changes");
-  await expect(page.getByText("Couldn't save", { exact: true })).toBeVisible();
-  document.node.revisionId = "drev_external";
-  document.markdown = "# New remote content";
-  await page.evaluate(() =>
-    window.dispatchEvent(new Event("visibilitychange"))
-  );
-  await expect(
-    page.getByText(
-      "A newer version is available; copy your changes before reloading.",
-      { exact: false }
-    )
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Leave document fixture" }).click();
-  await expect(editor).toContainText("Preserve my unsaved changes");
-  const unload = page.waitForEvent("dialog");
-  const reload = page.evaluate(() => window.location.reload());
-  const dialog = await unload;
-  expect(dialog.type()).toBe("beforeunload");
-  await dialog.dismiss();
-  await reload;
-  await expect(editor).toContainText("Preserve my unsaved changes");
-});
+for (const connected of [false, true]) {
+  test(`Failed save and read error preserve buffer and unload guard · connected=${connected}`, async ({
+    page,
+  }) => {
+    const document = {
+      node: {
+        id: connected ? "doc_source" : "doc_native",
+        name: "Unsaved",
+        parentId: null,
+        kind: "file",
+        revisionId: "drev_1",
+        version: 1,
+        updatedAt: "2026-10-29T00:00:00.000Z",
+      },
+      markdown: "# Unsaved",
+      draft: null,
+      source: connected
+        ? {
+            provider: "slack",
+            remoteId: "FTEST",
+            url: "https://example.com/canvas",
+            canWrite: true,
+          }
+        : null,
+    };
+    let unavailable = false;
+    await page.route("**/v1/documents**", (route) => {
+      if (route.request().method() === "PUT") {
+        return route.fulfill({ status: 409, json: { error: "conflict" } });
+      }
+      if (unavailable) {
+        return route.fulfill({ status: 403, json: { error: "unavailable" } });
+      }
+      return route.fulfill({ json: document });
+    });
+    await page.goto(`/dev/document-sync?source=${connected}`);
+    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    const editor = page.getByRole("textbox", { name: "Markdown document" });
+    await editor.fill("# Preserve my unsaved changes");
+    await expect(
+      page.getByText(connected ? "Couldn't save draft" : "Couldn't save", {
+        exact: true,
+      })
+    ).toBeVisible();
+    document.node.revisionId = "drev_external";
+    document.markdown = "# New remote content";
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("visibilitychange"))
+    );
+    await expect(
+      page.getByText(
+        connected
+          ? "Your edits are preserved. The source may have changed; review before publishing."
+          : "A newer version is available; copy your changes before reloading.",
+        { exact: false }
+      )
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Leave document fixture" }).click();
+    await expect(editor).toContainText("Preserve my unsaved changes");
+    unavailable = true;
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("visibilitychange"))
+    );
+    await expect(
+      page.getByText(
+        connected
+          ? "This canvas isn't available. Your unsaved edits are retained while access is checked."
+          : "This document isn't available. Your unsaved edits are retained while access is checked."
+      )
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(editor).toBeHidden();
+    unavailable = false;
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("visibilitychange"))
+    );
+    await expect(editor).toBeVisible();
+    await expect(editor).toContainText("Preserve my unsaved changes");
+    const unload = page.waitForEvent("dialog");
+    const reload = page.evaluate(() => window.location.reload());
+    const dialog = await unload;
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.dismiss();
+    await reload;
+    await expect(editor).toContainText("Preserve my unsaved changes");
+  });
+}
 
 test("Native document create, save, history preview, restore, reload", async ({
   page,

@@ -36,7 +36,7 @@ export function SlackCanvasDocument({
     retry: false,
     meta: INLINE_ERRORS,
   });
-  if (document.isError) {
+  if (document.isError && document.data === undefined) {
     return fallback;
   }
   if (document.data === undefined) {
@@ -47,9 +47,19 @@ export function SlackCanvasDocument({
     );
   }
   return (
-    <ConnectedCanvasDocument
-      initial={document.data}
-      key={document.data.node.id}
-    />
+    <>
+      {document.isError ? (
+        <p className="p-10 text-ink-muted" role="alert">
+          This canvas isn't available. Your unsaved edits are retained while
+          access is checked.
+        </p>
+      ) : null}
+      <div className="contents" hidden={document.isError}>
+        <ConnectedCanvasDocument
+          initial={document.data}
+          key={document.data.node.id}
+        />
+      </div>
+    </>
   );
 }

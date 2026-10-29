@@ -5,47 +5,15 @@ import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentHistory } from "@/documents/document-history";
-import { documentQuery, documentsQuery } from "@/documents/documents-queries";
+import { documentsQuery } from "@/documents/documents-queries";
 import {
   type FileDialog,
   FilePropertiesDialog,
 } from "@/documents/file-properties-dialog";
 import { FilesScreen } from "@/documents/files-screen";
-import { NativeDocument } from "@/documents/native-document";
+import { OpenDocument } from "@/documents/open-document";
 import { useSessionUser } from "@/lib/auth-client";
 import { openInNewTab } from "@/tabs/tab-store";
-
-function OpenDocument({
-  id,
-  nodes,
-  onProperties,
-  onHistory,
-}: {
-  readonly id: DocumentId;
-  readonly nodes: readonly FileNode[];
-  readonly onProperties: (node: FileNode) => void;
-  readonly onHistory: () => void;
-}) {
-  const document = useQuery(documentQuery(id));
-  if (document.isError || document.data === undefined) {
-    return (
-      <div className="p-10 text-ink-muted" role="status">
-        {document.isError
-          ? "This document isn't available."
-          : "Loading document…"}
-      </div>
-    );
-  }
-  return (
-    <NativeDocument
-      document={document.data}
-      key={id}
-      nodes={nodes}
-      onHistory={onHistory}
-      onProperties={() => onProperties(document.data.node)}
-    />
-  );
-}
 
 export function FilesPage({
   id,
