@@ -117,6 +117,19 @@ export function ConversationScreen({
     }
   };
   const Header = CONVERSATION_HEADER[conversation.kind];
+  const footer = (
+    <>
+      <LinkedHistoryNotice content={content} conversation={conversation} />
+      <ComposerSlot className="px-6 pt-2" conversation={conversation}>
+        <ChannelComposer
+          conversation={conversation}
+          key={conversation.id}
+          onEditLast={editLast}
+          placeholder={placeholderFor(conversation, title, dmOrg?.name ?? null)}
+        />
+      </ComposerSlot>
+    </>
+  );
   useChatKeymap({
     conversation,
     messages: content.messages,
@@ -164,6 +177,7 @@ export function ConversationScreen({
               <MessageStream
                 backfilling={content.backfilling}
                 conversation={conversation}
+                footer={footer}
                 hasOlder={content.hasOlder || content.loading}
                 intro={
                   <>
@@ -190,22 +204,7 @@ export function ConversationScreen({
                 targetMessage={search.thread ?? messageId}
               />
             )}
-            <LinkedHistoryNotice
-              content={content}
-              conversation={conversation}
-            />
-            <ComposerSlot className="px-6 pt-2" conversation={conversation}>
-              <ChannelComposer
-                conversation={conversation}
-                key={conversation.id}
-                onEditLast={editLast}
-                placeholder={placeholderFor(
-                  conversation,
-                  title,
-                  dmOrg?.name ?? null
-                )}
-              />
-            </ComposerSlot>
+            {content.failure && content.messages.length === 0 ? footer : null}
           </>
         ) : (
           <TabActionsSlot value={tabActions}>

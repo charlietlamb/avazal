@@ -14,8 +14,8 @@ export function CanvasOutline({
   readonly scrollRef: RefObject<HTMLDivElement | null>;
   readonly enabled: boolean;
 }) {
-  const { sections, active } = useCanvasOutline(scrollRef, enabled);
-  if (!enabled || sections.length < 2) {
+  const { sections, active, scrollable } = useCanvasOutline(scrollRef, enabled);
+  if (!(enabled && scrollable) || sections.length < 2) {
     return null;
   }
   return (

@@ -22,7 +22,7 @@ export function LinkedHistoryNotice({
     return null;
   }
   return (
-    <div className="flex items-center justify-between px-6 py-2 text-ink-muted text-xs">
+    <div className="flex items-center justify-between bg-panel px-6 py-2 text-ink-muted text-xs">
       <span>This message is unavailable.</span>
       <ChatLink
         className="hover:text-ink"

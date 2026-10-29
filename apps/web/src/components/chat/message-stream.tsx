@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { Divider } from "@avazal/ui/components/divider";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   type ReactNode,
   useEffect,
@@ -130,6 +131,7 @@ const NO_PENDING: PendingEntries = new Map();
 export function MessageStream({
   backfilling,
   conversation,
+  footer,
   hasOlder,
   intro,
   items,
@@ -143,6 +145,7 @@ export function MessageStream({
   readonly targetMessage?: string;
   readonly backfilling: boolean;
   readonly conversation: Conversation;
+  readonly footer?: ReactNode;
   readonly hasOlder: boolean;
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
@@ -228,7 +231,10 @@ export function MessageStream({
         ref={scroller}
       >
         <div
-          className="flex min-h-full shrink-0 flex-col justify-end pb-1"
+          className={cn(
+            "flex min-h-full shrink-0 flex-col justify-end",
+            footer ? null : "pb-1"
+          )}
           ref={content}
         >
           {loading ? (
@@ -252,6 +258,11 @@ export function MessageStream({
               pending={pending}
             />
           ))}
+          {footer ? (
+            <div className="sticky bottom-0 z-10 mt-1 bg-[linear-gradient(to_top,var(--color-panel)_24px,transparent_24px)]">
+              {footer}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

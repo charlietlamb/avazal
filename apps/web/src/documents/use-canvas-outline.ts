@@ -14,7 +14,8 @@ export function useCanvasOutline(
   const [outline, setOutline] = useState<{
     sections: Section[];
     active: number;
-  }>({ sections: [], active: 0 });
+    scrollable: boolean;
+  }>({ sections: [], active: 0, scrollable: false });
   useEffect(() => {
     const root = scrollRef.current;
     if (!(root && enabled)) {
@@ -52,8 +53,10 @@ export function useCanvasOutline(
       ) {
         active = Math.max(0, sections.length - 1);
       }
+      const scrollable = root.scrollHeight > root.clientHeight + 1;
       setOutline((previous) =>
         previous.active === active &&
+        previous.scrollable === scrollable &&
         previous.sections.length === sections.length &&
         previous.sections.every(
           (section, index) =>
@@ -62,7 +65,7 @@ export function useCanvasOutline(
             section.level === sections[index]?.level
         )
           ? previous
-          : { sections, active }
+          : { sections, active, scrollable }
       );
     };
     const schedule = () => {
