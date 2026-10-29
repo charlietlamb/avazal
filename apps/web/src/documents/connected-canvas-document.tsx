@@ -1,5 +1,4 @@
 import type { Document } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentConflict } from "@/documents/document-conflict";
@@ -9,7 +8,6 @@ import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
 import { useDocumentForm } from "@/documents/use-document-form";
 
-const READ_MODES = ["read", "markdown"] as const;
 const EDIT_MODES = ["edit", "markdown"] as const;
 export function ConnectedCanvasDocument({
   initial,
@@ -22,8 +20,7 @@ export function ConnectedCanvasDocument({
   });
   const document = query.data;
   const session = useDocumentForm(document);
-  const [mode, setMode] = useState<DocumentMode>("read");
-  const editing = mode !== "read";
+  const [mode, setMode] = useState<DocumentMode>("edit");
   let status = "Synced with Slack";
   if (document.draft !== null || session.dirty) {
     status = "Local draft · not published";
@@ -54,24 +51,14 @@ export function ConnectedCanvasDocument({
             </h1>
             <DocumentModeSwitch
               mode={mode}
-              modes={editing ? EDIT_MODES : READ_MODES}
+              modes={EDIT_MODES}
               onMode={setMode}
             />
-            {editing ? (
-              <DocumentPublish
-                document={document}
-                flush={() => session.save.mutateAsync(session.markdown)}
-                markdown={session.markdown}
-              />
-            ) : (
-              <Button
-                onClick={() => setMode("edit")}
-                size="compact-sm"
-                variant="quiet"
-              >
-                Edit
-              </Button>
-            )}
+            <DocumentPublish
+              document={document}
+              flush={() => session.save.mutateAsync(session.markdown)}
+              markdown={session.markdown}
+            />
             {document.source?.url === null ||
             document.source === null ? null : (
               <a

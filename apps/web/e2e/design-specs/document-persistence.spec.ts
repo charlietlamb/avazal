@@ -63,9 +63,6 @@ for (const source of [false, true]) {
       });
     });
     await page.goto(`/dev/document-sync?source=${source}`);
-    if (source) {
-      await page.getByRole("button", { name: "Edit", exact: true }).click();
-    }
     const rich = page.getByRole("textbox", { name: "Document editor" });
     await expect(rich).toBeVisible({ timeout: 15_000 });
     expect(saves).toBe(0);

@@ -244,3 +244,5 @@ Keep the outer plan rail, removing the redundant nested rail around details.
 ## Channel tab icons · 29 October 2026
 
 Every channel tab has a leading 14px regular-weight Phosphor icon with the existing 6px gap: Messages uses ChatCircle, Files uses Paperclip, Pins uses PushPin, canvases use Note, and lists use ListChecks. Icons inherit the tab foreground and are decorative for screen readers. Keep the existing underline, counts, truncation and horizontal scrolling. The canvas reader/editor boards `2KM1-0` and `2KZ4-0` in [the Files design](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-M-0) reflect this update, using Charlie's Slack screenshot as the reference.
+
+Connected Slack canvases open directly in the inline editor, using approved editor board `2KZ4-0` as the default state. No initial Edit action or separate read gate. Edit/Markdown switches representations; edits still autosave to the local draft and require Publish changes to write to Slack.
