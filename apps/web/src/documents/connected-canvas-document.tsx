@@ -106,6 +106,7 @@ export function ConnectedCanvasDocument({
         markdown={session.markdown}
         mode={mode}
         onChange={session.change}
+        title={document.node.name}
       />
     </section>
   );

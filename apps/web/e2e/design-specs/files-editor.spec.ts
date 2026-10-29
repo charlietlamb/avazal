@@ -73,3 +73,43 @@ test("Files source keeps unsupported syntax and sanitizes preview", async ({
     await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
   ).toBe(false);
 });
+
+test("Selection toolbar formats text and preserves keyboard selection", async ({
+  page,
+}, info) => {
+  await page.goto("/dev/files");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const source = page.getByRole("textbox", { name: "Markdown document" });
+  await source.fill("# Toolbar\n\nFormat this text");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const rich = page.getByRole("textbox", { name: "Document editor" });
+  await rich.locator("p").click({ clickCount: 3 });
+  const toolbar = page.getByRole("toolbar", { name: "Text formatting" });
+  await expect(toolbar).toBeVisible();
+  await toolbar.getByRole("button", { name: "Bold", exact: true }).click();
+  await expect(rich.locator("strong")).toHaveText("Format this text");
+  await rich.press("Alt+F10");
+  await expect(toolbar.getByLabel("Text style")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    toolbar.getByRole("button", { name: "Bold", exact: true })
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(rich.locator("em")).toHaveText("Format this text");
+  await toolbar.getByRole("button", { name: "Add link", exact: true }).click();
+  await page.getByLabel("Link address").fill("https://example.com/docs");
+  await page
+    .getByRole("button", { name: "Add link", exact: true })
+    .last()
+    .click();
+  await expect(rich.locator("a")).toHaveAttribute(
+    "href",
+    "https://example.com/docs"
+  );
+  await page.screenshot({ path: info.outputPath("files-toolbar.png") });
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(source).toContainText("# Toolbar");
+  await expect(source).toContainText("https://example.com/docs");
+  await expect(source).toContainText("Format this text");
+});

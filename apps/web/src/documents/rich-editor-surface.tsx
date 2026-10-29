@@ -11,8 +11,13 @@ import { commonmark } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { Plugin } from "@milkdown/kit/prose/state";
 import { Milkdown, useEditor } from "@milkdown/react";
-import { useEffectEvent } from "react";
+import { useEffectEvent, useState } from "react";
+import { readEditorSelection } from "@/documents/editor-selection";
 import "@/documents/documents.css";
+import {
+  type EditorSelection,
+  EditorSelectionToolbar,
+} from "@/documents/editor-selection-toolbar";
 
 interface Props {
   readonly onChange: (value: string) => void;
@@ -21,7 +26,8 @@ interface Props {
 
 export function RichEditor({ value, onChange }: Props) {
   const change = useEffectEvent(onChange);
-  useEditor(
+  const [selection, setSelection] = useState<EditorSelection | null>(null);
+  const { get } = useEditor(
     (root) =>
       Editor.make()
         .config((ctx) => {
@@ -29,6 +35,16 @@ export function RichEditor({ value, onChange }: Props) {
           ctx.set(defaultValueCtx, value);
           ctx.update(editorViewOptionsCtx, (options) => ({
             ...options,
+            handleKeyDown: (view, event) => {
+              if (event.altKey && event.key === "F10") {
+                view.dom
+                  .closest("[data-rich-editor]")
+                  ?.querySelector<HTMLElement>("[aria-label='Text style']")
+                  ?.focus();
+                return true;
+              }
+              return false;
+            },
             attributes: {
               role: "textbox",
               "aria-label": "Document editor",
@@ -40,6 +56,7 @@ export function RichEditor({ value, onChange }: Props) {
             new Plugin({
               view: () => ({
                 update: (view, previous) => {
+                  setSelection(readEditorSelection(view));
                   if (view.hasFocus() && !view.state.doc.eq(previous.doc)) {
                     change(ctx.get(serializerCtx)(view.state.doc));
                   }
@@ -53,5 +70,12 @@ export function RichEditor({ value, onChange }: Props) {
         .use(history),
     []
   );
-  return <Milkdown />;
+  return (
+    <div className="relative" data-rich-editor>
+      <Milkdown />
+      {selection === null ? null : (
+        <EditorSelectionToolbar getEditor={get} selection={selection} />
+      )}
+    </div>
+  );
 }

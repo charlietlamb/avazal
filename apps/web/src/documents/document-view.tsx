@@ -20,7 +20,9 @@ export function DocumentView({
   mode,
   onChange,
   layout = "file",
+  title,
 }: {
+  readonly title?: string;
   readonly layout?: "file" | "canvas";
   readonly markdown: string;
   readonly mode: DocumentMode;
@@ -53,11 +55,21 @@ export function DocumentView({
           </p>
         )}
         {mode === "edit" && issue === null ? (
-          <Suspense fallback={<DocumentReader markdown={markdown} />}>
+          <Suspense
+            fallback={
+              <DocumentReader
+                markdown={markdown}
+                omitTitle={layout === "canvas" ? title : undefined}
+              />
+            }
+          >
             <RichDocumentEditor onChange={onChange} value={markdown} />
           </Suspense>
         ) : (
-          <DocumentReader markdown={markdown} />
+          <DocumentReader
+            markdown={markdown}
+            omitTitle={layout === "canvas" ? title : undefined}
+          />
         )}
       </div>
     </div>

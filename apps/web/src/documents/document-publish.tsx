@@ -10,6 +10,7 @@ import { Button } from "@avazal/ui/components/button";
 import { BaseDialog } from "@avazal/ui/components/dialog/base-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import { CONNECTABLE } from "@/chat/provider-display";
 import {
   fetchDocumentOperation,
   publishDocument,
@@ -17,10 +18,13 @@ import {
 } from "@/documents/document-sync-api";
 import { documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { startChatConnect } from "@/errors/show-error-toast";
+import { MailRequestError } from "@/mail/mail-api";
 
 const operationMessage = (
   state: DocumentOperationState | undefined,
-  changed: boolean
+  changed: boolean,
+  completedSteps: number
 ) => {
   if (state === "verified" && !changed) {
     return "Published";
@@ -28,10 +32,27 @@ const operationMessage = (
   if (state === "conflict") {
     return "Slack changed. Review your draft.";
   }
+  if (state === "unknown" && completedSteps > 0) {
+    return "Some changes reached Slack. Review the canvas before publishing again.";
+  }
   if (state === "unknown" || state === "failed") {
     return "Publish needs review. Your draft is saved.";
   }
   return null;
+};
+
+const publishErrorMessage = (error: unknown) =>
+  error instanceof MailRequestError && error.status === 409
+    ? "This draft or an earlier publish needs review. Open Slack and compare the latest content before trying again."
+    : "Publishing couldn't be confirmed. Retry the same request to check its result.";
+
+const writeMode = (base: string, markdown: string): DocumentBodyWrite => {
+  const prefix = `${base}\n\n`;
+  return base.length > 0 &&
+    markdown.startsWith(prefix) &&
+    markdown.slice(prefix.length).trim().length > 0
+    ? "append-only"
+    : "replace-document";
 };
 
 export function DocumentPublish({
@@ -103,25 +124,40 @@ export function DocumentPublish({
     state === "queued" ||
     state === "applying";
   const changed = markdown !== document.markdown;
-  const bodyWrite = markdown.startsWith(document.markdown)
-    ? "append-only"
-    : "replace-document";
+  const bodyWrite = writeMode(document.markdown, markdown);
   return (
     <>
-      <Button
-        disabled={
-          !(document.source?.canWrite && changed) ||
-          pending ||
-          state === "unknown"
-        }
-        onClick={() => setConfirm(true)}
-        size="compact-sm"
-        variant="quiet"
-      >
-        {pending ? "Publishing…" : "Publish changes ↗"}
-      </Button>
+      {document.source !== null && !document.source.canWrite ? (
+        <Button
+          onClick={async () => {
+            try {
+              await flush();
+              startChatConnect(CONNECTABLE);
+            } catch {
+              return;
+            }
+          }}
+          size="compact-sm"
+          variant="quiet"
+        >
+          Reconnect Slack to publish
+        </Button>
+      ) : (
+        <Button
+          disabled={
+            !(document.source?.canWrite && changed) ||
+            pending ||
+            state === "unknown"
+          }
+          onClick={() => setConfirm(true)}
+          size="compact-sm"
+          variant="quiet"
+        >
+          {pending ? "Publishing…" : "Publish changes ↗"}
+        </Button>
+      )}
       <span className="text-ink-subtle text-xs" role="status">
-        {operationMessage(state, changed)}
+        {operationMessage(state, changed, operation.data?.nextStep ?? 0)}
       </span>
       {confirm ? (
         <BaseDialog
@@ -144,8 +180,7 @@ export function DocumentPublish({
           </p>
           {publish.isError || prepare.isError ? (
             <p className="text-destructive text-xs" role="alert">
-              Publishing couldn't be confirmed. Retry the same request to check
-              its result.
+              {publishErrorMessage(publish.error)}
             </p>
           ) : null}
           <div className="flex justify-end gap-2">
