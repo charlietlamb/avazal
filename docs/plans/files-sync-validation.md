@@ -42,7 +42,7 @@ Slack has no documented expected-revision edit precondition. The test suite must
 | Shared identity | Files and the channel opened `doc_ygadgcnxkbayvam9n7kh`, with the same source content. |
 | Real concurrent edits | Created a private local draft, then changed Slack. Publishing reported a conflict before any remote step; Slack retained its competing edit and the local draft remained intact. Reviewed both, merged them, then verified an append-only publish in Slack. Operation `dop_9djtcks95qbc84dxbfdt` reached `verified` in 14.47 seconds. |
 | Persistence and recovery tests | 21 tests / 101 assertions against real Postgres and LocalStack, covering storage failures, history, isolation, conditional writes, unknown append barriers and worker lifetime. |
-| Slack HTTP integration | 7 tests / 57 assertions against the Slack protocol fake, including OAuth identities, readback, conflicts, lost responses and definitive permission rejection. |
+| Slack HTTP integration and source identity | 10 tests / 66 assertions against the Slack protocol fake, including OAuth identities, readback, conflicts, lost responses and definitive permission rejection. |
 | Adapter fuzz | 13 tests / 582 assertions, including seeded state sequences, Unicode and export-envelope cases. |
 | Chrome regressions | 11 tests passed: source/rich switching, last-keystroke preservation, toolbar commands, unsupported syntax, sanitization, autosave/reload, failed-save retention, navigation blocking, history restore, empty paragraphs/list items and compatibility checks on editor entry. |
 | Static checks | Repository formatting, typecheck and knip passed. Full repository test command passed all 28 targets (26 cached on the final rerun; the preceding uncached server run passed 227 tests). |
