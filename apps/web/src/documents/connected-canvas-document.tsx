@@ -2,7 +2,8 @@ import type { Document } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CanvasOutline } from "@/documents/canvas-outline";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { DocumentSyncStatus } from "@/documents/document-sync-status";
@@ -16,6 +17,7 @@ export function ConnectedCanvasDocument({
 }: {
   readonly initial: Document;
 }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const query = useQuery({
     ...documentQuery(initial.node.id),
     initialData: initial,
@@ -46,84 +48,88 @@ export function ConnectedCanvasDocument({
   return (
     <section
       aria-label={document.node.name}
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      className="canvas-document relative flex min-h-0 min-w-0 flex-1 flex-col"
     >
+      <CanvasOutline enabled={mode !== "markdown"} scrollRef={scrollRef} />
       <div
         className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
         data-canvas-scroll
+        ref={scrollRef}
       >
-        <div className="px-6 pt-6">
-          <header
-            className="mx-auto flex w-170 max-w-full flex-wrap items-center gap-2"
-            data-canvas-toolbar
-          >
-            <DocumentSyncStatus
-              document={document}
-              localStatus={status}
-              markdown={session.markdown}
-              saved={
-                !(
-                  session.dirty ||
-                  session.save.isPending ||
-                  session.save.isError
-                )
-              }
-            />
-            {session.save.isError ? (
-              <Button
-                onClick={() => session.save.mutate(session.markdown)}
-                size="compact-sm"
-                variant="soft"
-              >
-                Retry save
-              </Button>
-            ) : null}
-            <DocumentModeSwitch
-              mode={mode}
-              modes={EDIT_MODES}
-              onMode={setMode}
-            />
-            <DocumentConflict
-              document={document}
-              markdown={session.markdown}
-              onResolved={session.accept}
-            />
-            {document.source?.url ? (
-              <a
-                aria-label="Open in Slack"
-                className="flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:bg-alpha-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-                href={document.source.url}
-                rel="noreferrer noopener"
-                target="_blank"
-                title="Open in Slack"
-              >
-                <ArrowSquareOutIcon aria-hidden="true" className="size-4" />
-              </a>
-            ) : null}
-          </header>
-          {session.save.isError || (session.incoming && session.dirty) ? (
-            <p
-              className="mx-auto mt-2 w-170 max-w-full text-destructive text-xs"
-              role="alert"
+        <div data-canvas-content>
+          <div className="px-6 pt-6">
+            <header
+              className="mx-auto flex w-170 max-w-full flex-wrap items-center gap-2"
+              data-canvas-toolbar
             >
-              Your edits are preserved. The source may have changed; review
-              before syncing.
-            </p>
-          ) : null}
+              <DocumentSyncStatus
+                document={document}
+                localStatus={status}
+                markdown={session.markdown}
+                saved={
+                  !(
+                    session.dirty ||
+                    session.save.isPending ||
+                    session.save.isError
+                  )
+                }
+              />
+              {session.save.isError ? (
+                <Button
+                  onClick={() => session.save.mutate(session.markdown)}
+                  size="compact-sm"
+                  variant="soft"
+                >
+                  Retry save
+                </Button>
+              ) : null}
+              <DocumentModeSwitch
+                mode={mode}
+                modes={EDIT_MODES}
+                onMode={setMode}
+              />
+              <DocumentConflict
+                document={document}
+                markdown={session.markdown}
+                onResolved={session.accept}
+              />
+              {document.source?.url ? (
+                <a
+                  aria-label="Open in Slack"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:bg-alpha-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                  href={document.source.url}
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  title="Open in Slack"
+                >
+                  <ArrowSquareOutIcon aria-hidden="true" className="size-4" />
+                </a>
+              ) : null}
+            </header>
+            {session.save.isError || (session.incoming && session.dirty) ? (
+              <p
+                className="mx-auto mt-2 w-170 max-w-full text-destructive text-xs"
+                role="alert"
+              >
+                Your edits are preserved. The source may have changed; review
+                before syncing.
+              </p>
+            ) : null}
+          </div>
+          <div className="flex justify-center px-6 pt-6 pb-4">
+            <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-2xl text-ink tracking-heading">
+              {document.node.name}
+            </h1>
+          </div>
+          <DocumentView
+            key={session.editorKey}
+            layout="canvas"
+            markdown={session.markdown}
+            mode={mode}
+            onChange={session.change}
+            title={document.node.name}
+          />
         </div>
-        <div className="flex justify-center px-6 pt-6 pb-4">
-          <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-2xl text-ink tracking-heading">
-            {document.node.name}
-          </h1>
-        </div>
-        <DocumentView
-          key={session.editorKey}
-          layout="canvas"
-          markdown={session.markdown}
-          mode={mode}
-          onChange={session.change}
-          title={document.node.name}
-        />
       </div>
     </section>
   );
