@@ -1,0 +1,51 @@
+import { expect } from "bun:test";
+import { DocumentSync } from "@avazal/documents/document-sync";
+import { it } from "@avazal/testing/effect-test";
+import { Effect, Layer, Ref, TestClock } from "effect";
+import { DocumentWorkerLive } from "../src/worker/document-worker";
+
+it.effect(
+  "document worker survives provider defects and stops with its scope",
+  () =>
+    Effect.gen(function* () {
+      const recoveries = yield* Ref.make(0);
+      const refreshes = yield* Ref.make(0);
+      const unexpected = () => Effect.die("Unexpected worker operation");
+      const sync = DocumentSync.of({
+        connect: unexpected,
+        refresh: unexpected,
+        publish: unexpected,
+        operation: unexpected,
+        process: unexpected,
+        refreshSource: unexpected,
+        recover: () =>
+          Ref.updateAndGet(recoveries, (n) => n + 1).pipe(
+            Effect.flatMap((n) =>
+              n === 1 ? Effect.die("Provider defect") : Effect.void
+            )
+          ),
+        refreshAll: () =>
+          Ref.updateAndGet(refreshes, (n) => n + 1).pipe(
+            Effect.flatMap((n) =>
+              n === 1 ? Effect.die("Storage defect") : Effect.void
+            )
+          ),
+      });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* Layer.build(
+            DocumentWorkerLive.pipe(
+              Layer.provide(Layer.succeed(DocumentSync, sync))
+            )
+          );
+          yield* TestClock.adjust("31 seconds");
+          expect(yield* Ref.get(recoveries)).toBeGreaterThan(1);
+          expect(yield* Ref.get(refreshes)).toBe(2);
+        })
+      );
+      const before = yield* Ref.get(recoveries);
+      yield* TestClock.adjust("1 minute");
+      expect(yield* Ref.get(recoveries)).toBe(before);
+      expect(yield* Ref.get(refreshes)).toBe(2);
+    })
+);

@@ -80,7 +80,7 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
       Effect.gen(function* () {
         const f = yield* documentFixture("document-unknown", true);
         yield* f.draft(f.document, "Initial\n\nOnly once");
-        const posted = yield* f.publish(1, "unknown", "append-only");
+        const posted = yield* f.publish(1, "unknown", "replace-document");
         const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
         yield* f.process(op);
         expect((yield* f.operation(op.id)).state).toBe("unknown");
@@ -96,6 +96,27 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
           )
         ).toHaveLength(1);
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("keeps uncertain appends blocked without replaying them", () =>
+    Effect.gen(function* () {
+      const f = yield* documentFixture("document-append-unknown", true);
+      yield* f.draft(f.document, "Initial\n\nOnly once");
+      const posted = yield* f.publish(1, "append-unknown", "append-only");
+      const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+      yield* f.process(op);
+      yield* f.process(op);
+      expect((yield* f.operation(op.id)).state).toBe("unknown");
+      expect(yield* f.readRemote).toBe("Initial\n\nOnly once");
+      expect((yield* f.read()).draft?.markdown).toBe("Initial\n\nOnly once");
+      expect(
+        (yield* f.fake.requests()).filter(
+          (request) =>
+            request.method === "canvases.edit" &&
+            request.params.canvas_id === f.fileId
+        )
+      ).toHaveLength(1);
+    }).pipe(Effect.scoped)
   );
 
   it.effect(
