@@ -68,7 +68,7 @@ export function CanvasOutline({
                 "canvas-outline-mark",
                 index === active && "canvas-outline-mark-active"
               )}
-              style={{ width: Math.max(10, 28 - (section.level - 1) * 6) }}
+              style={{ width: Math.max(6, 12 - (section.level - 1) * 2) }}
             />
           </TooltipTrigger>
           <TooltipContent role="tooltip" side="right">
