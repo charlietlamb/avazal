@@ -19,7 +19,7 @@ export function HomeHeader({
         <Icon
           aria-hidden="true"
           className="size-4.5 shrink-0 text-icon"
-          weight="regular"
+          weight="bold"
         />
         <HeaderBar.Title className="text-title">{title}</HeaderBar.Title>
         {children}

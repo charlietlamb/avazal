@@ -7,10 +7,10 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { IconButton } from "@avazal/ui/components/icon-button";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useOpenLink } from "@/chat/provider-links";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { PlusSmallIcon } from "@/components/chat/surfaces/surface-icons";
 import { AddBookmarkButton } from "@/components/chat/tabs/add-bookmark-button";
 
 export function ConversationAddButton({ to }: { readonly to: ConversationId }) {
@@ -26,7 +26,7 @@ export function ConversationAddButton({ to }: { readonly to: ConversationId }) {
           <IconButton aria-label="Add to channel" size="md" variant="quiet" />
         }
       >
-        <PlusSmallIcon />
+        <PlusIcon aria-hidden="true" weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuGroup>

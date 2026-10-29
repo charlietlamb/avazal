@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { Tabs } from "@avazal/ui/components/tabs";
+import { FileIcon, ListBulletsIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { bookmarkTree } from "@/chat/bookmark-cache";
@@ -11,10 +12,6 @@ import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { usePinsSync } from "@/chat/use-pins-sync";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import {
-  FileOutlineIcon,
-  ListIcon,
-} from "@/components/chat/surfaces/surface-icons";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks-row";
@@ -22,8 +19,8 @@ import { ConversationAddButton } from "@/components/chat/tabs/conversation-add-b
 import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
 
 const TAB_ICONS: Partial<Record<ConversationPanel["kind"], ReactNode>> = {
-  canvas: <FileOutlineIcon />,
-  list: <ListIcon />,
+  canvas: <FileIcon aria-hidden="true" weight="bold" />,
+  list: <ListBulletsIcon aria-hidden="true" weight="bold" />,
 };
 
 export function ConversationTabsBar({

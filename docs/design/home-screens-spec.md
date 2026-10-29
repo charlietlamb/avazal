@@ -241,3 +241,6 @@ notification shortcut; use the right-turning Phosphor ArrowElbowDownRight.
 Lower tab refinement (Paper `2MFY-0`): match measured Slack tabs with
 13px bold labels, 38px rows and a 2px active underline. This supersedes
 the earlier 36px/medium treatment; retain Avazal font, colours and spacing.
+
+Icon refinement: home header icons and conversation tab file/list/add controls
+use Phosphor bold at their existing dimensions (Paper `2MFY-0`).
