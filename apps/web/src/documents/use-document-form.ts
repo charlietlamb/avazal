@@ -16,6 +16,7 @@ const contentOf = (document: Document) =>
 export function useDocumentForm(document: Document) {
   const queryClient = useQueryClient();
   const accepted = useRef(document);
+  const initialMarkdown = useRef(contentOf(document));
   const [saved, setSaved] = useState(contentOf(document));
   const [editorKey, setEditorKey] = useState(versionOf(document));
   const save = useMutation({
@@ -53,7 +54,7 @@ export function useDocumentForm(document: Document) {
     },
   });
   const form = useForm({
-    defaultValues: { markdown: contentOf(document) },
+    defaultValues: { markdown: initialMarkdown.current },
     listeners: {
       onChangeDebounceMs: 600,
       onChange: ({ formApi }) => save.mutate(formApi.state.values.markdown),
@@ -73,7 +74,7 @@ export function useDocumentForm(document: Document) {
     accepted.current = document;
     setSaved(contentOf(document));
     setEditorKey(versionOf(document));
-    form.reset({ markdown: contentOf(document) });
+    form.reset({ markdown: contentOf(document) }, { keepDefaultValues: true });
   }, [document, form]);
   useBlocker({
     enableBeforeUnload: dirty,
@@ -95,7 +96,7 @@ export function useDocumentForm(document: Document) {
       accepted.current = result;
       setSaved(contentOf(result));
       setEditorKey(versionOf(result));
-      form.reset({ markdown: contentOf(result) });
+      form.reset({ markdown: contentOf(result) }, { keepDefaultValues: true });
     },
     editorKey,
     dirty,

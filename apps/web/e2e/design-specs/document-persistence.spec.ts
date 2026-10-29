@@ -80,3 +80,150 @@ for (const source of [false, true]) {
     );
   });
 }
+
+test("Failed save preserves buffer, blocks navigation, and warns before unload", async ({
+  page,
+}) => {
+  const document = {
+    node: {
+      id: "doc_native",
+      name: "Unsaved",
+      parentId: null,
+      kind: "file",
+      revisionId: "drev_1",
+      version: 1,
+      updatedAt: "2026-10-29T00:00:00.000Z",
+    },
+    markdown: "# Unsaved",
+    draft: null,
+    source: null,
+  };
+  await page.route("**/v1/documents**", (route) =>
+    route.fulfill(
+      route.request().method() === "PUT"
+        ? { status: 409, json: { error: "conflict" } }
+        : { json: document }
+    )
+  );
+  await page.goto("/dev/document-sync");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Markdown document" });
+  await editor.fill("# Preserve my unsaved changes");
+  await expect(page.getByText("Couldn't save", { exact: true })).toBeVisible();
+  document.node.revisionId = "drev_external";
+  document.markdown = "# New remote content";
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("visibilitychange"))
+  );
+  await expect(
+    page.getByText(
+      "A newer version is available; copy your changes before reloading.",
+      { exact: false }
+    )
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Leave document fixture" }).click();
+  await expect(editor).toContainText("Preserve my unsaved changes");
+  const unload = page.waitForEvent("dialog");
+  const reload = page.evaluate(() => window.location.reload());
+  const dialog = await unload;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await reload;
+  await expect(editor).toContainText("Preserve my unsaved changes");
+});
+
+test("Native document create, save, history preview, restore, reload", async ({
+  page,
+}) => {
+  let markdown = "# Initial";
+  let name = "Initial";
+  let version = 1;
+  const versions = new Map([["drev_1", markdown]]);
+  const document = () => ({
+    node: {
+      id: "doc_native",
+      name,
+      parentId: null,
+      kind: "file",
+      revisionId: `drev_${version}`,
+      version,
+      updatedAt: "2026-10-29T00:00:00.000Z",
+    },
+    markdown,
+    draft: null,
+    source: null,
+  });
+  const revision = (id: string) => ({
+    id,
+    parentRevisionId: null,
+    actorId: "user_qa",
+    origin: "native",
+    createdAt: "2026-10-29T00:00:00.000Z",
+  });
+  await page.route("**/v1/documents**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const input = request.postData() ? request.postDataJSON() : null;
+    if (request.method() === "POST" && path === "/v1/documents") {
+      name = input.name;
+      markdown = input.markdown;
+      version++;
+      versions.set(`drev_${version}`, markdown);
+      await route.fulfill({ status: 201, json: document().node });
+      return;
+    }
+    if (request.method() === "PUT" || path.endsWith("/restore")) {
+      expect(input.expectedRevisionId).toBe(`drev_${version}`);
+      markdown = path.endsWith("/restore")
+        ? (versions.get(input.revisionId) ?? "")
+        : input.markdown;
+      version++;
+      versions.set(`drev_${version}`, markdown);
+    }
+    if (path.endsWith("/history")) {
+      await route.fulfill({
+        json: { revisions: [...versions.keys()].map(revision) },
+      });
+      return;
+    }
+    if (path.includes("/revisions/")) {
+      const id = path.split("/").at(-1) ?? "";
+      await route.fulfill({
+        json: { revision: revision(id), markdown: versions.get(id) },
+      });
+      return;
+    }
+    await route.fulfill({
+      json:
+        path === "/v1/documents" ? { nodes: [document().node] } : document(),
+    });
+  });
+  await page.goto("/dev/document-sync");
+  await page
+    .getByRole("button", { name: "New document", exact: true })
+    .first()
+    .click();
+  await page.getByLabel("Name", { exact: true }).fill("Created in browser");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Created in browser", exact: true })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Markdown document" });
+  await editor.fill("# Created in browser\n\nEdited content");
+  await expect.poll(() => markdown).toContain("Edited content");
+  await page.getByRole("button", { name: "Version history" }).click();
+  await page
+    .getByRole("button", { name: "Saved version", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Initial", exact: true })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Restore this version" }).click();
+  await expect(editor).toHaveText("# Initial");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Initial", exact: true })
+  ).toBeVisible();
+});
