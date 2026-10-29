@@ -7,7 +7,10 @@ import {
   serializerCtx,
 } from "@milkdown/kit/core";
 import { history } from "@milkdown/kit/plugin/history";
-import { commonmark } from "@milkdown/kit/preset/commonmark";
+import {
+  commonmark,
+  remarkPreserveEmptyLinePlugin,
+} from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { Plugin } from "@milkdown/kit/prose/state";
 import { Milkdown, useEditor } from "@milkdown/react";
@@ -18,6 +21,12 @@ import {
   type EditorSelection,
   EditorSelectionToolbar,
 } from "@/documents/editor-selection-toolbar";
+
+const markdownPreset = commonmark.filter(
+  (plugin) =>
+    plugin !== remarkPreserveEmptyLinePlugin.plugin &&
+    plugin !== remarkPreserveEmptyLinePlugin.options
+);
 
 interface Props {
   readonly onChange: (value: string) => void;
@@ -65,7 +74,7 @@ export function RichEditor({ value, onChange }: Props) {
             }),
           ]);
         })
-        .use(commonmark)
+        .use(markdownPreset)
         .use(gfm)
         .use(history),
     []

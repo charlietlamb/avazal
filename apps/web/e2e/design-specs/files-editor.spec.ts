@@ -113,3 +113,32 @@ test("Selection toolbar formats text and preserves keyboard selection", async ({
   await expect(source).toContainText("https://example.com/docs");
   await expect(source).toContainText("Format this text");
 });
+
+for (const markdown of ["# Draft\n\nHello", "* Hello"]) {
+  test(`Rich Enter keeps editing without injecting HTML: ${markdown}`, async ({
+    page,
+  }) => {
+    await page.goto("/dev/files");
+    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    const source = page.getByRole("textbox", { name: "Markdown document" });
+    await source.fill(markdown);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const rich = page.getByRole("textbox", { name: "Document editor" });
+    await rich.locator("p").last().click({ clickCount: 3 });
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(rich).toBeVisible();
+    await page.keyboard.type("New paragraph");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(rich).toBeVisible();
+    await page.keyboard.type("After blank line");
+    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    await expect(source).toContainText("New paragraph");
+    await expect(source).toContainText("After blank line");
+    await expect(source).not.toContainText("<br");
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(rich).toBeVisible();
+    await expect(rich).toContainText("After blank line");
+  });
+}
