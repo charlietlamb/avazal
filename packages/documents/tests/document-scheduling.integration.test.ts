@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { documentBinding, documentSyncOperation } from "@avazal/db/schema";
+import {
+  documentBinding,
+  documentSyncOperation,
+  fileNode,
+} from "@avazal/db/schema";
 import { DocumentRevisionId } from "@avazal/schema/documents";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Option, Ref, Schema } from "effect";
@@ -86,12 +90,12 @@ test(
         yield* Ref.set(
           readOnce,
           Option.some(
-            docs
-              .archive(member, {
-                id: initial.node.id,
-                expectedVersion: initial.node.version,
-              })
-              .pipe(Effect.flatMap(() => Ref.get(remote)))
+            Effect.promise(() =>
+              db
+                .update(fileNode)
+                .set({ archivedAt: new Date() })
+                .where(eq(fileNode.id, initial.node.id))
+            ).pipe(Effect.flatMap(() => Ref.get(remote)))
           )
         );
         yield* sync.process(operation.id);
