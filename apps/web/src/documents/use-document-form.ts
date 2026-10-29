@@ -7,6 +7,9 @@ import { saveDocument, saveDocumentDraft } from "@/documents/documents-api";
 import { documentQuery, documentsQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
+const versionOf = (document: Document) =>
+  `${document.node.revisionId}:${document.draft?.revisionId ?? ""}`;
+
 const contentOf = (document: Document) =>
   document.draft?.markdown ?? document.markdown;
 
@@ -14,7 +17,7 @@ export function useDocumentForm(document: Document) {
   const queryClient = useQueryClient();
   const accepted = useRef(document);
   const [saved, setSaved] = useState(contentOf(document));
-  const [editorKey, setEditorKey] = useState(document.node.revisionId);
+  const [editorKey, setEditorKey] = useState(versionOf(document));
   const save = useMutation({
     scope: { id: `document:${document.node.id}` },
     meta: INLINE_ERRORS,
@@ -58,18 +61,17 @@ export function useDocumentForm(document: Document) {
   });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   const dirty = markdown !== saved;
-  const incoming =
-    document.node.revisionId !== accepted.current.node.revisionId;
+  const incoming = versionOf(document) !== versionOf(accepted.current);
   useEffect(() => {
     if (
-      document.node.revisionId === accepted.current.node.revisionId ||
+      versionOf(document) === versionOf(accepted.current) ||
       form.state.values.markdown !== contentOf(accepted.current)
     ) {
       return;
     }
     accepted.current = document;
     setSaved(contentOf(document));
-    setEditorKey(document.node.revisionId);
+    setEditorKey(versionOf(document));
     form.reset({ markdown: contentOf(document) });
   }, [document, form]);
   useBlocker({
@@ -91,7 +93,7 @@ export function useDocumentForm(document: Document) {
     accept: (result: Document) => {
       accepted.current = result;
       setSaved(contentOf(result));
-      setEditorKey(result.draft?.revisionId ?? result.node.revisionId);
+      setEditorKey(versionOf(result));
       form.reset({ markdown: contentOf(result) });
     },
     editorKey,

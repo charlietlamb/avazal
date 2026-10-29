@@ -66,7 +66,15 @@ export function NativeDocument({
         <DocumentModeSwitch mode={mode} modes={MODES} onMode={setMode} />
         <Button
           aria-label="Version history"
-          onClick={onHistory}
+          disabled={state.save.isPending}
+          onClick={async () => {
+            try {
+              await state.save.mutateAsync(state.markdown);
+              onHistory();
+            } catch {
+              return;
+            }
+          }}
           size="icon-xs"
           variant="quiet"
         >

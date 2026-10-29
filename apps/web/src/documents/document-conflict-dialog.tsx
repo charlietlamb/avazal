@@ -71,7 +71,7 @@ export function DocumentConflictDialog({
       <div className="grid max-h-[60vh] min-h-60 grid-cols-2 gap-6 max-md:grid-cols-1">
         <section className="overflow-auto">
           <h2 className="mb-4 font-medium">Latest in Slack</h2>
-          {current.data === undefined ? (
+          {current.isError || current.data === undefined ? (
             <p>
               {current.isError
                 ? "Couldn't refresh Slack."
@@ -106,7 +106,10 @@ export function DocumentConflictDialog({
         </Button>
         <Button
           disabled={
-            current.data === undefined || current.isError || resolve.isPending
+            current.data === undefined ||
+            current.isError ||
+            current.isFetching ||
+            resolve.isPending
           }
           onClick={() => resolve.mutate()}
           size="sm"

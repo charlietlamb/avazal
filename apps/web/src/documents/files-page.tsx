@@ -27,7 +27,7 @@ function OpenDocument({
   readonly onHistory: () => void;
 }) {
   const document = useQuery(documentQuery(id));
-  if (document.data === undefined) {
+  if (document.isError || document.data === undefined) {
     return (
       <div className="p-10 text-ink-muted" role="status">
         {document.isError

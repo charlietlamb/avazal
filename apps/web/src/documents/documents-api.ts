@@ -3,8 +3,11 @@ import {
   Document,
   type DocumentId,
   DocumentRevision,
+  DocumentRevisionContent,
+  type DocumentRevisionId,
   FileNode,
   type MoveDocument,
+  type RestoreDocument,
   type SaveDocument,
   type SaveDocumentDraft,
 } from "@avazal/schema/documents";
@@ -46,3 +49,16 @@ export const fetchDocumentHistory = async (
   id: DocumentId,
   signal?: AbortSignal
 ) => decodeHistory(await json(`${path(id)}/history`, { signal })).revisions;
+
+export const fetchDocumentRevision = async (
+  id: DocumentId,
+  revisionId: DocumentRevisionId,
+  signal?: AbortSignal
+) =>
+  Schema.decodeUnknownSync(DocumentRevisionContent)(
+    await json(`${path(id)}/revisions/${encodeURIComponent(revisionId)}`, {
+      signal,
+    })
+  );
+export const restoreDocument = async ({ id, ...input }: RestoreDocument) =>
+  decodeDocument(await json(`${path(id)}/restore`, jsonBody("POST", input)));
