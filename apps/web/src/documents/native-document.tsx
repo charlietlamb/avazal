@@ -26,7 +26,10 @@ export function NativeDocument({
 }) {
   const [mode, setMode] = useState<DocumentMode>("read");
   const state = useDocumentForm(document);
-  let status = "Saved";
+  let status =
+    document.source !== null && document.draft !== null
+      ? "Draft saved"
+      : "Saved";
   if (state.dirty) {
     status = "Unsaved changes";
   }
