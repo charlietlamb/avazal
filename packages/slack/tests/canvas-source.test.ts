@@ -7,6 +7,30 @@ import { CanvasTestLive, canvasFixture } from "./canvas-harness";
 
 it.live(CanvasTestLive)("Slack canvas source", (it) => {
   it.effect(
+    "recognizes an already applied normalized write without resending",
+    () =>
+      Effect.gen(function* () {
+        const { source, id, caller, fake } = yield* canvasFixture(
+          "Before\n\n---\n\n* [x] done"
+        );
+        const plan = yield* source.plan(caller, id, {
+          base: { title: "Plan", markdown: "Before" },
+          local: {
+            title: "Plan",
+            markdown: "Before\n\n***\n\n\n\n* [x] done\n",
+          },
+          bodyWrite: "replace-document",
+        });
+        expect(plan._tag).toBe("Unchanged");
+        expect(
+          (yield* fake.requests()).filter(
+            (request) => request.method === "canvases.edit"
+          )
+        ).toHaveLength(0);
+      })
+  );
+
+  it.effect(
     "keeps the exported title separate while preserving a matching body heading",
     () =>
       Effect.gen(function* () {

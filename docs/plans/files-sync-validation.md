@@ -174,3 +174,13 @@ Verified publication rebases only the same author's later draft and still-queued
 Validation uses Chrome with controlled HTTP responses and the real document service with Postgres/object storage and provider fixtures. It does not claim a fresh live Slack write. The provider's non-atomic read/check/write limitation remains.
 
 Results: 35 distinct browser cases passed across automatic sync, save/scroll stress and persistence suites; one unload/navigation timing failure passed on rerun. The 14 automatic-sync cases include empty content, retrying the newest saved generation, no-op verification and a race against another window. All 28 document integration cases passed, including the additional same-author queued-operation rebase. React Doctor reported no diagnostics, score 92/100.
+
+### Slack Markdown normalization repair — 29 October 2026
+
+The live `#all-avazal` canvas stopped syncing after operation `dop_n8cg46qd8xqqkprshpwa`. Slack applied the replacement, changed `***` dividers to `---`, collapsed surplus blank lines and removed the terminal newline. Byte comparison incorrectly recorded a conflict, leaving subsequent edits saved as a draft.
+
+Verification now compares parsed CommonMark/GFM trees without source positions. Checkbox values, text, headings, links, nesting, paragraph boundaries and hard breaks remain significant. Unsupported embedded content still requires exact equality. Preflight still requires an exact remote/base match before replacing content; equivalent remote/local content is recognized as already applied without writing again.
+
+The repair first verified the live remote against the frozen operation's expected content, then rebased the unchanged generation-37 draft through `Documents.resolveDraft`. Normal autosync published it successfully as `dop_7d168cbj7fqsqnjs165v`. The checked “this is cool...” item was verified in Slack in Chrome and Avazal Dev, which displayed “Synced with Slack”; the stored draft was cleared. No raw database updates or historical revision deletion were used. A duplicate repair request exposed the already-applied normalization case, now covered by a regression test.
+
+Validation: 16 canvas tests, 847 assertions, including 128 formatting variants and rejection of actual content changes. Evidence is in `.audit/files-sync/drift-{before,after}.json` and `drift-tests.log`. The local API on port 3008 was rebuilt with the fix; no desktop restart is needed.

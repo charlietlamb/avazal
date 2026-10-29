@@ -78,7 +78,7 @@ export const SlackCanvasSourceLive = Layer.effect(
       Effect.gen(function* () {
         const { base, local } = input;
         const remote = yield* read(caller, id);
-        if (sameCanvas(remote, local) || sameCanvas(base, local)) {
+        if (verifiesCanvas(remote, local) || sameCanvas(base, local)) {
           return { _tag: "Unchanged", remote } as const;
         }
         if (!sameCanvas(remote, base)) {
