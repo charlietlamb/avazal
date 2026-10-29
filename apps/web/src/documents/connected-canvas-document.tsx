@@ -48,60 +48,69 @@ export function ConnectedCanvasDocument({
       aria-label={document.node.name}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <header
-        className="flex shrink-0 flex-wrap items-center gap-2 border-border border-b px-5 py-2"
-        data-canvas-toolbar
-      >
-        <span
-          aria-live="polite"
-          className="min-w-28 flex-1 text-ink-subtle text-xs"
-        >
-          {status}
-        </span>
-        {session.save.isError ? (
-          <Button
-            onClick={() => session.save.mutate(session.markdown)}
-            size="compact-sm"
-            variant="soft"
-          >
-            Retry save
-          </Button>
-        ) : null}
-        <DocumentModeSwitch mode={mode} modes={EDIT_MODES} onMode={setMode} />
-        <DocumentPublish
-          document={document}
-          flush={() => session.save.mutateAsync(session.markdown)}
-          markdown={session.markdown}
-        />
-        <DocumentConflict
-          document={document}
-          markdown={session.markdown}
-          onResolved={session.accept}
-        />
-        {document.source?.url ? (
-          <a
-            aria-label="Open in Slack"
-            className="flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:bg-alpha-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
-            href={document.source.url}
-            rel="noreferrer noopener"
-            target="_blank"
-            title="Open in Slack"
-          >
-            <ArrowSquareOutIcon aria-hidden="true" className="size-4" />
-          </a>
-        ) : null}
-      </header>
-      {session.save.isError || (session.incoming && session.dirty) ? (
-        <p className="shrink-0 px-5 py-2 text-destructive text-xs" role="alert">
-          Your edits are preserved. The source may have changed; review before
-          syncing.
-        </p>
-      ) : null}
       <div
         className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
         data-canvas-scroll
       >
-        <div className="flex justify-center px-6 pt-10 pb-4">
+        <div className="px-6 pt-6">
+          <header
+            className="mx-auto flex w-170 max-w-full flex-wrap items-center gap-2"
+            data-canvas-toolbar
+          >
+            <span
+              aria-live="polite"
+              className="min-w-28 flex-1 text-ink-subtle text-xs"
+            >
+              {status}
+            </span>
+            {session.save.isError ? (
+              <Button
+                onClick={() => session.save.mutate(session.markdown)}
+                size="compact-sm"
+                variant="soft"
+              >
+                Retry save
+              </Button>
+            ) : null}
+            <DocumentModeSwitch
+              mode={mode}
+              modes={EDIT_MODES}
+              onMode={setMode}
+            />
+            <DocumentPublish
+              document={document}
+              flush={() => session.save.mutateAsync(session.markdown)}
+              markdown={session.markdown}
+            />
+            <DocumentConflict
+              document={document}
+              markdown={session.markdown}
+              onResolved={session.accept}
+            />
+            {document.source?.url ? (
+              <a
+                aria-label="Open in Slack"
+                className="flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:bg-alpha-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+                href={document.source.url}
+                rel="noreferrer noopener"
+                target="_blank"
+                title="Open in Slack"
+              >
+                <ArrowSquareOutIcon aria-hidden="true" className="size-4" />
+              </a>
+            ) : null}
+          </header>
+          {session.save.isError || (session.incoming && session.dirty) ? (
+            <p
+              className="mx-auto mt-2 w-170 max-w-full text-destructive text-xs"
+              role="alert"
+            >
+              Your edits are preserved. The source may have changed; review
+              before syncing.
+            </p>
+          ) : null}
+        </div>
+        <div className="flex justify-center px-6 pt-6 pb-4">
           <h1 className="wrap-anywhere w-170 min-w-0 max-w-full font-semibold text-2xl text-ink tracking-heading">
             {document.node.name}
           </h1>

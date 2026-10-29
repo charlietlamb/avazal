@@ -160,3 +160,7 @@ Final run: 21/21 Chrome cases passed in one run. New tests are `apps/web/e2e/des
 Evidence: `.audit/files-sync/save-stress-confirmed.log`; screenshots `save-toolbar-after.png`, `save-toolbar-scrolled.png` and `save-scroll-{375,768,1440}.png` under `.audit/files-sync/screenshots/`. Live Chrome confirmed the new toolbar and scrolling with the existing Avazal test canvas, without modifying Charlie's active draft. Network failure and sync outcomes use controlled API responses; this pass does not claim a fresh live Slack write or guaranteed concurrent-edit safety. Native application packaging/signature verification is separate from browser interaction verification. React Doctor remains 76/100, unchanged.
 
 Reproduce from `apps/web` with `DESIGN_BASE_URL=http://localhost:3015 node node_modules/@playwright/test/cli.js test --config e2e/design.config.ts canvas-save-stress document-persistence`.
+
+### Follow-up: remove the fixed save strip
+
+The subsequent design pass removes the extra fixed toolbar as well. Controls now align to the 680px document column and scroll together with the title and body. This supersedes the stationary-toolbar assertions above. The three viewport regressions now require the toolbar to leave the viewport after scrolling, while retaining the no-overflow checks. Autosave still must preserve the editor, caret and current scroll offset. Live screenshots: `unified-scroll-top.png` and `unified-scroll-bottom.png`; test log: `.audit/files-sync/unified-scroll-tests.log`. Paper board `2KZ4-0` and the conversation spec reflect this layout.

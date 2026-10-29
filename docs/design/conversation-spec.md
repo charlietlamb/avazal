@@ -249,7 +249,7 @@ Connected Slack canvases open directly in the inline editor, using approved edit
 
 ## Canvas save and sync toolbar · 29 October 2026
 
-Use one compact toolbar directly below the channel tabs. Save status sits on the left; representation, Sync to Slack, conflict review and an accessible Open in Slack icon sit on the right. Use the existing soft button style for sync. The document title belongs to the scrolling content, not the fixed controls. One scroll container owns the title and canvas body; content cannot paint into the toolbar. Controls wrap at narrow widths instead of forcing horizontal overflow.
+Use one compact, document-width toolbar inside the canvas scroll area. Save status sits on the left; representation, Sync to Slack, conflict review and an accessible Open in Slack icon sit on the right. Use the existing soft button style for sync. The controls, document title and canvas body share one scroll container. Nothing inside the document is pinned: the status and controls scroll away with the title, leaving no extra clipping boundary beneath a muted label. Controls wrap at narrow widths instead of forcing horizontal overflow.
 
 Status distinguishes unsaved changes, saving, saved draft, synced content and failed save. A failed save exposes Retry save. Saved in Avazal does not imply written to Slack. Sync retains the existing confirmation, generation checks, operation polling and unknown-outcome blocking. Automatic outbound replacement remains deferred because the provider has no atomic revision precondition.
 

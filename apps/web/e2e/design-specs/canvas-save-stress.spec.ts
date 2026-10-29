@@ -81,7 +81,7 @@ async function canvas(
 }
 
 for (const width of [375, 768, 1440]) {
-  test(`Canvas scroll separates status from content at ${width}px`, async ({
+  test(`Canvas scroll carries controls away with the document at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -101,11 +101,10 @@ for (const width of [375, 768, 1440]) {
     await expect
       .poll(() => scroll.evaluate((el) => el.scrollTop))
       .toBeGreaterThan(100);
-    expect(await toolbar.boundingBox()).toEqual(before);
+    const after = await toolbar.boundingBox();
     const body = await scroll.boundingBox();
-    expect(body?.y).toBeGreaterThanOrEqual(
-      (before?.y ?? 0) + (before?.height ?? 0)
-    );
+    expect(after?.y).toBeLessThan(before?.y ?? 0);
+    expect((after?.y ?? 0) + (after?.height ?? 0)).toBeLessThan(body?.y ?? 0);
     expect(
       await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true);
