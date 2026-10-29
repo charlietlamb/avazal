@@ -2,6 +2,7 @@ import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
+import { HeadphonesIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { rejectionReason } from "@/chat/surface-errors";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -10,6 +11,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { InfoIcon } from "@/components/chat/chat-icons";
 import { HeaderActions } from "@/components/chat/header-actions";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { LiveHuddleRow } from "@/components/chat/huddles/live-huddle-row";
 import { RecentHuddleRow } from "@/components/chat/huddles/recent-huddle-row";
@@ -97,13 +99,12 @@ function HuddlesBody() {
 export function HuddlesScreen() {
   return (
     <HomeScreen>
-      <HeaderBar size="sm">
-        <HeaderBar.Title>Huddles</HeaderBar.Title>
+      <HomeHeader icon={HeadphonesIcon} title="Huddles">
         <HeaderBar.Note>
           Live and recent huddles in your channels and DMs
         </HeaderBar.Note>
         <HeaderActions label="Huddles options" more={false} />
-      </HeaderBar>
+      </HomeHeader>
       <HuddlesBody />
     </HomeScreen>
   );

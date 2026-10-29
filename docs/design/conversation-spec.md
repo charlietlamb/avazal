@@ -222,3 +222,11 @@ Use the existing semantic palette in both themes. Rich details are native 14/20,
 The renderer decodes Slack container, card, carousel, context_actions, data_table and data_visualization payloads. Nested content preserves the standard block renderer. Table filtering/sorting/paging and chart detail are local view state; callback actions use the existing message action scope and provider fallback. No third-party callback proxy is introduced.
 
 Secondary rich-message actions use the shared soft-button surface: `bg-tab`, inset 1px `border`, `hover:bg-alpha-8`, 28px height and 12px horizontal padding. Default labels use `ink-menu`; destructive labels use `destructive` on the same neutral surface. Compact actions use the same treatment at 22px. Primary actions retain their semantic fill. Updated dark/light boards 2ITN-0 and 2IX9-0.
+
+## Quiet plan disclosure — 2026-10-29
+
+Paper Charlie 2, avazal rich: `2M9L-0`. Plan headings fit their content,
+with 8px horizontal padding, a 34px minimum height and a subtle hover fill.
+Step counts and chevrons sit next to the title. Plain steps remain informational;
+steps with detail retain disclosure behavior. Hovering a plan control does not
+also fill the surrounding message. Status colors retain their existing meaning.

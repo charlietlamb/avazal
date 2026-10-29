@@ -2,6 +2,7 @@ import type { ActivityPage, SidebarRow } from "@avazal/schema/chat-api";
 import { isActivityDone } from "@avazal/schema/chat-saved";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
+import { BellIcon } from "@phosphor-icons/react";
 import { type ActivityRowModel, activityDays } from "@/chat/activity-rows";
 import type { LoadFailure } from "@/chat/chat-data";
 import type { ShownActivityTab } from "@/chat/chat-view";
@@ -11,6 +12,7 @@ import { ActivityTabs } from "@/components/chat/activity-tabs";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 
 const EMPTY_COPY: Record<ShownActivityTab, string> = {
@@ -59,7 +61,11 @@ export function ActivityScreen({
     );
   return (
     <HomeScreen>
-      <ActivityTabs active={tab} counts={counts} />
+      <HomeHeader
+        icon={BellIcon}
+        tabs={<ActivityTabs active={tab} counts={counts} />}
+        title="Activity"
+      />
       <HomeBody
         empty={
           <EmptyState variant="list">

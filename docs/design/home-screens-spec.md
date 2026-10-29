@@ -225,3 +225,11 @@ Fixtures: each agent adds its own scenes to the dev fixtures it already reads (`
 ## Verification
 
 `apps/web/e2e/design/compare-styles.ts` (`bun run design:styles`) against `/dev/chat?state=design` plus the params above. Rows must measure 36px, lanes their fixed widths, and hovering a row must not move any lane (actions are `opacity`, not `display`).
+
+## Consistent home headers — 2026-10-29
+
+Paper Charlie 2, avazal chat: approved Activity `2LK7-0`; family `2MEN-0`.
+Activity, Drafts & sent, Threads, Later and Huddles share a 44px title row,
+18px regular Phosphor icon, 15px semibold title and 18px left inset.
+Tabbed screens use the conversation header's 36px underline tabs, with a
+single bottom separator. Existing notification controls and data remain unchanged.

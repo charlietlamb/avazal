@@ -1,6 +1,7 @@
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import type { DraftsTab } from "@/chat/chat-view";
 import {
   PLACEHOLDER_DRAFTS,
@@ -14,6 +15,7 @@ import { DraftsList } from "@/components/chat/drafts/drafts-list";
 import { ScheduledList } from "@/components/chat/drafts/scheduled-list";
 import { SentList } from "@/components/chat/drafts/sent-list";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
@@ -26,29 +28,38 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
   const shown = tab === "scheduled" && !scheduleSend ? "drafts" : tab;
   return (
     <HomeScreen>
-      <HeaderBar className="gap-2.5" size="sm">
-        <HomeTabs label="Drafts and sent">
-          <HomeTab
-            active={tab === "drafts"}
-            count={lists.drafts?.length ?? null}
-            to={{ kind: "drafts", tab: "drafts" }}
-          >
-            Drafts
-          </HomeTab>
-          {scheduleSend ? (
-            <HomeTab
-              active={tab === "scheduled"}
-              count={lists.scheduled?.length ?? null}
-              to={{ kind: "drafts", tab: "scheduled" }}
-            >
-              Scheduled
-            </HomeTab>
-          ) : null}
-          <HomeTab active={tab === "sent"} to={{ kind: "drafts", tab: "sent" }}>
-            Sent
-          </HomeTab>
-        </HomeTabs>
-      </HeaderBar>
+      <HomeHeader
+        icon={PaperPlaneTiltIcon}
+        tabs={
+          <HeaderBar className="h-9 gap-2.5 overflow-x-auto" size="sm">
+            <HomeTabs label="Drafts and sent">
+              <HomeTab
+                active={tab === "drafts"}
+                count={lists.drafts?.length ?? null}
+                to={{ kind: "drafts", tab: "drafts" }}
+              >
+                Drafts
+              </HomeTab>
+              {scheduleSend ? (
+                <HomeTab
+                  active={tab === "scheduled"}
+                  count={lists.scheduled?.length ?? null}
+                  to={{ kind: "drafts", tab: "scheduled" }}
+                >
+                  Scheduled
+                </HomeTab>
+              ) : null}
+              <HomeTab
+                active={tab === "sent"}
+                to={{ kind: "drafts", tab: "sent" }}
+              >
+                Sent
+              </HomeTab>
+            </HomeTabs>
+          </HeaderBar>
+        }
+        title="Drafts & sent"
+      />
       {shown === "drafts" ? (
         <HomeBody
           empty={

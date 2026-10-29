@@ -12,7 +12,7 @@ export function HomeTabs({
     <Tabs
       aria-label={label}
       className="flex-1 self-stretch"
-      size="sm"
+      size="md"
       variant="underline"
     >
       {children}

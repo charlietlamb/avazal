@@ -14,11 +14,11 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
     return (
       <div className="flex min-w-0 flex-col gap-2">
         <RichTextView
-          className="text-sm leading-5"
+          className="text-message leading-5"
           content={task.details ?? { blocks: [] }}
         />
         <RichTextView
-          className="text-sm leading-5"
+          className="text-message leading-5"
           content={task.output ?? { blocks: [] }}
         />
         <RichTextView className="text-xs" content={task.sources} />
@@ -44,14 +44,14 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
     task.sources.blocks.length === 0
   ) {
     return (
-      <div className="flex items-start gap-2 px-3 py-1.5 text-ink-body text-sm leading-5">
+      <div className="flex items-start gap-2 px-3 py-1.25 text-ink-body text-message leading-5">
         {title}
       </div>
     );
   }
   return (
     <Disclosure>
-      <DisclosureTrigger className="flex w-full items-start gap-2 rounded-sm px-3 py-1.5 text-left text-ink-body text-sm leading-5 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong">
+      <DisclosureTrigger className="flex w-full items-start gap-2 rounded-sm px-3 py-1.25 text-left text-ink-body text-message leading-5 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong">
         {title}
         <CaretDownIcon
           aria-hidden="true"
@@ -62,17 +62,20 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
         <div className="ml-5 flex min-w-0 flex-col gap-2 border-border-subtle border-l px-3 pt-1 pb-3 [overflow-wrap:anywhere]">
           {task.details === null ? null : (
             <RichTextView
-              className="text-sm leading-5"
+              className="text-message leading-5"
               content={task.details}
             />
           )}
           {task.output === null ? null : (
             <RichTextView
-              className="rounded-md bg-raised p-3 text-sm leading-5"
+              className="rounded-md bg-raised p-3 text-message leading-5"
               content={task.output}
             />
           )}
-          <RichTextView className="text-sm leading-5" content={task.sources} />
+          <RichTextView
+            className="text-message leading-5"
+            content={task.sources}
+          />
         </div>
       </DisclosurePanel>
     </Disclosure>
