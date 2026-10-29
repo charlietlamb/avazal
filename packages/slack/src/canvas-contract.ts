@@ -37,7 +37,9 @@ export type CanvasPlan = typeof CanvasPlan.Type;
 
 export const canvasBody = (content: string, title: string) => {
   const heading = `# ${title}\n\n`;
-  return content.startsWith(heading) ? content.slice(heading.length) : content;
+  return content.startsWith(heading)
+    ? content.slice(heading.length)
+    : undefined;
 };
 
 export const sameCanvas = (left: CanvasSnapshot, right: CanvasSnapshot) =>

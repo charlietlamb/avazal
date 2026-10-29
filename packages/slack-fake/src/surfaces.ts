@@ -16,6 +16,7 @@ export interface FakeBookmark {
 }
 
 interface FakeCanvas {
+  exportMarkdown: string | undefined;
   readonly id: string;
   lastEditor: string;
   loseNextResponse: boolean;
@@ -102,6 +103,7 @@ export const listItemJson = (list: FakeList, item: FakeListItem) => ({
 });
 
 export interface FakeCanvasInput {
+  readonly exportMarkdown?: string;
   readonly html: string;
   readonly loseNextResponse?: boolean;
   readonly markdown?: string;
@@ -185,6 +187,7 @@ export const makeSurfaceOperations = (
         addFile(id, input, now, html.buffer, "text/html");
         surfaces.canvases.set(id, {
           markdown: input.markdown ?? "",
+          exportMarkdown: input.exportMarkdown,
           loseNextResponse: input.loseNextResponse ?? false,
           readOnly: input.readOnly ?? false,
           id,

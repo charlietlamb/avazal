@@ -34,6 +34,41 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
   );
 
   it.effect(
+    "refuses title-only and unrecognized exports before planning a body write",
+    () =>
+      Effect.gen(function* () {
+        for (const exported of [
+          "# Plan",
+          "# Plan\n",
+          "## Plan\n\nBody",
+          "# Other title\n\nBody",
+          "Body without an envelope",
+        ]) {
+          const { source, id, caller, base, fake } = yield* canvasFixture(
+            "Body",
+            false,
+            exported
+          );
+          const result = yield* source
+            .plan(caller, id, {
+              base,
+              local: { ...base, markdown: "Changed" },
+              bodyWrite: "replace-document",
+            })
+            .pipe(Effect.flip);
+          expect(result._tag).toBe("SlackApiError");
+          expect(
+            (yield* fake.requests()).filter(
+              (request) =>
+                request.method === "canvases.edit" &&
+                request.params.canvas_id === id
+            )
+          ).toHaveLength(0);
+        }
+      })
+  );
+
+  it.effect(
     "requires explicit document replacement, writes and verifies Markdown",
     () =>
       Effect.gen(function* () {

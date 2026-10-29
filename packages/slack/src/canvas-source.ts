@@ -10,7 +10,7 @@ import {
 } from "./canvas-contract";
 import { Empty } from "./schemas/responses";
 import { SurfaceFileInfo } from "./schemas/surfaces";
-import { type Caller, SlackWire, type WireError } from "./wire";
+import { type Caller, SlackApiError, SlackWire, type WireError } from "./wire";
 
 const Content = Schema.Struct({ content: Schema.String });
 
@@ -60,7 +60,14 @@ export const SlackCanvasSourceLive = Layer.effect(
           caller
         );
         const title = file.title ?? file.name ?? "Untitled";
-        return { title, markdown: canvasBody(content, title) };
+        const markdown = canvasBody(content, title);
+        if (markdown === undefined) {
+          return yield* new SlackApiError({
+            method: "canvases.getContent",
+            error: "undecodable_response",
+          });
+        }
+        return { title, markdown };
       }).pipe(
         Effect.withSpan("SlackCanvasSource.read"),
         Effect.annotateLogs({ canvasId: id })

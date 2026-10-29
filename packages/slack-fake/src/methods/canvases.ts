@@ -53,7 +53,7 @@ export const canvasMethods: MethodFamily = {
       content:
         textParam(context.params, "content_type") === "html"
           ? new TextDecoder().decode(file.bytes)
-          : `# ${file.title}\n\n${canvas.markdown}`,
+          : (canvas.exportMarkdown ?? `# ${file.title}\n\n${canvas.markdown}`),
     };
   }),
   "canvases.sections.lookup": userMethod((context, caller) => {

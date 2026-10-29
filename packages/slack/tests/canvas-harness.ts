@@ -38,7 +38,8 @@ export const CanvasTestLive = SlackCanvasSourceLive.pipe(
 );
 export const canvasFixture = (
   markdown = "# Plan\n\nBefore",
-  loseNextResponse = false
+  loseNextResponse = false,
+  exportMarkdown?: string
 ) =>
   Effect.gen(function* () {
     const fake = yield* SlackFake;
@@ -53,6 +54,7 @@ export const canvasFixture = (
       markdown,
       user: DEFAULT_WORKSPACE.alice,
       loseNextResponse,
+      ...(exportMarkdown === undefined ? {} : { exportMarkdown }),
     });
     return {
       fake,
