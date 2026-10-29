@@ -1,0 +1,175 @@
+import { expect, test } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { documentBinding, documentSyncOperation } from "@avazal/db/schema";
+import { DocumentRevisionId } from "@avazal/schema/documents";
+import { eq } from "drizzle-orm";
+import { Clock, Effect, Option, Ref, Schema } from "effect";
+import { DocumentSync } from "../src/document-sync";
+import { Documents } from "../src/documents";
+import { makeOperationRepository } from "../src/operation-repository";
+import { runSync, source } from "./sync-harness";
+
+const revision = (id: string | null) =>
+  Schema.decodeUnknownSync(DocumentRevisionId)(id);
+
+test(
+  "blocked queued publishes cannot starve the unknown operation that releases them",
+  () =>
+    runSync(({ member, mode, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "accepted",
+        });
+        const operations = yield* Effect.forEach(
+          Array.from({ length: 101 }, (_, index) => index),
+          (index) =>
+            sync.publish(member, {
+              id: initial.node.id,
+              expectedGeneration: 1,
+              idempotencyKey: `queue-pressure-${index}`,
+              bodyWrite: "replace-document",
+            })
+        );
+        const first = operations[0];
+        if (!first) {
+          return yield* Effect.die("Missing publish fixture");
+        }
+        yield* Ref.set(mode, "lost");
+        yield* sync.process(first.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, first.id)).state
+        ).toBe("unknown");
+        yield* Effect.promise(() =>
+          db
+            .update(documentSyncOperation)
+            .set({ retryAt: new Date(0) })
+            .where(eq(documentSyncOperation.id, first.id))
+        );
+        yield* sync.recover();
+        expect(
+          (yield* sync.operation(member, initial.node.id, first.id)).state
+        ).toBe("verified");
+        expect(yield* Ref.get(writes)).toBe(1);
+      })
+    ),
+  30_000
+);
+
+test(
+  "archiving during preflight prevents the pending remote mutation",
+  () =>
+    runSync(({ member, readOnce, remote, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "must not publish",
+        });
+        const operation = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "archive-preflight",
+          bodyWrite: "replace-document",
+        });
+        yield* Ref.set(
+          readOnce,
+          Option.some(
+            docs
+              .archive(member, {
+                id: initial.node.id,
+                expectedVersion: initial.node.version,
+              })
+              .pipe(Effect.flatMap(() => Ref.get(remote)))
+          )
+        );
+        yield* sync.process(operation.id);
+        expect(yield* Ref.get(writes)).toBe(0);
+        expect((yield* Ref.get(remote)).markdown).toBe("base");
+        const stored = yield* Effect.promise(() =>
+          makeOperationRepository(db).get(operation.id)
+        );
+        expect(stored.state).toBe("failed");
+      })
+    ),
+  30_000
+);
+
+test(
+  "uncertain publishes cannot fill every background refresh slot",
+  () =>
+    runSync(({ member, remote }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const connected = yield* Effect.forEach(
+          Array.from({ length: 33 }, (_, index) => index),
+          (index) =>
+            sync.connect(member, {
+              ...source,
+              remoteObjectId: `refresh-pressure-${index}`,
+            })
+        );
+        const blocked = connected.slice(0, 32);
+        const last = connected[32];
+        if (!last) {
+          return yield* Effect.die("Missing refresh fixture");
+        }
+        yield* Effect.promise(() =>
+          db.update(documentBinding).set({ refreshedAt: new Date(0) })
+        );
+        yield* Effect.promise(() =>
+          db
+            .update(documentBinding)
+            .set({ refreshedAt: new Date(1) })
+            .where(eq(documentBinding.documentId, last.node.id))
+        );
+        const now = new Date(yield* Clock.currentTimeMillis);
+        yield* Effect.promise(() =>
+          db.insert(documentSyncOperation).values(
+            blocked.map((document, index) => ({
+              id: `dop_refresh_blocked_${index}`,
+              organizationId: member.organizationId,
+              documentId: document.node.id,
+              actorId: member.userId,
+              idempotencyKey: `refresh-blocked-${index}`,
+              state: "unknown",
+              revisionId: revision(document.node.revisionId),
+              baseRevisionId: revision(document.node.revisionId),
+              draftGeneration: 1,
+              bodyWrite: "replace-document",
+              createdAt: now,
+              updatedAt: now,
+            }))
+          )
+        );
+        yield* Ref.set(remote, {
+          title: "Canvas",
+          markdown: "new inbound content",
+        });
+        yield* sync.refreshAll();
+        expect((yield* docs.read(member, last.node.id)).markdown).toBe(
+          "new inbound content"
+        );
+        const protectedBodies = yield* Effect.forEach(blocked, (document) =>
+          docs.read(member, document.node.id)
+        );
+        expect(
+          protectedBodies.every((document) => document.markdown === "base")
+        ).toBe(true);
+      })
+    ),
+  30_000
+);

@@ -7,7 +7,8 @@ import {
   fileNode,
 } from "@avazal/db/schema";
 import { DocumentConflict, DocumentNotFound } from "@avazal/schema/documents";
-import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, notExists, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   type DocumentDatabase,
   lockOrganization,
@@ -18,6 +19,11 @@ import {
   type OperationRow,
   type RevisionInsert,
 } from "./sync-repository";
+
+const activeOperation = alias(
+  documentSyncOperation,
+  "active_document_operation"
+);
 
 const matching = (op: OperationRow) =>
   and(
@@ -241,7 +247,23 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       .from(documentSyncOperation)
       .where(
         or(
-          eq(documentSyncOperation.state, "queued"),
+          and(
+            eq(documentSyncOperation.state, "queued"),
+            notExists(
+              db
+                .select({ id: activeOperation.id })
+                .from(activeOperation)
+                .where(
+                  and(
+                    eq(
+                      activeOperation.documentId,
+                      documentSyncOperation.documentId
+                    ),
+                    inArray(activeOperation.state, activeStates)
+                  )
+                )
+            )
+          ),
           and(
             eq(documentSyncOperation.state, "unknown"),
             or(
@@ -255,10 +277,6 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           )
         )
       )
-      .orderBy(
-        sql`case when ${documentSyncOperation.state} = 'queued' then 0 when ${documentSyncOperation.state} = 'applying' then 1 else 2 end`,
-        documentSyncOperation.updatedAt,
-        documentSyncOperation.id
-      )
+      .orderBy(documentSyncOperation.updatedAt, documentSyncOperation.id)
       .limit(100),
 });

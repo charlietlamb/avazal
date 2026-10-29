@@ -414,8 +414,15 @@ test(
           db.insert(documentSyncOperation).values(backlog)
         );
         const due = yield* Effect.promise(() => ops.due(now));
-        expect(due[0]?.id).toBe(queued.id);
         expect(due).toHaveLength(100);
+        yield* Effect.forEach(due, (row) =>
+          Effect.promise(() => ops.mark(row, "unknown", now))
+        );
+        expect(
+          (yield* Effect.promise(() => ops.due(now))).some(
+            (row) => row.id === queued.id
+          )
+        ).toBe(true);
       })
     ),
   30_000

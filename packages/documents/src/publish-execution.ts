@@ -10,7 +10,7 @@ import { Clock, Effect, Schema } from "effect";
 import { DocumentContentStore } from "./content-store";
 import { databaseCall } from "./document-codec";
 import { documentContent } from "./document-content";
-import { DocumentProviders } from "./document-providers";
+import { DocumentProviders, DocumentWriteRejected } from "./document-providers";
 import { makeOperationRepository } from "./operation-repository";
 import { makeDocumentRepository } from "./repository";
 import type { BindingRow, OperationRow } from "./sync-repository";
@@ -56,7 +56,15 @@ export const publishExecution = Effect.gen(function* () {
     step: typeof DocumentSourceStep.Type,
     index: number
   ) =>
-    providers.applyStep(actor, binding, step).pipe(
+    databaseCall(() => repo.node(op.organizationId, op.documentId)).pipe(
+      Effect.catchTag(
+        "DocumentNotFound",
+        () =>
+          new DocumentWriteRejected({
+            reason: "Document was archived before dispatch",
+          })
+      ),
+      Effect.flatMap(() => providers.applyStep(actor, binding, step)),
       Effect.as(true),
       Effect.catchTag("DocumentWriteRejected", () =>
         mark(op, index === 0 ? "failed" : "unknown").pipe(Effect.as(false))
