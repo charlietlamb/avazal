@@ -19,6 +19,9 @@ export const readEditorSelection = (
     return null;
   }
   const start = view.coordsAtPos(Math.max(1, from));
+  const block = $from.parent.isTextblock
+    ? $from.parent
+    : view.state.doc.nodeAt(from);
   const active = (name: string) => {
     const mark = view.state.schema.marks[name];
     return mark !== undefined && view.state.doc.rangeHasMark(from, to, mark);
@@ -30,9 +33,7 @@ export const readEditorSelection = (
         ? start.bottom - rect.top + 8
         : start.top - rect.top - 40,
     heading:
-      $from.parent.type.name === "heading"
-        ? String($from.parent.attrs.level)
-        : "text",
+      block?.type.name === "heading" ? String(block.attrs.level) : "text",
     bold: active("strong"),
     italic: active("emphasis"),
     code: active("inlineCode"),

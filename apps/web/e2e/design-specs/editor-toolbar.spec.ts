@@ -44,6 +44,9 @@ for (const level of [1, 2, 3]) {
       .getByRole("menuitem", { name: `Heading ${level}`, exact: true })
       .click();
     await expect(editor.locator(`h${level}`)).toHaveText("Selected words");
+    await expect(page.getByRole("button", { name: "Text style" })).toHaveText(
+      `H${level}`
+    );
     await expect(editor).toBeFocused();
     await page.getByRole("button", { name: "Text style" }).click();
     await page.getByRole("menuitem", { name: "Text", exact: true }).click();
