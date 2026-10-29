@@ -645,3 +645,45 @@ test(
     ),
   30_000
 );
+
+test(
+  "a publish interrupted before it reached the source is retried and verified",
+  () =>
+    runSync(({ member, remote, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "local",
+        });
+        const queued = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "interrupted",
+          bodyWrite: "replace-document",
+        });
+        yield* Effect.promise(() =>
+          db
+            .update(documentSyncOperation)
+            .set({ state: "unknown", attempts: 1, fence: 1 })
+            .where(eq(documentSyncOperation.id, queued.id))
+        );
+        yield* sync.process(queued.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, queued.id)).state
+        ).toBe("queued");
+        yield* sync.process(queued.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, queued.id)).state
+        ).toBe("verified");
+        expect((yield* Ref.get(remote)).markdown).toBe("local");
+        expect(yield* Ref.get(writes)).toBe(1);
+      })
+    ),
+  30_000
+);

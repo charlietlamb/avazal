@@ -48,10 +48,13 @@ export const canvasBody = (content: string, title: string) => {
 export const sameCanvas = (left: CanvasSnapshot, right: CanvasSnapshot) =>
   left.title === right.title && left.markdown === right.markdown;
 
-const UNSUPPORTED = /[<>]|```|~~~|\r|!\[/;
+const UNSUPPORTED = /<|\r|!\[|^(?![ \t]*>).*>/m;
+const RELATIVE_LINK = /\]\((?![a-z][a-z0-9+.-]*:)/i;
 const MAX_CONTENT = 1_048_576;
 const supported = (markdown: string) =>
-  markdown.length <= MAX_CONTENT && !UNSUPPORTED.test(markdown);
+  markdown.length <= MAX_CONTENT &&
+  !UNSUPPORTED.test(markdown) &&
+  !RELATIVE_LINK.test(markdown);
 
 const markdownStructure = (markdown: string) =>
   JSON.stringify(

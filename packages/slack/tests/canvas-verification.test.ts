@@ -11,6 +11,8 @@ test("accepts Slack formatting normalization without changing the document struc
     ["* [x] done\n\n\n\nNext\n", "- [x] done\n\nNext"],
     ["**bold** and *italic*\n", "__bold__ and _italic_"],
     ["", ""],
+    ["~~~\ncode\n~~~\n", "```\ncode\n```"],
+    ["> quoted\n", "> quoted"],
   ]) {
     expect(verifiesCanvas(snapshot(remote), snapshot(local))).toBe(true);
   }
@@ -31,7 +33,9 @@ test("does not hide content, formatting, checkbox or structural changes", () => 
     ["Before\n\nAfter", "Before\n\nAfter\n\nNew remote edit"],
     ["    code", "code"],
     ["| A | B |\n| - | - |\n| 1 | 2 |", "| A | B |\n| - | - |\n| 2 | 1 |"],
-    ["~~~\ncode\n~~~\n", "~~~\ncode\n~~~"],
+    ["```\nconst a = 1;\n```", "```\nconst a = 2;\n```"],
+    ["> quoted", "quoted"],
+    ["a > b", "a > b\n\nc"],
     ["![alt](image)\n", "![alt](image)"],
   ]) {
     expect(verifiesCanvas(snapshot(remote), snapshot(local))).toBe(false);

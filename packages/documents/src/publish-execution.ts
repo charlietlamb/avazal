@@ -15,6 +15,7 @@ import { databaseCall } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import type { BindingRow, OperationRow } from "./sync-repository";
 
+const MAX_ATTEMPTS = 3;
 const StoredPlan = Schema.parseJson(
   Schema.Struct({
     expected: DocumentSnapshot,
@@ -101,7 +102,14 @@ export const publishExecution = Effect.gen(function* () {
         } else {
           yield* settle(actor, op, result.snapshot, "conflict");
         }
-      }).pipe(Effect.catchAll(() => Effect.asVoid(mark(op, "unknown"))));
+      }).pipe(
+        Effect.tapErrorCause((cause) =>
+          Effect.logWarning("Document publish outcome unknown", cause).pipe(
+            Effect.annotateLogs({ operationId: op.id })
+          )
+        ),
+        Effect.catchAll(() => Effect.asVoid(mark(op, "unknown")))
+      );
     });
   const execute = (actor: Member, binding: BindingRow, op: OperationRow) =>
     Effect.gen(function* () {
@@ -124,6 +132,9 @@ export const publishExecution = Effect.gen(function* () {
         case "Conflict":
           return yield* settle(actor, op, plan.remote, "conflict");
         case "Unsupported":
+          yield* Effect.logWarning("Document publish unsupported").pipe(
+            Effect.annotateLogs({ operationId: op.id, reason: plan.reason })
+          );
           return yield* Effect.asVoid(mark(op, "failed"));
         case "Unchanged":
           return yield* settle(actor, op, plan.remote);
@@ -136,6 +147,11 @@ export const publishExecution = Effect.gen(function* () {
           return plan satisfies never;
       }
     }).pipe(
+      Effect.tapErrorCause((cause) =>
+        Effect.logWarning("Document publish failed", cause).pipe(
+          Effect.annotateLogs({ operationId: op.id })
+        )
+      ),
       Effect.catchAll(() =>
         databaseCall(() => ops.get(op.id)).pipe(
           Effect.flatMap((current) =>
@@ -145,10 +161,27 @@ export const publishExecution = Effect.gen(function* () {
       ),
       Effect.onInterrupt(() => mark(op, "unknown").pipe(Effect.ignore))
     );
+  const retry = (op: OperationRow) =>
+    mark(op, op.attempts >= MAX_ATTEMPTS ? "failed" : "queued");
+  const untouched = (
+    actor: Member,
+    binding: BindingRow,
+    op: OperationRow,
+    title: string
+  ) =>
+    databaseCall(() =>
+      repo.revision(op.organizationId, op.documentId, op.baseRevisionId)
+    ).pipe(
+      Effect.flatMap((row) => content.get(row.objectKey)),
+      Effect.flatMap((markdown) =>
+        providers.verify(actor, binding, { title, markdown })
+      ),
+      Effect.map((result) => result.matches)
+    );
   const reconcile = (actor: Member, binding: BindingRow, op: OperationRow) =>
     Effect.gen(function* () {
       if (!op.planKey) {
-        yield* mark(op, "unknown");
+        yield* retry(op);
         return;
       }
       const plan = yield* content.get(op.planKey).pipe(
@@ -163,6 +196,10 @@ export const publishExecution = Effect.gen(function* () {
           )
         )
       );
+      if (yield* untouched(actor, binding, op, plan.expected.title)) {
+        yield* retry(op);
+        return;
+      }
       if (
         plan.steps.slice(op.nextStep).some((step) => step._tag === "Append")
       ) {

@@ -40,7 +40,14 @@ export const publishWorker = Effect.gen(function* () {
       return !permission.canWrite && op.state === "queued"
         ? Option.none()
         : Option.some({ actor, binding });
-    }).pipe(Effect.catchAll(() => Effect.succeedNone));
+    }).pipe(
+      Effect.tapErrorCause((cause) =>
+        Effect.logWarning("Document publish not authorized", cause).pipe(
+          Effect.annotateLogs({ operationId: op.id })
+        )
+      ),
+      Effect.catchAll(() => Effect.succeedNone)
+    );
   const executeQueued = (
     actor: Member,
     binding: BindingRow,

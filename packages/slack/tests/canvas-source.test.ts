@@ -180,6 +180,13 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
           local: { ...base, markdown: "Changed\n\nSame" },
         }))._tag
       ).toBe("Unsupported");
+      expect(
+        (yield* source.plan(caller, id, {
+          base,
+          bodyWrite: "replace-document",
+          local: { ...base, markdown: "See [notes](#notes)" },
+        }))._tag
+      ).toBe("Unsupported");
       const embedded = yield* canvasFixture("<div>embed</div>");
       expect(
         (yield* embedded.source.plan(embedded.caller, embedded.id, {
@@ -188,6 +195,20 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
           local: { ...embedded.base, markdown: "text" },
         }))._tag
       ).toBe("Unsupported");
+    })
+  );
+  it.effect("replaces a document whose previous body has a code block", () =>
+    Effect.gen(function* () {
+      const { source, id, caller, base } = yield* canvasFixture(
+        "- [ ] check the mirror\n\n```\nconst ok = true;\n```"
+      );
+      expect(
+        (yield* source.plan(caller, id, {
+          base,
+          bodyWrite: "replace-document",
+          local: { ...base, markdown: "## Goal\n\n> Ship it" },
+        }))._tag
+      ).toBe("Ready");
     })
   );
   it.effect("does not retry an applied mutation whose response was lost", () =>
