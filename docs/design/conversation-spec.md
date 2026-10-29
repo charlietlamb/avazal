@@ -234,3 +234,9 @@ also fill the surrounding message. Status colors retain their existing meaning.
 Lower tab refinement (Paper `2MFY-0`): match measured Slack tabs with
 13px bold labels, 38px rows and a 2px active underline. This supersedes
 the earlier 36px/medium treatment; retain Avazal font, colours and spacing.
+
+Agent tool steps (Paper avazal rich `2MG9-0`): use 30px single-line rows
+with 13px labels. Shell-prefixed tasks show “Run command”; file reads show
+the filename. Expand to reveal the exact command/path in the existing code
+block with copy support. Preserve rich descriptions, outputs and sources.
+Keep the outer plan rail, removing the redundant nested rail around details.

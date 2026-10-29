@@ -6,6 +6,7 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import type { AppTask } from "@/chat/app-content/app-content";
+import { taskPresentation } from "@/chat/app-content/task-presentation";
 import { TaskStatus } from "@/components/chat/blocks/task-status";
 import { RichTextView } from "@/components/chat/rich-text";
 
@@ -25,45 +26,50 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
       </div>
     );
   }
+  const presentation = taskPresentation(task);
   const title = (
     <>
       <TaskStatus status={task.status} />
       <span
         className={cn(
           "min-w-0 flex-1 [overflow-wrap:anywhere]",
+          presentation.title !== task.title && "truncate",
           task.status === "complete" && "text-ink-muted"
         )}
       >
-        {task.title}
+        {presentation.title}
       </span>
     </>
   );
   if (
-    task.details === null &&
+    presentation.details === null &&
     task.output === null &&
     task.sources.blocks.length === 0
   ) {
     return (
-      <div className="flex items-start gap-2 px-3 py-1.25 text-ink-body text-message leading-5">
+      <div className="flex items-center gap-2 px-3 py-1.25 text-ink-body text-label leading-5">
         {title}
       </div>
     );
   }
   return (
-    <Disclosure>
-      <DisclosureTrigger className="flex w-full items-start gap-2 rounded-sm px-3 py-1.25 text-left text-ink-body text-message leading-5 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong">
+    <Disclosure className="min-w-0" data-task="">
+      <DisclosureTrigger
+        className="flex w-full items-center gap-2 rounded-sm px-3 py-1.25 text-left text-ink-body text-label leading-5 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong"
+        title={task.title}
+      >
         {title}
         <CaretDownIcon
           aria-hidden="true"
-          className="mt-0.5 size-3.5 shrink-0 text-ink-muted group-data-[panel-open]/disclosure:rotate-180"
+          className="size-3.5 shrink-0 text-ink-muted group-data-[panel-open]/disclosure:rotate-180"
         />
       </DisclosureTrigger>
       <DisclosurePanel>
-        <div className="ml-5 flex min-w-0 flex-col gap-2 border-border-subtle border-l px-3 pt-1 pb-3 [overflow-wrap:anywhere]">
-          {task.details === null ? null : (
+        <div className="ml-9 flex min-w-0 flex-col gap-2 pt-1 pr-3 pb-3 [overflow-wrap:anywhere] [&_pre]:max-h-60 [&_pre]:overflow-auto">
+          {presentation.details === null ? null : (
             <RichTextView
               className="text-message leading-5"
-              content={task.details}
+              content={presentation.details}
             />
           )}
           {task.output === null ? null : (
