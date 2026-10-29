@@ -19,8 +19,6 @@ import { RampConfigLive } from "@avazal/deliverability/ramp-config";
 import { SystemDnsResolverLive } from "@avazal/deliverability/system-dns-resolver";
 import { WebRiskConfigLive } from "@avazal/deliverability/web-risk-config";
 import { DocumentContentStoreLive } from "@avazal/documents/content-store";
-import { DocumentsLive } from "@avazal/documents/documents-live";
-import { DocumentSourceAccessDenied } from "@avazal/documents/source-access";
 import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
@@ -35,6 +33,7 @@ import { AiLive } from "./ai-live";
 import { ChatLive } from "./chat-live";
 import { ServerConfig, ServerConfigLive } from "./config";
 import { DevSandbox, DevSandboxLive } from "./dev/dev-sandbox";
+import { DocumentsFeatureLive } from "./documents-live";
 import { GrantFollowUpsLive } from "./grant-follow-ups";
 import { unhandledResponse } from "./http/error-envelope";
 import { MailLive, MailProviderLive, SendChecksLive } from "./mail-live";
@@ -44,6 +43,7 @@ import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
 import { makeDeepHealth } from "./routes/health/deep";
 import { PushVerifierLive } from "./routes/webhooks/push-verifier";
+import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
 
 export class HttpServer extends Context.Tag("@avazal/server/HttpServer")<
@@ -128,11 +128,11 @@ const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
   KeyLifecycleLive,
-  DocumentsLive.pipe(
-    Layer.provide(DocumentContentStoreLive),
-    Layer.provide(DocumentSourceAccessDenied)
-  ),
-  Layer.mergeAll(MailLive, ChatLive).pipe(
+  Layer.mergeAll(
+    MailLive,
+    DocumentsFeatureLive.pipe(Layer.provide(DocumentContentStoreLive))
+  ).pipe(
+    Layer.provideMerge(ChatLive),
     Layer.provideMerge(AiLive),
     Layer.provideMerge(
       SendChecksLive.pipe(
@@ -153,7 +153,12 @@ const AppLive = Layer.mergeAll(
 ).pipe(Layer.provideMerge(BrandedInfrastructureLive));
 
 export const main = Layer.launch(
-  Layer.mergeAll(HttpServerLive, WorkerLive, GrantFollowUpsLive)
+  Layer.mergeAll(
+    HttpServerLive,
+    WorkerLive,
+    GrantFollowUpsLive,
+    DocumentWorkerLive
+  )
 ).pipe(
   Effect.provide(AppLive),
   Effect.scoped,

@@ -408,17 +408,6 @@ export const GlobeIcon = glyph(
   </>
 );
 
-export const EyeIcon = glyph(
-  <>
-    <path
-      d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z"
-      strokeWidth="1.3"
-      {...STROKE}
-    />
-    <circle cx="8" cy="8" r="2" strokeWidth="1.3" {...STROKE} />
-  </>
-);
-
 export const PendingIcon = glyph(
   <>
     <circle cx="8" cy="8" r="5.75" strokeWidth="1.3" {...STROKE} />

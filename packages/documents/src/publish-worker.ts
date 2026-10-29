@@ -56,6 +56,12 @@ export const publishWorker = Effect.gen(function* () {
   const process = (operationId: DocumentOperationId) =>
     Effect.gen(function* () {
       const op = yield* databaseCall(() => ops.get(operationId));
+      yield* Effect.annotateCurrentSpan({
+        operationId: op.id,
+        documentId: op.documentId,
+        state: op.state,
+        attempt: op.attempts,
+      });
       if (!["queued", "unknown", "applying"].includes(op.state)) {
         return;
       }

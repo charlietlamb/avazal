@@ -21,7 +21,7 @@ const fileTabs = (
     return [
       {
         key: `${kind}:${tab.fileId}`,
-        label: tab.label,
+        label: tab.label.trim() || (kind === "canvas" ? "Canvas" : "List"),
         count: null,
         panel: { kind, fileId: tab.fileId },
       },

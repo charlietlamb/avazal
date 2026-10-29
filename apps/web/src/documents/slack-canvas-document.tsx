@@ -6,10 +6,7 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
-import {
-  connectSlackCanvas,
-  refreshDocument,
-} from "@/documents/document-sync-api";
+import { connectSlackCanvas } from "@/documents/document-sync-api";
 import { documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -28,12 +25,7 @@ export function SlackCanvasDocument({
   const document = useQuery({
     queryKey: ["chat", workspaceId, "canvas-document", conversationId, fileId],
     queryFn: async ({ signal }) => {
-      const connected = await connectSlackCanvas(
-        conversationId,
-        fileId,
-        signal
-      );
-      const current = await refreshDocument(connected.node.id, signal);
+      const current = await connectSlackCanvas(conversationId, fileId, signal);
       queryClient.setQueryData(
         documentQuery(current.node.id).queryKey,
         current

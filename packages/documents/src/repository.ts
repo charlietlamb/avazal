@@ -39,7 +39,7 @@ export const requireNode = async (
   }
   return row;
 };
-export const requireParent = async (
+const requireParent = async (
   tx: DocumentTransaction,
   org: string,
   parentId: string | null,
