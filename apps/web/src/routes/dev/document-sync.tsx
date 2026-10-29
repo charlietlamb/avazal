@@ -1,0 +1,65 @@
+import { DocumentId } from "@avazal/schema/documents";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { PREVIEW_USER } from "@/components/dev/preview-user";
+import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
+import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
+import { DocumentHistory } from "@/documents/document-history";
+import { documentQuery } from "@/documents/documents-queries";
+import { FilePropertiesDialog } from "@/documents/file-properties-dialog";
+import { FilesScreen } from "@/documents/files-screen";
+import { NativeDocument } from "@/documents/native-document";
+
+export const Route = createFileRoute("/dev/document-sync")({
+  ssr: false,
+  validateSearch: (search) => ({
+    source: search.source === true || search.source === "true",
+  }),
+  component: DocumentSyncFixture,
+});
+function DocumentSyncFixture() {
+  useFixtureSidebarData();
+  const { source } = Route.useSearch();
+  const id = DocumentId.make(source ? "doc_source" : "doc_native");
+  const document = useQuery(documentQuery(id));
+  const [dialog, setDialog] = useState<"create" | "history" | null>(null);
+  if (document.data === undefined) {
+    return <p>Loading document…</p>;
+  }
+  return (
+    <FilesScreen
+      active={id}
+      nodes={document.data ? [document.data.node] : []}
+      onCreate={() => setDialog("create")}
+      onEmpty={() => undefined}
+      onSelect={() => undefined}
+      user={PREVIEW_USER}
+    >
+      <Link className="p-2" to="/dev/files">
+        Leave document fixture
+      </Link>
+      {source ? (
+        <ConnectedCanvasDocument initial={document.data} />
+      ) : (
+        <NativeDocument
+          document={document.data}
+          nodes={[document.data.node]}
+          onHistory={() => setDialog("history")}
+          onProperties={() => setDialog("create")}
+        />
+      )}
+      {dialog === "history" ? (
+        <DocumentHistory id={id} onClose={() => setDialog(null)} />
+      ) : null}
+      {dialog === "create" ? (
+        <FilePropertiesDialog
+          dialog={{ kind: "create", type: "file", parentId: null }}
+          nodes={[]}
+          onClose={() => setDialog(null)}
+          onSaved={() => undefined}
+        />
+      ) : null}
+    </FilesScreen>
+  );
+}

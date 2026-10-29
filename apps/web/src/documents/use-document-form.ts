@@ -1,5 +1,5 @@
 import type { Document } from "@avazal/schema/documents";
-import { useForm, useStore } from "@tanstack/react-form";
+import { useField, useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -59,6 +59,7 @@ export function useDocumentForm(document: Document) {
       onChange: ({ formApi }) => save.mutate(formApi.state.values.markdown),
     },
   });
+  const field = useField({ form, name: "markdown" });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   const dirty = markdown !== saved;
   const incoming = versionOf(document) !== versionOf(accepted.current);
@@ -100,6 +101,6 @@ export function useDocumentForm(document: Document) {
     dirty,
     incoming,
     save,
-    change: (value: string) => form.setFieldValue("markdown", value),
+    change: field.handleChange,
   };
 }
