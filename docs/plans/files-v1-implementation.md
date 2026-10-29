@@ -10,7 +10,7 @@ Native documents save to Avazal. Connected documents automatically receive sourc
 
 Follow the [approved Paper page](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-M-0). Files retains the existing slash breadcrumbs, file tree, document tabs and compact Read/Markdown switch. Slack retains its channel header and channel tabs. **Omit the bookmark and status rows in canvas views**; place controls beside the document title and status in its metadata. Preserve bookmarks elsewhere in chat.
 
-Ship folders, native Markdown documents, selected canvas connections, reading, rich/source editing, revision history, explicit publishing and conflict recovery. Both entrypoints resolve the same document ID and component. A local folder move changes organisation in Files, not the remote channel or provider ownership.
+Ship folders, native Markdown documents, selected canvas connections, reading, rich/source editing, revision history, explicit publishing and conflict recovery. Both entrypoints resolve the same document ID and component. A local folder move changes organisation in Files, not the remote channel or provider ownership. Native files can be archived. Connected documents cannot be archived in v1; their lifecycle remains managed by the source until an explicit disconnect flow exists.
 
 Defer brain/memory features, workspace-wide crawling, multi-provider mirroring, real-time co-editing and remote deletion. Connecting a canvas does not broaden its sharing. Existing sharing controls must reflect actual supported access rather than introduce a second permission system.
 

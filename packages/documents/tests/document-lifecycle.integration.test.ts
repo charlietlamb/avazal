@@ -63,3 +63,50 @@ test(
     ),
   30_000
 );
+
+test(
+  "rejecting connected archive preserves identity and publishing",
+  () =>
+    runSync(({ member }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const initial = yield* sync.connect(member, source);
+        const archived = yield* docs
+          .archive(member, {
+            id: initial.node.id,
+            expectedVersion: initial.node.version,
+          })
+          .pipe(Effect.either);
+        expect(Either.isLeft(archived) && archived.left._tag).toBe(
+          "DocumentInvalid"
+        );
+        expect((yield* sync.connect(member, source)).node.id).toBe(
+          initial.node.id
+        );
+        expect((yield* docs.read(member, initial.node.id)).markdown).toBe(
+          initial.markdown
+        );
+        const draft = yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "still connected",
+        });
+        const operation = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: draft.draft?.generation ?? 0,
+          idempotencyKey: "after-rejected-archive",
+          bodyWrite: "replace-document",
+        });
+        yield* sync.process(operation.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, operation.id)).state
+        ).toBe("verified");
+        expect((yield* docs.read(member, initial.node.id)).markdown).toBe(
+          "still connected"
+        );
+      })
+    ),
+  30_000
+);

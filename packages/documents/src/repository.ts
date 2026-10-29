@@ -171,6 +171,16 @@ export const makeDocumentRepository = (db: DocumentDatabase) => ({
       if (row.version !== version) {
         throw new DocumentConflict({ reason: "File changed before archiving" });
       }
+      const [binding] = await tx
+        .select({ id: documentBinding.documentId })
+        .from(documentBinding)
+        .where(eq(documentBinding.documentId, id));
+      if (binding) {
+        throw new DocumentInvalid({
+          reason:
+            "Connected documents cannot be archived; manage them in their source",
+        });
+      }
       const [child] = await tx
         .select({ id: fileNode.id })
         .from(fileNode)
