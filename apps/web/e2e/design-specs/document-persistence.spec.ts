@@ -307,3 +307,90 @@ for (const connected of [false, true]) {
     }
   });
 }
+
+test("Reviewed draft clears only the obsolete publish conflict message", async ({
+  page,
+}) => {
+  const document = {
+    node: {
+      id: "doc_source",
+      name: "Review",
+      parentId: null,
+      kind: "file",
+      revisionId: "drev_1",
+      version: 1,
+      updatedAt: "2026-10-29T00:00:00.000Z",
+    },
+    markdown: "Remote",
+    draft: {
+      markdown: "Remote\n\nLocal",
+      revisionId: "drev_draft1",
+      baseRevisionId: "drev_1",
+      generation: 1,
+    },
+    source: {
+      provider: "slack",
+      remoteId: "FTEST",
+      url: "https://example.com/canvas",
+      canWrite: true,
+    },
+  };
+  const operation = {
+    id: "dop_conflict",
+    documentId: "doc_source",
+    state: "conflict",
+    nextStep: 0,
+    revisionId: "drev_draft1",
+    updatedAt: "2026-10-29T00:00:00.000Z",
+  };
+  await page.route("**/v1/documents**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/publish")) {
+      document.node.revisionId = "drev_2";
+      document.markdown = "Remote changed";
+      await route.fulfill({ json: operation });
+      return;
+    }
+    if (path.includes("/operations/")) {
+      await route.fulfill({ json: operation });
+      return;
+    }
+    if (path.endsWith("/draft/resolve")) {
+      document.draft = {
+        markdown: route.request().postDataJSON().markdown,
+        revisionId: "drev_draft2",
+        baseRevisionId: "drev_2",
+        generation: 2,
+      };
+    }
+    await route.fulfill({ json: document });
+  });
+  await page.goto("/dev/document-sync?source=true");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Publish changes ↗" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(
+    page.getByText("Slack changed. Review your draft.", { exact: true })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Review changes", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Markdown document" })
+    .fill("Remote changed\n\nLocal");
+  await page
+    .getByRole("button", { name: "Keep reviewed draft", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Review changes", exact: true })
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Slack changed. Review your draft.", { exact: true })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("textbox", { name: "Document editor" })
+  ).toContainText("Remote changed");
+  await expect(
+    page.getByRole("textbox", { name: "Document editor" })
+  ).toContainText("Local");
+});

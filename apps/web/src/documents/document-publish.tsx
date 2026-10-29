@@ -21,6 +21,18 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { startChatConnect } from "@/errors/show-error-toast";
 import { MailRequestError } from "@/mail/mail-api";
 
+const visibleOperationState = (
+  state: DocumentOperationState | undefined,
+  document: Document,
+  generation: number | undefined
+) =>
+  state === "conflict" &&
+  document.draft !== null &&
+  document.draft.generation !== generation &&
+  document.draft.baseRevisionId === document.node.revisionId
+    ? undefined
+    : state;
+
 const operationMessage = (
   state: DocumentOperationState | undefined,
   changed: boolean,
@@ -157,7 +169,15 @@ export function DocumentPublish({
         </Button>
       )}
       <span className="text-ink-subtle text-xs" role="status">
-        {operationMessage(state, changed, operation.data?.nextStep ?? 0)}
+        {operationMessage(
+          visibleOperationState(
+            state,
+            document,
+            publish.variables?.expectedGeneration
+          ),
+          changed,
+          operation.data?.nextStep ?? 0
+        )}
       </span>
       {confirm ? (
         <BaseDialog
