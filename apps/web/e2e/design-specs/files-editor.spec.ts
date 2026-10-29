@@ -188,3 +188,23 @@ test("Rich compatibility stays fixed while typing and revalidates on entry", asy
   await page.getByRole("button", { name: "Markdown", exact: true }).click();
   await expect(source).toContainText("<div>code remains editable</div>");
 });
+
+test("File search reveals matches inside collapsed folders", async ({
+  page,
+}) => {
+  await page.goto("/dev/files");
+  const folder = page.getByRole("button", { name: "Customers", exact: true });
+  const file = page.getByRole("button", {
+    name: "Northwind pilot plan",
+    exact: true,
+  });
+  await folder.click();
+  await expect(folder).toHaveAttribute("aria-expanded", "false");
+  await expect(file).toBeHidden();
+  await page.getByRole("textbox", { name: "Search files" }).fill("Northwind");
+  await expect(file).toBeVisible();
+  await page.getByRole("textbox", { name: "Search files" }).fill("");
+  await expect(
+    page.getByRole("button", { name: "Harbor renewal notes", exact: true })
+  ).toBeVisible();
+});

@@ -90,7 +90,7 @@ export function FilesSidebar({
         {roots.map((node) => (
           <FileTreeRow
             active={active}
-            key={node.id}
+            key={`${query.trim()}:${node.id}`}
             node={node}
             nodes={shown}
             onSelect={onSelect}
