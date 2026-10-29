@@ -27,35 +27,23 @@ const UNMEASURED = Number.POSITIVE_INFINITY;
 const CRAMPED = { minWidth: 0 } as const;
 const MIN_STRIP = { minWidth: 200 } as const;
 
-const shownChildren = (element: Element) =>
-  [...element.children].filter(
-    (child) => child.getBoundingClientRect().width > 0
-  );
-
-const freeSpaceIn = (element: Element | null) => {
-  if (!(element instanceof HTMLElement)) {
-    return 0;
-  }
-  const children = shownChildren(element);
-  const first = children.at(0)?.getBoundingClientRect();
-  const last = children.at(-1)?.getBoundingClientRect();
-  const used = first && last ? last.right - first.left : 0;
-  return Math.max(0, element.clientWidth - used);
-};
+const END_RESERVE = 224;
 
 function useStripWidth(strip: RefObject<HTMLElement | null>) {
   const [width, setWidth] = useState(UNMEASURED);
   useLayoutEffect(() => {
     const element = strip.current;
-    if (element === null) {
+    const bar = element?.closest("header");
+    if (!(element && bar)) {
       return;
     }
-    const after = element.nextElementSibling;
-    const measure = () => setWidth(element.clientWidth + freeSpaceIn(after));
-    const stop = observeResize(
-      after === null ? [element] : [element, after, ...after.children],
-      measure
-    );
+    const measure = () =>
+      setWidth(
+        bar.getBoundingClientRect().right -
+          element.getBoundingClientRect().left -
+          END_RESERVE
+      );
+    const stop = observeResize([bar], measure);
     measure();
     return stop;
   }, [strip]);
@@ -111,10 +99,17 @@ export function TabStrip({
   return (
     <nav
       aria-label="Open tabs"
-      className="flex min-w-0 items-center gap-1.5"
+      className="flex min-w-0 shrink-0 items-center gap-1.5"
       onPointerLeave={() => setFrozen(null)}
       ref={strip}
-      style={tabs.length > 0 ? MIN_STRIP : undefined}
+      style={
+        tabs.length > 0
+          ? {
+              ...MIN_STRIP,
+              maxWidth: Number.isFinite(width) ? width + reserved : undefined,
+            }
+          : undefined
+      }
     >
       {tabs.length > 0 || extra !== null ? (
         <ul className="flex min-w-0 items-center gap-1.5">
