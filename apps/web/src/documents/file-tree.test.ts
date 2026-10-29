@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DocumentId, type FileNode } from "@avazal/schema/documents";
-import { fileAncestors, visibleFiles } from "@/documents/file-tree";
+import { fileAncestors, upsertNode, visibleFiles } from "@/documents/file-tree";
 
 const node = (
   id: `doc_${string}`,
@@ -33,5 +33,18 @@ describe("file navigation", () => {
       fileAncestors(nodes, DocumentId.make("doc_a")).map((entry) => entry.name)
     ).toEqual(["B", "A"]);
     expect(fileAncestors(nodes, DocumentId.make("doc_missing"))).toEqual([]);
+  });
+
+  test("a newly created folder joins the list at once so it opens as a folder", () => {
+    const existing = [node("doc_a", null, "a")];
+    const created = node("doc_b", null, "customers");
+    const renamed = { ...existing[0], name: "renamed" } as FileNode;
+    expect(upsertNode(existing, created).map((item) => item.name)).toEqual([
+      "a",
+      "customers",
+    ]);
+    expect(upsertNode(existing, renamed).map((item) => item.name)).toEqual([
+      "renamed",
+    ]);
   });
 });

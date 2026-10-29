@@ -34,3 +34,11 @@ export const visibleFiles = (nodes: readonly FileNode[], query: string) => {
   );
   return nodes.filter((node) => ids.has(node.id));
 };
+
+export const upsertNode = (
+  nodes: readonly FileNode[],
+  node: FileNode
+): readonly FileNode[] =>
+  nodes.some((item) => item.id === node.id)
+    ? nodes.map((item) => (item.id === node.id ? node : item))
+    : [...nodes, node];
