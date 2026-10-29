@@ -1,7 +1,6 @@
 import type { ChatOrg, Conversation } from "@avazal/schema/chat";
-import { plural } from "@avazal/ui/lib/plural";
 
-export type ConversationNoticeKind = "external" | "pending" | "shared";
+export type ConversationNoticeKind = "external" | "pending";
 
 export interface ConversationNotice {
   readonly kind: ConversationNoticeKind;
@@ -14,7 +13,6 @@ export interface ConversationNoticeInput {
   readonly home: string | null;
   readonly shared: {
     readonly orgs: readonly ChatOrg[];
-    readonly people: number;
   } | null;
 }
 
@@ -27,19 +25,6 @@ const externalText = (name: string, org: ChatOrg, home: string | null) =>
   home === null
     ? `${name} is from ${org.name}. Keep anything internal out of this DM.`
     : `${name} is from ${org.name}, outside ${home}. Keep anything internal out of this DM.`;
-
-const peopleText = (people: number, orgs: number) => {
-  const who = plural(people, "person", "people");
-  return `${who} from ${orgs > 1 ? "their orgs" : "their org"}`;
-};
-
-const sharedText = (shared: ConversationNoticeInput["shared"]) => {
-  if (shared === null) {
-    return "";
-  }
-  const names = listNames(shared.orgs.map((org) => org.name));
-  return `Shared with ${names || "another company"}. ${peopleText(shared.people, shared.orgs.length)} can read everything here.`;
-};
 
 const pendingText = (shared: ConversationNoticeInput["shared"]) => {
   const names = listNames((shared?.orgs ?? []).map((org) => org.name));
@@ -61,7 +46,5 @@ export const conversationNotice = ({
   if (conversation.shared === "pending") {
     return { kind: "pending", text: pendingText(shared) };
   }
-  return conversation.shared === "none"
-    ? null
-    : { kind: "shared", text: sharedText(shared) };
+  return null;
 };

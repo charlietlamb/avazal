@@ -82,7 +82,7 @@ Board 1ZZY-0, a sheet of nine states. One 44px title row for every conversation,
 | Topic | `ConversationTopic`, 13 / 20 `ink-faint`, `pl-1`, one line, truncates first. |
 | Members | `MemberStack`: 28px, `shadow-line`, faces 20px `rounded-item` 4px overlap 2px `panel` ring, count 13 / 16 medium `ink-secondary`. |
 | Bell, More | 28px `IconButton` `toolbar` `lg`, 16px glyph `icon`. Muted: bell with a slash on an `alpha-4` tile, glyph `ink-secondary`; the name stays full contrast. More open: `alpha-8`, glyph `ink`. |
-| Shared (Slack Connect) | `OrgBadge` (md) after the name. Notice: globe, "Shared with Northwind. 4 people from their org can read everything here." + "Channel details" (opens details · about). |
+| Shared (Slack Connect) | `OrgBadge` (md) after the name. No persistent shared-channel banner below the tabs. Sharing details remain in Channel details. |
 | Pending | Notice: clock, "Waiting for Harbor to accept. They'll see everything sent here once they join." + "Open in Slack ↗". Sending still works. |
 | External DM | 20px avatar with presence, name, `OrgBadge` (md). No members, no topic. Notice: globe, "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM." No action. |
 | Tab row | 36px, `pl-6 pr-3`, 20px gap, `border-b border-border` (see 36). |

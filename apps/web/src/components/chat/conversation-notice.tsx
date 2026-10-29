@@ -1,11 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { Notice } from "@avazal/ui/components/notice";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import type { ComponentType, ReactElement } from "react";
 import { externalOrg, externalOrgsOf, orgsById } from "@/chat/channel-admin";
 import { firstName } from "@/chat/chat-directory";
-import { detailsSearch } from "@/chat/chat-view";
 import {
   type ConversationNoticeKind,
   conversationNotice,
@@ -31,14 +29,6 @@ const NOTICE_KIND: Record<ConversationNoticeKind, NoticeKindView> = {
       <Notice.Action render={<LinkOutLabel to={conversation.id} />} />
     ),
   },
-  shared: {
-    icon: <GlobeIcon />,
-    action: () => (
-      <Notice.Action render={<Link search={detailsSearch("about")} to="." />}>
-        Channel details
-      </Notice.Action>
-    ),
-  },
 };
 
 export function ConversationNotice({
@@ -49,15 +39,15 @@ export function ConversationNotice({
   const backend = useDirectoryBackend();
   const { members, orgs, workspaceName } = useChatDirectory();
   const byId = orgsById(orgs);
-  const channelShared =
-    conversation.dmMemberId === null && conversation.shared !== "none";
+  const pendingShare =
+    conversation.dmMemberId === null && conversation.shared === "pending";
   const roster = useQuery({
     ...conversationMembersQuery(
       backend,
       conversation.workspaceId,
       conversation.id
     ),
-    enabled: channelShared,
+    enabled: pendingShare,
   });
   const people = (roster.data?.members ?? []).filter(
     (member) => externalOrg(member, byId) !== null
@@ -73,9 +63,7 @@ export function ConversationNotice({
           },
     home: workspaceName,
     shared:
-      roster.data === undefined
-        ? null
-        : { orgs: externalOrgsOf(people, byId), people: people.length },
+      roster.data === undefined ? null : { orgs: externalOrgsOf(people, byId) },
   });
   if (notice === null) {
     return null;
