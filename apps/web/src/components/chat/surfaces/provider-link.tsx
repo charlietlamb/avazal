@@ -4,7 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
-export const LINE_BUTTON = buttonVariants({ variant: "line", size: "mail-sm" });
+const LINE_BUTTON = buttonVariants({ variant: "line", size: "mail-sm" });
 
 const QUIET_LINK =
   "inline-flex shrink-0 items-center font-medium text-ink-muted text-xs outline-none hover:text-ink-secondary focus-visible:text-ink";

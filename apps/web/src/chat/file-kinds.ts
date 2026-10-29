@@ -1,76 +1,59 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
-import {
-  type FileEntry,
-  type FileFilter,
-  FileKind,
-} from "@avazal/schema/chat-surfaces";
+import { type FileEntry, FileKind } from "@avazal/schema/chat-surfaces";
 import { dayLabel, weekStamp } from "@avazal/ui/lib/time-label";
 import { isDirect } from "@/chat/chat-directory";
-import { type FilterOption, includesText } from "@/chat/filter-option";
+import { includesText } from "@/chat/filter-option";
 
-interface FilterCopy {
+const KIND_LABELS: Readonly<Record<FileKind, string>> = {
+  canvases: "Canvases",
+  lists: "Lists",
+  images: "Images",
+  pdfs: "PDFs",
+  documents: "Documents",
+  spreadsheets: "Spreadsheets",
+  snippets: "Snippets",
+  other: "Other",
+};
+
+export const fileKindLabel = (kind: FileKind) => KIND_LABELS[kind];
+
+export interface FileGroup {
+  readonly entries: readonly FileEntry[];
+  readonly kind: FileKind;
   readonly label: string;
-  readonly noun: string;
 }
 
-const FILTER_COPY: Readonly<Record<FileFilter, FilterCopy>> = {
-  all: { label: "All", noun: "files" },
-  canvases: { label: "Canvases", noun: "canvases" },
-  lists: { label: "Lists", noun: "lists" },
-  images: { label: "Images", noun: "images" },
-  pdfs: { label: "PDFs", noun: "PDFs" },
-  documents: { label: "Documents", noun: "documents" },
-  spreadsheets: { label: "Spreadsheets", noun: "spreadsheets" },
-  snippets: { label: "Snippets", noun: "snippets" },
-  other: { label: "Other", noun: "other files" },
-};
-
-const capitalized = (text: string) =>
-  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-
-export const FILE_TYPE_OPTIONS: readonly FilterOption<FileFilter>[] = [
-  "all" as const,
-  ...FileKind.literals,
-].map((value) => ({ value, label: FILTER_COPY[value].label }));
-
-export interface FileFilters {
-  readonly kind: FileFilter;
-  readonly query: string;
-  readonly sharer: ExternalId | null;
-}
-
-export const NO_FILE_FILTERS: FileFilters = {
-  kind: "all",
-  query: "",
-  sharer: null,
-};
+export const groupFiles = (
+  entries: readonly FileEntry[]
+): readonly FileGroup[] =>
+  FileKind.literals
+    .map((kind) => ({
+      kind,
+      label: KIND_LABELS[kind],
+      entries: entries.filter((entry) => entry.kind === kind),
+    }))
+    .filter((group) => group.entries.length > 0);
 
 export const filterFiles = (
   entries: readonly FileEntry[],
-  filters: FileFilters
+  query: string,
+  sharerOf: (entry: FileEntry) => string | null
 ) =>
-  entries.filter(
-    (entry) =>
-      (filters.kind === "all" || entry.kind === filters.kind) &&
-      (filters.sharer === null || entry.sharedBy === filters.sharer) &&
-      includesText(filters.query, fileTitle(entry.file), entry.file.name)
+  entries.filter((entry) =>
+    includesText(query, fileTitle(entry.file), entry.file.name, sharerOf(entry))
   );
 
-export const emptyFilesCopy = (filters: FileFilters) => {
-  if (filters.query.trim() !== "" || filters.sharer !== null) {
-    return {
-      title: "No files match",
-      description: "Try another name or clear the filters.",
-    };
-  }
-  const { noun } = FILTER_COPY[filters.kind];
-  return {
-    title: `No ${noun} yet`,
-    description: `${capitalized(noun)} shared in this conversation will show up here.`,
-  };
-};
+export const emptyFilesCopy = (query: string) =>
+  query.trim() === ""
+    ? {
+        title: "No files yet",
+        description: "Files shared in this conversation will show up here.",
+      }
+    : {
+        title: "No files match",
+        description: "Try another file name or person.",
+      };
 
 const BADGE_BY_MODE: Partial<Record<ChatFile["mode"], string>> = {
   canvas: "CNV",

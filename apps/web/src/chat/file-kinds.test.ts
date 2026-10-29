@@ -9,13 +9,12 @@ import type { ChatFile } from "@avazal/schema/chat-message";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import {
   emptyFilesCopy,
-  type FileFilters,
   fileBadge,
   fileDay,
   filterFiles,
   fitBox,
+  groupFiles,
   isImageFile,
-  NO_FILE_FILTERS,
   sharedInLabel,
 } from "@/chat/file-kinds";
 
@@ -53,44 +52,54 @@ describe("fileBadge", () => {
 });
 
 describe("labels", () => {
-  test("empty copy names the filter", () => {
-    expect(emptyFilesCopy({ ...NO_FILE_FILTERS, kind: "lists" })).toEqual({
-      title: "No lists yet",
-      description: "Lists shared in this conversation will show up here.",
+  test("empty copy depends on whether a search is active", () => {
+    expect(emptyFilesCopy("")).toEqual({
+      title: "No files yet",
+      description: "Files shared in this conversation will show up here.",
     });
-    expect(emptyFilesCopy({ ...NO_FILE_FILTERS, kind: "pdfs" }).title).toBe(
-      "No PDFs yet"
-    );
-    expect(emptyFilesCopy({ ...NO_FILE_FILTERS, query: "deck" }).title).toBe(
-      "No files match"
-    );
+    expect(emptyFilesCopy("deck").title).toBe("No files match");
   });
 
-  test("filters by kind, sharer and name", () => {
-    const entry = (
-      id: string,
-      kind: FileEntry["kind"],
-      sharedBy: string
-    ): FileEntry => ({
-      file: file({ id: ExternalId.make(id), name: `${id}.pdf` }),
-      kind,
-      conversationId: null,
-      messageId: null,
-      sharedBy: ExternalId.make(sharedBy),
-      sharedAt: new Date(0),
-    });
-    const entries = [
-      entry("call-notes", "pdfs", "U1"),
-      entry("metrics", "spreadsheets", "U2"),
-    ];
-    const ids = (filters: FileFilters) =>
-      filterFiles(entries, filters).map((item) => String(item.file.id));
-    expect(ids(NO_FILE_FILTERS)).toEqual(["call-notes", "metrics"]);
-    expect(ids({ ...NO_FILE_FILTERS, kind: "pdfs" })).toEqual(["call-notes"]);
-    expect(ids({ ...NO_FILE_FILTERS, sharer: ExternalId.make("U2") })).toEqual([
-      "metrics",
+  const entry = (
+    id: string,
+    kind: FileEntry["kind"],
+    sharedBy: string
+  ): FileEntry => ({
+    file: file({ id: ExternalId.make(id), name: `${id}.pdf` }),
+    kind,
+    conversationId: null,
+    messageId: null,
+    sharedBy: ExternalId.make(sharedBy),
+    sharedAt: new Date(0),
+  });
+  const entries = [
+    entry("metrics", "spreadsheets", "U2"),
+    entry("call-notes", "pdfs", "U1"),
+    entry("plan", "canvases", "U1"),
+  ];
+
+  test("filters by file name or the person who shared it", () => {
+    const names: Record<string, string> = { U1: "Maya Chen", U2: "Sarah Kim" };
+    const ids = (query: string) =>
+      filterFiles(entries, query, (item) =>
+        item.sharedBy === null ? null : (names[item.sharedBy] ?? null)
+      ).map((item) => String(item.file.id));
+    expect(ids("")).toEqual(["metrics", "call-notes", "plan"]);
+    expect(ids("CALL")).toEqual(["call-notes"]);
+    expect(ids("sarah")).toEqual(["metrics"]);
+  });
+
+  test("groups files by kind in a stable order, skipping empty kinds", () => {
+    expect(
+      groupFiles(entries).map((group) => [
+        group.label,
+        group.entries.map((item) => String(item.file.id)),
+      ])
+    ).toEqual([
+      ["Canvases", ["plan"]],
+      ["PDFs", ["call-notes"]],
+      ["Spreadsheets", ["metrics"]],
     ]);
-    expect(ids({ ...NO_FILE_FILTERS, query: "CALL" })).toEqual(["call-notes"]);
   });
 });
 

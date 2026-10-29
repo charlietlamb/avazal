@@ -1,13 +1,12 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { CODE_LINE_PX, CodeText } from "@/components/chat/code-text";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { SentFileChip } from "@/components/chat/sent-file-chip";
-import { useFileHref } from "@/components/chat/surfaces/file-image";
+import { useFileText } from "@/components/chat/use-file-text";
 import { fileExtension } from "@/mail/compose-attachments";
 
 const FOLD_LINES = 8;
@@ -21,14 +20,6 @@ const languageOf = (file: ChatFile) =>
   file.fileType === null || PLAIN_TYPES.has(file.fileType)
     ? null
     : file.fileType;
-
-const fetchText = async (href: string) => {
-  const response = await fetch(href, { credentials: "include" });
-  if (!response.ok) {
-    throw new Error(`snippet ${response.status}`);
-  }
-  return response.text();
-};
 
 const bodyHeight = (lines: number, loaded: boolean, folded: boolean) => {
   if (folded) {
@@ -52,14 +43,8 @@ function SnippetFallback({ file }: { readonly file: ChatFile }) {
 }
 
 export function SnippetFile({ file }: { readonly file: ChatFile }) {
-  const href = useFileHref()(file, "full");
+  const { href, text } = useFileText(file);
   const [open, setOpen] = useState(false);
-  const text = useQuery({
-    queryKey: ["chat", "snippet", href],
-    queryFn: () => fetchText(href ?? ""),
-    enabled: href !== null,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
   if (href === null || text.isError) {
     return <SnippetFallback file={file} />;
   }
