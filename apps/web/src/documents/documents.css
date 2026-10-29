@@ -212,3 +212,28 @@
     padding-inline: 32px;
   }
 }
+
+.canvas-document [data-canvas-scroll],
+.canvas-document [data-canvas-content],
+.document-editor,
+.document-editor [data-rich-editor],
+.document-editor [data-rich-editor] > :has(> .milkdown),
+.document-editor .milkdown {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.document-editor .ProseMirror {
+  flex: 1;
+  padding-inline: max(24px, calc((100% - 680px) / 2));
+  padding-bottom: 40px;
+  cursor: text;
+}
+[data-document-layout="file"] .document-editor .ProseMirror {
+  padding-top: 40px;
+}
+
+.document-edit-frame > .document-prose:not(.document-editor) {
+  width: min(680px, calc(100% - 48px));
+  margin-inline: auto;
+}

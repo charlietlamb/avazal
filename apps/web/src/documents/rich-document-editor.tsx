@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { MilkdownProvider } from "@milkdown/react";
 import { useState } from "react";
 import { DOCUMENT_PROSE } from "@/documents/document-prose";
@@ -26,7 +27,7 @@ export function RichDocumentEditor({
     );
   }
   return (
-    <div className={DOCUMENT_PROSE}>
+    <div className={cn(DOCUMENT_PROSE, "document-editor")}>
       <MilkdownProvider>
         <RichEditor onChange={onChange} value={value} />
       </MilkdownProvider>

@@ -46,14 +46,21 @@ export function DocumentView({
   return (
     <div
       className={cn(
-        "flex min-h-0 justify-center px-6",
+        "flex min-h-0 justify-center",
+        mode !== "edit" && "px-6",
         layout === "file"
-          ? "flex-1 overflow-y-auto py-10 [scrollbar-gutter:stable]"
-          : "pt-2 pb-10"
+          ? "flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+          : "flex-1 pt-2",
+        mode !== "edit" && (layout === "file" ? "py-10" : "pb-10")
       )}
       data-document-layout={layout}
     >
-      <div className="w-170 min-w-0 max-w-full">
+      <div
+        className={cn(
+          "min-w-0 max-w-full",
+          mode === "edit" ? "document-edit-frame flex w-full flex-col" : "w-170"
+        )}
+      >
         {mode === "edit" ? (
           <Suspense
             fallback={
