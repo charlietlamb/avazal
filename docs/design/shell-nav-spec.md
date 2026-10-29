@@ -286,3 +286,5 @@ Gaps: none in this section.
 - `done-actions.tsx` keeps its 14px key tile inside the Done chip (a key printed on a filled control, like `inline`).
 
 Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
+
+The far-right titlebar action is a 28px icon button with a 16px Phosphor ArrowClockwise icon, labelled “Reload Avazal”. It reloads the UI at the current URL from the installed renderer. When a downloaded desktop update is ready, the same slot shows DownloadSimple in the success colour and offers “Restart to update Avazal”.

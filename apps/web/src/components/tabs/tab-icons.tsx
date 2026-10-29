@@ -72,11 +72,6 @@ export const ForwardGlyph = glyph(
   14
 );
 
-export const DownloadGlyph = glyph(
-  <path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10" strokeWidth="1.4" {...ROUND} />,
-  14
-);
-
 export const FindGlyph = glyph(
   <>
     <circle
