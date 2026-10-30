@@ -4,6 +4,7 @@ import {
   readFollowedThreads,
   type SlackResponse,
   SlackTransport,
+  SlackWeb,
   SlackWebLive,
 } from "./web-api";
 
@@ -153,6 +154,50 @@ describe("slack web-api", () => {
       ],
     });
     expect(await slack.read()).toMatchObject({ ok: true });
+  });
+
+  test("a rate limit pauses every call to that team, not just the one limited", async () => {
+    const posts: { method: string; at: number }[] = [];
+    let limited = false;
+    const layer = SlackWebLive.pipe(
+      Layer.provide(
+        Layer.succeed(
+          SlackTransport,
+          SlackTransport.of({
+            post: (method) =>
+              Effect.sync(() => {
+                posts.push({ method, at: Date.now() });
+                if (method === "conversations.history" && !limited) {
+                  limited = true;
+                  return {
+                    ok: false,
+                    status: 429,
+                    json: null,
+                    retryAfterMs: 150,
+                  };
+                }
+                return ok({ ok: true, team_id: "T1", user_id: "U1" });
+              }),
+            token: () => Effect.succeed(Option.some("xoxc-abc")),
+            refresh: () => Effect.succeed(Option.some("xoxc-abc")),
+          })
+        )
+      )
+    );
+    const started = Date.now();
+    await Effect.runPromise(
+      Effect.flatMap(SlackWeb, (web) =>
+        Effect.all(
+          [
+            web.history("T1", { channel: "C1", limit: 1 }),
+            Effect.zipRight(Effect.sleep("20 millis"), web.identity("T1")),
+          ],
+          { concurrency: "unbounded" }
+        )
+      ).pipe(Effect.provide(layer))
+    );
+    const identityAt = posts.find((post) => post.method === "auth.test")?.at;
+    expect((identityAt ?? started) - started).toBeGreaterThanOrEqual(140);
   });
 
   test("returns a failure for a non-auth provider error", async () => {

@@ -52,8 +52,10 @@ export const ChatAccountControlLive = Layer.effect(
         ) {
           return;
         }
-        yield* backfills.reopen(workspaceId);
-        yield* jobs.enqueue({ _tag: "ChatHistoryStep", workspaceId });
+        const reopened = yield* backfills.reopen(workspaceId);
+        if (reopened > 0) {
+          yield* jobs.enqueue({ _tag: "ChatHistoryStep", workspaceId });
+        }
       }).pipe(
         Effect.withSpan("ChatAccountControl.setHistoryDays"),
         Effect.annotateLogs({ workspaceId })

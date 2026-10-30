@@ -75,8 +75,86 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
           wrongMember: [422, "ChatRejected"],
           wrongChannel: [422, "ChatRejected"],
           ok: [200, { applied: 2, skipped: 1, next: null }],
-          repeat: { applied: 2, skipped: 1, next: null },
+          repeat: { applied: 0, skipped: 3, next: null },
           stored: ["1700000001.000100", "1700000002.000200"],
+        });
+      }).pipe(Effect.scoped)
+  );
+  it.effect(
+    "never rewrites stored messages, drops future-dated ones, and only moves the cursor back",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-import-guard");
+        const general = conversationOf(SLACK.general);
+        const path = `/v1/chat/workspaces/${workspaceId}/messages/import`;
+        const put = (body: unknown) =>
+          call(path, { method: "PUT", body: JSON.stringify(body) });
+        const planOf = () =>
+          Effect.map(call(path, { method: "GET" }), (response) =>
+            response.body.conversations.find(
+              (entry: { conversationId: string }) =>
+                entry.conversationId === SLACK.general
+            )
+          );
+        const db = yield* Database;
+        const now = Math.floor(Date.now() / 1000);
+        const ts = (ago: number) => `${now - ago}.000100`;
+        const page = (
+          messages: readonly unknown[],
+          backfill?: { readonly hasMore: boolean }
+        ) =>
+          put({
+            memberId,
+            conversationId: SLACK.general,
+            messages,
+            ...(backfill === undefined ? {} : { backfill }),
+          });
+
+        yield* page(
+          [
+            message(ts(10), memberId, "real"),
+            message(ts(20), memberId, "older"),
+          ],
+          { hasMore: true }
+        );
+        yield* page([message(ts(30), memberId, "oldest")], { hasMore: true });
+        const forged = yield* page([
+          {
+            ...message(ts(10), "U0FORGED", "rewritten"),
+            edited: { user: "U0FORGED", ts: `${now + 86_400}.000000` },
+          },
+          message(`${now + 86_400}.000100`, memberId, "from the future"),
+        ]);
+        const stale = yield* page([message(ts(10), memberId, "real")], {
+          hasMore: true,
+        });
+        const [row] = yield* Effect.promise(() =>
+          db
+            .select({ author: chatMessage.authorExternalId })
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.conversationId, general),
+                eq(chatMessage.externalId, ts(10))
+              )
+            )
+        );
+        const future = yield* storedTs(general, [`${now + 86_400}.000100`]);
+        const plan = yield* planOf();
+
+        expect({
+          forged: forged.body,
+          author: row?.author,
+          future,
+          stale: stale.body.next,
+          cursor: plan?.before,
+        }).toEqual({
+          forged: { applied: 0, skipped: 2, next: null },
+          author: memberId,
+          future: [],
+          stale: ts(30),
+          cursor: ts(30),
         });
       }).pipe(Effect.scoped)
   );

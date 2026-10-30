@@ -79,7 +79,9 @@ export const setChatHistory = ({
 }) =>
   Effect.gen(function* () {
     yield* ownConnection(
-      (connection) => connection.workspace.id === path.workspaceId
+      (connection) =>
+        connection.workspace.id === path.workspaceId &&
+        connection.account.status === "active"
     );
     yield* (yield* ChatAccountControl)
       .setHistoryDays(path.workspaceId, payload.historyDays)

@@ -52,6 +52,10 @@ export interface ChatLookupsShape {
   ) => Effect.Effect<
     readonly { readonly conversationId: string; readonly rootId: string }[]
   >;
+  readonly storedMessageIds: (
+    conversationId: ConversationId,
+    externalIds: readonly ExternalId[]
+  ) => Effect.Effect<ReadonlySet<string>>;
   readonly workspaceViewer: (
     session: Session,
     workspaceId: ChatWorkspaceId
@@ -181,7 +185,28 @@ export const ChatLookupsLive = Layer.effect(
         );
       }).pipe(Effect.withSpan("ChatLookups.conversationIds"));
 
+    const storedMessageIds = (
+      conversationId: ConversationId,
+      externalIds: readonly ExternalId[]
+    ) =>
+      Effect.promise(async () => {
+        if (externalIds.length === 0) {
+          return new Set<string>();
+        }
+        const rows = await db
+          .select({ externalId: chatMessage.externalId })
+          .from(chatMessage)
+          .where(
+            and(
+              eq(chatMessage.conversationId, conversationId),
+              inArray(chatMessage.externalId, [...externalIds])
+            )
+          );
+        return new Set<string>(rows.map((row) => row.externalId));
+      }).pipe(Effect.withSpan("ChatLookups.storedMessageIds"));
+
     return ChatLookups.of({
+      storedMessageIds,
       conversationIds,
       conversationViewer,
       workspaceViewer,

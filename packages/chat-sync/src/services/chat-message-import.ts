@@ -15,10 +15,18 @@ import type {
 import type { Session } from "@avazal/schema/principal";
 import { historyChanges } from "@avazal/slack/from-history";
 import { SlackMessage } from "@avazal/slack/message";
-import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
+import {
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import { historyCutoff, pastCutoff } from "./backfill";
 import { type BackfillPlanItem, BackfillStore } from "./backfill-store";
-import { ChatJobs } from "./chat-jobs";
+import { MemberResolve } from "./member-resolve";
 import {
   WriteContext,
   type WriteError,
@@ -27,9 +35,15 @@ import {
 } from "./write-context";
 
 const decodeMessage = Schema.decodeUnknownOption(SlackMessage);
-const toExternalId = Schema.decodeSync(ExternalId);
 
 const FORWARD_OVERLAP = Duration.minutes(5);
+const CLOCK_SKEW = Duration.minutes(5);
+const MILLIS_PER_SECOND = 1000;
+
+const notAfter = (message: SlackMessage, latestMillis: number) =>
+  [message.ts, message.edited?.ts].every(
+    (ts) => ts === undefined || Number(ts) * MILLIS_PER_SECOND <= latestMillis
+  );
 
 const tsOf = (millis: number) =>
   ExternalId.make(`${Math.floor(millis / 1000)}.000000`);
@@ -84,7 +98,7 @@ export const ChatMessageImportLive = Layer.effect(
     const context = yield* WriteContext;
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
-    const jobs = yield* ChatJobs;
+    const members = yield* MemberResolve;
     const backfills = yield* BackfillStore;
 
     const plan = (session: Session, workspaceId: ChatWorkspaceId) =>
@@ -125,8 +139,7 @@ export const ChatMessageImportLive = Layer.effect(
         const boundary = page.hasMore
           ? Option.map(oldestTs(page.messages), ExternalId.make)
           : Option.none<ExternalId>();
-        const cut = Option.isSome(boundary) && pastCutoff(page.changes, cutoff);
-        yield* backfills.record({
+        return yield* backfills.record({
           conversation: {
             id: conversationId,
             externalId: batch.conversationId,
@@ -135,32 +148,9 @@ export const ChatMessageImportLive = Layer.effect(
           },
           organizationId: writer.viewer.workspace.organizationId,
           next: boundary,
-          cutoff: cut,
+          cutoff: Option.isSome(boundary) && pastCutoff(page.changes, cutoff),
         });
-        return cut ? Option.none<ExternalId>() : boundary;
       });
-
-    const resolveAuthors = (
-      workspaceId: ChatWorkspaceId,
-      messages: readonly SlackMessage[]
-    ) => {
-      const authors = [
-        ...new Set(
-          messages.flatMap((message) =>
-            typeof message.user === "string" ? [message.user] : []
-          )
-        ),
-      ];
-      return authors.length === 0
-        ? Effect.void
-        : jobs
-            .enqueue({
-              _tag: "ChatResolveMembers",
-              workspaceId,
-              memberIds: authors.map((author) => toExternalId(author)),
-            })
-            .pipe(Effect.ignoreLogged);
-    };
 
     const importBatch = (
       session: Session,
@@ -183,13 +173,21 @@ export const ChatMessageImportLive = Layer.effect(
             reason: "You are not a member of that channel",
           });
         }
+        const latestAllowed =
+          (yield* Clock.currentTimeMillis) + Duration.toMillis(CLOCK_SKEW);
         const messages = batch.messages.flatMap((raw) =>
           Option.match(decodeMessage(raw), {
             onNone: () => [],
-            onSome: (message) => [message],
+            onSome: (message) =>
+              notAfter(message, latestAllowed) ? [message] : [],
           })
         );
-        const changes = historyChanges(batch.conversationId, messages);
+        const stored = yield* lookups.storedMessageIds(
+          conversationId,
+          messages.map((message) => ExternalId.make(message.ts))
+        );
+        const unseen = messages.filter((message) => !stored.has(message.ts));
+        const changes = historyChanges(batch.conversationId, unseen);
         if (changes.length > 0) {
           yield* store.apply(writer.workspaceId, changes);
         }
@@ -199,12 +197,12 @@ export const ChatMessageImportLive = Layer.effect(
             : yield* recordPage(writer, conversationId, batch, {
                 hasMore: batch.backfill.hasMore,
                 messages,
-                changes,
+                changes: historyChanges(batch.conversationId, messages),
               });
-        yield* resolveAuthors(writer.workspaceId, messages);
+        yield* members.afterApply(writer.workspaceId, changes);
         return {
-          applied: messages.length,
-          skipped: batch.messages.length - messages.length,
+          applied: unseen.length,
+          skipped: batch.messages.length - unseen.length,
           next: Option.getOrNull(next),
         };
       }).pipe(

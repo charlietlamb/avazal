@@ -56,6 +56,26 @@ const parseUrl = (url: string) => {
   }
 };
 
+const SLACK_REQUESTS = ["https://*.slack.com/*", "wss://*.slack.com/*"];
+const API_METHOD = /^\/api\/([\w.]+)$/;
+const SIDE_EFFECT_METHOD =
+  /^(mark|view|set|join|leave|open|close|create|update|delete|add|remove|post|send|invite|kick|archive|unarchive|rename|pin|unpin|star|unstar|share|end)/i;
+
+const hasSideEffect = (url: string) => {
+  const parsed = parseUrl(url);
+  if (parsed === null) {
+    return true;
+  }
+  if (parsed.protocol === "wss:") {
+    return true;
+  }
+  const method = parsed.pathname.match(API_METHOD)?.[1];
+  return (
+    method !== undefined &&
+    SIDE_EFFECT_METHOD.test(method.split(".").at(-1) ?? "")
+  );
+};
+
 const tokenExpr = (teamId: string) =>
   `(JSON.parse(localStorage.getItem('localConfig_v2')||'{}').teams||{})[${JSON.stringify(teamId)}]?.token || null`;
 const TEAMS_EXPR =
@@ -69,6 +89,17 @@ export const createSlackView = (): SlackView => {
   slackSession.setPermissionCheckHandler(() => false);
   const tokens = new Map<string, string>();
   const pending = new Map<string, Promise<string | null>>();
+  const readOnly = new Set<number>();
+  slackSession.webRequest.onBeforeRequest(
+    { urls: SLACK_REQUESTS },
+    (details, done) =>
+      done({
+        cancel:
+          details.webContentsId !== undefined &&
+          readOnly.has(details.webContentsId) &&
+          hasSideEffect(details.url),
+      })
+  );
 
   const post = (method: string, body: URLSearchParams) =>
     new Promise<SlackResponse>((resolve) => {
@@ -125,7 +156,7 @@ export const createSlackView = (): SlackView => {
         contextIsolation: true,
         nodeIntegration: false,
         webviewTag: false,
-        backgroundThrottling: false,
+        backgroundThrottling: show,
       },
     });
 
@@ -154,6 +185,8 @@ export const createSlackView = (): SlackView => {
 
   const openTokenWindow = async (teamId: string): Promise<string | null> => {
     const window = makeWindow(false);
+    const contentsId = window.webContents.id;
+    readOnly.add(contentsId);
     try {
       await loadClient(window);
       for (let i = 0; i < TOKEN_TRIES; i++) {
@@ -169,6 +202,7 @@ export const createSlackView = (): SlackView => {
       }
       return null;
     } finally {
+      readOnly.delete(contentsId);
       if (!window.isDestroyed()) {
         window.destroy();
       }

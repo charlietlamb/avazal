@@ -95,10 +95,22 @@ export const messageChanges = (
   ];
 };
 
+const APPLY_ORDER: Readonly<Partial<Record<ChatChange["_tag"], number>>> = {
+  FileUpserted: 0,
+  MessageUpserted: 1,
+};
+const LAST = 2;
+
+const applyRank = (change: ChatChange) => APPLY_ORDER[change._tag] ?? LAST;
+
 export const historyChanges = (
   conversationId: ExternalId,
   messages: readonly SlackMessage[]
 ): readonly ChatChange[] =>
-  messages.flatMap((message) =>
-    messageChanges(conversationId, message, "complete")
-  );
+  messages
+    .flatMap((message) => messageChanges(conversationId, message, "complete"))
+    .map((change, index) => ({ change, index }))
+    .sort(
+      (a, b) => applyRank(a.change) - applyRank(b.change) || a.index - b.index
+    )
+    .map(({ change }) => change);

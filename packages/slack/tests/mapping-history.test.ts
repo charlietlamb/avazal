@@ -37,13 +37,12 @@ const section = (text: string): RichText => ({
 });
 
 describe("historyChanges over the captured #billing-approvals page", () => {
-  test("every message becomes one upsert, in page order, each followed by its reactions", () => {
+  test("files, then every message upsert in page order, then reactions, so upserts batch", () => {
     const tags = changes.map((change) => change._tag);
+    const runs = tags.filter((tag, index) => tag !== tags[index - 1]);
     expect(tags.filter((tag) => tag === "MessageUpserted")).toHaveLength(23);
     expect(tags.filter((tag) => tag === "ReactionsReplaced")).toHaveLength(23);
-    expect(tags.slice(0, 4)).toEqual([
-      "MessageUpserted",
-      "ReactionsReplaced",
+    expect(runs.filter((tag) => tag !== "FileUpserted")).toEqual([
       "MessageUpserted",
       "ReactionsReplaced",
     ]);

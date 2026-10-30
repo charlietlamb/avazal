@@ -1,9 +1,11 @@
 import {
+  Clock,
   Context,
   Duration,
   Effect,
   Layer,
   Option,
+  Ref,
   Schedule,
   Schema,
 } from "effect";
@@ -254,15 +256,43 @@ export const SlackWebLive = Layer.effect(
   SlackWeb,
   Effect.gen(function* () {
     const transport = yield* SlackTransport;
+    const cooldowns = yield* Ref.make<ReadonlyMap<string, number>>(new Map());
+
+    const waitForCooldown = (teamId: string) =>
+      Effect.gen(function* () {
+        const until = (yield* Ref.get(cooldowns)).get(teamId) ?? 0;
+        const now = yield* Clock.currentTimeMillis;
+        if (until > now) {
+          yield* Effect.sleep(Duration.millis(until - now));
+        }
+      });
+
+    const coolDown = (teamId: string, error: SlackRateLimited) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        Ref.update(cooldowns, (all) =>
+          new Map(all).set(
+            teamId,
+            Math.max(all.get(teamId) ?? 0, now + error.retryAfterMs)
+          )
+        )
+      );
 
     const attempt = (
+      teamId: string,
       token: string,
       method: string,
       params: Readonly<Record<string, string>>
     ) =>
-      Effect.flatMap(
-        transport.post(method, new URLSearchParams({ ...params, token })),
-        (response) => classify(method, response)
+      waitForCooldown(teamId).pipe(
+        Effect.zipRight(
+          transport.post(method, new URLSearchParams({ ...params, token }))
+        ),
+        Effect.flatMap((response) => classify(method, response)),
+        Effect.tapError((error) =>
+          error._tag === "SlackRateLimited"
+            ? coolDown(teamId, error)
+            : Effect.void
+        )
       );
 
     const signedIn = (lookup: Effect.Effect<Option.Option<string>>) =>
@@ -281,11 +311,11 @@ export const SlackWebLive = Layer.effect(
       schema: Schema.Schema<A, I>
     ) =>
       Effect.flatMap(signedIn(transport.token(teamId)), (token) =>
-        attempt(token, method, params)
+        attempt(teamId, token, method, params)
       ).pipe(
         Effect.catchTag("SlackAuthExpired", () =>
           Effect.flatMap(signedIn(transport.refresh(teamId)), (token) =>
-            attempt(token, method, params)
+            attempt(teamId, token, method, params)
           )
         ),
         Effect.retry({ schedule: backoff, while: isRetryable }),

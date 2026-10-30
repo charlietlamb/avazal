@@ -55,8 +55,10 @@ export interface BackfillStoreShape {
     workspaceId: ChatWorkspaceId,
     accountId: ChatAccountId
   ) => Effect.Effect<readonly BackfillPlanItem[]>;
-  readonly record: (page: BackfillPage) => Effect.Effect<void>;
-  readonly reopen: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
+  readonly record: (
+    page: BackfillPage
+  ) => Effect.Effect<Option.Option<ExternalId>>;
+  readonly reopen: (workspaceId: ChatWorkspaceId) => Effect.Effect<number>;
   readonly reset: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
 }
 
@@ -73,6 +75,12 @@ const LATEST_TOP_LEVEL = sql<string | null>`(
       or ${chatMessage.isBroadcast})
 )`;
 const UNREAD_FIRST = sql`case when ${chatMembership.lastReadAt} is null or ${chatMembership.lastReadAt} < ${chatConversation.latestMessageAt} then 0 else 1 end`;
+
+const movesBackward = sql`${chatSyncState.backfillCompletedAt} is null and (
+  ${chatSyncState.backfillPageToken} is null
+  or excluded.backfill_page_token is null
+  or excluded.backfill_page_token::numeric < ${chatSyncState.backfillPageToken}::numeric
+)`;
 
 export const BackfillStoreLive = Layer.effect(
   BackfillStore,
@@ -232,21 +240,48 @@ export const BackfillStoreLive = Layer.effect(
             Option.isNone(page.next) || page.cutoff ? now : null,
           updatedAt: now,
         };
-        yield* Effect.promise(() =>
+        const resource = conversationResource(page.conversation.id);
+        const cursor = {
+          pageToken: chatSyncState.backfillPageToken,
+          completedAt: chatSyncState.backfillCompletedAt,
+        };
+        const written = yield* Effect.promise(() =>
           db
             .insert(chatSyncState)
             .values({
               workspaceId: page.conversation.workspaceId,
-              resource: conversationResource(page.conversation.id),
+              resource,
               organizationId: page.organizationId,
               ...columns,
             })
             .onConflictDoUpdate({
               target: [chatSyncState.workspaceId, chatSyncState.resource],
               set: columns,
+              setWhere: movesBackward,
             })
+            .returning(cursor)
         );
-      });
+        const [current] =
+          written.length > 0
+            ? written
+            : yield* Effect.promise(() =>
+                db
+                  .select(cursor)
+                  .from(chatSyncState)
+                  .where(
+                    and(
+                      eq(
+                        chatSyncState.workspaceId,
+                        page.conversation.workspaceId
+                      ),
+                      eq(chatSyncState.resource, resource)
+                    )
+                  )
+              );
+        return current === undefined || current.completedAt !== null
+          ? Option.none<ExternalId>()
+          : Option.map(Option.fromNullable(current.pageToken), ExternalId.make);
+      }).pipe(Effect.withSpan("BackfillStore.record"));
 
     const reopen = (workspaceId: ChatWorkspaceId) =>
       Effect.flatMap(Clock.currentTimeMillis, (millis) =>
@@ -262,8 +297,12 @@ export const BackfillStoreLive = Layer.effect(
                 isNotNull(chatSyncState.backfillPageToken)
               )
             )
+            .returning({ resource: chatSyncState.resource })
         )
-      ).pipe(Effect.asVoid, Effect.withSpan("BackfillStore.reopen"));
+      ).pipe(
+        Effect.map((rows) => rows.length),
+        Effect.withSpan("BackfillStore.reopen")
+      );
 
     const reset = (workspaceId: ChatWorkspaceId) =>
       Effect.promise(() =>

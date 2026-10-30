@@ -72,12 +72,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885341.564079",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -181,12 +175,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885341.416739",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -270,12 +258,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885341.016329",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -332,12 +314,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885340.867099",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -404,12 +380,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885340.723069",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -496,12 +466,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885340.551459",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -670,12 +634,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885340.360639",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -766,12 +724,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885340.096059",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -855,12 +807,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885339.945159",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -949,12 +895,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885339.337719",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -1263,12 +1203,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885339.168999",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -1402,12 +1336,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885339.019179",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -1604,12 +1532,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885338.859819",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -1681,12 +1603,6 @@ exports[`historyChanges over the captured #billing-approvals page golden 1`] = `
         "rootId": "1792885338.650299",
       },
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885338.650299",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -1800,12 +1716,6 @@ Sarah Kim"
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885328.867939",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -1924,12 +1834,6 @@ Sarah Kim"
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885328.574339",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -2043,12 +1947,6 @@ Sarah Kim"
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885328.336549",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -2178,12 +2076,6 @@ Daniel Ortiz"
       "system": null,
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885328.181549",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -2355,12 +2247,6 @@ Priya Raman"
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885327.955019",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -2400,12 +2286,6 @@ Priya Raman"
       },
       "thread": null,
     },
-  },
-  {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792885327.796679",
-    "reactions": [],
   },
   {
     "_tag": "MessageUpserted",
@@ -2449,12 +2329,6 @@ Priya Raman"
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792851041.093159",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -2496,12 +2370,6 @@ Priya Raman"
     },
   },
   {
-    "_tag": "ReactionsReplaced",
-    "conversationId": "C0CBZASTGE8",
-    "messageId": "1792851041.017049",
-    "reactions": [],
-  },
-  {
     "_tag": "MessageUpserted",
     "conversationId": "C0CBZASTGE8",
     "message": {
@@ -2541,6 +2409,138 @@ Priya Raman"
       },
       "thread": null,
     },
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885341.564079",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885341.416739",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885341.016329",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.867099",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.723069",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.551459",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.360639",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885340.096059",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.945159",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.337719",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.168999",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885339.019179",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885338.859819",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885338.650299",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.867939",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.574339",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.336549",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885328.181549",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885327.955019",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792885327.796679",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792851041.093159",
+    "reactions": [],
+  },
+  {
+    "_tag": "ReactionsReplaced",
+    "conversationId": "C0CBZASTGE8",
+    "messageId": "1792851041.017049",
+    "reactions": [],
   },
   {
     "_tag": "ReactionsReplaced",
