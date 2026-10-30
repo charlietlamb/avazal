@@ -25,7 +25,8 @@
     "./poll-presence": "./src/services/poll-presence.ts",
     "./read-refresh": "./src/services/read-refresh.ts",
     "./write-context": "./src/services/write-context.ts",
-    "./chat-tokens": "./src/services/chat-tokens.ts"
+    "./chat-tokens": "./src/services/chat-tokens.ts",
+    "./chat-message-import": "./src/services/chat-message-import.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

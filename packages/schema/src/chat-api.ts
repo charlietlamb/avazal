@@ -41,6 +41,7 @@ import {
   ExternalId,
 } from "./chat-ids";
 import { ChatMessage } from "./chat-message";
+import { MessageImportBatch, MessageImported } from "./chat-message-import";
 import {
   OperationHeaders,
   OperationId,
@@ -566,6 +567,17 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(FollowedThreadsSnapshot)
       .addSuccess(FollowedThreadsImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "importMessages",
+      "/v1/chat/workspaces/:workspaceId/messages/import"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(MessageImportBatch)
+      .addSuccess(MessageImported)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

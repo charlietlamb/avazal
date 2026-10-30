@@ -18,7 +18,9 @@
     "./tiers": "./src/tiers.ts",
     "./wire": "./src/wire.ts",
     "./canvas-source": "./src/canvas-source.ts",
-    "./canvas-contract": "./src/canvas-contract.ts"
+    "./canvas-contract": "./src/canvas-contract.ts",
+    "./from-history": "./src/mapping/from-history.ts",
+    "./message": "./src/schemas/message.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -18,6 +18,7 @@ import { ChatConnectInvitesLive } from "@avazal/chat-sync/chat-connect-invites";
 import { ChatFeaturedWorkflowsLive } from "@avazal/chat-sync/chat-featured-workflows";
 import { ChatFollowedThreadsLive } from "@avazal/chat-sync/chat-followed-threads";
 import { ChatMeLive } from "@avazal/chat-sync/chat-me";
+import { ChatMessageImportLive } from "@avazal/chat-sync/chat-message-import";
 import { ChatSearchLive } from "@avazal/chat-sync/chat-search";
 import { ChatSurfacesLive } from "@avazal/chat-sync/chat-surfaces";
 import { ChatUsergroupsLive } from "@avazal/chat-sync/chat-usergroups";
@@ -36,6 +37,7 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatConnectInvitesLive,
   ChatFeaturedWorkflowsLive,
   ChatFollowedThreadsLive,
+  ChatMessageImportLive,
   ChatSearchLive,
   ChatSurfacesLive
 ).pipe(
