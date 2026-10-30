@@ -2,7 +2,7 @@ import { shortAge } from "@avazal/ui/lib/time-label";
 import { useQuery } from "@tanstack/react-query";
 import { messagesQuery } from "@/chat/chat-queries";
 import type { RecentPlace } from "@/command-menu/recent-places";
-import { ChatPreview } from "@/components/new-tab/chat-preview";
+import { ChatPreview, latestLines } from "@/components/new-tab/chat-preview";
 import { DocumentPreview } from "@/components/new-tab/document-preview";
 import { MailPreview } from "@/components/new-tab/mail-preview";
 import { PlacePreview } from "@/components/new-tab/place-preview";
@@ -67,7 +67,7 @@ function ChatCard({
       meta={null}
       onOpen={onOpen}
       preview={
-        missing(query, page?.messages.length === 0) ? (
+        missing(query, page !== undefined && latestLines(page).length === 0) ? (
           fallbackOf(place, view)
         ) : (
           <ChatPreview page={page} />

@@ -39,7 +39,7 @@ const lineOf = (page: MessagePage, message: ChatMessage): Line | null => {
   };
 };
 
-const latestLines = (page: MessagePage): readonly Line[] =>
+export const latestLines = (page: MessagePage): readonly Line[] =>
   page.messages.flatMap((message) => lineOf(page, message) ?? []).slice(-SHOWN);
 
 export function ChatPreview({
