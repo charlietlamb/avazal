@@ -78,7 +78,7 @@ export const ChatMessageImportLive = Layer.effect(
                 workspaceId: writer.workspaceId,
                 memberIds: authors.map((author) => toExternalId(author)),
               })
-              .pipe(Effect.ignore);
+              .pipe(Effect.ignoreLogged);
           }
           return {
             applied: messages.length,

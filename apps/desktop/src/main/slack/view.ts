@@ -58,6 +58,7 @@ export const createSlackView = (): SlackView => {
   );
   slackSession.setPermissionCheckHandler(() => false);
   const tokens = new Map<string, string>();
+  const pending = new Map<string, Promise<string | null>>();
 
   // Steady-state reads go through the main process with the partition's cookies
   // and the cached workspace token — no Slack renderer window is kept alive.
@@ -142,7 +143,7 @@ export const createSlackView = (): SlackView => {
 
   // Transient window: boot the client just long enough to read a fresh token,
   // then destroy it so no renderer lingers.
-  const fetchToken = async (teamId: string): Promise<string | null> => {
+  const openTokenWindow = async (teamId: string): Promise<string | null> => {
     const window = makeWindow(false);
     try {
       await loadClient(window);
@@ -163,6 +164,19 @@ export const createSlackView = (): SlackView => {
         window.destroy();
       }
     }
+  };
+
+  // Coalesce concurrent fetches for the same workspace onto one window.
+  const fetchToken = (teamId: string): Promise<string | null> => {
+    const existing = pending.get(teamId);
+    if (existing) {
+      return existing;
+    }
+    const inflight = openTokenWindow(teamId).finally(() =>
+      pending.delete(teamId)
+    );
+    pending.set(teamId, inflight);
+    return inflight;
   };
 
   const read = async (teamId: string): Promise<SlackRead> => {
