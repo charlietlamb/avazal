@@ -188,11 +188,7 @@ export function ChatScreen({
               />
             </AppPanel>
           </AppSidebarProvider>
-          <ChatCommandSource
-            rows={rows}
-            run={chatCommands.run}
-            show={chatCommands.show}
-          />
+          <ChatCommandSource run={chatCommands.run} show={chatCommands.show} />
           <MessageDialogs />
           <ChannelDialogsHost />
           <OutboxReconnect />

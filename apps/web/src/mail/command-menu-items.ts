@@ -5,10 +5,11 @@ import type {
   StoredTab,
 } from "@avazal/schema/mail-ai";
 import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { senderName } from "@/mail/addresses";
 import { type CommandId, keysFor, labelFor } from "@/mail/keymap";
 import { type MailView, viewTitle } from "@/mail/mail-view";
-import { MOVE_TARGETS, TABS } from "@/mail/tabs";
+import { MOVE_TARGETS, TAB_ORDER, TABS } from "@/mail/tabs";
 import type { ThreadTab } from "@/tabs/tab-model";
 
 export type ActionIcon =
@@ -138,3 +139,13 @@ export const menuThreads = (
     })
   );
 };
+
+export const SEARCHED_VIEWS: readonly MailView[] = [
+  ...TAB_ORDER.map((tab) => ({ tab })),
+  { folder: "drafts" },
+];
+
+export const toViewThreads = (
+  results: readonly UseQueryResult<InboxPage>[]
+): readonly ViewThreads[] =>
+  SEARCHED_VIEWS.map((view, index) => ({ view, page: results[index]?.data }));

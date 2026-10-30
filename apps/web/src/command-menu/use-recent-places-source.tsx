@@ -7,6 +7,7 @@ import {
   useRecentPlaces,
 } from "@/command-menu/recent-places";
 import { RecentPlaceIcon } from "@/components/shell/recent-place-icon";
+import { TabMarkIcon } from "@/components/shell/tab-mark-icon";
 import { useTabView } from "@/components/tabs/tab-view";
 import { recentPlaceKind } from "@/tabs/recent-place-kind";
 import {
@@ -51,9 +52,7 @@ export function useRecentPlacesSource() {
               isChatTab(place) || isThreadTab(place) ? (
                 <RecentPlaceIcon place={place} />
               ) : (
-                <span className="flex size-4 items-center justify-center text-icon [&_svg]:size-3.5">
-                  {viewOf(place).mark}
-                </span>
+                <TabMarkIcon mark={viewOf(place).mark} />
               ),
             onSelect: () => open(place),
             tab: place,

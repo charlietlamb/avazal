@@ -7,8 +7,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatCommandId } from "@/chat/chat-commands";
-import { chatMenuGroups } from "@/chat/chat-menu-items";
-import type { ChatView } from "@/chat/chat-view";
+import { chatMenuGroups, conversationGroup } from "@/chat/chat-menu-items";
 
 const row = (
   name: string,
@@ -48,15 +47,17 @@ const ROWS = [
 
 const menu = () => {
   const ran: ChatCommandId[] = [];
-  const shown: ChatView[] = [];
-  const groups = chatMenuGroups({
-    me: null,
-    members: new Map(),
-    rows: ROWS,
-    run: (id) => ran.push(id),
-    show: (view) => shown.push(view),
-  });
-  return { groups, ran, shown };
+  const opened: string[] = [];
+  const groups = [
+    ...chatMenuGroups((id) => ran.push(id)),
+    conversationGroup({
+      me: null,
+      members: new Map(),
+      open: (tab) => opened.push(tab.id),
+      rows: ROWS,
+    }),
+  ];
+  return { groups, opened, ran };
 };
 
 describe("chatMenuGroups", () => {
@@ -93,37 +94,25 @@ describe("chatMenuGroups", () => {
   });
 
   test("marks unread conversations that aren't muted", () => {
-    const unread = chatMenuGroups({
+    const unread = conversationGroup({
       me: null,
       members: new Map(),
+      open: () => undefined,
       rows: [
         { ...row("design"), unread: 2 },
         { ...row("general"), unread: 4, muted: true },
       ],
-      run: () => undefined,
-      show: () => undefined,
-    })
-      .at(-1)
-      ?.items.map((item) => [item.label, item.unread]);
+    }).items.map((item) => [item.label, item.unread]);
     expect(unread).toEqual([
       ["design", true],
       ["general", false],
     ]);
   });
 
-  test("jumps to a conversation and runs chat commands", () => {
-    const { groups, ran, shown } = menu();
+  test("opens a conversation tab and runs chat commands", () => {
+    const { groups, opened, ran } = menu();
     groups[1]?.items[0]?.onSelect();
     groups[2]?.items[0]?.onSelect();
-    expect([ran, shown]).toEqual([
-      ["chat.newMessage"],
-      [
-        {
-          kind: "conversation",
-          conversationId: ConversationId.make("chcv_design"),
-          threadId: null,
-        },
-      ],
-    ]);
+    expect([ran, opened]).toEqual([["chat.newMessage"], ["chcv_design"]]);
   });
 });

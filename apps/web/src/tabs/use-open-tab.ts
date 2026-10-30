@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { patchChatSearch } from "@/chat/chat-view";
+import { type ChatView, patchChatSearch } from "@/chat/chat-view";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
 import {
@@ -34,15 +34,15 @@ export const chatTabSearch = (tab: ChatTab) => ({
   workspace: tab.workspaceId,
 });
 
-const chatTabRoute = (tab: ChatTab, chatHere: boolean) => ({
+const chatRoute = (
+  view: ChatView,
+  chatHere: boolean,
+  extra: Record<string, unknown> = {}
+) => ({
   to: chatHere ? "." : "/chat",
   search: (previous: Record<string, unknown>) => ({
-    ...patchChatSearch({
-      kind: "conversation",
-      conversationId: tab.id,
-      threadId: null,
-    })(chatHere ? previous : {}),
-    workspace: tab.workspaceId,
+    ...patchChatSearch(view)(chatHere ? previous : {}),
+    ...extra,
   }),
 });
 
@@ -71,14 +71,17 @@ export function useOpenTab() {
         return;
       }
       if (tab !== null && isChatHomeTab(tab)) {
-        navigate({
-          to: chatHere ? "." : "/chat",
-          search: patchChatSearch({ kind: "activity", tab: "all" }),
-        });
+        navigate(chatRoute({ kind: "activity", tab: "all" }, chatHere));
         return;
       }
       if (tab !== null && isChatTab(tab)) {
-        navigate(chatTabRoute(tab, chatHere));
+        navigate(
+          chatRoute(
+            { kind: "conversation", conversationId: tab.id, threadId: null },
+            chatHere,
+            { workspace: tab.workspaceId }
+          )
+        );
         return;
       }
       if (tab !== null && isSectionTab(tab) && tab.id === "calendar") {
