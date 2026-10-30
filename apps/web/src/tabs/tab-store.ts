@@ -120,7 +120,12 @@ export const showBlankTab = (id: string) => showBlank(id);
 
 export const hideBlankTab = () => showBlank(null);
 
-export const fillBlankTab = () => {
+export const beforeNavigate = () => {
+  dismissed = null;
+  fillBlankTab();
+};
+
+const fillBlankTab = () => {
   const target = shownBlank;
   if (target === null) {
     return;
