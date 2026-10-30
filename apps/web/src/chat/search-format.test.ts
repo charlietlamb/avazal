@@ -1,44 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { providerNote, searchTime } from "@/chat/search-format";
-
-const now = new Date("2026-10-21T10:15:00Z");
-const zone = "UTC";
-
-describe("searchTime", () => {
-  test("today and yesterday name the day and the clock", () => {
-    expect(searchTime(new Date("2026-10-21T10:22:00Z"), now, zone)).toBe(
-      "Today 10:22 AM"
-    );
-    expect(searchTime(new Date("2026-10-20T16:40:00Z"), now, zone)).toBe(
-      "Yesterday 4:40 PM"
-    );
-  });
-
-  test("this week shows the weekday and clock, older shows the date", () => {
-    expect(searchTime(new Date("2026-10-19T09:12:00Z"), now, zone)).toBe(
-      "Mon 9:12 AM"
-    );
-    expect(searchTime(new Date("2026-09-30T09:12:00Z"), now, zone)).toBe(
-      "30 Sep"
-    );
-  });
-
-  test("yesterday is the calendar day before, after the clocks go forward", () => {
-    const afterChange = new Date("2026-03-29T23:30:00Z");
-    expect([
-      searchTime(
-        new Date("2026-03-29T12:00:00Z"),
-        afterChange,
-        "Europe/London"
-      ),
-      searchTime(
-        new Date("2026-03-28T12:00:00Z"),
-        afterChange,
-        "Europe/London"
-      ),
-    ]).toEqual(["Yesterday 1:00 PM", "Sat 12:00 PM"]);
-  });
-});
+import { providerNote } from "@/chat/search-format";
 
 describe("providerNote", () => {
   test("names the provider for each search state", () => {

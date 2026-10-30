@@ -4,8 +4,8 @@ import { Badge } from "@avazal/ui/components/badge";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { type Members, speakerOf } from "@/chat/chat-directory";
+import { activityTime } from "@/chat/chat-time";
 import { laterPreview } from "@/chat/later-view";
-import { searchTime } from "@/chat/search-format";
 import { ActivityPlace } from "@/components/chat/activity-place";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -67,7 +67,7 @@ export function SearchMessageRow({
       </List.Text>
       <List.Meta className={META_LANE}>
         <time dateTime={message.sentAt.toISOString()}>
-          {searchTime(message.sentAt, now)}
+          {activityTime(message.sentAt, now)}
         </time>
       </List.Meta>
     </List.Row>
