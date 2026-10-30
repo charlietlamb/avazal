@@ -259,9 +259,7 @@ export function MessageStream({
             />
           ))}
           {footer ? (
-            <div className="sticky bottom-0 z-10 mt-1 bg-[linear-gradient(to_top,var(--color-panel)_24px,transparent_24px)]">
-              {footer}
-            </div>
+            <div className="sticky bottom-0 z-10 mt-1 bg-panel">{footer}</div>
           ) : null}
         </div>
       </div>
