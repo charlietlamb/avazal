@@ -29,7 +29,18 @@ export function NewTabSearch() {
     setQuery("");
     setApp("all");
   };
-  useInlineCommandMenu(open);
+  useInlineCommandMenu({
+    open,
+    toggle: () => {
+      if (open) {
+        close();
+        input.current?.blur();
+        return;
+      }
+      input.current?.focus();
+      setOpen(true);
+    },
+  });
   const menu = useCommandMenu({
     app,
     contents: useCommandMenuContents(),

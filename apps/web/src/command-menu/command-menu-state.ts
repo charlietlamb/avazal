@@ -1,4 +1,9 @@
-import { useEffect, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 
 interface CommandMenuState {
@@ -11,6 +16,7 @@ const CLOSED: CommandMenuState = { app: "all", open: false, query: "" };
 
 let state = CLOSED;
 let inlineMenus = 0;
+let inlineToggle: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 const notify = () => {
@@ -43,6 +49,10 @@ const openCommandMenu = () => set({ ...CLOSED, open: true });
 export const closeCommandMenu = () => set(CLOSED);
 
 export const toggleCommandMenu = () => {
+  if (!state.open && inlineToggle !== null) {
+    inlineToggle();
+    return;
+  }
   if (state.open) {
     closeCommandMenu();
     return;
@@ -83,9 +93,28 @@ export const useCommandMenuWanted = () =>
     () => false
   );
 
-export const useInlineCommandMenu = (active: boolean) =>
+export const useInlineCommandMenu = ({
+  open,
+  toggle,
+}: {
+  readonly open: boolean;
+  readonly toggle: () => void;
+}) => {
+  const latest = useRef(toggle);
+  useLayoutEffect(() => {
+    latest.current = toggle;
+  });
   useEffect(() => {
-    if (!active) {
+    const route = () => latest.current();
+    inlineToggle = route;
+    return () => {
+      if (inlineToggle === route) {
+        inlineToggle = null;
+      }
+    };
+  }, []);
+  useEffect(() => {
+    if (!open) {
       return;
     }
     inlineMenus += 1;
@@ -94,4 +123,5 @@ export const useInlineCommandMenu = (active: boolean) =>
       inlineMenus -= 1;
       notify();
     };
-  }, [active]);
+  }, [open]);
+};
