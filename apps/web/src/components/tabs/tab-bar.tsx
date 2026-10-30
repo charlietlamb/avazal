@@ -12,9 +12,7 @@ export function TabBar({
   activeId,
   end,
   extra,
-  home,
   more,
-  newTab,
   pane,
   section,
 }: {
@@ -22,9 +20,7 @@ export function TabBar({
   readonly activeId: string | null;
   readonly end?: ReactNode;
   readonly extra?: ReactNode;
-  readonly home: ReactNode;
   readonly more?: ReactNode;
-  readonly newTab: ReactNode;
   readonly pane: ReactNode;
   readonly section?: Section | null;
 }) {
@@ -38,12 +34,10 @@ export function TabBar({
     >
       <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}
-      {home}
       <TabStrip
         actions={actions}
         activeId={activeId}
         extra={extra}
-        newTab={newTab}
         section={section}
       />
       <div className="flex flex-1 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">

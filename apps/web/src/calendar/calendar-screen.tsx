@@ -2,7 +2,6 @@ import type { InboxPage } from "@avazal/schema/mail";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
-import { useLayoutEffect } from "react";
 import { CalendarBody } from "@/calendar/calendar-body";
 import { CalendarHeader, type CalendarPlace } from "@/calendar/calendar-header";
 import { localToday } from "@/calendar/calendar-layout";
@@ -15,7 +14,6 @@ import { daysWindow, rangeDays } from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
 import { CONNECTABLE } from "@/chat/provider-display";
-import { HomeTab } from "@/components/mail/inbox-home-tab";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
 import { MailTabBar } from "@/components/mail/mail-tab-bar";
@@ -31,7 +29,11 @@ import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { inboxUnread } from "@/mail/inbox-unread";
-import { rememberSection } from "@/tabs/tab-store";
+import { sectionTab } from "@/tabs/tab-model";
+import { useEnsureTab } from "@/tabs/use-ensure-tab";
+
+const CALENDAR_TAB = sectionTab("calendar");
+
 import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 
 const NEW_EVENT_URL = "https://calendar.google.com/calendar/r/eventedit";
@@ -62,7 +64,7 @@ export function CalendarScreen({
   const calendars = useQuery(calendarsQuery());
   const events = useQuery(calendarEventsQuery(window));
   const chatUnread = useChatRailUnread();
-  useLayoutEffect(() => rememberSection("calendar"), []);
+  useEnsureTab(CALENDAR_TAB);
   useDesktopAttention(page?.counts.needs_reply);
   return (
     <MailHomeContext value="/">
@@ -106,13 +108,7 @@ export function CalendarScreen({
               </div>
             </Sidebar>
             <AppPanel
-              bar={
-                <MailTabBar
-                  activeId="calendar"
-                  home={<HomeTab active={false} view={null} />}
-                  section="calendar"
-                />
-              }
+              bar={<MailTabBar activeId="calendar" section="calendar" />}
             >
               <main className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <CalendarHeader

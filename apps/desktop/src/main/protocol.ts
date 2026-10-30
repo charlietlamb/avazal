@@ -178,7 +178,7 @@ const devResponse = async (devUrl: string, request: Request, csp: string) => {
   const url = new URL(request.url);
   const response = await net.fetch(
     new URL(url.pathname + url.search, devUrl).href,
-    { bypassCustomProtocolHandlers: true }
+    { bypassCustomProtocolHandlers: true, headers: request.headers }
   );
   const type = response.headers.get("content-type") ?? "";
   return type.includes("text/html")

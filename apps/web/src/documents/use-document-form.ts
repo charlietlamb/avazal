@@ -3,8 +3,9 @@ import { useField, useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { saveDocument, saveDocumentDraft } from "@/documents/documents-api";
+import { saveDocument } from "@/documents/documents-api";
 import { documentQuery, documentsQuery } from "@/documents/documents-queries";
+import { saveConnectedDraft } from "@/documents/save-connected-draft";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const versionOf = (document: Document) =>
@@ -37,13 +38,7 @@ export function useDocumentForm(document: Document) {
               expectedRevisionId: base.node.revisionId,
               markdown,
             })
-          : await saveDocumentDraft({
-              id: base.node.id,
-              baseRevisionId:
-                base.draft?.baseRevisionId ?? base.node.revisionId,
-              expectedGeneration: base.draft?.generation ?? 0,
-              markdown,
-            });
+          : await saveConnectedDraft(base, markdown);
       accepted.current = result;
       return result;
     },
@@ -65,10 +60,15 @@ export function useDocumentForm(document: Document) {
   const dirty = markdown !== saved;
   const incoming = versionOf(document) !== versionOf(accepted.current);
   useEffect(() => {
-    if (
-      versionOf(document) === versionOf(accepted.current) ||
-      form.state.values.markdown !== contentOf(accepted.current)
-    ) {
+    if (versionOf(document) === versionOf(accepted.current)) {
+      return;
+    }
+    if (contentOf(document) === contentOf(accepted.current)) {
+      accepted.current = document;
+      setSaved(contentOf(document));
+      return;
+    }
+    if (form.state.values.markdown !== contentOf(accepted.current)) {
       return;
     }
     accepted.current = document;
@@ -92,9 +92,15 @@ export function useDocumentForm(document: Document) {
   });
   return {
     markdown,
-    accept: (result: Document) => {
+    accept: (result: Document, expectedMarkdown?: string) => {
       accepted.current = result;
       setSaved(contentOf(result));
+      if (
+        expectedMarkdown !== undefined &&
+        form.state.values.markdown !== expectedMarkdown
+      ) {
+        return;
+      }
       setEditorKey(versionOf(result));
       form.reset({ markdown: contentOf(result) }, { keepDefaultValues: true });
     },

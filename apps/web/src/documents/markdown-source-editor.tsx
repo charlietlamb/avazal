@@ -1,34 +1,23 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import {
-  defaultHighlightStyle,
-  syntaxHighlighting,
-} from "@codemirror/language";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { yamlFrontmatter } from "@codemirror/lang-yaml";
+import { syntaxHighlighting } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import {
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+  placeholder,
+} from "@codemirror/view";
+import { styleTags, tags } from "@lezer/highlight";
 import { useEffect, useEffectEvent, useRef } from "react";
-
-const theme = EditorView.theme({
-  "&": {
-    height: "100%",
-    color: "var(--color-ink-body)",
-    background: "transparent",
-    fontSize: "13px",
-  },
-  ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "24px" },
-  ".cm-content": { padding: "12px 0", caretColor: "var(--color-ink)" },
-  ".cm-gutters": {
-    background: "transparent",
-    color: "var(--color-ink-faint)",
-    border: "none",
-    paddingRight: "12px",
-  },
-  ".cm-line": { padding: "0 12px" },
-  "&.cm-focused": { outline: "none" },
-  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
-    background: "var(--color-selected)",
-  },
-});
+import {
+  markdownHighlight,
+  markdownTheme,
+  yamlHighlight,
+} from "@/documents/markdown-source-theme";
 
 export function MarkdownSourceEditor({
   value,
@@ -49,13 +38,29 @@ export function MarkdownSourceEditor({
       state: EditorState.create({
         doc: initial.current,
         extensions: [
-          markdown(),
+          yamlFrontmatter({
+            content: markdown({
+              base: markdownLanguage,
+              extensions: {
+                props: [
+                  styleTags({
+                    ListMark: tags.special(tags.list),
+                    CodeMark: tags.monospace,
+                  }),
+                ],
+              },
+            }),
+          }),
           history(),
           lineNumbers(),
-          syntaxHighlighting(defaultHighlightStyle),
+          syntaxHighlighting(markdownHighlight),
+          syntaxHighlighting(yamlHighlight),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          theme,
+          EditorView.theme(markdownTheme),
+          highlightActiveLine(),
+          highlightActiveLineGutter(),
           EditorView.lineWrapping,
+          placeholder("Write in Markdown…"),
           EditorView.contentAttributes.of({
             "aria-label": "Markdown document",
             role: "textbox",

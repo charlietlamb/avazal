@@ -6,13 +6,11 @@ import { cn } from "@avazal/ui/lib/utils";
 import { queryTerms } from "@/chat/search-highlight";
 import { searchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { SearchFilterBar } from "@/components/chat/search/search-filter-bar";
+import { HomeScreen } from "@/components/chat/home/home-screen";
+import { SearchFilterRow } from "@/components/chat/search/search-filter-row";
 import { SearchHeader } from "@/components/chat/search/search-header";
-import {
-  resultCount,
-  SearchResults,
-  sideCount,
-} from "@/components/chat/search/search-results";
+import { SearchResults } from "@/components/chat/search/search-results";
+import { SearchTabs } from "@/components/chat/search/search-tabs";
 import { useSearchScreen } from "@/components/chat/search/use-search-screen";
 
 export function SearchScreen({
@@ -26,10 +24,6 @@ export function SearchScreen({
   const search = useSearchScreen({ query, type });
   const { page } = search;
   const terms = queryTerms(query);
-  const empty =
-    search.searched &&
-    !search.loading &&
-    resultCount(page, type) + sideCount(page, type) === 0;
   const body = () => {
     if (!search.searched) {
       return (
@@ -59,23 +53,10 @@ export function SearchScreen({
         </div>
       );
     }
-    if (empty) {
-      return (
-        <EmptyState variant="list">
-          <EmptyState.Content>
-            <EmptyState.Title>No results</EmptyState.Title>
-            <EmptyState.Description>
-              Try different words, or remove a filter.
-            </EmptyState.Description>
-          </EmptyState.Content>
-        </EmptyState>
-      );
-    }
     return (
       <SkeletonScope loading={search.loading}>
         <SearchResults
           lookups={searchLookups(page, directory)}
-          onType={(next) => search.show({ type: next })}
           page={page}
           terms={terms}
           type={type}
@@ -84,22 +65,14 @@ export function SearchScreen({
     );
   };
   return (
-    <section
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
-      data-design="chat-search"
-    >
+    <HomeScreen data-design="chat-search">
       <SearchHeader
         onClose={search.close}
         onQuery={(next) => search.show({ query: next })}
         query={query}
       />
-      <SearchFilterBar
-        counts={page.counts}
-        filters={search.filters}
-        onFilters={search.setFilters}
-        onType={(next) => search.show({ type: next })}
-        type={type}
-      />
+      <SearchTabs counts={page.counts} query={query} type={type} />
+      <SearchFilterRow filters={search.filters} onFilters={search.setFilters} />
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col transition-opacity",
@@ -108,6 +81,6 @@ export function SearchScreen({
       >
         {body()}
       </div>
-    </section>
+    </HomeScreen>
   );
 }

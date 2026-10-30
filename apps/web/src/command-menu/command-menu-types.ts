@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import type { RailSpace } from "@/components/shell/rail-spaces";
 import type { OpenTab } from "@/tabs/tab-model";
 
+export type CommandMenuApp = "all" | RailSpace;
+
 export interface CommandMenuItem {
+  readonly app?: RailSpace;
   readonly count?: number;
   readonly hint: string | null;
   readonly icon: ReactNode;
@@ -29,6 +33,7 @@ export type CommandSourceScope = "global" | "space";
 export type CommandSearch = (query: string) => void;
 
 export interface CommandSource {
+  readonly app?: RailSpace;
   readonly groups: readonly CommandMenuGroup[];
   readonly scope: CommandSourceScope;
   readonly search?: CommandSearch;
@@ -37,6 +42,7 @@ export interface CommandSource {
 export interface CommandMenuContents {
   readonly groups: readonly CommandMenuGroup[];
   readonly search: CommandSearch | null;
+  readonly searchApp?: RailSpace;
 }
 
 export interface CommandMenuSection {

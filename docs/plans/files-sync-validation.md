@@ -164,3 +164,23 @@ Reproduce from `apps/web` with `DESIGN_BASE_URL=http://localhost:3015 node node_
 ### Follow-up: remove the fixed save strip
 
 The subsequent design pass removes the extra fixed toolbar as well. Controls now align to the 680px document column and scroll together with the title and body. This supersedes the stationary-toolbar assertions above. The three viewport regressions now require the toolbar to leave the viewport after scrolling, while retaining the no-overflow checks. Autosave still must preserve the editor, caret and current scroll offset. Live screenshots: `unified-scroll-top.png` and `unified-scroll-bottom.png`; test log: `.audit/files-sync/unified-scroll-tests.log`. Paper board `2KZ4-0` and the conversation spec reflect this layout.
+
+## Automatic publishing — 29 October 2026
+
+The manual Sync to Slack flow is superseded. Connected documents save the draft after 600ms idle and queue a deterministic operation after another 750ms idle. The UI reports syncing until provider readback; conflicts, write rejection and unknown outcomes preserve drafts and expose recovery instead of silently claiming success. Transient publish errors retry the same identity twice. Reopening resumes a saved draft or retrieves the same pending operation. Once queued, the worker does not depend on the editor remaining open; drafts closed before enqueue resume when reopened.
+
+Verified publication rebases only the same author's later draft and still-queued later operations on the published base. Another author's draft is unchanged. A save racing its own completed publication retries once only if the stored draft identity is unchanged or the published body exactly matches the previously saved body. It does not retry over another window's changed draft. Metadata-only readbacks do not recreate the editor.
+
+Validation uses Chrome with controlled HTTP responses and the real document service with Postgres/object storage and provider fixtures. It does not claim a fresh live Slack write. The provider's non-atomic read/check/write limitation remains.
+
+Results: 35 distinct browser cases passed across automatic sync, save/scroll stress and persistence suites; one unload/navigation timing failure passed on rerun. The 14 automatic-sync cases include empty content, retrying the newest saved generation, no-op verification and a race against another window. All 28 document integration cases passed, including the additional same-author queued-operation rebase. React Doctor reported no diagnostics, score 92/100.
+
+### Slack Markdown normalization repair — 29 October 2026
+
+The live `#all-avazal` canvas stopped syncing after operation `dop_n8cg46qd8xqqkprshpwa`. Slack applied the replacement, changed `***` dividers to `---`, collapsed surplus blank lines and removed the terminal newline. Byte comparison incorrectly recorded a conflict, leaving subsequent edits saved as a draft.
+
+Verification now compares parsed CommonMark/GFM trees without source positions. Checkbox values, text, headings, links, nesting, paragraph boundaries and hard breaks remain significant. Unsupported embedded content still requires exact equality. Preflight still requires an exact remote/base match before replacing content; equivalent remote/local content is recognized as already applied without writing again.
+
+The repair first verified the live remote against the frozen operation's expected content, then rebased the unchanged generation-37 draft through `Documents.resolveDraft`. Normal autosync published it successfully as `dop_7d168cbj7fqsqnjs165v`. The checked “this is cool...” item was verified in Slack in Chrome and Avazal Dev, which displayed “Synced with Slack”; the stored draft was cleared. No raw database updates or historical revision deletion were used. A duplicate repair request exposed the already-applied normalization case, now covered by a regression test.
+
+Validation: 16 canvas tests, 847 assertions, including 128 formatting variants and rejection of actual content changes. Evidence is in `.audit/files-sync/drift-{before,after}.json` and `drift-tests.log`. The local API on port 3008 was rebuilt with the fix; no desktop restart is needed.

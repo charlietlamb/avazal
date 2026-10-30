@@ -13,16 +13,16 @@ const thread = (id: string): RecentPlace => ({
 });
 
 describe("withRecentPlace", () => {
-  test("moves a revisited place to the front and keeps the last five", () => {
-    const places = ["a", "b", "c", "d", "e"].map(thread);
+  test("moves a revisited place to the front and caps the list", () => {
+    const places = ["a", "b", "c", "d", "e", "g", "h", "i"].map(thread);
     expect(
       [
         withRecentPlace(places, thread("c")),
         withRecentPlace(places, thread("f")),
       ].map((list) => list.map((place) => place.id))
     ).toEqual([
-      ["c", "a", "b", "d", "e"],
-      ["f", "a", "b", "c", "d"],
+      ["c", "a", "b", "d", "e", "g", "h", "i"],
+      ["f", "a", "b", "c", "d", "e", "g", "h"],
     ]);
     expect(withRecentPlace(places, thread("f"))).toHaveLength(
       MAX_RECENT_PLACES

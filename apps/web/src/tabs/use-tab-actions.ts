@@ -5,6 +5,7 @@ import {
   forgetTab,
   keepOnlyTab,
   openTabs,
+  useShownBlankTab,
 } from "@/tabs/tab-store";
 import { useOpenTab } from "@/tabs/use-open-tab";
 import { useTabHref } from "@/tabs/use-tab-href";
@@ -31,6 +32,8 @@ export function useTabActions({
   readonly activeId: string | null;
   readonly onEmpty: () => void;
 }): TabActions {
+  const blank = useShownBlankTab();
+  const shownId = blank ?? activeId;
   const openTab = useOpenTab();
   const href = useTabHref();
   const isOpen = (id: string | null) => openTabs().some((tab) => tab.id === id);
@@ -55,7 +58,7 @@ export function useTabActions({
     close: (id) => {
       closeWhere((tab) => tab.id === id);
       const next = forgetTab(id);
-      if (id !== activeId) {
+      if (id !== shownId) {
         return;
       }
       if (next === null) {
@@ -65,7 +68,7 @@ export function useTabActions({
       openTab(next);
     },
     closeOthers: (keepId) => {
-      const activeClosing = activeId !== keepId && isOpen(activeId);
+      const activeClosing = shownId !== keepId && isOpen(shownId);
       closeWhere((tab) => tab.id !== keepId);
       keepOnlyTab(keepId);
       if (activeClosing) {
@@ -74,7 +77,7 @@ export function useTabActions({
     },
     closeRight: (id) => {
       const index = openTabs().findIndex((tab) => tab.id === id);
-      const activeIndex = openTabs().findIndex((tab) => tab.id === activeId);
+      const activeIndex = openTabs().findIndex((tab) => tab.id === shownId);
       closeWhere((_tab, position) => index !== -1 && position > index);
       closeTabsRightOf(id);
       if (index !== -1 && activeIndex > index) {
@@ -82,7 +85,7 @@ export function useTabActions({
       }
     },
     closeAll: () => {
-      const wasOpen = isOpen(activeId);
+      const wasOpen = isOpen(shownId);
       closeWhere(() => true);
       keepOnlyTab(null);
       if (wasOpen) {

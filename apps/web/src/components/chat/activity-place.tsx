@@ -1,18 +1,25 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { conversationTitle, isDirect } from "@/chat/chat-directory";
+import {
+  conversationTitle,
+  isDirect,
+  type Members,
+} from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ThreadInIcon } from "@/components/chat/chat-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 
 export function ActivityPlace({
   conversation,
+  members: known,
   thread,
 }: {
-  readonly conversation: Conversation | null;
+  readonly conversation: Conversation | null | undefined;
+  readonly members?: Members;
   readonly thread: boolean;
 }) {
-  const { members } = useChatDirectory();
-  if (conversation === null) {
+  const directory = useChatDirectory();
+  const members = known ?? directory.members;
+  if (conversation === null || conversation === undefined) {
     return null;
   }
   const title = conversationTitle(conversation, members);

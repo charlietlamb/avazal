@@ -54,7 +54,7 @@
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/slack": {
-      "entry": ["scripts/*.ts"]
+      "entry": ["scripts/*.ts", "bench/*.ts"]
     }
   },
   "ignoreDependencies": [

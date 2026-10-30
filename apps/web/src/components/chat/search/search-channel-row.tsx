@@ -1,9 +1,12 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { List } from "@avazal/ui/components/list";
+import { cn } from "@avazal/ui/lib/utils";
 import { conversationTitle, type Members } from "@/chat/chat-directory";
+import { CONVERSATION_KIND } from "@/chat/chat-menu-items";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { NAME_LANE, PLACE_LANE } from "@/components/chat/list-lanes";
 import { HighlightedInlines } from "@/components/chat/search/highlighted-inlines";
 import { HighlightedText } from "@/components/chat/search/highlighted-text";
 
@@ -32,25 +35,25 @@ export function SearchChannelRow({
           />
         }
       />
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-chip text-icon">
-        <ConversationIcon conversation={conversation} />
+      <span className="flex size-4 shrink-0 items-center justify-center text-icon">
+        <ConversationIcon className="size-3.5" conversation={conversation} />
       </span>
-      <List.Content>
-        <List.Title>
+      <List.Lane className={cn(NAME_LANE, "text-ink-secondary")}>
+        <span className="truncate">
           <HighlightedText terms={terms} text={title} />
-        </List.Title>
-        <List.Description>
-          {note === null || note === "" ? (
-            "No description"
-          ) : (
-            <HighlightedInlines
-              content={mrkdwnToRichText(note)}
-              terms={terms}
-            />
-          )}
+        </span>
+      </List.Lane>
+      <List.Lane className={PLACE_LANE}>
+        <span className="truncate">
+          {CONVERSATION_KIND[conversation.kind]}
           {conversation.archived ? " · Archived" : ""}
-        </List.Description>
-      </List.Content>
+        </span>
+      </List.Lane>
+      <List.Text className="text-ink-muted">
+        {note === null || note === "" ? null : (
+          <HighlightedInlines content={mrkdwnToRichText(note)} terms={terms} />
+        )}
+      </List.Text>
     </List.Row>
   );
 }

@@ -52,23 +52,32 @@ export const DocumentTab = Schema.Struct({
 export type DocumentTab = typeof DocumentTab.Type;
 
 export const HomeTab = Schema.Struct({
-  id: Schema.Literal("home:chat"),
+  id: Schema.Literal("home:chat", "home:mail", "home:files"),
   kind: Schema.Literal("home"),
 });
 export type HomeTab = typeof HomeTab.Type;
+
+export const BlankTab = Schema.Struct({
+  id: Schema.String,
+  kind: Schema.Literal("blank"),
+});
+export type BlankTab = typeof BlankTab.Type;
 
 export const OpenTab = Schema.Union(
   SectionTab,
   ChatTab,
   ThreadTab,
   HomeTab,
-  DocumentTab
+  DocumentTab,
+  BlankTab
 );
 export type OpenTab = typeof OpenTab.Type;
 
 export const ThreadTabs = Schema.Array(OpenTab);
 
 export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
+export const MAIL_HOME_TAB: HomeTab = { id: "home:mail", kind: "home" };
+export const FILES_HOME_TAB: HomeTab = { id: "home:files", kind: "home" };
 
 export type MenuTab = OpenTab;
 
@@ -88,8 +97,25 @@ export const isChatTab = (tab: MenuTab): tab is ChatTab =>
 export const isHomeTab = (tab: MenuTab): tab is HomeTab =>
   "kind" in tab && tab.kind === "home";
 
+export const isChatHomeTab = (tab: MenuTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === CHAT_HOME_TAB.id;
+
+export const isMailHomeTab = (tab: MenuTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === MAIL_HOME_TAB.id;
+
+export const isFilesHomeTab = (tab: MenuTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === FILES_HOME_TAB.id;
+
 export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
   "kind" in tab && tab.kind === "document";
+
+export const isBlankTab = (tab: MenuTab): tab is BlankTab =>
+  "kind" in tab && tab.kind === "blank";
+
+export const blankTab = (): BlankTab => ({
+  id: `blank:${crypto.randomUUID()}`,
+  kind: "blank",
+});
 
 export const isThreadTab = (tab: MenuTab): tab is ThreadTab => !("kind" in tab);
 
@@ -120,6 +146,32 @@ export const openTab = (
   return [...tabs, tab].slice(-MAX_TABS);
 };
 
+export const insertTabAfter = (
+  tabs: readonly OpenTab[],
+  tab: OpenTab,
+  afterId: string | null
+): readonly OpenTab[] => {
+  const index = tabs.findIndex((candidate) => candidate.id === afterId);
+  const next =
+    index === -1 ? [...tabs, tab] : tabs.toSpliced(index + 1, 0, tab);
+  return next.slice(-MAX_TABS);
+};
+
+export const fillTab = (
+  tabs: readonly OpenTab[],
+  fromId: string,
+  tab: OpenTab
+): readonly OpenTab[] => {
+  if (tabs.some((candidate) => candidate.id === tab.id)) {
+    return openTab(
+      tabs.filter((candidate) => candidate.id !== fromId),
+      tab
+    );
+  }
+  const index = tabs.findIndex((candidate) => candidate.id === fromId);
+  return index === -1 ? openTab(tabs, tab) : tabs.with(index, tab);
+};
+
 export const closeTab = (
   tabs: readonly OpenTab[],
   id: string
@@ -138,13 +190,30 @@ export const closeTab = (
 export const replaceTab = (
   tabs: readonly OpenTab[],
   fromId: string,
-  tab: ThreadTab
+  tab: OpenTab
 ): readonly OpenTab[] => {
   const index = tabs.findIndex((candidate) => candidate.id === fromId);
   if (index === -1 || tabs.some((candidate) => candidate.id === tab.id)) {
     return openTab(tabs, tab);
   }
   return tabs.with(index, tab);
+};
+
+const replaceable = (from: OpenTab | undefined, tab: OpenTab) =>
+  from !== undefined &&
+  !isHomeTab(from) &&
+  !isBlankTab(from) &&
+  tabGroup(from) === tabGroup(tab);
+
+export const navigateTab = (
+  tabs: readonly OpenTab[],
+  fromId: string | null,
+  tab: OpenTab
+): readonly OpenTab[] => {
+  const from = tabs.find((candidate) => candidate.id === fromId);
+  return replaceable(from, tab) && from !== undefined
+    ? replaceTab(tabs, from.id, tab)
+    : openTab(tabs, tab);
 };
 
 export const stepTab = (
@@ -188,7 +257,8 @@ export const tabCapacity = (width: number, count: number) => {
 export const shownRange = (
   count: number,
   capacity: number,
-  activeIndex: number
+  activeIndex: number,
+  anchor = 0
 ): { readonly start: number; readonly end: number } => {
   if (count <= capacity) {
     return { start: 0, end: count };
@@ -196,9 +266,16 @@ export const shownRange = (
   if (capacity <= 0) {
     return { start: 0, end: 0 };
   }
+  const kept = Math.min(Math.max(anchor, 0), count - capacity);
+  if (
+    activeIndex < 0 ||
+    (activeIndex >= kept && activeIndex < kept + capacity)
+  ) {
+    return { start: kept, end: kept + capacity };
+  }
   const start =
-    activeIndex < capacity
-      ? 0
+    activeIndex < kept
+      ? activeIndex
       : Math.min(activeIndex, count - 1) - capacity + 1;
   return { start, end: start + capacity };
 };
@@ -213,10 +290,10 @@ export const TAB_GROUPS: readonly TabGroup[] = [
 ];
 
 export const tabGroup = (tab: MenuTab): TabGroup => {
-  if (isDocumentTab(tab)) {
+  if (isDocumentTab(tab) || isFilesHomeTab(tab)) {
     return "Files";
   }
-  if (isChatTab(tab) || isHomeTab(tab)) {
+  if (isChatTab(tab) || isChatHomeTab(tab) || isBlankTab(tab)) {
     return "Chat";
   }
   return isSectionTab(tab) && tab.id === "calendar" ? "Calendar" : "Mail";

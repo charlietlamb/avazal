@@ -2,26 +2,31 @@ import { cn } from "@avazal/ui/lib/utils";
 import { lazy, Suspense } from "react";
 import { DocumentReader } from "@/documents/document-reader";
 
+const loadSourceEditor = () => import("@/documents/markdown-source-editor");
+const loadRichEditor = () => import("@/documents/rich-document-editor");
+
+if (typeof window !== "undefined") {
+  Promise.all([loadRichEditor(), loadSourceEditor()]).catch(() => undefined);
+}
+
 const MarkdownSourceEditor = lazy(() =>
-  import("@/documents/markdown-source-editor").then((module) => ({
+  loadSourceEditor().then((module) => ({
     default: module.MarkdownSourceEditor,
   }))
 );
 const RichDocumentEditor = lazy(() =>
-  import("@/documents/rich-document-editor").then((module) => ({
+  loadRichEditor().then((module) => ({
     default: module.RichDocumentEditor,
   }))
 );
-export type DocumentMode = "read" | "edit" | "markdown";
+export type DocumentMode = "edit" | "markdown";
 
 export function DocumentView({
   markdown,
   mode,
   onChange,
   layout = "file",
-  title,
 }: {
-  readonly title?: string;
   readonly layout?: "file" | "canvas";
   readonly markdown: string;
   readonly mode: DocumentMode;
@@ -30,14 +35,9 @@ export function DocumentView({
   if (mode === "markdown") {
     return (
       <div
-        className={cn(
-          "min-h-0 px-4",
-          layout === "file" && "flex-1 overflow-auto"
-        )}
+        className={cn("min-h-0", layout === "file" && "flex-1 overflow-auto")}
       >
-        <Suspense
-          fallback={<p className="p-4 text-ink-muted">Opening editor…</p>}
-        >
+        <Suspense fallback={null}>
           <MarkdownSourceEditor onChange={onChange} value={markdown} />
         </Suspense>
       </div>
@@ -46,35 +46,16 @@ export function DocumentView({
   return (
     <div
       className={cn(
-        "flex min-h-0 justify-center px-6",
-        layout === "file"
-          ? "flex-1 overflow-y-auto py-10 [scrollbar-gutter:stable]"
-          : "pt-2 pb-10"
+        "flex min-h-0 flex-1 justify-center",
+        layout === "file" &&
+          "overflow-y-auto [scrollbar-gutter:stable_both-edges]"
       )}
       data-document-layout={layout}
     >
-      <div className="w-170 min-w-0 max-w-full">
-        {mode === "edit" ? (
-          <Suspense
-            fallback={
-              <DocumentReader
-                markdown={markdown}
-                omitTitle={layout === "canvas" ? title : undefined}
-              />
-            }
-          >
-            <RichDocumentEditor
-              omitTitle={layout === "canvas" ? title : undefined}
-              onChange={onChange}
-              value={markdown}
-            />
-          </Suspense>
-        ) : (
-          <DocumentReader
-            markdown={markdown}
-            omitTitle={layout === "canvas" ? title : undefined}
-          />
-        )}
+      <div className="document-edit-frame flex w-full min-w-0 max-w-full flex-col">
+        <Suspense fallback={<DocumentReader markdown={markdown} />}>
+          <RichDocumentEditor onChange={onChange} value={markdown} />
+        </Suspense>
       </div>
     </div>
   );

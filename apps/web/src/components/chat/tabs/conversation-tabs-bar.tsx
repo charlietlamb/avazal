@@ -34,9 +34,11 @@ const TAB_ICONS: Record<ConversationPanel["kind"], ReactNode> = {
 
 export function ConversationTabsBar({
   conversation,
+  onActions,
   panel,
 }: {
   readonly conversation: Conversation;
+  readonly onActions?: (slot: HTMLElement | null) => void;
   readonly panel: ConversationPanel;
 }) {
   const backend = useSurfacesBackend();
@@ -60,30 +62,33 @@ export function ConversationTabsBar({
   const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
   const active = panelKey(panel);
   return (
-    <div className="shrink-0 border-border border-b">
-      <Tabs
-        aria-label="Conversation tabs"
-        className="no-scrollbar overflow-x-auto overflow-y-hidden pr-3 pl-6"
-        size="md"
-        variant="underline"
-      >
-        {tabs.map((tab) => (
-          <ConversationTab
-            active={tab.key === active}
-            count={tab.count}
-            icon={TAB_ICONS[tab.panel.kind]}
-            key={tab.key}
-            panel={tab.panel}
-          >
-            {tab.label}
-          </ConversationTab>
-        ))}
-        {nodes.length === 0 && withBookmarks ? (
-          <ConversationAddButton to={conversation.id} />
-        ) : (
-          <AddTabButton to={conversation.id} />
-        )}
-      </Tabs>
+    <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">
+      <div className="flex items-center pr-3">
+        <Tabs
+          aria-label="Conversation tabs"
+          className="no-scrollbar min-w-0 flex-1 overflow-x-auto overflow-y-hidden pr-3 pl-6"
+          size="md"
+          variant="underline"
+        >
+          {tabs.map((tab) => (
+            <ConversationTab
+              active={tab.key === active}
+              count={tab.count}
+              icon={TAB_ICONS[tab.panel.kind]}
+              key={tab.key}
+              panel={tab.panel}
+            >
+              {tab.label}
+            </ConversationTab>
+          ))}
+          {nodes.length === 0 && withBookmarks ? (
+            <ConversationAddButton to={conversation.id} />
+          ) : (
+            <AddTabButton to={conversation.id} />
+          )}
+        </Tabs>
+        <div className="flex shrink-0 items-center gap-1" ref={onActions} />
+      </div>
       {nodes.length === 0 || panel.kind === "canvas" ? null : (
         <BookmarksRow
           editable={withBookmarks}

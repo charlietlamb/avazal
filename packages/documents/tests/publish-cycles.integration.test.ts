@@ -82,3 +82,52 @@ test(
     ),
   30_000
 );
+
+test(
+  "a newer queued autosync follows its author's verified base after a reload",
+  () =>
+    runSync(({ member, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const initial = yield* sync.connect(member, source);
+        const first = yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "First queued",
+        });
+        const one = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: first.draft?.generation ?? 0,
+          idempotencyKey: "auto-one",
+          bodyWrite: "replace-document",
+        });
+        const second = yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: first.draft?.generation ?? 0,
+          markdown: "Newer queued after reload",
+        });
+        const two = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: second.draft?.generation ?? 0,
+          idempotencyKey: "auto-two",
+          bodyWrite: "replace-document",
+        });
+        yield* sync.process(one.id);
+        yield* sync.process(two.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, one.id)).state
+        ).toBe("verified");
+        expect(
+          (yield* sync.operation(member, initial.node.id, two.id)).state
+        ).toBe("verified");
+        const result = yield* docs.read(member, initial.node.id);
+        expect(result.markdown).toBe("Newer queued after reload");
+        expect(result.draft).toBeNull();
+        expect(yield* Ref.get(writes)).toBe(2);
+      })
+    ),
+  30_000
+);

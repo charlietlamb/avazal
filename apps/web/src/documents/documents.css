@@ -1,41 +1,154 @@
-.document-prose > * + *,
-.document-prose .ProseMirror > * + * {
-  margin-top: 14px;
+.document-prose {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--color-ink-body);
+  overflow-wrap: anywhere;
 }
-.document-prose h2,
-.document-prose h3 {
+:where(.document-prose, .document-prose .ProseMirror) > * + * {
+  margin-top: 6px;
+}
+.document-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.document-prose h1 {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.document-prose h2 {
   margin-top: 24px;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
-.document-prose ul {
-  padding-left: 22px;
-  list-style: disc;
+.document-prose :is(h3, h4, h5, h6) {
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.document-prose h1 + p {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-ink-muted);
+}
+.document-prose :is(h1 + h2, h1 + p + h2) {
+  margin-top: 28px;
+}
+.document-prose > :first-child,
+.document-prose .ProseMirror > :first-child {
+  margin-top: 0;
+}
+.document-prose :is(strong, b) {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.document-prose :is(ul, ol) {
+  padding-left: 24px;
+  list-style: none;
 }
 .document-prose ol {
-  padding-left: 22px;
-  list-style: decimal;
+  counter-reset: document-item;
 }
-.document-prose li + li {
-  margin-top: 6px;
+.document-prose li {
+  position: relative;
+}
+.document-prose li + li,
+.document-prose li :is(ul, ol),
+.document-prose li p + p {
+  margin-top: 4px;
 }
 .document-prose li p {
   margin: 0;
 }
-.document-prose input[type="checkbox"] {
-  margin-right: 8px;
-  accent-color: var(--color-brand);
+.document-prose ul > li:not(.document-task)::before {
+  position: absolute;
+  top: 8.5px;
+  left: -19.5px;
+  width: 5px;
+  height: 5px;
+  content: "";
+  background: var(--color-ink-faint);
+  border-radius: 50%;
 }
-.document-prose li:has(> input[type="checkbox"]) {
-  list-style: none;
+.document-prose ol > li {
+  counter-increment: document-item;
+}
+.document-prose ol > li::before {
+  position: absolute;
+  top: 0;
+  left: -24px;
+  width: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-faint);
+  content: counter(document-item) ".";
+}
+.document-prose input[type="checkbox"] {
+  position: absolute;
+  top: 4px;
+  left: -24px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.25px var(--color-ink-subtle);
+}
+.document-prose input[type="checkbox"]:checked {
+  background: var(--color-ink-faint);
+  box-shadow: none;
+}
+.document-prose input[type="checkbox"]:checked::after {
+  position: absolute;
+  inset: 2px;
+  content: "";
+  background: var(--color-panel);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='m2.25 5.25 1.75 1.75 3.75-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.document-prose input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.document-prose input[type="checkbox"]:disabled {
+  cursor: default;
+}
+.document-prose li:has(> input:checked) {
+  color: var(--color-ink-faint);
+  text-decoration: line-through;
+}
+.document-prose a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink-faint);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.document-prose a:hover {
+  color: var(--color-ink);
+  text-decoration-color: currentColor;
 }
 .document-prose table {
   width: 100%;
+  font-size: 13px;
+  line-height: 20px;
   border-collapse: collapse;
 }
-.document-prose th,
-.document-prose td {
+.document-prose :is(th, td) {
   padding: 8px 12px;
+  vertical-align: top;
   text-align: left;
   border: 1px solid var(--color-border);
+}
+.document-prose th {
+  font-weight: 600;
+  background: var(--color-chip);
+}
+.document-prose :is(th, td) p {
+  margin: 0;
 }
 .document-prose .ProseMirror {
   min-height: 320px;
@@ -44,46 +157,133 @@
 .document-prose .milkdown {
   min-width: 0;
 }
-.document-prose .document-task {
-  display: flex;
-  align-items: baseline;
-  list-style: none;
-}
-.document-prose .document-task > div {
-  flex: 1;
-  min-width: 0;
-}
-.document-prose .document-task:has(> input:checked) > div {
-  color: var(--color-ink-faint);
-  text-decoration: line-through;
-}
 .document-prose img {
   max-width: 100%;
   height: auto;
 }
+.document-prose code,
+.document-prose [data-type="html"] {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+}
 .document-prose code {
-  padding: 1px 4px;
+  padding: 1.25px 5px;
+  color: var(--color-ink-secondary);
   background: var(--color-chip);
   border-radius: 4px;
 }
-.document-prose [data-type="html"] {
-  font-family: var(--font-mono);
+.document-prose pre {
+  padding: 12px 16px;
+  overflow-x: auto;
+  line-height: 20px;
+  overflow-wrap: normal;
+  background: var(--color-raised);
+  border-radius: var(--radius-control);
 }
-
 .document-prose pre code {
   padding: 0;
+  color: inherit;
   background: none;
 }
+.document-prose blockquote {
+  padding-left: 14px;
+  color: var(--color-ink-muted);
+  border-left: 2px solid var(--color-border);
+}
+.document-prose blockquote > * + * {
+  margin-top: 6px;
+}
+.document-prose hr {
+  margin-top: 24px;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.document-prose hr + * {
+  margin-top: 20px;
+}
 
-[data-document-layout="canvas"] .document-prose {
-  font-size: 15px;
-  line-height: 24px;
+.canvas-document {
+  container-type: inline-size;
 }
-[data-document-layout="canvas"] .document-prose h2 {
-  font-size: 18px;
-  line-height: 26px;
+.canvas-outline {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 10;
+  display: none;
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  transform: translateY(-50%);
 }
-.document-prose li:has(> input[checked]) {
+.canvas-outline-item {
+  display: flex;
+  align-items: center;
+  width: 24px;
+  height: 10px;
+  padding-inline: 6px;
+  border-radius: 2px;
+}
+.canvas-outline-item:focus-visible {
+  outline: 1px solid var(--color-ink);
+  outline-offset: -1px;
+}
+.canvas-outline-mark {
+  height: 2px;
+  background: var(--color-ink-muted);
+  border-radius: 2px;
+  opacity: 0.5;
+}
+.canvas-outline-item:hover .canvas-outline-mark,
+.canvas-outline-item:focus-visible .canvas-outline-mark,
+.canvas-outline-mark-active {
+  background: var(--color-ink);
+  opacity: 1;
+}
+@container (min-width: 640px) {
+  .canvas-outline {
+    display: block;
+  }
+  .canvas-document:has(.canvas-outline) [data-canvas-content] {
+    padding-inline: 32px;
+  }
+}
+
+.canvas-document [data-canvas-scroll],
+.canvas-document [data-canvas-content],
+.document-editor,
+.document-editor [data-rich-editor],
+.document-editor [data-rich-editor] > :has(> .milkdown),
+.document-editor .milkdown {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.document-editor .ProseMirror {
+  flex: 1;
+  padding-inline: max(24px, calc((100% - 660px) / 2));
+  padding-bottom: 40px;
+  cursor: text;
+}
+.document-edit-frame > .document-prose:not(.document-editor) {
+  width: min(660px, calc(100% - 48px));
+  padding-bottom: 40px;
+  margin-inline: auto;
+}
+[data-document-layout] .document-editor .ProseMirror,
+[data-document-layout]
+  .document-edit-frame
+  > .document-prose:not(.document-editor) {
+  padding-top: 40px;
+}
+.document-editor .ProseMirror > :only-child:has(> br:only-child) {
+  position: relative;
+}
+.document-editor .ProseMirror > :only-child:has(> br:only-child)::before {
+  position: absolute;
   color: var(--color-ink-faint);
-  text-decoration: line-through;
+  pointer-events: none;
+  content: "Start writing…";
 }

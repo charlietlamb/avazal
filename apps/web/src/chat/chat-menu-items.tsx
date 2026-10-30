@@ -10,7 +10,6 @@ import {
   sidebarSections,
 } from "@/chat/chat-directory";
 import { chatStripTab } from "@/chat/chat-strip-tab";
-import type { ChatView } from "@/chat/chat-view";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
 import { conversationKey } from "@/command-menu/recent-place-key";
@@ -25,6 +24,7 @@ import {
   MenuThreadsGlyph,
 } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
+import type { ChatTab } from "@/tabs/tab-model";
 
 type MenuGlyph = ComponentType<{ readonly className?: string }>;
 
@@ -42,28 +42,28 @@ const CHAT_ACTIONS: readonly ChatMenuCommand[] = [
   ["chat.newMessage", MenuComposeGlyph, "C"],
 ];
 
-const CONVERSATION_KIND: Readonly<Record<Conversation["kind"], string>> = {
-  channel: "Channel",
-  private: "Channel",
-  dm: "Direct message",
-  self: "Direct message",
-  group: "Group message",
-};
+export const CONVERSATION_KIND: Readonly<Record<Conversation["kind"], string>> =
+  {
+    channel: "Channel",
+    private: "Channel",
+    dm: "Direct message",
+    self: "Direct message",
+    group: "Group message",
+  };
 
-export interface ChatMenuInput {
+export interface ConversationPlaces {
   readonly me: ExternalId | null;
   readonly members: Members;
+  readonly open: (tab: ChatTab) => void;
   readonly rows: readonly SidebarRow[];
-  readonly run: (id: ChatCommandId) => void;
-  readonly show: (view: ChatView) => void;
 }
 
-const conversationGroup = ({
+export const conversationGroup = ({
   me,
   members,
+  open,
   rows,
-  show,
-}: ChatMenuInput): CommandMenuGroup => {
+}: ConversationPlaces): CommandMenuGroup => {
   const title = (row: SidebarRow) =>
     conversationTitle(row.conversation, members);
   const { channels, direct } = sidebarSections(rows, null, {
@@ -77,6 +77,12 @@ const conversationGroup = ({
     shown: "searching",
     items: [...channels, ...direct].map((row) => {
       const speaker = conversationSpeaker(row.conversation, members, me);
+      const tab = chatStripTab(
+        row.conversation,
+        row.conversation.workspaceId,
+        title(row),
+        speaker?.imageUrl ?? null
+      );
       return {
         ...commandItem({
           key: conversationKey(row.conversation.id),
@@ -91,19 +97,9 @@ const conversationGroup = ({
             ) : (
               <ChatAvatar size="xs" speaker={speaker} />
             ),
-          onSelect: () =>
-            show({
-              kind: "conversation",
-              conversationId: row.conversation.id,
-              threadId: null,
-            }),
+          onSelect: () => open(tab),
         }),
-        tab: chatStripTab(
-          row.conversation,
-          row.conversation.workspaceId,
-          title(row),
-          speaker?.imageUrl ?? null
-        ),
+        tab,
         unread: !row.muted && (row.unread > 0 || row.mentions > 0),
       };
     }),
@@ -128,9 +124,8 @@ const commandGroup = (
 });
 
 export const chatMenuGroups = (
-  input: ChatMenuInput
+  run: (id: ChatCommandId) => void
 ): readonly CommandMenuGroup[] => [
-  commandGroup("Go to", CHAT_GO_TO, input.run),
-  commandGroup("Actions", CHAT_ACTIONS, input.run),
-  conversationGroup(input),
+  commandGroup("Go to", CHAT_GO_TO, run),
+  commandGroup("Actions", CHAT_ACTIONS, run),
 ];

@@ -262,3 +262,52 @@ Terminal code blocks, lists, quotes, tables and dividers leave a blank paragraph
 Reference: [Notion editing basics](https://www.notion.com/help/writing-and-editing-basics). This is a block-navigation requirement, not a claim of complete Notion parity. Paper canvas board `2MIY-0` records the interaction.
 
 Validation, 29 October 2026: 57 Chrome scenarios passed across editor interactions, persistence and canvas-save stress coverage. The full run passed 55; the narrow-screen mount timed out during the build and passed in isolation, and the arrow test passed after replacing its ambiguous document-end setup with typing from an empty editor. Ten boundary cases cover six terminal block types, arrow navigation and three repeated edit/delete/undo sequences. Both original code-exit regressions failed before the change. Typecheck, lint, knip and unit suites pass. React Doctor remains 76/100 with existing diagnostics. Live Notion comparison was unavailable in connected Chrome; do not infer complete Notion parity from this coverage.
+
+### Selection toolbar refinement
+
+Use the shared floating-panel and dropdown-menu components, never a native select. Keep Text/Heading 1–3 in an icon-led menu with the current style checked. Show bold, italic, strikethrough, inline code and link directly; there is no overflow menu for a single action. Active marks have a filled state. Menu actions retain the text selection and return focus to the document. Code-block selections do not show prose formatting. Keep the toolbar within the editor width.
+
+References: [Attio selected-text toolbar](https://mobbin.com/screens/dfa751fd-6d3b-481b-bb10-c54db588cca5), [Notion formatting menu](https://mobbin.com/screens/f496e09a-815b-4c2e-9253-3db3b53db191), [Notion link control](https://mobbin.com/screens/4acb3a13-ddf8-4b60-9eae-e6ade2cc4dd3). Paper `2MN2-0` captures the minimal scope; comments, AI and colors remain outside it.
+
+Toolbar validation, 29 October 2026: 51 Chrome scenarios passed, covering 15 toolbar interactions and 36 existing Markdown cases. Verified heading conversions, toggled marks, partial selections, undo, links, unsafe-link rejection, cancel/Escape, keyboard movement, click-away focus, code-block suppression, and light/dark narrow layouts. A full-document selection anchor now uses the first content position so the toolbar does not overlap the selected first line. React Doctor reports 100/100 for this branch's changes. Reference evidence supports the minimal interaction model, not complete Notion parity.
+
+The final style-menu pass also verifies the H1/H2/H3 trigger label after whole-document conversion. This caught and fixed reading the document node instead of its selected text block. All 15 toolbar scenarios were rerun after that correction.
+
+### Automatic Slack sync
+
+Connected canvases save the local draft after 600ms idle, then enqueue its saved revision after another 750ms idle. Remove the routine sync button and replacement confirmation. Use one quiet saving/syncing/synced status; only failures, reconnects and conflicts expose actions. A deterministic request identity per saved revision recovers acknowledgement loss and reloads without duplicate writes. Persisted drafts resume syncing when reopened; once queued, the existing worker completes independently of the browser. Do not call a draft synced until remote readback verifies it. Genuine conflicts and uncertain outcomes pause new writes. Slack lacks an atomic conditional write, so the provider's existing read/check/write race limitation remains.
+
+New typing during a verified publish is preserved and rebased only for that same author's newer draft on the published base. Other authors and genuinely changed remote bases remain conflicts. Refresh publication metadata without replacing a dirty editor buffer.
+
+### Canvas section rail
+
+Paper `2MPI-0` on the approved canvas board records the left gutter outline. Render the document title and body headings as compact marks, with shorter marks for deeper headings. Use 2px ticks at a 10px vertical pitch, with widths 12/10/8/6px by heading depth. Idle ticks use muted ink; active, hover and focus use foreground ink, including the focus outline. No primary or brand color. The current section has `aria-current`. Hover/focus shows the heading through the shared tooltip. Activating a mark scrolls only the canvas, preserving the editor selection for pointer navigation. Keyboard activation jumps immediately; pointer navigation respects reduced motion. Live heading changes and content resizes update the rail. Hide it for documents without body headings, Markdown source mode and canvas panes narrower than 640px. Bound long outlines to the viewport with independent scrolling.
+
+References: supplied Slack/Capy screenshots and [Notion compact outline](https://mobbin.com/screens/5e0de26e-3e6b-4892-9a94-31acb58635e1). No new API or persisted document metadata.
+
+
+### Shared document typography · 29 October 2026
+
+Paper annotation `2MS8-0` on `2MIY-0` governs the cleanup. Keep the system font and 680px column. Files and canvases share body 15/24, H1 24/32, H2 20/28 and H3 16/24, with 600-weight headings. The separate canvas title is 28/36. Reader and editor share block geometry: 8px paragraph gaps, 24px before sections, 8px after headings, 2px between list items and 4px before nested lists. First blocks have no preceding margin. Toolbar top padding and toolbar-to-title spacing are 16px; title-to-body spacing totals 16px.
+
+Use consistently styled monochrome 14px checkboxes in both modes, inherited-color links with muted underlines, 13/20 code, subtle code surfaces, body-color quotes and 14/22 tables with muted header backgrounds. Preserve all document content and editor behavior. References: Notion document hierarchy, Attio compact controls and Mintlify technical blocks from the audit; these are Avazal values, not a claim of pixel parity with external apps. Verify actual block rectangles across Read/Edit with identical content, both themes, narrow panes and all existing editor/sync regressions.
+
+Validation: five typography cases compare block rectangles across Read/Edit at 1440px and 375px in light/dark, confirm shared Files/canvas text metrics and preserve checkbox edits. All 79 editor/toolbar/save regressions and eight outline checks passed; the first regression run passed 77, with a polling timeout and a Vite ECONNRESET overlay passing on targeted rerun. Repository checks and the signed desktop build passed. React Doctor retains only the two pre-existing sync diagnostics. Evidence: `.audit/files-sync/typography-*.log` and `screenshots/typography-*.png`.
+
+### Full document click-to-edit area
+
+Keep the 680px text column but move horizontal gutters and bottom padding inside the contenteditable surface. The editor and its Milkdown wrappers stretch to fill remaining canvas space for short documents. Native caret placement handles clicks beside a line and below the content. Keep toolbar, section rail, read mode and source mode separate; do not intercept clicks or synthesize editor transactions. Paper canvas board `2MIY-0` records this behavior.
+
+### Canvas header simplification · 29 October
+
+Paper board `2MSH-0` duplicates the approved Slack shell and replaces the document controls. Keep the source filename in a small, truncated 12px row. Render headings exclusively from Markdown; never inject the source filename into the body or mutate Slack content merely by opening it. The first H1 uses the shared 24/32 document scale. Use a single code icon to toggle source mode on connected canvases, with a tooltip and accessible state. Normal sync is a muted icon with details on hover/focus, not a sentence above the document.
+
+Remove the comparison editor and Review changes action. A genuine conflict pauses autosync and exposes a compact Sync paused popover with Use Slack version and Use my version. Existing immutable revisions remain in storage; the current history UI lists source revisions, not local drafts. Choices require a saved draft, preserve revision/generation guards, and fail safely if either side changes. Unknown writes remain paused and must not report success. Failed saves remain actionable. Reference: Notion document header, https://mobbin.com/screens/fa0f3ae6-c4cc-432f-87ba-77e66f63146e. No claim of exact external parity.
+
+Paper board `2N4B-0` shows the compact sync choice in the same Slack shell. If someone types while a choice is saving, preserve that newer text and save it against the resolved base. Verified with a delayed response, both version choices, a stale revision rejection, and editable H1 content that autosyncs without renaming the file. Light/dark and narrow/wide previews use the production document components.
+
+### Raw Markdown theme · D2
+
+Use Paper `Documents` / `D2 · Drive · Markdown mode (raw, editable) · Dark`, board `1EB8-0`, as the shared source-editor theme for Files and canvases. Geist Mono 13/20, 12px faint line numbers in a 52px gutter, 12px top inset, borderless panel, subtle active row. Headings are foreground semibold with muted syntax; links and YAML keys cyan, inline code and strings green, list/task markers and numbers yellow, destinations/comments muted. Use the existing code color tokens for light/dark. Keep the newer compact header controls. This applies to raw source mode, not prose typography.
+
+Paper source-mode board: `2NEK-0` (07 · Canvas · Markdown source · D2 theme), using a clone of D2’s source content inside the current Slack shell.

@@ -61,9 +61,32 @@ export const documentContent = Effect.gen(function* () {
         createdAt: yield* now,
       };
     });
-  const read = (member: Member, id: Id) =>
+  const draftOf = (member: Member, id: Id) =>
+    databaseCall(() =>
+      repo.draft(member.organizationId, id, member.userId)
+    ).pipe(
+      Effect.flatMap((draft) =>
+        draft
+          ? databaseCall(() =>
+              repo.revision(member.organizationId, id, draft.revisionId)
+            ).pipe(
+              Effect.flatMap((value) => content.get(value.objectKey)),
+              Effect.map((markdown) => ({
+                revisionId: Schema.decodeUnknownSync(DocumentRevisionId)(
+                  draft.revisionId
+                ),
+                baseRevisionId: Schema.decodeUnknownSync(DocumentRevisionId)(
+                  draft.baseRevisionId
+                ),
+                generation: draft.generation,
+                markdown,
+              }))
+            )
+          : Effect.succeed(null)
+      )
+    );
+  const body = (member: Member, id: Id) =>
     Effect.gen(function* () {
-      const source = yield* authorize(member, id);
       const row = yield* databaseCall(() =>
         repo.node(member.organizationId, id)
       );
@@ -72,36 +95,29 @@ export const documentContent = Effect.gen(function* () {
           reason: "Folders have no document content",
         });
       }
-      const revision = yield* databaseCall(() =>
-        repo.revision(member.organizationId, id, row.revisionId ?? "")
+      const revisionId = row.revisionId;
+      const [node, markdown] = yield* Effect.all(
+        [
+          codec.node(row),
+          databaseCall(() =>
+            repo.revision(member.organizationId, id, revisionId)
+          ).pipe(Effect.flatMap((revision) => content.get(revision.objectKey))),
+        ],
+        { concurrency: "unbounded" }
       );
-      const draft = yield* databaseCall(() =>
-        repo.draft(member.organizationId, id, member.userId)
-      );
-      const draftContent = draft
-        ? yield* databaseCall(() =>
-            repo.revision(member.organizationId, id, draft.revisionId)
-          ).pipe(Effect.flatMap((value) => content.get(value.objectKey)))
-        : null;
-
-      return {
-        node: yield* codec.node(row),
-        markdown: yield* content.get(revision.objectKey),
-        draft:
-          draft && draftContent !== null
-            ? {
-                revisionId: Schema.decodeUnknownSync(DocumentRevisionId)(
-                  draft.revisionId
-                ),
-                baseRevisionId: Schema.decodeUnknownSync(DocumentRevisionId)(
-                  draft.baseRevisionId
-                ),
-                generation: draft.generation,
-                markdown: draftContent,
-              }
-            : null,
+      return { node, markdown };
+    });
+  const read = (member: Member, id: Id) =>
+    Effect.all([authorize(member, id), body(member, id), draftOf(member, id)], {
+      concurrency: "unbounded",
+    }).pipe(
+      Effect.map(([source, { node, markdown }, draft]) => ({
+        node,
+        markdown,
+        draft,
         source,
-      };
-    }).pipe(Effect.withSpan("Documents.read"));
+      })),
+      Effect.withSpan("Documents.read")
+    );
   return { authorize, prepare, read };
 });

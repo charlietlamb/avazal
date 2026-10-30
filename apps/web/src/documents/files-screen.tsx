@@ -14,19 +14,23 @@ import { FilesSidebar } from "@/documents/files-sidebar";
 import { FilesTabBar } from "@/documents/files-tab-bar";
 
 export function FilesScreen({
+  loading,
   nodes,
   active,
   onSelect,
   onCreate,
   onEmpty,
+  tab,
   user,
   children,
 }: {
+  readonly loading?: boolean;
   readonly nodes: readonly FileNode[];
   readonly active: DocumentId | null;
   readonly onSelect: (node: FileNode) => void;
   readonly onCreate: (kind: "file" | "folder") => void;
   readonly onEmpty: () => void;
+  readonly tab: string | null;
   readonly user: SidebarUserInfo | null;
   readonly children: ReactNode;
 }) {
@@ -48,21 +52,14 @@ export function FilesScreen({
               />
               <FilesSidebar
                 active={active}
+                loading={loading}
                 nodes={nodes}
                 onCreate={onCreate}
                 onSelect={onSelect}
               />
             </div>
           </Sidebar>
-          <AppPanel
-            bar={
-              <FilesTabBar
-                activeId={active}
-                onEmpty={onEmpty}
-                onNew={() => onCreate("file")}
-              />
-            }
-          >
+          <AppPanel bar={<FilesTabBar activeId={tab} onEmpty={onEmpty} />}>
             {children}
           </AppPanel>
         </AppSidebarProvider>

@@ -1,11 +1,17 @@
 import { EmptyState } from "@avazal/ui/components/empty-state";
-import { emptyFilesCopy, type FileFilters } from "@/chat/file-kinds";
+import { emptyFilesCopy } from "@/chat/file-kinds";
 import { FileOutlineIcon } from "@/components/chat/surfaces/surface-icons";
 
-export function FilesEmpty({ filters }: { readonly filters: FileFilters }) {
-  const copy = emptyFilesCopy(filters);
+export function FilesEmpty({
+  query,
+  variant = "list",
+}: {
+  readonly query: string;
+  readonly variant?: "list" | "surface";
+}) {
+  const copy = emptyFilesCopy(query);
   return (
-    <EmptyState variant="list">
+    <EmptyState variant={variant}>
       <EmptyState.Icon>
         <FileOutlineIcon />
       </EmptyState.Icon>

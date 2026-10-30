@@ -3,8 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
-import { DocumentModeSwitch } from "@/documents/document-mode-switch";
+import { DocumentHeader } from "@/documents/document-header";
+import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
+import { fileAncestors } from "@/documents/file-tree";
 import {
   FILES_FIXTURE,
   PILOT_ID,
@@ -18,7 +20,7 @@ export const Route = createFileRoute("/dev/files")({
 });
 function DevFiles() {
   useFixtureSidebarData();
-  const [mode, setMode] = useState<DocumentMode>("read");
+  const [mode, setMode] = useState<DocumentMode>("edit");
   const form = useForm({ defaultValues: { markdown: PILOT_MARKDOWN } });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   return (
@@ -26,27 +28,21 @@ function DevFiles() {
       active={PILOT_ID}
       nodes={FILES_FIXTURE}
       onCreate={() => setMode("markdown")}
-      onEmpty={() => setMode("read")}
+      onEmpty={() => setMode("edit")}
       onSelect={() => undefined}
+      tab={PILOT_ID}
       user={PREVIEW_USER}
     >
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex h-11 shrink-0 items-center gap-2 pr-3 pl-5">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 gap-2 text-xs">
-            <span className="text-ink-subtle">Files</span>
-            <span className="text-ink-ghost">/</span>
-            <span className="text-ink-subtle">Customers</span>
-            <span className="text-ink-ghost">/</span>
-            <span className="truncate text-ink">Northwind pilot plan</span>
-          </nav>
-          <span className="flex-1" />
-          <span className="text-ink-subtle text-xs">Preview</span>
-          <DocumentModeSwitch
-            mode={mode}
-            modes={["read", "edit", "markdown"]}
-            onMode={setMode}
-          />
-        </header>
+        <DocumentHeader
+          markdown={markdown}
+          mode={mode}
+          onHistory={() => undefined}
+          onMode={setMode}
+          onProperties={() => undefined}
+          status={<DocumentSaveIndicator status="Synced with Slack" />}
+          trail={fileAncestors(FILES_FIXTURE, PILOT_ID)}
+        />
         <DocumentView
           markdown={markdown}
           mode={mode}

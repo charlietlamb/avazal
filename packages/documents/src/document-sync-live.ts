@@ -127,7 +127,7 @@ export const DocumentSyncLive = Layer.effect(
             sync.find(member.organizationId, source)
           );
           if (existing) {
-            return yield* refresh(
+            return yield* docs.read(
               member,
               Schema.decodeUnknownSync(DocumentId)(existing.documentId)
             );

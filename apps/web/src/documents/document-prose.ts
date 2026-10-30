@@ -1,2 +1,1 @@
-export const DOCUMENT_PROSE =
-  "document-prose text-sm leading-[22px] text-ink-body [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-heading [&_h1]:leading-7.5 [&_h1]:text-ink [&_h2]:text-message [&_h2]:font-semibold [&_h2]:text-ink [&_h3]:font-semibold [&_h3]:text-ink [&_a]:text-brand-text [&_a]:underline [&_code]:font-mono [&_code]:text-xs [&_pre]:overflow-x-auto [&_pre]:rounded-control [&_pre]:bg-raised [&_pre]:p-3 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted";
+export const DOCUMENT_PROSE = "document-prose";

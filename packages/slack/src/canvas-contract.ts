@@ -1,4 +1,7 @@
 import { Schema } from "effect";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
 
 export const CanvasSnapshot = Schema.Struct({
   title: Schema.String,
@@ -45,32 +48,33 @@ export const canvasBody = (content: string, title: string) => {
 export const sameCanvas = (left: CanvasSnapshot, right: CanvasSnapshot) =>
   left.title === right.title && left.markdown === right.markdown;
 
-const UNSUPPORTED = /[<>]|```|~~~|\r|!\[/;
+const UNSUPPORTED = /<|\r|!\[|^(?![ \t]*>).*>/m;
+const RELATIVE_LINK = /\]\((?![a-z][a-z0-9+.-]*:)/i;
 const MAX_CONTENT = 1_048_576;
 const supported = (markdown: string) =>
-  markdown.length <= MAX_CONTENT && !UNSUPPORTED.test(markdown);
+  markdown.length <= MAX_CONTENT &&
+  !UNSUPPORTED.test(markdown) &&
+  !RELATIVE_LINK.test(markdown);
 
-const NON_PROSE_ENDING = /[\n\t \\]$/;
-const INDENTED_CODE = /^(?: {4}|\t)/m;
+const markdownStructure = (markdown: string) =>
+  JSON.stringify(
+    fromMarkdown(markdown, {
+      extensions: [gfm()],
+      mdastExtensions: [gfmFromMarkdown()],
+    }),
+    (key, value) => (key === "position" ? undefined : value)
+  );
 
 export const verifiesCanvas = (
   remote: CanvasSnapshot,
   expected: CanvasSnapshot
-) => {
-  if (sameCanvas(remote, expected)) {
-    return true;
-  }
-  const body = expected.markdown.slice(0, -1);
-  return (
-    remote.title === expected.title &&
-    expected.markdown.endsWith("\n") &&
-    body.length > 0 &&
-    supported(body) &&
-    !INDENTED_CODE.test(body) &&
-    !NON_PROSE_ENDING.test(body) &&
-    remote.markdown === body
-  );
-};
+) =>
+  sameCanvas(remote, expected) ||
+  (remote.title === expected.title &&
+    supported(remote.markdown) &&
+    supported(expected.markdown) &&
+    markdownStructure(remote.markdown) ===
+      markdownStructure(expected.markdown));
 
 export const canvasBodyStep = ({
   base,

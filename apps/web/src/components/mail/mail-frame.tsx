@@ -3,9 +3,7 @@ import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { PanelToaster } from "@avazal/ui/components/sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect } from "react";
 import { ComposePane } from "@/components/mail/compose-pane";
-import { HomeTab } from "@/components/mail/inbox-home-tab";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailTabBar } from "@/components/mail/mail-tab-bar";
 import { ReaderPane } from "@/components/mail/reader-pane";
@@ -21,8 +19,8 @@ import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel, viewTitle } from "@/mail/mail-view";
 import { sectionOf } from "@/mail/section-tabs";
-import { useRememberThread } from "@/mail/use-remember-thread";
-import { rememberSection } from "@/tabs/tab-store";
+import { useMailTabs } from "@/mail/use-mail-tabs";
+import { MAIL_HOME_TAB } from "@/tabs/tab-model";
 
 const ALL_VIEW = { tab: "all" } as const;
 
@@ -66,14 +64,9 @@ export function MailFrame({
     page ?? queryClient.getQueryData(inboxQuery(ALL_VIEW).queryKey) ?? null;
   const label = viewLabel(view, page?.labels ?? []);
   const readerOpen = compose !== null || threadId !== null || sendId !== null;
-  useRememberThread(openRow(thread) ?? null);
   const section = sectionOf(view);
-  useLayoutEffect(() => {
-    if (section !== null) {
-      rememberSection(section);
-    }
-  }, [section]);
-  const activeId = readerOpen ? threadId : section;
+  useMailTabs({ readerOpen, row: openRow(thread) ?? null, section });
+  const activeId = readerOpen ? threadId : (section ?? MAIL_HOME_TAB.id);
   const openSend = scheduled?.find((send) => send.id === sendId) ?? null;
   return (
     <>
@@ -103,9 +96,6 @@ export function MailFrame({
                   )}
                 </div>
               </>
-            }
-            home={
-              <HomeTab active={!readerOpen && section === null} view={view} />
             }
             more={
               thread.status === "ready" ? (

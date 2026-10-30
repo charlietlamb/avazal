@@ -58,6 +58,7 @@ const writeError = (error: WireError) =>
     "missing_scope",
     "canvas_not_found",
     "file_not_found",
+    "canvas_editing_failed",
   ].includes(error.error)
     ? new DocumentWriteRejected({
         reason: "Slack refused this edit without changing the canvas",
@@ -118,9 +119,18 @@ const ProvidersLive = Layer.effect(
               reason: "Reconnect Slack to grant canvas write access",
             });
           }
-          yield* slack
-            .applyStep(caller, source.remoteObjectId, step)
-            .pipe(Effect.mapError(writeError));
+          yield* slack.applyStep(caller, source.remoteObjectId, step).pipe(
+            Effect.tapError((error) =>
+              Effect.logWarning("Slack canvas write failed").pipe(
+                Effect.annotateLogs({
+                  step: step._tag,
+                  error:
+                    error._tag === "SlackApiError" ? error.error : error._tag,
+                })
+              )
+            ),
+            Effect.mapError(writeError)
+          );
         }).pipe(Effect.withSpan("DocumentProviders.applyStep")),
       verify: (member, source, expected) =>
         Effect.gen(function* () {
@@ -149,7 +159,7 @@ const AccessLive = Layer.effect(
           }
           const { caller, canWrite } = yield* identity.resolve(member, binding);
           yield* slack
-            .read(caller, binding.remoteObjectId)
+            .access(caller, binding.remoteObjectId)
             .pipe(Effect.mapError(documentError));
           return {
             canWrite,

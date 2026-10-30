@@ -2,55 +2,20 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { Badge } from "@avazal/ui/components/badge";
 import { List } from "@avazal/ui/components/list";
-import { plural } from "@avazal/ui/lib/plural";
-import {
-  conversationTitle,
-  isDirect,
-  type Members,
-  speakerOf,
-} from "@/chat/chat-directory";
-import { searchTime } from "@/chat/search-format";
+import { cn } from "@avazal/ui/lib/utils";
+import { type Members, speakerOf } from "@/chat/chat-directory";
+import { activityTime } from "@/chat/chat-time";
+import { laterPreview } from "@/chat/later-view";
+import { ActivityPlace } from "@/components/chat/activity-place";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { MessagePayload } from "@/components/chat/message/message-payload";
-import { HighlightedContent } from "@/components/chat/search/highlighted-content";
+import { META_LANE, NAME_LANE, PLACE_LANE } from "@/components/chat/list-lanes";
+import { HighlightedInlines } from "@/components/chat/search/highlighted-inlines";
+import { HighlightedText } from "@/components/chat/search/highlighted-text";
 
 const isReply = (message: ChatMessage) =>
   message.thread !== null && message.thread.rootId !== message.id;
-
-function Where({
-  conversation,
-  members,
-  reply,
-}: {
-  readonly conversation: Conversation | undefined;
-  readonly members: Members;
-  readonly reply: boolean;
-}) {
-  if (conversation === undefined) {
-    return null;
-  }
-  const title = conversationTitle(conversation, members);
-  if (isDirect(conversation)) {
-    return (
-      <span className="truncate">
-        {conversation.kind === "group" ? title : "Direct message"}
-      </span>
-    );
-  }
-  return (
-    <span className="flex min-w-0 items-center gap-1">
-      {reply ? <span className="shrink-0">Thread in</span> : null}
-      <ConversationIcon
-        className="size-3 shrink-0 text-ink-subtle"
-        conversation={conversation}
-      />
-      <span className="truncate">{title}</span>
-    </span>
-  );
-}
 
 export function SearchMessageRow({
   conversation,
@@ -66,11 +31,11 @@ export function SearchMessageRow({
   const { now } = useChatDirectory();
   const speaker = speakerOf(message.author, members);
   const reply = isReply(message);
-  const replies = reply ? 0 : (message.thread?.replyCount ?? 0);
+  const preview = laterPreview(message);
   return (
-    <List.Row className="gap-3 rounded-none border-border-subtle border-b px-0 py-3.5">
+    <List.Row>
       <List.RowLink
-        aria-label={`Open message from ${speaker.name}`}
+        aria-label={`${speaker.name}: ${preview}`}
         render={
           <ChatLink
             to={{
@@ -81,40 +46,30 @@ export function SearchMessageRow({
           />
         }
       />
-      <ChatAvatar speaker={speaker} />
-      <List.Content className="gap-0.5">
-        <span className="flex h-5 min-w-0 items-center gap-2">
-          <span className="shrink-0 truncate font-medium text-ink text-label">
-            {speaker.name}
-          </span>
-          {speaker.isApp ? <Badge variant="app">APP</Badge> : null}
-          <span className="flex min-w-0 items-center text-ink-faint text-xs">
-            <Where
-              conversation={conversation}
-              members={members}
-              reply={reply}
-            />
-          </span>
-          <time
-            className="shrink-0 text-ink-subtle text-xs"
-            dateTime={message.sentAt.toISOString()}
-          >
-            {searchTime(message.sentAt, now)}
-          </time>
-        </span>
+      <ChatAvatar size="xs" speaker={speaker} />
+      <List.Lane className={cn(NAME_LANE, "text-ink-secondary")}>
+        <span className="truncate">{speaker.name}</span>
+        {speaker.isApp ? <Badge variant="app">APP</Badge> : null}
+      </List.Lane>
+      <List.Lane className={PLACE_LANE}>
+        <ActivityPlace
+          conversation={conversation}
+          members={members}
+          thread={reply}
+        />
+      </List.Lane>
+      <List.Text className="text-ink-muted">
         {message.content.blocks.length > 0 ? (
-          <HighlightedContent content={message.content} terms={terms} />
+          <HighlightedInlines content={message.content} terms={terms} />
         ) : (
-          <span className="relative flex flex-col gap-1">
-            <MessagePayload message={message} tone="quiet" />
-          </span>
+          <HighlightedText terms={terms} text={preview} />
         )}
-        {replies > 0 ? (
-          <span className="pt-0.5 font-medium text-ink-muted text-xs leading-4">
-            {plural(replies, "reply", "replies")}
-          </span>
-        ) : null}
-      </List.Content>
+      </List.Text>
+      <List.Meta className={META_LANE}>
+        <time dateTime={message.sentAt.toISOString()}>
+          {activityTime(message.sentAt, now)}
+        </time>
+      </List.Meta>
     </List.Row>
   );
 }

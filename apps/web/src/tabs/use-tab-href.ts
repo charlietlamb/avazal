@@ -1,9 +1,11 @@
 import { useRouter } from "@tanstack/react-router";
 import { patchSearch } from "@/mail/mail-navigation";
 import {
+  isBlankTab,
+  isChatHomeTab,
   isChatTab,
   isDocumentTab,
-  isHomeTab,
+  isFilesHomeTab,
   isSectionTab,
   type OpenTab,
 } from "@/tabs/tab-model";
@@ -12,13 +14,22 @@ import { chatTabSearch, tabTarget } from "@/tabs/use-open-tab";
 export function useTabHref() {
   const router = useRouter();
   return (tab: OpenTab): string => {
+    if (isBlankTab(tab)) {
+      return router.state.location.href;
+    }
     if (isDocumentTab(tab)) {
       return router.buildLocation({
         to: "/files",
         search: { document: tab.id },
       }).href;
     }
-    if (isHomeTab(tab)) {
+    if (isFilesHomeTab(tab)) {
+      return router.buildLocation({
+        to: "/files",
+        search: { document: undefined },
+      }).href;
+    }
+    if (isChatHomeTab(tab)) {
       const location = router.state.location;
       return location.pathname.endsWith("/chat") &&
         !location.search.conversation

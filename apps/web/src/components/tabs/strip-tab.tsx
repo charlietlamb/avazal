@@ -55,6 +55,7 @@ export function StripTab({
       ) : (
         view.link({
           "aria-current": active ? "page" : undefined,
+          "data-tab-link": true,
           className: TAB_LINK,
           children: body,
         })

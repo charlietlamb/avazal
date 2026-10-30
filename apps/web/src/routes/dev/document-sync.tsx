@@ -42,6 +42,7 @@ function DocumentSyncFixture() {
       onCreate={() => setDialog("create")}
       onEmpty={() => undefined}
       onSelect={() => undefined}
+      tab={id}
       user={PREVIEW_USER}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

@@ -7,11 +7,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { recordRecentPlace } from "@/command-menu/recent-places";
+import { NewTabButton } from "@/components/tabs/new-tab-button";
 import { StripTab } from "@/components/tabs/strip-tab";
 import { TabContextMenu } from "@/components/tabs/tab-context-menu";
 import { TabOverflowMenu } from "@/components/tabs/tab-overflow-menu";
 import { useTabView } from "@/components/tabs/tab-view";
 import {
+  isBlankTab,
   type Section,
   shownRange,
   slotsBesideMenu,
@@ -19,42 +22,37 @@ import {
   TAB_MIN_WIDTH,
   tabCapacity,
 } from "@/tabs/tab-model";
-import { useOpenTabs } from "@/tabs/tab-store";
+import {
+  hideBlankTab,
+  openBlankTab,
+  setCurrentTab,
+  useOpenTabs,
+  useShownBlankTab,
+} from "@/tabs/tab-store";
+import { keepTabWindow, useTabWindowAnchor } from "@/tabs/tab-window";
 import type { TabActions } from "@/tabs/use-tab-actions";
 
 const UNMEASURED = Number.POSITIVE_INFINITY;
 const CRAMPED = { minWidth: 0 } as const;
 const MIN_STRIP = { minWidth: 200 } as const;
 
-const shownChildren = (element: Element) =>
-  [...element.children].filter(
-    (child) => child.getBoundingClientRect().width > 0
-  );
-
-const freeSpaceIn = (element: Element | null) => {
-  if (!(element instanceof HTMLElement)) {
-    return 0;
-  }
-  const children = shownChildren(element);
-  const first = children.at(0)?.getBoundingClientRect();
-  const last = children.at(-1)?.getBoundingClientRect();
-  const used = first && last ? last.right - first.left : 0;
-  return Math.max(0, element.clientWidth - used);
-};
+const END_RESERVE = 224;
 
 function useStripWidth(strip: RefObject<HTMLElement | null>) {
   const [width, setWidth] = useState(UNMEASURED);
   useLayoutEffect(() => {
     const element = strip.current;
-    if (element === null) {
+    const bar = element?.closest("header");
+    if (!(element && bar)) {
       return;
     }
-    const after = element.nextElementSibling;
-    const measure = () => setWidth(element.clientWidth + freeSpaceIn(after));
-    const stop = observeResize(
-      after === null ? [element] : [element, after, ...after.children],
-      measure
-    );
+    const measure = () =>
+      setWidth(
+        bar.getBoundingClientRect().right -
+          element.getBoundingClientRect().left -
+          END_RESERVE
+      );
+    const stop = observeResize([bar], measure);
     measure();
     return stop;
   }, [strip]);
@@ -63,18 +61,25 @@ function useStripWidth(strip: RefObject<HTMLElement | null>) {
 
 export function TabStrip({
   actions,
-  activeId,
+  activeId: pageId,
   extra = null,
-  newTab,
   section = null,
 }: {
   readonly actions: TabActions;
   readonly activeId: string | null;
   readonly extra?: ReactNode;
-  readonly newTab: ReactNode;
   readonly section?: Section | null;
 }) {
   const tabs = useOpenTabs(section);
+  const blank = useShownBlankTab();
+  const activeId = blank ?? pageId;
+  const activeTab = tabs.find((tab) => tab.id === activeId) ?? null;
+  useLayoutEffect(() => {
+    if (activeTab !== null && !isBlankTab(activeTab)) {
+      setCurrentTab(activeTab.id);
+      recordRecentPlace(activeTab);
+    }
+  }, [activeTab]);
   const viewOf = useTabView();
   const strip = useRef<HTMLElement>(null);
   const [frozen, setFrozen] = useState<number | null>(null);
@@ -82,7 +87,13 @@ export function TabStrip({
   const width = useStripWidth(strip) - reserved;
   const capacity = tabCapacity(width, tabs.length);
   const activeIndex = tabs.findIndex((tab) => tab.id === activeId);
-  const { start, end } = shownRange(tabs.length, capacity, activeIndex);
+  const anchor = useTabWindowAnchor();
+  const { start, end } = shownRange(tabs.length, capacity, activeIndex, anchor);
+  useLayoutEffect(() => {
+    if (Number.isFinite(width)) {
+      keepTabWindow(start);
+    }
+  }, [start, width]);
   const hidden = tabs.length - (end - start);
   const overflowing = hidden > 0;
   const hiddenUnread = tabs.some(
@@ -104,10 +115,28 @@ export function TabStrip({
   return (
     <nav
       aria-label="Open tabs"
-      className="flex min-w-0 items-center gap-1.5"
+      className="flex min-w-0 shrink-0 items-center gap-1.5"
+      onClickCapture={(event) => {
+        const tab =
+          event.target instanceof Element
+            ? (event.target
+                .closest("[data-tab-link]")
+                ?.closest<HTMLElement>("[data-tab-id]") ?? null)
+            : null;
+        if (tab !== null && tab.dataset.tabId !== blank) {
+          hideBlankTab();
+        }
+      }}
       onPointerLeave={() => setFrozen(null)}
       ref={strip}
-      style={tabs.length > 0 ? MIN_STRIP : undefined}
+      style={
+        tabs.length > 0
+          ? {
+              ...MIN_STRIP,
+              maxWidth: Number.isFinite(width) ? width + reserved : undefined,
+            }
+          : undefined
+      }
     >
       {tabs.length > 0 || extra !== null ? (
         <ul className="flex min-w-0 items-center gap-1.5">
@@ -143,7 +172,7 @@ export function TabStrip({
           tabs={tabs}
         />
       ) : null}
-      {newTab}
+      <NewTabButton onClick={() => openBlankTab(activeId)} />
     </nav>
   );
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 const OPEN_HINTS: readonly string[] = [
   "↑↓ to move",
+  "←→ to switch app",
   "↵ to open",
   "⌘↵ in new tab",
 ];

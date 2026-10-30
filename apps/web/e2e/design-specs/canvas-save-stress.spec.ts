@@ -143,7 +143,9 @@ test("Failed save retains content and offers an explicit retry", async ({
   await expect(state.rich).toContainText("Keep my unsaved changes");
   state.recover();
   await page.getByRole("button", { name: "Retry save" }).click();
-  await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Waiting to sync…", { exact: true })
+  ).toBeVisible();
   await expect
     .poll(() => state.document.draft?.markdown)
     .toContain("Keep my unsaved changes");
@@ -173,7 +175,15 @@ for (const seed of [7, 31, 101]) {
               random = (random * 16_807) % 2_147_483_647;
               return parts[random % parts.length];
             }).join("\n\n");
-      await page.getByRole("button", { name: "Markdown", exact: true }).click();
+      if (
+        !(await page
+          .getByRole("textbox", { name: "Markdown document" })
+          .isVisible())
+      ) {
+        await page
+          .getByRole("button", { name: "Markdown", exact: true })
+          .click();
+      }
       await page.getByRole("textbox", { name: "Markdown document" }).fill(text);
       await expect.poll(() => state.document.draft?.markdown).toBe(text);
       await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -207,18 +217,16 @@ for (const operation of ["unknown", "failed", "conflict"]) {
   }) => {
     const state = await canvas(page, { operation });
     await state.rich.fill("My draft");
-    await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();
-    await page
-      .getByRole("button", { name: "Sync to Slack", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Sync changes", exact: true })
-      .click();
+    await expect(
+      page.getByText("Waiting to sync…", { exact: true })
+    ).toBeVisible();
     await expect(
       page.getByText(
-        operation === "conflict"
-          ? "Slack changed. Review your draft."
-          : "Publish needs review. Your draft is saved.",
+        {
+          conflict: "Sync paused · edited in two places",
+          unknown: "Sync paused · waiting for Slack confirmation",
+          failed: "Saved · couldn't sync",
+        }[operation] ?? "",
         { exact: true }
       )
     ).toBeVisible();
@@ -229,7 +237,7 @@ for (const operation of ["unknown", "failed", "conflict"]) {
     if (operation === "unknown") {
       await expect(
         page.getByRole("button", { name: "Sync to Slack", exact: true })
-      ).toBeDisabled();
+      ).toHaveCount(0);
     }
   });
 }
@@ -251,7 +259,9 @@ test("Autosave keeps the editor instance, caret and scrolled position", async ({
   const position = await scroll.evaluate((el) => el.scrollTop);
   const toolbar = await page.locator("[data-canvas-toolbar]").boundingBox();
   await expect.poll(() => state.document.draft?.markdown).toContain("Tail");
-  await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Waiting to sync…", { exact: true })
+  ).toBeVisible();
   expect(await scroll.evaluate((el) => el.scrollTop)).toBe(position);
   expect(await page.locator("[data-canvas-toolbar]").boundingBox()).toEqual(
     toolbar

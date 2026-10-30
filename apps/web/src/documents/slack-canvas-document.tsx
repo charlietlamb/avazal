@@ -5,8 +5,8 @@ import type {
 } from "@avazal/schema/chat-ids";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
-import { connectSlackCanvas } from "@/documents/document-sync-api";
 import { documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -22,17 +22,22 @@ export function SlackCanvasDocument({
   readonly fallback: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  const backend = useSurfacesBackend();
   const document = useQuery({
     queryKey: ["chat", workspaceId, "canvas-document", conversationId, fileId],
     queryFn: async ({ signal }) => {
-      const current = await connectSlackCanvas(conversationId, fileId, signal);
+      const current = await backend.connectCanvas(
+        conversationId,
+        fileId,
+        signal
+      );
       queryClient.setQueryData(
         documentQuery(current.node.id).queryKey,
         current
       );
       return current;
     },
-    refetchInterval: 15_000,
+    staleTime: 15_000,
     retry: false,
     meta: INLINE_ERRORS,
   });

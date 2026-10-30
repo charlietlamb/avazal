@@ -1,4 +1,9 @@
-import { FileTextIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { cn } from "@avazal/ui/lib/utils";
+import {
+  FileTextIcon,
+  MagnifyingGlassIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
@@ -13,6 +18,7 @@ import { MailLink } from "@/components/mail/mail-link";
 import {
   CalendarIcon,
   DraftsIcon,
+  InboxIcon,
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
 import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
@@ -23,16 +29,19 @@ import type { TabIndicator } from "@/tabs/tab-indicator";
 import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
   type ChatTab,
+  isBlankTab,
+  isChatHomeTab,
   isChatTab,
   isDocumentTab,
-  isHomeTab,
+  isFilesHomeTab,
+  isMailHomeTab,
   isSectionTab,
   isThreadTab,
   type MenuTab,
   type Section,
   type ThreadTab,
 } from "@/tabs/tab-model";
-import { useOpenTabs } from "@/tabs/tab-store";
+import { showBlankTab, useOpenTabs } from "@/tabs/tab-store";
 import { useChatUnread } from "@/tabs/use-chat-unread";
 import { chatTabSearch } from "@/tabs/use-open-tab";
 import { useUnreadThreads } from "@/tabs/use-unread-threads";
@@ -41,6 +50,7 @@ interface TabLinkProps {
   readonly "aria-current": "page" | undefined;
   readonly children: ReactNode;
   readonly className: string;
+  readonly "data-tab-link": true;
 }
 
 export interface TabView {
@@ -143,6 +153,49 @@ const homeView = (
   ),
 });
 
+const blankView = (id: string): TabView => ({
+  design: "blank-tab",
+  indicator: null,
+  markRead: null,
+  title: "New tab",
+  mark: <MagnifyingGlassIcon />,
+  link: ({ children, className, ...props }) => (
+    <button
+      {...props}
+      className={cn(className, "text-left")}
+      onClick={() => showBlankTab(id)}
+      type="button"
+    >
+      {children}
+    </button>
+  ),
+});
+
+const filesHomeView: TabView = {
+  design: "home-tab",
+  indicator: null,
+  markRead: null,
+  title: "Files",
+  mark: <FileTextIcon />,
+  link: (props) => (
+    <Link {...props} search={{ document: undefined }} to="/files" />
+  ),
+};
+
+const mailHomeView = (mailHere: boolean): TabView => ({
+  design: "home-tab",
+  indicator: null,
+  markRead: null,
+  title: "Inbox",
+  mark: <InboxIcon />,
+  link: (props) => (
+    <MailLink
+      {...props}
+      go={mailHere ? { thread: undefined } : { tab: "all" }}
+    />
+  ),
+});
+
 export function useTabView() {
   const location = useLocation();
   const home = homeTab(parseChatView(validateChatSearch(location.search)));
@@ -168,7 +221,16 @@ export function useTabView() {
         ),
       };
     }
-    if (isHomeTab(tab)) {
+    if (isBlankTab(tab)) {
+      return blankView(tab.id);
+    }
+    if (isFilesHomeTab(tab)) {
+      return filesHomeView;
+    }
+    if (isMailHomeTab(tab)) {
+      return mailHomeView(location.pathname === "/");
+    }
+    if (isChatHomeTab(tab)) {
       return homeView(chat.activity, home, location.pathname.endsWith("/chat"));
     }
     if (isSectionTab(tab)) {

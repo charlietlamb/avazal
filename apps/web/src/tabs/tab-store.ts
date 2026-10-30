@@ -2,9 +2,12 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
 import {
-  type ChatTab,
+  blankTab,
   closeTab,
+  fillTab,
+  insertTabAfter,
   isChatTab,
+  navigateTab,
   type OpenTab,
   openTab,
   replaceTab,
@@ -21,6 +24,11 @@ const listeners = new Set<() => void>();
 let cache: readonly OpenTab[] | null = null;
 let persisting = true;
 let pending: { readonly from: string; readonly to: string } | null = null;
+let filling: string | null = null;
+let shownBlank: string | null = null;
+let current: string | null = null;
+let dismissed: string | null = null;
+const pageListeners = new Set<() => void>();
 
 const readStored = (): readonly OpenTab[] => {
   try {
@@ -55,6 +63,9 @@ const write = (tabs: readonly OpenTab[]) => {
   if (persisting) {
     persist(tabs);
   }
+  if (shownBlank !== null && !tabs.some((tab) => tab.id === shownBlank)) {
+    showBlank(null);
+  }
   for (const listener of listeners) {
     listener();
   }
@@ -65,28 +76,123 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+const place = (tab: OpenTab, replace: boolean) => {
+  const target = filling;
+  if (target === null || target === tab.id) {
+    write(
+      replace ? navigateTab(snapshot(), current, tab) : openTab(snapshot(), tab)
+    );
+    return;
+  }
+  filling = null;
+  write(fillTab(snapshot(), target, tab));
+};
+
+const notifyPage = () => {
+  for (const listener of pageListeners) {
+    listener();
+  }
+};
+
+const showBlank = (id: string | null) => {
+  if (id === shownBlank) {
+    return;
+  }
+  shownBlank = id;
+  notifyPage();
+};
+
+const dismiss = (id: string | null) => {
+  if (id === dismissed) {
+    return;
+  }
+  dismissed = id;
+  notifyPage();
+};
+
+export const useDismissedTab = () =>
+  useSyncExternalStore(
+    subscribePage,
+    () => dismissed,
+    () => null
+  );
+
+const subscribePage = (listener: () => void) => {
+  pageListeners.add(listener);
+  return () => pageListeners.delete(listener);
+};
+
+export const useShownBlankTab = () =>
+  useSyncExternalStore(
+    subscribePage,
+    () => shownBlank,
+    () => null
+  );
+
+export const openBlankTab = (afterId: string | null) => {
+  const tab = blankTab();
+  write(insertTabAfter(snapshot(), tab, afterId));
+  showBlank(tab.id);
+};
+
+export const showBlankTab = (id: string) => showBlank(id);
+
+export const hideBlankTab = () => showBlank(null);
+
+export const beforeNavigate = () => fillBlankTab();
+
+export const afterNavigate = () => dismiss(null);
+
+const fillBlankTab = () => {
+  const target = shownBlank;
+  if (target === null) {
+    return;
+  }
+  showBlank(null);
+  filling = target;
+  setTimeout(() => {
+    if (filling === target) {
+      filling = null;
+      write(snapshot().filter((tab) => tab.id !== target));
+    }
+  }, 0);
+};
+
 export const rememberTab = (tab: ThreadTab) => {
   const swap = pending?.to === tab.id ? pending : null;
   if (swap !== null) {
     pending = null;
   }
-  write(
-    swap === null
-      ? openTab(snapshot(), tab)
-      : replaceTab(snapshot(), swap.from, tab)
-  );
+  if (swap === null) {
+    place(tab, true);
+    return;
+  }
+  write(replaceTab(snapshot(), swap.from, tab));
 };
 
 export const replaceTabOnOpen = (from: string, to: string | null) => {
   pending = to === null || to === from ? null : { from, to };
 };
 
-export const openInNewTab = (tab: OpenTab) => write(openTab(snapshot(), tab));
+export const setCurrentTab = (id: string) => {
+  current = id;
+};
 
-export const rememberChatTab = (tab: ChatTab) => openInNewTab(tab);
+export const openInNewTab = (tab: OpenTab) => place(tab, false);
 
-export const rememberSection = (id: Section) =>
-  write(openTab(snapshot(), sectionTab(id)));
+export const rememberOpenTab = (tab: OpenTab) => place(tab, true);
+
+export const ensureTab = (tab: OpenTab, remember: (tab: OpenTab) => void) => {
+  dismiss(null);
+  remember(tab);
+};
+
+const dismissCurrent = (tabs: readonly OpenTab[]) => {
+  if (current !== null && !tabs.some((tab) => tab.id === current)) {
+    dismiss(current);
+  }
+  write(tabs);
+};
 
 export const openTabs = () => snapshot();
 
@@ -109,17 +215,17 @@ export const forgetUnavailableWorkspaceTabs = (
 
 export const forgetTab = (id: string) => {
   const { tabs, next } = closeTab(snapshot(), id);
-  write(tabs);
+  dismissCurrent(tabs);
   return next;
 };
 
 export const keepOnlyTab = (id: string | null) =>
-  write(snapshot().filter((tab) => tab.id === id));
+  dismissCurrent(snapshot().filter((tab) => tab.id === id));
 
 export const closeTabsRightOf = (id: string) => {
   const index = snapshot().findIndex((tab) => tab.id === id);
   if (index !== -1) {
-    write(snapshot().slice(0, index + 1));
+    dismissCurrent(snapshot().slice(0, index + 1));
   }
 };
 

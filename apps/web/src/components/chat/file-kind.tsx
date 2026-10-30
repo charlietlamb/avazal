@@ -2,16 +2,15 @@ import {
   FileArchiveIcon,
   FileAudioIcon,
   FileCodeIcon,
-  FileCsvIcon,
-  FileDocIcon,
   FileIcon,
   FileImageIcon,
-  FilePdfIcon,
   FilePptIcon,
   FileTextIcon,
   FileVideoIcon,
-  FileXlsIcon,
   type Icon,
+  ListChecksIcon,
+  NoteIcon,
+  TableIcon,
 } from "@phosphor-icons/react";
 
 interface FileKind {
@@ -23,8 +22,9 @@ const PLAIN = "text-icon";
 
 const kind = (icon: Icon, tone = PLAIN): FileKind => ({ icon, tone });
 
-const PDF = kind(FilePdfIcon, "text-file-pdf-foreground");
-const SHEET = kind(FileXlsIcon, "text-file-csv-foreground");
+const PDF = kind(FileIcon, "text-file-pdf-foreground");
+const SHEET = kind(TableIcon, "text-file-csv-foreground");
+const DOC = kind(FileTextIcon, "text-file-doc-foreground");
 const IMAGE = kind(FileImageIcon, "text-file-image-foreground");
 const OTHER = kind(FileIcon);
 
@@ -33,7 +33,7 @@ const KINDS: Readonly<Record<string, FileKind>> = {
   XLS: SHEET,
   XLSX: SHEET,
   NUMBERS: SHEET,
-  CSV: kind(FileCsvIcon, "text-file-csv-foreground"),
+  CSV: SHEET,
   PNG: IMAGE,
   JPG: IMAGE,
   JPEG: IMAGE,
@@ -41,8 +41,8 @@ const KINDS: Readonly<Record<string, FileKind>> = {
   WEBP: IMAGE,
   SVG: IMAGE,
   HEIC: IMAGE,
-  DOC: kind(FileDocIcon),
-  DOCX: kind(FileDocIcon),
+  DOC,
+  DOCX: DOC,
   PPT: kind(FilePptIcon),
   PPTX: kind(FilePptIcon),
   KEY: kind(FilePptIcon),
@@ -57,6 +57,8 @@ const KINDS: Readonly<Record<string, FileKind>> = {
   MP3: kind(FileAudioIcon),
   WAV: kind(FileAudioIcon),
   M4A: kind(FileAudioIcon),
+  CANVAS: kind(NoteIcon),
+  LIST: kind(ListChecksIcon),
   JSON: kind(FileCodeIcon),
   TS: kind(FileCodeIcon),
   TSX: kind(FileCodeIcon),

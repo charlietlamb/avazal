@@ -1,10 +1,22 @@
 import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
-import { ChatTab, ThreadTab } from "@/tabs/tab-model";
+import {
+  ChatTab,
+  DocumentTab,
+  HomeTab,
+  SectionTab,
+  ThreadTab,
+} from "@/tabs/tab-model";
 
-export const MAX_RECENT_PLACES = 5;
+export const MAX_RECENT_PLACES = 8;
 
-export const RecentPlace = Schema.Union(ChatTab, ThreadTab);
+export const RecentPlace = Schema.Union(
+  ChatTab,
+  ThreadTab,
+  DocumentTab,
+  SectionTab,
+  HomeTab
+);
 export type RecentPlace = typeof RecentPlace.Type;
 
 const STORAGE_KEY = "avazal:recent-places:v1";

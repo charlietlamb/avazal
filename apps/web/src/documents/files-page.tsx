@@ -12,8 +12,8 @@ import {
 } from "@/documents/file-properties-dialog";
 import { FilesScreen } from "@/documents/files-screen";
 import { OpenDocument } from "@/documents/open-document";
+import { useFilesTab } from "@/documents/use-files-tab";
 import { useSessionUser } from "@/lib/auth-client";
-import { openInNewTab } from "@/tabs/tab-store";
 
 export function FilesPage({
   id,
@@ -27,10 +27,8 @@ export function FilesPage({
   const [dialog, setDialog] = useState<FileDialog | null>(null);
   const [history, setHistory] = useState(false);
   const selected = nodes.data?.find((node) => node.id === id);
+  const tab = useFilesTab(id, selected);
   const select = (node: FileNode) => {
-    if (node.kind === "file") {
-      openInNewTab({ id: node.id, kind: "document", title: node.name });
-    }
     onSelect(node.id);
   };
   const create = (kind: "file" | "folder") =>
@@ -46,10 +44,12 @@ export function FilesPage({
     <>
       <FilesScreen
         active={id}
+        loading={nodes.isPending}
         nodes={nodes.data ?? []}
         onCreate={create}
         onEmpty={() => onSelect(null)}
         onSelect={select}
+        tab={tab}
         user={user}
       >
         {id === null || selected?.kind === "folder" ? (

@@ -1,6 +1,7 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatList } from "@avazal/schema/chat-lists";
 import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
+import { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
@@ -18,6 +19,7 @@ import {
   SNIPPET_FILE,
   SNIPPET_HREF,
 } from "@/components/dev/chat-type-fixtures";
+import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
 import { MailRequestError } from "@/mail/mail-api";
 
 const REJECTED = 422;
@@ -37,6 +39,26 @@ const later = <T>(value: () => T) =>
       }
     }, LATENCY_MS);
   });
+
+const FIXTURE_CANVAS_DOCUMENT = {
+  node: {
+    id: DocumentId.make("doc_pilot_canvas"),
+    parentId: null,
+    name: FIXTURE_CANVAS.title,
+    kind: "file" as const,
+    revisionId: DocumentRevisionId.make("drev_pilot_canvas"),
+    version: 1,
+    updatedAt: "2026-10-28T22:00:00.000Z",
+  },
+  markdown: PILOT_MARKDOWN,
+  draft: null,
+  source: {
+    provider: "slack",
+    remoteId: FIXTURE_CANVAS.fileId,
+    url: FIXTURE_CANVAS.link?.webUrl ?? null,
+    canWrite: true,
+  },
+};
 
 const byName = (left: string, right: string) => left.localeCompare(right);
 
@@ -125,6 +147,7 @@ export const fixtureSurfacesBackend = (
         };
       }),
     fetchCanvas: () => later(() => FIXTURE_CANVAS),
+    connectCanvas: () => later(() => FIXTURE_CANVAS_DOCUMENT),
     fetchList: () =>
       later(() => {
         if (options.listsOff) {

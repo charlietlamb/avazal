@@ -9,10 +9,7 @@ import { useMemo } from "react";
 import { canvasFragment } from "@/chat/canvas-html";
 import { memberName, memberSpeaker } from "@/chat/chat-directory";
 import { rejectionReason } from "@/chat/surface-errors";
-import {
-  API_SURFACES_BACKEND,
-  useSurfacesBackend,
-} from "@/chat/surfaces-backend";
+import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasQuery } from "@/chat/surfaces-queries";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -140,14 +137,9 @@ export function CanvasTab(props: {
   readonly conversation: Conversation;
   readonly fileId: ExternalId;
 }) {
-  const backend = useSurfacesBackend();
   const { capabilities, workspaceId } = useChatDirectory();
   const fallback = <ReadOnlyCanvasTab {...props} />;
-  if (
-    backend !== API_SURFACES_BACKEND ||
-    capabilities?.canvases !== true ||
-    workspaceId === null
-  ) {
+  if (capabilities?.canvases !== true || workspaceId === null) {
     return fallback;
   }
   return (

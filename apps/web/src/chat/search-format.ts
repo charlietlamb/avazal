@@ -1,19 +1,4 @@
 import type { ProviderSearchState } from "@avazal/schema/chat-search-api";
-import { dayOffset } from "@avazal/ui/lib/format-date";
-import { clock12, dayLabel, weekStamp } from "@avazal/ui/lib/time-label";
-
-const DAY_MS = 86_400_000;
-const WEEK_DAYS = 6;
-
-export const searchTime = (at: Date, now: Date, timeZone?: string) => {
-  const offset = dayOffset(at, now, timeZone);
-  if (offset === 0 || offset === -1) {
-    return `${dayLabel(at, now, timeZone)} ${clock12(at, timeZone)}`;
-  }
-  return now.getTime() - at.getTime() < WEEK_DAYS * DAY_MS
-    ? `${weekStamp(at, now, timeZone)} ${clock12(at, timeZone)}`
-    : weekStamp(at, now, timeZone);
-};
 
 const LOCAL_FIRST = "Recent messages come from Avazal first.";
 

@@ -1,10 +1,3 @@
-import type { SearchCounts, SearchType } from "@avazal/schema/chat-search-api";
-import {
-  Toolbar,
-  ToolbarDivider,
-  ToolbarSpacer,
-} from "@avazal/ui/components/toolbar";
-import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   clearFilters,
@@ -22,32 +15,23 @@ import { TogglePill } from "@/components/chat/home/toggle-pill";
 import { ChoiceFilter } from "@/components/chat/search/choice-filter";
 import { FromFilter } from "@/components/chat/search/from-filter";
 import { InFilter } from "@/components/chat/search/in-filter";
-import { SearchTypeMenu } from "@/components/chat/search/search-type-menu";
 
 const SORT_CHOICES = SORT_OPTIONS.map((sort) => ({
   value: sort,
   label: SORT_LABEL[sort],
 }));
 
-export function SearchFilterBar({
-  counts,
+export function SearchFilterRow({
   filters,
   onFilters,
-  onType,
-  type,
 }: {
-  readonly counts: SearchCounts;
   readonly filters: SearchFilters;
   readonly onFilters: (filters: SearchFilters) => void;
-  readonly onType: (type: SearchType) => void;
-  readonly type: SearchType;
 }) {
   const patch = (next: Partial<SearchFilters>) =>
     onFilters({ ...filters, ...next });
   return (
-    <Toolbar className="py-3">
-      <SearchTypeMenu counts={counts} onChange={onType} type={type} />
-      <ToolbarDivider />
+    <div className="no-scrollbar flex h-11 shrink-0 items-center gap-1.5 overflow-x-auto px-4.5">
       <InFilter onChange={(id) => patch({ in: id })} value={filters.in} />
       <FromFilter onChange={(id) => patch({ from: id })} value={filters.from} />
       <ChoiceFilter
@@ -72,20 +56,20 @@ export function SearchFilterBar({
       <button
         className={cn(
           "shrink-0 px-1.5 font-medium text-ink-muted text-xs leading-4 outline-none hover:text-ink focus-visible:text-ink",
-          !isFiltered(filters) && "invisible"
+          !isFiltered(filters) && "hidden"
         )}
         onClick={() => onFilters(clearFilters(filters))}
         type="button"
       >
         Reset
       </button>
-      <ToolbarSpacer />
+      <span className="flex-1" />
       <SortMenu
-        label={`${plural(counts[type], "result")} · Sorted by`}
+        label="Sorted by"
         onChange={(sort) => patch({ sort })}
         options={SORT_CHOICES}
         value={filters.sort}
       />
-    </Toolbar>
+    </div>
   );
 }

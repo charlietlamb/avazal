@@ -1,11 +1,7 @@
 import { Button } from "@avazal/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { Toolbar } from "@avazal/ui/components/toolbar";
+import { Toolbar, ToolbarDivider } from "@avazal/ui/components/toolbar";
+import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { commandsCtx, type Editor, editorViewCtx } from "@milkdown/kit/core";
 import {
   toggleEmphasisCommand,
@@ -18,19 +14,21 @@ import {
 import { toggleStrikethroughCommand } from "@milkdown/kit/preset/gfm";
 import {
   CodeIcon,
-  DotsThreeIcon,
   LinkIcon,
   TextBIcon,
   TextItalicIcon,
+  TextStrikethroughIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { EditorLinkDialog } from "@/documents/editor-link-dialog";
+import { EditorTextStyle } from "@/documents/editor-text-style";
 
 export interface EditorSelection {
   readonly bold: boolean;
   readonly code: boolean;
   readonly heading: string;
   readonly italic: boolean;
+  readonly strike: boolean;
   readonly x: number;
   readonly y: number;
 }
@@ -45,7 +43,7 @@ export function EditorSelectionToolbar({
   const [link, setLink] = useState(false);
   const focus = () =>
     getEditor()?.action((ctx) => ctx.get(editorViewCtx).focus());
-  const command = (kind: "bold" | "italic" | "code") =>
+  const command = (kind: "bold" | "italic" | "code" | "strike") =>
     getEditor()?.action((ctx) => {
       ctx.get(editorViewCtx).focus();
       const commands = ctx.get(commandsCtx);
@@ -55,6 +53,9 @@ export function EditorSelectionToolbar({
       if (kind === "italic") {
         commands.call(toggleEmphasisCommand.key);
       }
+      if (kind === "strike") {
+        commands.call(toggleStrikethroughCommand.key);
+      }
       if (kind === "code") {
         commands.call(toggleInlineCodeCommand.key);
       }
@@ -63,20 +64,40 @@ export function EditorSelectionToolbar({
     <>
       <Toolbar
         aria-label="Text formatting"
-        className="absolute z-20 h-8 w-55 justify-between gap-0 overflow-visible rounded-[7px] border border-border bg-raised px-2.5 py-0 shadow-sm"
+        className={cn(
+          FLOATING_PANEL,
+          "absolute z-20 h-9 w-62 max-w-full justify-between gap-0.5 overflow-visible p-1 [&_button[aria-pressed=true]]:bg-selected [&_button[aria-pressed=true]]:text-ink"
+        )}
         onKeyDown={(event) => {
+          if (event.defaultPrevented) {
+            return;
+          }
           if (event.key === "Escape") {
             event.preventDefault();
             focus();
           }
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            const buttons = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>("button")
+            );
+            if (!(event.target instanceof HTMLButtonElement)) {
+              return;
+            }
+            const current = buttons.indexOf(event.target);
+            if (current < 0) {
+              return;
+            }
+            event.preventDefault();
+            const direction = event.key === "ArrowRight" ? 1 : -1;
+            buttons[
+              (current + direction + buttons.length) % buttons.length
+            ]?.focus();
+          }
         }}
         style={{ left: selection.x, top: selection.y }}
       >
-        <select
-          aria-label="Text style"
-          className="mr-1 w-16 border-border border-r bg-transparent pr-2 text-xs"
-          onChange={(event) => {
-            const heading = event.target.value;
+        <EditorTextStyle
+          onChange={(heading) =>
             getEditor()?.action((ctx) => {
               ctx.get(editorViewCtx).focus();
               if (heading === "text") {
@@ -86,21 +107,19 @@ export function EditorSelectionToolbar({
                   .get(commandsCtx)
                   .call(wrapInHeadingCommand.key, Number(heading));
               }
-            });
-          }}
+            })
+          }
+          onClose={focus}
           value={selection.heading}
-        >
-          <option value="text">Text</option>
-          <option value="1">H1</option>
-          <option value="2">H2</option>
-          <option value="3">H3</option>
-        </select>
+        />
+        <ToolbarDivider />
         <Button
           aria-label="Bold"
           aria-pressed={selection.bold}
           onClick={() => command("bold")}
           onMouseDown={(event) => event.preventDefault()}
           size="icon-xs"
+          title="Bold"
           variant="quiet"
         >
           <TextBIcon />
@@ -111,6 +130,7 @@ export function EditorSelectionToolbar({
           onClick={() => command("italic")}
           onMouseDown={(event) => event.preventDefault()}
           size="icon-xs"
+          title="Italic"
           variant="quiet"
         >
           <TextItalicIcon />
@@ -120,6 +140,7 @@ export function EditorSelectionToolbar({
           onClick={() => setLink(true)}
           onMouseDown={(event) => event.preventDefault()}
           size="icon-xs"
+          title="Add link"
           variant="quiet"
         >
           <LinkIcon />
@@ -130,35 +151,22 @@ export function EditorSelectionToolbar({
           onClick={() => command("code")}
           onMouseDown={(event) => event.preventDefault()}
           size="icon-xs"
+          title="Inline code"
           variant="quiet"
         >
           <CodeIcon />
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                aria-label="More formatting"
-                size="icon-xs"
-                variant="quiet"
-              />
-            }
-          >
-            <DotsThreeIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem
-              onClick={() =>
-                getEditor()?.action((ctx) => {
-                  ctx.get(editorViewCtx).focus();
-                  ctx.get(commandsCtx).call(toggleStrikethroughCommand.key);
-                })
-              }
-            >
-              Strikethrough
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          aria-label="Strikethrough"
+          aria-pressed={selection.strike}
+          onClick={() => command("strike")}
+          onMouseDown={(event) => event.preventDefault()}
+          size="icon-xs"
+          title="Strikethrough"
+          variant="quiet"
+        >
+          <TextStrikethroughIcon />
+        </Button>
       </Toolbar>
       {link ? (
         <EditorLinkDialog

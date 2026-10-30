@@ -17,6 +17,7 @@ const Content = Schema.Struct({ content: Schema.String });
 
 type Call<A> = Effect.Effect<A, WireError>;
 interface CanvasSource {
+  readonly access: (caller: Caller, id: string) => Call<void>;
   readonly applyStep: (
     caller: Caller,
     id: string,
@@ -74,11 +75,20 @@ export const SlackCanvasSourceLive = Layer.effect(
         Effect.annotateLogs({ canvasId: id })
       );
 
+    const access: CanvasSource["access"] = (caller, id) =>
+      wire
+        .call("files.info", { file: id }, SurfaceFileInfo, caller)
+        .pipe(
+          Effect.asVoid,
+          Effect.withSpan("SlackCanvasSource.access"),
+          Effect.annotateLogs({ canvasId: id })
+        );
+
     const plan: CanvasSource["plan"] = (caller, id, input) =>
       Effect.gen(function* () {
         const { base, local } = input;
         const remote = yield* read(caller, id);
-        if (sameCanvas(remote, local) || sameCanvas(base, local)) {
+        if (verifiesCanvas(remote, local) || sameCanvas(base, local)) {
           return { _tag: "Unchanged", remote } as const;
         }
         if (!sameCanvas(remote, base)) {
@@ -140,6 +150,6 @@ export const SlackCanvasSourceLive = Layer.effect(
         })),
         Effect.withSpan("SlackCanvasSource.verify")
       );
-    return SlackCanvasSource.of({ read, plan, applyStep, verify });
+    return SlackCanvasSource.of({ access, read, plan, applyStep, verify });
   })
 );

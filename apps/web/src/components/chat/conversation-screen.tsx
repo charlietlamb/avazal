@@ -10,6 +10,7 @@ import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
 import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
+import { useConversationMembers } from "@/chat/conversation-members";
 import { isOwnMessage } from "@/chat/own-message";
 import { streamItems } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
@@ -23,8 +24,10 @@ import { HistoryLimitLine } from "@/components/chat/history-limit-line";
 import { LinkedHistoryNotice } from "@/components/chat/linked-history-notice";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageStream } from "@/components/chat/message-stream";
+import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel-view";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-bar";
+import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/thread-pane";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
@@ -93,8 +96,10 @@ export function ConversationScreen({
   const provider = capabilities?.linkOut?.label ?? null;
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
+  const { faces, listed } = useConversationMembers(conversation, authors);
   const pending = usePendingMessages(conversation.id, null, content.messages);
   const [caughtUp, setCaughtUp] = useState(true);
+  const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
   const search = useSearch({ strict: false });
   const panel = conversationPanel(search);
   const messageId = search.message;
@@ -115,6 +120,19 @@ export function ConversationScreen({
     }
   };
   const Header = CONVERSATION_HEADER[conversation.kind];
+  const footer = (
+    <>
+      <LinkedHistoryNotice content={content} conversation={conversation} />
+      <ComposerSlot className="px-6 pt-2" conversation={conversation}>
+        <ChannelComposer
+          conversation={conversation}
+          key={conversation.id}
+          onEditLast={editLast}
+          placeholder={placeholderFor(conversation, title, dmOrg?.name ?? null)}
+        />
+      </ComposerSlot>
+    </>
+  );
   useChatKeymap({
     conversation,
     messages: content.messages,
@@ -137,12 +155,18 @@ export function ConversationScreen({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         data-chat-dropzone=""
       >
-        <Header
+        <WithMembers members={listed}>
+          <Header
+            conversation={conversation}
+            memberCount={content.memberCount}
+            memberIds={faces}
+          />
+        </WithMembers>
+        <ConversationTabsBar
           conversation={conversation}
-          memberCount={content.memberCount}
-          memberIds={authors}
+          onActions={setTabActions}
+          panel={panel}
         />
-        <ConversationTabsBar conversation={conversation} panel={panel} />
         <ConversationNotice conversation={conversation} />
         {panel.kind === "messages" ? (
           <>
@@ -158,6 +182,7 @@ export function ConversationScreen({
               <MessageStream
                 backfilling={content.backfilling}
                 conversation={conversation}
+                footer={footer}
                 hasOlder={content.hasOlder || content.loading}
                 intro={
                   <>
@@ -184,25 +209,12 @@ export function ConversationScreen({
                 targetMessage={search.thread ?? messageId}
               />
             )}
-            <LinkedHistoryNotice
-              content={content}
-              conversation={conversation}
-            />
-            <ComposerSlot className="px-6 pt-2" conversation={conversation}>
-              <ChannelComposer
-                conversation={conversation}
-                key={conversation.id}
-                onEditLast={editLast}
-                placeholder={placeholderFor(
-                  conversation,
-                  title,
-                  dmOrg?.name ?? null
-                )}
-              />
-            </ComposerSlot>
+            {content.failure && content.messages.length === 0 ? footer : null}
           </>
         ) : (
-          <ConversationPanelView conversation={conversation} panel={panel} />
+          <TabActionsSlot value={tabActions}>
+            <ConversationPanelView conversation={conversation} panel={panel} />
+          </TabActionsSlot>
         )}
       </section>
     </SidePane.Layout>

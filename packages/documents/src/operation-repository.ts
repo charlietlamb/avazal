@@ -7,7 +7,17 @@ import {
   fileNode,
 } from "@avazal/db/schema";
 import { DocumentConflict, DocumentNotFound } from "@avazal/schema/documents";
-import { and, eq, inArray, isNull, lt, ne, notExists, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  notExists,
+  or,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   type DocumentDatabase,
@@ -221,6 +231,18 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       await tx.insert(documentRevision).values(revision);
       if (outcome === "verified") {
         await tx
+          .update(documentSyncOperation)
+          .set({ baseRevisionId: revision.id })
+          .where(
+            and(
+              eq(documentSyncOperation.documentId, node.id),
+              eq(documentSyncOperation.actorId, op.actorId),
+              eq(documentSyncOperation.baseRevisionId, op.baseRevisionId),
+              eq(documentSyncOperation.state, "queued"),
+              gt(documentSyncOperation.draftGeneration, op.draftGeneration)
+            )
+          );
+        await tx
           .update(fileNode)
           .set({
             revisionId: revision.id,
@@ -232,6 +254,17 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           .update(documentBinding)
           .set({ baseRevisionId: revision.id, refreshedAt: now })
           .where(eq(documentBinding.documentId, node.id));
+        await tx
+          .update(documentDraft)
+          .set({ baseRevisionId: revision.id })
+          .where(
+            and(
+              eq(documentDraft.documentId, node.id),
+              eq(documentDraft.authorId, op.actorId),
+              eq(documentDraft.baseRevisionId, op.baseRevisionId),
+              gt(documentDraft.generation, op.draftGeneration)
+            )
+          );
         await tx
           .delete(documentDraft)
           .where(

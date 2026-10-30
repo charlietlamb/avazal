@@ -27,6 +27,47 @@ const revision = (id: string | null) =>
   Schema.decodeUnknownSync(DocumentRevisionId)(id);
 
 test(
+  "reopening reads the stored revision and draft without importing Slack",
+  () =>
+    runSync(({ member, remote, readOnce, accessFailure }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "unsaved locally",
+        });
+        yield* Ref.set(remote, { title: "Canvas", markdown: "new remote" });
+        yield* Ref.set(
+          readOnce,
+          Option.some(Effect.die("Open must not import"))
+        );
+        const reopened = yield* sync.connect(member, source);
+        expect(reopened.node.revisionId).toBe(initial.node.revisionId);
+        expect(reopened.markdown).toBe("base");
+        expect(reopened.draft?.markdown).toBe("unsaved locally");
+        expect(Option.isSome(yield* Ref.get(readOnce))).toBe(true);
+        yield* Ref.set(readOnce, Option.none());
+        yield* sync.refreshSource(source.workspaceId, source.remoteObjectId);
+        const refreshed = yield* sync.connect(member, source);
+        expect(refreshed.markdown).toBe("new remote");
+        expect(refreshed.draft?.markdown).toBe("unsaved locally");
+        yield* Ref.set(
+          accessFailure,
+          Option.some(new DocumentInvalid({ reason: "Access revoked" }))
+        );
+        expect(
+          Either.isLeft(yield* Effect.either(sync.connect(member, source)))
+        ).toBe(true);
+      })
+    ),
+  30_000
+);
+
+test(
   "connect deduplicates, refresh preserves drafts, publish conflicts then converges",
   () =>
     runSync(({ member, remote, writes }) =>
@@ -283,7 +324,24 @@ test(
         expect(current.markdown).toBe("publish this");
         expect(current.draft?.markdown).toBe("later typing");
         expect(current.draft?.generation).toBe(2);
-        expect(yield* Ref.get(writes)).toBe(1);
+        expect(current.draft?.baseRevisionId).toBe(
+          revision(current.node.revisionId)
+        );
+        yield* Ref.set(afterWrite, Effect.void);
+        const next = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 2,
+          idempotencyKey: "typing-next",
+          bodyWrite: "replace-document",
+        });
+        yield* sync.process(next.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, next.id)).state
+        ).toBe("verified");
+        expect((yield* docs.read(member, initial.node.id)).markdown).toBe(
+          "later typing"
+        );
+        expect(yield* Ref.get(writes)).toBe(2);
       })
     ),
   30_000
@@ -583,6 +641,48 @@ test(
             .pipe(Effect.either);
           expect(Either.isLeft(read) && read.left._tag).toBe(failure._tag);
         }
+      })
+    ),
+  30_000
+);
+
+test(
+  "a publish interrupted before it reached the source is retried and verified",
+  () =>
+    runSync(({ member, remote, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const db = yield* Database;
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "local",
+        });
+        const queued = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "interrupted",
+          bodyWrite: "replace-document",
+        });
+        yield* Effect.promise(() =>
+          db
+            .update(documentSyncOperation)
+            .set({ state: "unknown", attempts: 1, fence: 1 })
+            .where(eq(documentSyncOperation.id, queued.id))
+        );
+        yield* sync.process(queued.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, queued.id)).state
+        ).toBe("queued");
+        yield* sync.process(queued.id);
+        expect(
+          (yield* sync.operation(member, initial.node.id, queued.id)).state
+        ).toBe("verified");
+        expect((yield* Ref.get(remote)).markdown).toBe("local");
+        expect(yield* Ref.get(writes)).toBe(1);
       })
     ),
   30_000
