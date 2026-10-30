@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, Layer, Option } from "effect";
-import { SlackImport, SlackImportLive } from "./import";
+import { Effect, Layer, Logger, LogLevel, Stream } from "effect";
+import { type ImportFocus, SlackImport, SlackImportLive } from "./import";
 import {
   type FakeChannel,
   makeFakeServer,
@@ -12,27 +12,62 @@ import { SlackWebLive } from "./web-api";
 const series = (from: number, count: number) =>
   Array.from({ length: count }, (_, i) => ts(from + i));
 
-const workspace = (channels: readonly FakeChannel[]) => {
-  const slack = makeFakeSlack({ channels });
-  const server = makeFakeServer({ channels });
-  const layer = SlackImportLive.pipe(
-    Layer.provide(SlackWebLive.pipe(Layer.provide(slack.transport))),
-    Layer.provide(server.layer)
+type Slack = ReturnType<typeof makeFakeSlack>;
+type Server = ReturnType<typeof makeFakeServer>;
+type ImportService = typeof SlackImport.Service;
+
+const runWith = <A>(
+  slack: Slack,
+  server: Server,
+  use: (slackImport: ImportService) => Effect.Effect<A>
+) =>
+  Effect.runPromise(
+    Effect.flatMap(SlackImport, use).pipe(
+      Effect.provide(
+        SlackImportLive.pipe(
+          Layer.provide(SlackWebLive.pipe(Layer.provide(slack.transport))),
+          Layer.provide(server.layer)
+        )
+      ),
+      Logger.withMinimumLogLevel(LogLevel.Error)
+    )
   );
-  const run = Effect.flatMap(SlackImport, (slackImport) => slackImport.run);
+
+const workspace = (
+  channels: readonly FakeChannel[],
+  options: { readonly partial?: Record<string, readonly string[]> } = {}
+) => {
+  const slack = makeFakeSlack({ channels });
+  const server = makeFakeServer({ channels, ...options });
   return {
     slack,
     server,
-    run: () => Effect.runPromise(Effect.provide(run, layer)),
-    layer,
+    run: <A>(use: (slackImport: ImportService) => Effect.Effect<A>) =>
+      runWith(slack, server, use),
   };
 };
 
-const historyCalls = (slack: ReturnType<typeof makeFakeSlack>) =>
+const fullImport = (slackImport: ImportService) =>
+  Effect.zipRight(slackImport.refresh(true), slackImport.idle);
+
+const historyCalls = (slack: Slack) =>
   slack.calls.filter((call) => call.method === "conversations.history");
 
+const missingFrom = (server: Server, channels: readonly FakeChannel[]) =>
+  channels.flatMap((channel) =>
+    channel.messages.filter(
+      (message) => !server.stored(channel.id).has(message)
+    )
+  ).length;
+
+const history = (conversationId: string): ImportFocus => ({
+  _tag: "History",
+  workspaceId: "chws_1",
+  conversationId,
+});
+
 describe("slack import", () => {
-  test("imports every message of a large workspace, nothing missed, newest first", async () => {
+  test("imports a large workspace, newest of every channel first, nothing missed", async () => {
     const channels: FakeChannel[] = Array.from({ length: 40 }, (_, i) => ({
       id: `C${i}`,
       messages: series(i * 10_000, 1050),
@@ -41,67 +76,58 @@ describe("slack import", () => {
     channels.push({ id: "D1", direct: true, messages: series(500_000, 30) });
     const { slack, server, run } = workspace(channels);
 
-    const [report] = Option.getOrThrow(await run());
+    await run(fullImport);
 
-    const missing = channels.flatMap((channel) =>
-      channel.messages.filter(
-        (message) => !server.stored(channel.id).has(message)
-      )
-    );
-    const firstWarm = server.batches.findIndex(
-      (batch) => batch.messages.length === 200
-    );
-    const hotBatches = server.batches.slice(0, firstWarm);
+    const calls = historyCalls(slack);
+    const newest = calls.filter((call) => call.params.latest === undefined);
+    const lastNewest = calls.lastIndexOf(newest.at(-1) ?? calls[0]);
     expect({
-      missing: missing.length,
-      status: report?.status,
-      hotPages: report?.hotPages,
-      hotFirst: hotBatches.length === channels.length,
-      hotNewest: hotBatches.every(
-        (batch) =>
-          (batch.messages[0] as { ts: string }).ts ===
-          slack.channel(batch.conversationId)?.messages[0]
-      ),
-      priority: server.batches
-        .slice(0, 2)
-        .map((batch): string => batch.conversationId),
-      failed: report?.failed,
+      missing: missingFrom(server, channels),
+      newestPages: newest.length,
+      newestFirst: lastNewest < newest.length + 5,
+      priority: newest.slice(0, 2).map((call) => call.params.channel),
     }).toEqual({
       missing: 0,
-      status: "imported",
-      hotPages: 41,
-      hotFirst: true,
-      hotNewest: true,
+      newestPages: 41,
+      newestFirst: true,
       priority: ["C7", "D1"],
-      failed: 0,
     });
   });
 
-  test("a second run with nothing new reads no history", async () => {
+  test("a second refresh with nothing new reads no history", async () => {
     const { slack, run } = workspace([
       { id: "C1", messages: series(0, 250) },
       { id: "C2", messages: series(1000, 10) },
     ]);
-    await run();
-    const before = historyCalls(slack).length;
-    await run();
+    const before = await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        const reads = historyCalls(slack).length;
+        yield* fullImport(slackImport);
+        return reads;
+      })
+    );
     expect(historyCalls(slack).length - before).toBe(0);
   });
 
   test("fills forward gaps for changed channels only", async () => {
-    const { slack, server, run } = workspace([
+    const channels = [
       { id: "C1", messages: series(0, 50) },
       { id: "C2", messages: series(1000, 50) },
-    ]);
-    await run();
+    ];
+    const { slack, server, run } = workspace(channels);
     const missed = series(2000, 450);
-    for (const message of missed) {
-      slack.post("C2", message);
-    }
-    const before = historyCalls(slack).length;
-
-    await run();
-
+    const before = await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        for (const message of missed) {
+          slack.post("C2", message);
+        }
+        const reads = historyCalls(slack).length;
+        yield* fullImport(slackImport);
+        return reads;
+      })
+    );
     const touched = historyCalls(slack)
       .slice(before)
       .map((call) => call.params.channel);
@@ -112,20 +138,71 @@ describe("slack import", () => {
     }).toEqual({ touched: ["C2"], missing: 0 });
   });
 
-  test("resumes backfill from the server cursor", async () => {
-    const { slack, server, run } = workspace([
-      { id: "C1", messages: series(0, 700) },
-    ]);
-    await run();
-    const fetched = historyCalls(slack).map((call) => call.params.latest);
+  test("resumes older history from the server cursor", async () => {
+    const all = series(0, 700);
+    const { slack, server, run } = workspace([{ id: "C1", messages: all }], {
+      partial: { C1: all.slice(-100) },
+    });
+    await run(fullImport);
+    const calls = historyCalls(slack);
     expect({
       stored: server.stored("C1").size,
-      pages: fetched.length,
-      cursors: fetched.filter((latest) => latest !== undefined).length,
-    }).toEqual({ stored: 700, pages: 4, cursors: 3 });
+      newestReads: calls.filter((call) => call.params.latest === undefined)
+        .length,
+      firstCursor: calls[0]?.params.latest,
+    }).toEqual({
+      stored: 700,
+      newestReads: 0,
+      firstCursor: all.at(-100) ?? "",
+    });
   });
 
-  test("retries rate-limited reads and skips channels the server does not know", async () => {
+  test("scrolling up jumps the queue ahead of background history", async () => {
+    const channels: FakeChannel[] = Array.from({ length: 30 }, (_, i) => ({
+      id: `C${i}`,
+      messages: series(i * 10_000, 3000),
+    }));
+    const { slack, server, run } = workspace(channels);
+    const readsAtFocus = await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* slackImport.refresh(true);
+        yield* slackImport.focus(history("C29"));
+        yield* slackImport.focus(history("C29"));
+        const reads = historyCalls(slack).length;
+        yield* slackImport.idle;
+        return reads;
+      })
+    );
+    expect({
+      quick: readsAtFocus < 45,
+      focused: server.stored("C29").size >= 500,
+      missing: missingFrom(server, channels),
+    }).toEqual({ quick: true, focused: true, missing: 0 });
+  });
+
+  test("opening a thread imports all of its replies", async () => {
+    const root = ts(10);
+    const replies = series(100, 450);
+    const { server, run } = workspace([
+      { id: "C1", messages: series(0, 20), threads: { [root]: replies } },
+    ]);
+    await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        yield* slackImport.focus({
+          _tag: "Thread",
+          workspaceId: "chws_1",
+          conversationId: "C1",
+          rootId: root,
+        });
+      })
+    );
+    expect(
+      replies.filter((reply) => !server.stored("C1").has(reply)).length
+    ).toBe(0);
+  });
+
+  test("retries rate-limited reads and ignores channels the server does not know", async () => {
     const slack = makeFakeSlack({
       rateLimitFirst: 3,
       channels: [
@@ -134,59 +211,42 @@ describe("slack import", () => {
       ],
     });
     const server = makeFakeServer({ channels: [{ id: "C1" }] });
-    const layer = SlackImportLive.pipe(
-      Layer.provide(SlackWebLive.pipe(Layer.provide(slack.transport))),
-      Layer.provide(server.layer)
-    );
-    const [report] = Option.getOrThrow(
-      await Effect.runPromise(
-        Effect.provide(
-          Effect.flatMap(SlackImport, (slackImport) => slackImport.run),
-          layer
-        )
-      )
-    );
-    expect({
-      stored: server.stored("C1").size,
-      failed: report?.failed,
-    }).toEqual({ stored: 20, failed: 0 });
+    await runWith(slack, server, fullImport);
+    expect(server.stored("C1").size).toBe(20);
   });
 
-  test("skips a workspace signed in as a different Slack member", async () => {
+  const statusAfter = (slack: Slack, server: Server) =>
+    runWith(slack, server, (slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        return yield* slackImport.statuses.pipe(Stream.take(1), Stream.runHead);
+      })
+    );
+
+  test("reports a workspace signed in as a different Slack member", async () => {
     const slack = makeFakeSlack({
       memberId: "U2",
       channels: [{ id: "C1", messages: series(0, 5) }],
     });
     const server = makeFakeServer({ channels: [{ id: "C1" }] });
-    const layer = SlackImportLive.pipe(
-      Layer.provide(SlackWebLive.pipe(Layer.provide(slack.transport))),
-      Layer.provide(server.layer)
-    );
-    const result = await Effect.runPromise(
-      Effect.provide(
-        Effect.flatMap(SlackImport, (slackImport) => slackImport.run),
-        layer
-      )
-    );
-    expect(Option.getOrThrow(result)[0]).toMatchObject({
-      status: "skipped",
-      reason: "account_mismatch",
-    });
-    expect(server.stored("C1").size).toBe(0);
+    const statuses = await statusAfter(slack, server);
+    expect({
+      status: statuses.pipe((value) =>
+        value._tag === "Some" ? value.value.get("chws_1") : null
+      ),
+      stored: server.stored("C1").size,
+    }).toEqual({ status: "account_mismatch", stored: 0 });
   });
 
-  test("runs once at a time", async () => {
-    const { layer } = workspace([{ id: "C1", messages: series(0, 400) }]);
-    const results = await Effect.runPromise(
-      Effect.provide(
-        Effect.flatMap(SlackImport, (slackImport) =>
-          Effect.all([slackImport.run, slackImport.run], {
-            concurrency: "unbounded",
-          })
-        ),
-        layer
-      )
+  test("reports a signed-out Slack session", async () => {
+    const slack = makeFakeSlack({
+      signedOut: true,
+      channels: [{ id: "C1", messages: series(0, 5) }],
+    });
+    const server = makeFakeServer({ channels: [{ id: "C1" }] });
+    const statuses = await statusAfter(slack, server);
+    expect(statuses._tag === "Some" ? statuses.value.get("chws_1") : null).toBe(
+      "signed_out"
     );
-    expect(results.map(Option.isSome).sort()).toEqual([false, true]);
   });
 });

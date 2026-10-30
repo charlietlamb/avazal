@@ -14,6 +14,7 @@ const NO_WORKSPACE: ChatDirectory = {
   connectable: [],
   conversations: new Map(),
   emoji: new Map(),
+  historyDays: 90,
   me: null,
   members: new Map(),
   now: new Date(0),

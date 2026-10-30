@@ -12,6 +12,7 @@ import {
 import { fetchMessages } from "@/chat/chat-api";
 import { messagesQuery } from "@/chat/chat-queries";
 import { OLDER_PAGE, withOlder } from "@/chat/message-window";
+import type { SlackImporter } from "@/chat/slack-importer";
 
 export interface OlderMessages {
   readonly load: () => void;
@@ -19,31 +20,45 @@ export interface OlderMessages {
 }
 
 interface OlderRequest {
-  readonly before: ExternalId;
+  readonly before: ExternalId | null;
   readonly conversationId: ConversationId;
+  readonly external: ExternalId;
+  readonly importing: boolean;
   readonly queryKey: QueryKey;
 }
 
 export function useOlderMessages(
   workspaceId: ChatWorkspaceId | null,
   conversationId: ConversationId | null,
-  around?: ExternalId
+  around?: ExternalId,
+  importer: SlackImporter | null = null
 ): OlderMessages {
   const queryClient = useQueryClient();
   const queryKey = messagesQuery(workspaceId, conversationId, around).queryKey;
   const mutationKey = ["chat", "older-messages", conversationId];
   const older = useMutation({
     mutationKey,
-    mutationFn: (request: OlderRequest) =>
-      fetchMessages(request.conversationId, {
-        before: request.before,
-        limit: OLDER_PAGE,
-      }),
-    onSuccess: (page, request) =>
+    mutationFn: async (request: OlderRequest) => {
+      if (request.importing && importer !== null) {
+        await importer.history(request.external);
+      }
+      return request.before === null
+        ? null
+        : fetchMessages(request.conversationId, {
+            before: request.before,
+            limit: OLDER_PAGE,
+          });
+    },
+    onSuccess: (page, request) => {
+      const { before } = request;
+      if (page === null || before === null) {
+        return queryClient.invalidateQueries({ queryKey: request.queryKey });
+      }
       queryClient.setQueryData<MessagePage>(
         request.queryKey,
-        (window) => window && withOlder(window, request.before, page)
-      ),
+        (window) => window && withOlder(window, before, page)
+      );
+    },
   });
 
   const load = () => {
@@ -52,12 +67,19 @@ export function useOlderMessages(
     if (
       queryClient.isMutating({ mutationKey }) > 0 ||
       conversationId === null ||
-      window?.hasOlder !== true ||
-      first === undefined
+      window === undefined ||
+      !window.hasOlder ||
+      (first === undefined && !window.backfilling)
     ) {
       return;
     }
-    older.mutate({ before: first.id, conversationId, queryKey });
+    older.mutate({
+      before: first?.id ?? null,
+      conversationId,
+      external: window.conversation.externalId,
+      importing: window.backfilling,
+      queryKey,
+    });
   };
 
   return { load, loading: older.isPending };

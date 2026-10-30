@@ -1,14 +1,6 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import {
-  Clock,
-  Config,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-} from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { BackfillStore } from "./backfill-store";
 import { ChatJobs } from "./chat-jobs";
 import { MemberResolve } from "./member-resolve";
@@ -26,22 +18,25 @@ const oldestSent = (changes: readonly ChatChange[]) =>
     Number.POSITIVE_INFINITY
   );
 
-export const backfillDays = Config.integer("CHAT_BACKFILL_DAYS").pipe(
-  Config.withDefault(90)
-);
+export interface HistoryLimits {
+  readonly historyDays: number | null;
+  readonly retentionDays: number | null;
+}
 
-export const backfillCutoff = (
-  retentionDays: number | null,
-  defaultDays: number
-) =>
-  Effect.map(
-    Clock.currentTimeMillis,
-    (now) =>
-      now - Duration.toMillis(Duration.days(retentionDays ?? defaultDays))
-  );
+export const historyCutoff = (limits: HistoryLimits) =>
+  Effect.map(Clock.currentTimeMillis, (now) => {
+    const days = [limits.historyDays, limits.retentionDays].filter(
+      (value): value is number => value !== null
+    );
+    return days.length === 0
+      ? Option.none<number>()
+      : Option.some(now - Duration.toMillis(Duration.days(Math.min(...days))));
+  });
 
-export const pastCutoff = (changes: readonly ChatChange[], cutoff: number) =>
-  oldestSent(changes) < cutoff;
+export const pastCutoff = (
+  changes: readonly ChatChange[],
+  cutoff: Option.Option<number>
+) => Option.exists(cutoff, (limit) => oldestSent(changes) < limit);
 
 export interface BackfillShape {
   readonly step: (
@@ -63,7 +58,6 @@ export const BackfillLive = Layer.effect(
     const access = yield* ProviderAccess;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
-    const defaultDays = yield* backfillDays;
 
     const step = (
       workspaceId: ChatWorkspaceId,
@@ -85,10 +79,7 @@ export const BackfillLive = Layer.effect(
           return false;
         }
         const { conversation, before } = item.value;
-        const cutoff = yield* backfillCutoff(
-          workspace.value.retentionDays,
-          defaultDays
-        );
+        const cutoff = yield* historyCutoff(workspace.value);
         const page = yield* access
           .asAccount(workspace.value, conversation.accountId, (session) =>
             session.history(conversation.externalId, {
@@ -118,9 +109,9 @@ export const BackfillLive = Layer.effect(
         yield* backfills.record({
           conversation,
           organizationId: workspace.value.organizationId,
-          next: pastCutoff(fetched.changes, cutoff)
-            ? Option.none()
-            : fetched.next,
+          next: fetched.next,
+          cutoff:
+            Option.isSome(fetched.next) && pastCutoff(fetched.changes, cutoff),
         });
         if (Option.isNone(only)) {
           yield* jobs

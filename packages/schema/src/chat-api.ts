@@ -11,6 +11,7 @@ import {
   ChatEmoji,
   ChatOrg,
   Conversation,
+  HistoryDays,
   Member,
   MemberStatus,
   Presence,
@@ -84,6 +85,7 @@ export type ChatAccount = typeof ChatAccount.Type;
 export const SyncProgress = Schema.Struct({
   conversations: Schema.NonNegativeInt,
   backfilled: Schema.NonNegativeInt,
+  complete: Schema.NonNegativeInt,
 });
 
 export const WorkspaceConnection = Schema.Struct({
@@ -131,6 +133,7 @@ export const MessagePage = Schema.Struct({
   hasOlder: Schema.Boolean,
   hasNewer: Schema.Boolean,
   backfilling: Schema.Boolean,
+  historyCut: Schema.optional(Schema.Boolean),
 });
 export type MessagePage = typeof MessagePage.Type;
 
@@ -138,6 +141,7 @@ export const ThreadPage = Schema.Struct({
   root: ChatMessage,
   replies: Schema.Array(ChatMessage),
   members: Schema.Array(Member),
+  missingReplies: Schema.optional(Schema.Boolean),
 });
 export type ThreadPage = typeof ThreadPage.Type;
 
@@ -235,6 +239,16 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       "/v1/chat/workspaces/:workspaceId/reimport"
     )
       .setPath(WorkspacePath)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "setHistory",
+      "/v1/chat/workspaces/:workspaceId/history"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(Schema.Struct({ historyDays: HistoryDays }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )

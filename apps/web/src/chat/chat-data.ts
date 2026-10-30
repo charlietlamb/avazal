@@ -36,6 +36,7 @@ export interface ChatData {
   readonly older: OlderMessages;
   readonly sidebar: Slot<SidebarPage>;
   readonly thread: Slot<ThreadPage>;
+  readonly threadImporting: boolean;
   readonly threads: Slot<ThreadsPage>;
   readonly workspaces: readonly WorkspaceConnection[];
   readonly workspacesFailure: LoadFailure | null;

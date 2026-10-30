@@ -37,6 +37,7 @@ export interface ConversationContent {
   readonly backfilling: boolean;
   readonly failure?: LoadFailure | null;
   readonly hasOlder: boolean;
+  readonly historyCut: boolean;
   readonly loading: boolean;
   readonly memberCount: number | null;
   readonly messages: readonly ChatMessage[];
@@ -46,6 +47,7 @@ export interface ConversationContent {
 
 export interface ThreadContent {
   readonly failure?: LoadFailure | null;
+  readonly importing?: boolean;
   readonly loading: boolean;
   readonly page: ThreadPage;
 }
@@ -145,6 +147,7 @@ export function ConversationScreen({
           <ThreadPane
             conversation={conversation}
             failure={thread.failure}
+            importing={thread.importing ?? false}
             loading={thread.loading}
             thread={thread.page}
           />
@@ -184,6 +187,7 @@ export function ConversationScreen({
                 conversation={conversation}
                 footer={footer}
                 hasOlder={content.hasOlder || content.loading}
+                historyCut={content.historyCut}
                 intro={
                   <>
                     {plan === "free" && provider !== null ? (

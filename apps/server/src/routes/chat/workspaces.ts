@@ -5,6 +5,7 @@ import { type AuthLink, ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatAccountControl } from "@avazal/chat-sync/account-control";
 import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
+import type { HistoryDays } from "@avazal/schema/chat";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -66,6 +67,25 @@ export const reimportChatWorkspace = ({
       .pipe(Effect.orDie);
   }).pipe(
     Effect.withSpan("ChatWorkspacesApi.reimport"),
+    Effect.annotateLogs({ workspaceId: path.workspaceId })
+  );
+
+export const setChatHistory = ({
+  path,
+  payload,
+}: {
+  readonly path: { readonly workspaceId: ChatWorkspaceId };
+  readonly payload: { readonly historyDays: HistoryDays };
+}) =>
+  Effect.gen(function* () {
+    yield* ownConnection(
+      (connection) => connection.workspace.id === path.workspaceId
+    );
+    yield* (yield* ChatAccountControl)
+      .setHistoryDays(path.workspaceId, payload.historyDays)
+      .pipe(Effect.orDie);
+  }).pipe(
+    Effect.withSpan("ChatWorkspacesApi.setHistory"),
     Effect.annotateLogs({ workspaceId: path.workspaceId })
   );
 

@@ -95,6 +95,7 @@ import {
   listChatProviders,
   listChatWorkspaces,
   reimportChatWorkspace,
+  setChatHistory,
 } from "./chat/workspaces";
 import {
   chatAction,
@@ -335,6 +336,7 @@ const ChatWorkspacesLive = HttpApiBuilder.group(
       .handle("list", listChatWorkspaces)
       .handle("providers", listChatProviders)
       .handle("reimport", reimportChatWorkspace)
+      .handle("setHistory", setChatHistory)
       .handle("disconnect", disconnectChatAccount)
 );
 

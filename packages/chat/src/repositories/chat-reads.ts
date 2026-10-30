@@ -245,23 +245,37 @@ const streamPage = async (
   return { rows: older.rows, hasOlder: older.more, hasNewer: true };
 };
 
-const providerHistoryLeft = async (
+const historyState = async (
   db: Db,
-  conversation: { readonly id: string; readonly workspaceId: string }
+  conversation: {
+    readonly id: string;
+    readonly workspaceId: string;
+    readonly latestMessageAt: Date | null;
+  }
 ) => {
-  const [pending] = await db
-    .select({ resource: chatSyncState.resource })
+  const [state] = await db
+    .select({
+      progressAt: chatSyncState.backfillProgressAt,
+      completedAt: chatSyncState.backfillCompletedAt,
+      pageToken: chatSyncState.backfillPageToken,
+    })
     .from(chatSyncState)
     .where(
       and(
         eq(chatSyncState.workspaceId, conversation.workspaceId),
-        eq(chatSyncState.resource, `conversation:${conversation.id}`),
-        isNull(chatSyncState.backfillCompletedAt),
-        isNotNull(chatSyncState.backfillPageToken)
+        eq(chatSyncState.resource, `conversation:${conversation.id}`)
       )
     )
     .limit(1);
-  return pending !== undefined;
+  if (state?.completedAt) {
+    return { importing: false, cut: state.pageToken !== null };
+  }
+  if (state?.pageToken) {
+    return { importing: true, cut: false };
+  }
+  const reached =
+    state?.progressAt != null || conversation.latestMessageAt !== null;
+  return { importing: !reached, cut: false };
 };
 
 const threadRows = async (db: Db, conversationId: string, rootId: string) =>
@@ -357,6 +371,16 @@ const syncProgress = async (db: Db, accountIds: readonly string[]) => {
         isNotNull(chatSyncState.backfillProgressAt),
         isNotNull(chatConversation.latestMessageAt)
       )})::int`,
+      complete: sql<number>`count(*) filter (where ${or(
+        isNotNull(chatSyncState.backfillCompletedAt),
+        and(
+          isNull(chatSyncState.backfillPageToken),
+          or(
+            isNotNull(chatSyncState.backfillProgressAt),
+            isNotNull(chatConversation.latestMessageAt)
+          )
+        )
+      )})::int`,
     })
     .from(chatMembership)
     .innerJoin(
@@ -385,7 +409,11 @@ const syncProgress = async (db: Db, accountIds: readonly string[]) => {
       (row) =>
         [
           row.accountId,
-          { conversations: row.conversations, backfilled: row.backfilled },
+          {
+            conversations: row.conversations,
+            backfilled: row.backfilled,
+            complete: row.complete,
+          },
         ] as const
     )
   );
@@ -566,9 +594,10 @@ export const ChatReadsLive = Layer.effect(
             return Option.none<MessagePage>();
           }
           const page = await streamPage(db, viewer, cursor);
-          const backfilling =
-            !page.hasOlder &&
-            (await providerHistoryLeft(db, viewer.conversation));
+          const history = page.hasOlder
+            ? { importing: false, cut: false }
+            : await historyState(db, viewer.conversation);
+          const backfilling = history.importing;
           const hydrated = await hydrateMessages(
             db,
             sealed,
@@ -606,6 +635,7 @@ export const ChatReadsLive = Layer.effect(
             hasOlder: page.hasOlder || backfilling,
             hasNewer: page.hasNewer,
             backfilling,
+            historyCut: history.cut,
           });
         }
       );
@@ -632,6 +662,8 @@ export const ChatReadsLive = Layer.effect(
           hydratedRoot,
           ...hydratedReplies,
         ]),
+        missingReplies:
+          (hydratedRoot.thread?.replyCount ?? 0) > hydratedReplies.length,
       } satisfies ThreadPage;
     };
 

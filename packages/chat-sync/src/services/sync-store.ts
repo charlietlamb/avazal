@@ -6,7 +6,7 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
-import type { WorkspaceStatus } from "@avazal/schema/chat";
+import { HistoryDays, type WorkspaceStatus } from "@avazal/schema/chat";
 import {
   ChatAccountId,
   ChatProviderId,
@@ -21,9 +21,11 @@ const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toProvider = Schema.decodeUnknownSync(ChatProviderId);
+const decodeHistoryDays = Schema.decodeUnknownSync(HistoryDays);
 
 export interface SyncWorkspace {
   readonly externalId: ExternalId;
+  readonly historyDays: number | null;
   readonly id: ChatWorkspaceId;
   readonly organizationId: string;
   readonly provider: ChatProviderId;
@@ -92,6 +94,10 @@ export interface SyncStoreShape {
     provider: ChatProviderId,
     deliveryId: string
   ) => Effect.Effect<boolean>;
+  readonly setHistoryDays: (
+    workspaceId: ChatWorkspaceId,
+    historyDays: HistoryDays
+  ) => Effect.Effect<Option.Option<HistoryDays>>;
   readonly setStatus: (
     workspaceId: ChatWorkspaceId,
     status: WorkspaceStatus,
@@ -127,6 +133,21 @@ export const SyncStoreLive = Layer.effect(
         .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId));
 
     return SyncStore.of({
+      setHistoryDays: (workspaceId, historyDays) =>
+        query(async () => {
+          const [before] = await db
+            .select({ historyDays: chatWorkspace.historyDays })
+            .from(chatWorkspace)
+            .where(eq(chatWorkspace.id, workspaceId));
+          if (before === undefined) {
+            return Option.none<HistoryDays>();
+          }
+          await db
+            .update(chatWorkspace)
+            .set({ historyDays })
+            .where(eq(chatWorkspace.id, workspaceId));
+          return Option.some(decodeHistoryDays(before.historyDays));
+        }).pipe(Effect.withSpan("SyncStore.setHistoryDays")),
       workspace: (workspaceId) =>
         query(() =>
           db
@@ -136,6 +157,7 @@ export const SyncStoreLive = Layer.effect(
               provider: chatWorkspace.provider,
               externalId: chatWorkspace.externalId,
               retentionDays: chatWorkspace.retentionDays,
+              historyDays: chatWorkspace.historyDays,
             })
             .from(chatWorkspace)
             .where(eq(chatWorkspace.id, workspaceId))

@@ -1,111 +1,445 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type {
-  ImportPlan,
+  ImportBackfill,
   ImportPlanConversation,
-  MessageImportBatch,
-  MessageImported,
 } from "@avazal/schema/chat-message-import";
-import { Context, Effect, Layer, type Option, Ref, Schema } from "effect";
-import { ApiStatusError, type SlackApi, type SlackConnection } from "./api";
+import {
+  Context,
+  Deferred,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Order,
+  Ref,
+  Schedule,
+  STM,
+  type Stream,
+  SubscriptionRef,
+  TPriorityQueue,
+  TQueue,
+  TRef,
+} from "effect";
+import type { SlackConnection } from "./api";
+import {
+  ImportApi,
+  type ImportApiFailed,
+  type ImportRejected,
+  UNAUTHORIZED_STATUS,
+} from "./import-api";
 import { hasNewer, importOrder } from "./import-order";
 import { type HistoryPage, SlackWeb, type SlackWebError } from "./web-api";
 
 const HOT_PAGE = 100;
 const WARM_PAGE = 200;
-const HOT_CONCURRENCY = 4;
-const WARM_CONCURRENCY = 2;
-const REJECTED_STATUS = 422;
+const REPLIES_PAGE = 200;
+const URGENT_LANES = 3;
+const BACKGROUND_LANES = 2;
+const REFRESH_EVERY = Duration.minutes(5);
+const FOCUS_TIMEOUT = Duration.minutes(2);
 
-export class ImportApiFailed extends Schema.TaggedError<ImportApiFailed>()(
-  "ImportApiFailed",
-  { path: Schema.String, status: Schema.Number }
-) {}
+const FOCUS = 0;
+const HOT = 1;
+const FORWARD = 2;
 
-export class ImportRejected extends Schema.TaggedError<ImportRejected>()(
-  "ImportRejected",
-  {}
-) {}
+export type ImportFocus =
+  | {
+      readonly _tag: "History";
+      readonly conversationId: string;
+      readonly workspaceId: string;
+    }
+  | {
+      readonly _tag: "Thread";
+      readonly conversationId: string;
+      readonly rootId: string;
+      readonly workspaceId: string;
+    };
 
-export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
-  ImportApi,
-  {
-    readonly connections: Effect.Effect<
-      readonly SlackConnection[],
-      ImportApiFailed
-    >;
-    readonly importBatch: (
-      workspaceId: string,
-      batch: MessageImportBatch
-    ) => Effect.Effect<MessageImported, ImportApiFailed | ImportRejected>;
-    readonly plan: (
-      workspaceId: string
-    ) => Effect.Effect<ImportPlan, ImportApiFailed>;
-  }
->() {}
+export type ImportStatus = "ok" | "signed_out" | "account_mismatch";
 
-const apiCall = <A>(path: string, run: () => Promise<A>) =>
-  Effect.tryPromise({
-    try: run,
-    catch: (error) =>
-      new ImportApiFailed({
-        path,
-        status: error instanceof ApiStatusError ? error.status : 0,
-      }),
-  });
+type Work = "history" | "forward" | "thread";
 
-export const importApiLayer = (api: SlackApi) =>
-  Layer.succeed(
-    ImportApi,
-    ImportApi.of({
-      connections: apiCall("connections", () => api.slackConnections()),
-      plan: (workspaceId) => apiCall("plan", () => api.importPlan(workspaceId)),
-      importBatch: (workspaceId, batch) =>
-        apiCall("import", () => api.importMessages(workspaceId, batch)).pipe(
-          Effect.catchIf(
-            (error) => error.status === REJECTED_STATUS,
-            () => Effect.fail(new ImportRejected())
-          )
-        ),
-    })
-  );
-
-export interface WorkspaceImport {
-  readonly failed: number;
-  readonly forwardPages: number;
-  readonly hotPages: number;
-  readonly reason?: string;
-  readonly status: "imported" | "skipped";
-  readonly teamId: string;
-  readonly warmPages: number;
+interface Task {
+  readonly background: boolean;
+  readonly conversationId: ExternalId;
+  readonly done: Option.Option<Deferred.Deferred<void>>;
+  readonly rank: number;
+  readonly rootId: string | null;
+  readonly seq: number;
+  readonly work: Work;
+  readonly workspaceId: string;
 }
 
-type ChannelError = SlackWebError | ImportApiFailed | ImportRejected;
+type TaskInput = Omit<Task, "seq" | "done"> & {
+  readonly done?: Deferred.Deferred<void>;
+};
 
-const isFatal = (error: ChannelError) =>
-  error._tag === "SlackSignedOut" ||
-  error._tag === "SlackAuthExpired" ||
-  (error._tag === "ImportApiFailed" && error.status === 401);
+interface Channel {
+  readonly backfill: ImportBackfill;
+  readonly before: string | null;
+  readonly latest: string | null;
+}
+
+interface Workspace {
+  readonly channels: ReadonlyMap<string, Channel>;
+  readonly connection: SlackConnection;
+  readonly memberId: ExternalId;
+}
+
+type TaskError = SlackWebError | ImportApiFailed | ImportRejected;
+
+const taskOrder = Order.combine(
+  Order.mapInput(Order.number, (task: Task) => task.rank),
+  Order.mapInput(Order.number, (task: Task) => task.seq)
+);
+
+const fatalStatus = (error: TaskError): Option.Option<ImportStatus> =>
+  error._tag === "SlackSignedOut" || error._tag === "SlackAuthExpired"
+    ? Option.some("signed_out")
+    : Option.none();
+
+const tsOf = (message: unknown) => {
+  const ts = (message as { readonly ts?: unknown }).ts;
+  return typeof ts === "string" ? ts : null;
+};
+
+const newestTs = (messages: readonly unknown[], fallback: string | null) =>
+  messages.reduce<string | null>((newest, message) => {
+    const ts = tsOf(message);
+    return ts !== null && (newest === null || Number(ts) > Number(newest))
+      ? ts
+      : newest;
+  }, fallback);
+
+const channelOf = (conversation: ImportPlanConversation): Channel => ({
+  backfill: conversation.backfill,
+  before: conversation.before,
+  latest: conversation.latest,
+});
+
+const keyOf = (task: Pick<Task, "work" | "workspaceId" | "conversationId">) =>
+  `${task.work}:${task.workspaceId}:${task.conversationId}`;
 
 export class SlackImport extends Context.Tag("@avazal/desktop/SlackImport")<
   SlackImport,
   {
-    readonly run: Effect.Effect<Option.Option<readonly WorkspaceImport[]>>;
+    readonly focus: (request: ImportFocus) => Effect.Effect<void>;
+    readonly idle: Effect.Effect<void>;
+    readonly refresh: (force: boolean) => Effect.Effect<void>;
+    readonly statuses: Stream.Stream<ReadonlyMap<string, ImportStatus>>;
   }
 >() {}
 
-export const SlackImportLive = Layer.effect(
+export const SlackImportLive = Layer.scoped(
   SlackImport,
   Effect.gen(function* () {
     const web = yield* SlackWeb;
     const api = yield* ImportApi;
+    const urgent = yield* STM.commit(TPriorityQueue.empty<Task>(taskOrder));
+    const background = yield* STM.commit(TQueue.unbounded<Task>());
+    const busy = yield* STM.commit(TRef.make(0));
+    const seq = yield* Ref.make(0);
+    const queued = yield* Ref.make<ReadonlySet<string>>(new Set());
+    const workspaces = yield* Ref.make<ReadonlyMap<string, Workspace>>(
+      new Map()
+    );
+    const status = yield* SubscriptionRef.make<
+      ReadonlyMap<string, ImportStatus>
+    >(new Map());
     const gate = yield* Effect.makeSemaphore(1);
+    const locks = new Map<string, Effect.Semaphore>();
 
-    const importWorkspace = (connection: SlackConnection) =>
+    const lockFor = (key: string) => {
+      const existing = locks.get(key);
+      if (existing) {
+        return existing;
+      }
+      const made = Effect.unsafeMakeSemaphore(1);
+      locks.set(key, made);
+      return made;
+    };
+
+    const setStatus = (workspaceId: string, next: ImportStatus) =>
+      SubscriptionRef.update(status, (current) =>
+        current.get(workspaceId) === next
+          ? current
+          : new Map(current).set(workspaceId, next)
+      );
+
+    const working = <A, E>(effect: Effect.Effect<A, E>) =>
+      Effect.acquireUseRelease(
+        STM.commit(TRef.update(busy, (n) => n + 1)),
+        () => effect,
+        () => STM.commit(TRef.update(busy, (n) => n - 1))
+      );
+
+    const claim = (key: string) =>
+      Ref.modify(queued, (keys) =>
+        keys.has(key) ? [false, keys] : [true, new Set(keys).add(key)]
+      );
+
+    const release = (key: string) =>
+      Ref.update(queued, (keys) => {
+        const rest = new Set(keys);
+        rest.delete(key);
+        return rest;
+      });
+
+    const enqueue = (input: TaskInput) =>
+      Effect.gen(function* () {
+        if (input.rank !== FOCUS && !(yield* claim(keyOf(input)))) {
+          return;
+        }
+        const task: Task = {
+          ...input,
+          done: Option.fromNullable(input.done),
+          seq: yield* Ref.getAndUpdate(seq, (n) => n + 1),
+        };
+        yield* STM.commit(
+          task.background
+            ? TQueue.offer(background, task)
+            : TPriorityQueue.offer(urgent, task)
+        );
+      });
+
+    const updateChannel = (
+      workspaceId: string,
+      conversationId: string,
+      update: (channel: Channel) => Channel
+    ) =>
+      Ref.update(workspaces, (all) => {
+        const workspace = all.get(workspaceId);
+        const channel = workspace?.channels.get(conversationId);
+        if (workspace === undefined || channel === undefined) {
+          return all;
+        }
+        return new Map(all).set(workspaceId, {
+          ...workspace,
+          channels: new Map(workspace.channels).set(
+            conversationId,
+            update(channel)
+          ),
+        });
+      });
+
+    const send = (
+      workspace: Workspace,
+      conversationId: ExternalId,
+      messages: readonly unknown[],
+      backfill?: { readonly hasMore: boolean }
+    ) =>
+      api.importBatch(workspace.connection.workspaceId, {
+        memberId: workspace.memberId,
+        conversationId,
+        messages,
+        ...(backfill === undefined ? {} : { backfill }),
+      });
+
+    const historyPage = (workspace: Workspace, task: Task, channel: Channel) =>
+      Effect.gen(function* () {
+        if (channel.backfill === "complete") {
+          return;
+        }
+        const fresh = channel.backfill === "fresh";
+        const page = yield* web.history(workspace.connection.teamId, {
+          channel: task.conversationId,
+          limit: fresh ? HOT_PAGE : WARM_PAGE,
+          latest: fresh ? null : channel.before,
+        });
+        const result = yield* send(
+          workspace,
+          task.conversationId,
+          page.messages,
+          { hasMore: page.hasMore }
+        );
+        yield* updateChannel(
+          task.workspaceId,
+          task.conversationId,
+          (current) => ({
+            backfill: result.next === null ? "complete" : "partial",
+            before: result.next,
+            latest: fresh
+              ? newestTs(page.messages, current.latest)
+              : current.latest,
+          })
+        );
+        if (result.next === null) {
+          return;
+        }
+        const follow = {
+          work: "history" as const,
+          workspaceId: task.workspaceId,
+          conversationId: task.conversationId,
+          rootId: null,
+          rank: HOT,
+        };
+        if (task.rank === FOCUS) {
+          yield* enqueue({ ...follow, background: false });
+        }
+        yield* enqueue({ ...follow, background: true });
+      });
+
+    const forwardFill = (workspace: Workspace, task: Task, channel: Channel) =>
+      Effect.gen(function* () {
+        let cursor: string | null = null;
+        let latest = channel.latest;
+        do {
+          const page: HistoryPage = yield* web.history(
+            workspace.connection.teamId,
+            {
+              channel: task.conversationId,
+              limit: WARM_PAGE,
+              oldest: channel.latest,
+              cursor,
+            }
+          );
+          yield* send(workspace, task.conversationId, page.messages);
+          latest = newestTs(page.messages, latest);
+          cursor = page.hasMore ? page.nextCursor : null;
+        } while (cursor !== null);
+        yield* updateChannel(
+          task.workspaceId,
+          task.conversationId,
+          (current) => ({ ...current, latest })
+        );
+      });
+
+    const threadFill = (workspace: Workspace, task: Task, rootId: string) =>
+      Effect.gen(function* () {
+        let cursor: string | null = null;
+        do {
+          const page: HistoryPage = yield* web.replies(
+            workspace.connection.teamId,
+            {
+              channel: task.conversationId,
+              rootId,
+              limit: REPLIES_PAGE,
+              cursor,
+            }
+          );
+          yield* send(workspace, task.conversationId, page.messages);
+          cursor = page.hasMore ? page.nextCursor : null;
+        } while (cursor !== null);
+      });
+
+    const execute = (task: Task) =>
+      Effect.gen(function* () {
+        const workspace = (yield* Ref.get(workspaces)).get(task.workspaceId);
+        const channel = workspace?.channels.get(task.conversationId);
+        if (workspace === undefined || channel === undefined) {
+          return;
+        }
+        if (task.work === "thread" && task.rootId !== null) {
+          return yield* threadFill(workspace, task, task.rootId);
+        }
+        if (task.work === "forward") {
+          return yield* forwardFill(workspace, task, channel);
+        }
+        return yield* historyPage(workspace, task, channel);
+      });
+
+    const forget = (workspaceId: string) =>
+      Ref.update(workspaces, (all) => {
+        const rest = new Map(all);
+        rest.delete(workspaceId);
+        return rest;
+      });
+
+    const dropWorkspace = (workspaceId: string, next: ImportStatus) =>
+      Effect.zipRight(forget(workspaceId), setStatus(workspaceId, next));
+
+    const recover =
+      (workspaceId: string, message: string) => (error: TaskError) => {
+        const warn = Effect.logWarning(message).pipe(
+          Effect.annotateLogs({ reason: error._tag })
+        );
+        if (
+          error._tag === "ImportApiFailed" &&
+          error.status === UNAUTHORIZED_STATUS
+        ) {
+          return Effect.zipRight(warn, forget(workspaceId));
+        }
+        return Option.match(fatalStatus(error), {
+          onSome: (next) => dropWorkspace(workspaceId, next),
+          onNone: () => warn,
+        });
+      };
+
+    const runTask = (task: Task) =>
+      release(keyOf(task)).pipe(
+        Effect.zipRight(
+          lockFor(`${task.workspaceId}:${task.conversationId}`).withPermits(1)(
+            execute(task)
+          )
+        ),
+        Effect.catchAll(recover(task.workspaceId, "slack import task skipped")),
+        Effect.ensuring(
+          Option.match(task.done, {
+            onNone: () => Effect.void,
+            onSome: (done) => Deferred.succeed(done, undefined),
+          })
+        ),
+        Effect.annotateLogs({
+          work: task.work,
+          conversationId: task.conversationId,
+        }),
+        Effect.withSpan("SlackImport.task", { attributes: { work: task.work } })
+      );
+
+    const lane = (take: STM.STM<Task>) =>
+      Effect.forever(
+        STM.commit(STM.tap(take, () => TRef.update(busy, (n) => n + 1))).pipe(
+          Effect.flatMap((task) =>
+            runTask(task).pipe(
+              Effect.ensuring(STM.commit(TRef.update(busy, (n) => n - 1)))
+            )
+          )
+        )
+      );
+
+    const takeUrgent = TPriorityQueue.take(urgent);
+    const takeAny = STM.orElse(takeUrgent, () => TQueue.take(background));
+
+    const queueWork = (
+      workspaceId: string,
+      ordered: readonly ImportPlanConversation[],
+      counts: Parameters<typeof hasNewer>[0]
+    ) =>
+      Effect.forEach(
+        ordered,
+        (conversation) =>
+          Effect.gen(function* () {
+            const base = {
+              workspaceId,
+              conversationId: conversation.conversationId,
+              rootId: null,
+            };
+            if (conversation.backfill !== "complete") {
+              yield* enqueue({
+                ...base,
+                work: "history",
+                rank: HOT,
+                background: conversation.backfill === "partial",
+              });
+            }
+            if (hasNewer(counts, conversation)) {
+              yield* enqueue({
+                ...base,
+                work: "forward",
+                rank: FORWARD,
+                background: false,
+              });
+            }
+          }),
+        { discard: true }
+      );
+
+    const loadWorkspace = (connection: SlackConnection) =>
       Effect.gen(function* () {
         const { teamId, workspaceId } = connection;
         const who = yield* web.identity(teamId);
         if (who.memberId !== connection.memberId) {
-          return skipped(teamId, "account_mismatch");
+          return yield* dropWorkspace(workspaceId, "account_mismatch");
         }
         const plan = yield* api.plan(workspaceId);
         const counts = yield* web.counts(teamId).pipe(
@@ -117,180 +451,112 @@ export const SlackImportLive = Layer.effect(
           Effect.option
         );
         const ordered = importOrder(plan.conversations, counts);
-        const memberId = ExternalId.make(who.memberId);
-        const cursors = new Map<ExternalId, string>();
-        const failed = yield* Ref.make(0);
-        const pages = {
-          hot: yield* Ref.make(0),
-          forward: yield* Ref.make(0),
-          warm: yield* Ref.make(0),
-        };
-
-        const send = (
-          conversationId: ExternalId,
-          messages: readonly unknown[],
-          backfill?: { readonly hasMore: boolean }
-        ) =>
-          api.importBatch(workspaceId, {
-            memberId,
-            conversationId,
-            messages,
-            ...(backfill === undefined ? {} : { backfill }),
-          });
-
-        const guarded = (
-          conversationId: ExternalId,
-          effect: Effect.Effect<void, ChannelError>
-        ) =>
-          effect.pipe(
-            Effect.catchIf(
-              (error) => !isFatal(error),
-              (error) =>
-                Effect.logWarning("slack channel import skipped").pipe(
-                  Effect.annotateLogs({ conversationId, reason: error._tag }),
-                  Effect.zipRight(Ref.update(failed, (n) => n + 1)),
-                  Effect.zipRight(
-                    Effect.sync(() => cursors.delete(conversationId))
-                  )
-                )
-            )
-          );
-
-        const backfillPage = (
-          conversationId: ExternalId,
-          before: string | null,
-          limit: number,
-          counter: Ref.Ref<number>
-        ) =>
-          Effect.gen(function* () {
-            const page = yield* web.history(teamId, {
-              channel: conversationId,
-              limit,
-              latest: before,
-            });
-            const result = yield* send(conversationId, page.messages, {
-              hasMore: page.hasMore,
-            });
-            yield* Ref.update(counter, (n) => n + 1);
-            if (result.next === null) {
-              cursors.delete(conversationId);
-            } else {
-              cursors.set(conversationId, result.next);
-            }
-          });
-
-        const forwardFill = (conversation: ImportPlanConversation) =>
-          Effect.gen(function* () {
-            let cursor: string | null = null;
-            do {
-              const page: HistoryPage = yield* web.history(teamId, {
-                channel: conversation.conversationId,
-                limit: WARM_PAGE,
-                oldest: conversation.latest,
-                cursor,
-              });
-              yield* send(conversation.conversationId, page.messages);
-              yield* Ref.update(pages.forward, (n) => n + 1);
-              cursor = page.hasMore ? page.nextCursor : null;
-            } while (cursor !== null);
-          });
-
-        for (const conversation of ordered) {
-          if (conversation.backfill === "partial" && conversation.before) {
-            cursors.set(conversation.conversationId, conversation.before);
-          }
-        }
-
-        yield* Effect.forEach(
-          ordered.filter((conversation) => conversation.backfill === "fresh"),
-          (conversation) =>
-            guarded(
-              conversation.conversationId,
-              backfillPage(
+        yield* Ref.update(workspaces, (all) =>
+          new Map(all).set(workspaceId, {
+            connection,
+            memberId: plan.memberId,
+            channels: new Map(
+              ordered.map((conversation) => [
                 conversation.conversationId,
-                null,
-                HOT_PAGE,
-                pages.hot
-              )
+                channelOf(conversation),
+              ])
             ),
-          { concurrency: HOT_CONCURRENCY, discard: true }
+          })
         );
-
-        yield* Effect.forEach(
-          ordered.filter((conversation) => hasNewer(counts, conversation)),
-          (conversation) =>
-            guarded(conversation.conversationId, forwardFill(conversation)),
-          { concurrency: HOT_CONCURRENCY, discard: true }
-        );
-
-        const rank = new Map(
-          ordered.map((conversation, index) => [
-            conversation.conversationId,
-            index,
-          ])
-        );
-        while (cursors.size > 0) {
-          const round = [...cursors].sort(
-            ([a], [b]) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
-          );
-          yield* Effect.forEach(
-            round,
-            ([conversationId, before]) =>
-              guarded(
-                conversationId,
-                backfillPage(conversationId, before, WARM_PAGE, pages.warm)
-              ),
-            { concurrency: WARM_CONCURRENCY, discard: true }
-          );
-        }
-
-        const report: WorkspaceImport = {
-          teamId,
-          status: "imported",
-          hotPages: yield* Ref.get(pages.hot),
-          forwardPages: yield* Ref.get(pages.forward),
-          warmPages: yield* Ref.get(pages.warm),
-          failed: yield* Ref.get(failed),
-        };
-        yield* Effect.logInfo("slack import finished").pipe(
-          Effect.annotateLogs({ ...report })
-        );
-        return report;
+        yield* setStatus(workspaceId, "ok");
+        yield* queueWork(workspaceId, ordered, counts);
       }).pipe(
-        Effect.catchAll((error) =>
-          Effect.succeed(skipped(connection.teamId, error._tag))
+        Effect.catchAll(
+          recover(connection.workspaceId, "slack import refresh skipped")
         ),
         Effect.annotateLogs({
           teamId: connection.teamId,
           workspaceId: connection.workspaceId,
         }),
-        Effect.withSpan("SlackImport.workspace")
+        Effect.withSpan("SlackImport.loadWorkspace")
       );
 
-    const run = api.connections.pipe(
-      Effect.flatMap((connections) =>
-        Effect.forEach(connections, importWorkspace)
-      ),
-      Effect.catchAll((error) =>
-        Effect.logWarning("slack import unavailable").pipe(
-          Effect.annotateLogs({ reason: error._tag }),
-          Effect.as([])
+    const refreshAll = (force: boolean) =>
+      Effect.gen(function* () {
+        const connections = yield* api.connections;
+        const known = yield* SubscriptionRef.get(status);
+        yield* Effect.forEach(
+          connections.filter(
+            (connection) =>
+              force || known.get(connection.workspaceId) !== "signed_out"
+          ),
+          loadWorkspace,
+          { discard: true }
+        );
+      }).pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("slack import unavailable").pipe(
+            Effect.annotateLogs({ reason: error._tag })
+          )
+        ),
+        working,
+        Effect.withSpan("SlackImport.refresh")
+      );
+
+    const refresh = (force: boolean) => gate.withPermits(1)(refreshAll(force));
+
+    const focus = (request: ImportFocus) =>
+      Effect.gen(function* () {
+        if (!(yield* Ref.get(workspaces)).has(request.workspaceId)) {
+          yield* refresh(false);
+        }
+        const done = yield* Deferred.make<void>();
+        yield* enqueue({
+          work: request._tag === "Thread" ? "thread" : "history",
+          workspaceId: request.workspaceId,
+          conversationId: ExternalId.make(request.conversationId),
+          rootId: request._tag === "Thread" ? request.rootId : null,
+          rank: FOCUS,
+          background: false,
+          done,
+        });
+        yield* Deferred.await(done).pipe(
+          Effect.timeout(FOCUS_TIMEOUT),
+          Effect.ignore
+        );
+      }).pipe(
+        Effect.withSpan("SlackImport.focus", {
+          attributes: { kind: request._tag },
+        })
+      );
+
+    const idle = STM.commit(
+      STM.all([
+        TPriorityQueue.size(urgent),
+        TQueue.size(background),
+        TRef.get(busy),
+      ]).pipe(
+        STM.flatMap(([pending, deferred, running]) =>
+          STM.check(() => pending + deferred + running === 0)
         )
-      ),
-      gate.withPermitsIfAvailable(1),
-      Effect.withSpan("SlackImport.run")
+      )
     );
 
-    return SlackImport.of({ run });
+    for (let i = 0; i < URGENT_LANES; i++) {
+      yield* Effect.forkScoped(lane(takeUrgent));
+    }
+    for (let i = 0; i < BACKGROUND_LANES; i++) {
+      yield* Effect.forkScoped(lane(takeAny));
+    }
+    yield* Effect.forkScoped(
+      gate
+        .withPermitsIfAvailable(1)(refreshAll(false))
+        .pipe(
+          Effect.repeat(Schedule.spaced(REFRESH_EVERY)),
+          Effect.delay(REFRESH_EVERY)
+        )
+    );
+
+    return SlackImport.of({
+      focus,
+      idle,
+      refresh,
+      statuses: status.changes,
+    });
   })
 );
-
-const skipped = (teamId: string, reason: string): WorkspaceImport => ({
-  teamId,
-  status: "skipped",
-  reason,
-  hotPages: 0,
-  forwardPages: 0,
-  warmPages: 0,
-  failed: 0,
-});

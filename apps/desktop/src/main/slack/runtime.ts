@@ -1,6 +1,7 @@
 import { Effect, Layer, ManagedRuntime, Option } from "effect";
 import type { SlackApi } from "./api";
-import { importApiLayer, SlackImportLive } from "./import";
+import { SlackImportLive } from "./import";
+import { importApiLayer } from "./import-api";
 import type { SlackView } from "./view";
 import { SlackTransport, SlackWebLive } from "./web-api";
 

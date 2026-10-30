@@ -5,7 +5,6 @@ import {
   desktopChannel,
 } from "@avazal/schema/desktop-bridge";
 import { CHAT_CONNECT_RESULT_PATH } from "@avazal/schema/errors";
-import { Effect } from "effect";
 import {
   app,
   type BrowserWindow,
@@ -24,11 +23,8 @@ import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
 import { makeSlackApi } from "./slack/api";
-import { SlackImport } from "./slack/import";
-import { makeSlackRuntime } from "./slack/runtime";
-import { makeSlackSync } from "./slack/sync";
+import { makeDesktopSlack } from "./slack/desktop-slack";
 import { createSlackView } from "./slack/view";
-import { readFollowedThreads } from "./slack/web-api";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
@@ -116,9 +112,7 @@ const openJar = () =>
     encrypt: (text) => safeStorage.encryptStringAsync(text),
   });
 
-const SLACK_SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SLACK_SYNC_START_MS = 8000;
-const SLACK_IMPORT_INTERVAL_MS = 5 * 60 * 1000;
 
 const start = async () => {
   mark("ready");
@@ -129,33 +123,16 @@ const start = async () => {
     (contents) => contents.session === slackView.session
   );
   const jar = openJar();
-  const slackApi = jar.then((ready) =>
-    makeSlackApi({ apiUrl: config.apiUrl, jar: ready })
-  );
-  const slackRuntime = slackApi.then((api) => makeSlackRuntime(slackView, api));
-  app.on("will-quit", () => {
-    slackRuntime.then((runtime) => runtime.dispose());
+  const slack = makeDesktopSlack({
+    view: slackView,
+    api: jar.then((ready) =>
+      makeSlackApi({ apiUrl: config.apiUrl, jar: ready })
+    ),
+    emit: (statuses) => send("slackImport", statuses),
   });
-  const slackSync = Promise.all([slackApi, slackRuntime]).then(
-    ([api, runtime]) =>
-      makeSlackSync({
-        api,
-        read: (teamId) => runtime.runPromise(readFollowedThreads(teamId)),
-        minIntervalMs: SLACK_SYNC_INTERVAL_MS,
-      })
-  );
-  const runSlackSync = (force: boolean) =>
-    slackSync.then((sync) => sync.sync(force)).catch(() => undefined);
-  const runSlackImport = () =>
-    slackRuntime
-      .then((runtime) =>
-        runtime.runPromise(Effect.flatMap(SlackImport, (slack) => slack.run))
-      )
-      .catch(() => undefined);
-  const syncSlack = (force: boolean) => {
-    runSlackSync(force);
-    runSlackImport();
-  };
+  app.on("will-quit", () => {
+    slack.dispose();
+  });
   serveApp({
     apiUrl: config.apiUrl,
     devUrl: config.rendererDevUrl,
@@ -188,12 +165,15 @@ const start = async () => {
         errorPath,
         onResult: (result) => {
           if (result === "connected") {
-            syncSlack(true);
+            slack.sync(true);
           }
         },
       });
     },
-    syncSlackThreads: () => runSlackSync(true).then(() => undefined),
+    syncSlackThreads: () => slack.syncThreads(true),
+    importSlackHistory: slack.importHistory,
+    importSlackThread: slack.importThread,
+    requestSlackImport: () => slack.requestStatus(),
     cancelRead,
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
@@ -221,9 +201,8 @@ const start = async () => {
   }
   window?.webContents.once("did-finish-load", () => {
     startUpdates((state) => send("update", state)).catch(() => undefined);
-    setTimeout(() => syncSlack(false), SLACK_SYNC_START_MS);
-    setInterval(() => runSlackSync(false), SLACK_SYNC_INTERVAL_MS);
-    setInterval(runSlackImport, SLACK_IMPORT_INTERVAL_MS);
+    setTimeout(() => slack.sync(true), SLACK_SYNC_START_MS);
+    setInterval(() => slack.syncThreads(false), slack.threadsIntervalMs);
   });
 };
 

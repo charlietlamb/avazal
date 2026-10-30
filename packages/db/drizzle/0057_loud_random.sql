@@ -1,0 +1,1 @@
+ALTER TABLE "chat_workspaces" ADD COLUMN "history_days" integer DEFAULT 90;

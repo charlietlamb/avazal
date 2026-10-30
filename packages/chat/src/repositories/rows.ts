@@ -57,6 +57,7 @@ export const workspaceFromRow = (row: OpenedWorkspace): Workspace =>
     statusReason: row.statusReason,
     capabilities: capabilitiesOf(row),
     ownAppId: row.ownAppId,
+    historyDays: row.historyDays,
   });
 
 export const conversationFromRow = (row: OpenedConversation): Conversation =>

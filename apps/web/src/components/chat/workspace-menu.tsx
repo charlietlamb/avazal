@@ -9,16 +9,20 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { LinkIcon } from "@phosphor-icons/react";
+import { ClockIcon, LinkIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { patchChatSearch, workspaceSearch } from "@/chat/chat-view";
+import { historyLabel } from "@/chat/history-depth";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
@@ -26,12 +30,14 @@ import { PeopleIcon } from "@/components/chat/channels/channel-icons";
 import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dialog";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
+import { HistoryDepthItems } from "@/components/chat/history-depth-items";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const STATE_NOTE: Readonly<Record<WorkspaceState, string | null>> = {
   connecting: "Connecting",
   syncing: "Syncing",
+  importing: null,
   disconnected: "Disconnected",
   live: null,
 };
@@ -154,6 +160,21 @@ export function WorkspaceMenu({
               Slack Connect
             </DropdownMenuItem>
           ) : null}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <ClockIcon className={MENU_ICON} />
+              <span className="flex-1">Message history</span>
+              <span className="font-normal text-2xs text-ink-subtle leading-3.5">
+                {historyLabel(workspace.historyDays)}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <HistoryDepthItems
+                historyDays={workspace.historyDays}
+                workspaceId={workspace.id}
+              />
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           {others.length === 0 ? null : (
             <>
               <DropdownMenuSeparator />

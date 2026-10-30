@@ -1,12 +1,18 @@
 import type { Transient } from "@avazal/google-sync/errors";
+import type { HistoryDays } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { BackfillStore } from "./backfill-store";
 import { ChatJobs } from "./chat-jobs";
+import { SyncStore } from "./sync-store";
 
 export interface ChatAccountControlShape {
   readonly reimport: (
     workspaceId: ChatWorkspaceId
+  ) => Effect.Effect<void, Transient>;
+  readonly setHistoryDays: (
+    workspaceId: ChatWorkspaceId,
+    historyDays: HistoryDays
   ) => Effect.Effect<void, Transient>;
 }
 
@@ -14,11 +20,14 @@ export class ChatAccountControl extends Context.Tag(
   "@avazal/chat-sync/ChatAccountControl"
 )<ChatAccountControl, ChatAccountControlShape>() {}
 
+const reach = (days: HistoryDays) => days ?? Number.POSITIVE_INFINITY;
+
 export const ChatAccountControlLive = Layer.effect(
   ChatAccountControl,
   Effect.gen(function* () {
     const backfills = yield* BackfillStore;
     const jobs = yield* ChatJobs;
+    const store = yield* SyncStore;
 
     const reimport = (workspaceId: ChatWorkspaceId) =>
       backfills
@@ -31,6 +40,25 @@ export const ChatAccountControlLive = Layer.effect(
           Effect.annotateLogs({ workspaceId })
         );
 
-    return ChatAccountControl.of({ reimport });
+    const setHistoryDays = (
+      workspaceId: ChatWorkspaceId,
+      historyDays: HistoryDays
+    ) =>
+      Effect.gen(function* () {
+        const before = yield* store.setHistoryDays(workspaceId, historyDays);
+        if (
+          Option.isNone(before) ||
+          reach(historyDays) <= reach(before.value)
+        ) {
+          return;
+        }
+        yield* backfills.reopen(workspaceId);
+        yield* jobs.enqueue({ _tag: "ChatHistoryStep", workspaceId });
+      }).pipe(
+        Effect.withSpan("ChatAccountControl.setHistoryDays"),
+        Effect.annotateLogs({ workspaceId })
+      );
+
+    return ChatAccountControl.of({ reimport, setHistoryDays });
   })
 );

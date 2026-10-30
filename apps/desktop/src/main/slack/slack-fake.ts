@@ -5,7 +5,7 @@ import type {
 } from "@avazal/schema/chat-message-import";
 import { Effect, Layer, Option } from "effect";
 import type { SlackConnection } from "./api";
-import { ImportApi, ImportRejected } from "./import";
+import { ImportApi, ImportRejected } from "./import-api";
 import { type SlackResponse, SlackTransport } from "./web-api";
 
 const ok = (json: unknown): SlackResponse => ({
@@ -28,6 +28,7 @@ export interface FakeChannel {
   readonly direct?: boolean;
   readonly id: string;
   messages: string[];
+  readonly threads?: Readonly<Record<string, readonly string[]>>;
   readonly unread?: boolean;
 }
 
@@ -35,8 +36,29 @@ export interface FakeSlackOptions {
   readonly channels: readonly FakeChannel[];
   readonly memberId?: string;
   readonly rateLimitFirst?: number;
+  readonly signedOut?: boolean;
   readonly teamId?: string;
 }
+
+const asMessages = (tsList: readonly string[], user: string, thread?: string) =>
+  tsList.map((messageTs) => ({
+    type: "message",
+    ts: messageTs,
+    user,
+    text: `message ${messageTs}`,
+    ...(thread === undefined ? {} : { thread_ts: thread }),
+  }));
+
+const paged = (all: readonly string[], params: Record<string, string>) => {
+  const offset = Number(params.cursor ?? 0);
+  const limit = Number(params.limit);
+  const hasMore = offset + limit < all.length;
+  return {
+    page: all.slice(offset, offset + limit),
+    hasMore,
+    cursor: hasMore ? String(offset + limit) : "",
+  };
+};
 
 export const makeFakeSlack = (options: FakeSlackOptions) => {
   const teamId = options.teamId ?? "T1";
@@ -48,7 +70,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     ])
   );
   const calls: { method: string; params: Record<string, string> }[] = [];
-  let token = "xoxc-1";
+  const token = "xoxc-1";
   let rateLimited = options.rateLimitFirst ?? 0;
 
   const history = (params: Record<string, string>) => {
@@ -65,19 +87,25 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     const inRange = channel.messages.filter(
       (message) => Number(message) < latest && Number(message) > oldest
     );
-    const offset = Number(params.cursor ?? 0);
-    const limit = Number(params.limit);
-    const page = inRange.slice(offset, offset + limit);
-    const hasMore = offset + limit < inRange.length;
+    const { page, hasMore, cursor } = paged(inRange, params);
     return ok({
-      messages: page.map((messageTs) => ({
-        type: "message",
-        ts: messageTs,
-        user: memberId,
-        text: `message ${messageTs}`,
-      })),
+      messages: asMessages(page, memberId),
       has_more: hasMore,
-      response_metadata: { next_cursor: hasMore ? String(offset + limit) : "" },
+      response_metadata: { next_cursor: cursor },
+    });
+  };
+
+  const replies = (params: Record<string, string>) => {
+    const root = params.ts ?? "";
+    const thread = channels.get(params.channel ?? "")?.threads?.[root];
+    if (thread === undefined) {
+      return slackError("thread_not_found");
+    }
+    const { page, hasMore, cursor } = paged([root, ...thread], params);
+    return ok({
+      messages: asMessages(page, memberId, root),
+      has_more: hasMore,
+      response_metadata: { next_cursor: cursor },
     });
   };
 
@@ -107,6 +135,8 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         });
       case "conversations.history":
         return history(params);
+      case "conversations.replies":
+        return replies(params);
       default:
         return slackError("unknown_method");
     }
@@ -121,8 +151,10 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
           calls.push({ method, params });
           return respond(method, params);
         }),
-      token: () => Effect.succeed(Option.some(token)),
-      refresh: () => Effect.succeed(Option.some(token)),
+      token: () =>
+        Effect.succeed(options.signedOut ? Option.none() : Option.some(token)),
+      refresh: () =>
+        Effect.succeed(options.signedOut ? Option.none() : Option.some(token)),
     })
   );
 
@@ -134,9 +166,6 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     channel: (id: string) => channels.get(id),
     post: (id: string, messageTs: string) => {
       channels.get(id)?.messages.unshift(messageTs);
-    },
-    rotateToken: (next: string) => {
-      token = next;
     },
   };
 };
@@ -156,6 +185,7 @@ export const makeFakeServer = (options: {
     readonly direct?: boolean;
   }[];
   readonly memberId?: string;
+  readonly partial?: Readonly<Record<string, readonly string[]>>;
   readonly teamId?: string;
 }) => {
   const memberId = options.memberId ?? "U1";
@@ -176,6 +206,16 @@ export const makeFakeServer = (options: {
     ])
   );
   const batches: MessageImportBatch[] = [];
+  for (const [id, stored] of Object.entries(options.partial ?? {})) {
+    const channel = channels.get(id);
+    if (channel) {
+      for (const messageTs of stored) {
+        channel.stored.add(messageTs);
+      }
+      channel.state = "partial";
+      channel.before = [...stored].sort(newestFirst).at(-1) ?? null;
+    }
+  }
 
   const latest = (channel: ServerChannel) =>
     [...channel.stored].sort(newestFirst)[0] ?? null;

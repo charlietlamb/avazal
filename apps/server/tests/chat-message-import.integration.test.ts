@@ -133,4 +133,64 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
         });
       }).pipe(Effect.scoped)
   );
+  it.effect(
+    "stops at the history depth, marks the cut, and reopens when deepened",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-import-depth");
+        const general = conversationOf(SLACK.general);
+        const importPath = `/v1/chat/workspaces/${workspaceId}/messages/import`;
+        const setDepth = (historyDays: number | null) =>
+          call(`/v1/chat/workspaces/${workspaceId}/history`, {
+            method: "PUT",
+            body: JSON.stringify({ historyDays }),
+          });
+        const planOf = () =>
+          Effect.map(call(importPath, { method: "GET" }), (response) =>
+            response.body.conversations.find(
+              (entry: { conversationId: string }) =>
+                entry.conversationId === SLACK.general
+            )
+          );
+        const edge = () =>
+          Effect.map(
+            call(`/v1/chat/conversations/${general}/messages`),
+            (response) => ({
+              backfilling: response.body.backfilling,
+              historyCut: response.body.historyCut,
+            })
+          );
+        const now = Math.floor(Date.now() / 1000);
+        const daysAgo = (days: number) => `${now - days * 86_400}.000100`;
+
+        yield* setDepth(30);
+        const imported = yield* call(importPath, {
+          method: "PUT",
+          body: JSON.stringify({
+            memberId,
+            conversationId: SLACK.general,
+            messages: [
+              message(daysAgo(10), memberId, "recent"),
+              message(daysAgo(40), memberId, "past the depth"),
+            ],
+            backfill: { hasMore: true },
+          }),
+        });
+        const cutPlan = yield* planOf();
+        const cutEdge = yield* edge();
+        yield* setDepth(365);
+        const reopened = yield* planOf();
+
+        expect({
+          next: imported.body.next,
+          cut: [cutPlan?.backfill, cutEdge],
+          reopened: [reopened?.backfill, reopened?.before],
+        }).toEqual({
+          next: null,
+          cut: ["complete", { backfilling: false, historyCut: true }],
+          reopened: ["partial", daysAgo(40)],
+        });
+      }).pipe(Effect.scoped)
+  );
 });

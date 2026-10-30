@@ -38,11 +38,38 @@ export const UpdateState = Schema.Union(
 );
 export type UpdateState = typeof UpdateState.Type;
 
+export const SlackHistoryRequest = Schema.Struct({
+  workspaceId: Schema.String,
+  conversationId: Schema.String,
+});
+export type SlackHistoryRequest = typeof SlackHistoryRequest.Type;
+
+export const SlackThreadRequest = Schema.Struct({
+  ...SlackHistoryRequest.fields,
+  rootId: Schema.String,
+});
+export type SlackThreadRequest = typeof SlackThreadRequest.Type;
+
+export const SlackImportStatus = Schema.Literal(
+  "ok",
+  "signed_out",
+  "account_mismatch"
+);
+export type SlackImportStatus = typeof SlackImportStatus.Type;
+
+export const SlackImportStatuses = Schema.Array(
+  Schema.Struct({ workspaceId: Schema.String, status: SlackImportStatus })
+);
+export type SlackImportStatuses = typeof SlackImportStatuses.Type;
+
 export const DesktopInvoke = {
   cancelRead: Schema.String,
   openSlack: Schema.String,
   connectSlackSession: Schema.Null,
   syncSlackThreads: Schema.Null,
+  importSlackHistory: SlackHistoryRequest,
+  importSlackThread: SlackThreadRequest,
+  requestSlackImport: Schema.Null,
   signIn: SignInFlow,
   link: LinkRequest,
   setMenu: Schema.Array(MenuCommand),
@@ -61,6 +88,7 @@ export const DesktopEvent = {
   navigate: Schema.String,
   signInFailed: Schema.String,
   update: UpdateState,
+  slackImport: SlackImportStatuses,
 } as const;
 export type DesktopEvent = {
   readonly [K in keyof typeof DesktopEvent]: (typeof DesktopEvent)[K]["Type"];

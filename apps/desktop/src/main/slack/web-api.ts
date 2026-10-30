@@ -124,6 +124,12 @@ const History = Schema.Struct({
 
 const decodeEnvelope = Schema.decodeUnknownOption(Envelope);
 
+const toPage = (result: typeof History.Type) => ({
+  messages: result.messages,
+  hasMore: result.has_more,
+  nextCursor: result.response_metadata?.next_cursor || null,
+});
+
 export interface SlackIdentity {
   readonly memberId: string;
   readonly teamId: string;
@@ -154,6 +160,13 @@ const present = (params: Readonly<Record<string, string | null | undefined>>) =>
       (entry): entry is [string, string] => typeof entry[1] === "string"
     )
   );
+
+export interface RepliesRequest {
+  readonly channel: string;
+  readonly cursor?: string | null | undefined;
+  readonly limit: number;
+  readonly rootId: string;
+}
 
 export interface HistoryPage {
   readonly hasMore: boolean;
@@ -230,6 +243,10 @@ export class SlackWeb extends Context.Tag("@avazal/desktop/SlackWeb")<
     readonly identity: (
       teamId: string
     ) => Effect.Effect<SlackIdentity, SlackWebError>;
+    readonly replies: (
+      teamId: string,
+      request: RepliesRequest
+    ) => Effect.Effect<HistoryPage, SlackWebError>;
   }
 >() {}
 
@@ -372,18 +389,34 @@ export const SlackWebLive = Layer.effect(
           }),
           History
         ),
-        (result) => ({
-          messages: result.messages,
-          hasMore: result.has_more,
-          nextCursor: result.response_metadata?.next_cursor || null,
-        })
+        toPage
       ).pipe(
         Effect.withSpan("SlackWeb.history", {
           attributes: { channel: request.channel },
         })
       );
 
-    return SlackWeb.of({ counts, followedThreads, history, identity });
+    const replies = (teamId: string, request: RepliesRequest) =>
+      Effect.map(
+        call(
+          teamId,
+          "conversations.replies",
+          present({
+            channel: request.channel,
+            ts: request.rootId,
+            limit: String(request.limit),
+            cursor: request.cursor,
+          }),
+          History
+        ),
+        toPage
+      ).pipe(
+        Effect.withSpan("SlackWeb.replies", {
+          attributes: { channel: request.channel },
+        })
+      );
+
+    return SlackWeb.of({ counts, followedThreads, history, identity, replies });
   })
 );
 

@@ -153,19 +153,42 @@ The web session stays on device (desktop partition). Only normalized messages �
 never the `d` cookie or xoxc token — cross to the server, exactly like the
 followed-threads import. Reuse the sealed/KMS model for stored content.
 
-## What exists vs what to build
+## Built (2026-10-30)
 
-- **Exists:** recent-first backfill (`NEWEST_PAGE`, cutoff), `chat_sync_states`
-  cursors, `ChatReconcile`, Socket Mode ingest, the tier/budget model, the
-  connecting→syncing→live UI, and the desktop web-session bridge.
-- **To build:** the desktop web-session import worker (boot/counts + hot/warm
-  fetch + batch POST), the server `/v1/chat/import` ingest endpoint, the
-  per-channel phase/priority/high-water-mark fields, prioritisation, lazy threads,
-  and splitting chat onboarding import from brain full-history ingestion.
+- **Server is the cursor owner.** `GET /v1/chat/workspaces/:id/messages/import`
+  returns the per-channel plan (`fresh`/`partial`/`complete`, `before` cursor,
+  forward mark). Desktop backfill batches advance the same `chat_sync_states`
+  cursor the OAuth backfill uses, so either transport resumes the other.
+- **History depth** is per workspace (`chat_workspaces.history_days`: 30, 90,
+  365 or all; default 90), picked in the sync card at connect and editable from
+  the workspace menu (Message history). The effective cutoff is the shallower of
+  the depth and Slack's plan retention. A channel stopped by the cutoff keeps its
+  boundary token with `backfill_completed_at` set; deepening reopens those.
+- **Desktop worker** (`apps/desktop/src/main/slack/import.ts`): long-lived Effect
+  service with an urgent priority queue (user focus → newest page per channel →
+  forward gap-fill) and a background queue (older pages, round-robin, so all
+  channels fill evenly). Three lanes take only urgent work, two take urgent first
+  then background, so a user request is served within one page. Refresh (plan +
+  `client.counts`) runs on connect, startup and every 5 minutes; a signed-out
+  workspace is skipped until reconnect.
+- **Scroll-up priority:** when a channel's view reaches the oldest stored
+  message and the server reports it still importing, the web asks the desktop
+  (`importSlackHistory`) to fetch that channel's next page first, plus one page of
+  prefetch, then loads it. Opening a channel the import has not reached does the
+  same immediately.
+- **Threads:** a thread page reports `missingReplies` when stored replies are
+  fewer than the reply count; the web asks the desktop (`importSlackThread`) to
+  import all replies, then refetches.
+- **Loading state:** sidebar strip "Loading recent messages · x/y" (fast), then a
+  quiet "Importing history · x/y" until every channel completes. The channel top
+  edge shows "Importing older messages from Slack…", the real intro only once
+  history is complete, and "Messages before {date} weren't imported · Import
+  more" at the depth cutoff. An expired Slack web session shows a reconnect card.
+- Web-only users stay on the OAuth path for now (decision).
 
 ## Open decisions
 
 - Web-only users: accept OAuth-speed import now, or wait for a hosted browser?
 - Mutation strictness: events-only vs periodic deep reconcile.
-- Deep-history target for chat (30 days? N messages?) vs the brain's full history.
+- Deep-history target: decided — user-picked per workspace (default 90 days).
 - Marketplace approval (Tier 3) as a server-side fast-ish fallback for web users.

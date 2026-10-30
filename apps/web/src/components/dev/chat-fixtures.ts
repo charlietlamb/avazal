@@ -3,6 +3,7 @@ import type {
   ActivityPage,
   ConversationDetail,
   MessagePage,
+  WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
@@ -38,6 +39,8 @@ export const CHAT_FIXTURE_STATES = [
   "types",
   "paging",
   "backfilling",
+  "importing",
+  "cut",
   "image-error",
   "loading",
   "empty",
@@ -159,6 +162,7 @@ const messagePage = (
     hasOlder: state === "paging" || state === "backfilling",
     hasNewer: false,
     backfilling: state === "backfilling",
+    historyCut: state === "cut",
   };
 };
 
@@ -250,6 +254,8 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     types: "live",
     paging: "live",
     backfilling: "live",
+    importing: "live",
+    cut: "live",
     "image-error": "live",
     loading: "live",
     empty: "live",
@@ -259,6 +265,17 @@ const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
     disconnected: "disconnected",
     error: "live",
   };
+
+const withHistory = (
+  state: ChatFixtureState,
+  connection: WorkspaceConnection
+): WorkspaceConnection =>
+  state === "importing"
+    ? {
+        ...connection,
+        sync: { conversations: 13, backfilled: 13, complete: 4 },
+      }
+    : connection;
 
 const UNSYNCED: ReadonlySet<string> = new Set([
   "C0CUSTOMERS",
@@ -300,7 +317,7 @@ export const chatFixtureData = (
   const loading = state === "loading";
   const connection = UNCONNECTED.has(state)
     ? null
-    : fixtureConnection(board, STATUS[state]);
+    : withHistory(state, fixtureConnection(board, STATUS[state]));
   const rows = (
     state === "types" || state === "image-error" ? board : designBoard
   ).conversations
@@ -345,6 +362,7 @@ export const chatFixtureData = (
     detail:
       loading || conversationId === null ? null : detailOf(conversationId),
     thread: slot(loading ? null : thread, loading),
+    threadImporting: false,
     activity: slot(loading ? null : activityPage(tab), loading),
     activityCounts: loading
       ? EMPTY_COUNTS

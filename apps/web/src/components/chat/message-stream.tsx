@@ -133,6 +133,7 @@ export function MessageStream({
   conversation,
   footer,
   hasOlder,
+  historyCut,
   intro,
   items,
   loading = false,
@@ -147,6 +148,7 @@ export function MessageStream({
   readonly conversation: Conversation;
   readonly footer?: ReactNode;
   readonly hasOlder: boolean;
+  readonly historyCut: boolean;
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
   readonly loading?: boolean;
@@ -194,6 +196,7 @@ export function MessageStream({
     if (!backfilling) {
       return;
     }
+    recheckOlder();
     const timer = setInterval(recheckOlder, BACKFILL_RECHECK_MS);
     return () => clearInterval(timer);
   }, [backfilling]);
@@ -243,6 +246,7 @@ export function MessageStream({
             <HistoryEdge
               backfilling={backfilling}
               hasOlder={hasOlder}
+              historyCut={historyCut}
               intro={channel === null || items.length === 0 ? intro : null}
               older={older}
               provider={provider}

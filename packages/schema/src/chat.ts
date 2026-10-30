@@ -39,6 +39,11 @@ export const WorkspaceStatus = Schema.Literal(
 );
 export type WorkspaceStatus = typeof WorkspaceStatus.Type;
 
+export const HISTORY_DAYS = [30, 90, 365] as const;
+export const DEFAULT_HISTORY_DAYS = 90;
+export const HistoryDays = Schema.NullOr(Schema.Literal(...HISTORY_DAYS));
+export type HistoryDays = typeof HistoryDays.Type;
+
 export const Workspace = Schema.Struct({
   id: ChatWorkspaceId,
   provider: ChatProviderId,
@@ -51,6 +56,7 @@ export const Workspace = Schema.Struct({
   statusReason: Schema.NullOr(Schema.String),
   capabilities: ChatCapabilities,
   ownAppId: Schema.NullOr(ExternalId),
+  historyDays: HistoryDays,
 });
 export type Workspace = typeof Workspace.Type;
 

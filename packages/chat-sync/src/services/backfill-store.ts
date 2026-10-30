@@ -30,6 +30,7 @@ export interface BackfillItem {
 
 export interface BackfillPage {
   readonly conversation: SyncConversation;
+  readonly cutoff: boolean;
   readonly next: Option.Option<string>;
   readonly organizationId: string;
 }
@@ -38,6 +39,7 @@ export interface BackfillPlanItem {
   readonly before: Option.Option<ExternalId>;
   readonly completed: boolean;
   readonly conversation: SyncConversation;
+  readonly cut: boolean;
   readonly direct: boolean;
   readonly latest: Option.Option<ExternalId>;
   readonly progressAt: Option.Option<Date>;
@@ -54,6 +56,7 @@ export interface BackfillStoreShape {
     accountId: ChatAccountId
   ) => Effect.Effect<readonly BackfillPlanItem[]>;
   readonly record: (page: BackfillPage) => Effect.Effect<void>;
+  readonly reopen: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
   readonly reset: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
 }
 
@@ -206,6 +209,7 @@ export const BackfillStoreLive = Layer.effect(
             direct: row.kindRank === 0,
             progressAt: Option.fromNullable(row.progressAt),
             completed: row.completedAt !== null,
+            cut: row.completedAt !== null && row.pageToken !== null,
             before: Option.map(
               Option.fromNullable(row.pageToken),
               ExternalId.make
@@ -224,7 +228,8 @@ export const BackfillStoreLive = Layer.effect(
         const columns = {
           backfillPageToken: Option.getOrNull(page.next),
           backfillProgressAt: now,
-          backfillCompletedAt: Option.isNone(page.next) ? now : null,
+          backfillCompletedAt:
+            Option.isNone(page.next) || page.cutoff ? now : null,
           updatedAt: now,
         };
         yield* Effect.promise(() =>
@@ -243,6 +248,23 @@ export const BackfillStoreLive = Layer.effect(
         );
       });
 
+    const reopen = (workspaceId: ChatWorkspaceId) =>
+      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+        Effect.promise(() =>
+          db
+            .update(chatSyncState)
+            .set({ backfillCompletedAt: null, updatedAt: new Date(millis) })
+            .where(
+              and(
+                eq(chatSyncState.workspaceId, workspaceId),
+                sql`${chatSyncState.resource} like 'conversation:%'`,
+                isNotNull(chatSyncState.backfillCompletedAt),
+                isNotNull(chatSyncState.backfillPageToken)
+              )
+            )
+        )
+      ).pipe(Effect.asVoid, Effect.withSpan("BackfillStore.reopen"));
+
     const reset = (workspaceId: ChatWorkspaceId) =>
       Effect.promise(() =>
         db
@@ -255,6 +277,6 @@ export const BackfillStoreLive = Layer.effect(
           )
       ).pipe(Effect.asVoid);
 
-    return BackfillStore.of({ next, plan, record, reset });
+    return BackfillStore.of({ next, plan, record, reopen, reset });
   })
 );

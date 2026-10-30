@@ -60,6 +60,7 @@ export const fixtureConnection = (
     statusReason: null,
     capabilities: SLACK_LIKE,
     ownAppId: board.workspace.ownAppId,
+    historyDays: 90,
   },
   account: {
     id: ChatAccountId.make("chac_board"),
@@ -67,7 +68,10 @@ export const fixtureConnection = (
     memberId: board.me,
     status: status === "disconnected" ? "revoked" : "active",
   },
-  sync: status === "connecting" ? { conversations: 13, backfilled: 5 } : null,
+  sync:
+    status === "connecting"
+      ? { conversations: 13, backfilled: 5, complete: 2 }
+      : null,
 });
 
 export const fixtureMembers = (board: ChatBoard): readonly Member[] =>

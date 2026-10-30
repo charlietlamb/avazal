@@ -33,6 +33,7 @@ const workspace = {
   statusReason: null,
   capabilities,
   ownAppId: "A0CBL4DE4FM",
+  historyDays: 90,
 };
 
 test("a workspace decodes and a foreign id prefix is refused", () => {

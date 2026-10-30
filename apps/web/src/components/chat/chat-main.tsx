@@ -46,6 +46,7 @@ function ConversationView({
     <ConversationScreen
       content={{
         backfilling: page?.backfilling ?? false,
+        historyCut: page?.historyCut ?? false,
         hasOlder: page?.hasOlder ?? false,
         loading: loading && data.messages.loading,
         failure: data.messages.failure ?? null,
@@ -60,6 +61,7 @@ function ConversationView({
           ? null
           : {
               loading: data.thread.loading,
+              importing: data.threadImporting,
               failure: data.thread.failure ?? null,
               page:
                 data.thread.data ??

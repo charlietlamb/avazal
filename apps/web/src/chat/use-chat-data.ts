@@ -22,7 +22,9 @@ import {
 } from "@/chat/chat-view";
 import { useConnectPending } from "@/chat/connect-pending";
 import { queryFailure } from "@/chat/query-failure";
+import { slackImporter } from "@/chat/slack-importer";
 import { useOlderMessages } from "@/chat/use-older-messages";
+import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
 import { MailRequestError } from "@/mail/mail-api";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
@@ -69,9 +71,21 @@ export function useChatData(
   const messages = useQuery(
     messagesQuery(workspaceId, conversationId, messageId)
   );
-  const older = useOlderMessages(workspaceId, conversationId, messageId);
+  const importer = slackImporter(connection);
+  const older = useOlderMessages(
+    workspaceId,
+    conversationId,
+    messageId,
+    importer
+  );
   const detail = useQuery(conversationQuery(workspaceId, conversationId));
   const thread = useQuery(repliesQuery(workspaceId, conversationId, threadId));
+  const threadImporting = useThreadImport(
+    importer,
+    messages.data?.conversation.externalId ?? null,
+    thread.data,
+    thread.refetch
+  );
   const activity = useQuery(activityQuery(workspaceId, tab));
   const all = useQuery(activityQuery(workspaceId, "all"));
   const dms = useQuery(activityQuery(workspaceId, "dms"));
@@ -100,6 +114,7 @@ export function useChatData(
       isMissing(thread.error),
       queryFailure(thread)
     ),
+    threadImporting,
     activity: slot(
       activity.data,
       activity.isPending,

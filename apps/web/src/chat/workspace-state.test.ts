@@ -23,6 +23,7 @@ const connection = (
     domain: null,
     iconUrl: null,
     ownAppId: null,
+    historyDays: 90,
     plan: null,
     status: overrides.status ?? "live",
     statusReason: null,
@@ -56,8 +57,15 @@ describe("workspace state", () => {
     expect(
       [
         connection("a", { status: "connecting" }),
-        connection("b", { sync: { conversations: 15, backfilled: 9 } }),
-        connection("c", { sync: { conversations: 15, backfilled: 15 } }),
+        connection("b", {
+          sync: { conversations: 15, backfilled: 9, complete: 2 },
+        }),
+        connection("c", {
+          sync: { conversations: 15, backfilled: 15, complete: 15 },
+        }),
+        connection("g", {
+          sync: { conversations: 15, backfilled: 15, complete: 4 },
+        }),
         connection("d", { account: "revoked" }),
         connection("e", { status: "disconnected" }),
         connection("f"),
@@ -66,6 +74,7 @@ describe("workspace state", () => {
       "connecting",
       "syncing",
       "live",
+      "importing",
       "disconnected",
       "disconnected",
       "live",

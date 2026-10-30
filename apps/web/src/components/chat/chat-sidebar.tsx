@@ -6,10 +6,12 @@ import type { ReactNode } from "react";
 import { conversationTitle, sidebarSections } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
+import { useSlackSession } from "@/chat/use-slack-session";
 import {
+  historyCount,
   isUnsynced,
   type RowSync,
-  syncPercent,
+  recentCount,
   type WorkspaceState,
   workspaceState,
 } from "@/chat/workspace-state";
@@ -114,6 +116,17 @@ const syncOfRows = (
   };
 };
 
+const SESSION_NOTICE = {
+  signed_out: {
+    title: "Slack sign-in expired",
+    body: "Reconnect to finish importing history.",
+  },
+  account_mismatch: {
+    title: "Different Slack account",
+    body: "Reconnect with the account you linked to keep importing.",
+  },
+} as const;
+
 function SidebarNotice({
   connection,
   rows,
@@ -123,11 +136,36 @@ function SidebarNotice({
   readonly rows: readonly SidebarRow[];
   readonly state: WorkspaceState;
 }) {
+  const session = useSlackSession(connection.workspace.id);
   if (state === "disconnected") {
     return <SidebarDisconnectedCard provider={connection.workspace.provider} />;
   }
+  if (
+    (session === "signed_out" || session === "account_mismatch") &&
+    state !== "live"
+  ) {
+    return (
+      <SidebarDisconnectedCard
+        provider={connection.workspace.provider}
+        {...SESSION_NOTICE[session]}
+      />
+    );
+  }
   if (state === "connecting" || state === "syncing") {
-    return <SidebarSyncStrip percent={syncPercent(connection, rows)} />;
+    return (
+      <SidebarSyncStrip
+        count={recentCount(connection, rows)}
+        label="Loading recent messages"
+      />
+    );
+  }
+  if (state === "importing") {
+    return (
+      <SidebarSyncStrip
+        count={historyCount(connection)}
+        label="Importing history"
+      />
+    );
   }
   return null;
 }

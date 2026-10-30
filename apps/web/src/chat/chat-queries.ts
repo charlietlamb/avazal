@@ -28,20 +28,26 @@ import {
   fetchWorkspaces,
 } from "@/chat/chat-api";
 import { withLatest } from "@/chat/message-window";
-import { isSyncing } from "@/chat/workspace-state";
+import { isImporting, isSyncing } from "@/chat/workspace-state";
 import type { ErrorMeta } from "@/errors/error-policy";
 
 const CHAT_KEY = ["chat"] as const;
 const CHAT_STALE_MS = 30_000;
 const SYNC_POLL_MS = 2000;
+const IMPORT_POLL_MS = 15_000;
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
 export const workspacesQuery = queryOptions({
   queryKey: [...CHAT_KEY, "workspaces"],
   queryFn: ({ signal }) => fetchWorkspaces(signal),
   staleTime: CHAT_STALE_MS,
-  refetchInterval: (query) =>
-    query.state.data?.some(isSyncing) ? SYNC_POLL_MS : false,
+  refetchInterval: (query) => {
+    const connections = query.state.data ?? [];
+    if (connections.some(isSyncing)) {
+      return SYNC_POLL_MS;
+    }
+    return connections.some(isImporting) ? IMPORT_POLL_MS : false;
+  },
 });
 
 export const chatProvidersQuery = queryOptions({

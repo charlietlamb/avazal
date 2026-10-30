@@ -1,14 +1,19 @@
 import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
+import { Tabs } from "@avazal/ui/components/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
+import { HISTORY_OPTIONS, historySpan } from "@/chat/history-depth";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
+import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { syncPercent } from "@/chat/workspace-state";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
 import { SyncBar } from "@/components/chat/sync-bar";
 import { ChatArt } from "@/components/shell/empty-art";
+import { desktop } from "@/lib/desktop";
+import { useStoredValue } from "@/lib/use-stored-value";
 
 const MAX_ROWS = 3;
 
@@ -20,7 +25,12 @@ export function SyncCard({
   readonly rows: readonly SidebarRow[];
 }) {
   const { members } = useChatDirectory();
+  const { setHistory } = useWorkspaceActions();
   const { workspace } = connection;
+  const { value: chosen, store: choose } = useStoredValue(
+    `avazal:history-chosen:${workspace.id}`,
+    null
+  );
   const label = PROVIDER_LABEL[workspace.provider];
   const percent = syncPercent(connection, rows);
   const channels = rows
@@ -34,7 +44,9 @@ export function SyncCard({
       <EmptyState.Content>
         <EmptyState.Title>{`Syncing ${workspace.name}`}</EmptyState.Title>
         <EmptyState.Description>
-          {`${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`}
+          {desktop === null
+            ? `${label} limits how fast apps can read history, so recent messages load first. Older history fills in over the next few hours.`
+            : "Recent messages from every channel load first. Older history keeps importing in the background — scroll up in any channel to load it sooner."}
         </EmptyState.Description>
       </EmptyState.Content>
       <div className="flex w-full flex-col gap-2.5">
@@ -76,6 +88,40 @@ export function SyncCard({
             </List.Text>
           </List.Row>
         </List>
+        {chosen === null ? (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-ink-muted text-xs leading-4">
+              Message history to import
+            </span>
+            <Tabs
+              aria-label="Message history to import"
+              className="w-full [&>*]:flex-1 [&>*]:whitespace-nowrap"
+              size="md"
+              variant="segmented"
+            >
+              {HISTORY_OPTIONS.map((option) => (
+                <Tabs.Tab
+                  active={option.days === workspace.historyDays}
+                  key={option.label}
+                  onClick={() => {
+                    setHistory({
+                      workspaceId: workspace.id,
+                      historyDays: option.days,
+                    });
+                    choose("1");
+                  }}
+                >
+                  {option.label}
+                </Tabs.Tab>
+              ))}
+            </Tabs>
+          </div>
+        ) : (
+          <p className="text-ink-faint text-xs leading-4">
+            Importing {historySpan(workspace.historyDays)}. Change it anytime
+            from the workspace menu under Message history.
+          </p>
+        )}
         {workspace.plan === "free" ? (
           <p className="text-ink-faint text-xs leading-4">
             {workspace.name} is on {label}'s free plan, so Avazal keeps the last

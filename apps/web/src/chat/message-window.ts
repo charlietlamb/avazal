@@ -39,6 +39,7 @@ export const withOlder = (
     members: withMembers(window.members, older.members),
     hasOlder: older.hasOlder,
     backfilling: older.backfilling,
+    historyCut: older.historyCut,
   };
 };
 
@@ -61,5 +62,6 @@ export const withLatest = (
     members: withMembers(window.members, latest.members),
     hasOlder: window.hasOlder,
     backfilling: window.backfilling,
+    historyCut: window.historyCut,
   };
 };

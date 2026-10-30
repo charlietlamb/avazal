@@ -63,7 +63,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
           "sandbox",
           "U0CHARLIE",
           "active",
-          { backfilled: 14, conversations: 14 },
+          { backfilled: 14, conversations: 14, complete: 14 },
         ],
       ]);
     }).pipe(Effect.scoped)

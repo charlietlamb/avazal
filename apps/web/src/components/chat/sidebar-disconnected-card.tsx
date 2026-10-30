@@ -6,8 +6,12 @@ import { startChatConnect } from "@/errors/show-error-toast";
 
 export function SidebarDisconnectedCard({
   provider,
+  title = `${PROVIDER_LABEL[provider]} disconnected`,
+  body = "Reading works. Sending is paused.",
 }: {
   readonly provider: ChatProviderId;
+  readonly title?: string;
+  readonly body?: string;
 }) {
   return (
     <div
@@ -16,11 +20,9 @@ export function SidebarDisconnectedCard({
     >
       <p className="flex items-center gap-2 font-medium text-ink text-label leading-5">
         <UnpluggedIcon className="size-3.5 shrink-0 text-ink-muted" />
-        {PROVIDER_LABEL[provider]} disconnected
+        {title}
       </p>
-      <p className="text-ink-faint text-xs leading-4">
-        Reading works. Sending is paused.
-      </p>
+      <p className="text-ink-faint text-xs leading-4">{body}</p>
       <Button
         className="mt-0.5 w-full text-xs"
         onClick={() => startChatConnect(provider)}

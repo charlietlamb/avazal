@@ -1,15 +1,23 @@
+import { percentOf, type SyncCount } from "@/chat/workspace-state";
 import { SyncBar } from "@/components/chat/sync-bar";
 
-export function SidebarSyncStrip({ percent }: { readonly percent: number }) {
+export function SidebarSyncStrip({
+  count,
+  label,
+}: {
+  readonly count: SyncCount;
+  readonly label: string;
+}) {
   return (
-    <div
+    <output
+      aria-live="polite"
       className="flex shrink-0 items-center gap-2 px-4 pt-0.5 pb-2.5"
       data-design="sidebar-sync-strip"
     >
-      <SyncBar percent={percent} />
+      <SyncBar percent={percentOf(count)} />
       <span className="shrink-0 text-ink-faint text-xs tabular-nums leading-4">
-        Syncing {percent}%
+        {label} · {count.done}/{count.total}
       </span>
-    </div>
+    </output>
   );
 }

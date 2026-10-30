@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { PanelToaster } from "@avazal/ui/components/sonner";
 import type { ReactNode } from "react";
@@ -91,6 +92,7 @@ const directoryOf = (
     orgs: data.sidebar.data?.orgs ?? [],
     ownAppId: connection?.workspace.ownAppId ?? null,
     plan: connection?.workspace.plan ?? null,
+    historyDays: connection?.workspace.historyDays ?? DEFAULT_HISTORY_DAYS,
     provider: connection?.workspace.provider ?? null,
     sendingPaused:
       connection !== null && workspaceState(connection) === "disconnected",

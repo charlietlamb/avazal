@@ -1,4 +1,8 @@
-import { WorkspacePlan, WorkspaceStatus } from "@avazal/schema/chat";
+import {
+  DEFAULT_HISTORY_DAYS,
+  WorkspacePlan,
+  WorkspaceStatus,
+} from "@avazal/schema/chat";
 import { ChatProviderId } from "@avazal/schema/chat-ids";
 import {
   index,
@@ -30,6 +34,7 @@ export const chatWorkspace = pgTable(
     statusReason: text("status_reason"),
     ownAppId: text("own_app_id"),
     retentionDays: integer("retention_days"),
+    historyDays: integer("history_days").default(DEFAULT_HISTORY_DAYS),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

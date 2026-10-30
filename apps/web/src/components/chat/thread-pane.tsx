@@ -26,6 +26,7 @@ import { ThreadReplyMessage } from "@/components/chat/message/thread-reply-messa
 import { ThreadRootMessage } from "@/components/chat/message/thread-root-message";
 import { MessageLoading } from "@/components/chat/message-loading";
 import { OutboxMessage } from "@/components/chat/outbox-message";
+import { RingSpinner } from "@/components/chat/ring-spinner";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { InlineError } from "@/components/errors/inline-error";
@@ -42,13 +43,27 @@ function RepliesRule({ count }: { readonly count: number }) {
   );
 }
 
+function RepliesImporting() {
+  return (
+    <output
+      aria-live="polite"
+      className="flex h-9 items-center gap-2 px-5 text-ink-muted text-xs"
+    >
+      <RingSpinner size={12} strokeWidth={2} />
+      Loading replies from Slack…
+    </output>
+  );
+}
+
 export function ThreadPane({
   conversation,
+  importing = false,
   loading,
   failure,
   thread,
 }: {
   readonly conversation: Conversation;
+  readonly importing?: boolean;
   readonly loading: boolean;
   readonly failure?: LoadFailure | null;
   readonly thread: ThreadPage;
@@ -134,6 +149,7 @@ export function ThreadPane({
             {loading || thread.replies.length === 0 ? null : (
               <RepliesRule count={thread.replies.length} />
             )}
+            {!loading && importing ? <RepliesImporting /> : null}
             {(loading ? [] : thread.replies).map((reply) =>
               reply.deletedAt === null ? (
                 <ThreadReplyMessage key={rowKey(reply.id)} message={reply} />
