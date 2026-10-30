@@ -14,6 +14,7 @@ import { ActivityPlace } from "@/components/chat/activity-place";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
+import { META_LANE, NAME_LANE, PLACE_LANE } from "@/components/chat/list-lanes";
 
 const ACTIONS_LANE = "w-72.5 max-xl:hidden";
 
@@ -47,13 +48,13 @@ export const ActivityRow = memo(function ActivityRow({
       <ChatAvatar size="xs" speaker={speaker} />
       <List.Lane
         className={cn(
-          "w-30 font-medium text-label leading-4.5",
+          NAME_LANE,
           row.unread ? "text-ink" : "text-ink-secondary"
         )}
       >
         <span className="truncate">{speaker.name}</span>
       </List.Lane>
-      <List.Lane className="w-32.5 gap-1 font-medium text-ink-faint text-xs">
+      <List.Lane className={PLACE_LANE}>
         <ActivityPlace
           conversation={row.conversation}
           thread={isThreadReply(row.item)}
@@ -72,7 +73,7 @@ export const ActivityRow = memo(function ActivityRow({
           <ActivityAppActions actions={actions} />
         </List.Actions>
       )}
-      <List.Meta className="w-16">
+      <List.Meta className={META_LANE}>
         <time dateTime={row.item.at.toISOString()}>
           {activityTime(row.item.at, now)}
         </time>

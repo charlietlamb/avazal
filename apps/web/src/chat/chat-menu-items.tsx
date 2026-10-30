@@ -42,13 +42,14 @@ const CHAT_ACTIONS: readonly ChatMenuCommand[] = [
   ["chat.newMessage", MenuComposeGlyph, "C"],
 ];
 
-const CONVERSATION_KIND: Readonly<Record<Conversation["kind"], string>> = {
-  channel: "Channel",
-  private: "Channel",
-  dm: "Direct message",
-  self: "Direct message",
-  group: "Group message",
-};
+export const CONVERSATION_KIND: Readonly<Record<Conversation["kind"], string>> =
+  {
+    channel: "Channel",
+    private: "Channel",
+    dm: "Direct message",
+    self: "Direct message",
+    group: "Group message",
+  };
 
 export interface ConversationPlaces {
   readonly me: ExternalId | null;
