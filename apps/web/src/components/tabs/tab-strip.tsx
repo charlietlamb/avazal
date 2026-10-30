@@ -119,7 +119,9 @@ export function TabStrip({
       onClickCapture={(event) => {
         const tab =
           event.target instanceof Element
-            ? event.target.closest<HTMLElement>("[data-tab-id]")
+            ? (event.target
+                .closest("[data-tab-link]")
+                ?.closest<HTMLElement>("[data-tab-id]") ?? null)
             : null;
         if (tab !== null && tab.dataset.tabId !== blank) {
           hideBlankTab();

@@ -50,6 +50,7 @@ interface TabLinkProps {
   readonly "aria-current": "page" | undefined;
   readonly children: ReactNode;
   readonly className: string;
+  readonly "data-tab-link": true;
 }
 
 export interface TabView {
