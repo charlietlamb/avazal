@@ -21,6 +21,7 @@ export const chatAccount = pgTable(
     scope: text("scope"),
     status: text("status").notNull(),
     permissionRequestedAt: instant("permission_requested_at"),
+    importSeenAt: instant("import_seen_at"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

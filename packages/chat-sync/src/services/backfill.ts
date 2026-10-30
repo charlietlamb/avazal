@@ -112,6 +112,7 @@ export const BackfillLive = Layer.effect(
           next: fetched.next,
           cutoff:
             Option.isSome(fetched.next) && pastCutoff(fetched.changes, cutoff),
+          takeOver: false,
         });
         if (Option.isNone(only)) {
           yield* jobs

@@ -35,7 +35,10 @@ const runWith = <A>(
 
 const workspace = (
   channels: readonly FakeChannel[],
-  options: { readonly partial?: Record<string, readonly string[]> } = {}
+  options: {
+    readonly claimed?: readonly string[];
+    readonly partial?: Record<string, readonly string[]>;
+  } = {}
 ) => {
   const slack = makeFakeSlack({ channels });
   const server = makeFakeServer({ channels, ...options });
@@ -178,6 +181,28 @@ describe("slack import", () => {
       focused: server.stored("C29").size >= 500,
       missing: missingFrom(server, channels),
     }).toEqual({ quick: true, focused: true, missing: 0 });
+  });
+
+  test("skips channels a teammate is importing until the user scrolls up in one", async () => {
+    const channels = [
+      { id: "C1", messages: series(0, 500) },
+      { id: "C2", messages: series(1000, 20) },
+    ];
+    const { slack, server, run } = workspace(channels, { claimed: ["C1"] });
+    const readsBeforeFocus = await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        const reads = historyCalls(slack).map((call) => call.params.channel);
+        yield* slackImport.focus(history("C1"));
+        return reads;
+      })
+    );
+    expect({
+      skipped: readsBeforeFocus.includes("C1"),
+      others: server.stored("C2").size,
+      takeOver: server.batches.find((batch) => batch.conversationId === "C1")
+        ?.backfill?.takeOver,
+    }).toEqual({ skipped: false, others: 20, takeOver: true });
   });
 
   test("opening a thread imports all of its replies", async () => {

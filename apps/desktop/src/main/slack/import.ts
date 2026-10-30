@@ -2,6 +2,7 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import type {
   ImportBackfill,
   ImportPlanConversation,
+  MessageImportBatch,
 } from "@avazal/schema/chat-message-import";
 import {
   Context,
@@ -226,7 +227,7 @@ export const SlackImportLive = Layer.scoped(
       workspace: Workspace,
       conversationId: ExternalId,
       messages: readonly unknown[],
-      backfill?: { readonly hasMore: boolean }
+      backfill?: NonNullable<MessageImportBatch["backfill"]>
     ) =>
       api.importBatch(workspace.connection.workspaceId, {
         memberId: workspace.memberId,
@@ -237,10 +238,14 @@ export const SlackImportLive = Layer.scoped(
 
     const historyPage = (workspace: Workspace, task: Task, channel: Channel) =>
       Effect.gen(function* () {
-        if (channel.backfill === "complete") {
+        const takeOver = task.rank === FOCUS;
+        if (
+          channel.backfill === "complete" ||
+          (channel.backfill === "claimed" && !takeOver)
+        ) {
           return;
         }
-        const fresh = channel.backfill === "fresh";
+        const fresh = channel.before === null;
         const page = yield* web.history(workspace.connection.teamId, {
           channel: task.conversationId,
           limit: fresh ? HOT_PAGE : WARM_PAGE,
@@ -250,7 +255,7 @@ export const SlackImportLive = Layer.scoped(
           workspace,
           task.conversationId,
           page.messages,
-          { hasMore: page.hasMore }
+          { hasMore: page.hasMore, takeOver }
         );
         yield* updateChannel(
           task.workspaceId,
@@ -273,7 +278,7 @@ export const SlackImportLive = Layer.scoped(
           rootId: null,
           rank: HOT,
         };
-        if (task.rank === FOCUS) {
+        if (takeOver) {
           yield* enqueue({ ...follow, background: false });
         }
         yield* enqueue({ ...follow, background: true });
@@ -414,6 +419,9 @@ export const SlackImportLive = Layer.scoped(
               conversationId: conversation.conversationId,
               rootId: null,
             };
+            if (conversation.backfill === "claimed") {
+              return;
+            }
             if (conversation.backfill !== "complete") {
               yield* enqueue({
                 ...base,

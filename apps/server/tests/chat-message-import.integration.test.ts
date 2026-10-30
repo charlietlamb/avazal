@@ -5,7 +5,7 @@ import { it } from "@avazal/testing/effect-test";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatApiHarness } from "./chat-read-harness";
-import { connectSlack, SLACK } from "./chat-write-harness";
+import { connectSlack, SLACK, teammate } from "./chat-write-harness";
 
 const storedTs = (conversationId: string, tsList: readonly string[]) =>
   Effect.gen(function* () {
@@ -155,6 +155,88 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
           future: [],
           stale: ts(30),
           cursor: ts(30),
+        });
+      }).pipe(Effect.scoped)
+  );
+  it.effect(
+    "one teammate imports a channel at a time, and scrolling up takes it over",
+    () =>
+      Effect.gen(function* () {
+        const owner = yield* connectSlack("chat-import-claim");
+        const mate = yield* teammate(
+          "chat-import-claim-mate",
+          owner,
+          owner.workspaceId,
+          "U0CLAIMMATE",
+          [SLACK.general]
+        );
+        const path = `/v1/chat/workspaces/${owner.workspaceId}/messages/import`;
+        const now = Math.floor(Date.now() / 1000);
+        const ts = (ago: number) => `${now - ago}.000100`;
+        const importAs = (
+          who: { readonly call: typeof owner.call },
+          memberId: string,
+          ago: number,
+          backfill: { readonly hasMore: boolean; readonly takeOver?: boolean }
+        ) =>
+          Effect.map(
+            who.call(path, {
+              method: "PUT",
+              body: JSON.stringify({
+                memberId,
+                conversationId: SLACK.general,
+                messages: [message(ts(ago), memberId, `at ${ago}`)],
+                backfill,
+              }),
+            }),
+            (response) => response.body.next
+          );
+        const stateFor = (who: { readonly call: typeof owner.call }) =>
+          Effect.map(who.call(path, { method: "GET" }), (response) => {
+            const entry = response.body.conversations.find(
+              (conversation: { conversationId: string }) =>
+                conversation.conversationId === SLACK.general
+            );
+            return [entry?.backfill, entry?.before];
+          });
+
+        const ownerFirst = yield* importAs(owner, owner.memberId, 20, {
+          hasMore: true,
+        });
+        const mateSees = yield* stateFor(mate);
+        const mateBlocked = yield* importAs(mate, "U0CLAIMMATE", 30, {
+          hasMore: true,
+        });
+        const mateTakesOver = yield* importAs(mate, "U0CLAIMMATE", 40, {
+          hasMore: true,
+          takeOver: true,
+        });
+        const ownerSees = yield* stateFor(owner);
+        const ownerBlocked = yield* importAs(owner, owner.memberId, 50, {
+          hasMore: true,
+        });
+        yield* importAs(mate, "U0CLAIMMATE", 60, { hasMore: false });
+        const finished = [yield* stateFor(owner), yield* stateFor(mate)];
+
+        expect({
+          ownerFirst,
+          mateSees,
+          mateBlocked,
+          mateTakesOver,
+          ownerSees,
+          ownerBlocked,
+          finished,
+        }).toEqual({
+          ownerFirst: ts(20),
+          mateSees: ["claimed", ts(20)],
+          mateBlocked: null,
+          mateTakesOver: ts(40),
+          ownerSees: ["claimed", ts(40)],
+          ownerBlocked: null,
+          finished: [
+            ["complete", null],
+            ["complete", null],
+          ],
         });
       }).pipe(Effect.scoped)
   );

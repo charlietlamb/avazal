@@ -1,5 +1,6 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type {
+  ImportBackfill,
   ImportPlanConversation,
   MessageImportBatch,
 } from "@avazal/schema/chat-message-import";
@@ -175,7 +176,7 @@ const newestFirst = (a: string, b: string) => Number(b) - Number(a);
 interface ServerChannel {
   before: string | null;
   readonly direct: boolean;
-  state: "fresh" | "partial" | "complete";
+  state: ImportBackfill;
   readonly stored: Set<string>;
 }
 
@@ -184,6 +185,7 @@ export const makeFakeServer = (options: {
     readonly id: string;
     readonly direct?: boolean;
   }[];
+  readonly claimed?: readonly string[];
   readonly memberId?: string;
   readonly partial?: Readonly<Record<string, readonly string[]>>;
   readonly teamId?: string;
@@ -214,6 +216,12 @@ export const makeFakeServer = (options: {
       }
       channel.state = "partial";
       channel.before = [...stored].sort(newestFirst).at(-1) ?? null;
+    }
+  }
+  for (const id of options.claimed ?? []) {
+    const channel = channels.get(id);
+    if (channel) {
+      channel.state = "claimed";
     }
   }
 

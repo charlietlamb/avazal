@@ -59,6 +59,9 @@ const backfillOf = (item: BackfillPlanItem) => {
   if (item.completed) {
     return "complete" as const;
   }
+  if (item.claimed) {
+    return "claimed" as const;
+  }
   return Option.isSome(item.progressAt)
     ? ("partial" as const)
     : ("fresh" as const);
@@ -104,6 +107,7 @@ export const ChatMessageImportLive = Layer.effect(
     const plan = (session: Session, workspaceId: ChatWorkspaceId) =>
       Effect.gen(function* () {
         const writer = yield* context.inWorkspace(session, workspaceId);
+        yield* backfills.heartbeat(writer.viewer.accountId);
         const items = yield* backfills.plan(
           writer.workspaceId,
           writer.viewer.accountId
@@ -128,15 +132,15 @@ export const ChatMessageImportLive = Layer.effect(
       writer: Writer,
       conversationId: ConversationId,
       batch: MessageImportBatch,
+      backfill: NonNullable<MessageImportBatch["backfill"]>,
       page: {
-        readonly hasMore: boolean;
         readonly messages: readonly SlackMessage[];
         readonly changes: readonly ChatChange[];
       }
     ) =>
       Effect.gen(function* () {
         const cutoff = yield* historyCutoff(writer.viewer.workspace);
-        const boundary = page.hasMore
+        const boundary = backfill.hasMore
           ? Option.map(oldestTs(page.messages), ExternalId.make)
           : Option.none<ExternalId>();
         return yield* backfills.record({
@@ -149,6 +153,7 @@ export const ChatMessageImportLive = Layer.effect(
           organizationId: writer.viewer.workspace.organizationId,
           next: boundary,
           cutoff: Option.isSome(boundary) && pastCutoff(page.changes, cutoff),
+          takeOver: backfill.takeOver === true,
         });
       });
 
@@ -164,6 +169,7 @@ export const ChatMessageImportLive = Layer.effect(
             reason: "This browser is signed in to a different Slack account",
           });
         }
+        yield* backfills.heartbeat(writer.viewer.accountId);
         const known = yield* lookups.conversationIds(writer.viewer.accountId, [
           batch.conversationId,
         ]);
@@ -194,8 +200,7 @@ export const ChatMessageImportLive = Layer.effect(
         const next =
           batch.backfill === undefined
             ? Option.none<ExternalId>()
-            : yield* recordPage(writer, conversationId, batch, {
-                hasMore: batch.backfill.hasMore,
+            : yield* recordPage(writer, conversationId, batch, batch.backfill, {
                 messages,
                 changes: historyChanges(batch.conversationId, messages),
               });

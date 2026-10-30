@@ -1,3 +1,6 @@
+import { Auth } from "@avazal/auth";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import { ChatStore } from "@avazal/chat/chat-store";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { Database } from "@avazal/db/client";
 import {
@@ -9,8 +12,9 @@ import {
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { id } from "@avazal/testing/chat-board-builders";
 import { eq } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Clock, Effect, Schema } from "effect";
 import { makeFetch } from "../src/app";
 import { apiClient } from "./api-client";
 import {
@@ -65,7 +69,10 @@ export const connectSlack = (slug: string) =>
     yield* linkSlack(session);
     const [linked] = yield* Effect.promise(() =>
       db
-        .select({ workspaceId: chatWorkspace.id })
+        .select({
+          workspaceId: chatWorkspace.id,
+          organizationId: chatWorkspace.organizationId,
+        })
         .from(chatAccount)
         .innerJoin(chatWorkspace, eq(chatWorkspace.id, chatAccount.workspaceId))
         .innerJoin(user, eq(user.id, chatAccount.userId))
@@ -111,6 +118,7 @@ export const connectSlack = (slug: string) =>
       memberId,
       dm,
       workspaceId,
+      organizationId: linked.organizationId,
       conversationOf,
       refresh,
       call: yield* apiClient(session),
@@ -160,4 +168,55 @@ export const postAsOurApp = (channel: string, blocks: readonly unknown[]) =>
         },
       },
     });
+  });
+
+export const teammate = (
+  slug: string,
+  owner: { readonly organizationId: string },
+  workspaceId: ChatWorkspaceId,
+  memberId: string,
+  conversations: readonly string[]
+) =>
+  Effect.gen(function* () {
+    const session = yield* signUpWithSession(slug);
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, `${slug}@acme.test`))
+    );
+    const userId = row?.id ?? "";
+    const auth = yield* Auth;
+    yield* Effect.promise(() =>
+      auth.api.addMember({
+        body: { userId, organizationId: owner.organizationId, role: "member" },
+      })
+    );
+    yield* Effect.promise(() =>
+      session.post("/api/auth/organization/set-active", {
+        organizationId: owner.organizationId,
+      })
+    );
+    yield* (yield* ChatAccounts).upsertAccount({
+      workspaceId,
+      organizationId: owner.organizationId,
+      userId,
+      authAccountId: null,
+      memberExternalId: id(memberId),
+      scope: null,
+      status: "active",
+    });
+    const at = new Date(yield* Clock.currentTimeMillis);
+    yield* (yield* ChatStore).apply(
+      workspaceId,
+      conversations.map((conversationId) => ({
+        _tag: "MembershipSet" as const,
+        conversationId: id(conversationId),
+        memberId: id(memberId),
+        state: "joined" as const,
+        at,
+      }))
+    );
+    return { session, call: yield* apiClient(session) };
   });

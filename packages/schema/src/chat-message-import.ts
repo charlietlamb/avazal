@@ -9,7 +9,12 @@ export const MessageImportBatch = Schema.Struct({
   messages: Schema.Array(Schema.Unknown).pipe(
     Schema.maxItems(MESSAGE_IMPORT_MAX)
   ),
-  backfill: Schema.optional(Schema.Struct({ hasMore: Schema.Boolean })),
+  backfill: Schema.optional(
+    Schema.Struct({
+      hasMore: Schema.Boolean,
+      takeOver: Schema.optional(Schema.Boolean),
+    })
+  ),
 });
 export type MessageImportBatch = typeof MessageImportBatch.Type;
 
@@ -20,7 +25,12 @@ export const MessageImported = Schema.Struct({
 });
 export type MessageImported = typeof MessageImported.Type;
 
-export const ImportBackfill = Schema.Literal("fresh", "partial", "complete");
+export const ImportBackfill = Schema.Literal(
+  "fresh",
+  "partial",
+  "claimed",
+  "complete"
+);
 export type ImportBackfill = typeof ImportBackfill.Type;
 
 export const ImportPlanConversation = Schema.Struct({

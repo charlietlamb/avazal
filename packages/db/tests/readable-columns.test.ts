@@ -161,6 +161,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_sync_states.organization_id": ID,
   "chat_sync_states.cursor": CURSOR,
   "chat_sync_states.backfill_page_token": CURSOR,
+  "chat_sync_states.backfill_claimed_by": ID,
   "chat_thread_states.account_id": ID,
   "chat_thread_states.conversation_id": ID,
   "chat_thread_states.root_message_id": ID,

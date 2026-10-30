@@ -1,18 +1,11 @@
 import { expect } from "bun:test";
-import { Auth } from "@avazal/auth";
-import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import { ChatStore } from "@avazal/chat/chat-store";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { ingestPayloads } from "@avazal/chat-sync/ingest-payload";
-import { Database } from "@avazal/db/client";
-import { user } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
-import { id } from "@avazal/testing/chat-board-builders";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
 import { Clock, Effect, Option } from "effect";
-import { apiClient } from "./api-client";
+import type { apiClient } from "./api-client";
 import {
   ChatApiHarness,
   conversationNamed,
@@ -20,8 +13,7 @@ import {
   signedInWithBoard,
 } from "./chat-read-harness";
 import { openStream } from "./chat-stream";
-import { connectSlack, SLACK } from "./chat-write-harness";
-import { signUpWithSession } from "./worker-harness";
+import { connectSlack, SLACK, teammate } from "./chat-write-harness";
 
 const SUB_SECOND = 1000;
 
@@ -88,57 +80,6 @@ const states = (presences: readonly PresenceJson[]) =>
       `${presence.state}:${presence.source}`,
     ])
   );
-
-const teammate = (
-  slug: string,
-  owner: { readonly organizationId: string },
-  workspaceId: ChatWorkspaceId,
-  memberId: string,
-  conversations: readonly string[]
-) =>
-  Effect.gen(function* () {
-    const session = yield* signUpWithSession(slug);
-    const db = yield* Database;
-    const [row] = yield* Effect.promise(() =>
-      db
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.email, `${slug}@acme.test`))
-    );
-    const userId = row?.id ?? "";
-    const auth = yield* Auth;
-    yield* Effect.promise(() =>
-      auth.api.addMember({
-        body: { userId, organizationId: owner.organizationId, role: "member" },
-      })
-    );
-    yield* Effect.promise(() =>
-      session.post("/api/auth/organization/set-active", {
-        organizationId: owner.organizationId,
-      })
-    );
-    yield* (yield* ChatAccounts).upsertAccount({
-      workspaceId,
-      organizationId: owner.organizationId,
-      userId,
-      authAccountId: null,
-      memberExternalId: id(memberId),
-      scope: null,
-      status: "active",
-    });
-    const at = new Date(yield* Clock.currentTimeMillis);
-    yield* (yield* ChatStore).apply(
-      workspaceId,
-      conversations.map((conversationId) => ({
-        _tag: "MembershipSet" as const,
-        conversationId: id(conversationId),
-        memberId: id(memberId),
-        state: "joined" as const,
-        at,
-      }))
-    );
-    return { session, call: yield* apiClient(session) };
-  });
 
 it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
   it.effect(
