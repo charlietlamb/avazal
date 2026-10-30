@@ -218,7 +218,9 @@ export const createSlackView = (): SlackView => {
         return;
       }
       settled = true;
-      window.webContents.off("did-navigate", onNavigate);
+      if (!window.isDestroyed()) {
+        window.webContents.off("did-navigate", onNavigate);
+      }
       const teams =
         linked && !window.isDestroyed() ? await mintWebSession(window) : 0;
       if (!window.isDestroyed()) {
@@ -226,6 +228,11 @@ export const createSlackView = (): SlackView => {
       }
       onResult(teams > 0 ? "connected" : "failed");
     };
+    // If the user closes the window, resolve now instead of hanging until the
+    // connect timeout.
+    window.on("closed", () => {
+      finish(false);
+    });
     // Better Auth returns to the desktop return path (then the app's callback
     // or error path). Any of them means the OAuth leg finished; minting the web
     // session decides whether the connect actually succeeded.
