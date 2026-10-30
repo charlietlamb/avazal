@@ -1,0 +1,107 @@
+import { Kbd } from "@avazal/ui/components/kbd";
+import { Command, CommandInput } from "@avazal/ui/components/ui/command";
+import { useEffect, useRef, useState } from "react";
+import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
+import type { CommandMenuApp } from "@/command-menu/command-menu-types";
+import { useCommandMenuContents } from "@/command-menu/command-sources";
+import { COMMAND_MENU_PLACEHOLDER } from "@/components/shell/command-menu";
+import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
+import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
+import { CommandMenuResults } from "@/components/shell/command-menu-results";
+import { CommandMenuTabs } from "@/components/shell/command-menu-tabs";
+import { useCommandMenu } from "@/components/shell/use-command-menu";
+
+const HINTS: readonly string[] = [
+  "↑↓ to move",
+  "Tab to switch app",
+  "↵ to open",
+  "⌘↵ in new tab",
+];
+
+export function NewTabSearch() {
+  const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [app, setApp] = useState<CommandMenuApp>("all");
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+    setApp("all");
+  };
+  useInlineCommandMenu(open);
+  const menu = useCommandMenu({
+    app,
+    contents: useCommandMenuContents(),
+    onAppChange: setApp,
+    onClose: close,
+    query,
+  });
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) {
+        close();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  return (
+    <Command
+      className="relative h-auto overflow-visible rounded-none bg-transparent p-0"
+      data-design="new-tab-search"
+      loop
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          close();
+          input.current?.blur();
+          return;
+        }
+        if (!open && event.key === "ArrowDown") {
+          setOpen(true);
+          return;
+        }
+        menu.onKeyDown(event);
+      }}
+      onValueChange={menu.setSelected}
+      ref={root}
+      shouldFilter={false}
+      value={menu.selected}
+    >
+      <CommandInput
+        aria-expanded={open}
+        aria-label="Search commands"
+        autoFocus
+        className="text-sm"
+        icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
+        onPointerDown={() => setOpen(true)}
+        onValueChange={(value) => {
+          setQuery(value);
+          setOpen(true);
+        }}
+        placeholder={COMMAND_MENU_PLACEHOLDER}
+        ref={input}
+        trailing={<Kbd>{open ? "esc" : "⌘K"}</Kbd>}
+        value={query}
+        wrapperClassName="h-11 rounded-[10px] border-0 bg-alpha-4 pr-2.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-alpha-8)] focus-within:shadow-[inset_0_0_0_1px_var(--color-ring-line)]"
+      />
+      {open ? (
+        <div
+          className="absolute inset-x-0 top-full z-20 mt-1.5 flex flex-col overflow-clip rounded-xl bg-menu shadow-palette"
+          data-design="new-tab-search-results"
+        >
+          <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
+          <CommandMenuResults {...menu.results} className="max-h-90" />
+          <CommandMenuFooter
+            action={<span className="pr-2">esc to close</span>}
+            hints={HINTS}
+          />
+        </div>
+      ) : null}
+    </Command>
+  );
+}

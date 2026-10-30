@@ -7,7 +7,7 @@ import type {
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { commandItem } from "@/command-menu/command-item";
-import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
+import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";
 import { threadKey } from "@/command-menu/recent-place-key";
 import { ACTION_ICONS } from "@/components/mail/command-menu-icons";
@@ -60,7 +60,7 @@ export function useMailCommandSource({
   readonly labels: readonly SmartLabel[];
   readonly threads: readonly ThreadRow[];
 }) {
-  const open = useCommandMenuOpen();
+  const open = useCommandMenuWanted();
   const cursor = useMailUiSelect((state) => (open ? state.cursor : null));
   const dispatch = useMailUiDispatch();
   const run = useRunCommand();

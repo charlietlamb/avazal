@@ -23,6 +23,13 @@ function Browser({ page }: { readonly page: FilesPage | undefined }) {
   const shown = groups.flatMap((group) => group.entries);
   const selected =
     shown.find((entry) => entry.file.id === selectedFile) ?? shown.at(0);
+  if (page !== undefined && page.files.length === 0) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <FilesEmpty query="" variant="surface" />
+      </div>
+    );
+  }
   return (
     <SkeletonScope loading={page === undefined}>
       <div className="flex min-h-0 flex-1">

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 
 interface CommandMenuState {
@@ -10,7 +10,14 @@ interface CommandMenuState {
 const CLOSED: CommandMenuState = { app: "all", open: false, query: "" };
 
 let state = CLOSED;
+let inlineMenus = 0;
 const listeners = new Set<() => void>();
+
+const notify = () => {
+  for (const listener of listeners) {
+    listener();
+  }
+};
 
 const set = (next: CommandMenuState) => {
   if (
@@ -21,9 +28,7 @@ const set = (next: CommandMenuState) => {
     return;
   }
   state = next;
-  for (const listener of listeners) {
-    listener();
-  }
+  notify();
 };
 
 const subscribe = (listener: () => void) => {
@@ -44,9 +49,6 @@ export const toggleCommandMenu = () => {
   }
   openCommandMenu();
 };
-
-export const openCommandMenuWith = (query: string, app: CommandMenuApp) =>
-  set({ app, open: true, query });
 
 export const setCommandMenuQuery = (query: string) => set({ ...state, query });
 
@@ -73,3 +75,23 @@ export const useCommandMenuApp = () =>
     () => state.app,
     () => CLOSED.app
   );
+
+export const useCommandMenuWanted = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => state.open || inlineMenus > 0,
+    () => false
+  );
+
+export const useInlineCommandMenu = (active: boolean) =>
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    inlineMenus += 1;
+    notify();
+    return () => {
+      inlineMenus -= 1;
+      notify();
+    };
+  }, [active]);

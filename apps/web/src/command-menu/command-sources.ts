@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useSyncExternalStore } from "react";
-import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
+import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import type {
   CommandMenuContents,
   CommandMenuGroup,
@@ -86,7 +86,7 @@ export function useCommandSource({
   readonly search?: CommandSearch;
 }) {
   const id = useId();
-  const open = useCommandMenuOpen();
+  const open = useCommandMenuWanted();
   const groups = open ? inApp(build(), app) : NO_GROUPS;
   const shownSearch = open ? search : undefined;
   useLayoutEffect(() => {
