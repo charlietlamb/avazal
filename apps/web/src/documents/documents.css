@@ -267,7 +267,15 @@
   padding-bottom: 40px;
   cursor: text;
 }
-[data-document-layout] .document-editor .ProseMirror {
+.document-edit-frame > .document-prose:not(.document-editor) {
+  width: min(660px, calc(100% - 48px));
+  padding-bottom: 40px;
+  margin-inline: auto;
+}
+[data-document-layout] .document-editor .ProseMirror,
+[data-document-layout]
+  .document-edit-frame
+  > .document-prose:not(.document-editor) {
   padding-top: 40px;
 }
 .document-editor .ProseMirror > :only-child:has(> br:only-child) {
@@ -278,9 +286,4 @@
   color: var(--color-ink-faint);
   pointer-events: none;
   content: "Start writing…";
-}
-
-.document-edit-frame > .document-prose:not(.document-editor) {
-  width: min(660px, calc(100% - 48px));
-  margin-inline: auto;
 }
