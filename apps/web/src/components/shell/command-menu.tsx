@@ -3,6 +3,7 @@ import { Command, CommandInput } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
 import { PALETTE_PANEL, SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
+import { useRef } from "react";
 import type {
   CommandMenuApp,
   CommandMenuContents,
@@ -33,11 +34,27 @@ export function CommandMenu({
   readonly open: boolean;
   readonly query: string;
 }) {
-  const menu = useCommandMenu({ app, contents, onAppChange, onClose, query });
+  const ran = useRef(false);
+  const finish = () => {
+    ran.current = true;
+    onClose();
+  };
+  const menu = useCommandMenu({
+    app,
+    contents,
+    onAppChange,
+    onClose: finish,
+    query,
+  });
   return (
     <CommandDialog
       className={cn(PALETTE_PANEL, "w-150 sm:max-w-150", SCRIM_BACKDROP)}
       description="Run a command or jump to a place"
+      finalFocus={() => {
+        const restore = !ran.current;
+        ran.current = false;
+        return restore;
+      }}
       onOpenChange={(next) => {
         if (!next) {
           onClose();
