@@ -3,9 +3,7 @@ import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
 import {
   blankTab,
-  type ChatTab,
   closeTab,
-  type DocumentTab,
   fillTab,
   insertTabAfter,
   isChatTab,
@@ -29,6 +27,7 @@ let pending: { readonly from: string; readonly to: string } | null = null;
 let filling: string | null = null;
 let shownBlank: string | null = null;
 let current: string | null = null;
+let dismissed: string | null = null;
 const blankListeners = new Set<() => void>();
 
 const readStored = (): readonly OpenTab[] => {
@@ -158,11 +157,26 @@ export const setCurrentTab = (id: string) => {
 
 export const openInNewTab = (tab: OpenTab) => place(tab, false);
 
-export const rememberChatTab = (tab: ChatTab) => place(tab, true);
+export const rememberOpenTab = (tab: OpenTab) => place(tab, true);
 
-export const rememberDocumentTab = (tab: DocumentTab) => place(tab, true);
+export const ensureTab = (
+  tab: OpenTab,
+  present: boolean,
+  remember: (tab: OpenTab) => void
+) => {
+  if (!present && dismissed === tab.id) {
+    return;
+  }
+  dismissed = null;
+  remember(tab);
+};
 
-export const rememberSection = (id: Section) => place(sectionTab(id), true);
+const dismissCurrent = (tabs: readonly OpenTab[]) => {
+  if (current !== null && !tabs.some((tab) => tab.id === current)) {
+    dismissed = current;
+  }
+  write(tabs);
+};
 
 export const openTabs = () => snapshot();
 
@@ -185,17 +199,17 @@ export const forgetUnavailableWorkspaceTabs = (
 
 export const forgetTab = (id: string) => {
   const { tabs, next } = closeTab(snapshot(), id);
-  write(tabs);
+  dismissCurrent(tabs);
   return next;
 };
 
 export const keepOnlyTab = (id: string | null) =>
-  write(snapshot().filter((tab) => tab.id === id));
+  dismissCurrent(snapshot().filter((tab) => tab.id === id));
 
 export const closeTabsRightOf = (id: string) => {
   const index = snapshot().findIndex((tab) => tab.id === id);
   if (index !== -1) {
-    write(snapshot().slice(0, index + 1));
+    dismissCurrent(snapshot().slice(0, index + 1));
   }
 };
 

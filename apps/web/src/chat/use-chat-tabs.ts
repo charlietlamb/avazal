@@ -3,7 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect } from "react";
 import { patchChatSearch } from "@/chat/chat-view";
 import { CHAT_HOME_TAB, type ChatTab } from "@/tabs/tab-model";
-import { openInNewTab, previewTabs, rememberChatTab } from "@/tabs/tab-store";
+import { openInNewTab, previewTabs } from "@/tabs/tab-store";
+import { useEnsureTab } from "@/tabs/use-ensure-tab";
 import { type TabActions, useTabActions } from "@/tabs/use-tab-actions";
 
 export function useChatTabs({
@@ -21,27 +22,8 @@ export function useChatTabs({
       previewTabs(preview);
     }
   }, [preview]);
-  useLayoutEffect(() => {
-    if (activeId === null) {
-      openInNewTab(CHAT_HOME_TAB);
-    }
-  }, [activeId]);
-  const id = current?.id;
-  const workspaceId = current?.workspaceId;
-  const title = current?.title;
-  const glyph = current?.glyph;
-  const image = current?.image;
-  useLayoutEffect(() => {
-    if (
-      id !== undefined &&
-      workspaceId !== undefined &&
-      title !== undefined &&
-      glyph !== undefined &&
-      image !== undefined
-    ) {
-      rememberChatTab({ id, kind: "chat", workspaceId, title, glyph, image });
-    }
-  }, [id, workspaceId, title, glyph, image]);
+  useEnsureTab(activeId === null ? CHAT_HOME_TAB : null, openInNewTab);
+  useEnsureTab(current);
   return useTabActions({
     activeId: activeId ?? CHAT_HOME_TAB.id,
     onEmpty: () => {

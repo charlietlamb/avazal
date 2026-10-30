@@ -3,7 +3,6 @@ import type { OutboxId } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { PanelToaster } from "@avazal/ui/components/sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect } from "react";
 import { ComposePane } from "@/components/mail/compose-pane";
 import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailTabBar } from "@/components/mail/mail-tab-bar";
@@ -20,9 +19,8 @@ import type { ComposeTarget } from "@/mail/mail-search";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel, viewTitle } from "@/mail/mail-view";
 import { sectionOf } from "@/mail/section-tabs";
-import { useRememberThread } from "@/mail/use-remember-thread";
+import { useMailTabs } from "@/mail/use-mail-tabs";
 import { MAIL_HOME_TAB } from "@/tabs/tab-model";
-import { openInNewTab, rememberSection } from "@/tabs/tab-store";
 
 const ALL_VIEW = { tab: "all" } as const;
 
@@ -66,19 +64,8 @@ export function MailFrame({
     page ?? queryClient.getQueryData(inboxQuery(ALL_VIEW).queryKey) ?? null;
   const label = viewLabel(view, page?.labels ?? []);
   const readerOpen = compose !== null || threadId !== null || sendId !== null;
-  useRememberThread(openRow(thread) ?? null);
   const section = sectionOf(view);
-  useLayoutEffect(() => {
-    if (section !== null) {
-      rememberSection(section);
-    }
-  }, [section]);
-  const home = !readerOpen && section === null;
-  useLayoutEffect(() => {
-    if (home) {
-      openInNewTab(MAIL_HOME_TAB);
-    }
-  }, [home]);
+  useMailTabs({ readerOpen, row: openRow(thread) ?? null, section });
   const activeId = readerOpen ? threadId : (section ?? MAIL_HOME_TAB.id);
   const openSend = scheduled?.find((send) => send.id === sendId) ?? null;
   return (
