@@ -3,6 +3,7 @@ import type { OpenTab } from "@/tabs/tab-model";
 import {
   ensureTab,
   rememberOpenTab,
+  useDismissedTab,
   useOpenTabs,
   useShownBlankTab,
 } from "@/tabs/tab-store";
@@ -13,16 +14,18 @@ export function useEnsureTab(
 ) {
   const tabs = useOpenTabs();
   const blank = useShownBlankTab();
+  const dismissed = useDismissedTab();
   const present = tab !== null && tabs.some((open) => open.id === tab.id);
+  const closed = !present && tab !== null && dismissed === tab.id;
   const key = tab === null ? null : JSON.stringify(tab);
-  const keep = useEffectEvent((isPresent: boolean) => {
+  const keep = useEffectEvent(() => {
     if (tab !== null) {
-      ensureTab(tab, isPresent, remember);
+      ensureTab(tab, remember);
     }
   });
   useLayoutEffect(() => {
-    if (key !== null && blank === null) {
-      keep(present);
+    if (key !== null && blank === null && !closed) {
+      keep();
     }
-  }, [key, present, blank]);
+  }, [key, present, blank, closed]);
 }

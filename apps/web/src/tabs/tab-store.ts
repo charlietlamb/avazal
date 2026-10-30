@@ -28,7 +28,7 @@ let filling: string | null = null;
 let shownBlank: string | null = null;
 let current: string | null = null;
 let dismissed: string | null = null;
-const blankListeners = new Set<() => void>();
+const pageListeners = new Set<() => void>();
 
 const readStored = (): readonly OpenTab[] => {
   try {
@@ -88,24 +88,43 @@ const place = (tab: OpenTab, replace: boolean) => {
   write(fillTab(snapshot(), target, tab));
 };
 
+const notifyPage = () => {
+  for (const listener of pageListeners) {
+    listener();
+  }
+};
+
 const showBlank = (id: string | null) => {
   if (id === shownBlank) {
     return;
   }
   shownBlank = id;
-  for (const listener of blankListeners) {
-    listener();
-  }
+  notifyPage();
 };
 
-const subscribeBlank = (listener: () => void) => {
-  blankListeners.add(listener);
-  return () => blankListeners.delete(listener);
+const dismiss = (id: string | null) => {
+  if (id === dismissed) {
+    return;
+  }
+  dismissed = id;
+  notifyPage();
+};
+
+export const useDismissedTab = () =>
+  useSyncExternalStore(
+    subscribePage,
+    () => dismissed,
+    () => null
+  );
+
+const subscribePage = (listener: () => void) => {
+  pageListeners.add(listener);
+  return () => pageListeners.delete(listener);
 };
 
 export const useShownBlankTab = () =>
   useSyncExternalStore(
-    subscribeBlank,
+    subscribePage,
     () => shownBlank,
     () => null
   );
@@ -120,10 +139,9 @@ export const showBlankTab = (id: string) => showBlank(id);
 
 export const hideBlankTab = () => showBlank(null);
 
-export const beforeNavigate = () => {
-  dismissed = null;
-  fillBlankTab();
-};
+export const beforeNavigate = () => fillBlankTab();
+
+export const afterNavigate = () => dismiss(null);
 
 const fillBlankTab = () => {
   const target = shownBlank;
@@ -164,21 +182,14 @@ export const openInNewTab = (tab: OpenTab) => place(tab, false);
 
 export const rememberOpenTab = (tab: OpenTab) => place(tab, true);
 
-export const ensureTab = (
-  tab: OpenTab,
-  present: boolean,
-  remember: (tab: OpenTab) => void
-) => {
-  if (!present && dismissed === tab.id) {
-    return;
-  }
-  dismissed = null;
+export const ensureTab = (tab: OpenTab, remember: (tab: OpenTab) => void) => {
+  dismiss(null);
   remember(tab);
 };
 
 const dismissCurrent = (tabs: readonly OpenTab[]) => {
   if (current !== null && !tabs.some((tab) => tab.id === current)) {
-    dismissed = current;
+    dismiss(current);
   }
   write(tabs);
 };
