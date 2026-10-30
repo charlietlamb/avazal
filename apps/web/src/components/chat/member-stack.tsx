@@ -24,7 +24,7 @@ export function MemberStack({
       search={detailsSearch("members")}
       to="."
     >
-      <Avatar.Stack className="@max-lg/conversation-bar:hidden w-13">
+      <Avatar.Stack className="@max-lg/conversation-bar:hidden">
         {memberIds.slice(0, FACES).map((memberId) => (
           <ChatAvatar
             key={memberId}
