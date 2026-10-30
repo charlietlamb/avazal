@@ -22,7 +22,7 @@ const Failed = Schema.Struct({
 
 const decodeFailed = Schema.decodeUnknownOption(Schema.parseJson(Failed));
 
-const post = <A, I>(
+export const postOAuth = <A, I>(
   url: string,
   params: Params,
   schema: Schema.Schema<A, I>,
@@ -66,8 +66,11 @@ export interface CodeExchange {
   readonly tokenUrl: string;
 }
 
-export const exchangeCode = (exchange: CodeExchange) =>
-  post(
+export const exchange = <A, I>(
+  exchange: CodeExchange,
+  schema: Schema.Schema<A, I>
+) =>
+  postOAuth(
     exchange.tokenUrl,
     {
       client_id: exchange.clientId,
@@ -76,8 +79,10 @@ export const exchangeCode = (exchange: CodeExchange) =>
       redirect_uri: exchange.redirectUri,
       code_verifier: exchange.codeVerifier,
     },
-    OAuthAccess
+    schema
   ).pipe(Effect.withSpan("SlackOAuth.exchangeCode"));
+export const exchangeCode = (input: CodeExchange) =>
+  exchange(input, OAuthAccess);
 
 export const connectionIdOf = (teamId: string, userId: string) =>
   `${teamId}:${userId}`;
@@ -91,8 +96,8 @@ export interface SlackIdentity {
 
 export const identify = (apiUrl: string, token: string) =>
   Effect.gen(function* () {
-    const who = yield* post(`${apiUrl}/auth.test`, {}, AuthTest, token);
-    const { user } = yield* post(
+    const who = yield* postOAuth(`${apiUrl}/auth.test`, {}, AuthTest, token);
+    const { user } = yield* postOAuth(
       `${apiUrl}/users.info`,
       { user: who.user_id },
       UserInfo,

@@ -1,15 +1,29 @@
+import type {
+  ConnectCommand,
+  ConnectInvites,
+  ConnectResult,
+} from "@avazal/schema/chat-connect";
+import type {
+  FeaturedWorkflow,
+  FeaturedWorkflowCommand,
+} from "@avazal/schema/chat-featured-workflows";
 import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
 import type {
   ListCellUpdate,
   ListColumn,
   ListItem,
 } from "@avazal/schema/chat-lists";
+import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type {
   Bookmark,
   BookmarkPatch,
   BookmarkRequest,
 } from "@avazal/schema/chat-surfaces";
+import type {
+  UsergroupCommand,
+  UsergroupWriteResult,
+} from "@avazal/schema/chat-usergroups";
 import {
   Context,
   Effect,
@@ -272,6 +286,9 @@ export interface ChatSession {
     bookmarkId: ExternalId,
     patch: BookmarkPatch
   ) => Write<Bookmark>;
+  readonly featuredWorkflows?: (
+    conversationId: ExternalId
+  ) => Write<readonly FeaturedWorkflow[]>;
   readonly fileInfo: (fileId: ExternalId) => Read<ChangePage>;
   readonly fileStream: (
     fileId: ExternalId,
@@ -306,6 +323,13 @@ export interface ChatSession {
     messageId: ExternalId
   ) => Write<void>;
   readonly memberInfo: (memberId: ExternalId) => Read<ChangePage>;
+  readonly mutateFeaturedWorkflows?: (
+    conversationId: ExternalId,
+    command: FeaturedWorkflowCommand
+  ) => Write<void>;
+  readonly mutateUsergroup?: (
+    command: UsergroupCommand
+  ) => Write<UsergroupWriteResult>;
   readonly openDm: (memberIds: readonly ExternalId[]) => Write<ChangePage>;
   readonly permalink: (
     conversationId: ExternalId,
@@ -346,6 +370,7 @@ export interface ChatSession {
     request: SendRequest
   ) => Write<SentMessage>;
   readonly setDnd: (until: Date | null) => Write<void>;
+  readonly setPhoto?: (request: ProfilePhotoRequest) => Write<void>;
   readonly setPresence: (state: "auto" | "away") => Write<void>;
   readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
@@ -380,11 +405,27 @@ export interface ConnectionIdentity {
   readonly workspaceExternalId: ExternalId;
 }
 
+export interface ConnectCredentials {
+  readonly actorId: ExternalId;
+  readonly actorToken: Redacted.Redacted;
+  readonly botToken: Redacted.Redacted;
+  readonly installerId: ExternalId;
+  readonly scopes: readonly string[];
+  readonly teamId: ExternalId;
+}
 export interface ChatProviderShape {
   readonly act: (request: AppActionRequest) => Write<readonly ChatChange[]>;
+  readonly connectInvites?: (
+    credentials: ConnectCredentials,
+    cursor?: string
+  ) => Write<ConnectInvites>;
   readonly connectionOf: (
     authAccountId: string
   ) => Option.Option<ConnectionIdentity>;
+  readonly connectWrite?: (
+    credentials: ConnectCredentials,
+    command: ConnectCommand
+  ) => Write<ConnectResult>;
   readonly decode: (
     request: IngestRequest
   ) => Effect.Effect<DecodedDelivery, InvalidSignature>;

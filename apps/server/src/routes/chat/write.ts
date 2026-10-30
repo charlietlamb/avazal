@@ -3,7 +3,8 @@ import {
   ChatRejected,
   type ForwardRequest,
   type MessageActionRequest,
-  type ScheduleMessageRequest,
+  ScheduledMessage,
+  ScheduleMessageRequest,
   type SendMessageRequest,
 } from "@avazal/schema/chat-api";
 import type {
@@ -11,11 +12,13 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { OperationHeaders } from "@avazal/schema/chat-operation-result";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { CurrentMember } from "@avazal/schema/principal";
 import type { Multipart } from "@effect/platform";
-import { Effect, Stream } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import { answeredIn } from "./answered";
+import { journaled } from "./operation";
 
 interface MessagePath {
   readonly path: {
@@ -129,11 +132,23 @@ export const chatAction = ({
 export const chatSchedule = ({
   path,
   payload,
-}: ConversationPath & { readonly payload: ScheduleMessageRequest }) =>
+  headers,
+}: ConversationPath & {
+  readonly payload: ScheduleMessageRequest;
+  readonly headers?: OperationHeaders;
+}) =>
   answered(
     "schedule",
     Effect.flatMap(writes, ([chat, session]) =>
-      chat.schedule(session, path.conversationId, payload)
+      journaled(
+        session,
+        path,
+        headers,
+        "schedule",
+        Schema.encodeSync(ScheduleMessageRequest)(payload),
+        ScheduledMessage,
+        chat.schedule(session, path.conversationId, payload)
+      )
     )
   ).pipe(Effect.annotateLogs({ conversationId: path.conversationId }));
 
@@ -147,7 +162,9 @@ export const chatScheduled = ({ path }: WorkspacePath) =>
 
 export const chatUnschedule = ({
   path,
+  headers,
 }: {
+  readonly headers?: OperationHeaders;
   readonly path: ConversationPath["path"] & {
     readonly scheduledId: ExternalId;
   };
@@ -155,7 +172,17 @@ export const chatUnschedule = ({
   answered(
     "unschedule",
     Effect.flatMap(writes, ([chat, session]) =>
-      chat.unschedule(session, path.conversationId, path.scheduledId)
+      journaled(
+        session,
+        path,
+        headers,
+        "unschedule",
+        { scheduledId: path.scheduledId },
+        Schema.Struct({}),
+        chat
+          .unschedule(session, path.conversationId, path.scheduledId)
+          .pipe(Effect.as({}))
+      ).pipe(Effect.asVoid)
     )
   ).pipe(Effect.annotateLogs(path));
 

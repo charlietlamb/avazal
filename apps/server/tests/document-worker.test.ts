@@ -1,8 +1,38 @@
 import { expect } from "bun:test";
 import { DocumentSync } from "@avazal/documents/document-sync";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Layer, Ref, TestClock } from "effect";
+import { ConfigProvider, Effect, Layer, Ref, TestClock } from "effect";
 import { DocumentWorkerLive } from "../src/worker/document-worker";
+
+it.effect("disabled document worker performs no recovery or refresh", () =>
+  Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    const unexpected = () => Effect.die("Unexpected worker operation");
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(DocumentWorkerLive);
+        yield* TestClock.adjust("1 minute");
+        expect(yield* Ref.get(calls)).toBe(0);
+      }).pipe(
+        Effect.provideService(DocumentSync, {
+          connect: unexpected,
+          refresh: unexpected,
+          publish: unexpected,
+          operation: unexpected,
+          process: unexpected,
+          refreshSource: unexpected,
+          recover: () => Ref.update(calls, (n) => n + 1),
+          refreshAll: () => Ref.update(calls, (n) => n + 1),
+        }),
+        Effect.withConfigProvider(
+          ConfigProvider.fromMap(
+            new Map([["DOCUMENT_WORKER_ENABLED", "false"]])
+          )
+        )
+      )
+    );
+  })
+);
 
 it.effect(
   "document worker survives provider defects and stops with its scope",

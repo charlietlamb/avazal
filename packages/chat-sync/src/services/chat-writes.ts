@@ -1,5 +1,6 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
+import { ChatScheduledMetadata } from "@avazal/chat/chat-scheduled-metadata";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
 import type {
@@ -23,6 +24,7 @@ import { Clock, Context, Effect, Layer, Option } from "effect";
 import { contentUpdate } from "./content-update";
 import {
   type ConversationWriter,
+  requireOperation,
   WriteContext,
   type WriteError,
   WriteNotFound,
@@ -126,6 +128,7 @@ export const ChatWritesLive = Layer.effect(
   ChatWrites,
   Effect.gen(function* () {
     const context = yield* WriteContext;
+    const metadata = yield* ChatScheduledMetadata;
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
     const now = Effect.map(
@@ -378,6 +381,7 @@ export const ChatWritesLive = Layer.effect(
             reason: "Scheduled messages are not available here",
           });
         }
+        yield* requireOperation(writer, "schedule");
         const scheduledSend = yield* writer.run((chat) =>
           chat.schedule(writer.conversationExternalId, {
             content: request.content,
@@ -389,13 +393,25 @@ export const ChatWritesLive = Layer.effect(
               : { threadRootId: request.threadRootId }),
           })
         );
-        return {
+        const message = {
           id: scheduledSend.id,
           conversationId,
           threadRootId: scheduledSend.threadRootId,
           sendAt: scheduledSend.sendAt,
           content: scheduledSend.content,
         } satisfies ScheduledMessage;
+        yield* metadata.save(writer.viewer, message, request).pipe(
+          Effect.catchAllCause(() =>
+            Effect.fail(
+              new Rejected({
+                reason:
+                  "Scheduled in Slack. Refresh before making another change.",
+                outcome: "delivered",
+              })
+            )
+          )
+        );
+        return message;
       }).pipe(Effect.withSpan("ChatWrites.schedule"));
 
     const scheduled: ChatWritesShape["scheduled"] = (session, workspaceId) =>
@@ -404,12 +420,18 @@ export const ChatWritesLive = Layer.effect(
         if (!writer.capabilities.scheduleSend) {
           return [];
         }
+        const snapshot = yield* metadata.snapshot(writer.viewer);
         const sends = yield* writer.run((chat) => chat.scheduled());
+        yield* metadata.prune(
+          writer.viewer,
+          snapshot,
+          sends.map((entry) => entry.id)
+        );
         const ids = yield* lookups.conversationIds(
           writer.viewer.accountId,
           sends.map((entry) => entry.conversationId)
         );
-        return sends.flatMap((entry): readonly ScheduledMessage[] => {
+        const messages = sends.flatMap((entry): readonly ScheduledMessage[] => {
           const conversationId = ids.get(entry.conversationId);
           return conversationId === undefined
             ? []
@@ -423,6 +445,7 @@ export const ChatWritesLive = Layer.effect(
                 },
               ];
         });
+        return yield* metadata.merge(writer.viewer, messages);
       }).pipe(Effect.withSpan("ChatWrites.scheduled"));
 
     const unschedule: ChatWritesShape["unschedule"] = (
@@ -430,13 +453,24 @@ export const ChatWritesLive = Layer.effect(
       conversationId,
       scheduledId
     ) =>
-      Effect.flatMap(
-        context.inConversation(session, conversationId),
-        (writer) =>
-          writer.run((chat) =>
-            chat.unschedule(writer.conversationExternalId, scheduledId)
+      Effect.gen(function* () {
+        const writer = yield* context.inConversation(session, conversationId);
+        yield* requireOperation(writer, "schedule");
+        yield* writer.run((chat) =>
+          chat.unschedule(writer.conversationExternalId, scheduledId)
+        );
+        yield* metadata.remove(writer.viewer, conversationId, scheduledId).pipe(
+          Effect.catchAllCause(() =>
+            Effect.fail(
+              new Rejected({
+                reason:
+                  "Canceled in Slack. Refresh to update the local schedule.",
+                outcome: "delivered",
+              })
+            )
           )
-      ).pipe(Effect.withSpan("ChatWrites.unschedule"));
+        );
+      }).pipe(Effect.withSpan("ChatWrites.unschedule"));
 
     const upload: ChatWritesShape["upload"] = (session, workspaceId, input) =>
       Effect.gen(function* () {

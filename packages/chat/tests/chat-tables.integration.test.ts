@@ -9,6 +9,7 @@ import { Effect } from "effect";
 const CHAT_TABLES = [
   "chat_accounts",
   "chat_activity_done",
+  "chat_bot_grants",
   "chat_conversation_members",
   "chat_conversations",
   "chat_deliveries",
@@ -22,11 +23,13 @@ const CHAT_TABLES = [
   "chat_mentions",
   "chat_message_files",
   "chat_messages",
+  "chat_operation",
   "chat_orgs",
   "chat_preferences",
   "chat_presence",
   "chat_rate_budgets",
   "chat_reactions",
+  "chat_scheduled_metadata",
   "chat_sync_states",
   "chat_thread_states",
   "chat_usergroups",
@@ -56,6 +59,8 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
     `INSERT INTO chat_thread_states (account_id, conversation_id, root_message_id, organization_id, source) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'avazal')`,
   chat_activity_done: (org) =>
     `INSERT INTO chat_activity_done (account_id, conversation_id, message_id, organization_id, done_at) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', now())`,
+  chat_scheduled_metadata: (org) =>
+    `INSERT INTO chat_scheduled_metadata (account_id, scheduled_id, conversation_id, organization_id, send_at, request) VALUES ('chac_a', 'Q1', 'chcv_a', '${org}', now(), ${SEALED})`,
   chat_drafts: (org) =>
     `INSERT INTO chat_drafts (account_id, conversation_id, organization_id, content, updated_at) VALUES ('chac_a', 'chcv_a', '${org}', '{"blocks":[]}', now())`,
   chat_later: (org) =>

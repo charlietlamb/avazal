@@ -9,6 +9,7 @@ import type {
   ChatWorkspaceId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { ChatOperations } from "@avazal/schema/chat-operations";
 import { createContext, use } from "react";
 import type { Members } from "@/chat/chat-directory";
 import type { EmojiSet } from "@/chat/emoji";
@@ -21,6 +22,7 @@ export interface ChatDirectory {
   readonly me: ExternalId | null;
   readonly members: Members;
   readonly now: Date;
+  readonly operations?: ChatOperations;
   readonly orgs: readonly ChatOrg[];
   readonly ownAppId: ExternalId | null;
   readonly plan: Workspace["plan"];

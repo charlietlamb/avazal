@@ -1,8 +1,9 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChatSession, ListContent } from "@avazal/chat/chat-provider";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
+import { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Effect, Option, type Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import {
   addBookmarkParams,
   editBookmarkParams,
@@ -42,16 +43,20 @@ export interface SurfaceDeps {
   readonly download: (url: string) => Surface<string>;
 }
 
-type SurfaceMethods = Pick<
-  ChatSession,
-  | "addBookmark"
-  | "bookmarks"
-  | "canvas"
-  | "editBookmark"
-  | "list"
-  | "pins"
-  | "removeBookmark"
-  | "updateListItem"
+type SurfaceMethods = Required<
+  Pick<
+    ChatSession,
+    | "featuredWorkflows"
+    | "mutateFeaturedWorkflows"
+    | "addBookmark"
+    | "bookmarks"
+    | "canvas"
+    | "editBookmark"
+    | "list"
+    | "pins"
+    | "removeBookmark"
+    | "updateListItem"
+  >
 >;
 
 const ITEM_PAGE = 100;
@@ -128,6 +133,49 @@ export const makeSurfaces = ({
     });
 
   return {
+    featuredWorkflows: (conversationId) =>
+      Effect.flatMap(
+        call(
+          "workflows.featured.list",
+          { channel_ids: conversationId },
+          Schema.Struct({
+            featured_workflows: Schema.Array(
+              Schema.Struct({
+                channel_id: Schema.String,
+                triggers: Schema.Array(FeaturedWorkflow),
+              })
+            ),
+          })
+        ),
+        ({ result }) => {
+          const channel = result.featured_workflows.find(
+            (entry) => entry.channel_id === conversationId
+          );
+          return channel
+            ? Effect.succeed(channel.triggers)
+            : Effect.fail(
+                new Rejected({
+                  reason:
+                    "Slack did not return this channel's featured workflows",
+                })
+              );
+        }
+      ),
+    mutateFeaturedWorkflows: (conversationId, command) =>
+      call(
+        (
+          {
+            Add: "workflows.featured.add",
+            Remove: "workflows.featured.remove",
+            Set: "workflows.featured.set",
+          } as const
+        )[command._tag],
+        {
+          channel_id: conversationId,
+          trigger_ids: JSON.stringify(command.triggerIds),
+        },
+        Empty
+      ).pipe(Effect.asVoid),
     bookmarks: (conversationId) =>
       Effect.map(
         call("bookmarks.list", { channel_id: conversationId }, BookmarksList),

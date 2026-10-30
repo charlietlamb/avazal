@@ -21,6 +21,7 @@ import {
   TeamInfo,
   Usergroups,
 } from "./schemas/responses";
+import { makeUsergroupWrites } from "./slack-usergroups";
 import type { SlackMethod } from "./tiers";
 import { nextCursor, type Params } from "./wire";
 
@@ -54,6 +55,7 @@ type AdminMethods = Pick<
   | "lifecycle"
   | "listChannels"
   | "listUsergroups"
+  | "mutateUsergroup"
   | "searchMessages"
   | "setProfile"
   | "teamInfo"
@@ -145,6 +147,7 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
     });
 
   return {
+    mutateUsergroup: makeUsergroupWrites(deps),
     listChannels: (cursor) =>
       Effect.gen(function* () {
         const { result, self } = yield* read(
@@ -252,33 +255,36 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
       ),
     listUsergroups: () =>
       Effect.map(
-        read("usergroups.list", { include_users: true }, Usergroups),
+        read(
+          "usergroups.list",
+          { include_users: true, include_disabled: true },
+          Usergroups
+        ),
         ({ result }) => ({
           changes: [
             {
               _tag: "UsergroupsSet",
-              usergroups: result.usergroups
-                .filter((group) => (group.date_delete ?? 0) === 0)
-                .flatMap((group) => {
-                  const externalId = toId(group.id);
-                  return externalId === null
-                    ? []
-                    : [
-                        {
-                          externalId,
-                          handle: group.handle,
-                          name: group.name === "" ? group.handle : group.name,
-                          description:
-                            group.description === undefined ||
-                            group.description === ""
-                              ? null
-                              : group.description,
-                          memberIds: group.users.flatMap(
-                            (user) => toId(user) ?? []
-                          ),
-                        },
-                      ];
-                }),
+              usergroups: result.usergroups.flatMap((group) => {
+                const externalId = toId(group.id);
+                return externalId === null
+                  ? []
+                  : [
+                      {
+                        externalId,
+                        disabled: (group.date_delete ?? 0) !== 0,
+                        handle: group.handle,
+                        name: group.name === "" ? group.handle : group.name,
+                        description:
+                          group.description === undefined ||
+                          group.description === ""
+                            ? null
+                            : group.description,
+                        memberIds: group.users.flatMap(
+                          (user) => toId(user) ?? []
+                        ),
+                      },
+                    ];
+              }),
             },
           ],
           next: Option.none(),

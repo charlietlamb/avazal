@@ -6,6 +6,10 @@ import { Effect } from "effect";
 export const chatRejected = (error: Rejected) =>
   new ChatRejected({
     reason: error.reason,
+    ...(error.recovery === undefined ? {} : { recovery: error.recovery }),
+    ...(error.reconciliationId === undefined
+      ? {}
+      : { reconciliationId: error.reconciliationId }),
     ...(error.outcome === undefined ? {} : { outcome: error.outcome }),
     ...(error.reconnect === undefined ? {} : { reconnect: error.reconnect }),
   });

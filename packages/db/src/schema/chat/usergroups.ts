@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatWorkspace } from "./workspaces";
@@ -17,6 +17,7 @@ export const chatUsergroup = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    disabled: boolean("disabled").notNull().default(false),
     syncedAt: instant("synced_at").notNull(),
   },
   (table) => [

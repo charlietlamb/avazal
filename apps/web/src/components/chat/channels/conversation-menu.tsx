@@ -102,10 +102,10 @@ export function ConversationMenu({
           label="Add a template"
           to={conversation.id}
         />
-        <ChannelLinkItem
+        <ChannelMenuItem
           icon={<WorkflowIcon />}
-          label="Add a workflow"
-          to={conversation.id}
+          label="Featured workflows"
+          onClick={() => openChannelDialog({ kind: "workflows", conversation })}
         />
         <ChannelLinkItem
           icon={<AppsIcon />}

@@ -5,6 +5,13 @@ import { linkAcrossOrigins } from "@/lib/auth-client";
 import { desktop } from "@/lib/desktop";
 
 export const connectChat = async (providerId: ChatProviderId) => {
+  // On desktop, Slack connects through one in-app window that does the OAuth
+  // link and captures the web session in a single sign-in.
+  if (desktop !== null && providerId === "slack") {
+    markConnectPending(providerId);
+    await desktop.invoke("connectSlackSession", null);
+    return;
+  }
   await linkAcrossOrigins(providerId, {
     callbackPath: "/chat",
     errorPath: CHAT_CONNECT_RESULT_PATH,

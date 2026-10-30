@@ -26,6 +26,7 @@ export const useMeMutation = <Input>(
   const { me, workspaceId } = useChatDirectory();
   return useMutation({
     mutationFn: run,
+    retry: false,
     onSuccess: (profile) => {
       client.setQueryData(
         profileQuery(backend, workspaceId, me).queryKey,

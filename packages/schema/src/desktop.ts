@@ -41,6 +41,8 @@ export type UpdateState = typeof UpdateState.Type;
 export const DesktopInvoke = {
   cancelRead: Schema.String,
   openSlack: Schema.String,
+  connectSlackSession: Schema.Null,
+  syncSlackThreads: Schema.Null,
   signIn: SignInFlow,
   link: LinkRequest,
   setMenu: Schema.Array(MenuCommand),

@@ -24,7 +24,24 @@ export function GroupsTab() {
   const [excludeDeactivated, setExcludeDeactivated] = useState(true);
   const result = useUsergroups();
   const loaded = result.data?.usergroups ?? null;
-  const shown = filterGroups(loaded ?? PLACEHOLDER_GROUPS, query, sort);
+  const shown = filterGroups(loaded ?? PLACEHOLDER_GROUPS, query, sort).filter(
+    (group) => !(excludeDeactivated && group.disabled)
+  );
+  const hidden =
+    query === "" &&
+    excludeDeactivated &&
+    (loaded?.length ?? 0) > 0 &&
+    shown.length === 0;
+  let emptyTitle = query === "" ? "No user groups yet" : "No groups match";
+  let emptyDescription =
+    query === ""
+      ? "User groups made in your workspace show up here."
+      : "Try another name.";
+  if (hidden) {
+    emptyTitle = "No active user groups";
+    emptyDescription =
+      "Turn off Exclude deactivated to view and enable a group.";
+  }
   return (
     <>
       <Toolbar>
@@ -56,13 +73,9 @@ export function GroupsTab() {
         empty={
           <EmptyState variant="list">
             <EmptyState.Content>
-              <EmptyState.Title>
-                {query === "" ? "No user groups yet" : "No groups match"}
-              </EmptyState.Title>
+              <EmptyState.Title>{emptyTitle}</EmptyState.Title>
               <EmptyState.Description>
-                {query === ""
-                  ? "User groups made in your workspace show up here."
-                  : "Try another name."}
+                {emptyDescription}
               </EmptyState.Description>
             </EmptyState.Content>
           </EmptyState>
@@ -73,7 +86,11 @@ export function GroupsTab() {
       >
         <List>
           {shown.map((group) => (
-            <GroupRow group={group} key={group.externalId} />
+            <GroupRow
+              group={group}
+              key={group.externalId}
+              members={result.data?.members ?? []}
+            />
           ))}
         </List>
       </HomeBody>

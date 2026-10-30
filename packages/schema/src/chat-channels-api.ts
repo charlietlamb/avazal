@@ -8,6 +8,7 @@ import { Schema } from "effect";
 import { Conversation, Member } from "./chat";
 import { ChatRejected, ConversationDetail } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
+import { OperationHeaders } from "./chat-operation-result";
 import { Authentication } from "./principal";
 
 export const DirectoryChannel = Schema.Struct({
@@ -123,6 +124,7 @@ export class ChatChannelsApi extends HttpApiGroup.make("chatChannels")
       "invite",
       "/v1/chat/conversations/:conversationId/members"
     )
+      .setHeaders(OperationHeaders)
       .setPath(ConversationPath)
       .setPayload(MemberIdsRequest)
       .addSuccess(ConversationMembers)

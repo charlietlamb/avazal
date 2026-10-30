@@ -16,6 +16,7 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { jsonBody, MailRequestError, request } from "@/mail/mail-api";
+import { operationRequest } from "./operation-request";
 
 const decodeMessage = Schema.decodeUnknownSync(ChatMessage);
 const decodeScheduled = Schema.decodeUnknownSync(ScheduledMessage);
@@ -58,17 +59,15 @@ export type ScheduleBody = Omit<
 > &
   Partial<Pick<ScheduleMessageRequest, "broadcast" | "fileIds">>;
 
-export const scheduleMessage = async (
+export const scheduleMessage = (
   conversationId: ConversationId,
   body: ScheduleBody
 ) =>
-  decodeScheduled(
-    await (
-      await request(
-        `${conversationPath(conversationId)}/scheduled`,
-        jsonBody("POST", { ...body, sendAt: encodeDate(body.sendAt) })
-      )
-    ).json()
+  operationRequest(
+    `${conversationPath(conversationId)}/scheduled`,
+    "POST",
+    { ...body, sendAt: encodeDate(body.sendAt) },
+    decodeScheduled
   );
 
 export const fetchScheduled = async (workspaceId: ChatWorkspaceId) =>
@@ -80,9 +79,11 @@ export const cancelScheduled = async (
   conversationId: ConversationId,
   scheduledId: ExternalId
 ) => {
-  await request(
+  await operationRequest(
     `${conversationPath(conversationId)}/scheduled/${encodeURIComponent(scheduledId)}`,
-    { method: "DELETE" }
+    "DELETE",
+    null,
+    () => undefined
   );
 };
 

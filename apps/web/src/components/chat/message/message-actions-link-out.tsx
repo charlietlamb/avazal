@@ -1,6 +1,5 @@
 import { firstButtons } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
-import { isOwnApp } from "@/components/chat/block-actions";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { useMessage } from "@/components/chat/message/message-context";
@@ -8,11 +7,9 @@ import { hasAppBlocks } from "@/components/chat/message/message-payload";
 
 export function MessageActionsLinkOut() {
   const { message } = useMessage().state;
-  const { capabilities, ownAppId } = useChatDirectory();
+  const { capabilities } = useChatDirectory();
   const linksOut =
-    hasAppBlocks(message) &&
-    !isOwnApp(message, ownAppId) &&
-    firstButtons(appBlocksOf(message)) !== null;
+    hasAppBlocks(message) && firstButtons(appBlocksOf(message)) !== null;
   if (!(linksOut && capabilities?.linkOut)) {
     return null;
   }

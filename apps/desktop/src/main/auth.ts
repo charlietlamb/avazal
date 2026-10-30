@@ -121,16 +121,20 @@ export const makeDesktopAuth = ({
     });
   };
 
-  const requestLink = async (link: LinkRequest) => {
+  const linkUrl = async (link: LinkRequest) => {
     const { ticket } = (await call(LINK_TICKET_PATH, link)) as {
       ticket: string;
     };
     const url = new URL(LINK_START_PATH, webUrl);
     url.searchParams.set("ticket", ticket);
-    await openExternal(url.href);
+    return url.href;
   };
 
-  return { requestSignIn, completeSignIn, requestLink };
+  const requestLink = async (link: LinkRequest) => {
+    await openExternal(await linkUrl(link));
+  };
+
+  return { requestSignIn, completeSignIn, requestLink, linkUrl };
 };
 
 export type DesktopAuth = ReturnType<typeof makeDesktopAuth>;

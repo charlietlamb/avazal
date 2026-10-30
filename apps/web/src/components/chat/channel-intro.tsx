@@ -1,11 +1,11 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { Link } from "@tanstack/react-router";
+import { openChannelDialog } from "@/chat/channel-dialogs";
 import { conversationTitle, memberName } from "@/chat/chat-directory";
 import { detailsSearch } from "@/chat/chat-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import { IntroLinkOut } from "@/components/chat/intro-link-out";
 import { IntroSection } from "@/components/chat/intro-section";
 
 const createdOn = (at: Date) =>
@@ -36,7 +36,13 @@ export function ChannelIntro({
           >
             Channel details
           </Link>
-          <IntroLinkOut label="Add people" to={conversation.id} />
+          <button
+            className={buttonVariants({ size: "mail", variant: "line" })}
+            onClick={() => openChannelDialog({ kind: "invite", conversation })}
+            type="button"
+          >
+            Add people
+          </button>
         </>
       }
       className="pt-10 pb-2"

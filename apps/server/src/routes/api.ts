@@ -21,16 +21,25 @@ import {
   chatOpenDm,
   chatUpdateConversation,
 } from "./chat/channels";
+import { chatConnectInvites, chatConnectWrite } from "./chat/connect-invites";
 import { listChatEvents, streamChatEvents } from "./chat/events";
+import {
+  chatFeaturedWorkflows,
+  chatMutateFeaturedWorkflows,
+} from "./chat/featured-workflows";
+import { chatImportFollowedThreads } from "./chat/followed-threads";
 import {
   chatMember,
   chatMembers,
+  chatOperationReceipt,
   chatResolveMembers,
   chatSetDnd,
+  chatSetPhoto,
   chatSetPresence,
   chatSetProfile,
   chatSetStatus,
   chatUsergroups,
+  chatWriteUsergroup,
 } from "./chat/people";
 import {
   chatActivity,
@@ -331,6 +340,7 @@ const ChatReadLive = HttpApiBuilder.group(AvazalApi, "chatRead", (handlers) =>
     .handle("conversation", chatConversation)
     .handle("messages", chatMessages)
     .handle("replies", chatReplies)
+    .handle("featuredWorkflows", chatFeaturedWorkflows)
     .handle("activity", chatActivity)
     .handle("threads", chatThreads)
     .handle("emoji", chatEmoji)
@@ -348,6 +358,11 @@ const ChatPeopleLive = HttpApiBuilder.group(
       .handle("members", chatMembers)
       .handle("resolveMembers", chatResolveMembers)
       .handle("usergroups", chatUsergroups)
+      .handle("writeUsergroup", chatWriteUsergroup)
+      .handle("setPhoto", chatSetPhoto)
+      .handle("operationReceipt", chatOperationReceipt)
+      .handle("connectInvites", chatConnectInvites)
+      .handle("connectWrite", chatConnectWrite)
       .handle("setStatus", chatSetStatus)
       .handle("setDnd", chatSetDnd)
       .handle("setPresence", chatSetPresence)
@@ -427,6 +442,7 @@ const ChatWebhooksLive = HttpApiBuilder.group(
 
 const ChatWriteLive = HttpApiBuilder.group(AvazalApi, "chatWrite", (handlers) =>
   handlers
+    .handle("mutateFeaturedWorkflows", chatMutateFeaturedWorkflows)
     .handle("send", chatSend)
     .handle("edit", chatEdit)
     .handle("remove", chatRemove)
@@ -441,6 +457,7 @@ const ChatWriteLive = HttpApiBuilder.group(AvazalApi, "chatWrite", (handlers) =>
     .handle("scheduled", chatScheduled)
     .handle("unschedule", chatUnschedule)
     .handle("upload", chatUpload)
+    .handle("importFollowedThreads", chatImportFollowedThreads)
 );
 
 const RealtimeLive = HttpApiBuilder.group(AvazalApi, "realtime", (handlers) =>

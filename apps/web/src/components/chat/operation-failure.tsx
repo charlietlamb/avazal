@@ -1,0 +1,77 @@
+import type { OperationReceipt } from "@avazal/schema/chat-operation-result";
+import { Button } from "@avazal/ui/components/button";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { workspaceKey } from "@/chat/chat-queries";
+import { failureReason } from "@/chat/composer/send-failure";
+import {
+  fetchOperationReceipt,
+  operationReceiptId,
+} from "@/chat/operation-request";
+import { useChatDirectory } from "./chat-context";
+
+const statusMessage = (outcome: OperationReceipt["outcome"] | undefined) => {
+  if (outcome?._tag === "Pending" || outcome?._tag === "Unresolved") {
+    return "Still awaiting confirmation. This change will not be sent again.";
+  }
+  return outcome?._tag === "Rejected" ? outcome.reason : null;
+};
+export function OperationFailure({
+  error,
+  title,
+  onConfirmed,
+  onRejected,
+}: {
+  readonly error: unknown;
+  readonly title: string;
+  readonly onConfirmed: () => void;
+  readonly onRejected?: () => void;
+}) {
+  const { workspaceId } = useChatDirectory();
+  const id = operationReceiptId(error);
+  const client = useQueryClient();
+  const check = useMutation({
+    mutationFn: () => {
+      if (!(workspaceId && id)) {
+        throw new Error("No operation receipt available");
+      }
+      return fetchOperationReceipt(workspaceId, id);
+    },
+    retry: false,
+    onSuccess: async (receipt) => {
+      if (receipt.outcome._tag === "Rejected") {
+        onRejected?.();
+      }
+      if (receipt.outcome._tag === "Succeeded") {
+        await client.invalidateQueries({ queryKey: workspaceKey(workspaceId) });
+        onConfirmed();
+      }
+    },
+  });
+  const message = statusMessage(check.data?.outcome);
+  return (
+    <div className="flex flex-col gap-2">
+      <DialogFrame.Failure
+        reason={message ?? failureReason(error, "Slack")}
+        title={title}
+      />
+      {id && workspaceId ? (
+        <Button
+          disabled={check.isPending}
+          onClick={() => check.mutate()}
+          size="mail"
+          type="button"
+          variant="line"
+        >
+          {check.isPending ? "Checking…" : "Check status"}
+        </Button>
+      ) : null}
+      {check.isError ? (
+        <p className="text-ink-subtle text-xs">
+          Could not retrieve the receipt. Check Slack before making another
+          change.
+        </p>
+      ) : null}
+    </div>
+  );
+}

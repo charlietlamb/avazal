@@ -43,12 +43,19 @@ const guardContents = (contents: WebContents) => {
   contents.on("will-attach-webview", (event) => event.preventDefault());
 };
 
-export const harden = (session: Session) => {
+export const harden = (
+  session: Session,
+  isExempt: (contents: WebContents) => boolean = () => false
+) => {
   session.setPermissionRequestHandler((_contents, permission, done) =>
     done(ALLOWED_PERMISSIONS.has(permission))
   );
   session.setPermissionCheckHandler((_contents, permission) =>
     ALLOWED_PERMISSIONS.has(permission)
   );
-  app.on("web-contents-created", (_event, contents) => guardContents(contents));
+  app.on("web-contents-created", (_event, contents) => {
+    if (!isExempt(contents)) {
+      guardContents(contents);
+    }
+  });
 };

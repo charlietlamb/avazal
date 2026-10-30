@@ -48,6 +48,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { operationsOf } from "../domain/operation-availability";
 import { newRepliesAfter } from "../domain/thread-unread";
 import { activityHits } from "./activity";
 import { conversationDetail, workspaceOrgs } from "./conversation-detail";
@@ -464,6 +465,11 @@ export const ChatReadsLive = Layer.effect(
                 workspaceId: row.workspace.id,
                 memberId: toExternalId(row.account.memberExternalId),
                 status: toAccountStatus(row.account.status),
+                operations: operationsOf({
+                  provider: row.workspace.provider,
+                  status: toAccountStatus(row.account.status),
+                  scope: row.account.scope,
+                }),
               },
               sync: progress.get(row.account.id) ?? null,
             })

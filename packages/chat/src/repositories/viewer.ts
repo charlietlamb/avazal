@@ -23,6 +23,7 @@ const toExternalId = Schema.decodeSync(ExternalId);
 export interface Viewer {
   readonly accountId: ChatAccountId;
   readonly memberId: ExternalId;
+  readonly scope?: string | null;
   readonly workspace: WorkspaceRow;
 }
 
@@ -47,6 +48,7 @@ export const viewerIn = async (
   const [row] = await db
     .select({
       accountId: chatAccount.id,
+      scope: chatAccount.scope,
       memberId: chatAccount.memberExternalId,
       workspace: chatWorkspace,
     })
@@ -59,6 +61,7 @@ export const viewerIn = async (
       accountId: toAccountId(row.accountId),
       memberId: toExternalId(row.memberId),
       workspace: row.workspace,
+      scope: row.scope,
     }
   );
 };
@@ -71,6 +74,7 @@ export const viewerOf = async (
   const [row] = await db
     .select({
       accountId: chatAccount.id,
+      scope: chatAccount.scope,
       memberId: chatAccount.memberExternalId,
       workspace: chatWorkspace,
       conversation: chatConversation,
@@ -108,6 +112,7 @@ export const mentionTargetsFor = async (db: Db, viewer: Viewer) => {
     .where(
       and(
         eq(chatUsergroup.workspaceId, viewer.workspace.id),
+        eq(chatUsergroup.disabled, false),
         sql`${viewer.memberId} = any(${chatUsergroup.memberExternalIds})`
       )
     );

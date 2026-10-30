@@ -2,18 +2,33 @@ import { Keyring } from "@avazal/crypto/keyring";
 import { chatScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import {
+  account as authAccount,
   chatAccount,
   chatActivityDone,
+  chatBotGrant,
   chatConversation,
   chatDraft,
   chatLater,
   chatMembership,
+  chatOperation,
+  chatScheduledMetadata,
   chatThreadState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { and, eq, isNull, ne, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  notExists,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Clock, Context, Effect, Layer } from "effect";
+
+import type { Tx } from "./tx";
 
 export interface DeletionReport {
   readonly accounts: number;
@@ -61,6 +76,52 @@ const logged = (name: string, report: Effect.Effect<DeletionReport>) =>
     Effect.withSpan(`ChatDeletion.${name}`)
   );
 
+const deleteBotCredentials = async (tx: Tx, where: SQL) => {
+  const owned = await tx
+    .select({ id: authAccount.id })
+    .from(chatBotGrant)
+    .innerJoin(
+      chatAccount,
+      and(
+        eq(chatAccount.id, chatBotGrant.installerAccountId),
+        eq(chatAccount.organizationId, chatBotGrant.organizationId)
+      )
+    )
+    .innerJoin(
+      authAccount,
+      and(
+        eq(authAccount.id, chatBotGrant.authAccountId),
+        eq(authAccount.userId, chatAccount.userId),
+        eq(authAccount.providerId, "slack-connect")
+      )
+    )
+    .where(where);
+  await tx.delete(chatBotGrant).where(where);
+  if (owned.length) {
+    await tx.delete(authAccount).where(
+      and(
+        inArray(
+          authAccount.id,
+          owned.map((row) => row.id)
+        ),
+        eq(authAccount.providerId, "slack-connect"),
+        notExists(
+          tx
+            .select({ one: sql`1` })
+            .from(chatBotGrant)
+            .where(eq(chatBotGrant.authAccountId, authAccount.id))
+        ),
+        notExists(
+          tx
+            .select({ one: sql`1` })
+            .from(chatAccount)
+            .where(eq(chatAccount.authAccountId, authAccount.id))
+        )
+      )
+    );
+  }
+};
+
 export const ChatDeletionLive = Layer.effect(
   ChatDeletion,
   Effect.gen(function* () {
@@ -73,13 +134,19 @@ export const ChatDeletionLive = Layer.effect(
     const deleteWorkspace = (workspaceId: ChatWorkspaceId) =>
       logged(
         "deleteWorkspace",
-        Effect.promise(async () => {
-          const deleted = await db
-            .delete(chatWorkspace)
-            .where(eq(chatWorkspace.id, workspaceId))
-            .returning({ id: chatWorkspace.id });
-          return { ...EMPTY, workspaces: deleted.length };
-        }).pipe(Effect.tap(() => destroyKeys(workspaceId)))
+        Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await deleteBotCredentials(
+              tx,
+              eq(chatBotGrant.workspaceId, workspaceId)
+            );
+            const deleted = await tx
+              .delete(chatWorkspace)
+              .where(eq(chatWorkspace.id, workspaceId))
+              .returning({ id: chatWorkspace.id });
+            return { ...EMPTY, workspaces: deleted.length };
+          })
+        ).pipe(Effect.tap(() => destroyKeys(workspaceId)))
       ).pipe(Effect.annotateLogs({ workspaceId }));
 
     const revokeAccount = (accountId: ChatAccountId) =>
@@ -95,6 +162,16 @@ export const ChatDeletionLive = Layer.effect(
             if (account === undefined) {
               return { report: EMPTY, deletedWorkspace: undefined };
             }
+            await tx
+              .delete(chatScheduledMetadata)
+              .where(eq(chatScheduledMetadata.accountId, accountId));
+            await tx
+              .delete(chatOperation)
+              .where(eq(chatOperation.accountId, accountId));
+            await deleteBotCredentials(
+              tx,
+              eq(chatBotGrant.installerAccountId, accountId)
+            );
             const threadStates = await tx
               .delete(chatThreadState)
               .where(eq(chatThreadState.accountId, accountId))

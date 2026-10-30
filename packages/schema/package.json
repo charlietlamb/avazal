@@ -36,6 +36,9 @@
     "./meeting": "./src/meeting.ts",
     "./holds": "./src/holds.ts",
     "./chat": "./src/chat.ts",
+    "./chat-usergroups": "./src/chat-usergroups.ts",
+    "./chat-operations": "./src/chat-operations.ts",
+    "./chat-operation-result": "./src/chat-operation-result.ts",
     "./chat-api": "./src/chat-api.ts",
     "./chat-channels-api": "./src/chat-channels-api.ts",
     "./chat-search-api": "./src/chat-search-api.ts",
@@ -52,7 +55,11 @@
     "./access/org-permissions": "./src/access/org-permissions.ts",
     "./documents": "./src/documents.ts",
     "./documents-api": "./src/documents-api.ts",
-    "./document-sync": "./src/document-sync.ts"
+    "./document-sync": "./src/document-sync.ts",
+    "./chat-connect": "./src/chat-connect.ts",
+    "./chat-featured-workflows": "./src/chat-featured-workflows.ts",
+    "./chat-followed-threads": "./src/chat-followed-threads.ts",
+    "./chat-profile-photo": "./src/chat-profile-photo.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -101,7 +101,11 @@ export const groupSuggestions = (
   groups: readonly Usergroup[],
   query: string
 ): readonly Suggestion[] =>
-  ranked(groups, (group) => group.handle, query)
+  ranked(
+    groups.filter((group) => !group.disabled),
+    (group) => group.handle,
+    query
+  )
     .slice(0, GROUP_LIMIT)
     .map((group) => ({ kind: "group", group }));
 

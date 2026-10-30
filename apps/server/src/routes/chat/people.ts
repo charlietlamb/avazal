@@ -1,7 +1,9 @@
 import { ChatDirectory } from "@avazal/chat/chat-directory";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
+import { ChatOperations } from "@avazal/chat/chat-operations";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatMe } from "@avazal/chat-sync/chat-me";
+import { ChatUsergroups } from "@avazal/chat-sync/chat-usergroups";
 import { MemberResolve } from "@avazal/chat-sync/member-resolve";
 import type { MemberStatus } from "@avazal/schema/chat";
 import type {
@@ -10,11 +12,17 @@ import type {
   ProfileRequest,
   ResolveMembersRequest,
 } from "@avazal/schema/chat-api";
+import { MemberProfile } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { OperationHeaders } from "@avazal/schema/chat-operation-result";
+import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
+import type { UsergroupCommand } from "@avazal/schema/chat-usergroups";
+import { UsergroupWriteResult } from "@avazal/schema/chat-usergroups";
 import { CurrentMember } from "@avazal/schema/principal";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { answeredIn } from "./answered";
 import { found } from "./found";
+import { journaled } from "./operation";
 
 interface WorkspacePath {
   readonly path: { readonly workspaceId: ChatWorkspaceId };
@@ -140,3 +148,68 @@ export const chatSetProfile = ({
       chat.setProfile(session, path.workspaceId, payload)
     )
   ).pipe(Effect.annotateLogs(path));
+
+export const chatWriteUsergroup = ({
+  path,
+  payload,
+  headers,
+}: WorkspacePath & {
+  readonly payload: UsergroupCommand;
+  readonly headers?: OperationHeaders;
+}) =>
+  answered(
+    "writeUsergroup",
+    Effect.gen(function* () {
+      const session = yield* CurrentMember;
+      const chat = yield* ChatUsergroups;
+      return yield* journaled(
+        session,
+        path,
+        headers,
+        "usergroup",
+        payload,
+        UsergroupWriteResult,
+        chat.write(session, path.workspaceId, payload)
+      );
+    })
+  );
+
+export const chatSetPhoto = ({
+  path,
+  payload,
+  headers,
+}: WorkspacePath & {
+  readonly payload: ProfilePhotoRequest;
+  readonly headers?: OperationHeaders;
+}) =>
+  answered(
+    "setPhoto",
+    Effect.flatMap(me, ([chat, session]) =>
+      journaled(
+        session,
+        path,
+        headers,
+        "profilePhoto",
+        Schema.encodeSync(ProfilePhotoRequest)(payload),
+        MemberProfile,
+        chat.setPhoto(session, path.workspaceId, payload)
+      )
+    )
+  );
+
+export const chatOperationReceipt = ({
+  path,
+}: WorkspacePath & {
+  readonly path: WorkspacePath["path"] & { readonly operationId: string };
+}) =>
+  Effect.gen(function* () {
+    const viewer = yield* found(
+      (yield* ChatLookups).workspaceViewer(
+        yield* CurrentMember,
+        path.workspaceId
+      )
+    );
+    return yield* found(
+      (yield* ChatOperations).receipt(viewer, path.operationId)
+    );
+  }).pipe(Effect.withSpan("ChatPeopleApi.operationReceipt"));

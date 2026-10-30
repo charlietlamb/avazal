@@ -265,6 +265,7 @@ export const StoredChatEvent = Schema.Struct({
 export type StoredChatEvent = typeof StoredChatEvent.Type;
 
 export const Usergroup = Schema.Struct({
+  disabled: Schema.optional(Schema.Boolean),
   externalId: ExternalId,
   handle: Schema.String,
   name: Schema.String,

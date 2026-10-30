@@ -1,22 +1,26 @@
 import { Pill } from "@avazal/ui/components/pill";
-import { useOpenLink } from "@/chat/provider-links";
+import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { GroupDialog } from "./group-dialog";
 
 export function CreateGroupButton() {
-  const { capabilities, workspaceId } = useChatDirectory();
-  const open = useOpenLink();
-  const provider = capabilities?.linkOut?.label ?? null;
-  if (provider === null || workspaceId === null) {
+  const { provider, workspaceId } = useChatDirectory();
+  const [open, setOpen] = useState(false);
+  if (provider !== "slack" || workspaceId === null) {
     return null;
   }
   return (
-    <Pill
-      onClick={() => open("workspace")}
-      render={<button type="button" />}
-      title={`User groups are created in ${provider}`}
-      variant="action"
-    >
-      Create user group
-    </Pill>
+    <>
+      <Pill
+        onClick={() => setOpen(true)}
+        render={<button type="button" />}
+        variant="action"
+      >
+        Create user group
+      </Pill>
+      {open ? (
+        <GroupDialog group={null} onClose={() => setOpen(false)} />
+      ) : null}
+    </>
   );
 }

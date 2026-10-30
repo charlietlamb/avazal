@@ -1,0 +1,99 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { chatMessage, chatThreadState } from "@avazal/db/schema";
+import { it } from "@avazal/testing/effect-test";
+import { and, eq, isNull } from "drizzle-orm";
+import { Effect } from "effect";
+import { ChatApiHarness } from "./chat-read-harness";
+import { connectSlack, SLACK } from "./chat-write-harness";
+
+const threadRows = (conversationId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    return yield* Effect.promise(() =>
+      db
+        .select({
+          rootId: chatThreadState.rootMessageId,
+          following: chatThreadState.following,
+          lastRead: chatThreadState.lastReadMessageId,
+          source: chatThreadState.source,
+        })
+        .from(chatThreadState)
+        .where(eq(chatThreadState.conversationId, conversationId))
+    );
+  });
+
+const rootIn = (conversationId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({ id: chatMessage.externalId })
+        .from(chatMessage)
+        .where(
+          and(
+            eq(chatMessage.conversationId, conversationId),
+            isNull(chatMessage.threadRootId)
+          )
+        )
+        .limit(1)
+    );
+    return row?.id ?? (yield* Effect.dieMessage("no root message"));
+  });
+
+it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
+  it.effect(
+    "imports a Slack snapshot, skips unknown channels and unfollows removed threads",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-follow");
+        const general = conversationOf(SLACK.general);
+        const rootId = yield* rootIn(general);
+        const path = `/v1/chat/workspaces/${workspaceId}/followed-threads`;
+        const put = (body: unknown) =>
+          call(path, { method: "PUT", body: JSON.stringify(body) });
+        const snapshot = {
+          memberId,
+          threads: [
+            { conversationId: SLACK.general, rootId, lastReadId: rootId },
+            {
+              conversationId: "C0UNKNOWN",
+              rootId: "1.000100",
+              lastReadId: null,
+            },
+          ],
+        };
+
+        const wrongUser = yield* put({ ...snapshot, memberId: "U0SOMEONE" });
+        const first = yield* put(snapshot);
+        const repeat = yield* put(snapshot);
+        const followed = yield* threadRows(general);
+        const cleared = yield* put({ memberId, threads: [] });
+        const after = yield* threadRows(general);
+
+        expect({
+          wrongUser: [wrongUser.status, wrongUser.body._tag],
+          first: [first.status, first.body],
+          repeat: repeat.body,
+          followed,
+          cleared: cleared.body,
+          after,
+        }).toEqual({
+          wrongUser: [422, "ChatRejected"],
+          first: [
+            200,
+            { following: 1, unfollowed: 0, fetching: 1, skipped: 1 },
+          ],
+          repeat: { following: 1, unfollowed: 0, fetching: 0, skipped: 1 },
+          followed: [
+            { rootId, following: true, lastRead: rootId, source: "provider" },
+          ],
+          cleared: { following: 0, unfollowed: 1, fetching: 0, skipped: 0 },
+          after: [
+            { rootId, following: false, lastRead: rootId, source: "provider" },
+          ],
+        });
+      }).pipe(Effect.scoped)
+  );
+});

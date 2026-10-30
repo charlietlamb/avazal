@@ -5,14 +5,17 @@ import type {
   MemberIdsRequest,
   UpdateConversationRequest,
 } from "@avazal/schema/chat-channels-api";
+import { ConversationMembers } from "@avazal/schema/chat-channels-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { OperationHeaders } from "@avazal/schema/chat-operation-result";
 import { CurrentMember } from "@avazal/schema/principal";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";
+import { journaled } from "./operation";
 
 interface WorkspacePath {
   readonly path: { readonly workspaceId: ChatWorkspaceId };
@@ -86,11 +89,23 @@ export const chatConversationMembers = ({ path }: ConversationPath) =>
 export const chatInviteMembers = ({
   path,
   payload,
-}: ConversationPath & { readonly payload: MemberIdsRequest }) =>
+  headers,
+}: ConversationPath & {
+  readonly payload: MemberIdsRequest;
+  readonly headers?: OperationHeaders;
+}) =>
   answered(
     "invite",
     Effect.flatMap(channels, ([chat, session]) =>
-      chat.invite(session, path.conversationId, payload.memberIds)
+      journaled(
+        session,
+        path,
+        headers,
+        "invite",
+        payload,
+        ConversationMembers,
+        chat.invite(session, path.conversationId, payload.memberIds)
+      )
     )
   ).pipe(Effect.annotateLogs(path));
 

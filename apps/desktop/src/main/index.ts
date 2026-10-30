@@ -4,6 +4,7 @@ import {
   DESKTOP_SCHEME,
   desktopChannel,
 } from "@avazal/schema/desktop-bridge";
+import { CHAT_CONNECT_RESULT_PATH } from "@avazal/schema/errors";
 import {
   app,
   type BrowserWindow,
@@ -21,6 +22,9 @@ import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
+import { makeSlackApi } from "./slack/api";
+import { makeSlackSync } from "./slack/sync";
+import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
@@ -108,11 +112,27 @@ const openJar = () =>
     encrypt: (text) => safeStorage.encryptStringAsync(text),
   });
 
+const SLACK_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+const SLACK_SYNC_START_MS = 8000;
+
 const start = async () => {
   mark("ready");
   setAppMenu([], (id) => send("command", id), config.fromSource);
-  harden(session.defaultSession);
+  const slackView = createSlackView();
+  harden(
+    session.defaultSession,
+    (contents) => contents.session === slackView.session
+  );
   const jar = openJar();
+  const slackSync = jar.then((ready) =>
+    makeSlackSync({
+      api: makeSlackApi({ apiUrl: config.apiUrl, jar: ready }),
+      read: slackView.read,
+      minIntervalMs: SLACK_SYNC_INTERVAL_MS,
+    })
+  );
+  const runSlackSync = (force: boolean) =>
+    slackSync.then((sync) => sync.sync(force)).catch(() => undefined);
   serveApp({
     apiUrl: config.apiUrl,
     devUrl: config.rendererDevUrl,
@@ -129,6 +149,28 @@ const start = async () => {
   auth = desktopAuth;
   handleInvokes({
     openSlack,
+    connectSlackSession: async () => {
+      const ready = await desktopAuth;
+      const callbackPath = "/chat";
+      const errorPath = CHAT_CONNECT_RESULT_PATH;
+      const linkUrl = await ready.linkUrl({
+        providerId: "slack",
+        callbackPath,
+        errorPath,
+      });
+      await slackView.connect({
+        linkUrl,
+        appOrigins: [config.webUrl, DESKTOP_ORIGIN],
+        callbackPath,
+        errorPath,
+        onResult: (result) => {
+          if (result === "connected") {
+            runSlackSync(true);
+          }
+        },
+      });
+    },
+    syncSlackThreads: () => runSlackSync(true).then(() => undefined),
     cancelRead,
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
@@ -156,6 +198,8 @@ const start = async () => {
   }
   window?.webContents.once("did-finish-load", () => {
     startUpdates((state) => send("update", state)).catch(() => undefined);
+    setTimeout(() => runSlackSync(false), SLACK_SYNC_START_MS);
+    setInterval(() => runSlackSync(false), SLACK_SYNC_INTERVAL_MS);
   });
 };
 

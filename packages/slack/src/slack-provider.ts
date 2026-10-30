@@ -6,26 +6,23 @@ import type {
 } from "@avazal/chat/chat-provider";
 import { InvalidSignature, Rejected } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { serverClock } from "@avazal/schema/format-date";
 import { HttpClient } from "@effect/platform";
 import { Clock, Effect, Either, Option, Redacted, Ref, Schema } from "effect";
 import { SlackConfig } from "./config";
-import { resolveAppAction } from "./mapping/app-actions";
-import { messageChanges } from "./mapping/from-history";
 import { eventChanges } from "./mapping/to-changes";
 import { type EventCallback, SlackDelivery } from "./schemas/events";
-import { SlackMessage } from "./schemas/message";
-import { AuthTest, Empty, TeamInfo, UpdatedMessage } from "./schemas/responses";
+import { AuthTest, Empty, TeamInfo } from "./schemas/responses";
 import { isValidSignature } from "./signature";
+import { makeSlackConnect } from "./slack-connect";
 import { makeSession } from "./slack-session";
-import { mapWriteError } from "./slack-writes";
 import { readError, SLACK_PROVIDER_ID, SlackWire } from "./wire";
-
-const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 
 const decodeDelivery = Schema.decodeUnknownEither(
   Schema.parseJson(SlackDelivery)
 );
+
+const IDENTITY_TTL_MS = 5 * 60 * 1000;
+const IDENTITY_CAPACITY = 128;
 
 const UNKNOWN_TEAM = ExternalId.make("unknown");
 
@@ -94,21 +91,43 @@ export const makeSlackProvider = Effect.gen(function* () {
   const config = yield* SlackConfig;
   const wire = yield* SlackWire;
   const http = yield* HttpClient.HttpClient;
-  const identities = yield* Ref.make(new Map<string, typeof AuthTest.Type>());
+  const identities = yield* Ref.make(
+    new Map<
+      string,
+      { readonly identity: typeof AuthTest.Type; readonly expiresAt: number }
+    >()
+  );
   const titles = yield* Ref.make<ReadonlyMap<string, string>>(new Map());
 
   const identify = (token: Redacted.Redacted) =>
     Effect.gen(function* () {
-      const key = Redacted.value(token);
+      const key = bodyHash(Redacted.value(token));
+      const now = yield* Clock.currentTimeMillis;
       const known = (yield* Ref.get(identities)).get(key);
-      if (known !== undefined) {
-        return known;
+      if (known !== undefined && known.expiresAt > now) {
+        return known.identity;
       }
       const who = yield* wire.call("auth.test", {}, AuthTest, {
         token,
         teamId: null,
       });
-      yield* Ref.update(identities, (map) => new Map(map).set(key, who));
+      const expiresAt = (yield* Clock.currentTimeMillis) + IDENTITY_TTL_MS;
+      yield* Ref.update(identities, (map) => {
+        const next = new Map(
+          [...map].filter(
+            ([cachedKey, entry]) => cachedKey !== key && entry.expiresAt > now
+          )
+        );
+        while (next.size >= IDENTITY_CAPACITY) {
+          const oldest = next.keys().next().value;
+          if (oldest === undefined) {
+            break;
+          }
+          next.delete(oldest);
+        }
+        next.set(key, { identity: who, expiresAt });
+        return next;
+      });
       return who;
     });
 
@@ -134,6 +153,7 @@ export const makeSlackProvider = Effect.gen(function* () {
     });
 
   const provider: ChatProviderShape = {
+    ...makeSlackConnect(wire),
     provider: SLACK_PROVIDER_ID,
     connectionOf: (authAccountId) => {
       const [team, user, ...rest] = authAccountId.split(":");
@@ -174,6 +194,13 @@ export const makeSlackProvider = Effect.gen(function* () {
           AuthRevoked: () => Effect.void,
           SlackApiError: () => Effect.void,
         }),
+        Effect.tap(() =>
+          Ref.update(identities, (map) => {
+            const next = new Map(map);
+            next.delete(bodyHash(Redacted.value(token)));
+            return next;
+          })
+        ),
         Effect.mapError(readError),
         Effect.withSpan("SlackProvider.revoke")
       ),
@@ -184,57 +211,10 @@ export const makeSlackProvider = Effect.gen(function* () {
       ),
     historyThrottled: !config.appListed,
     tokenless: false,
-    act: (request) =>
-      Effect.gen(function* () {
-        if (Option.isNone(config.botToken)) {
-          return yield* new Rejected({ reason: "our app is not installed" });
-        }
-        const token = config.botToken.value;
-        const bot = yield* identify(token);
-        if (bot.team_id !== request.workspaceExternalId) {
-          return yield* new Rejected({
-            reason: "Avazal's Slack app isn't installed in this workspace",
-          });
-        }
-        const stamp = serverClock(yield* Clock.currentTimeMillis);
-        const resolved = resolveAppAction(request.payload, {
-          actionId: request.actionId,
-          actorMemberId: request.actorMemberId,
-          blockId: request.blockId,
-          stamp,
-          value: request.value,
-        });
-        if (resolved._tag === "Unsupported") {
-          return yield* new Rejected({ reason: resolved.reason });
-        }
-        const blocks = JSON.stringify(resolved.blocks);
-        const result = yield* wire.call(
-          "chat.update",
-          {
-            channel: request.conversationId,
-            ts: request.messageId,
-            text: resolved.text,
-            blocks,
-          },
-          UpdatedMessage,
-          { token, teamId: bot.team_id }
-        );
-        return messageChanges(
-          request.conversationId,
-          result.message ??
-            decodeMessage({
-              type: "message",
-              ts: request.messageId,
-              text: resolved.text,
-              blocks: resolved.blocks,
-            })
-        );
-      }).pipe(
-        Effect.mapError((error) =>
-          error._tag === "Rejected" ? error : mapWriteError(error)
-        ),
-        Effect.withSpan("SlackProvider.act")
-      ),
+    act: () =>
+      Effect.fail(
+        new Rejected({ reason: "Open this action in Slack to continue" })
+      ).pipe(Effect.withSpan("SlackProvider.act")),
     linkOut: (target) => {
       if (target.huddle === true && target.conversationId !== undefined) {
         const huddle = new URLSearchParams({

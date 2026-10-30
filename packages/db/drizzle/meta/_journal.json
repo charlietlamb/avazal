@@ -372,6 +372,34 @@
       "when": 1793231538543,
       "tag": "0052_low_sinister_six",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1793276609920,
+      "tag": "0053_marvelous_zemo",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1793277420847,
+      "tag": "0054_majestic_union_jack",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1793280920301,
+      "tag": "0055_clever_apocalypse",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1793281654540,
+      "tag": "0056_omniscient_squadron_sinister",
+      "breakpoints": true
     }
   ]
 }

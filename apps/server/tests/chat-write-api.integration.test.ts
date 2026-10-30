@@ -540,62 +540,67 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
       }).pipe(Effect.scoped)
   );
 
-  it.effect("our app's buttons act in place; other messages refuse", () =>
-    Effect.gen(function* () {
-      const fake = yield* SlackFake;
-      yield* fake.addUser({
-        id: TEST_BOT_USER,
-        name: "autumn",
-        realName: "Autumn Billing",
-        isBot: true,
-      });
-      yield* fake.join({ channel: SLACK.general, user: TEST_BOT_USER });
-      const approval = [
-        { type: "section", text: { type: "mrkdwn", text: "*Refund request*" } },
-        {
-          type: "actions",
-          block_id: "refund",
-          elements: [
-            {
-              type: "button",
-              text: { type: "plain_text", text: "Approve refund" },
-              action_id: "approve",
-              value: "refund",
-            },
-          ],
-        },
-      ];
-      const posted = yield* postAsOurApp(SLACK.general, approval);
-      const { call, conversationOf, refresh } =
-        yield* connectSlack("chat-action");
-      const general = conversationOf(SLACK.general);
-      yield* refresh(SLACK.general);
-      const act = (messageId: string, actionId: string) =>
-        call(
-          `/v1/chat/conversations/${general}/messages/${messageId}/actions`,
-          json("POST", { actionId, blockId: "refund", value: "refund" })
+  it.effect(
+    "Slack actions refuse unsupported business execution without rewriting cards",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.addUser({
+          id: TEST_BOT_USER,
+          name: "autumn",
+          realName: "Autumn Billing",
+          isBot: true,
+        });
+        yield* fake.join({ channel: SLACK.general, user: TEST_BOT_USER });
+        const approval = [
+          {
+            type: "section",
+            text: { type: "mrkdwn", text: "*Refund request*" },
+          },
+          {
+            type: "actions",
+            block_id: "refund",
+            elements: [
+              {
+                type: "button",
+                text: { type: "plain_text", text: "Approve refund" },
+                action_id: "approve",
+                value: "refund",
+              },
+            ],
+          },
+        ];
+        const posted = yield* postAsOurApp(SLACK.general, approval);
+        const { call, conversationOf, refresh } =
+          yield* connectSlack("chat-action");
+        const general = conversationOf(SLACK.general);
+        yield* refresh(SLACK.general);
+        const act = (messageId: string, actionId: string) =>
+          call(
+            `/v1/chat/conversations/${general}/messages/${messageId}/actions`,
+            json("POST", { actionId, blockId: "refund", value: "refund" })
+          );
+        const before = yield* fake.message(SLACK.general, posted.ts);
+        const response = yield* act(posted.ts, "approve");
+        expect(response.status).toBe(422);
+        expect(response.body).toEqual({
+          _tag: "ChatRejected",
+          reason: "Open this action in Slack to continue",
+        });
+        expect(yield* fake.message(SLACK.general, posted.ts)).toEqual(before);
+        const page = yield* call(`/v1/chat/conversations/${general}/messages`);
+        const stored = page.body.messages.find(
+          (message: { id: string }) => message.id === posted.ts
         );
-      expect((yield* act(posted.ts, "approve")).status).toBe(204);
-      const updated = yield* fake.message(SLACK.general, posted.ts);
-      const blocks = Array.isArray(updated?.blocks) ? updated.blocks : [];
-      expect([updated?.text, blocks.length, blocks[0]]).toEqual([
-        "Refund approved",
-        2,
-        approval[0],
-      ]);
-      const page = yield* call(`/v1/chat/conversations/${general}/messages`);
-      const stored = page.body.messages.find(
-        (message: { id: string }) => message.id === posted.ts
-      );
-      expect(stored.attachments).toEqual([
-        { _tag: "ProviderBlocks", provider: "slack", payload: blocks },
-      ]);
-      const bobs = yield* messageIdOf(general, "On my way");
-      expect((yield* act(bobs, "approve")).body).toEqual({
-        _tag: "ChatRejected",
-        reason: "Only Avazal's own app acts here",
-      });
-    }).pipe(Effect.scoped)
+        expect(stored.attachments).toEqual([
+          { _tag: "ProviderBlocks", provider: "slack", payload: approval },
+        ]);
+        const bobs = yield* messageIdOf(general, "On my way");
+        expect((yield* act(bobs, "approve")).body).toEqual({
+          _tag: "ChatRejected",
+          reason: "Only Avazal's own app acts here",
+        });
+      }).pipe(Effect.scoped)
   );
 
   it.effect(

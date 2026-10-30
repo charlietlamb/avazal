@@ -6,10 +6,12 @@ import {
   chatDelivery,
   chatEvent,
   chatMessage,
+  chatOperation,
   chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { OPERATION_RETENTION_MS } from "@avazal/schema/chat-operation-result";
 import {
   and,
   desc,
@@ -57,6 +59,12 @@ export const SweepLive = Layer.effect(
 
     const prune = (now: number) =>
       Effect.promise(async () => {
+        const operations = await db
+          .delete(chatOperation)
+          .where(
+            lt(chatOperation.createdAt, new Date(now - OPERATION_RETENTION_MS))
+          )
+          .returning({ id: chatOperation.operationId });
         const events = await db
           .delete(chatEvent)
           .where(lt(chatEvent.createdAt, before(now, EVENTS_KEPT)))
@@ -83,6 +91,7 @@ export const SweepLive = Layer.effect(
           )
           .returning({ id: chatMessage.externalId });
         return {
+          operations: operations.length,
           events: events.length,
           deliveries: deliveries.length,
           messages: expired.length,

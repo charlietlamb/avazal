@@ -17,6 +17,9 @@ const makeChatAccountHooks = Effect.gen(function* () {
   ) => {
     const exit = await Runtime.runPromiseExit(runtime)(
       connect.onLinked(account, Effect.promise(organization)).pipe(
+        Effect.catchTag("ChatConnectAccountMismatch", () =>
+          Effect.fail(new LinkRejected({ code: "wrong_account" }))
+        ),
         Effect.catchTag("ChatWithoutOrganization", () =>
           Effect.fail(new LinkRejected({ code: "no_organization" }))
         ),

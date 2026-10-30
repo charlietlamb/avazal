@@ -141,7 +141,8 @@ export interface SlackWireShape {
     method: SlackMethod,
     params: Params,
     schema: Schema.Schema<A, I>,
-    caller: Caller
+    caller: Caller,
+    multipart?: FormData
   ) => Effect.Effect<A, WireError>;
 }
 
@@ -202,19 +203,30 @@ export const SlackWireLive = Layer.effect(
       method: SlackMethod,
       params: Params,
       schema: Schema.Schema<A, I>,
-      caller: Caller
+      caller: Caller,
+      multipart?: FormData
     ): Effect.Effect<A, WireError> =>
       Effect.gen(function* () {
         yield* reserve(method, caller.teamId);
-        const request = HttpClientRequest.post(
+        const postRequest = HttpClientRequest.post(
           `${config.apiUrl}/${method}`
         ).pipe(
           HttpClientRequest.bearerToken(Redacted.value(caller.token)),
-          HttpClientRequest.bodyText(
-            formBody(params),
-            "application/x-www-form-urlencoded"
-          )
+          multipart === undefined
+            ? HttpClientRequest.bodyText(
+                formBody(params),
+                "application/x-www-form-urlencoded"
+              )
+            : HttpClientRequest.bodyFormData(multipart)
         );
+        const request =
+          method === "conversations.declineSharedInvite"
+            ? HttpClientRequest.get(
+                `${config.apiUrl}/${method}?${formBody(params)}`
+              ).pipe(
+                HttpClientRequest.bearerToken(Redacted.value(caller.token))
+              )
+            : postRequest;
         const response = yield* http.execute(request).pipe(
           Effect.mapError(
             () => new Transient({ reason: `slack ${method} unreachable` })
@@ -261,9 +273,10 @@ export const SlackWireLive = Layer.effect(
       method: SlackMethod,
       params: Params,
       schema: Schema.Schema<A, I>,
-      caller: Caller
+      caller: Caller,
+      multipart?: FormData
     ) =>
-      once(method, params, schema, caller).pipe(
+      once(method, params, schema, caller, multipart).pipe(
         (attempt) =>
           retriesSafely(method)
             ? Effect.retry(attempt, {

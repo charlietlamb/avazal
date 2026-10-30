@@ -240,6 +240,7 @@ export const setUsergroups = async (
       name: group.name,
       description: group.description,
       memberExternalIds: [...group.memberIds],
+      disabled: group.disabled ?? false,
       syncedAt: context.now,
     }))
   );
@@ -253,6 +254,7 @@ export const setUsergroups = async (
         name: sql`excluded.name`,
         description: sql`excluded.description`,
         memberExternalIds: sql`excluded.member_external_ids`,
+        disabled: sql`excluded.disabled`,
         syncedAt: context.now,
       },
     });

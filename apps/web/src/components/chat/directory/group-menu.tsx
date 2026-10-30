@@ -1,0 +1,106 @@
+import type { Member, Usergroup } from "@avazal/schema/chat";
+import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/dropdown-menu";
+import { useState } from "react";
+import { failureReason } from "@/chat/composer/send-failure";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { DotsIcon } from "@/components/chat/chat-icons";
+import { GroupDialog } from "./group-dialog";
+import { GroupMembersDialog } from "./group-members-dialog";
+import { useGroupWrite } from "./use-group-write";
+
+export function GroupMenu({
+  group,
+  members,
+}: {
+  readonly group: Usergroup;
+  readonly members: readonly Member[];
+}) {
+  const { provider, workspaceId } = useChatDirectory();
+  const [dialog, setDialog] = useState<"edit" | "members" | "state" | null>(
+    null
+  );
+  const { save, allowed, unresolved } = useGroupWrite(() => setDialog(null));
+  if (provider !== "slack" || workspaceId === null) {
+    return null;
+  }
+  const close = () => setDialog(null);
+  const changeState = () => {
+    if (unresolved) {
+      return Promise.reject(
+        new Error(
+          "Refresh the group to confirm its current state before trying again."
+        )
+      );
+    }
+    return save
+      .mutateAsync({
+        _tag: group.disabled ? "Enable" : "Disable",
+        id: group.externalId,
+      })
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          throw new Error(failureReason(error, "Slack"));
+        }
+      );
+  };
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`Manage ${group.name}`}
+          className="flex size-7 items-center justify-center rounded-item text-icon hover:bg-menu-selected"
+        >
+          <DotsIcon className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => setDialog("edit")}>
+            Edit group
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!allowed || group.disabled}
+            onClick={() => setDialog("members")}
+          >
+            Edit members
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!allowed}
+            onClick={() => setDialog("state")}
+          >
+            {group.disabled ? "Enable group" : "Disable group"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {dialog === "edit" ? <GroupDialog group={group} onClose={close} /> : null}
+      {dialog === "members" ? (
+        <GroupMembersDialog
+          group={group}
+          members={members}
+          onClose={close}
+          workspaceId={workspaceId}
+        />
+      ) : null}
+      {dialog === "state" ? (
+        <ConfirmDialog
+          confirmLabel={group.disabled ? "Enable group" : "Disable group"}
+          description={
+            group.disabled
+              ? "People can mention this user group again."
+              : "The group will stop receiving mentions. You can enable it again later."
+          }
+          destructive={!group.disabled}
+          onClose={close}
+          onConfirm={changeState}
+          open
+          title={`${group.disabled ? "Enable" : "Disable"} ${group.name}?`}
+        />
+      ) : null}
+    </>
+  );
+}

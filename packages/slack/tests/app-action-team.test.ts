@@ -54,8 +54,16 @@ const actIn = (workspaceExternalId: string) =>
         blockId: null,
         conversationId: ExternalId.make(DEFAULT_WORKSPACE.general),
         messageId: ExternalId.make("1.000001"),
-        payload: null,
-        value: null,
+        payload: [
+          {
+            type: "actions",
+            block_id: "refund",
+            elements: [
+              { type: "button", action_id: "approve", value: "refund" },
+            ],
+          },
+        ],
+        value: "refund",
         workspaceExternalId: ExternalId.make(workspaceExternalId),
       })
       .pipe(Effect.flip)
@@ -73,19 +81,22 @@ it.live(Live)("app actions with the global bot token", (it) => {
       const failure = yield* actIn("T0REALWORK");
       expect(failure).toMatchObject({
         _tag: "Rejected",
-        reason: "Avazal's Slack app isn't installed in this workspace",
+        reason: "Open this action in Slack to continue",
       });
       expect(yield* updates).toBe(0);
     })
   );
 
-  it.effect("acts in the bot token's own workspace", () =>
-    Effect.gen(function* () {
-      const failure = yield* actIn(DEFAULT_WORKSPACE.team);
-      expect(failure).toMatchObject({ _tag: "Rejected" });
-      expect(failure).not.toMatchObject({
-        reason: "Avazal's Slack app isn't installed in this workspace",
-      });
-    })
+  it.effect(
+    "does not fabricate execution in the bot token's own workspace",
+    () =>
+      Effect.gen(function* () {
+        const failure = yield* actIn(DEFAULT_WORKSPACE.team);
+        expect(failure).toMatchObject({ _tag: "Rejected" });
+        expect(yield* updates).toBe(0);
+        expect(failure).toMatchObject({
+          reason: "Open this action in Slack to continue",
+        });
+      })
   );
 });

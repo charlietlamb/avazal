@@ -121,3 +121,23 @@ Paper Charlie 2 → avazal chat → `2G1E-0`. New message reserves a 216px resul
 ## Compact popovers and menus
 
 Charlie 2 / avazal chat board `2G50-0` follows the Cursor model-menu reference (https://mobbin.com/screens/5086a06b-e76b-49ad-a5e4-c2100759b758). Shared popovers, dropdowns, context menus, selects and suggestion lists use the same menu surface: 8px corners, one inset hairline, soft downward shadow, no extra border or top bevel. Menus have 4px outer padding, 32px action rows, 13px native text and 8px icon gaps. Compact membership lists retain 28px rows and 16px avatars, with 13px medium names and 11px tabular timestamps. Popup motion uses 98% scale over 100ms, disabled under reduced motion. Dialog geometry remains separate.
+
+## Slack user group management
+
+Paper source is Charlie 2, Avazal run, board `2MNF-0`. Reuse the create-channel dialog and member picker. Metadata editing has name, mention handle and description. Membership editing is a separate dialog. Enable and disable are explicit row actions. Preserve entered values after conflicts or permission failures. Missing OAuth scope disables writes with a reconnect explanation.
+
+| Data | Route |
+|---|---|
+| Groups and members | `GET /v1/chat/workspaces/:workspaceId/usergroups` |
+| Create, update, membership, enable, disable | `POST /v1/chat/workspaces/:workspaceId/usergroups` with `UsergroupCommand` |
+| Account operation availability | `GET /v1/chat/workspaces` |
+
+Use existing 480px dialog width, menu background, labels, fields, footer and recipient chips. Do not introduce separate colors or spacing.
+
+### Slack profile photo
+
+Source: Charlie 2 / Avazal run, Paper `2MOM-0`, derived from existing profile dialog `2B8N-0`. Keep the existing 480px `ChatDialog`, field and footer tokens. The photo action opens a square preview with crop/zoom controls, an explicit save, and remove action. Keep the name/profile form independent. Use `PUT /v1/chat/workspaces/:workspaceId/me/photo` with the shared Upload/Remove request. Preserve preview after errors; unresolved or accepted-but-unrefreshed writes require refresh instead of another upload. Revoke preview object URLs and dispose decoded image resources when replaced or closed.
+
+### Featured workflows
+
+Source: Charlie 2 / Avazal run, Paper `2MPQ-0`. Use the existing 480px dialog with ordered workflow rows, compact move up/down/remove controls, a Slack workflow-link input and explicit Save order. Preserve edits on failure and disable all editing during save. Empty, loading, missing-permission and unresolved-write states use existing field/failure/footer primitives. GET/PUT `/v1/chat/conversations/:conversationId/featured-workflows` controls channel placement only. It does not discover or execute workflows.

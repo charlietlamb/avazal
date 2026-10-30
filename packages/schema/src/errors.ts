@@ -65,7 +65,7 @@ export const permissionResultPath = (capability: Capability) =>
 const isChatProvider = Schema.is(ChatProviderId);
 
 export const connectResultPath = (code: string, providerId: string) => {
-  if (isChatProvider(providerId)) {
+  if (isChatProvider(providerId) || providerId === "slack-connect") {
     return CHAT_CONNECT_RESULT_PATH;
   }
   return code === "wrong_account"

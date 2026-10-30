@@ -1,9 +1,11 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { chatBoard } from "@avazal/testing/chat-boards";
 import { useState } from "react";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
 import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
 import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
+import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dialog";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SnippetDialog } from "@/components/chat/composer/snippet-dialog";
 import { DeleteMessageDialog } from "@/components/chat/delete-message-dialog";
@@ -16,6 +18,8 @@ import type {
   DialogScene,
   DialogState,
 } from "@/components/dev/chat-dialog-scenes";
+import { fixtureConnection } from "./chat-fixture-board";
+import { connectFixture } from "./connect-fixture";
 
 export function ChatDialogPreview({
   messages,
@@ -44,6 +48,19 @@ export function ChatDialogPreview({
     return null;
   }
   switch (scene) {
+    case "slack-connect":
+      return (
+        <SlackConnectDialog
+          backend={connectFixture(state)}
+          onClose={close}
+          workspace={
+            fixtureConnection(
+              chatBoard(new Date("2026-10-29T12:00:00Z")),
+              "live"
+            ).workspace
+          }
+        />
+      );
     case "new-message":
       return <NewMessageForm onClose={close} />;
     case "create-channel":

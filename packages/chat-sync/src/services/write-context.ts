@@ -10,14 +10,16 @@ import {
   ChatProviders,
   type ChatSession,
 } from "@avazal/chat/chat-provider";
-import type { ChatWriteError, Rejected } from "@avazal/chat/errors";
-import type { ChatCapabilities } from "@avazal/schema/chat";
+import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
+import { operationsOf } from "@avazal/chat/operation-availability";
+import type { ChatCapabilities, ConversationKind } from "@avazal/schema/chat";
 import {
   ChatProviderId,
   ChatWorkspaceId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { ChatOperation } from "@avazal/schema/chat-operations";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { writeRejection } from "../domain/write-rejection";
@@ -150,3 +152,26 @@ export const WriteContextLive = Layer.effect(
     });
   })
 );
+
+export const requireOperation = (
+  writer: Writer,
+  operation: ChatOperation,
+  inviteKind?: ConversationKind
+) => {
+  const availability = operationsOf({
+    provider: decodeProvider(writer.viewer.workspace.provider),
+    status: "active",
+    scope: writer.viewer.scope ?? null,
+    inviteKind,
+  })[operation];
+  return availability._tag === "Available"
+    ? Effect.void
+    : Effect.fail(
+        new Rejected({
+          reason:
+            availability._tag === "MissingScope"
+              ? `Reconnect Slack to grant ${availability.scopes.join(", ")}`
+              : "This action is not available for this account",
+        })
+      );
+};

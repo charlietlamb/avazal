@@ -1,10 +1,19 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { exchangeCode, identify } from "@avazal/slack/oauth";
-import { authorizationParams } from "@avazal/slack/scopes";
+import {
+  BotIdentity,
+  exchangeBotCode,
+  identifyBot,
+} from "@avazal/slack/oauth-bot";
+import {
+  authorizationParams,
+  CONNECT_BOT_SCOPES,
+  SLACK_CONNECT_PROVIDER_ID,
+} from "@avazal/slack/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { FetchHttpClient, type HttpClient } from "@effect/platform";
 import type { GenericOAuthConfig } from "better-auth/plugins";
-import { Effect, Redacted } from "effect";
+import { Clock, Effect, Redacted, Schema } from "effect";
 import type { AuthConfigShape, SlackOAuthConfig } from "./config";
 
 const run = <A, E>(effect: Effect.Effect<A, E, HttpClient.HttpClient>) =>
@@ -57,12 +66,83 @@ const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
   mapProfileToUser: () => ({}),
 });
 
+const connectRedirectUrl = (slack: SlackOAuthConfig) =>
+  slack.redirectUrl
+    ? new URL(
+        `/api/auth/oauth2/callback/${SLACK_CONNECT_PROVIDER_ID}`,
+        slack.redirectUrl
+      ).href
+    : undefined;
+
+const slackConnectProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
+  providerId: SLACK_CONNECT_PROVIDER_ID,
+  clientId: slack.clientId,
+  clientSecret: Redacted.value(slack.clientSecret),
+  authorizationUrl: slack.authorizationUrl,
+  tokenUrl: slack.tokenUrl,
+  scopes: [...CONNECT_BOT_SCOPES],
+  pkce: true,
+  disableSignUp: true,
+  ...(connectRedirectUrl(slack)
+    ? { redirectURI: connectRedirectUrl(slack) }
+    : {}),
+  getToken: ({ code, redirectURI, codeVerifier }) =>
+    run(
+      exchangeBotCode({
+        clientId: slack.clientId,
+        clientSecret: Redacted.value(slack.clientSecret),
+        code,
+        redirectUri: connectRedirectUrl(slack) ?? redirectURI,
+        codeVerifier,
+        tokenUrl: slack.tokenUrl,
+      }).pipe(
+        Effect.flatMap((access) =>
+          Effect.map(Clock.currentTimeMillis, (now) => ({
+            accessToken: access.access_token,
+            tokenType: access.token_type,
+            ...(access.refresh_token
+              ? { refreshToken: access.refresh_token }
+              : {}),
+            ...(access.expires_in
+              ? {
+                  accessTokenExpiresAt: new Date(
+                    now + access.expires_in * 1000
+                  ),
+                }
+              : {}),
+            scopes: access.scope.split(","),
+            idToken: JSON.stringify({
+              teamId: access.team.id,
+              installerId: access.authed_user.id,
+            }),
+          }))
+        )
+      )
+    ),
+  getUserInfo: (tokens) =>
+    tokens.accessToken === undefined || tokens.idToken === undefined
+      ? Promise.resolve(null)
+      : run(
+          Schema.decodeUnknown(Schema.parseJson(BotIdentity))(
+            tokens.idToken
+          ).pipe(
+            Effect.flatMap((identity) =>
+              identifyBot(slack.apiUrl, tokens.accessToken ?? "", identity)
+            )
+          )
+        ),
+  mapProfileToUser: () => ({}),
+});
+
 export const CHAT_PROVIDER_IDS: ReadonlySet<string> = new Set([
   SLACK_PROVIDER_ID,
+  SLACK_CONNECT_PROVIDER_ID,
 ]);
 
 export const chatProviders = (config: AuthConfigShape) =>
-  config.slack ? [slackProvider(config.slack)] : [];
+  config.slack
+    ? [slackProvider(config.slack), slackConnectProvider(config.slack)]
+    : [];
 
 export const connectableChatProviders = (
   config: AuthConfigShape
@@ -72,5 +152,8 @@ export const chatLinkOrigins = (
   config: AuthConfigShape
 ): Readonly<Record<string, string>> =>
   config.slack?.redirectUrl
-    ? { [SLACK_PROVIDER_ID]: new URL(config.slack.redirectUrl).origin }
+    ? {
+        [SLACK_PROVIDER_ID]: new URL(config.slack.redirectUrl).origin,
+        [SLACK_CONNECT_PROVIDER_ID]: new URL(config.slack.redirectUrl).origin,
+      }
     : {};

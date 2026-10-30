@@ -13,10 +13,12 @@ import {
   resolveMembers,
   searchChat,
   setMyDnd,
+  setMyPhoto,
   setMyPresence,
   setMyProfile,
   setMyStatus,
   updateConversation,
+  writeUsergroup,
 } from "@/chat/directory-api";
 
 const API_DIRECTORY_BACKEND = {
@@ -33,10 +35,12 @@ const API_DIRECTORY_BACKEND = {
   resolveMembers,
   searchChat,
   setMyDnd,
+  setMyPhoto,
   setMyPresence,
   setMyProfile,
   setMyStatus,
   updateConversation,
+  writeUsergroup,
 };
 
 export type DirectoryBackend = typeof API_DIRECTORY_BACKEND;

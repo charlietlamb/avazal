@@ -11,6 +11,7 @@ export type ChannelDialog =
       readonly conversation: Conversation;
       readonly field: EditField;
     }
+  | { readonly kind: "workflows"; readonly conversation: Conversation }
   | { readonly kind: "invite"; readonly conversation: Conversation }
   | {
       readonly kind: "kick";

@@ -99,12 +99,16 @@ function OptionRow({
 }
 
 export function MemberPicker({
+  disabled = false,
   existing,
+  eligible,
   onChange,
   picked,
   workspaceId,
 }: {
+  readonly disabled?: boolean;
   readonly existing: ReadonlySet<string>;
+  readonly eligible?: (member: Member) => boolean;
   readonly onChange: (members: readonly Member[]) => void;
   readonly picked: readonly Member[];
   readonly workspaceId: ChatWorkspaceId;
@@ -118,9 +122,11 @@ export function MemberPicker({
   const groups = useQuery(usergroupsQuery(backend, workspaceId));
   const options = pickerOptions({
     existing,
-    groups: groups.data?.usergroups ?? [],
+    groups: (groups.data?.usergroups ?? []).filter((group) => !group.disabled),
     orgs: orgsById(orgs),
-    people: people.data ?? [],
+    people: eligible
+      ? (people.data ?? []).filter(eligible)
+      : (people.data ?? []),
     picked,
     query,
   });
@@ -158,7 +164,7 @@ export function MemberPicker({
     }
   };
   return (
-    <>
+    <fieldset className="contents" disabled={disabled}>
       <RecipientField>
         {picked.map((member) => (
           <RecipientChip
@@ -205,6 +211,6 @@ export function MemberPicker({
           />
         ))}
       </div>
-    </>
+    </fieldset>
   );
 }

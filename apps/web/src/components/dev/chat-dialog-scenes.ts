@@ -1,4 +1,5 @@
 const DIALOG_SCENES = [
+  "slack-connect",
   "new-message",
   "create-channel",
   "rename",

@@ -22,7 +22,7 @@ export interface ActionScope {
   ) => void;
 }
 
-export const isOwnApp = (message: ChatMessage, ownAppId: string | null) =>
+const isOwnApp = (message: ChatMessage, ownAppId: string | null) =>
   ownAppId !== null &&
   message.author._tag === "App" &&
   message.author.appId === ownAppId;
@@ -50,7 +50,7 @@ interface Request {
 }
 
 function useActionState() {
-  const { capabilities, ownAppId } = useChatDirectory();
+  const { capabilities, ownAppId, operations, provider } = useChatDirectory();
   const target = useMessageTarget();
   const value = useMessageActions();
   const [pending, setPending] = useState<string | null>(null);
@@ -59,7 +59,9 @@ function useActionState() {
   const message = target?.message ?? null;
   const mode = modeOf(
     message === null || value === null,
-    message !== null && isOwnApp(message, ownAppId),
+    (operations?.appAction._tag === "Available" || provider === "sandbox") &&
+      message !== null &&
+      isOwnApp(message, ownAppId),
     capabilities?.linkOut !== undefined && capabilities.linkOut !== null
   );
   const perform = (key: string, action: AppAction | null) => {

@@ -31,6 +31,7 @@ export const REQUIRED_USER_SCOPES = [
 ] as const;
 
 export const OPTIONAL_USER_SCOPES = [
+  "usergroups:write",
   "files:read",
   "files:write",
   "search:read",
@@ -48,3 +49,11 @@ export const USER_SCOPES: readonly string[] = [
 export const authorizationParams = (): Record<string, string> => ({
   user_scope: USER_SCOPES.join(","),
 });
+
+export const SLACK_CONNECT_PROVIDER_ID = "slack-connect";
+export const CONNECT_BOT_SCOPES = [
+  "users:read",
+  "users:read.email",
+  "conversations.connect:write",
+  "conversations.connect:manage",
+] as const;

@@ -20,6 +20,20 @@ import {
   Workspace,
 } from "./chat";
 import {
+  ConnectCommand,
+  ConnectInvites,
+  ConnectRecovery,
+  ConnectResult,
+} from "./chat-connect";
+import {
+  FeaturedWorkflowCommand,
+  FeaturedWorkflowList,
+} from "./chat-featured-workflows";
+import {
+  FollowedThreadsImported,
+  FollowedThreadsSnapshot,
+} from "./chat-followed-threads";
+import {
   ChatAccountId,
   ChatProviderId,
   ChatWorkspaceId,
@@ -27,7 +41,15 @@ import {
   ExternalId,
 } from "./chat-ids";
 import { ChatMessage } from "./chat-message";
+import {
+  OperationHeaders,
+  OperationId,
+  OperationReceipt,
+} from "./chat-operation-result";
+import { ChatOperations } from "./chat-operations";
+import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
+import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
 
 export const ChatWriteOutcome = Schema.Literal("unknown", "delivered");
@@ -38,7 +60,9 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   {
     reason: Schema.String,
     outcome: Schema.optional(ChatWriteOutcome),
+    reconciliationId: Schema.optional(OperationId),
     reconnect: Schema.optional(Schema.Boolean),
+    recovery: Schema.optional(ConnectRecovery),
   },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
@@ -48,6 +72,7 @@ export const ChatAccount = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   memberId: ExternalId,
   status: ChatAccountStatus,
+  operations: Schema.optional(ChatOperations),
 });
 export type ChatAccount = typeof ChatAccount.Type;
 
@@ -218,6 +243,16 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
 
 export class ChatReadApi extends HttpApiGroup.make("chatRead")
   .add(
+    HttpApiEndpoint.get(
+      "featuredWorkflows",
+      "/v1/chat/conversations/:conversationId/featured-workflows"
+    )
+      .setPath(ConversationPath)
+      .addSuccess(FeaturedWorkflowList)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
     HttpApiEndpoint.get("sidebar", "/v1/chat/sidebar")
       .setUrlParams(WorkspaceQuery)
       .addSuccess(SidebarPage)
@@ -373,6 +408,18 @@ export const ForwardRequest = Schema.Struct({
 
 export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
   .add(
+    HttpApiEndpoint.put(
+      "mutateFeaturedWorkflows",
+      "/v1/chat/conversations/:conversationId/featured-workflows"
+    )
+      .setHeaders(OperationHeaders)
+      .setPath(ConversationPath)
+      .setPayload(FeaturedWorkflowCommand)
+      .addSuccess(FeaturedWorkflowList)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
     HttpApiEndpoint.post(
       "send",
       "/v1/chat/conversations/:conversationId/messages"
@@ -481,6 +528,7 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       "schedule",
       "/v1/chat/conversations/:conversationId/scheduled"
     )
+      .setHeaders(OperationHeaders)
       .setPath(ConversationPath)
       .setPayload(ScheduleMessageRequest)
       .addSuccess(ScheduledMessage, { status: 201 })
@@ -502,10 +550,22 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       "unschedule",
       "/v1/chat/conversations/:conversationId/scheduled/:scheduledId"
     )
+      .setHeaders(OperationHeaders)
       .setPath(
         Schema.Struct({ ...ConversationPath.fields, scheduledId: ExternalId })
       )
       .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "importFollowedThreads",
+      "/v1/chat/workspaces/:workspaceId/followed-threads"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(FollowedThreadsSnapshot)
+      .addSuccess(FollowedThreadsImported)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
@@ -559,6 +619,53 @@ export const ResolveMembersResult = Schema.Struct({
 export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
   .add(
     HttpApiEndpoint.get(
+      "connectInvites",
+      "/v1/chat/workspaces/:workspaceId/connect-invites"
+    )
+      .setPath(WorkspacePath)
+      .setUrlParams(
+        Schema.Struct({
+          cursor: Schema.optional(Schema.String.pipe(Schema.maxLength(512))),
+        })
+      )
+      .addSuccess(ConnectInvites)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "connectWrite",
+      "/v1/chat/workspaces/:workspaceId/connect-invites"
+    )
+      .setPath(WorkspacePath)
+      .setHeaders(OperationHeaders)
+      .setPayload(ConnectCommand)
+      .addSuccess(ConnectResult)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "operationReceipt",
+      "/v1/chat/workspaces/:workspaceId/operations/:operationId"
+    )
+      .setPath(
+        Schema.Struct({ ...WorkspacePath.fields, operationId: OperationId })
+      )
+      .addSuccess(OperationReceipt)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put("setPhoto", "/v1/chat/workspaces/:workspaceId/me/photo")
+      .setHeaders(OperationHeaders)
+      .setPath(WorkspacePath)
+      .setPayload(ProfilePhotoRequest)
+      .addSuccess(MemberProfile)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
       "member",
       "/v1/chat/workspaces/:workspaceId/members/:memberId"
     )
@@ -596,6 +703,18 @@ export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
       .setPath(WorkspacePath)
       .addSuccess(UsergroupPage)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "writeUsergroup",
+      "/v1/chat/workspaces/:workspaceId/usergroups"
+    )
+      .setHeaders(OperationHeaders)
+      .setPath(WorkspacePath)
+      .setPayload(UsergroupCommand)
+      .addSuccess(UsergroupWriteResult)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
   )
   .add(
     HttpApiEndpoint.put(

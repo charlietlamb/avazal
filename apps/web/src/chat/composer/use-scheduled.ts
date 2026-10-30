@@ -15,9 +15,11 @@ export function useScheduled(
   threadRootId: ExternalId | null
 ) {
   const { backend } = useChatWrite();
-  const { capabilities } = useChatDirectory();
+  const { capabilities, operations } = useChatDirectory();
   const queryClient = useQueryClient();
-  const enabled = capabilities?.scheduleSend === true;
+  const enabled =
+    capabilities?.scheduleSend === true &&
+    (operations === undefined || operations.schedule._tag === "Available");
   const options = scheduledQuery(
     enabled ? conversation.workspaceId : null,
     backend.scheduled

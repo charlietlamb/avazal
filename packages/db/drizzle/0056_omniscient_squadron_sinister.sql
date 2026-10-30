@@ -1,0 +1,1 @@
+CREATE INDEX "chat_operation_created_idx" ON "chat_operation" USING btree ("created_at");

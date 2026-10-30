@@ -47,6 +47,11 @@ export interface ChatLookupsShape {
     conversationId: ConversationId,
     messageId: ExternalId
   ) => Effect.Effect<Option.Option<ChatMessage>>;
+  readonly providerFollowed: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<
+    readonly { readonly conversationId: string; readonly rootId: string }[]
+  >;
   readonly workspaceViewer: (
     session: Session,
     workspaceId: ChatWorkspaceId
@@ -125,6 +130,27 @@ export const ChatLookupsLive = Layer.effect(
         return Option.map(Option.fromNullable(row), (found) => found.following);
       }).pipe(Effect.withSpan("ChatLookups.following"));
 
+    const providerFollowed = (accountId: ChatAccountId) =>
+      Effect.promise(() =>
+        db
+          .select({
+            conversationId: chatConversation.externalId,
+            rootId: chatThreadState.rootMessageId,
+          })
+          .from(chatThreadState)
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatThreadState.conversationId)
+          )
+          .where(
+            and(
+              eq(chatThreadState.accountId, accountId),
+              eq(chatThreadState.following, true),
+              eq(chatThreadState.source, "provider")
+            )
+          )
+      ).pipe(Effect.withSpan("ChatLookups.providerFollowed"));
+
     const conversationIds = (
       accountId: ChatAccountId,
       externalIds: readonly string[]
@@ -161,6 +187,7 @@ export const ChatLookupsLive = Layer.effect(
       workspaceViewer,
       message,
       following,
+      providerFollowed,
     });
   })
 );

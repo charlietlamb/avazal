@@ -11,11 +11,7 @@ const Manifest = Schema.Struct({
   }),
 });
 
-const UNUSED_SCOPES = [
-  "team.billing:read",
-  "team.preferences:read",
-  "usergroups:write",
-] as const;
+const UNUSED_SCOPES = ["team.billing:read", "team.preferences:read"] as const;
 
 const manifestOf = async (name: string) =>
   Schema.decodeUnknownSync(Manifest)(

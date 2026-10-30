@@ -19,9 +19,15 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import { SearchPage, SearchParams } from "@avazal/schema/chat-search-api";
+import {
+  type UsergroupCommand,
+  UsergroupWriteResult,
+} from "@avazal/schema/chat-usergroups";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/mail/mail-api";
+import { operationRequest } from "./operation-request";
 
 const decodeDirectory = Schema.decodeUnknownSync(ChannelDirectory);
 const decodeConversation = Schema.decodeUnknownSync(Conversation);
@@ -95,11 +101,11 @@ export const inviteMembers = async (
   conversationId: ConversationId,
   memberIds: readonly ExternalId[]
 ) =>
-  decodeMembers(
-    await json(
-      `${conversationPath(conversationId)}/members`,
-      jsonBody("POST", { memberIds })
-    )
+  operationRequest(
+    `${conversationPath(conversationId)}/members`,
+    "POST",
+    { memberIds },
+    decodeMembers
   );
 
 export const removeMember = async (
@@ -208,3 +214,26 @@ const searchParams = (input: SearchInput) => {
 
 export const searchChat = async (input: SearchInput) =>
   decodeSearch(await json(`/v1/chat/search?${searchParams(input)}`));
+
+const decodeGroupWrite = Schema.decodeUnknownSync(UsergroupWriteResult);
+export const writeUsergroup = (
+  workspaceId: ChatWorkspaceId,
+  command: UsergroupCommand
+) =>
+  operationRequest(
+    `${workspacePath(workspaceId)}/usergroups`,
+    "POST",
+    command,
+    decodeGroupWrite
+  );
+
+export const setMyPhoto = (
+  workspaceId: ChatWorkspaceId,
+  photo: ProfilePhotoRequest
+) =>
+  operationRequest(
+    `${workspacePath(workspaceId)}/me/photo`,
+    "PUT",
+    Schema.encodeSync(ProfilePhotoRequest)(photo),
+    decodeProfile
+  );

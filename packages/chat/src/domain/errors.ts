@@ -4,12 +4,16 @@ import type {
   Transient,
 } from "@avazal/google-sync/errors";
 import { ChatWriteOutcome } from "@avazal/schema/chat-api";
+import { ConnectRecovery } from "@avazal/schema/chat-connect";
+import { OperationId } from "@avazal/schema/chat-operation-result";
 import { Schema } from "effect";
 
 export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   reason: Schema.String,
   outcome: Schema.optional(ChatWriteOutcome),
+  reconciliationId: Schema.optional(OperationId),
   reconnect: Schema.optional(Schema.Boolean),
+  recovery: Schema.optional(ConnectRecovery),
 }) {}
 
 export class OutcomeUnknown extends Schema.TaggedError<OutcomeUnknown>()(

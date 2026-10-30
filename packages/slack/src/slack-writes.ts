@@ -13,7 +13,7 @@ import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
-import { Clock, Effect, Option, Ref, Schedule, Schema } from "effect";
+import { Clock, Effect, Option, Ref, Schedule, Schema, Stream } from "effect";
 import { fallbackText } from "./mapping/fallback-text";
 import { messageChanges } from "./mapping/from-history";
 import { mrkdwnToRichText } from "./mapping/mrkdwn";
@@ -31,7 +31,7 @@ import {
   UploadTarget,
 } from "./schemas/responses";
 import type { SlackMethod } from "./tiers";
-import type { Params, WireError } from "./wire";
+import { nextCursor, type Params, type WireError } from "./wire";
 
 const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 
@@ -72,6 +72,9 @@ const REASONS: Readonly<Record<string, string>> = {
   time_too_far: "Pick a time within 120 days",
   invalid_scheduled_message_id:
     "This scheduled message was already sent or deleted",
+  bad_image: "Slack could not read this image. Choose another PNG, JPEG or GIF",
+  too_large: "Choose an image no larger than 1024 pixels",
+  too_many_frames: "Choose a still image or a shorter GIF",
   missing_scope: "Avazal needs more Slack permissions. Reconnect Slack",
   file_not_found: "This file is no longer available",
   name_taken: "That name is already taken",
@@ -237,6 +240,13 @@ export const makeWrites = (
         },
         CompletedUpload
       );
+      yield* Ref.update(deps.titles, (known) => {
+        const next = new Map(known);
+        for (const id of fileIds) {
+          next.delete(id);
+        }
+        return next;
+      });
       return yield* postedShare(conversationId, request, self, fileIds);
     });
 
@@ -314,15 +324,31 @@ export const makeWrites = (
     });
 
   const scheduled = () =>
-    Effect.map(
-      call(
-        "chat.scheduledMessages.list",
-        { limit: SCHEDULED_PAGE },
-        ScheduledList
-      ),
-      ({ result }) =>
-        result.scheduled_messages.map(
-          (entry): ScheduledSend => ({
+    Effect.gen(function* () {
+      const seen = new Set<string>();
+      const pages = Stream.paginateEffect(Option.none<string>(), (cursor) =>
+        Effect.gen(function* () {
+          const { result } = yield* call(
+            "chat.scheduledMessages.list",
+            { limit: SCHEDULED_PAGE, cursor: Option.getOrUndefined(cursor) },
+            ScheduledList
+          );
+          const next = nextCursor(result);
+          if (Option.isSome(next)) {
+            if (seen.has(next.value)) {
+              return yield* new Transient({
+                reason: "Slack repeated a scheduled messages cursor",
+              });
+            }
+            seen.add(next.value);
+          }
+          return [result.scheduled_messages, Option.map(next, Option.some)];
+        })
+      );
+      const entries = yield* pages.pipe(
+        Stream.mapConcat((page) => page),
+        Stream.runFold(new Map<string, ScheduledSend>(), (all, entry) =>
+          all.set(entry.id, {
             id: ExternalId.make(entry.id),
             conversationId: ExternalId.make(entry.channel_id),
             threadRootId: null,
@@ -330,7 +356,9 @@ export const makeWrites = (
             content: mrkdwnToRichText(entry.text),
           })
         )
-    );
+      );
+      return [...entries.values()];
+    }).pipe(Effect.withSpan("SlackWrites.scheduled"));
 
   const unschedule = (conversationId: ExternalId, scheduledId: ExternalId) =>
     Effect.asVoid(
@@ -370,9 +398,18 @@ export const makeWrites = (
       }
       const { title } = request;
       if (title !== undefined) {
-        yield* Ref.update(deps.titles, (known) =>
-          new Map(known).set(result.file_id, title)
-        );
+        yield* Ref.update(deps.titles, (known) => {
+          const next = new Map(known);
+          next.set(result.file_id, title);
+          while (next.size > 256) {
+            const oldest = next.keys().next().value;
+            if (oldest === undefined) {
+              break;
+            }
+            next.delete(oldest);
+          }
+          return next;
+        });
       }
       return ExternalId.make(result.file_id);
     });

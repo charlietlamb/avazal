@@ -9,6 +9,7 @@ import {
   chatMember,
   chatMembership,
   chatMessage,
+  chatOperation,
   chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -428,6 +429,33 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
             .set({ latestMessageAt: new Date(now) })
             .where(eq(chatConversation.workspaceId, workspaceId))
         );
+        const [account] = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(chatAccount)
+            .where(eq(chatAccount.workspaceId, workspaceId))
+        );
+        if (!account) {
+          return yield* Effect.dieMessage("Missing account");
+        }
+        yield* Effect.promise(() =>
+          db.insert(chatOperation).values([
+            {
+              accountId: account.id,
+              organizationId: account.organizationId,
+              operationId: "expired-receipt",
+              record: new Uint8Array([1]),
+              createdAt: new Date(now - Duration.toMillis("31 days")),
+            },
+            {
+              accountId: account.id,
+              organizationId: account.organizationId,
+              operationId: "current-receipt",
+              record: new Uint8Array([2]),
+              createdAt: new Date(now),
+            },
+          ])
+        );
         const sweptFor = (id: string) =>
           Effect.gen(function* () {
             yield* sweep.sweep();
@@ -437,6 +465,10 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
           });
 
         expect(yield* sweptFor(stuckId)).toEqual(["ChatWorkspaceSync"]);
+        const receipts = yield* Effect.promise(() =>
+          db.select({ id: chatOperation.operationId }).from(chatOperation)
+        );
+        expect(receipts.map((row) => row.id)).toEqual(["current-receipt"]);
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatReconcile",
           "ChatReconcile",

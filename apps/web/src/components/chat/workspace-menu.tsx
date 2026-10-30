@@ -14,6 +14,7 @@ import {
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_ICON, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
+import { LinkIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
@@ -22,6 +23,7 @@ import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
 import { type WorkspaceState, workspaceState } from "@/chat/workspace-state";
 import { PeopleIcon } from "@/components/chat/channels/channel-icons";
+import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dialog";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
@@ -86,6 +88,7 @@ export function WorkspaceMenu({
   readonly connection: WorkspaceConnection;
   readonly connections: readonly WorkspaceConnection[];
 }) {
+  const [connectOpen, setConnectOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { disconnect } = useWorkspaceActions();
@@ -145,6 +148,12 @@ export function WorkspaceMenu({
             <PeopleIcon className={MENU_ICON} />
             People and user groups
           </DropdownMenuItem>
+          {workspace.provider === "slack" ? (
+            <DropdownMenuItem onClick={() => setConnectOpen(true)}>
+              <LinkIcon className={MENU_ICON} />
+              Slack Connect
+            </DropdownMenuItem>
+          ) : null}
           {others.length === 0 ? null : (
             <>
               <DropdownMenuSeparator />
@@ -206,6 +215,12 @@ export function WorkspaceMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {connectOpen ? (
+        <SlackConnectDialog
+          onClose={() => setConnectOpen(false)}
+          workspace={workspace}
+        />
+      ) : null}
       <ConfirmDialog
         confirmLabel="Disconnect"
         description={`Avazal stops syncing ${workspace.name} and deletes its messages and files from Avazal. ${PROVIDER_LABEL[workspace.provider]} is untouched.`}

@@ -6,14 +6,15 @@ import { plural } from "@avazal/ui/lib/plural";
 import { useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
-import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
+import { useOperationOutcome } from "@/chat/use-operation-outcome";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { MemberPicker } from "@/components/chat/channels/member-picker";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { OperationFailure } from "@/components/chat/operation-failure";
 
 export function AddPeopleDialog({
   cancelLabel = "Cancel",
@@ -26,7 +27,7 @@ export function AddPeopleDialog({
   readonly onClose: () => void;
   readonly step?: string;
 }) {
-  const { capabilities } = useChatDirectory();
+  const { capabilities, operations } = useChatDirectory();
   const backend = useDirectoryBackend();
   const members = useQuery(
     conversationMembersQuery(backend, conversation.workspaceId, conversation.id)
@@ -38,12 +39,18 @@ export function AddPeopleDialog({
         conversationId: conversation.id,
         memberIds: picked.map((member) => member.externalId),
       }),
+    retry: false,
     onSuccess: onClose,
   });
+  const { unresolved, onRejected } = useOperationOutcome(save.error);
+  const allowed =
+    !conversation.archived &&
+    (operations === undefined || operations.invite._tag === "Available");
+  const ready = allowed && members.isSuccess && !unresolved;
   const form = useAppForm({
     defaultValues: { picked: [] as Member[] },
     onSubmit: ({ value }) => {
-      if (value.picked.length === 0 || save.isPending) {
+      if (value.picked.length === 0 || save.isPending || !ready) {
         return;
       }
       return save.mutateAsync(value.picked).catch(() => undefined);
@@ -77,6 +84,7 @@ export function AddPeopleDialog({
         <form.Field name="picked">
           {(field) => (
             <MemberPicker
+              disabled={save.isPending}
               existing={existing}
               onChange={(picked) => field.handleChange([...picked])}
               picked={field.state.value}
@@ -87,15 +95,32 @@ export function AddPeopleDialog({
         {provider === undefined || step !== undefined ? null : (
           <LinkOutNote to={conversation.id}>Invite external people</LinkOutNote>
         )}
-        {save.isError ? (
+        {members.isError ? (
           <DialogFrame.Failure
-            reason={failureReason(save.error, provider ?? "The chat service")}
-            title="Couldn't add people"
+            reason="Refresh before inviting people."
+            title="Could not load members"
+          />
+        ) : null}
+        {allowed ? null : (
+          <p className="text-ink-subtle text-xs">
+            Invitations are not available with your current access.
+          </p>
+        )}
+        {save.isError ? (
+          <OperationFailure
+            error={save.error}
+            onConfirmed={onClose}
+            onRejected={onRejected}
+            title={
+              unresolved
+                ? "Refresh to confirm the invitation"
+                : "Couldn't add people"
+            }
           />
         ) : null}
         <DialogFooter
           cancelLabel={cancelLabel}
-          disabled={count === 0}
+          disabled={count === 0 || !ready}
           label={`Add ${plural(count, "person", "people")}`}
           onCancel={onClose}
           onConfirm={submit}

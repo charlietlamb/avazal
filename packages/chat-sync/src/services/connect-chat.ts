@@ -1,4 +1,5 @@
 import { ChatAccounts, ChatAccountsLive } from "@avazal/chat/chat-accounts";
+import { ChatBotGrants, ChatBotGrantsLive } from "@avazal/chat/chat-bot-grants";
 import { ChatDeletionLive } from "@avazal/chat/chat-deletion";
 import { ChatProviders } from "@avazal/chat/chat-provider";
 import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
@@ -19,11 +20,18 @@ export class ChatWithoutOrganization extends Data.TaggedError(
   "ChatWithoutOrganization"
 ) {}
 
+export class ChatConnectAccountMismatch extends Data.TaggedError(
+  "ChatConnectAccountMismatch"
+) {}
+
 export interface ConnectChatShape {
   readonly onLinked: (
     account: LinkedChatAccount,
     organization: Effect.Effect<string | undefined>
-  ) => Effect.Effect<ChatAccountId | undefined, ChatWithoutOrganization>;
+  ) => Effect.Effect<
+    ChatAccountId | undefined,
+    ChatWithoutOrganization | ChatConnectAccountMismatch
+  >;
   readonly onUnlinking: (authAccountId: string) => Effect.Effect<void>;
 }
 
@@ -38,9 +46,24 @@ export const ConnectChatLive = Layer.effect(
   ConnectChat,
   Effect.gen(function* () {
     const providers = yield* ChatProviders;
+    const bots = yield* ChatBotGrants;
     const accounts = yield* ChatAccounts;
     const disconnects = yield* ChatDisconnect;
     const jobs = yield* ChatJobs;
+
+    const linkBot = (
+      account: LinkedChatAccount,
+      organization: Effect.Effect<string | undefined>
+    ) =>
+      Effect.gen(function* () {
+        const organizationId = yield* organization;
+        if (!organizationId) {
+          return yield* new ChatWithoutOrganization();
+        }
+        if (!(yield* bots.link(account, organizationId))) {
+          return yield* new ChatConnectAccountMismatch();
+        }
+      });
 
     const onLinked = (
       account: LinkedChatAccount,
@@ -48,6 +71,9 @@ export const ConnectChatLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const providerId = account.providerId;
+        if (providerId === "slack-connect") {
+          return yield* linkBot(account, organization);
+        }
         if (!isProviderId(providerId)) {
           return;
         }
@@ -96,16 +122,23 @@ export const ConnectChatLive = Layer.effect(
       );
 
     const onUnlinking = (authAccountId: string) =>
-      Effect.flatMap(
-        accounts.byAuthAccount(authAccountId),
-        Option.match({
-          onNone: () => Effect.void,
-          onSome: disconnects.disconnect,
-        })
-      ).pipe(
-        Effect.withSpan("ConnectChat.onUnlinking"),
-        Effect.annotateLogs({ authAccountId })
-      );
+      bots
+        .remove(authAccountId)
+        .pipe(
+          Effect.zipRight(
+            Effect.flatMap(
+              accounts.byAuthAccount(authAccountId),
+              Option.match({
+                onNone: () => Effect.void,
+                onSome: disconnects.disconnect,
+              })
+            )
+          )
+        )
+        .pipe(
+          Effect.withSpan("ConnectChat.onUnlinking"),
+          Effect.annotateLogs({ authAccountId })
+        );
 
     return ConnectChat.of({ onLinked, onUnlinking });
   })
@@ -114,5 +147,7 @@ export const ConnectChatLive = Layer.effect(
 export const ChatConnectLive = ConnectChatLive.pipe(
   Layer.provideMerge(ChatDisconnectLive),
   Layer.provide(Layer.effect(ChatTokens, makeChatTokens)),
-  Layer.provideMerge(Layer.mergeAll(ChatAccountsLive, ChatDeletionLive))
+  Layer.provideMerge(
+    Layer.mergeAll(ChatAccountsLive, ChatDeletionLive, ChatBotGrantsLive)
+  )
 );

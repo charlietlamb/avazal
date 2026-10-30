@@ -1,4 +1,5 @@
 import { ChatActivityDoneLive } from "@avazal/chat/chat-activity-done";
+import { ChatBotGrantsLive } from "@avazal/chat/chat-bot-grants";
 import { ChatDirectoryLive } from "@avazal/chat/chat-directory";
 import { ChatDraftsLive } from "@avazal/chat/chat-drafts";
 import { ChatEventsLive } from "@avazal/chat/chat-events";
@@ -6,14 +7,20 @@ import { ChatHintsLive } from "@avazal/chat/chat-hints";
 import { ChatLaterLive } from "@avazal/chat/chat-later";
 import { ChatLinksLive } from "@avazal/chat/chat-links";
 import { ChatLookupsLive } from "@avazal/chat/chat-lookups";
+import { ChatOperationsLive } from "@avazal/chat/chat-operations";
 import { ChatPreferencesStoreLive } from "@avazal/chat/chat-preferences";
 import { ChatReadsLive } from "@avazal/chat/chat-reads";
+import { ChatScheduledMetadataLive } from "@avazal/chat/chat-scheduled-metadata";
 import { ChatSurfaceReadsLive } from "@avazal/chat/chat-surface-reads";
 import { ChatRealtimeLive } from "@avazal/chat/realtime";
 import { ChatChannelsLive } from "@avazal/chat-sync/chat-channels";
+import { ChatConnectInvitesLive } from "@avazal/chat-sync/chat-connect-invites";
+import { ChatFeaturedWorkflowsLive } from "@avazal/chat-sync/chat-featured-workflows";
+import { ChatFollowedThreadsLive } from "@avazal/chat-sync/chat-followed-threads";
 import { ChatMeLive } from "@avazal/chat-sync/chat-me";
 import { ChatSearchLive } from "@avazal/chat-sync/chat-search";
 import { ChatSurfacesLive } from "@avazal/chat-sync/chat-surfaces";
+import { ChatUsergroupsLive } from "@avazal/chat-sync/chat-usergroups";
 import { ChatWritesLive } from "@avazal/chat-sync/chat-writes";
 import { HistoryNudgeLive } from "@avazal/chat-sync/history-nudge";
 import { ReadRefreshLive } from "@avazal/chat-sync/read-refresh";
@@ -25,10 +32,17 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatWritesLive,
   ChatChannelsLive,
   ChatMeLive,
+  ChatUsergroupsLive,
+  ChatConnectInvitesLive,
+  ChatFeaturedWorkflowsLive,
+  ChatFollowedThreadsLive,
   ChatSearchLive,
   ChatSurfacesLive
 ).pipe(
+  Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(WriteContextLive),
+  Layer.provideMerge(ChatOperationsLive),
+  Layer.provideMerge(ChatBotGrantsLive),
   Layer.provideMerge(ChatSurfaceReadsLive),
   Layer.provideMerge(ChatLookupsLive),
   Layer.provideMerge(ChatDirectoryLive),

@@ -15,6 +15,7 @@ import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm
 import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
 import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { FeaturedWorkflowsDialog } from "./featured-workflows-dialog";
 
 function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
   const dialog = useChannelDialog();
@@ -45,6 +46,13 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
         <EditConversationDialog
           conversation={dialog.conversation}
           field={dialog.field}
+          onClose={closeChannelDialog}
+        />
+      );
+    case "workflows":
+      return (
+        <FeaturedWorkflowsDialog
+          conversation={dialog.conversation}
           onClose={closeChannelDialog}
         />
       );

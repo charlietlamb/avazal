@@ -1,0 +1,1 @@
+ALTER TABLE "chat_usergroups" ADD COLUMN "disabled" boolean DEFAULT false NOT NULL;

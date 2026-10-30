@@ -44,6 +44,7 @@ import {
   UsersList,
 } from "./schemas/responses";
 import { makeAdmin } from "./slack-admin";
+import { setProfilePhoto } from "./slack-profile-photo";
 import { makeSurfaces } from "./slack-surfaces";
 import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
@@ -429,6 +430,10 @@ export const makeSession = (
         );
         return yield* write("dnd.setSnooze", { num_minutes: minutes });
       }),
+    setPhoto: (request) =>
+      Effect.flatMap(caller.pipe(Effect.mapError(mapWriteError)), (who) =>
+        setProfilePhoto(deps.wire, who, request)
+      ),
     setPresence: (state) => write("users.setPresence", { presence: state }),
     setStatus: (status) =>
       write("users.profile.set", {

@@ -75,6 +75,10 @@ const UNJOINED_CHANNELS = [
 ];
 
 export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
+  setMyPhoto: () =>
+    Promise.reject(new Error("This preview does not change profile photos")),
+  writeUsergroup: () =>
+    Promise.reject(new Error("This preview does not save user groups")),
   actOnConversation: noop,
   resolveMembers: noop,
   createChannel: (_workspaceId, body) => Promise.resolve(created(body.name)),

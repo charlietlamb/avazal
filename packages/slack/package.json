@@ -8,6 +8,7 @@
     "./budget": "./src/budget.ts",
     "./config": "./src/config.ts",
     "./mrkdwn": "./src/mapping/mrkdwn.ts",
+    "./oauth-bot": "./src/oauth-bot.ts",
     "./oauth": "./src/oauth.ts",
     "./rich-text": "./src/mapping/rich-text.ts",
     "./scopes": "./src/scopes.ts",

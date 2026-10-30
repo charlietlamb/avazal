@@ -70,6 +70,9 @@ const directoryOf = (
   const rows = data.sidebar.data?.rows ?? [];
   return {
     capabilities: connection?.workspace.capabilities ?? null,
+    ...(connection?.account.operations
+      ? { operations: connection.account.operations }
+      : {}),
     connectable: data.connectable ?? [],
     conversations: new Map(
       rows.map(

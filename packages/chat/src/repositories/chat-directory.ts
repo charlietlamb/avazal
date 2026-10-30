@@ -127,6 +127,7 @@ const usergroupOf = (
   name: row.name,
   description: row.description,
   memberIds: row.memberExternalIds.map((id) => toExternalId(id)),
+  disabled: row.disabled,
 });
 
 const byConversationName = (

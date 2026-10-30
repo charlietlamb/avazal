@@ -1,0 +1,101 @@
+import type { ChatAccountStatus, ConversationKind } from "@avazal/schema/chat";
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import {
+  ChatOperations,
+  type OperationAvailability,
+} from "@avazal/schema/chat-operations";
+import { Schema } from "effect";
+
+const SCOPE_SEPARATOR = /[ ,]+/;
+
+const decodeOperations = Schema.decodeUnknownSync(ChatOperations);
+
+const unavailable: OperationAvailability = { _tag: "Unsupported" };
+const sessionRequired: OperationAvailability = { _tag: "SessionRequired" };
+
+const oauth = (
+  scopes: ReadonlySet<string>,
+  required: readonly string[]
+): OperationAvailability => {
+  const missing = required.filter((scope) => !scopes.has(scope));
+  return missing.length === 0
+    ? { _tag: "Available", transport: "oauth" }
+    : { _tag: "MissingScope", scopes: missing };
+};
+
+export const operationsOf = (account: {
+  readonly provider: ChatProviderId;
+  readonly status: ChatAccountStatus;
+  readonly scope: string | null;
+  readonly inviteKind?: ConversationKind;
+}): ChatOperations => {
+  const scopes = new Set(account.scope?.split(SCOPE_SEPARATOR).filter(Boolean));
+  const base: ChatOperations = {
+    profilePhoto: unavailable,
+    usergroups: unavailable,
+    invite: unavailable,
+    connect: unavailable,
+    featuredWorkflows: unavailable,
+    schedule: unavailable,
+    preferences: unavailable,
+    threads: unavailable,
+    savedItems: unavailable,
+    drafts: unavailable,
+    appAction: unavailable,
+  };
+  if (account.provider === "sandbox") {
+    return {
+      ...base,
+      invite: { _tag: "Available", transport: "local" },
+      schedule: { _tag: "Available", transport: "local" },
+      appAction: { _tag: "Available", transport: "local" },
+    };
+  }
+  if (account.provider !== "slack") {
+    return base;
+  }
+  if (account.status !== "active" || account.scope === null) {
+    return decodeOperations(
+      Object.fromEntries(
+        Object.keys(base).map((operation) => [
+          operation,
+          { _tag: "Unavailable", reason: "Reconnect Slack to check access" },
+        ])
+      )
+    );
+  }
+  return {
+    ...base,
+    invite: inviteAvailability(scopes, account.inviteKind),
+    profilePhoto: oauth(scopes, ["users.profile:write"]),
+    schedule: oauth(scopes, ["chat:write"]),
+    usergroups: oauth(scopes, ["usergroups:read", "usergroups:write"]),
+    preferences: sessionRequired,
+    threads: sessionRequired,
+    savedItems: sessionRequired,
+    drafts: sessionRequired,
+  };
+};
+
+const inviteAvailability = (
+  scopes: ReadonlySet<string>,
+  kind?: ConversationKind
+): OperationAvailability => {
+  if (kind === "dm" || kind === "self" || kind === "group") {
+    return { _tag: "Unsupported" };
+  }
+  const required =
+    kind === "private"
+      ? ["groups:write", "groups:write.invites"]
+      : ["channels:write", "channels:write.invites"];
+  const alternatives =
+    kind === undefined
+      ? [...required, "groups:write", "groups:write.invites"]
+      : required;
+  return alternatives.some((scope) => scopes.has(scope))
+    ? { _tag: "Available", transport: "oauth" }
+    : {
+        _tag: "MissingScope",
+        scopes: [kind === "private" ? "groups:write" : "channels:write"],
+      };
+};

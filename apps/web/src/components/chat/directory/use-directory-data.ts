@@ -47,7 +47,7 @@ export const useDirectoryCounts = (): Readonly<
     channels:
       channels?.filter((channel) => !channel.conversation.archived).length ??
       null,
-    groups: groups?.length ?? null,
+    groups: groups?.filter((group) => !group.disabled).length ?? null,
     external:
       people?.filter((member) => isExternal(member, orgs)).length ?? null,
   };

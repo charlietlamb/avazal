@@ -9,6 +9,7 @@ features:
 oauth_config:
   redirect_urls:
     - https://www.avazal.com/api/auth/oauth2/callback/slack
+    - https://www.avazal.com/api/auth/oauth2/callback/slack-connect
   scopes:
     user:
       - channels:history
@@ -47,6 +48,7 @@ oauth_config:
       - canvases:write
       - lists:read
       - lists:write
+      - usergroups:write
     user_optional:
       - files:read
       - files:write
@@ -55,7 +57,12 @@ oauth_config:
       - canvases:write
       - lists:read
       - lists:write
+      - usergroups:write
     bot:
+      - conversations.connect:write
+      - conversations.connect:manage
+      - users:read
+      - users:read.email
       - chat:write
       - chat:write.customize
       - channels:join

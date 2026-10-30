@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { chatMembership } from "@avazal/db/schema";
+import { chatAccount, chatMembership } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull } from "drizzle-orm";
@@ -276,6 +276,43 @@ it.live(ChatApiHarness, 180_000)(
       }).pipe(Effect.scoped)
     );
 
+    it.effect(
+      "group writes recheck grants after the account was rendered",
+      () =>
+        Effect.gen(function* () {
+          const { call, workspaceId } = yield* connectSlack(
+            "group-scope-revoked"
+          );
+          const db = yield* Database;
+          yield* Effect.promise(() =>
+            db
+              .update(chatAccount)
+              .set({ scope: "usergroups:read" })
+              .where(eq(chatAccount.workspaceId, workspaceId))
+          );
+          const response = yield* call(
+            `/v1/chat/workspaces/${workspaceId}/usergroups`,
+            json("POST", {
+              _tag: "Create",
+              name: "Not created",
+              handle: "not-created",
+              description: "",
+            })
+          );
+          expect(response.status).toBe(422);
+          expect(response.body.reason).toBe(
+            "Reconnect Slack to grant usergroups:write"
+          );
+          const groups = yield* call(
+            `/v1/chat/workspaces/${workspaceId}/usergroups`
+          );
+          expect(
+            groups.body.usergroups.some(
+              (group: { handle: string }) => group.handle === "not-created"
+            )
+          ).toBe(false);
+        }).pipe(Effect.scoped)
+    );
     it.effect("usergroups and the Slack system member come from the sync", () =>
       Effect.gen(function* () {
         const fake = yield* SlackFake;
@@ -292,6 +329,7 @@ it.live(ChatApiHarness, 180_000)(
         );
         expect(groups.status).toBe(200);
         expect(groups.body.usergroups).toContainEqual({
+          disabled: false,
           externalId: "S0ENG",
           handle: "eng",
           name: "Engineering",

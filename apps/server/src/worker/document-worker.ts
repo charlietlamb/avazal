@@ -1,5 +1,5 @@
 import { DocumentSync } from "@avazal/documents/document-sync";
-import { Cause, Effect, Layer, Schedule } from "effect";
+import { Cause, Config, Effect, Layer, Schedule } from "effect";
 
 const keepRunning =
   (message: string) =>
@@ -14,6 +14,12 @@ const keepRunning =
 
 export const DocumentWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
+    const enabled = yield* Config.boolean("DOCUMENT_WORKER_ENABLED").pipe(
+      Config.withDefault(true)
+    );
+    if (!enabled) {
+      return;
+    }
     const documents = yield* DocumentSync;
     const recover = documents
       .recover()

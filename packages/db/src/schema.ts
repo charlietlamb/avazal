@@ -215,3 +215,8 @@ export const schema = {
   chatWorkspace,
   dataKey,
 };
+
+export { chatBotGrant } from "./schema/chat/bot-grants";
+
+export * from "./schema/chat/operations";
+export { chatScheduledMetadata } from "./schema/chat/scheduled-metadata";

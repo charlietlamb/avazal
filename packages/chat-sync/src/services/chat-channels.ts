@@ -4,7 +4,7 @@ import type { ChangePage } from "@avazal/chat/chat-provider";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
-import type { Conversation } from "@avazal/schema/chat";
+import { type Conversation, ConversationKind } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import type {
   ChannelDirectory,
@@ -22,6 +22,7 @@ import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type ConversationWriter,
+  requireOperation,
   WriteContext,
   type WriteError,
   WriteNotFound,
@@ -306,10 +307,56 @@ export const ChatChannelsLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const writer = yield* context.inConversation(session, conversationId);
-        yield* writer.run((chat) =>
-          chat.invite(writer.conversationExternalId, memberIds)
+        yield* requireOperation(
+          writer,
+          "invite",
+          Schema.decodeUnknownSync(ConversationKind)(
+            writer.viewer.conversation.kind
+          )
         );
-        return yield* refreshMembers(writer);
+        if (writer.viewer.conversation.isArchived) {
+          return yield* new Rejected({
+            reason: "Archived channels cannot receive invitations",
+          });
+        }
+        const before = yield* refreshMembers(writer);
+        const current = new Set(
+          before.members.map((member) => member.externalId)
+        );
+        const missing = [...new Set(memberIds)].filter(
+          (id) => !current.has(id)
+        );
+        if (missing.length === 0) {
+          return before;
+        }
+        yield* writer.run((chat) =>
+          chat.invite(writer.conversationExternalId, missing)
+        );
+        return yield* refreshMembers(writer).pipe(
+          Effect.flatMap((after) =>
+            memberIds.every((id) =>
+              after.members.some((member) => member.externalId === id)
+            )
+              ? Effect.succeed(after)
+              : Effect.fail(
+                  new Rejected({
+                    reason:
+                      "Slack accepted the invitation but not all members are visible yet. Refresh before trying again.",
+                    outcome: "delivered",
+                  })
+                )
+          ),
+          Effect.mapError(
+            (error) =>
+              new Rejected({
+                reason:
+                  error._tag === "Rejected"
+                    ? error.reason
+                    : "Slack accepted the invitation. Refresh to see the updated members.",
+                outcome: "delivered",
+              })
+          )
+        );
       }).pipe(Effect.withSpan("ChatChannels.invite"));
 
     const kick: ChatChannelsShape["kick"] = (
