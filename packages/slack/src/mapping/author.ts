@@ -4,6 +4,24 @@ import { nonEmpty, toId } from "./ids";
 
 const APP_NAME = "App";
 
+const ICON_SIZES = [
+  "image_original",
+  "image_1024",
+  "image_512",
+  "image_192",
+  "image_132",
+  "image_88",
+  "image_72",
+  "image_68",
+  "image_64",
+  "image_48",
+  "image_36",
+] as const;
+
+const largestIcon = (icons: Readonly<Record<string, string>>): string | null =>
+  ICON_SIZES.map((size) => nonEmpty(icons[size])).find((url) => url !== null) ??
+  null;
+
 const appAuthor = (message: SlackMessage): MessageAuthor | null => {
   const appId = toId(
     message.app_id ?? message.bot_profile?.app_id ?? message.bot_id
@@ -20,7 +38,7 @@ const appAuthor = (message: SlackMessage): MessageAuthor | null => {
       nonEmpty(message.username) ??
       nonEmpty(message.bot_profile?.name) ??
       APP_NAME,
-    iconUrl: icons.image_48 ?? icons.image_72 ?? profileIcons.image_48 ?? null,
+    iconUrl: largestIcon(icons) ?? largestIcon(profileIcons),
     iconEmoji: nonEmpty(icons.emoji),
     memberId: toId(message.user),
   };

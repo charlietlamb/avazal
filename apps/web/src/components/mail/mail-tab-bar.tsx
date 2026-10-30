@@ -2,9 +2,7 @@ import type { ReactNode } from "react";
 import { DraftTabs, type OpenSend } from "@/components/mail/draft-tabs";
 import { PaneToggle } from "@/components/shell/pane-toggle";
 import { TabBar } from "@/components/tabs/tab-bar";
-import { useMailNavigate } from "@/mail/mail-navigation";
 import type { Section } from "@/tabs/tab-model";
-import { useOpenTab } from "@/tabs/use-open-tab";
 import { useTabActions } from "@/tabs/use-tab-actions";
 
 export function MailTabBar({
@@ -22,13 +20,7 @@ export function MailTabBar({
   readonly section?: Section | null;
   readonly send?: OpenSend | null;
 }) {
-  const navigate = useMailNavigate();
-  const openTab = useOpenTab();
-  const actions = useTabActions({
-    activeId,
-    onEmpty: () =>
-      activeId === section ? openTab(null) : navigate({ thread: undefined }),
-  });
+  const actions = useTabActions({ activeId });
   const drafting = composing || send !== null;
   return (
     <TabBar

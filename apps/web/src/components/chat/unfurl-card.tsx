@@ -1,11 +1,11 @@
 import type { Unfurl } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import {
-  ATTACHMENT_CARD,
   AttachmentSource,
   CARD_MEDIA,
-  CARD_TEXT,
-  CARD_TITLE,
+  LINK_CARD,
+  LINK_TEXT,
+  LINK_TITLE,
 } from "@/components/chat/attachment-source";
 import { MediaPreview } from "@/components/chat/media-preview";
 import { ThumbImage } from "@/components/chat/thumb-image";
@@ -19,7 +19,7 @@ export function UnfurlCard({
   return (
     <a
       className={cn(
-        ATTACHMENT_CARD,
+        LINK_CARD,
         "hover:bg-alpha-4",
         thumb !== null && "flex-row gap-3"
       )}
@@ -35,10 +35,10 @@ export function UnfurlCard({
           />
         )}
         {unfurl.title === null ? null : (
-          <span className={CARD_TITLE}>{unfurl.title}</span>
+          <span className={LINK_TITLE}>{unfurl.title}</span>
         )}
         {unfurl.text === null ? null : (
-          <span className={CARD_TEXT}>{unfurl.text}</span>
+          <span className={LINK_TEXT}>{unfurl.text}</span>
         )}
         {unfurl.imageUrl === null ? null : (
           <MediaPreview

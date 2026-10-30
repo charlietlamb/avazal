@@ -40,7 +40,6 @@ function DocumentSyncFixture() {
       active={id}
       nodes={document.data ? [document.data.node] : []}
       onCreate={() => setDialog("create")}
-      onEmpty={() => undefined}
       onSelect={() => undefined}
       tab={id}
       user={PREVIEW_USER}

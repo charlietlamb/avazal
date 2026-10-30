@@ -42,8 +42,6 @@ const activeTabId = (strip: HTMLElement) =>
   currentIn(strip)?.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId ??
   null;
 
-const KEEP_ROUTE = () => undefined;
-
 const closeActive = (strip: HTMLElement) => {
   const button = currentIn(strip)
     ?.closest("li")
@@ -55,7 +53,7 @@ const closeActive = (strip: HTMLElement) => {
 export function useDesktopTabKeys() {
   const router = useRouter();
   const reopen = useReopenTab();
-  const tabs = useTabActions({ activeId: null, onEmpty: KEEP_ROUTE });
+  const tabs = useTabActions({ activeId: null });
 
   const run = (action: TabKeyAction): boolean => {
     if (action.kind === "history") {

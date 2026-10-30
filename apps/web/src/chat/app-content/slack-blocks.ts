@@ -1,4 +1,8 @@
-import type { Inline } from "@avazal/schema/chat-rich-text";
+import type {
+  Inline,
+  RichText,
+  RichTextBlock,
+} from "@avazal/schema/chat-rich-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type {
@@ -244,24 +248,38 @@ const imageOf = (
     : [{ kind: "image", alt, title, source: { kind: "file", fileId } }];
 };
 
+const TRAILING_SLASH = /\/+$/;
+
+const blockInlines = (block: RichTextBlock): readonly Inline[] =>
+  block._tag === "List" ? block.items.flat() : block.inlines;
+
+const sameUrl = (a: string, b: string) =>
+  a.replace(TRAILING_SLASH, "") === b.replace(TRAILING_SLASH, "");
+
+const linksTo = (text: RichText, url: string) =>
+  text.blocks
+    .flatMap(blockInlines)
+    .some((inline) => inline._tag === "Link" && sameUrl(inline.url, url));
+
+const repeatsLink = (accessory: AppControl | null, text: RichText) =>
+  accessory?.kind === "button" &&
+  accessory.button.url !== null &&
+  linksTo(text, accessory.button.url);
+
 const sectionOf = (
   block: Extract<Block, { type: "section" }>
 ): readonly AppBlock[] => {
-  const accessory =
+  const parsed =
     block.accessory === undefined
       ? null
       : control(block.accessory, block.block_id ?? null);
+  const body: RichText =
+    block.text === undefined ? { blocks: [] } : richText(block.text);
+  const accessory = repeatsLink(parsed, body) ? null : parsed;
   const text: readonly AppBlock[] =
     block.text === undefined && accessory === null
       ? []
-      : [
-          {
-            kind: "text",
-            text:
-              block.text === undefined ? { blocks: [] } : richText(block.text),
-            accessory,
-          },
-        ];
+      : [{ kind: "text", text: body, accessory }];
   const fields: readonly AppBlock[] =
     block.fields === undefined || block.fields.length === 0
       ? []

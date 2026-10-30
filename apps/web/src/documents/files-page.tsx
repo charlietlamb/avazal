@@ -47,7 +47,6 @@ export function FilesPage({
         loading={nodes.isPending}
         nodes={nodes.data ?? []}
         onCreate={create}
-        onEmpty={() => onSelect(null)}
         onSelect={select}
         tab={tab}
         user={user}

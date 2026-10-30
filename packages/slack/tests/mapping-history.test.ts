@@ -93,7 +93,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
       _tag: "App",
       appId: id("A0CBL4DE4FM"),
       name: "Avazal Dev",
-      iconUrl: "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
+      iconUrl: "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
       iconEmoji: null,
       memberId: id("U0CBQCDCYVC"),
     });

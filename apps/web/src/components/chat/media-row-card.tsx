@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { ATTACHMENT_CARD } from "@/components/chat/attachment-source";
+import { ATTACHMENT_SURFACE } from "@/components/chat/attachment-source";
 import { BlockButton } from "@/components/chat/block-button";
 
 const TONE = {
@@ -39,7 +39,7 @@ export function MediaRowCard({
 }) {
   const look = TONE[tone];
   return (
-    <div className={cn(ATTACHMENT_CARD, "flex-row items-center gap-3")}>
+    <div className={cn(ATTACHMENT_SURFACE, "flex-row items-center gap-3")}>
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-md [&_svg]:size-4",

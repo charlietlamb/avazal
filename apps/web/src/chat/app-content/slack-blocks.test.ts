@@ -101,6 +101,36 @@ describe("slackBlocks", () => {
     ]);
   });
 
+  test("drops an accessory button that repeats a link in the section", () => {
+    const button = (url: string) => ({
+      type: "button",
+      text: plain("Review"),
+      url,
+    });
+    const [repeated] = slackBlocks([
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "I opened a fix PR: <https://github.com/acme/app/pull/1|#1>",
+        },
+        accessory: button("https://github.com/acme/app/pull/1/"),
+      },
+    ]);
+    const [distinct] = slackBlocks([
+      {
+        type: "section",
+        text: { type: "mrkdwn", text: "Deploy finished" },
+        accessory: button("https://ci.acme.dev/runs/9"),
+      },
+    ]);
+    expect(repeated).toMatchObject({ kind: "text", accessory: null });
+    expect(distinct).toMatchObject({
+      kind: "text",
+      accessory: { kind: "button" },
+    });
+  });
+
   test("parses mrkdwn lists, fences and dates in section text", () => {
     expect(
       slackBlocks([

@@ -1,10 +1,10 @@
 import type { MessageShare as MessageShareAttachment } from "@avazal/schema/chat-message";
 import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { Dot } from "@avazal/ui/components/dot";
-import { QuoteBar } from "@avazal/ui/components/quote-bar";
 import { plural } from "@avazal/ui/lib/plural";
 import { dayLabel } from "@avazal/ui/lib/time-label";
 import { tsToDate } from "@/chat/message-ts";
+import { ATTACHMENT_SURFACE } from "@/components/chat/attachment-source";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RichTextView } from "@/components/chat/rich-text";
@@ -29,9 +29,8 @@ export function MessageShare({
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className="flex w-140 max-w-full gap-3">
-      <QuoteBar />
-      <span className="flex min-w-0 flex-col gap-1 py-0.5">
+    <div className={ATTACHMENT_SURFACE}>
+      <span className="flex min-w-0 flex-col gap-1">
         {author === null ? null : (
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <ChatAvatar
@@ -44,17 +43,18 @@ export function MessageShare({
                 isApp: false,
               }}
             />
-            <span className="truncate font-semibold text-ink-menu text-label leading-4.5">
+            <span className="truncate font-medium text-ink-menu text-label leading-5">
               {author}
             </span>
             {place === "" ? null : (
-              <span className="shrink-0 text-ink-subtle text-xs leading-4">
+              <span className="shrink-0 text-ink-faint text-label leading-5">
                 {place}
               </span>
             )}
           </span>
         )}
         <RichTextView
+          className="leading-5.5"
           content={mrkdwnToRichText(share.preview?.text ?? "Shared message")}
         />
         {conversation === undefined &&

@@ -24,12 +24,14 @@ function NavRow({
   count,
   icon,
   label,
+  note,
   to,
 }: {
   readonly active: boolean;
   readonly count: number;
   readonly icon: ReactNode;
   readonly label: string;
+  readonly note?: string;
   readonly to: ChatView;
 }) {
   return (
@@ -37,9 +39,13 @@ function NavRow({
       <SidebarItem.Button active={active} render={<ChatLink to={to} />}>
         <SidebarItem.Icon>{icon}</SidebarItem.Icon>
         <SidebarItem.Label>{label}</SidebarItem.Label>
-        <SidebarItem.Slot variant="count">
-          {count > 0 ? count : null}
-        </SidebarItem.Slot>
+        {note === undefined ? (
+          <SidebarItem.Slot variant="count">
+            {count > 0 ? count : null}
+          </SidebarItem.Slot>
+        ) : (
+          <SidebarItem.Slot variant="note">{note}</SidebarItem.Slot>
+        )}
       </SidebarItem.Button>
     </SidebarItem>
   );
@@ -58,48 +64,52 @@ export function ChatSidebarNav({
   const savedBackend = useSavedBackend();
   const drafts = useQuery(draftsQuery(workspaceId, savedBackend));
   return (
-    <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
-      <NewMessageNavRow />
-      <NavRow
-        active={
-          view.kind === "activity" &&
-          !(preferences.dmsTab && view.tab === "dms")
-        }
-        count={unreadTotal(rows)}
-        icon={<ActivityIcon />}
-        label="Activity"
-        to={{ kind: "activity", tab: "all" }}
-      />
-      <NavRow
-        active={view.kind === "threads"}
-        count={0}
-        icon={<ThreadsIcon />}
-        label="Threads"
-        to={{ kind: "threads" }}
-      />
-      <NavRow
-        active={view.kind === "drafts"}
-        count={drafts.data?.drafts.length ?? 0}
-        icon={<PaperPlaneIcon />}
-        label="Drafts & sent"
-        to={{ kind: "drafts", tab: "drafts" }}
-      />
-      <NavRow
-        active={view.kind === "later"}
-        count={0}
-        icon={<BookmarkIcon />}
-        label="Later"
-        to={{ kind: "later", state: "in_progress" }}
-      />
-      {preferences.dmsTab ? (
+    <>
+      <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
+        <NewMessageNavRow />
         <NavRow
-          active={view.kind === "activity" && view.tab === "dms"}
-          count={0}
-          icon={<CommentIcon />}
-          label="Direct messages"
-          to={{ kind: "activity", tab: "dms" }}
+          active={
+            view.kind === "activity" &&
+            !(preferences.dmsTab && view.tab === "dms")
+          }
+          count={unreadTotal(rows)}
+          icon={<ActivityIcon />}
+          label="Activity"
+          to={{ kind: "activity", tab: "all" }}
         />
-      ) : null}
-    </SidebarMenu>
+        <NavRow
+          active={view.kind === "threads"}
+          count={0}
+          icon={<ThreadsIcon />}
+          label="Threads"
+          to={{ kind: "threads" }}
+        />
+        <NavRow
+          active={view.kind === "drafts"}
+          count={drafts.data?.drafts.length ?? 0}
+          icon={<PaperPlaneIcon />}
+          label="Drafts & sent"
+          to={{ kind: "drafts", tab: "drafts" }}
+        />
+        <NavRow
+          active={view.kind === "later"}
+          count={0}
+          icon={<BookmarkIcon />}
+          label="Later"
+          note="Only in Avazal"
+          to={{ kind: "later", state: "in_progress" }}
+        />
+        {preferences.dmsTab ? (
+          <NavRow
+            active={view.kind === "activity" && view.tab === "dms"}
+            count={0}
+            icon={<CommentIcon />}
+            label="Direct messages"
+            to={{ kind: "activity", tab: "dms" }}
+          />
+        ) : null}
+      </SidebarMenu>
+      <div className="mx-4 h-px shrink-0 bg-border-subtle" />
+    </>
   );
 }

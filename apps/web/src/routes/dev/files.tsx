@@ -28,7 +28,6 @@ function DevFiles() {
       active={PILOT_ID}
       nodes={FILES_FIXTURE}
       onCreate={() => setMode("markdown")}
-      onEmpty={() => setMode("edit")}
       onSelect={() => undefined}
       tab={PILOT_ID}
       user={PREVIEW_USER}

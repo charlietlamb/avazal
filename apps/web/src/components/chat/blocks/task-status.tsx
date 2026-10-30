@@ -18,12 +18,12 @@ export function TaskStatus({ status }: { readonly status: AppTask["status"] }) {
   return (
     <span
       className={cn(
-        "inline-flex size-4 shrink-0 items-center text-ink-muted",
-        status === "complete" && "text-success",
+        "inline-flex size-3.5 shrink-0 items-center text-ink-faint",
+        status === "in_progress" && "text-ink-secondary",
         status === "error" && "text-warning"
       )}
     >
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-3.5" />
       <span className="sr-only">{label}</span>
     </span>
   );

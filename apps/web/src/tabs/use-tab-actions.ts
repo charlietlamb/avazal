@@ -4,6 +4,7 @@ import {
   closeTabsRightOf,
   forgetTab,
   keepOnlyTab,
+  openBlankTab,
   openTabs,
   useShownBlankTab,
 } from "@/tabs/tab-store";
@@ -25,12 +26,12 @@ const remembering = (href: (tab: OpenTab) => string, ids: Set<string>) => {
   }
 };
 
+const openNewTab = () => openBlankTab(null);
+
 export function useTabActions({
   activeId,
-  onEmpty,
 }: {
   readonly activeId: string | null;
-  readonly onEmpty: () => void;
 }): TabActions {
   const blank = useShownBlankTab();
   const shownId = blank ?? activeId;
@@ -40,7 +41,7 @@ export function useTabActions({
   const leaveFor = (keepId: string | null) => {
     const kept = openTabs().find((tab) => tab.id === keepId) ?? null;
     if (kept === null) {
-      onEmpty();
+      openNewTab();
       return;
     }
     openTab(kept);
@@ -62,7 +63,7 @@ export function useTabActions({
         return;
       }
       if (next === null) {
-        onEmpty();
+        openNewTab();
         return;
       }
       openTab(next);
@@ -89,7 +90,7 @@ export function useTabActions({
       closeWhere(() => true);
       keepOnlyTab(null);
       if (wasOpen) {
-        onEmpty();
+        openNewTab();
       }
     },
   };

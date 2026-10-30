@@ -1,4 +1,3 @@
-import { Badge } from "@avazal/ui/components/badge";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { useChatDisplay } from "@/chat/chat-display";
 import { shownName } from "@/chat/preference-view";
@@ -6,7 +5,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { MemberLink, MemberName } from "@/components/chat/member-link";
 import { useMessage } from "@/components/chat/message/message-context";
 
-const NAME = "min-w-0 shrink-0 truncate font-bold text-ink text-message";
+const NAME = "min-w-0 shrink-0 truncate font-semibold text-ink text-message";
 
 export function MessageAuthor() {
   const { meta, state } = useMessage();
@@ -29,7 +28,11 @@ export function MessageAuthor() {
       ) : (
         <span className={NAME}>{name}</span>
       )}
-      {meta.speaker.isApp ? <Badge variant="app">APP</Badge> : null}
+      {meta.speaker.isApp ? (
+        <span className="shrink-0 font-semibold text-2xs text-ink-muted tracking-[0.04em]">
+          APP
+        </span>
+      ) : null}
       {org === null ? null : (
         <span className="shrink-0 text-2xs text-ink-muted leading-3.5">
           {org.name}

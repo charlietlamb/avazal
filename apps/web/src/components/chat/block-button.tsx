@@ -17,14 +17,12 @@ const ICONS: Readonly<Record<string, typeof CopyIcon>> = {
   trash: TrashIcon,
 };
 
-const FILLED = "text-primary-foreground shadow-action hover:brightness-110";
-
 const LOOK = {
   md: {
-    base: "h-7 gap-1 rounded-control px-3 text-label leading-4",
+    base: "h-7 gap-1 rounded-control px-3 text-label leading-4 tracking-control",
     arrow: "text-ink-faint text-xs leading-4",
     tone: {
-      primary: "bg-action-primary text-primary-foreground hover:brightness-110",
+      primary: "bg-brand text-primary-foreground hover:bg-brand/90",
       default: cn(SOFT_FILL, "text-ink-menu"),
       danger: cn(SOFT_FILL, "text-destructive"),
     },
@@ -33,7 +31,7 @@ const LOOK = {
     base: "h-5.5 gap-1.5 rounded-item px-2 text-xs leading-4",
     arrow: "",
     tone: {
-      primary: cn("bg-action-primary", FILLED),
+      primary: "bg-brand text-primary-foreground hover:bg-brand/90",
       danger: cn(SOFT_FILL, "text-destructive"),
       default: cn(SOFT_FILL, "text-ink-menu"),
     },

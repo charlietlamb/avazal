@@ -4,11 +4,18 @@ import {
   DisclosureTrigger,
 } from "@avazal/ui/components/disclosure";
 import { cn } from "@avazal/ui/lib/utils";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import type { AppTask } from "@/chat/app-content/app-content";
 import { taskPresentation } from "@/chat/app-content/task-presentation";
 import { TaskStatus } from "@/components/chat/blocks/task-status";
 import { RichTextView } from "@/components/chat/rich-text";
+
+const TASK_DETAIL = [
+  "ml-5.5 flex min-w-0 flex-col gap-1 pt-0.5 pb-2 [overflow-wrap:anywhere]",
+  "[&_pre]:max-h-60 [&_pre]:overflow-auto",
+  "[&_[data-code-block]]:w-full [&_[data-code-block]]:bg-transparent [&_[data-code-block]]:p-0 [&_[data-code-block]]:ring-0",
+  "[&_[data-code-block]>div:first-child]:hidden [&_[data-code-block]_*]:text-ink-faint [&_[data-code-block]_*]:text-label [&_[data-code-block]_*]:leading-5",
+].join(" ");
 
 export function TaskRow({ task }: { readonly task: AppTask }) {
   if (task.hideTitle) {
@@ -34,7 +41,8 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
         className={cn(
           "min-w-0 flex-1 [overflow-wrap:anywhere]",
           presentation.title !== task.title && "truncate",
-          task.status === "complete" && "text-ink-muted"
+          task.status === "complete" && "text-ink-muted",
+          task.status === "pending" && "text-ink-subtle"
         )}
       >
         {presentation.title}
@@ -47,7 +55,7 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
     task.sources.blocks.length === 0
   ) {
     return (
-      <div className="flex items-center gap-2 px-3 py-1.25 text-ink-body text-label leading-5">
+      <div className="flex min-h-7 items-center gap-2 text-ink text-sm leading-5">
         {title}
       </div>
     );
@@ -55,31 +63,31 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
   return (
     <Disclosure className="min-w-0" data-task="">
       <DisclosureTrigger
-        className="flex w-full items-center gap-2 rounded-sm px-3 py-1.25 text-left text-ink-body text-label leading-5 hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong"
+        className="flex min-h-7 w-fit max-w-full items-center gap-2 rounded-sm text-left text-ink text-sm leading-5 hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-line-strong"
         title={task.title}
       >
         {title}
-        <CaretDownIcon
+        <CaretRightIcon
           aria-hidden="true"
-          className="size-3.5 shrink-0 text-ink-muted group-data-[panel-open]/disclosure:rotate-180"
+          className="size-3 shrink-0 text-ink-subtle opacity-0 group-hover/disclosure:opacity-100 group-data-[panel-open]/disclosure:rotate-90 group-data-[panel-open]/disclosure:opacity-100"
         />
       </DisclosureTrigger>
       <DisclosurePanel>
-        <div className="ml-9 flex min-w-0 flex-col gap-2 pt-1 pr-3 pb-3 [overflow-wrap:anywhere] [&_pre]:max-h-60 [&_pre]:overflow-auto">
+        <div className={TASK_DETAIL}>
           {presentation.details === null ? null : (
             <RichTextView
-              className="text-message leading-5"
+              className="text-ink-faint text-label leading-5"
               content={presentation.details}
             />
           )}
           {task.output === null ? null : (
             <RichTextView
-              className="rounded-md bg-raised p-3 text-message leading-5"
+              className="text-ink-faint text-label leading-5"
               content={task.output}
             />
           )}
           <RichTextView
-            className="text-message leading-5"
+            className="text-ink-faint text-label leading-5"
             content={task.sources}
           />
         </div>
