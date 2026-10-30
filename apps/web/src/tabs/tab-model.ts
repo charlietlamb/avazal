@@ -186,13 +186,30 @@ export const closeTab = (
 export const replaceTab = (
   tabs: readonly OpenTab[],
   fromId: string,
-  tab: ThreadTab
+  tab: OpenTab
 ): readonly OpenTab[] => {
   const index = tabs.findIndex((candidate) => candidate.id === fromId);
   if (index === -1 || tabs.some((candidate) => candidate.id === tab.id)) {
     return openTab(tabs, tab);
   }
   return tabs.with(index, tab);
+};
+
+const replaceable = (from: OpenTab | undefined, tab: OpenTab) =>
+  from !== undefined &&
+  !isHomeTab(from) &&
+  !isBlankTab(from) &&
+  tabGroup(from) === tabGroup(tab);
+
+export const navigateTab = (
+  tabs: readonly OpenTab[],
+  fromId: string | null,
+  tab: OpenTab
+): readonly OpenTab[] => {
+  const from = tabs.find((candidate) => candidate.id === fromId);
+  return replaceable(from, tab) && from !== undefined
+    ? replaceTab(tabs, from.id, tab)
+    : openTab(tabs, tab);
 };
 
 export const stepTab = (

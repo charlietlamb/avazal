@@ -25,6 +25,7 @@ import {
 import {
   hideBlankTab,
   openBlankTab,
+  setCurrentTab,
   useOpenTabs,
   useShownBlankTab,
 } from "@/tabs/tab-store";
@@ -75,6 +76,7 @@ export function TabStrip({
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? null;
   useLayoutEffect(() => {
     if (activeTab !== null && !isBlankTab(activeTab)) {
+      setCurrentTab(activeTab.id);
       recordRecentPlace(activeTab);
     }
   }, [activeTab]);

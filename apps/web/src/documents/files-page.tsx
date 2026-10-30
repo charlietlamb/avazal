@@ -13,7 +13,7 @@ import {
 import { FilesScreen } from "@/documents/files-screen";
 import { OpenDocument } from "@/documents/open-document";
 import { useSessionUser } from "@/lib/auth-client";
-import { openInNewTab } from "@/tabs/tab-store";
+import { rememberDocumentTab } from "@/tabs/tab-store";
 
 export function FilesPage({
   id,
@@ -29,7 +29,7 @@ export function FilesPage({
   const selected = nodes.data?.find((node) => node.id === id);
   const select = (node: FileNode) => {
     if (node.kind === "file") {
-      openInNewTab({ id: node.id, kind: "document", title: node.name });
+      rememberDocumentTab({ id: node.id, kind: "document", title: node.name });
     }
     onSelect(node.id);
   };

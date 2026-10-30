@@ -7,6 +7,7 @@ import {
   insertTabAfter,
   MAX_TABS,
   menuTabs,
+  navigateTab,
   openTab,
   replaceTab,
   sectionTab,
@@ -242,5 +243,33 @@ describe("fillTab", () => {
         ({ id }) => id
       )
     ).toEqual(["a", "b"]);
+  });
+});
+
+describe("navigateTab", () => {
+  test("replaces the current tab from the same app in place", () => {
+    expect(
+      navigateTab([tab("a"), tab("b")], "a", tab("c")).map(({ id }) => id)
+    ).toEqual(["c", "b"]);
+  });
+
+  test("switches to an open tab without replacing", () => {
+    expect(
+      navigateTab([tab("a"), tab("b")], "a", tab("b")).map(({ id }) => id)
+    ).toEqual(["a", "b"]);
+  });
+
+  test("keeps home tabs and adds the destination", () => {
+    expect(
+      navigateTab([CHAT_HOME_TAB, tab("a")], CHAT_HOME_TAB.id, tab("c")).map(
+        ({ id }) => id
+      )
+    ).toEqual([CHAT_HOME_TAB.id, "a", "c"]);
+  });
+
+  test("adds a tab when moving to another app", () => {
+    expect(
+      navigateTab([tab("a")], "a", sectionTab("calendar")).map(({ id }) => id)
+    ).toEqual(["a", "calendar"]);
   });
 });

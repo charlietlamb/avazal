@@ -5,9 +5,11 @@ import {
   blankTab,
   type ChatTab,
   closeTab,
+  type DocumentTab,
   fillTab,
   insertTabAfter,
   isChatTab,
+  navigateTab,
   type OpenTab,
   openTab,
   replaceTab,
@@ -26,6 +28,7 @@ let persisting = true;
 let pending: { readonly from: string; readonly to: string } | null = null;
 let filling: string | null = null;
 let shownBlank: string | null = null;
+let current: string | null = null;
 const blankListeners = new Set<() => void>();
 
 const readStored = (): readonly OpenTab[] => {
@@ -74,10 +77,12 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-const place = (tab: OpenTab) => {
+const place = (tab: OpenTab, replace: boolean) => {
   const target = filling;
   if (target === null || target === tab.id) {
-    write(openTab(snapshot(), tab));
+    write(
+      replace ? navigateTab(snapshot(), current, tab) : openTab(snapshot(), tab)
+    );
     return;
   }
   filling = null;
@@ -137,7 +142,7 @@ export const rememberTab = (tab: ThreadTab) => {
     pending = null;
   }
   if (swap === null) {
-    place(tab);
+    place(tab, true);
     return;
   }
   write(replaceTab(snapshot(), swap.from, tab));
@@ -147,11 +152,17 @@ export const replaceTabOnOpen = (from: string, to: string | null) => {
   pending = to === null || to === from ? null : { from, to };
 };
 
-export const openInNewTab = (tab: OpenTab) => place(tab);
+export const setCurrentTab = (id: string) => {
+  current = id;
+};
 
-export const rememberChatTab = (tab: ChatTab) => openInNewTab(tab);
+export const openInNewTab = (tab: OpenTab) => place(tab, false);
 
-export const rememberSection = (id: Section) => place(sectionTab(id));
+export const rememberChatTab = (tab: ChatTab) => place(tab, true);
+
+export const rememberDocumentTab = (tab: DocumentTab) => place(tab, true);
+
+export const rememberSection = (id: Section) => place(sectionTab(id), true);
 
 export const openTabs = () => snapshot();
 
