@@ -9,6 +9,7 @@ import {
   isChatHomeTab,
   isChatTab,
   isDocumentTab,
+  isFilesHomeTab,
   isMailHomeTab,
   isSectionTab,
   type MenuTab,
@@ -45,6 +46,12 @@ const chatTabRoute = (tab: ChatTab, chatHere: boolean) => ({
   }),
 });
 
+const isFilesTab = (tab: MenuTab) => isDocumentTab(tab) || isFilesHomeTab(tab);
+
+const filesSearch = (tab: MenuTab) => ({
+  document: isDocumentTab(tab) ? tab.id : undefined,
+});
+
 export function useOpenTab() {
   const navigate = useNavigate();
   const chatHere = useLocation({
@@ -59,8 +66,8 @@ export function useOpenTab() {
         showBlankTab(tab.id);
         return;
       }
-      if (tab !== null && isDocumentTab(tab)) {
-        navigate({ to: "/files", search: { document: tab.id } });
+      if (tab !== null && isFilesTab(tab)) {
+        navigate({ to: "/files", search: filesSearch(tab) });
         return;
       }
       if (tab !== null && isChatHomeTab(tab)) {

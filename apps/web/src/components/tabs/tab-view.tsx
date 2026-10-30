@@ -33,6 +33,7 @@ import {
   isChatHomeTab,
   isChatTab,
   isDocumentTab,
+  isFilesHomeTab,
   isMailHomeTab,
   isSectionTab,
   isThreadTab,
@@ -169,6 +170,17 @@ const blankView = (id: string): TabView => ({
   ),
 });
 
+const filesHomeView: TabView = {
+  design: "home-tab",
+  indicator: null,
+  markRead: null,
+  title: "Files",
+  mark: <FileTextIcon />,
+  link: (props) => (
+    <Link {...props} search={{ document: undefined }} to="/files" />
+  ),
+};
+
 const mailHomeView = (mailHere: boolean): TabView => ({
   design: "home-tab",
   indicator: null,
@@ -210,6 +222,9 @@ export function useTabView() {
     }
     if (isBlankTab(tab)) {
       return blankView(tab.id);
+    }
+    if (isFilesHomeTab(tab)) {
+      return filesHomeView;
     }
     if (isMailHomeTab(tab)) {
       return mailHomeView(location.pathname === "/");

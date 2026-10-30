@@ -5,6 +5,7 @@ import {
   isChatHomeTab,
   isChatTab,
   isDocumentTab,
+  isFilesHomeTab,
   isSectionTab,
   type OpenTab,
 } from "@/tabs/tab-model";
@@ -20,6 +21,12 @@ export function useTabHref() {
       return router.buildLocation({
         to: "/files",
         search: { document: tab.id },
+      }).href;
+    }
+    if (isFilesHomeTab(tab)) {
+      return router.buildLocation({
+        to: "/files",
+        search: { document: undefined },
       }).href;
     }
     if (isChatHomeTab(tab)) {

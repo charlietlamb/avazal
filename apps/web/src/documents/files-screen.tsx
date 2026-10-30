@@ -20,6 +20,7 @@ export function FilesScreen({
   onSelect,
   onCreate,
   onEmpty,
+  tab,
   user,
   children,
 }: {
@@ -29,6 +30,7 @@ export function FilesScreen({
   readonly onSelect: (node: FileNode) => void;
   readonly onCreate: (kind: "file" | "folder") => void;
   readonly onEmpty: () => void;
+  readonly tab: string | null;
   readonly user: SidebarUserInfo | null;
   readonly children: ReactNode;
 }) {
@@ -57,7 +59,7 @@ export function FilesScreen({
               />
             </div>
           </Sidebar>
-          <AppPanel bar={<FilesTabBar activeId={active} onEmpty={onEmpty} />}>
+          <AppPanel bar={<FilesTabBar activeId={tab} onEmpty={onEmpty} />}>
             {children}
           </AppPanel>
         </AppSidebarProvider>

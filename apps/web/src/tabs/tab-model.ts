@@ -52,7 +52,7 @@ export const DocumentTab = Schema.Struct({
 export type DocumentTab = typeof DocumentTab.Type;
 
 export const HomeTab = Schema.Struct({
-  id: Schema.Literal("home:chat", "home:mail"),
+  id: Schema.Literal("home:chat", "home:mail", "home:files"),
   kind: Schema.Literal("home"),
 });
 export type HomeTab = typeof HomeTab.Type;
@@ -77,6 +77,7 @@ export const ThreadTabs = Schema.Array(OpenTab);
 
 export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
 export const MAIL_HOME_TAB: HomeTab = { id: "home:mail", kind: "home" };
+export const FILES_HOME_TAB: HomeTab = { id: "home:files", kind: "home" };
 
 export type MenuTab = OpenTab;
 
@@ -101,6 +102,9 @@ export const isChatHomeTab = (tab: MenuTab): tab is HomeTab =>
 
 export const isMailHomeTab = (tab: MenuTab): tab is HomeTab =>
   isHomeTab(tab) && tab.id === MAIL_HOME_TAB.id;
+
+export const isFilesHomeTab = (tab: MenuTab): tab is HomeTab =>
+  isHomeTab(tab) && tab.id === FILES_HOME_TAB.id;
 
 export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
   "kind" in tab && tab.kind === "document";
@@ -286,7 +290,7 @@ export const TAB_GROUPS: readonly TabGroup[] = [
 ];
 
 export const tabGroup = (tab: MenuTab): TabGroup => {
-  if (isDocumentTab(tab)) {
+  if (isDocumentTab(tab) || isFilesHomeTab(tab)) {
     return "Files";
   }
   if (isChatTab(tab) || isChatHomeTab(tab) || isBlankTab(tab)) {

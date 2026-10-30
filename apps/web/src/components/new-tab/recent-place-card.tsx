@@ -26,6 +26,7 @@ const PLACE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   rescue: "Mail that might not be spam",
   calendar: "Your schedule and upcoming events",
   "home:mail": "Everything in your inbox",
+  "home:files": "Your workspace documents",
   "home:chat": "Mentions, replies and threads",
 };
 

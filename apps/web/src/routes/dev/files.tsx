@@ -30,6 +30,7 @@ function DevFiles() {
       onCreate={() => setMode("markdown")}
       onEmpty={() => setMode("edit")}
       onSelect={() => undefined}
+      tab={PILOT_ID}
       user={PREVIEW_USER}
     >
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
