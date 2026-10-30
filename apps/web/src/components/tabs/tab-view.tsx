@@ -1,4 +1,9 @@
-import { FileTextIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { cn } from "@avazal/ui/lib/utils";
+import {
+  FileTextIcon,
+  MagnifyingGlassIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
@@ -24,6 +29,7 @@ import type { TabIndicator } from "@/tabs/tab-indicator";
 import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
   type ChatTab,
+  isBlankTab,
   isChatHomeTab,
   isChatTab,
   isDocumentTab,
@@ -34,7 +40,7 @@ import {
   type Section,
   type ThreadTab,
 } from "@/tabs/tab-model";
-import { useOpenTabs } from "@/tabs/tab-store";
+import { showBlankTab, useOpenTabs } from "@/tabs/tab-store";
 import { useChatUnread } from "@/tabs/use-chat-unread";
 import { chatTabSearch } from "@/tabs/use-open-tab";
 import { useUnreadThreads } from "@/tabs/use-unread-threads";
@@ -145,6 +151,24 @@ const homeView = (
   ),
 });
 
+const blankView = (id: string): TabView => ({
+  design: "blank-tab",
+  indicator: null,
+  markRead: null,
+  title: "New tab",
+  mark: <MagnifyingGlassIcon />,
+  link: ({ children, className, ...props }) => (
+    <button
+      {...props}
+      className={cn(className, "text-left")}
+      onClick={() => showBlankTab(id)}
+      type="button"
+    >
+      {children}
+    </button>
+  ),
+});
+
 const mailHomeView = (mailHere: boolean): TabView => ({
   design: "home-tab",
   indicator: null,
@@ -183,6 +207,9 @@ export function useTabView() {
           <Link {...props} search={{ document: tab.id }} to="/files" />
         ),
       };
+    }
+    if (isBlankTab(tab)) {
+      return blankView(tab.id);
     }
     if (isMailHomeTab(tab)) {
       return mailHomeView(location.pathname === "/");

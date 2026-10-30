@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type BlankTab,
   CHAT_HOME_TAB,
   closeTab,
+  fillTab,
+  insertTabAfter,
   MAX_TABS,
   menuTabs,
   openTab,
@@ -205,5 +208,39 @@ test("Activity closes and reopens through the same tab list", () => {
   expect(closeTab([CHAT_HOME_TAB], CHAT_HOME_TAB.id)).toEqual({
     tabs: [],
     next: null,
+  });
+});
+
+const blank: BlankTab = { id: "blank:1", kind: "blank" };
+
+describe("insertTabAfter", () => {
+  test("opens the blank tab right after the active one", () => {
+    expect(
+      insertTabAfter([tab("a"), tab("b")], blank, "a").map(({ id }) => id)
+    ).toEqual(["a", "blank:1", "b"]);
+  });
+
+  test("puts it last when the active tab isn't open", () => {
+    expect(insertTabAfter([tab("a")], blank, null).map(({ id }) => id)).toEqual(
+      ["a", "blank:1"]
+    );
+  });
+});
+
+describe("fillTab", () => {
+  test("replaces the blank tab in place", () => {
+    expect(
+      fillTab([tab("a"), blank, tab("b")], blank.id, tab("c")).map(
+        ({ id }) => id
+      )
+    ).toEqual(["a", "c", "b"]);
+  });
+
+  test("drops the blank tab when the destination is already open", () => {
+    expect(
+      fillTab([tab("a"), blank, tab("b")], blank.id, tab("a")).map(
+        ({ id }) => id
+      )
+    ).toEqual(["a", "b"]);
   });
 });

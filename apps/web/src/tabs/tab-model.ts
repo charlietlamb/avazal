@@ -57,12 +57,19 @@ export const HomeTab = Schema.Struct({
 });
 export type HomeTab = typeof HomeTab.Type;
 
+export const BlankTab = Schema.Struct({
+  id: Schema.String,
+  kind: Schema.Literal("blank"),
+});
+export type BlankTab = typeof BlankTab.Type;
+
 export const OpenTab = Schema.Union(
   SectionTab,
   ChatTab,
   ThreadTab,
   HomeTab,
-  DocumentTab
+  DocumentTab,
+  BlankTab
 );
 export type OpenTab = typeof OpenTab.Type;
 
@@ -98,6 +105,14 @@ export const isMailHomeTab = (tab: MenuTab): tab is HomeTab =>
 export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
   "kind" in tab && tab.kind === "document";
 
+export const isBlankTab = (tab: MenuTab): tab is BlankTab =>
+  "kind" in tab && tab.kind === "blank";
+
+export const blankTab = (): BlankTab => ({
+  id: `blank:${crypto.randomUUID()}`,
+  kind: "blank",
+});
+
 export const isThreadTab = (tab: MenuTab): tab is ThreadTab => !("kind" in tab);
 
 const sameTab = (current: OpenTab, next: OpenTab) => {
@@ -125,6 +140,32 @@ export const openTab = (
       : tabs.with(index, tab);
   }
   return [...tabs, tab].slice(-MAX_TABS);
+};
+
+export const insertTabAfter = (
+  tabs: readonly OpenTab[],
+  tab: OpenTab,
+  afterId: string | null
+): readonly OpenTab[] => {
+  const index = tabs.findIndex((candidate) => candidate.id === afterId);
+  const next =
+    index === -1 ? [...tabs, tab] : tabs.toSpliced(index + 1, 0, tab);
+  return next.slice(-MAX_TABS);
+};
+
+export const fillTab = (
+  tabs: readonly OpenTab[],
+  fromId: string,
+  tab: OpenTab
+): readonly OpenTab[] => {
+  if (tabs.some((candidate) => candidate.id === tab.id)) {
+    return openTab(
+      tabs.filter((candidate) => candidate.id !== fromId),
+      tab
+    );
+  }
+  const index = tabs.findIndex((candidate) => candidate.id === fromId);
+  return index === -1 ? openTab(tabs, tab) : tabs.with(index, tab);
 };
 
 export const closeTab = (
@@ -231,7 +272,7 @@ export const tabGroup = (tab: MenuTab): TabGroup => {
   if (isDocumentTab(tab)) {
     return "Files";
   }
-  if (isChatTab(tab) || isChatHomeTab(tab)) {
+  if (isChatTab(tab) || isChatHomeTab(tab) || isBlankTab(tab)) {
     return "Chat";
   }
   return isSectionTab(tab) && tab.id === "calendar" ? "Calendar" : "Mail";

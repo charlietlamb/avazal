@@ -45,6 +45,9 @@ export const toggleCommandMenu = () => {
   openCommandMenu();
 };
 
+export const openCommandMenuWith = (query: string, app: CommandMenuApp) =>
+  set({ app, open: true, query });
+
 export const setCommandMenuQuery = (query: string) => set({ ...state, query });
 
 export const setCommandMenuApp = (app: CommandMenuApp) =>

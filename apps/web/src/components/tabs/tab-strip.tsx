@@ -7,11 +7,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { recordRecentPlace } from "@/command-menu/recent-places";
+import { NewTabButton } from "@/components/tabs/new-tab-button";
 import { StripTab } from "@/components/tabs/strip-tab";
 import { TabContextMenu } from "@/components/tabs/tab-context-menu";
 import { TabOverflowMenu } from "@/components/tabs/tab-overflow-menu";
 import { useTabView } from "@/components/tabs/tab-view";
 import {
+  isBlankTab,
   type Section,
   shownRange,
   slotsBesideMenu,
@@ -19,7 +22,12 @@ import {
   TAB_MIN_WIDTH,
   tabCapacity,
 } from "@/tabs/tab-model";
-import { useOpenTabs } from "@/tabs/tab-store";
+import {
+  hideBlankTab,
+  openBlankTab,
+  useOpenTabs,
+  useShownBlankTab,
+} from "@/tabs/tab-store";
 import { keepTabWindow, useTabWindowAnchor } from "@/tabs/tab-window";
 import type { TabActions } from "@/tabs/use-tab-actions";
 
@@ -52,18 +60,24 @@ function useStripWidth(strip: RefObject<HTMLElement | null>) {
 
 export function TabStrip({
   actions,
-  activeId,
+  activeId: pageId,
   extra = null,
-  newTab,
   section = null,
 }: {
   readonly actions: TabActions;
   readonly activeId: string | null;
   readonly extra?: ReactNode;
-  readonly newTab: ReactNode;
   readonly section?: Section | null;
 }) {
   const tabs = useOpenTabs(section);
+  const blank = useShownBlankTab();
+  const activeId = blank ?? pageId;
+  const activeTab = tabs.find((tab) => tab.id === activeId) ?? null;
+  useLayoutEffect(() => {
+    if (activeTab !== null && !isBlankTab(activeTab)) {
+      recordRecentPlace(activeTab);
+    }
+  }, [activeTab]);
   const viewOf = useTabView();
   const strip = useRef<HTMLElement>(null);
   const [frozen, setFrozen] = useState<number | null>(null);
@@ -100,6 +114,15 @@ export function TabStrip({
     <nav
       aria-label="Open tabs"
       className="flex min-w-0 shrink-0 items-center gap-1.5"
+      onClickCapture={(event) => {
+        const tab =
+          event.target instanceof Element
+            ? event.target.closest<HTMLElement>("[data-tab-id]")
+            : null;
+        if (tab !== null && tab.dataset.tabId !== blank) {
+          hideBlankTab();
+        }
+      }}
       onPointerLeave={() => setFrozen(null)}
       ref={strip}
       style={
@@ -145,7 +168,7 @@ export function TabStrip({
           tabs={tabs}
         />
       ) : null}
-      {newTab}
+      <NewTabButton onClick={() => openBlankTab(activeId)} />
     </nav>
   );
 }

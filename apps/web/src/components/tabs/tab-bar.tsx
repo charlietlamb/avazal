@@ -13,7 +13,6 @@ export function TabBar({
   end,
   extra,
   more,
-  newTab,
   pane,
   section,
 }: {
@@ -22,7 +21,6 @@ export function TabBar({
   readonly end?: ReactNode;
   readonly extra?: ReactNode;
   readonly more?: ReactNode;
-  readonly newTab: ReactNode;
   readonly pane: ReactNode;
   readonly section?: Section | null;
 }) {
@@ -40,7 +38,6 @@ export function TabBar({
         actions={actions}
         activeId={activeId}
         extra={extra}
-        newTab={newTab}
         section={section}
       />
       <div className="flex flex-1 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">

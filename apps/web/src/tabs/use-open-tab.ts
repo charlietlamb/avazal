@@ -5,6 +5,7 @@ import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
 import {
   type ChatTab,
+  isBlankTab,
   isChatHomeTab,
   isChatTab,
   isDocumentTab,
@@ -13,6 +14,7 @@ import {
   type MenuTab,
   type OpenTab,
 } from "@/tabs/tab-model";
+import { showBlankTab } from "@/tabs/tab-store";
 
 const INBOX: MailTarget = { tab: "all" };
 
@@ -31,6 +33,18 @@ export const chatTabSearch = (tab: ChatTab) => ({
   workspace: tab.workspaceId,
 });
 
+const chatTabRoute = (tab: ChatTab, chatHere: boolean) => ({
+  to: chatHere ? "." : "/chat",
+  search: (previous: Record<string, unknown>) => ({
+    ...patchChatSearch({
+      kind: "conversation",
+      conversationId: tab.id,
+      threadId: null,
+    })(chatHere ? previous : {}),
+    workspace: tab.workspaceId,
+  }),
+});
+
 export function useOpenTab() {
   const navigate = useNavigate();
   const chatHere = useLocation({
@@ -41,6 +55,10 @@ export function useOpenTab() {
   });
   return useCallback(
     (tab: MenuTab | null) => {
+      if (tab !== null && isBlankTab(tab)) {
+        showBlankTab(tab.id);
+        return;
+      }
       if (tab !== null && isDocumentTab(tab)) {
         navigate({ to: "/files", search: { document: tab.id } });
         return;
@@ -53,17 +71,7 @@ export function useOpenTab() {
         return;
       }
       if (tab !== null && isChatTab(tab)) {
-        navigate({
-          to: chatHere ? "." : "/chat",
-          search: (previous) => ({
-            ...patchChatSearch({
-              kind: "conversation",
-              conversationId: tab.id,
-              threadId: null,
-            })(chatHere ? previous : {}),
-            workspace: tab.workspaceId,
-          }),
-        });
+        navigate(chatTabRoute(tab, chatHere));
         return;
       }
       if (tab !== null && isSectionTab(tab) && tab.id === "calendar") {

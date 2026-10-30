@@ -10,6 +10,7 @@ import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
 import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
 import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
+import { useBlankTabNavigation } from "@/tabs/use-blank-tab-navigation";
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),
@@ -23,6 +24,7 @@ function AuthedLayout() {
   useSlackLinks();
   useDesktopBadge();
   useDesktopTabKeys();
+  useBlankTabNavigation();
   useRefreshAfterLink();
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {

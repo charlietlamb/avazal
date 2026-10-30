@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { DraftTabs, type OpenSend } from "@/components/mail/draft-tabs";
 import { PaneToggle } from "@/components/shell/pane-toggle";
-import { NewTabButton } from "@/components/tabs/new-tab-button";
 import { TabBar } from "@/components/tabs/tab-bar";
 import { useMailNavigate } from "@/mail/mail-navigation";
-import { useRunCommand } from "@/mail/use-run-command";
 import type { Section } from "@/tabs/tab-model";
 import { useOpenTab } from "@/tabs/use-open-tab";
 import { useTabActions } from "@/tabs/use-tab-actions";
@@ -24,7 +22,6 @@ export function MailTabBar({
   readonly section?: Section | null;
   readonly send?: OpenSend | null;
 }) {
-  const run = useRunCommand();
   const navigate = useMailNavigate();
   const openTab = useOpenTab();
   const actions = useTabActions({
@@ -40,9 +37,6 @@ export function MailTabBar({
       end={end}
       extra={drafting ? <DraftTabs composing={composing} send={send} /> : null}
       more={more}
-      newTab={
-        <NewTabButton label="New email" onClick={() => run("compose.open")} />
-      }
       pane={<PaneToggle />}
       section={section}
     />

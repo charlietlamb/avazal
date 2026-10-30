@@ -57,15 +57,7 @@ export function FilesScreen({
               />
             </div>
           </Sidebar>
-          <AppPanel
-            bar={
-              <FilesTabBar
-                activeId={active}
-                onEmpty={onEmpty}
-                onNew={() => onCreate("file")}
-              />
-            }
-          >
+          <AppPanel bar={<FilesTabBar activeId={active} onEmpty={onEmpty} />}>
             {children}
           </AppPanel>
         </AppSidebarProvider>
