@@ -2,6 +2,11 @@ import {
   FollowedThreadsImported,
   FollowedThreadsSnapshot,
 } from "@avazal/schema/chat-followed-threads";
+import {
+  ImportPlan,
+  MessageImportBatch,
+  MessageImported,
+} from "@avazal/schema/chat-message-import";
 import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { Schema } from "effect";
 import { net } from "electron";
@@ -31,6 +36,18 @@ const Connections = Schema.Array(
 const decodeConnections = Schema.decodeUnknownSync(Connections);
 const decodeImported = Schema.decodeUnknownSync(FollowedThreadsImported);
 const decodeSnapshot = Schema.decodeUnknownSync(FollowedThreadsSnapshot);
+const decodePlan = Schema.decodeUnknownSync(ImportPlan);
+const encodeBatch = Schema.encodeSync(MessageImportBatch);
+const decodeMessageImported = Schema.decodeUnknownSync(MessageImported);
+
+export class ApiStatusError extends Error {
+  readonly status: number;
+
+  constructor(path: string, status: number) {
+    super(`${path} ${status}`);
+    this.status = status;
+  }
+}
 
 export interface SnapshotInput {
   readonly memberId: string;
@@ -42,6 +59,11 @@ export interface SnapshotInput {
 }
 
 export interface SlackApi {
+  readonly importMessages: (
+    workspaceId: string,
+    batch: MessageImportBatch
+  ) => Promise<MessageImported>;
+  readonly importPlan: (workspaceId: string) => Promise<ImportPlan>;
   readonly importThreads: (
     workspaceId: string,
     snapshot: SnapshotInput
@@ -69,7 +91,7 @@ export const makeSlackApi = ({
     });
     jar.merge(response.headers.getSetCookie());
     if (!response.ok) {
-      throw new Error(`${path} ${response.status}`);
+      throw new ApiStatusError(path, response.status);
     }
     return response.json() as Promise<unknown>;
   };
@@ -93,6 +115,20 @@ export const makeSlackApi = ({
           method: "PUT",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(decodeSnapshot(snapshot)),
+        })
+      ),
+    importPlan: async (workspaceId) =>
+      decodePlan(
+        await call(`/v1/chat/workspaces/${workspaceId}/messages/import`, {
+          method: "GET",
+        })
+      ),
+    importMessages: async (workspaceId, batch) =>
+      decodeMessageImported(
+        await call(`/v1/chat/workspaces/${workspaceId}/messages/import`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(encodeBatch(batch)),
         })
       ),
   };

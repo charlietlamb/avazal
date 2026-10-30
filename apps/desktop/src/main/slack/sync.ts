@@ -1,6 +1,11 @@
 import type { FollowedThreadsImported } from "@avazal/schema/chat-followed-threads";
 import type { SlackApi } from "./api";
 
+export type SlackThreadsApi = Pick<
+  SlackApi,
+  "importThreads" | "slackConnections"
+>;
+
 export type SlackRead =
   | {
       readonly ok: true;
@@ -37,7 +42,7 @@ export const makeSlackSync = ({
   now = Date.now,
   minIntervalMs = 0,
 }: {
-  readonly api: SlackApi;
+  readonly api: SlackThreadsApi;
   readonly read: (teamId: string) => Promise<SlackRead>;
   readonly now?: () => number;
   readonly minIntervalMs?: number;

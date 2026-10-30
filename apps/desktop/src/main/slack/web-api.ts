@@ -1,9 +1,21 @@
+import {
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Schedule,
+  Schema,
+} from "effect";
 import type { SlackRead } from "./sync";
 
-const PAGE_SIZE = 100;
-const MAX_PAGES = 50;
+const THREADS_PAGE = 100;
+const MAX_THREAD_PAGES = 50;
+const RETRIES = 5;
+const TRANSIENT_DELAY = Duration.seconds(1);
+const DEFAULT_RETRY_AFTER = Duration.seconds(5);
 const UNREAD = /^0+\.0+$/;
-const AUTH_ERRORS = new Set([
+const AUTH_ERRORS: ReadonlySet<string> = new Set([
   "not_authed",
   "invalid_auth",
   "token_revoked",
@@ -11,99 +23,393 @@ const AUTH_ERRORS = new Set([
   "account_inactive",
 ]);
 
-export class SlackAuthExpired extends Error {}
-
 export interface SlackResponse {
   readonly json: unknown;
   readonly ok: boolean;
+  readonly retryAfterMs: number | null;
   readonly status: number;
 }
 
-export type SlackPost = (
-  method: string,
-  body: URLSearchParams
-) => Promise<SlackResponse>;
-
-type Json = Record<string, unknown>;
-const asRecord = (value: unknown): Json =>
-  typeof value === "object" && value !== null ? (value as Json) : {};
-
-const call = async (
-  post: SlackPost,
-  token: string,
-  method: string,
-  params: Record<string, string>
-): Promise<Json> => {
-  const body = new URLSearchParams({ ...params, token });
-  const response = await post(method, body);
-  if (!response.ok) {
-    throw new SlackAuthExpired(`http_${response.status}`);
+export class SlackTransport extends Context.Tag(
+  "@avazal/desktop/SlackTransport"
+)<
+  SlackTransport,
+  {
+    readonly post: (
+      method: string,
+      body: URLSearchParams
+    ) => Effect.Effect<SlackResponse>;
+    readonly refresh: (teamId: string) => Effect.Effect<Option.Option<string>>;
+    readonly token: (teamId: string) => Effect.Effect<Option.Option<string>>;
   }
-  const json = asRecord(response.json);
-  if (json.ok === false) {
-    const error = String(json.error ?? "unknown");
-    if (AUTH_ERRORS.has(error)) {
-      throw new SlackAuthExpired(error);
-    }
-  }
-  return json;
-};
+>() {}
 
-interface Thread {
-  conversationId: string;
-  lastReadId: string | null;
-  rootId: string;
+class SlackSignedOut extends Schema.TaggedError<SlackSignedOut>()(
+  "SlackSignedOut",
+  {}
+) {}
+
+export class SlackAuthExpired extends Schema.TaggedError<SlackAuthExpired>()(
+  "SlackAuthExpired",
+  { error: Schema.String }
+) {}
+
+export class SlackRateLimited extends Schema.TaggedError<SlackRateLimited>()(
+  "SlackRateLimited",
+  { method: Schema.String, retryAfterMs: Schema.Number }
+) {}
+
+export class SlackCallFailed extends Schema.TaggedError<SlackCallFailed>()(
+  "SlackCallFailed",
+  { method: Schema.String, error: Schema.String, transient: Schema.Boolean }
+) {}
+
+export type SlackWebError =
+  | SlackSignedOut
+  | SlackAuthExpired
+  | SlackRateLimited
+  | SlackCallFailed;
+
+const Envelope = Schema.Struct({
+  ok: Schema.optional(Schema.Boolean),
+  error: Schema.optional(Schema.String),
+});
+
+const NextCursor = Schema.optional(
+  Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
+);
+
+const AuthTest = Schema.Struct({
+  user_id: Schema.String,
+  team_id: Schema.String,
+});
+
+const ThreadsPage = Schema.Struct({
+  subscriptions: Schema.optionalWith(
+    Schema.Array(
+      Schema.Struct({
+        channel_id: Schema.String,
+        timestamp: Schema.String,
+        last_read: Schema.optional(Schema.String),
+      })
+    ),
+    { default: () => [] }
+  ),
+  response_metadata: NextCursor,
+});
+
+const ChannelCount = Schema.Struct({
+  id: Schema.String,
+  latest: Schema.optional(Schema.String),
+  has_unreads: Schema.optional(Schema.Boolean),
+  mention_count: Schema.optional(Schema.Number),
+});
+const Counts = Schema.Struct({
+  channels: Schema.optionalWith(Schema.Array(ChannelCount), {
+    default: () => [],
+  }),
+  mpims: Schema.optionalWith(Schema.Array(ChannelCount), {
+    default: () => [],
+  }),
+  ims: Schema.optionalWith(Schema.Array(ChannelCount), { default: () => [] }),
+});
+
+const History = Schema.Struct({
+  messages: Schema.optionalWith(Schema.Array(Schema.Unknown), {
+    default: () => [],
+  }),
+  has_more: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  response_metadata: NextCursor,
+});
+
+const decodeEnvelope = Schema.decodeUnknownOption(Envelope);
+
+export interface SlackIdentity {
+  readonly memberId: string;
+  readonly teamId: string;
 }
 
-const toThread = (entry: unknown): Thread => {
-  const sub = asRecord(entry);
-  const lastRead = typeof sub.last_read === "string" ? sub.last_read : "";
-  return {
-    conversationId: String(sub.channel_id),
-    rootId: String(sub.timestamp),
-    lastReadId: lastRead && !UNREAD.test(lastRead) ? lastRead : null,
-  };
+export interface FollowedThread {
+  readonly conversationId: string;
+  readonly lastReadId: string | null;
+  readonly rootId: string;
+}
+
+export interface ConversationCount {
+  readonly latest: string | null;
+  readonly unread: boolean;
+}
+
+export interface HistoryRequest {
+  readonly channel: string;
+  readonly cursor?: string | null | undefined;
+  readonly latest?: string | null | undefined;
+  readonly limit: number;
+  readonly oldest?: string | null | undefined;
+}
+
+const present = (params: Readonly<Record<string, string | null | undefined>>) =>
+  Object.fromEntries(
+    Object.entries(params).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string"
+    )
+  );
+
+export interface HistoryPage {
+  readonly hasMore: boolean;
+  readonly messages: readonly unknown[];
+  readonly nextCursor: string | null;
+}
+
+const classify = (
+  method: string,
+  response: SlackResponse
+): Effect.Effect<
+  unknown,
+  SlackAuthExpired | SlackRateLimited | SlackCallFailed
+> => {
+  const envelope = Option.getOrElse(decodeEnvelope(response.json), () => ({
+    ok: undefined,
+    error: undefined,
+  }));
+  if (response.status === 429 || envelope.error === "ratelimited") {
+    return Effect.fail(
+      new SlackRateLimited({
+        method,
+        retryAfterMs:
+          response.retryAfterMs ?? Duration.toMillis(DEFAULT_RETRY_AFTER),
+      })
+    );
+  }
+  if (!response.ok) {
+    return Effect.fail(
+      new SlackCallFailed({
+        method,
+        error: `http_${response.status}`,
+        transient: response.status === 0 || response.status >= 500,
+      })
+    );
+  }
+  if (envelope.ok !== true) {
+    const error = envelope.error ?? "unknown";
+    return Effect.fail(
+      AUTH_ERRORS.has(error)
+        ? new SlackAuthExpired({ error })
+        : new SlackCallFailed({ method, error, transient: false })
+    );
+  }
+  return Effect.succeed(response.json);
 };
 
-const page = (post: SlackPost, token: string, cursor: string) =>
-  call(post, token, "subscriptions.thread.getTimestamps", {
-    mode: "all_subscriptions",
-    limit: String(PAGE_SIZE),
-    priority_mode: "all",
-    fetch_threads_state: "false",
-    ...(cursor ? { cursor } : {}),
-  });
+const isRetryable = (error: SlackWebError) =>
+  error._tag === "SlackRateLimited" ||
+  (error._tag === "SlackCallFailed" && error.transient);
 
-// Reads followed threads directly from the main process. Throws
-// SlackAuthExpired when the token is stale so the caller can refresh it.
-export const readFollowedThreads = async (
-  post: SlackPost,
-  token: string
-): Promise<SlackRead> => {
-  const auth = await call(post, token, "auth.test", {});
-  if (auth.ok !== true) {
-    return { ok: false, error: String(auth.error ?? "auth") };
+const backoff = Schedule.identity<SlackWebError>().pipe(
+  Schedule.addDelay((error) =>
+    error._tag === "SlackRateLimited"
+      ? Duration.millis(error.retryAfterMs)
+      : TRANSIENT_DELAY
+  ),
+  Schedule.intersect(Schedule.recurs(RETRIES))
+);
+
+export class SlackWeb extends Context.Tag("@avazal/desktop/SlackWeb")<
+  SlackWeb,
+  {
+    readonly counts: (
+      teamId: string
+    ) => Effect.Effect<ReadonlyMap<string, ConversationCount>, SlackWebError>;
+    readonly followedThreads: (
+      teamId: string
+    ) => Effect.Effect<readonly FollowedThread[], SlackWebError>;
+    readonly history: (
+      teamId: string,
+      request: HistoryRequest
+    ) => Effect.Effect<HistoryPage, SlackWebError>;
+    readonly identity: (
+      teamId: string
+    ) => Effect.Effect<SlackIdentity, SlackWebError>;
   }
-  const threads: Thread[] = [];
-  let cursor = "";
-  for (let i = 0; i < MAX_PAGES; i++) {
-    const result = await page(post, token, cursor);
-    if (result.ok !== true) {
-      return { ok: false, error: String(result.error ?? "threads") };
-    }
-    const subs = Array.isArray(result.subscriptions)
-      ? result.subscriptions
-      : [];
-    threads.push(...subs.map(toThread));
-    cursor = String(asRecord(result.response_metadata).next_cursor ?? "");
-    if (!cursor) {
-      return {
-        ok: true,
-        memberId: String(auth.user_id),
-        teamId: String(auth.team_id),
-        threads,
-      };
-    }
+>() {}
+
+export const SlackWebLive = Layer.effect(
+  SlackWeb,
+  Effect.gen(function* () {
+    const transport = yield* SlackTransport;
+
+    const attempt = (
+      token: string,
+      method: string,
+      params: Readonly<Record<string, string>>
+    ) =>
+      Effect.flatMap(
+        transport.post(method, new URLSearchParams({ ...params, token })),
+        (response) => classify(method, response)
+      );
+
+    const signedIn = (lookup: Effect.Effect<Option.Option<string>>) =>
+      Effect.flatMap(
+        lookup,
+        Option.match({
+          onNone: () => Effect.fail(new SlackSignedOut()),
+          onSome: Effect.succeed,
+        })
+      );
+
+    const call = <A, I>(
+      teamId: string,
+      method: string,
+      params: Readonly<Record<string, string>>,
+      schema: Schema.Schema<A, I>
+    ) =>
+      Effect.flatMap(signedIn(transport.token(teamId)), (token) =>
+        attempt(token, method, params)
+      ).pipe(
+        Effect.catchTag("SlackAuthExpired", () =>
+          Effect.flatMap(signedIn(transport.refresh(teamId)), (token) =>
+            attempt(token, method, params)
+          )
+        ),
+        Effect.retry({ schedule: backoff, while: isRetryable }),
+        Effect.flatMap((json) =>
+          Schema.decodeUnknown(schema)(json).pipe(
+            Effect.mapError(
+              () =>
+                new SlackCallFailed({
+                  method,
+                  error: "decode",
+                  transient: false,
+                })
+            )
+          )
+        ),
+        Effect.withSpan("SlackWeb.call", { attributes: { method } })
+      );
+
+    const identity = (teamId: string) =>
+      Effect.map(call(teamId, "auth.test", {}, AuthTest), (auth) => ({
+        memberId: auth.user_id,
+        teamId: auth.team_id,
+      })).pipe(Effect.withSpan("SlackWeb.identity"));
+
+    const followedThreads = (teamId: string) =>
+      Effect.gen(function* () {
+        const threads: FollowedThread[] = [];
+        let cursor = "";
+        for (let page = 0; page < MAX_THREAD_PAGES; page++) {
+          const result = yield* call(
+            teamId,
+            "subscriptions.thread.getTimestamps",
+            {
+              mode: "all_subscriptions",
+              limit: String(THREADS_PAGE),
+              priority_mode: "all",
+              fetch_threads_state: "false",
+              ...(cursor ? { cursor } : {}),
+            },
+            ThreadsPage
+          );
+          threads.push(
+            ...result.subscriptions.map((sub) => ({
+              conversationId: sub.channel_id,
+              rootId: sub.timestamp,
+              lastReadId:
+                sub.last_read && !UNREAD.test(sub.last_read)
+                  ? sub.last_read
+                  : null,
+            }))
+          );
+          cursor = result.response_metadata?.next_cursor ?? "";
+          if (!cursor) {
+            return threads;
+          }
+        }
+        return yield* new SlackCallFailed({
+          method: "subscriptions.thread.getTimestamps",
+          error: "too_many_threads",
+          transient: false,
+        });
+      }).pipe(Effect.withSpan("SlackWeb.followedThreads"));
+
+    const counts = (teamId: string) =>
+      Effect.map(
+        call(
+          teamId,
+          "client.counts",
+          { thread_counts_by_channel: "false", org_wide_aware: "true" },
+          Counts
+        ),
+        (result) =>
+          new Map(
+            [...result.channels, ...result.mpims, ...result.ims].map(
+              (entry) =>
+                [
+                  entry.id,
+                  {
+                    latest: entry.latest ?? null,
+                    unread:
+                      entry.has_unreads === true ||
+                      (entry.mention_count ?? 0) > 0,
+                  },
+                ] as const
+            )
+          )
+      ).pipe(Effect.withSpan("SlackWeb.counts"));
+
+    const history = (teamId: string, request: HistoryRequest) =>
+      Effect.map(
+        call(
+          teamId,
+          "conversations.history",
+          present({
+            channel: request.channel,
+            limit: String(request.limit),
+            inclusive: "false",
+            latest: request.latest,
+            oldest: request.oldest,
+            cursor: request.cursor,
+          }),
+          History
+        ),
+        (result) => ({
+          messages: result.messages,
+          hasMore: result.has_more,
+          nextCursor: result.response_metadata?.next_cursor || null,
+        })
+      ).pipe(
+        Effect.withSpan("SlackWeb.history", {
+          attributes: { channel: request.channel },
+        })
+      );
+
+    return SlackWeb.of({ counts, followedThreads, history, identity });
+  })
+);
+
+export const readFollowedThreads = (
+  teamId: string
+): Effect.Effect<SlackRead, never, SlackWeb> =>
+  Effect.gen(function* () {
+    const web = yield* SlackWeb;
+    const who = yield* web.identity(teamId);
+    const threads = yield* web.followedThreads(teamId);
+    return { ok: true as const, ...who, threads };
+  }).pipe(
+    Effect.catchAll((error) =>
+      Effect.succeed({ ok: false as const, error: slackReadError(error) })
+    )
+  );
+
+const slackReadError = (error: SlackWebError) => {
+  switch (error._tag) {
+    case "SlackSignedOut":
+      return "signed_out";
+    case "SlackAuthExpired":
+      return "auth";
+    case "SlackRateLimited":
+      return "ratelimited";
+    default:
+      return error.error;
   }
-  return { ok: false, error: "too_many_threads" };
 };

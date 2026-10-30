@@ -28,7 +28,10 @@ import {
   chatMutateFeaturedWorkflows,
 } from "./chat/featured-workflows";
 import { chatImportFollowedThreads } from "./chat/followed-threads";
-import { chatImportMessages } from "./chat/message-import";
+import {
+  chatImportMessages,
+  chatMessageImportPlan,
+} from "./chat/message-import";
 import {
   chatMember,
   chatMembers,
@@ -460,6 +463,7 @@ const ChatWriteLive = HttpApiBuilder.group(AvazalApi, "chatWrite", (handlers) =>
     .handle("upload", chatUpload)
     .handle("importFollowedThreads", chatImportFollowedThreads)
     .handle("importMessages", chatImportMessages)
+    .handle("messageImportPlan", chatMessageImportPlan)
 );
 
 const RealtimeLive = HttpApiBuilder.group(AvazalApi, "realtime", (handlers) =>

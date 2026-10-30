@@ -3,9 +3,11 @@ import {
   chatAccount,
   chatConversation,
   chatMembership,
+  chatMessage,
   chatSyncState,
 } from "@avazal/db/schema";
 import {
+  type ChatAccountId,
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
@@ -32,12 +34,25 @@ export interface BackfillPage {
   readonly organizationId: string;
 }
 
+export interface BackfillPlanItem {
+  readonly before: Option.Option<ExternalId>;
+  readonly completed: boolean;
+  readonly conversation: SyncConversation;
+  readonly direct: boolean;
+  readonly latest: Option.Option<ExternalId>;
+  readonly progressAt: Option.Option<Date>;
+}
+
 export interface BackfillStoreShape {
   readonly next: (
     workspaceId: ChatWorkspaceId,
     only: Option.Option<ConversationId>,
     deep: boolean
   ) => Effect.Effect<Option.Option<BackfillItem>>;
+  readonly plan: (
+    workspaceId: ChatWorkspaceId,
+    accountId: ChatAccountId
+  ) => Effect.Effect<readonly BackfillPlanItem[]>;
   readonly record: (page: BackfillPage) => Effect.Effect<void>;
   readonly reset: (workspaceId: ChatWorkspaceId) => Effect.Effect<void>;
 }
@@ -47,6 +62,13 @@ export class BackfillStore extends Context.Tag(
 )<BackfillStore, BackfillStoreShape>() {}
 
 const DIRECT_FIRST = sql`case when ${chatConversation.kind} in ('dm', 'group', 'self') then 0 else 1 end`;
+const LATEST_TOP_LEVEL = sql<string | null>`(
+  select max(${chatMessage.externalId}) from ${chatMessage}
+  where ${chatMessage.conversationId} = ${chatConversation.id}
+    and (${chatMessage.threadRootId} is null
+      or ${chatMessage.threadRootId} = ${chatMessage.externalId}
+      or ${chatMessage.isBroadcast})
+)`;
 const UNREAD_FIRST = sql`case when ${chatMembership.lastReadAt} is null or ${chatMembership.lastReadAt} < ${chatConversation.latestMessageAt} then 0 else 1 end`;
 
 export const BackfillStoreLive = Layer.effect(
@@ -56,7 +78,8 @@ export const BackfillStoreLive = Layer.effect(
 
     const candidates = (
       workspaceId: ChatWorkspaceId,
-      only: Option.Option<ConversationId>
+      only: Option.Option<ConversationId>,
+      account: Option.Option<ChatAccountId> = Option.none()
     ) =>
       db
         .selectDistinctOn([chatConversation.id], {
@@ -94,6 +117,10 @@ export const BackfillStoreLive = Layer.effect(
             Option.match(only, {
               onNone: () => undefined,
               onSome: (id) => eq(chatConversation.id, id),
+            }),
+            Option.match(account, {
+              onNone: () => undefined,
+              onSome: (id) => eq(chatMembership.accountId, id),
             })
           )
         )
@@ -147,6 +174,50 @@ export const BackfillStoreLive = Layer.effect(
         );
       });
 
+    const plan = (workspaceId: ChatWorkspaceId, accountId: ChatAccountId) =>
+      Effect.promise(async () => {
+        const pool = candidates(
+          workspaceId,
+          Option.none(),
+          Option.some(accountId)
+        );
+        const rows = await db
+          .select({
+            id: pool.id,
+            externalId: pool.externalId,
+            workspaceId: pool.workspaceId,
+            accountId: pool.accountId,
+            kindRank: pool.kindRank,
+            pageToken: pool.pageToken,
+            progressAt: pool.progressAt,
+            completedAt: pool.completedAt,
+            latest: LATEST_TOP_LEVEL.as("latest"),
+          })
+          .from(pool)
+          .innerJoin(chatConversation, eq(chatConversation.id, pool.id))
+          .orderBy(
+            asc(pool.unreadRank),
+            asc(pool.kindRank),
+            sql`${pool.latestMessageAt} desc nulls last`
+          );
+        return rows.map(
+          (row): BackfillPlanItem => ({
+            conversation: toSyncConversation(row),
+            direct: row.kindRank === 0,
+            progressAt: Option.fromNullable(row.progressAt),
+            completed: row.completedAt !== null,
+            before: Option.map(
+              Option.fromNullable(row.pageToken),
+              ExternalId.make
+            ),
+            latest: Option.map(
+              Option.fromNullable(row.latest),
+              ExternalId.make
+            ),
+          })
+        );
+      }).pipe(Effect.withSpan("BackfillStore.plan"));
+
     const record = (page: BackfillPage) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
@@ -184,6 +255,6 @@ export const BackfillStoreLive = Layer.effect(
           )
       ).pipe(Effect.asVoid);
 
-    return BackfillStore.of({ next, record, reset });
+    return BackfillStore.of({ next, plan, record, reset });
   })
 );

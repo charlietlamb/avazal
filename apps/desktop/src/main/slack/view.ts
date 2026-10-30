@@ -1,15 +1,8 @@
 import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
 import { BrowserWindow, net, type Session, session } from "electron";
-import type { SlackRead } from "./sync";
-import {
-  readFollowedThreads,
-  SlackAuthExpired,
-  type SlackResponse,
-} from "./web-api";
+import type { SlackResponse } from "./web-api";
 
 const SLACK_PARTITION = "persist:slack";
-// The client path boots the signed-in workspace; the bare origin bounces to
-// Slack's marketing site when there is no last-workspace context.
 const SLACK_CLIENT_URL = "https://app.slack.com/client";
 const SLACK_API = "https://app.slack.com/api/";
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -32,9 +25,26 @@ interface ConnectRequest {
 
 export interface SlackView {
   readonly connect: (request: ConnectRequest) => Promise<void>;
-  readonly read: (teamId: string) => Promise<SlackRead>;
+  readonly post: (
+    method: string,
+    body: URLSearchParams
+  ) => Promise<SlackResponse>;
+  readonly refresh: (teamId: string) => Promise<string | null>;
   readonly session: Session;
+  readonly token: (teamId: string) => Promise<string | null>;
 }
+
+const FAILED: SlackResponse = {
+  ok: false,
+  status: 0,
+  json: null,
+  retryAfterMs: null,
+};
+
+const retryAfterMs = (header: string | string[] | undefined) => {
+  const value = Number(Array.isArray(header) ? header[0] : header);
+  return Number.isFinite(value) && value >= 0 ? value * 1000 : null;
+};
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -60,8 +70,6 @@ export const createSlackView = (): SlackView => {
   const tokens = new Map<string, string>();
   const pending = new Map<string, Promise<string | null>>();
 
-  // Steady-state reads go through the main process with the partition's cookies
-  // and the cached workspace token — no Slack renderer window is kept alive.
   const post = (method: string, body: URLSearchParams) =>
     new Promise<SlackResponse>((resolve) => {
       const request = net.request({
@@ -74,7 +82,7 @@ export const createSlackView = (): SlackView => {
       let out = "";
       const timer = setTimeout(() => {
         request.abort();
-        resolve({ ok: false, status: 0, json: null });
+        resolve(FAILED);
       }, REQUEST_TIMEOUT_MS);
       request.on("response", (response) => {
         response.on("data", (chunk) => {
@@ -89,12 +97,17 @@ export const createSlackView = (): SlackView => {
             json = null;
           }
           const status = response.statusCode ?? 0;
-          resolve({ ok: status >= 200 && status < 300, status, json });
+          resolve({
+            ok: status >= 200 && status < 300,
+            status,
+            json,
+            retryAfterMs: retryAfterMs(response.headers["retry-after"]),
+          });
         });
       });
       request.on("error", () => {
         clearTimeout(timer);
-        resolve({ ok: false, status: 0, json: null });
+        resolve(FAILED);
       });
       request.write(body.toString());
       request.end();
@@ -116,8 +129,6 @@ export const createSlackView = (): SlackView => {
       },
     });
 
-  // loadURL can take ~30s to report ERR_TIMED_OUT on a slow network; bound it so
-  // a failed client boot fails fast instead of blocking the sync.
   const loadClient = (window: BrowserWindow) =>
     Promise.race([
       window.webContents.loadURL(SLACK_CLIENT_URL).catch(() => undefined),
@@ -141,8 +152,6 @@ export const createSlackView = (): SlackView => {
     return list.length;
   };
 
-  // Transient window: boot the client just long enough to read a fresh token,
-  // then destroy it so no renderer lingers.
   const openTokenWindow = async (teamId: string): Promise<string | null> => {
     const window = makeWindow(false);
     try {
@@ -166,7 +175,6 @@ export const createSlackView = (): SlackView => {
     }
   };
 
-  // Coalesce concurrent fetches for the same workspace onto one window.
   const fetchToken = (teamId: string): Promise<string | null> => {
     const existing = pending.get(teamId);
     if (existing) {
@@ -179,28 +187,12 @@ export const createSlackView = (): SlackView => {
     return inflight;
   };
 
-  const read = async (teamId: string): Promise<SlackRead> => {
-    let token = tokens.get(teamId) ?? (await fetchToken(teamId));
-    if (!token) {
-      return { ok: false, error: "signed_out" };
-    }
-    try {
-      return await readFollowedThreads(post, token);
-    } catch (error) {
-      if (!(error instanceof SlackAuthExpired)) {
-        return { ok: false, error: "read_failed" };
-      }
-      tokens.delete(teamId);
-      token = await fetchToken(teamId);
-      if (!token) {
-        return { ok: false, error: "signed_out" };
-      }
-      try {
-        return await readFollowedThreads(post, token);
-      } catch {
-        return { ok: false, error: "auth" };
-      }
-    }
+  const token = async (teamId: string) =>
+    tokens.get(teamId) ?? (await fetchToken(teamId));
+
+  const refresh = (teamId: string) => {
+    tokens.delete(teamId);
+    return fetchToken(teamId);
   };
 
   const mintWebSession = async (window: BrowserWindow) => {
@@ -242,14 +234,9 @@ export const createSlackView = (): SlackView => {
       }
       onResult(teams > 0 ? "connected" : "failed");
     };
-    // If the user closes the window, resolve now instead of hanging until the
-    // connect timeout.
     window.on("closed", () => {
       finish(false);
     });
-    // Better Auth returns to the desktop return path (then the app's callback
-    // or error path). Any of them means the OAuth leg finished; minting the web
-    // session decides whether the connect actually succeeded.
     const returnPaths = new Set([DESKTOP_RETURN_PATH, callbackPath, errorPath]);
     function onNavigate(_event: Electron.Event, url: string) {
       const parsed = parseUrl(url);
@@ -262,10 +249,8 @@ export const createSlackView = (): SlackView => {
     }
     window.webContents.on("did-navigate", onNavigate);
     setTimeout(() => finish(false), CONNECT_TIMEOUT_MS);
-    // Redirect chains make loadURL reject with ERR_ABORTED mid-flow; the
-    // navigation handler and timeout decide the outcome, not this promise.
     await window.webContents.loadURL(linkUrl).catch(() => undefined);
   };
 
-  return { session: slackSession, read, connect };
+  return { session: slackSession, connect, post, token, refresh };
 };

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { SlackApi, SlackConnection, SnapshotInput } from "./api";
-import { makeSlackSync, type SlackRead } from "./sync";
+import type { SlackConnection, SnapshotInput } from "./api";
+import { makeSlackSync, type SlackRead, type SlackThreadsApi } from "./sync";
 
 const imported = {
   following: 1,
@@ -11,7 +11,7 @@ const imported = {
 
 const fakeApi = (
   connections: readonly SlackConnection[]
-): SlackApi & {
+): SlackThreadsApi & {
   readonly puts: { workspaceId: string; snapshot: SnapshotInput }[];
 } => {
   const puts: { workspaceId: string; snapshot: SnapshotInput }[] = [];

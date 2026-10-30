@@ -1,0 +1,31 @@
+import { Effect, Layer, ManagedRuntime, Option } from "effect";
+import type { SlackApi } from "./api";
+import { importApiLayer, SlackImportLive } from "./import";
+import type { SlackView } from "./view";
+import { SlackTransport, SlackWebLive } from "./web-api";
+
+const lookup = (run: () => Promise<string | null>) =>
+  Effect.tryPromise(run).pipe(
+    Effect.map(Option.fromNullable),
+    Effect.orElseSucceed(() => Option.none<string>())
+  );
+
+const transportLayer = (view: SlackView) =>
+  Layer.succeed(
+    SlackTransport,
+    SlackTransport.of({
+      post: (method, body) => Effect.promise(() => view.post(method, body)),
+      token: (teamId) => lookup(() => view.token(teamId)),
+      refresh: (teamId) => lookup(() => view.refresh(teamId)),
+    })
+  );
+
+export const makeSlackRuntime = (view: SlackView, api: SlackApi) => {
+  const web = SlackWebLive.pipe(Layer.provide(transportLayer(view)));
+  return ManagedRuntime.make(
+    SlackImportLive.pipe(
+      Layer.provideMerge(web),
+      Layer.provide(importApiLayer(api))
+    )
+  );
+};

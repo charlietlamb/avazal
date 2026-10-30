@@ -1,33 +1,70 @@
 import { describe, expect, test } from "bun:test";
+import { Effect, Layer, Option } from "effect";
 import {
   readFollowedThreads,
-  SlackAuthExpired,
-  type SlackPost,
   type SlackResponse,
+  SlackTransport,
+  SlackWebLive,
 } from "./web-api";
 
-const ok = (json: unknown): SlackResponse => ({ ok: true, status: 200, json });
+const ok = (json: unknown): SlackResponse => ({
+  ok: true,
+  status: 200,
+  json,
+  retryAfterMs: null,
+});
 
 const scripted = (
-  byMethod: Record<string, SlackResponse[]>
-): SlackPost & { readonly tokens: string[] } => {
+  byMethod: Record<string, SlackResponse[]>,
+  tokens: { current: string; refreshed: string } = {
+    current: "xoxc-abc",
+    refreshed: "xoxc-abc",
+  }
+) => {
   const queues = structuredClone(byMethod);
-  const tokens: string[] = [];
-  const post: SlackPost = (method, body) => {
-    tokens.push(body.get("token") ?? "");
-    const next = queues[method]?.shift();
-    if (!next) {
-      throw new Error(`no scripted response for ${method}`);
-    }
-    return Promise.resolve(next);
+  const sent: string[] = [];
+  let token: string | null = tokens.current;
+  const layer = SlackWebLive.pipe(
+    Layer.provide(
+      Layer.succeed(
+        SlackTransport,
+        SlackTransport.of({
+          post: (method, body) =>
+            Effect.sync(() => {
+              sent.push(body.get("token") ?? "");
+              const next = queues[method]?.shift();
+              if (!next) {
+                throw new Error(`no scripted response for ${method}`);
+              }
+              return next;
+            }),
+          token: () => Effect.succeed(Option.fromNullable(token)),
+          refresh: () =>
+            Effect.sync(() => {
+              token = tokens.refreshed;
+              return Option.some(token);
+            }),
+        })
+      )
+    )
+  );
+  const read = (teamId = "T1") =>
+    Effect.runPromise(Effect.provide(readFollowedThreads(teamId), layer));
+  return {
+    sent,
+    read,
+    signOut: () => {
+      token = null;
+    },
   };
-  return Object.assign(post, { tokens });
 };
+
+const identity = ok({ ok: true, team_id: "T1", user_id: "U1" });
 
 describe("slack web-api", () => {
   test("reads one page and maps threads, zero last_read becomes null", async () => {
-    const post = scripted({
-      "auth.test": [ok({ ok: true, team_id: "T1", user_id: "U1" })],
+    const slack = scripted({
+      "auth.test": [identity],
       "subscriptions.thread.getTimestamps": [
         ok({
           ok: true,
@@ -42,7 +79,7 @@ describe("slack web-api", () => {
         }),
       ],
     });
-    expect(await readFollowedThreads(post, "xoxc-abc")).toEqual({
+    expect(await slack.read()).toEqual({
       ok: true,
       memberId: "U1",
       teamId: "T1",
@@ -51,12 +88,12 @@ describe("slack web-api", () => {
         { conversationId: "C2", rootId: "2.1", lastReadId: null },
       ],
     });
-    expect(post.tokens).toEqual(["xoxc-abc", "xoxc-abc"]);
+    expect(slack.sent).toEqual(["xoxc-abc", "xoxc-abc"]);
   });
 
   test("follows pagination across cursors", async () => {
-    const post = scripted({
-      "auth.test": [ok({ ok: true, team_id: "T1", user_id: "U1" })],
+    const slack = scripted({
+      "auth.test": [identity],
       "subscriptions.thread.getTimestamps": [
         ok({
           ok: true,
@@ -69,39 +106,65 @@ describe("slack web-api", () => {
         }),
       ],
     });
-    const result = await readFollowedThreads(post, "t");
+    const result = await slack.read();
     expect(
       result.ok && result.threads.map((thread) => thread.conversationId)
     ).toEqual(["C1", "C2"]);
   });
 
-  test("throws SlackAuthExpired on an auth error so the caller can refresh", async () => {
-    const post = scripted({
-      "auth.test": [ok({ ok: false, error: "token_expired" })],
-    });
-    await expect(readFollowedThreads(post, "stale")).rejects.toBeInstanceOf(
-      SlackAuthExpired
+  test("refreshes an expired token once and retries with it", async () => {
+    const slack = scripted(
+      {
+        "auth.test": [ok({ ok: false, error: "token_expired" }), identity],
+        "subscriptions.thread.getTimestamps": [
+          ok({ ok: true, subscriptions: [] }),
+        ],
+      },
+      { current: "xoxc-stale", refreshed: "xoxc-fresh" }
     );
+    expect(await slack.read()).toMatchObject({ ok: true, threads: [] });
+    expect(slack.sent).toEqual(["xoxc-stale", "xoxc-fresh", "xoxc-fresh"]);
   });
 
-  test("throws SlackAuthExpired on a non-2xx response", async () => {
-    const post: SlackPost = () =>
-      Promise.resolve({ ok: false, status: 429, json: null });
-    await expect(readFollowedThreads(post, "t")).rejects.toBeInstanceOf(
-      SlackAuthExpired
-    );
+  test("reports auth when the refreshed token is also rejected", async () => {
+    const slack = scripted({
+      "auth.test": [
+        ok({ ok: false, error: "invalid_auth" }),
+        ok({ ok: false, error: "invalid_auth" }),
+      ],
+    });
+    expect(await slack.read()).toEqual({ ok: false, error: "auth" });
+  });
+
+  test("reports signed_out without a web session", async () => {
+    const slack = scripted({});
+    slack.signOut();
+    expect(await slack.read()).toEqual({ ok: false, error: "signed_out" });
+  });
+
+  test("waits out a rate limit and retries", async () => {
+    const slack = scripted({
+      "auth.test": [
+        { ok: false, status: 429, json: null, retryAfterMs: 1 },
+        identity,
+      ],
+      "subscriptions.thread.getTimestamps": [
+        ok({ ok: true, subscriptions: [] }),
+      ],
+    });
+    expect(await slack.read()).toMatchObject({ ok: true });
   });
 
   test("returns a failure for a non-auth provider error", async () => {
-    const post = scripted({
-      "auth.test": [ok({ ok: true, team_id: "T1", user_id: "U1" })],
+    const slack = scripted({
+      "auth.test": [identity],
       "subscriptions.thread.getTimestamps": [
-        ok({ ok: false, error: "ratelimited" }),
+        ok({ ok: false, error: "not_allowed_token_type" }),
       ],
     });
-    expect(await readFollowedThreads(post, "t")).toEqual({
+    expect(await slack.read()).toEqual({
       ok: false,
-      error: "ratelimited",
+      error: "not_allowed_token_type",
     });
   });
 });
