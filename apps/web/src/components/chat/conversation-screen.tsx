@@ -10,6 +10,7 @@ import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
 import { conversationPanel } from "@/chat/chat-view";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
+import { useConversationMembers } from "@/chat/conversation-members";
 import { isOwnMessage } from "@/chat/own-message";
 import { streamItems } from "@/chat/stream-items";
 import type { OlderMessages } from "@/chat/use-older-messages";
@@ -23,6 +24,7 @@ import { HistoryLimitLine } from "@/components/chat/history-limit-line";
 import { LinkedHistoryNotice } from "@/components/chat/linked-history-notice";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { MessageStream } from "@/components/chat/message-stream";
+import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel-view";
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-bar";
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
@@ -94,6 +96,7 @@ export function ConversationScreen({
   const provider = capabilities?.linkOut?.label ?? null;
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
+  const { faces, listed } = useConversationMembers(conversation, authors);
   const pending = usePendingMessages(conversation.id, null, content.messages);
   const [caughtUp, setCaughtUp] = useState(true);
   const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
@@ -152,11 +155,13 @@ export function ConversationScreen({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         data-chat-dropzone=""
       >
-        <Header
-          conversation={conversation}
-          memberCount={content.memberCount}
-          memberIds={authors}
-        />
+        <WithMembers members={listed}>
+          <Header
+            conversation={conversation}
+            memberCount={content.memberCount}
+            memberIds={faces}
+          />
+        </WithMembers>
         <ConversationTabsBar
           conversation={conversation}
           onActions={setTabActions}
