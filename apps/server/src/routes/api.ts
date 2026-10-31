@@ -10,6 +10,10 @@ import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AuthenticationLive } from "./authentication";
 import { listCalendars, selectCalendars } from "./calendar/calendars";
+import {
+  calendarEventDetail,
+  respondToCalendarEvent,
+} from "./calendar/event-detail";
 import { listCalendarEvents } from "./calendar/events";
 import {
   chatChannelDirectory,
@@ -327,6 +331,8 @@ const ContactsLive = HttpApiBuilder.group(AvazalApi, "contacts", (handlers) =>
 const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>
   handlers
     .handle("listEvents", listCalendarEvents)
+    .handle("eventDetail", calendarEventDetail)
+    .handle("respondToEvent", respondToCalendarEvent)
     .handle("listCalendars", listCalendars)
     .handle("selectCalendars", selectCalendars)
 );

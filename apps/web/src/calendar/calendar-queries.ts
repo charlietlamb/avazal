@@ -3,7 +3,11 @@ import {
   type QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
-import { fetchCalendarEvents, fetchCalendars } from "@/calendar/calendar-api";
+import {
+  fetchCalendarEvents,
+  fetchCalendars,
+  fetchEventDetail,
+} from "@/calendar/calendar-api";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
 
 const CALENDAR_KEY = ["calendar"] as const;
@@ -19,6 +23,12 @@ export const calendarEventsQuery = (window: CalendarWindow) =>
     ],
     queryFn: ({ signal }) => fetchCalendarEvents(window, signal),
     placeholderData: keepPreviousData,
+  });
+
+export const eventDetailQuery = (eventId: string) =>
+  queryOptions({
+    queryKey: [...CALENDAR_KEY, "event", eventId],
+    queryFn: ({ signal }) => fetchEventDetail(eventId, signal),
   });
 
 export const calendarsQuery = () =>

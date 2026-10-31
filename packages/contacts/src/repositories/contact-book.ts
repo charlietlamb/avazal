@@ -159,6 +159,46 @@ const recentThreads = async (
     .orderBy(desc(mailThread.lastMessageAt))
     .limit(RECENT);
 
+export const latestThreads = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* sealedTablesAsync;
+  return (owner: Session, emails: readonly string[]) =>
+    Effect.promise(async () => {
+      if (emails.length === 0) {
+        return Option.none();
+      }
+      const rows = await db
+        .selectDistinct({
+          id: mailThread.id,
+          accountId: mailThread.accountId,
+          providerThreadId: mailThread.providerThreadId,
+          subject: mailThread.subject,
+          snippet: mailThread.snippet,
+          lastMessageAt: mailThread.lastMessageAt,
+        })
+        .from(contactInteraction)
+        .innerJoin(mailThread, eq(mailThread.id, contactInteraction.threadId))
+        .where(
+          and(
+            eq(contactInteraction.organizationId, owner.organizationId),
+            eq(contactInteraction.userId, owner.userId),
+            await interactionIsWithOneOf(sealed, owner.organizationId, emails)
+          )
+        )
+        .orderBy(desc(mailThread.lastMessageAt))
+        .limit(1);
+      const [thread] = await sealed.open(MailThreads, rows);
+      return Option.fromNullable(thread).pipe(
+        Option.map(({ id, lastMessageAt, snippet, subject }) => ({
+          id,
+          lastMessageAt,
+          snippet,
+          subject,
+        }))
+      );
+    });
+});
+
 const recentMeetings = async (
   db: Db,
   sealed: Sealed,

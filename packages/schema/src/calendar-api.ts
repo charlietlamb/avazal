@@ -1,6 +1,12 @@
-import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
+import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
-import { Availability, EventKind, EventStatus, EventTime } from "./calendar";
+import {
+  Attendee,
+  Availability,
+  EventKind,
+  EventStatus,
+  EventTime,
+} from "./calendar";
 import { ServerUnreachable } from "./errors";
 import { Authentication } from "./principal";
 
@@ -58,6 +64,40 @@ export const CalendarEventView = Schema.Struct({
 });
 export type CalendarEventView = typeof CalendarEventView.Type;
 
+export const EventResponse = Schema.Literal(
+  "accepted",
+  "declined",
+  "tentative"
+);
+export type EventResponse = typeof EventResponse.Type;
+
+export const EventThread = Schema.Struct({
+  id: Schema.String,
+  subject: Schema.String,
+  snippet: Schema.String,
+  lastMessageAt: Schema.Date,
+});
+export type EventThread = typeof EventThread.Type;
+
+export const CalendarEventDetail = Schema.Struct({
+  ...CalendarEventView.fields,
+  calendar: Schema.Struct({
+    summary: Schema.String,
+    color: Schema.NullOr(Schema.String),
+  }),
+  organizer: Schema.NullOr(Schema.String),
+  attendees: Schema.Array(Attendee),
+  description: Schema.NullOr(Schema.String),
+  recurring: Schema.Boolean,
+  thread: Schema.NullOr(EventThread),
+});
+export type CalendarEventDetail = typeof CalendarEventDetail.Type;
+
+const EventPath = Schema.Struct({ eventId: Schema.String });
+
+export const EventResponseChange = Schema.Struct({ response: EventResponse });
+export type EventResponseChange = typeof EventResponseChange.Type;
+
 export const CalendarSelection = Schema.Struct({
   calendarIds: Schema.Array(Schema.String),
 });
@@ -68,6 +108,23 @@ export class CalendarApi extends HttpApiGroup.make("calendar")
     HttpApiEndpoint.get("listEvents", "/v1/calendar/events")
       .setUrlParams(CalendarRange)
       .addSuccess(Schema.Array(CalendarEventView))
+  )
+  .add(
+    HttpApiEndpoint.get("eventDetail", "/v1/calendar/events/:eventId")
+      .setPath(EventPath)
+      .addSuccess(CalendarEventDetail)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "respondToEvent",
+      "/v1/calendar/events/:eventId/response"
+    )
+      .setPath(EventPath)
+      .setPayload(EventResponseChange)
+      .addSuccess(Schema.Void)
+      .addError(HttpApiError.NotFound)
+      .addError(ServerUnreachable)
   )
   .add(
     HttpApiEndpoint.get("listCalendars", "/v1/calendar/calendars").addSuccess(

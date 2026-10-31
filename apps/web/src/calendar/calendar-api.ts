@@ -1,10 +1,16 @@
-import { CalendarEventView, CalendarView } from "@avazal/schema/calendar-api";
+import {
+  CalendarEventDetail,
+  CalendarEventView,
+  CalendarView,
+  type EventResponse,
+} from "@avazal/schema/calendar-api";
 import { Schema } from "effect";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const decodeEvents = Schema.decodeUnknownSync(Schema.Array(CalendarEventView));
 const decodeCalendars = Schema.decodeUnknownSync(Schema.Array(CalendarView));
+const decodeDetail = Schema.decodeUnknownSync(CalendarEventDetail);
 
 export const fetchCalendarEvents = async (
   { from, to, timeZone }: CalendarWindow,
@@ -30,4 +36,25 @@ export const selectCalendars = async (calendarIds: readonly string[]) => {
     jsonBody("PUT", { calendarIds })
   );
   return decodeCalendars(await response.json());
+};
+
+export const fetchEventDetail = async (
+  eventId: string,
+  signal?: AbortSignal
+) => {
+  const response = await request(
+    `/v1/calendar/events/${encodeURIComponent(eventId)}`,
+    { signal }
+  );
+  return decodeDetail(await response.json());
+};
+
+export const respondToEvent = async (
+  eventId: string,
+  response: EventResponse
+) => {
+  await request(
+    `/v1/calendar/events/${encodeURIComponent(eventId)}/response`,
+    jsonBody("PUT", { response })
+  );
 };

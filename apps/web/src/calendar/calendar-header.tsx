@@ -12,6 +12,7 @@ import {
   stepDate,
 } from "@/calendar/calendar-range";
 import { CalendarViewSwitch } from "@/calendar/calendar-view-switch";
+import { useEventSelection } from "@/calendar/event-selection";
 
 export interface CalendarPlace {
   readonly date: LocalDate;
@@ -35,6 +36,7 @@ export function CalendarHeader({
 }) {
   const unit = VIEW_UNIT[view];
   const calendars = useQuery(calendarsQuery());
+  const selection = useEventSelection();
   return (
     <HeaderBar size="lg">
       <Button
@@ -65,7 +67,7 @@ export function CalendarHeader({
         </Button>
       </span>
       <HeaderBar.Title
-        className="ml-1 tabular-nums"
+        className="ml-1 whitespace-nowrap tabular-nums"
         render={(props) => <h1 {...props} />}
       >
         {calendarTitle(view, date)}
@@ -73,7 +75,7 @@ export function CalendarHeader({
       <HeaderBar.Actions
         className={cn("ml-auto gap-2", calendars.isPending && "invisible")}
       >
-        <CalendarList />
+        {selection?.selected ? null : <CalendarList />}
         <CalendarViewSwitch
           onView={(next) => onPlace({ view: next, date })}
           view={view}

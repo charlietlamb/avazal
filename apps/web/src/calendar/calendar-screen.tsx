@@ -1,5 +1,6 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { SidePane } from "@avazal/ui/components/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarBody } from "@/calendar/calendar-body";
@@ -13,6 +14,8 @@ import {
 import { daysWindow, rangeDays } from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
+import { EventPane } from "@/calendar/event-pane";
+import { EventSelectionContext } from "@/calendar/event-selection";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
@@ -44,8 +47,10 @@ const openNewEvent = () => {
 };
 
 export interface CalendarScreenProps extends CalendarPlace {
+  readonly eventId: string | null;
   readonly now: Date;
   readonly onPlace: (place: CalendarPlace) => void;
+  readonly onSelectEvent: (eventId: string | null) => void;
   readonly page: InboxPage | null;
   readonly user: SidebarUserInfo | null;
 }
@@ -54,8 +59,10 @@ const SETTLING_POLL_MS = 1000;
 
 export function CalendarScreen({
   date,
+  eventId,
   now,
   onPlace,
+  onSelectEvent,
   page,
   user,
   view,
@@ -120,28 +127,45 @@ export function CalendarScreen({
             <AppPanel
               bar={<MailTabBar activeId="calendar" section="calendar" />}
             >
-              <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <CalendarHeader
-                  date={date}
-                  onPlace={onPlace}
-                  today={today}
-                  view={view}
-                />
-                {calendars.data?.length === 0 ? (
-                  <ConnectCalendar connected={connected === true} />
-                ) : (
-                  <CalendarBody
-                    date={date}
-                    days={days}
-                    events={events.data ?? []}
-                    now={now}
-                    onPlace={onPlace}
-                    timeZone={timeZone}
-                    today={today}
-                    view={view}
-                  />
-                )}
-              </main>
+              <SidePane.Layout
+                pane={
+                  eventId === null ? null : (
+                    <EventPane
+                      eventId={eventId}
+                      now={now}
+                      onClose={() => onSelectEvent(null)}
+                      timeZone={timeZone}
+                    />
+                  )
+                }
+              >
+                <EventSelectionContext
+                  value={{ selected: eventId, select: onSelectEvent }}
+                >
+                  <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <CalendarHeader
+                      date={date}
+                      onPlace={onPlace}
+                      today={today}
+                      view={view}
+                    />
+                    {calendars.data?.length === 0 ? (
+                      <ConnectCalendar connected={connected === true} />
+                    ) : (
+                      <CalendarBody
+                        date={date}
+                        days={days}
+                        events={events.data ?? []}
+                        now={now}
+                        onPlace={onPlace}
+                        timeZone={timeZone}
+                        today={today}
+                        view={view}
+                      />
+                    )}
+                  </main>
+                </EventSelectionContext>
+              </SidePane.Layout>
             </AppPanel>
           </SettingsCommands>
         </AppSidebarProvider>

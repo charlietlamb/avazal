@@ -29,11 +29,13 @@ describe("validateCalendarSearch", () => {
     expect(validateCalendarSearch({ view: "week" })).toEqual({});
   });
 
-  test("keeps an event only alongside its day", () => {
+  test("keeps a selected event, with or without its day", () => {
     expect(
       validateCalendarSearch({ date: "2026-10-22", event: "evt_1" })
     ).toEqual({ date: "2026-10-22", event: "evt_1" });
-    expect(validateCalendarSearch({ event: "evt_1" })).toEqual({});
+    expect(validateCalendarSearch({ event: "evt_1" })).toEqual({
+      event: "evt_1",
+    });
     expect(validateCalendarSearch({ date: "2026-10-22", event: "" })).toEqual({
       date: "2026-10-22",
     });

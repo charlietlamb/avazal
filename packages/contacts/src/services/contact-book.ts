@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import type { EventThread } from "@avazal/schema/calendar-api";
 import type {
   ContactDetail,
   ContactPatch,
@@ -10,6 +11,7 @@ import {
   contactDetails,
   contactList,
   contactUpdates,
+  latestThreads,
   notifyContactsChanged,
 } from "../repositories/contact-book";
 import {
@@ -24,6 +26,10 @@ export interface ContactBookShape {
     owner: Session,
     contactId: string
   ) => Effect.Effect<Option.Option<ContactDetail>>;
+  readonly latestThread: (
+    owner: Session,
+    emails: readonly string[]
+  ) => Effect.Effect<Option.Option<EventThread>>;
   readonly list: (owner: Session) => Effect.Effect<readonly ContactSummary[]>;
   readonly update: (
     owner: Session,
@@ -44,6 +50,7 @@ export const ContactBookLive = Layer.effect(
     const detailOf = yield* contactDetails;
     const listOf = yield* contactList;
     const updateOf = yield* contactUpdates;
+    const latestOf = yield* latestThreads;
     const directory = yield* ContactDirectory;
     const traced =
       (name: string, owner: Session) =>
@@ -54,6 +61,8 @@ export const ContactBookLive = Layer.effect(
         );
     return ContactBook.of({
       list: (owner) => listOf(owner, LIST_LIMIT).pipe(traced("list", owner)),
+      latestThread: (owner, emails) =>
+        latestOf(owner, emails).pipe(traced("latestThread", owner)),
       detail: (owner, contactId) =>
         DateTime.nowAsDate.pipe(
           Effect.flatMap((now) => detailOf(owner, contactId, now)),

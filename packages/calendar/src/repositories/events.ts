@@ -1,4 +1,7 @@
-import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
+import {
+  CalendarCalendars,
+  CalendarEventsTable,
+} from "@avazal/contacts/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -11,6 +14,7 @@ import { makeId } from "@avazal/ids";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
 import { viewerAccountIds } from "@avazal/mail/viewer";
 import {
+  type Attendee,
   CalendarDate,
   type EventKind,
   type EventStatus,
@@ -42,6 +46,21 @@ export interface ViewerWindow {
   readonly to: Date;
 }
 
+export interface StoredEventDetail {
+  readonly accountId: string;
+  readonly attendees: readonly Attendee[];
+  readonly calendar: {
+    readonly color: string | null;
+    readonly googleId: string;
+    readonly summary: string;
+  };
+  readonly description: string | null;
+  readonly googleId: string;
+  readonly organizer: string | null;
+  readonly recurring: boolean;
+  readonly view: CalendarEventView;
+}
+
 export interface CalendarEventsShape {
   readonly apply: (
     calendar: StoredCalendar,
@@ -53,6 +72,10 @@ export interface CalendarEventsShape {
     window: ViewerWindow
   ) => Effect.Effect<readonly CalendarEventView[]>;
   readonly count: (calendarId: string) => Effect.Effect<number>;
+  readonly detail: (
+    viewer: Session,
+    eventId: string
+  ) => Effect.Effect<StoredEventDetail | undefined>;
 }
 
 export class CalendarEvents extends Context.Tag(
@@ -81,7 +104,7 @@ const timeColumns = ({ time }: CalendarEvent) =>
 interface EventRow
   extends Omit<
     typeof calendarEvent.$inferSelect,
-    "attendees" | "meetingLink" | "organizer" | "title"
+    "attendees" | "description" | "meetingLink" | "organizer" | "title"
   > {
   readonly meetingLink: string | null;
   readonly title: string;
@@ -128,6 +151,7 @@ const UPDATED_COLUMNS = [
   "holdId",
   "recurringEventId",
   "meetingLink",
+  "description",
   "updated",
 ] as const;
 
@@ -167,6 +191,7 @@ export const CalendarEventsLive = Layer.effect(
               holdId: event.holdId,
               recurringEventId: event.recurringEventId,
               meetingLink: event.meetingLink,
+              description: event.description,
               updated: event.updated,
             }))
           );
@@ -262,6 +287,58 @@ export const CalendarEventsLive = Layer.effect(
           Effect.map((rows) => rows.map(toView)),
           Effect.withSpan("CalendarEvents.between")
         ),
+      detail: (viewer, eventId) =>
+        Effect.gen(function* () {
+          const [row] = yield* Effect.promise(() =>
+            db
+              .select({
+                event: calendarEvent,
+                calendar: {
+                  organizationId: calendarCalendar.organizationId,
+                  accountId: calendarCalendar.accountId,
+                  googleId: calendarCalendar.googleId,
+                  summary: calendarCalendar.summary,
+                  color: calendarCalendar.color,
+                },
+              })
+              .from(calendarEvent)
+              .innerJoin(
+                calendarCalendar,
+                eq(calendarCalendar.id, calendarEvent.calendarId)
+              )
+              .where(
+                and(
+                  eq(calendarEvent.id, eventId),
+                  inArray(calendarEvent.accountId, viewerAccountIds(db, viewer))
+                )
+              )
+              .limit(1)
+          );
+          if (row === undefined) {
+            return;
+          }
+          const [event] = yield* sealed.open(CalendarEventsTable, [row.event]);
+          const [calendar] = yield* sealed.open(CalendarCalendars, [
+            row.calendar,
+          ]);
+          if (event === undefined || calendar === undefined) {
+            return;
+          }
+          return {
+            accountId: event.accountId,
+            attendees: event.attendees,
+            calendar: {
+              color: calendar.color,
+              googleId: calendar.googleId,
+              summary: calendar.summary,
+            },
+            description: event.description,
+            googleId: event.googleId,
+            organizer: event.organizer,
+            recurring: event.recurringEventId !== null,
+            view: toView(event),
+          };
+        }).pipe(Effect.withSpan("CalendarEvents.detail")),
       count: (calendarId) =>
         Effect.promise(() =>
           db

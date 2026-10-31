@@ -36,6 +36,7 @@ describe("changeOf", () => {
         etag: '"3"',
         status: "confirmed",
         summary: "Sync with Ben",
+        description: "  Agenda: pilot scope  ",
         updated: "2026-04-01T12:00:00.000Z",
         recurringEventId: "series",
         hangoutLink: "https://meet.google.com/abc-defg-hij",
@@ -58,6 +59,7 @@ describe("changeOf", () => {
         etag: '"3"',
         status: "confirmed",
         title: "Sync with Ben",
+        description: "Agenda: pilot scope",
         time: {
           _tag: "Timed",
           start: new Date("2026-04-14T09:00:00Z"),

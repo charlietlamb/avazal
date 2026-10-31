@@ -3,6 +3,7 @@ import type { LocalDate } from "@avazal/schema/zoned-time";
 import { clock24 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { DAY_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
+import { EventBlock } from "@/calendar/event-block";
 import { HourGrid } from "@/calendar/hour-grid";
 import { NowLine } from "@/calendar/now-line";
 import type { OfferBlock } from "@/calendar/offer-blocks";
@@ -30,7 +31,7 @@ export function TimedColumn({
       <HourGrid />
       {timedBlocks(events, day, timeZone).map(
         ({ event, height, lane, lanes, titleLines, top }) => (
-          <div
+          <EventBlock
             className={cn(
               "absolute overflow-hidden rounded-sm border px-1.5 pt-0.5 text-2xs leading-4",
               event.availability === "free"
@@ -38,6 +39,7 @@ export function TimedColumn({
                 : "border-border bg-raised text-ink-body shadow-xs"
             )}
             data-event={event.title}
+            eventId={event.id}
             key={event.id}
             style={{
               top: percent(top),
@@ -57,7 +59,7 @@ export function TimedColumn({
                 {clock24(event.time.start, timeZone)}
               </p>
             ) : null}
-          </div>
+          </EventBlock>
         )
       )}
       {offers.map(({ height, slot, taken, top }) => (

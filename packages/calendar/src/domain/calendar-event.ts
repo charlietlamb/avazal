@@ -13,6 +13,7 @@ export const GoogleEvent = Schema.Struct({
   status: Schema.optional(Schema.String),
   etag: Schema.optional(Schema.String),
   summary: Schema.optional(Schema.String),
+  description: Schema.optional(Schema.String),
   updated: Schema.optional(Schema.String),
   start: Schema.optional(GoogleEventTime),
   end: Schema.optional(GoogleEventTime),
@@ -62,6 +63,7 @@ export const decodeGoogleEvent = Schema.decodeUnknownSync(GoogleEvent);
 export interface CalendarEvent {
   readonly attendees: readonly Attendee[];
   readonly availability: Availability;
+  readonly description: string | null;
   readonly etag: string | null;
   readonly googleId: string;
   readonly holdId: string | null;
@@ -153,6 +155,7 @@ export const changeOf = (
       etag: event.etag ?? null,
       status: event.status === "tentative" ? "tentative" : "confirmed",
       title: event.summary ?? "",
+      description: event.description?.trim() || null,
       time,
       kind: kindOf(event, holdId),
       availability: event.transparency === "transparent" ? "free" : "busy",

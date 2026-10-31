@@ -179,6 +179,18 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         ? Effect.fail(new EventChanged({ eventId }))
         : onResponse(response);
 
+  const fetchEvent = (accountId: string, calendarId: string, eventId: string) =>
+    authorized(
+      accountId,
+      HttpClientRequest.get(eventUrl(calendarId, eventId))
+    ).pipe(
+      Effect.flatMap((response) =>
+        GONE.has(response.status)
+          ? Effect.succeedNone
+          : Effect.asSome(read(GoogleEvent, response))
+      )
+    );
+
   return CalendarProvider.of({
     insertEvent: (accountId, calendarId, event) =>
       Effect.gen(function* () {
@@ -207,17 +219,31 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         );
       }).pipe(Effect.withSpan("CalendarProvider.insertEvent")),
     event: (accountId, calendarId, eventId) =>
-      authorized(
-        accountId,
-        HttpClientRequest.get(eventUrl(calendarId, eventId))
-      ).pipe(
-        Effect.flatMap((response) =>
-          GONE.has(response.status)
-            ? Effect.succeedNone
-            : Effect.asSome(read(GoogleEvent, response))
-        ),
+      fetchEvent(accountId, calendarId, eventId).pipe(
         Effect.withSpan("CalendarProvider.event")
       ),
+    respond: (accountId, calendarId, eventId, response) =>
+      Effect.gen(function* () {
+        const current = yield* fetchEvent(accountId, calendarId, eventId);
+        if (Option.isNone(current) || current.value.etag === undefined) {
+          return;
+        }
+        const attendees = (current.value.attendees ?? []).map((attendee) =>
+          attendee.self ? { ...attendee, responseStatus: response } : attendee
+        );
+        yield* authorized(
+          accountId,
+          HttpClientRequest.patch(eventUrl(calendarId, eventId)).pipe(
+            HttpClientRequest.setHeader("If-Match", current.value.etag),
+            HttpClientRequest.setUrlParams({ sendUpdates: "all" }),
+            HttpClientRequest.bodyUnsafeJson({ attendees })
+          )
+        ).pipe(
+          Effect.flatMap(
+            unlessChanged(eventId, (written) => read(Written, written))
+          )
+        );
+      }).pipe(Effect.withSpan("CalendarProvider.respond")),
     patchEvent: (
       accountId,
       calendarId,

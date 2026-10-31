@@ -13,8 +13,18 @@ import {
   zonedInstant,
 } from "@avazal/schema/zoned-time";
 import { Context, Effect, Layer } from "effect";
+import {
+  type CalendarError,
+  CalendarProvider,
+  type EventChanged,
+  type EventResponse,
+} from "../ports/calendar-provider";
 import { Calendars } from "../repositories/calendars";
-import { CalendarEvents, type ViewerWindow } from "../repositories/events";
+import {
+  CalendarEvents,
+  type StoredEventDetail,
+  type ViewerWindow,
+} from "../repositories/events";
 import { CalendarJobs } from "./calendar-jobs";
 
 export const viewerWindow = ({
@@ -54,10 +64,19 @@ export interface CalendarReadsShape {
   readonly calendars: (
     viewer: Session
   ) => Effect.Effect<readonly CalendarView[]>;
+  readonly event: (
+    viewer: Session,
+    eventId: string
+  ) => Effect.Effect<StoredEventDetail | undefined>;
   readonly events: (
     viewer: Session,
     range: CalendarRange
   ) => Effect.Effect<readonly CalendarEventView[]>;
+  readonly respond: (
+    viewer: Session,
+    eventId: string,
+    response: EventResponse
+  ) => Effect.Effect<boolean, CalendarError | EventChanged>;
   readonly select: (
     viewer: Session,
     calendarIds: readonly string[]
@@ -74,7 +93,31 @@ export const CalendarReadsLive = Layer.effect(
     const calendars = yield* Calendars;
     const events = yield* CalendarEvents;
     const jobs = yield* CalendarJobs;
+    const provider = yield* CalendarProvider;
     return CalendarReads.of({
+      event: (viewer, eventId) =>
+        events
+          .detail(viewer, eventId)
+          .pipe(Effect.withSpan("CalendarReads.event")),
+      respond: (viewer, eventId, response) =>
+        Effect.gen(function* () {
+          const found = yield* events.detail(viewer, eventId);
+          if (found === undefined) {
+            return false;
+          }
+          yield* provider.respond(
+            found.accountId,
+            found.calendar.googleId,
+            found.googleId,
+            response
+          );
+          yield* jobs.enqueue({
+            _tag: "CalendarSync",
+            accountId: found.accountId,
+            calendarId: found.calendar.googleId,
+          });
+          return true;
+        }).pipe(Effect.withSpan("CalendarReads.respond")),
       calendars: (viewer) =>
         calendars
           .forViewer(viewer)

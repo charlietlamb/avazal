@@ -33,7 +33,7 @@ export const validateCalendarSearch = (
   return {
     ...(date === undefined ? {} : { date }),
     ...(view === undefined || view === DEFAULT_VIEW ? {} : { view }),
-    ...(date === undefined || event === undefined ? {} : { event }),
+    ...(event === undefined ? {} : { event }),
   };
 };
 

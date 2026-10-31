@@ -20,6 +20,8 @@ export type CalendarError = AuthRevoked | RateLimited | Transient;
 
 export type Transparency = "opaque" | "transparent";
 
+export type EventResponse = "accepted" | "declined" | "tentative";
+
 export interface HoldEventInput {
   readonly end: Date;
   readonly holdId: string;
@@ -119,6 +121,12 @@ export interface CalendarProviderShape {
     event: WrittenEvent,
     changes: EventChanges
   ) => Effect.Effect<WrittenEvent, CalendarError | EventChanged>;
+  readonly respond: (
+    accountId: string,
+    calendarId: string,
+    eventId: string,
+    response: EventResponse
+  ) => Effect.Effect<void, CalendarError | EventChanged>;
   readonly stop: (
     accountId: string,
     channel: Pick<CalendarChannel, "id" | "resourceId">

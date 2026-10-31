@@ -18,5 +18,6 @@ export const CalendarEventsTable = sealedTable(calendarEvent, {
     attendees: Schema.Array(Attendee),
     organizer: Schema.NullOr(Schema.String),
     meetingLink: Schema.NullOr(Schema.String),
+    description: Schema.NullOr(Schema.String),
   },
 });

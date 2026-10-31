@@ -1,0 +1,84 @@
+import { describe, expect, test } from "bun:test";
+import type { Attendee } from "@avazal/schema/calendar";
+import {
+  eventWhen,
+  guestSummary,
+  meetingLinkOf,
+  noteParts,
+  plainNotes,
+  responseLabel,
+} from "@/calendar/event-details";
+
+const guest = (
+  email: string,
+  responseStatus: Attendee["responseStatus"]
+): Attendee => ({
+  email,
+  name: null,
+  responseStatus,
+  self: false,
+  organizer: false,
+});
+
+describe("event details", () => {
+  test("describes a timed event with its length and repeat", () => {
+    expect(
+      eventWhen(
+        {
+          recurring: true,
+          time: {
+            _tag: "Timed",
+            start: new Date("2026-10-26T21:00:00Z"),
+            end: new Date("2026-10-26T22:30:00Z"),
+            timeZone: "UTC",
+          },
+        },
+        "UTC"
+      )
+    ).toBe("Mon 26 Oct · 21:00 – 22:30 · 1 hr 30 min · Repeats");
+  });
+
+  test("summarises who is coming", () => {
+    expect(
+      guestSummary([
+        guest("a@x.co", "accepted"),
+        guest("b@x.co", "accepted"),
+        guest("c@x.co", "needsAction"),
+      ])
+    ).toEqual({ title: "3 guests", detail: "2 yes, 1 awaiting" });
+  });
+
+  test("labels responses", () => {
+    expect(responseLabel("accepted")).toBe("Going");
+    expect(responseLabel("needsAction")).toBe("RSVP");
+  });
+
+  test("turns Google's HTML notes into plain text", () => {
+    expect(
+      plainNotes(
+        "Bring the doc<br>Agenda: <b>scope</b> &amp; dates<br><br><br>"
+      )
+    ).toBe("Bring the doc\nAgenda: scope & dates");
+  });
+
+  test("finds a video link in the notes when Google has none", () => {
+    expect(
+      meetingLinkOf({
+        meetingLink: null,
+        description:
+          "Where:\nhttps://app.cal.com/video/abc123\nNeed to reschedule?",
+      })
+    ).toBe("https://app.cal.com/video/abc123");
+    expect(
+      meetingLinkOf({ meetingLink: null, description: "Lunch at noon" })
+    ).toBeNull();
+  });
+
+  test("splits notes into text and links", () => {
+    expect(noteParts("See https://x.co/a now")).toEqual([
+      { text: "See ", link: false },
+      { text: "https://x.co/a", link: true },
+      { text: " now", link: false },
+    ]);
+  });
+});

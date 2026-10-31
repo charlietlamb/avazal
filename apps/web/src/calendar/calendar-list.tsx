@@ -5,13 +5,16 @@ export function CalendarList() {
   const { calendars, toggle } = useCalendarSelection();
   const list = calendars ?? [];
   return (
-    <ul aria-label="Calendars" className="flex flex-wrap gap-1.5">
+    <ul
+      aria-label="Calendars"
+      className="flex min-w-0 gap-1.5 overflow-hidden max-xl:hidden"
+    >
       {list.map((calendar) => (
-        <li key={calendar.id}>
+        <li className="min-w-0" key={calendar.id}>
           <button
             aria-pressed={calendar.selected}
             className={cn(
-              "flex h-6 items-center gap-1.5 rounded-sm border border-border px-2 text-xs leading-4",
+              "flex h-6 max-w-56 items-center gap-1.5 whitespace-nowrap rounded-sm border border-border px-2 text-xs leading-4",
               calendar.selected
                 ? "bg-selected text-ink"
                 : "text-ink-faint line-through"
@@ -20,14 +23,14 @@ export function CalendarList() {
             type="button"
           >
             <span
-              className="size-1.5 rounded-full bg-ink-faint"
+              className="size-1.5 shrink-0 rounded-full bg-ink-faint"
               style={
                 calendar.color === null
                   ? undefined
                   : { backgroundColor: calendar.color }
               }
             />
-            {calendar.summary}
+            <span className="truncate">{calendar.summary}</span>
           </button>
         </li>
       ))}

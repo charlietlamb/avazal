@@ -22,7 +22,16 @@ function CalendarRoute() {
   return (
     <CalendarPage
       date={place.date}
+      eventId={search.event ?? null}
       onPlace={(next) => navigate({ search: placeSearch(next, today) })}
+      onSelectEvent={(event) =>
+        navigate({
+          search: {
+            ...placeSearch(place, today),
+            ...(event === null ? {} : { event }),
+          },
+        })
+      }
       view={place.view}
     />
   );

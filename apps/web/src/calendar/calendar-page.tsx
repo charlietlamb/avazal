@@ -9,10 +9,14 @@ const INBOX_VIEW = { tab: "needs_reply" } as const;
 
 export function CalendarPage({
   date,
+  eventId,
   onPlace,
+  onSelectEvent,
   view,
 }: CalendarPlace & {
+  readonly eventId: string | null;
   readonly onPlace: (place: CalendarPlace) => void;
+  readonly onSelectEvent: (eventId: string | null) => void;
 }) {
   const now = useMailEvents();
   const user = useSessionUser();
@@ -20,8 +24,10 @@ export function CalendarPage({
   return (
     <CalendarScreen
       date={date}
+      eventId={eventId}
       now={now}
       onPlace={onPlace}
+      onSelectEvent={onSelectEvent}
       page={page ?? null}
       user={user}
       view={view}

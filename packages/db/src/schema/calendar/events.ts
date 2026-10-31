@@ -36,6 +36,7 @@ export const calendarEvent = pgTable(
     holdId: text("hold_id"),
     recurringEventId: text("recurring_event_id"),
     meetingLink: sealed("meeting_link"),
+    description: sealed("description"),
     updated: instant("updated"),
   },
   (table) => [

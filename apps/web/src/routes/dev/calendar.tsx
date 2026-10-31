@@ -30,8 +30,17 @@ function DevCalendarRoute() {
   return (
     <CalendarScreen
       date={place.date}
+      eventId={search.event ?? null}
       now={FIXTURE_NOW}
       onPlace={(next) => navigate({ search: placeSearch(next, today) })}
+      onSelectEvent={(event) =>
+        navigate({
+          search: {
+            ...placeSearch(place, today),
+            ...(event === null ? {} : { event }),
+          },
+        })
+      }
       page={inbox.status === "ready" ? inbox.page : null}
       user={PREVIEW_USER}
       view={place.view}

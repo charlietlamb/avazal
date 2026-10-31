@@ -428,6 +428,13 @@
       "when": 1793447540614,
       "tag": "0060_nice_crystal",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1793452748036,
+      "tag": "0061_same_pretty_boy",
+      "breakpoints": true
     }
   ]
 }
