@@ -11,8 +11,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { ArrowSquareOutIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useTabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
+import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasOutline } from "@/documents/canvas-outline";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
@@ -24,12 +23,13 @@ import { downloadMarkdown } from "@/documents/download-markdown";
 import { useDocumentForm } from "@/documents/use-document-form";
 
 export function ConnectedCanvasDocument({
+  checking = false,
   initial,
 }: {
+  readonly checking?: boolean;
   readonly initial: Document;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const slot = useTabActionsSlot();
   const query = useQuery({
     ...documentQuery(initial.node.id),
     initialData: initial,
@@ -65,6 +65,7 @@ export function ConnectedCanvasDocument({
   const actions = (
     <>
       <DocumentSyncStatus
+        checking={checking}
         document={document}
         localStatus={status}
         markdown={session.markdown}
@@ -132,33 +133,21 @@ export function ConnectedCanvasDocument({
     </>
   );
   return (
-    <section
-      aria-label={document.node.name}
-      className="canvas-document relative flex min-h-0 min-w-0 flex-1 flex-col"
+    <CanvasFrame
+      actions={actions}
+      label={document.node.name}
+      outline={
+        <CanvasOutline enabled={mode !== "markdown"} scrollRef={scrollRef} />
+      }
+      scrollRef={scrollRef}
     >
-      {slot === null ? (
-        <header className="flex h-11 shrink-0 items-center justify-end gap-1 border-border-subtle border-b pr-3">
-          {actions}
-        </header>
-      ) : (
-        createPortal(actions, slot)
-      )}
-      <CanvasOutline enabled={mode !== "markdown"} scrollRef={scrollRef} />
-      <div
-        className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
-        data-canvas-scroll
-        ref={scrollRef}
-      >
-        <div data-canvas-content>
-          <DocumentView
-            key={session.editorKey}
-            layout="canvas"
-            markdown={session.markdown}
-            mode={mode}
-            onChange={session.change}
-          />
-        </div>
-      </div>
-    </section>
+      <DocumentView
+        key={session.editorKey}
+        layout="canvas"
+        markdown={session.markdown}
+        mode={mode}
+        onChange={session.change}
+      />
+    </CanvasFrame>
   );
 }

@@ -287,3 +287,8 @@
   pointer-events: none;
   content: "Start writing…";
 }
+.canvas-skeleton {
+  width: min(660px, calc(100% - 48px));
+  padding-top: 40px;
+  margin-inline: auto;
+}

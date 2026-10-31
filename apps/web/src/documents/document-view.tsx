@@ -1,7 +1,9 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
+import { CanvasSkeleton } from "@/documents/canvas-skeleton";
 import { DocumentReader } from "@/documents/document-reader";
 import { loadRichEditor, loadSourceEditor } from "@/documents/editor-preload";
+import { useAfter } from "@/documents/use-after";
 
 const MarkdownSourceEditor = lazy(() =>
   loadSourceEditor().then((module) => ({
@@ -14,6 +16,42 @@ const RichDocumentEditor = lazy(() =>
   }))
 );
 export type DocumentMode = "edit" | "markdown";
+
+const EDITOR_PATIENCE_MS = 3000;
+
+function CanvasEditor({
+  markdown,
+  onChange,
+}: {
+  readonly markdown: string;
+  readonly onChange: (markdown: string) => void;
+}) {
+  const [mounted, setReady] = useState(false);
+  const ready = useAfter(EDITOR_PATIENCE_MS) || mounted;
+  return (
+    <div className="document-edit-frame relative flex w-full min-w-0 max-w-full flex-col">
+      <div
+        className={cn(
+          "flex flex-1 flex-col transition-opacity duration-150",
+          ready ? "opacity-100" : "pointer-events-none opacity-0"
+        )}
+      >
+        <Suspense fallback={null}>
+          <RichDocumentEditor
+            onChange={onChange}
+            onReady={() => setReady(true)}
+            value={markdown}
+          />
+        </Suspense>
+      </div>
+      {ready ? null : (
+        <div className="absolute inset-x-0 top-0">
+          <CanvasSkeleton />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function DocumentView({
   markdown,
@@ -46,11 +84,15 @@ export function DocumentView({
       )}
       data-document-layout={layout}
     >
-      <div className="document-edit-frame flex w-full min-w-0 max-w-full flex-col">
-        <Suspense fallback={<DocumentReader markdown={markdown} />}>
-          <RichDocumentEditor onChange={onChange} value={markdown} />
-        </Suspense>
-      </div>
+      {layout === "canvas" ? (
+        <CanvasEditor markdown={markdown} onChange={onChange} />
+      ) : (
+        <div className="document-edit-frame flex w-full min-w-0 max-w-full flex-col">
+          <Suspense fallback={<DocumentReader markdown={markdown} />}>
+            <RichDocumentEditor onChange={onChange} value={markdown} />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }

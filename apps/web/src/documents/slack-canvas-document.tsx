@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
+import { CanvasLoading } from "@/documents/canvas-loading";
 import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
 
 export function SlackCanvasDocument({
@@ -35,11 +36,7 @@ export function SlackCanvasDocument({
     return fallback;
   }
   if (document.data === undefined) {
-    return (
-      <p className="p-10 text-ink-muted" role="status">
-        Opening canvas…
-      </p>
-    );
+    return <CanvasLoading />;
   }
   return (
     <>
@@ -51,6 +48,7 @@ export function SlackCanvasDocument({
       ) : null}
       <div className="contents" hidden={document.isError}>
         <ConnectedCanvasDocument
+          checking={document.isFetching}
           initial={document.data}
           key={document.data.node.id}
         />

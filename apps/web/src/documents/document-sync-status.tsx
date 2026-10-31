@@ -7,6 +7,9 @@ import { startChatConnect } from "@/errors/show-error-toast";
 
 const SYNCED = "Synced with Slack";
 
+const whileChecking = (status: string, checking: boolean) =>
+  checking && status === SYNCED ? "Checking Slack for changes…" : status;
+
 function PublishDraftButton({
   sync,
 }: {
@@ -20,11 +23,13 @@ function PublishDraftButton({
 }
 
 export function DocumentSyncStatus({
+  checking = false,
   document,
   markdown,
   saved,
   localStatus,
 }: {
+  readonly checking?: boolean;
   readonly document: Document;
   readonly markdown: string;
   readonly saved: boolean;
@@ -94,7 +99,10 @@ export function DocumentSyncStatus({
   }
   return (
     <>
-      <DocumentSaveIndicator status={status} synced={status === SYNCED} />
+      <DocumentSaveIndicator
+        status={whileChecking(status, checking)}
+        synced={whileChecking(status, checking) === SYNCED}
+      />
       <PublishDraftButton sync={sync} />
       {retry ? (
         <Button

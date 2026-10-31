@@ -9,6 +9,7 @@ import { documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const CANVAS_STALE_MS = 15_000;
+const CANVAS_KEEP_MS = 30 * 60_000;
 
 export const canvasDocumentQuery = (
   queryClient: QueryClient,
@@ -32,6 +33,7 @@ export const canvasDocumentQuery = (
       return current;
     },
     staleTime: CANVAS_STALE_MS,
+    gcTime: CANVAS_KEEP_MS,
     retry: false,
     meta: INLINE_ERRORS,
   });

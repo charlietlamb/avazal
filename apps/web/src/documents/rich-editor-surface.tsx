@@ -41,11 +41,13 @@ const markdownPreset = commonmark.filter(
 
 interface Props {
   readonly onChange: (value: string) => void;
+  readonly onReady?: () => void;
   readonly value: string;
 }
 
-export function RichEditor({ value, onChange }: Props) {
+export function RichEditor({ value, onChange, onReady }: Props) {
   const change = useEffectEvent(onChange);
+  const ready = useEffectEvent(() => onReady?.());
   const [selection, setSelection] = useState<EditorSelection | null>(null);
   const { get } = useEditor(
     (root) =>
@@ -60,6 +62,7 @@ export function RichEditor({ value, onChange }: Props) {
           ctx.get(listenerCtx).mounted((mountedCtx) => {
             const view = mountedCtx.get(editorViewCtx);
             view.dispatch(view.state.tr.setMeta("addToHistory", false));
+            ready();
           });
           ctx.update(editorViewOptionsCtx, (options) => ({
             ...options,
