@@ -64,6 +64,7 @@ export const addAccount = () =>
   desktop ? desktop.invoke("signIn", "addAccount") : signInWithGoogle("/");
 
 const GMAIL_PROVIDER_ID = "gmail";
+const GOOGLE_CAPABILITIES = scopesFor(["mail", "calendar", "contacts"]);
 
 interface ProviderLink {
   readonly callbackPath: string;
@@ -113,6 +114,7 @@ export const linkAcrossOrigins = (providerId: string, link: ProviderLink) =>
 
 export const connectGmail = () =>
   linkProvider(GMAIL_PROVIDER_ID, {
+    scopes: GOOGLE_CAPABILITIES,
     callbackPath: currentPath(),
     errorPath: CONNECT_RESULT_PATH,
   });

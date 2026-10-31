@@ -12,6 +12,8 @@ export const DESKTOP_SIGN_IN_PATH = "/desktop/sign-in";
 
 export const DESKTOP_RETURN_PATH = "/desktop/return";
 
+export const DESKTOP_CONNECT_PATH = "/desktop/connect";
+
 export const DESKTOP_CALLBACK_PATH = "/auth/callback";
 
 export const DESKTOP_OPEN_PATH = "/open";

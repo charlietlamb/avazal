@@ -50,6 +50,7 @@ import { OrganizationSeeder } from "./organization-seeder";
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
 const MEMBERSHIP_LIMIT = 1000;
+const HANDOFF_SECONDS = 600;
 
 const gmailProvider = (gmail: GmailOAuthConfig) => ({
   providerId: GMAIL_PROVIDER_ID,
@@ -289,7 +290,11 @@ const makeAuth = Effect.gen(function* () {
       membershipPlugin(memberLifecycle),
       multiSession(),
       rememberDeviceSession(),
-      electron({ cookiePrefix: "avazal" }),
+      electron({
+        cookiePrefix: "avazal",
+        codeExpiresIn: HANDOFF_SECONDS,
+        redirectCookieExpiresIn: HANDOFF_SECONDS,
+      }),
       desktopLink({
         linkOrigins: chatLinkOrigins(config),
         now: () => clock.unsafeCurrentTimeMillis(),

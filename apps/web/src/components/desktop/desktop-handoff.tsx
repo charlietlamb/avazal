@@ -1,4 +1,6 @@
+import { scopesFor } from "@avazal/schema/deliverability";
 import {
+  DESKTOP_CONNECT_PATH,
   DESKTOP_RETURN_PATH,
   DESKTOP_SCHEME,
   desktopOpenUrl,
@@ -34,6 +36,29 @@ const authClient = createAuthClient({
 
 const openApp = () => authClient.ensureElectronRedirect();
 
+const GMAIL_PROVIDER_ID = "gmail";
+const EVERY_CAPABILITY = scopesFor(["mail", "calendar", "contacts"]);
+
+const connectGoogle = async () => {
+  const accounts = await unwrap(authClient.listAccounts());
+  if (accounts.some((account) => account.providerId === GMAIL_PROVIDER_ID)) {
+    openApp();
+    return;
+  }
+  const { url } = await unwrap(
+    authClient.$fetch<{ url: string }>("/oauth2/link", {
+      method: "POST",
+      body: {
+        providerId: GMAIL_PROVIDER_ID,
+        scopes: [...EVERY_CAPABILITY],
+        callbackURL: DESKTOP_RETURN_PATH,
+        errorCallbackURL: DESKTOP_RETURN_PATH,
+      },
+    })
+  );
+  window.location.assign(url);
+};
+
 const reportErrors = (task: () => Promise<unknown>) => () => {
   task().catch((error: unknown) => toastAppError(toAppError(error)));
 };
@@ -52,7 +77,7 @@ export function DesktopSignIn({
     unwrap(
       authClient.signIn.social({
         provider: "google",
-        callbackURL: DESKTOP_RETURN_PATH,
+        callbackURL: DESKTOP_CONNECT_PATH,
         errorCallbackURL: DESKTOP_RETURN_PATH,
         fetchOptions: { query },
       })
@@ -113,6 +138,23 @@ export function DesktopSignIn({
         />
       </div>
     </AuthFrame>
+  );
+}
+
+let connecting = false;
+
+export function DesktopConnect() {
+  useEffect(() => {
+    if (!connecting) {
+      connecting = true;
+      reportErrors(connectGoogle)();
+    }
+  }, []);
+  return (
+    <AuthFrame
+      body="Taking you to Google to connect Gmail, Calendar and Contacts."
+      title="Connecting Google"
+    />
   );
 }
 
