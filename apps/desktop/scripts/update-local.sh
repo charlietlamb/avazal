@@ -17,8 +17,10 @@ if ! security find-identity -v -p codesigning | grep -Fq "\"$CSC_NAME\""; then
   echo "Run bash apps/desktop/scripts/setup-local-signing.sh once from the repository root." >&2
   exit 1
 fi
-export MAIN_VITE_AVAZAL_API_URL="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
-export MAIN_VITE_AVAZAL_WEB_URL="${AVAZAL_WEB_URL:-http://localhost:3005}"
+dev_api_url="${AVAZAL_API_URL:-http://127.0.0.1:3008}"
+dev_web_url="${AVAZAL_WEB_URL:-http://localhost:3005}"
+prod_api_url="${AVAZAL_PROD_API_URL:-https://api.avazal.com}"
+prod_web_url="${AVAZAL_PROD_WEB_URL:-https://www.avazal.com}"
 lock="$HOME/Library/Caches/Avazal/local-update.lock"
 mkdir -p "$(dirname "$lock")"
 if ! mkdir "$lock" 2>/dev/null; then
@@ -27,12 +29,12 @@ if ! mkdir "$lock" 2>/dev/null; then
 fi
 trap 'rmdir "$lock"' EXIT
 started=$SECONDS
-if [[ "$MAIN_VITE_AVAZAL_API_URL" == "http://127.0.0.1:3008" ]]; then
+if [[ "$dev_api_url" == "http://127.0.0.1:3008" ]]; then
   bash scripts/local-api.sh
 fi
 bun run build
-AVAZAL_SKIP_BUILD=1 bash scripts/package-local.sh local
-AVAZAL_SKIP_BUILD=1 bash scripts/package-local.sh dev
+AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$prod_api_url" AVAZAL_WEB_URL="$prod_web_url" bash scripts/package-local.sh local
+AVAZAL_SKIP_BUILD=1 AVAZAL_API_URL="$dev_api_url" AVAZAL_WEB_URL="$dev_web_url" bash scripts/package-local.sh dev
 
 sources=("release/mac-arm64/Avazal.app" "release/dev/mac-arm64/Avazal Dev.app")
 for source in "${sources[@]}"; do

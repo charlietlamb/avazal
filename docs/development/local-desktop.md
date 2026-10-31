@@ -6,7 +6,7 @@ One-time setup: `bash apps/desktop/scripts/setup-local-signing.sh`. This creates
 
 These builds are for this Mac, not notarized distribution. Release builds still require an Apple Developer ID. Local signing retains hardened runtime and grants Electron JIT and library loading entitlements. It skips online timestamps and individual signatures on non-executable fonts, images and locale packs; the enclosing bundle still seals these files in its resource signature. Native code is signed normally.
 
-For stable Keychain approval across updates, install an Apple-issued signing identity. The updater automatically selects a single available Developer ID Application identity; set `CSC_NAME` explicitly if several are installed or when using an Apple Development identity. A transition from self-signing may still require one Keychain approval. `AVAZAL_API_URL` and `AVAZAL_WEB_URL` override the default stable local API at port 3008 and web app at port 3005.
+For stable Keychain approval across updates, install an Apple-issued signing identity. The updater automatically selects a single available Developer ID Application identity; set `CSC_NAME` explicitly if several are installed or when using an Apple Development identity. A transition from self-signing may still require one Keychain approval. Avazal talks to production (`https://api.avazal.com` and `https://www.avazal.com`); Avazal Dev talks to the stable local API at port 3008 and web app at port 3005. `AVAZAL_API_URL` and `AVAZAL_WEB_URL` override Avazal Dev's URLs; `AVAZAL_PROD_API_URL` and `AVAZAL_PROD_WEB_URL` override Avazal's.
 
 The previous installed bundles are kept in `~/Library/Caches/Avazal/local-update-backup`. No login data is copied into that backup.
 
@@ -14,7 +14,7 @@ For immediate UI iteration, use the desktop development process with Vite HMR in
 
 ## Stable local API
 
-`bun desktop:update` builds a self-contained API snapshot and runs it through the `com.avazal.local-api` LaunchAgent on loopback port 3008. Source edits cannot restart this process. The watched development API stays on port 3003. Both installed apps use 3008; source development continues to use 3003.
+`bun desktop:update` builds a self-contained API snapshot and runs it through the `com.avazal.local-api` LaunchAgent on loopback port 3008. Source edits cannot restart this process. The watched development API stays on port 3003. Avazal Dev uses 3008; source development continues to use 3003.
 
 The installer validates a new bundle on port 3009 before replacing the service. An unchanged healthy bundle is reused. Run `bash apps/desktop/scripts/local-api.sh` to update the API independently. The service restarts after a crash and starts at login.
 
