@@ -20,6 +20,7 @@ import {
   Stream,
 } from "effect";
 import { GoogleEvent } from "../domain/calendar-event";
+import { errorReasons, isRateLimited } from "../domain/google-failure";
 import {
   type CalendarError,
   CalendarProvider,
@@ -130,6 +131,14 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   ) =>
     Effect.gen(function* () {
       if (response.status === 429 || response.status === 403) {
+        const reasons = errorReasons(
+          yield* Effect.orElseSucceed(response.text, () => "")
+        );
+        if (!isRateLimited(response.status, reasons)) {
+          return yield* new Transient({
+            reason: `calendar responded ${response.status} ${reasons.join(" | ") || "forbidden"}`,
+          });
+        }
         return yield* new RateLimited({
           retryAfter: yield* retryAfter(
             response.headers["retry-after"],

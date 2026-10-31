@@ -41,12 +41,6 @@ export function CalendarHeader({
   const calendars = useQuery(calendarsQuery());
   return (
     <HeaderBar size="lg">
-      <HeaderBar.Title
-        className="mr-1 tabular-nums"
-        render={(props) => <h1 {...props} />}
-      >
-        {calendarTitle(view, date)}
-      </HeaderBar.Title>
       <Button
         onClick={() => onPlace({ view, date: today })}
         size="mail"
@@ -74,6 +68,12 @@ export function CalendarHeader({
           <CaretRightIcon />
         </Button>
       </span>
+      <HeaderBar.Title
+        className="ml-1 tabular-nums"
+        render={(props) => <h1 {...props} />}
+      >
+        {calendarTitle(view, date)}
+      </HeaderBar.Title>
       <HeaderBar.Actions
         className={cn("ml-auto gap-2", calendars.isPending && "invisible")}
       >

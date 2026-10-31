@@ -24,7 +24,7 @@ export function WeekView({
   const rows = allDayRows(events, days);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-week-view>
-      <div className="flex border-border border-b pr-2">
+      <div className="flex overflow-hidden border-border border-b pr-2 [scrollbar-gutter:stable]">
         <div className="w-11 shrink-0" />
         {days.map((day) => (
           <div

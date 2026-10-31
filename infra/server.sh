@@ -513,7 +513,7 @@ main() {
   ensure_schedule "${APP}-sweep-stale" "rate(5 minutes)" SweepStale "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-check-sending-domains" "rate(1 day)" CheckSendingDomains "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-pull-postmaster" "rate(1 day)" PullPostmaster "$queue_arn_value" "$scheduler_role_arn"
-  ensure_schedule "${APP}-extend-calendar-window" "rate(1 day)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
+  ensure_schedule "${APP}-extend-calendar-window" "rate(1 hour)" ExtendCalendarWindow "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-release-expired-holds" "rate(5 minutes)" ReleaseExpiredHolds "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-sweep-keys" "rate(1 hour)" SweepKeys "$queue_arn_value" "$scheduler_role_arn"
   ensure_schedule "${APP}-chat-sweep" "rate(5 minutes)" ChatSweep "$queue_arn_value" "$scheduler_role_arn"

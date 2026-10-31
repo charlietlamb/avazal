@@ -45,7 +45,7 @@ export const LocalSchedulesLive = Layer.scopedDiscard(
       mail.enqueue({ _tag: "PullPostmaster" })
     );
     yield* every(
-      Schedule.spaced("1 day"),
+      Schedule.spaced("1 hour"),
       calendar.enqueue({ _tag: "ExtendCalendarWindow" })
     );
     yield* every(

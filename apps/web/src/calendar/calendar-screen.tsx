@@ -29,6 +29,7 @@ import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { inboxUnread } from "@/mail/inbox-unread";
+import { useCalendarGrant } from "@/settings/use-calendar-grant";
 import { sectionTab } from "@/tabs/tab-model";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
 
@@ -49,6 +50,8 @@ export interface CalendarScreenProps extends CalendarPlace {
   readonly user: SidebarUserInfo | null;
 }
 
+const SETTLING_POLL_MS = 5000;
+
 export function CalendarScreen({
   date,
   now,
@@ -61,7 +64,14 @@ export function CalendarScreen({
   const today = localToday(now, timeZone);
   const days = rangeDays(view, date);
   const window = daysWindow(days, timeZone);
-  const calendars = useQuery(calendarsQuery());
+  const { connected } = useCalendarGrant();
+  const calendars = useQuery({
+    ...calendarsQuery(),
+    refetchInterval: (query) =>
+      connected === true && query.state.data?.length === 0
+        ? SETTLING_POLL_MS
+        : false,
+  });
   const events = useQuery(calendarEventsQuery(window));
   const chatUnread = useChatRailUnread();
   useEnsureTab(CALENDAR_TAB);
@@ -119,7 +129,7 @@ export function CalendarScreen({
                   window={window}
                 />
                 {calendars.data?.length === 0 ? (
-                  <ConnectCalendar />
+                  <ConnectCalendar connected={connected === true} />
                 ) : (
                   <CalendarBody
                     date={date}

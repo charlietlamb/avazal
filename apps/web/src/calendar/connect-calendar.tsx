@@ -7,8 +7,32 @@ import { useCalendarGrant } from "@/settings/use-calendar-grant";
 
 const SETTINGS_LINK = buttonVariants({ variant: "brand", size: "mail" });
 
-export function ConnectCalendar() {
+function SettlingCalendar() {
+  return (
+    <EmptyState variant="connect">
+      <EmptyState.Icon>
+        <CalendarArt />
+      </EmptyState.Icon>
+      <EmptyState.Content>
+        <EmptyState.Title>Getting your calendars</EmptyState.Title>
+        <EmptyState.Description>
+          Google Calendar is connected. Your calendars show here as soon as
+          Avazal has read them from Google.
+        </EmptyState.Description>
+      </EmptyState.Content>
+    </EmptyState>
+  );
+}
+
+export function ConnectCalendar({
+  connected,
+}: {
+  readonly connected: boolean;
+}) {
   const { connect } = useCalendarGrant();
+  if (connected) {
+    return <SettlingCalendar />;
+  }
   return (
     <EmptyState variant="connect">
       <EmptyState.Icon>
