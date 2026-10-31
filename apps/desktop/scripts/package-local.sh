@@ -24,6 +24,7 @@ if [[ "$CSC_NAME" == "-" ]]; then
   exit 1
 fi
 if [[ "$CSC_NAME" == "Avazal Local Development" ]]; then
+  export MAIN_VITE_AVAZAL_MOCK_KEYCHAIN=1
   options+=('-c.mac.signIgnore=\.(pak|woff2?|ttf|otf|png|jpe?g|webp|icns|car)$' -c.mac.timestamp=none -c.mac.entitlements=scripts/entitlements-local.plist -c.mac.entitlementsInherit=scripts/entitlements-local.plist)
 fi
 if [[ "${AVAZAL_SKIP_BUILD:-0}" != 1 ]]; then

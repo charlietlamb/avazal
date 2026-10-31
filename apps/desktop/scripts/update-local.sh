@@ -11,7 +11,7 @@ if [[ -z "${CSC_NAME:-}" ]]; then
   fi
 fi
 if [[ "$CSC_NAME" == "Avazal Local Development" ]]; then
-  echo "Self-signed build: macOS may require Keychain approval after each update. Use CSC_NAME with an Apple-issued identity for stable Keychain access." >&2
+  echo "Self-signed build: session data is kept out of the macOS Keychain so updates don't ask for approval. Use CSC_NAME with an Apple-issued identity to keep it in the Keychain." >&2
 fi
 if ! security find-identity -v -p codesigning | grep -Fq "\"$CSC_NAME\""; then
   echo "Run bash apps/desktop/scripts/setup-local-signing.sh once from the repository root." >&2

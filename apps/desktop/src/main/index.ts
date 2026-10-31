@@ -41,6 +41,10 @@ if (config.userData) {
   app.setPath("userData", resolve(config.userData));
 }
 
+if (config.mockKeychain) {
+  app.commandLine.appendSwitch("use-mock-keychain");
+}
+
 registerAppScheme();
 
 let window: BrowserWindow | null = null;

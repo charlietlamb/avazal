@@ -36,5 +36,6 @@ export const config = {
   userData: env("AVAZAL_USER_DATA"),
   background: env("AVAZAL_BACKGROUND") === "1",
   hidden: env("AVAZAL_HIDDEN") === "1",
+  mockKeychain: import.meta.env.MAIN_VITE_AVAZAL_MOCK_KEYCHAIN === "1",
   fromSource,
 };
