@@ -17,10 +17,16 @@ import type {
   ImportSettings,
 } from "@avazal/schema/chat-import-settings";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Data, Effect, Layer, Option, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
 
+const PREVIEWABLE_KIND = "channel";
+
 const decodeMode = Schema.decodeUnknownSync(ImportMode);
+
+export class ChatImportTargetMissing extends Data.TaggedError(
+  "ChatImportTargetMissing"
+) {}
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 const historyOf = (row: {
@@ -37,12 +43,13 @@ export interface ChatImportSettingsShape {
   readonly setChannel: (
     workspaceId: ChatWorkspaceId,
     conversationId: ConversationId,
-    enabled: boolean
-  ) => Effect.Effect<boolean>;
+    enabled: boolean,
+    accountId: ChatAccountId
+  ) => Effect.Effect<void, ChatImportTargetMissing>;
   readonly setMode: (
     workspaceId: ChatWorkspaceId,
     mode: ImportMode
-  ) => Effect.Effect<boolean>;
+  ) => Effect.Effect<void, ChatImportTargetMissing>;
   readonly settings: (
     workspaceId: ChatWorkspaceId,
     accountId: ChatAccountId
@@ -87,6 +94,7 @@ export const ChatImportSettingsLive = Layer.effect(
             .select({
               id: chatConversation.id,
               enabled: chatConversation.importEnabled,
+              preview: chatMembership.preview,
               progressAt: chatSyncState.backfillProgressAt,
               completedAt: chatSyncState.backfillCompletedAt,
               messages: sql<number>`(
@@ -122,6 +130,7 @@ export const ChatImportSettingsLive = Layer.effect(
           conversations: rows.map((row) => ({
             conversationId: toConversationId(row.id),
             enabled: row.enabled,
+            joined: !row.preview,
             history: historyOf(row),
             messages: row.messages,
           })),
@@ -141,13 +150,12 @@ export const ChatImportSettingsLive = Layer.effect(
             .returning({ id: chatWorkspace.id })
         );
         if (updated.length === 0) {
-          return false;
+          return yield* new ChatImportTargetMissing();
         }
         if (mode === "all") {
           yield* backfill(workspaceId);
         }
         yield* Effect.logInfo("chat import mode set");
-        return true;
       },
       (effect, workspaceId, mode) =>
         Effect.annotateLogs(effect, { workspaceId, mode })
@@ -157,28 +165,60 @@ export const ChatImportSettingsLive = Layer.effect(
       function* (
         workspaceId: ChatWorkspaceId,
         conversationId: ConversationId,
-        enabled: boolean
+        enabled: boolean,
+        accountId: ChatAccountId
       ) {
-        const updated = yield* Effect.promise(() =>
-          db
-            .update(chatConversation)
-            .set({ importEnabled: enabled })
-            .where(
-              and(
-                eq(chatConversation.id, conversationId),
-                eq(chatConversation.workspaceId, workspaceId)
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const found = yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            const [conversation] = await tx
+              .update(chatConversation)
+              .set({ importEnabled: enabled })
+              .where(
+                and(
+                  eq(chatConversation.id, conversationId),
+                  eq(chatConversation.workspaceId, workspaceId)
+                )
               )
-            )
-            .returning({ id: chatConversation.id })
+              .returning({
+                kind: chatConversation.kind,
+                organizationId: chatConversation.organizationId,
+              });
+            if (conversation === undefined) {
+              return false;
+            }
+            if (!enabled) {
+              await tx
+                .delete(chatMembership)
+                .where(
+                  and(
+                    eq(chatMembership.conversationId, conversationId),
+                    eq(chatMembership.preview, true)
+                  )
+                );
+            } else if (conversation.kind === PREVIEWABLE_KIND) {
+              await tx
+                .insert(chatMembership)
+                .values({
+                  accountId,
+                  conversationId,
+                  organizationId: conversation.organizationId,
+                  workspaceId,
+                  joinedAt: now,
+                  preview: true,
+                })
+                .onConflictDoNothing();
+            }
+            return true;
+          })
         );
-        if (updated.length === 0) {
-          return false;
+        if (!found) {
+          return yield* new ChatImportTargetMissing();
         }
         if (enabled) {
           yield* backfill(workspaceId, conversationId);
         }
         yield* Effect.logInfo("chat channel import set");
-        return true;
       },
       (effect, workspaceId, conversationId, enabled) =>
         Effect.annotateLogs(effect, { workspaceId, conversationId, enabled })

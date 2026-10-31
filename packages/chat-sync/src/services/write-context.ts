@@ -137,8 +137,15 @@ export const WriteContextLive = Layer.effect(
           lookups.conversationViewer(session, conversationId)
         );
         const writer = yield* writerFor(viewer);
+        const run: Writer["run"] = viewer.preview
+          ? () =>
+              Effect.fail(
+                new Rejected({ reason: "Join this channel to do that" })
+              )
+          : writer.run;
         return {
           ...writer,
+          run,
           viewer,
           conversationId,
           conversationExternalId: toExternalId(viewer.conversation.externalId),

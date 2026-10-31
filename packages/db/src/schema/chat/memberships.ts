@@ -14,6 +14,7 @@ export const chatMembership = pgTable(
     lastReadAt: instant("last_read_at"),
     muted: boolean("muted").notNull().default(false),
     closed: boolean("closed").notNull().default(false),
+    preview: boolean("preview").notNull().default(false),
     joinedAt: instant("joined_at").notNull(),
     leftAt: instant("left_at"),
   },

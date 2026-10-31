@@ -31,6 +31,7 @@ export interface ConversationViewer extends Viewer {
   readonly conversation: ConversationRow;
   readonly lastReadAt: Date | null;
   readonly lastReadMessageId: string | null;
+  readonly preview: boolean;
 }
 
 const ownedBy = (session: Session) =>
@@ -80,6 +81,7 @@ export const viewerOf = async (
       conversation: chatConversation,
       lastReadMessageId: chatMembership.lastReadMessageId,
       lastReadAt: chatMembership.lastReadAt,
+      preview: chatMembership.preview,
     })
     .from(chatMembership)
     .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))

@@ -5,7 +5,10 @@ import { type AuthLink, ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatAccountControl } from "@avazal/chat-sync/account-control";
 import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
-import { ChatImportSettings } from "@avazal/chat-sync/import-settings";
+import {
+  ChatImportSettings,
+  type ChatImportTargetMissing,
+} from "@avazal/chat-sync/import-settings";
 import type { HistoryDays, ImportMode } from "@avazal/schema/chat";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type {
@@ -103,8 +106,12 @@ const manageImport = (workspaceId: ChatWorkspaceId) =>
     ownConnection((connection) => connection.workspace.id === workspaceId)
   );
 
-const foundOrNotFound = (found: boolean) =>
-  found ? Effect.void : Effect.fail(new HttpApiError.NotFound());
+const notFound = <A, R>(effect: Effect.Effect<A, ChatImportTargetMissing, R>) =>
+  effect.pipe(
+    Effect.catchTag("ChatImportTargetMissing", () =>
+      Effect.fail(new HttpApiError.NotFound())
+    )
+  );
 
 export const chatImportSettings = ({
   path,
@@ -135,11 +142,9 @@ export const setChatImportMode = ({
 }) =>
   Effect.gen(function* () {
     yield* manageImport(path.workspaceId);
-    const found = yield* (yield* ChatImportSettings).setMode(
-      path.workspaceId,
-      payload.mode
-    );
-    yield* foundOrNotFound(found);
+    yield* (yield* ChatImportSettings)
+      .setMode(path.workspaceId, payload.mode)
+      .pipe(notFound);
   }).pipe(
     Effect.withSpan("ChatWorkspacesApi.setImportMode"),
     Effect.annotateLogs({ workspaceId: path.workspaceId })
@@ -156,13 +161,15 @@ export const setChatChannelImport = ({
   readonly payload: { readonly enabled: boolean };
 }) =>
   Effect.gen(function* () {
-    yield* manageImport(path.workspaceId);
-    const found = yield* (yield* ChatImportSettings).setChannel(
-      path.workspaceId,
-      path.conversationId,
-      payload.enabled
-    );
-    yield* foundOrNotFound(found);
+    const connection = yield* manageImport(path.workspaceId);
+    yield* (yield* ChatImportSettings)
+      .setChannel(
+        path.workspaceId,
+        path.conversationId,
+        payload.enabled,
+        connection.account.id
+      )
+      .pipe(notFound);
   }).pipe(
     Effect.withSpan("ChatWorkspacesApi.setChannelImport"),
     Effect.annotateLogs({

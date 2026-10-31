@@ -1,0 +1,1 @@
+ALTER TABLE "chat_memberships" ADD COLUMN "preview" boolean DEFAULT false NOT NULL;

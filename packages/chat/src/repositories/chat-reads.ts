@@ -526,6 +526,7 @@ export const ChatReadsLive = Layer.effect(
               conversation: chatConversation,
               muted: chatMembership.muted,
               closed: chatMembership.closed,
+              preview: chatMembership.preview,
               unread: unreadOf(viewer),
               mentioned: unreadOf(viewer, mentionedIn(targets)),
             })
@@ -552,11 +553,20 @@ export const ChatReadsLive = Layer.effect(
               membership,
             }))
           );
-          const conversations = await titleGroups(
-            db,
-            sealed,
-            viewer.memberId,
-            opened.map(conversationFromRow)
+          const previewed = new Set(
+            rows.flatMap((row) => (row.preview ? [row.conversation.id] : []))
+          );
+          const conversations = (
+            await titleGroups(
+              db,
+              sealed,
+              viewer.memberId,
+              opened.map(conversationFromRow)
+            )
+          ).map((conversation) =>
+            previewed.has(conversation.id)
+              ? { ...conversation, preview: true }
+              : conversation
           );
           const members = await loadMembers(
             db,
@@ -618,12 +628,10 @@ export const ChatReadsLive = Layer.effect(
             viewer.accountId,
             page.rows
           );
-          const conversation = await titleGroup(
-            db,
-            sealed,
-            viewer.memberId,
-            opened
-          );
+          const titled = await titleGroup(db, sealed, viewer.memberId, opened);
+          const conversation = viewer.preview
+            ? { ...titled, preview: true }
+            : titled;
           return Option.some<MessagePage>({
             conversation,
             messages: hydrated,

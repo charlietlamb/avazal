@@ -141,6 +141,7 @@ export const Conversation = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   ...ConversationFields.fields,
   latestMessageAt: Schema.NullOr(Schema.Date),
+  preview: Schema.optional(Schema.Boolean),
 });
 export type Conversation = typeof Conversation.Type;
 

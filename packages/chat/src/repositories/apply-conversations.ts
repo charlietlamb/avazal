@@ -190,7 +190,11 @@ export const setMembership = async (
       })
       .onConflictDoUpdate({
         target: [chatMembership.accountId, chatMembership.conversationId],
-        set: { leftAt, ...flags },
+        set: {
+          leftAt,
+          ...flags,
+          ...(change.state === "joined" ? { preview: false } : {}),
+        },
       });
     context.emit({ _tag: "membership.changed", conversationId, accountId });
   }

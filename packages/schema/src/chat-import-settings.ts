@@ -12,6 +12,7 @@ export type ChannelHistory = typeof ChannelHistory.Type;
 export const ChannelImport = Schema.Struct({
   conversationId: ConversationId,
   enabled: Schema.Boolean,
+  joined: Schema.Boolean,
   history: ChannelHistory,
   messages: Schema.NonNegativeInt,
 });

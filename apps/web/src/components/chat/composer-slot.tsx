@@ -4,14 +4,18 @@ import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchivedNotice } from "@/components/chat/composer/notices/archived-notice";
 import { PausedNotice } from "@/components/chat/composer/notices/paused-notice";
+import { PreviewNotice } from "@/components/chat/composer/notices/preview-notice";
 import { RestrictedNotice } from "@/components/chat/composer/notices/restricted-notice";
 
-type Blocked = "paused" | "archived" | "restricted";
+type Blocked = "preview" | "paused" | "archived" | "restricted";
 
 const blockedBy = (
   conversation: Conversation,
   sendingPaused: boolean
 ): Blocked | null => {
+  if (conversation.preview === true) {
+    return "preview";
+  }
   if (sendingPaused) {
     return "paused";
   }
@@ -26,6 +30,7 @@ const blockedBy = (
 const NOTICE: Readonly<
   Record<Blocked, (props: { readonly conversation: Conversation }) => ReactNode>
 > = {
+  preview: PreviewNotice,
   paused: PausedNotice,
   archived: ArchivedNotice,
   restricted: RestrictedNotice,

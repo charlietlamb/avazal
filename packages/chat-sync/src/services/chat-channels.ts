@@ -252,11 +252,18 @@ export const ChatChannelsLive = Layer.effect(
           )
         );
         yield* apply(writer, changes);
-        yield* importSettings.setChannel(
-          toWorkspaceId(reachable.conversation.workspaceId),
-          conversationId,
-          true
-        );
+        yield* importSettings
+          .setChannel(
+            toWorkspaceId(reachable.conversation.workspaceId),
+            conversationId,
+            true,
+            reachable.viewer.accountId
+          )
+          .pipe(
+            Effect.catchTag("ChatImportTargetMissing", () =>
+              Effect.logWarning("joined channel missing from import settings")
+            )
+          );
       });
 
     const act: ChatChannelsShape["act"] = (session, conversationId, action) =>

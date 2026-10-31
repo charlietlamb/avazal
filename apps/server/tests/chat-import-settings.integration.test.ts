@@ -158,6 +158,100 @@ it.live(ChatApiHarness, 180_000)("chat import settings", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "an unjoined public channel imports as a read-only preview until joined",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.addConversation({
+          id: "C0PREVIEW",
+          kind: "public_channel",
+          name: "preview-room",
+          members: [SLACK.alice, SLACK.bob],
+        });
+        const { call, memberId, workspaceId } = yield* connectSlack(
+          "chat-import-preview",
+          null
+        );
+        const directory = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/conversations`
+        );
+        const room = (
+          directory.body.channels as readonly {
+            conversation: { id: string; name: string };
+          }[]
+        ).find((row) => row.conversation.name === "preview-room");
+        const roomId = room?.conversation.id ?? "";
+        const enabled = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/import/${roomId}`,
+          { method: "PUT", body: JSON.stringify({ enabled: true }) }
+        );
+        const plan = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/messages/import`
+        );
+        const post = yield* call(`/v1/chat/conversations/${roomId}/messages`, {
+          method: "POST",
+          body: JSON.stringify({
+            content: {
+              blocks: [
+                {
+                  _tag: "Section",
+                  inlines: [{ _tag: "Text", text: "hi", style: {} }],
+                },
+              ],
+            },
+          }),
+        });
+        const browsed = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/conversations`
+        );
+        const sidebar = yield* call(
+          `/v1/chat/sidebar?workspaceId=${workspaceId}`
+        );
+        const memberAfterPreview = (yield* fake.conversation(
+          "C0PREVIEW"
+        ))?.members.has(memberId);
+        const joined = yield* call(`/v1/chat/conversations/${roomId}/join`, {
+          method: "POST",
+        });
+        const sidebarAfterJoin = yield* call(
+          `/v1/chat/sidebar?workspaceId=${workspaceId}`
+        );
+        const previewOf = (body: {
+          rows: readonly { conversation: { id: string; preview?: boolean } }[];
+        }) =>
+          body.rows.find((row) => row.conversation.id === roomId)?.conversation
+            .preview ?? false;
+
+        expect({
+          enabled: enabled.status,
+          planned: (
+            plan.body.conversations as readonly { conversationId: string }[]
+          ).some((row) => row.conversationId === "C0PREVIEW"),
+          post: post.status,
+          browsedJoined: (
+            browsed.body.channels as readonly {
+              conversation: { id: string };
+              joined: boolean;
+            }[]
+          ).find((row) => row.conversation.id === roomId)?.joined,
+          previewInSidebar: previewOf(sidebar.body),
+          memberAfterPreview,
+          joined: joined.status,
+          previewAfterJoin: previewOf(sidebarAfterJoin.body),
+        }).toEqual({
+          enabled: 204,
+          planned: true,
+          post: 422,
+          browsedJoined: false,
+          previewInSidebar: true,
+          memberAfterPreview: false,
+          joined: 204,
+          previewAfterJoin: false,
+        });
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("members cannot read or change import settings", () =>
     Effect.gen(function* () {
       const db = yield* Database;

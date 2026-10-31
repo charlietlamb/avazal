@@ -153,6 +153,7 @@ export const ChatDirectoryLive = Layer.effect(
             conversation: chatConversation,
             membershipLeftAt: chatMembership.leftAt,
             membershipAccount: chatMembership.accountId,
+            membershipPreview: chatMembership.preview,
           })
           .from(chatConversation)
           .innerJoin(
@@ -181,7 +182,9 @@ export const ChatDirectoryLive = Layer.effect(
           return Option.none<ReachableConversation>();
         }
         const joined =
-          row.membershipAccount !== null && row.membershipLeftAt === null;
+          row.membershipAccount !== null &&
+          row.membershipLeftAt === null &&
+          row.membershipPreview !== true;
         const visible = joined || row.conversation.kind === "channel";
         return visible
           ? Option.some<ReachableConversation>({
@@ -206,6 +209,7 @@ export const ChatDirectoryLive = Layer.effect(
             conversation: chatConversation,
             leftAt: chatMembership.leftAt,
             accountId: chatMembership.accountId,
+            preview: chatMembership.preview,
           })
           .from(chatConversation)
           .leftJoin(
@@ -246,7 +250,8 @@ export const ChatDirectoryLive = Layer.effect(
                       conversation,
                       joined:
                         membership.accountId !== null &&
-                        membership.leftAt === null,
+                        membership.leftAt === null &&
+                        membership.preview !== true,
                     },
                   ] as const,
                 ];
@@ -261,6 +266,7 @@ export const ChatDirectoryLive = Layer.effect(
             conversation: chatConversation,
             leftAt: chatMembership.leftAt,
             accountId: chatMembership.accountId,
+            preview: chatMembership.preview,
             memberCount: sql<number>`(select count(*)::int from ${chatConversationMember} where ${chatConversationMember.conversationId} = ${chatConversation.id})`,
           })
           .from(chatConversation)
@@ -287,7 +293,9 @@ export const ChatDirectoryLive = Layer.effect(
         return opened
           .flatMap(({ membership, ...conversation }): ChannelEntry[] => {
             const joined =
-              membership.accountId !== null && membership.leftAt === null;
+              membership.accountId !== null &&
+              membership.leftAt === null &&
+              membership.preview !== true;
             return joined || conversation.kind === "channel"
               ? [
                   {

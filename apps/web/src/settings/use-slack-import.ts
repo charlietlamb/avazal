@@ -1,59 +1,21 @@
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { ImportMode } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import type {
-  ChannelImport,
-  ImportSettings,
-} from "@avazal/schema/chat-import-settings";
-import {
-  queryOptions,
-  skipToken,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import type { ImportSettings } from "@avazal/schema/chat-import-settings";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { fetchSidebar } from "@/chat/chat-api";
-import { conversationTitle, membersById } from "@/chat/chat-directory";
+import { membersById } from "@/chat/chat-directory";
 import { sidebarQuery, workspacesQuery } from "@/chat/chat-queries";
-import {
-  fetchImportSettings,
-  setChannelImport,
-  setImportMode,
-} from "@/chat/workspace-api";
+import { actOnConversation } from "@/chat/directory-api";
+import { setChannelImport, setImportMode } from "@/chat/workspace-api";
 import { desktop } from "@/lib/desktop";
 import { organizationSettingsQuery } from "@/settings/settings-queries";
-
-const IMPORT_POLL_MS = 5000;
-
-const importSettingsQuery = (workspaceId: ChatWorkspaceId | null) =>
-  queryOptions({
-    queryKey: ["chat", workspaceId, "import-settings"],
-    queryFn: workspaceId
-      ? ({ signal }) => fetchImportSettings(workspaceId, signal)
-      : skipToken,
-    refetchInterval: (query) =>
-      importing(query.state.data) ? IMPORT_POLL_MS : false,
-  });
-
-const allConversationsQuery = (workspaceId: ChatWorkspaceId | null) =>
-  queryOptions({
-    queryKey: ["chat", workspaceId, "sidebar-all"],
-    queryFn: workspaceId
-      ? ({ signal }) => fetchSidebar(workspaceId, signal, "all")
-      : skipToken,
-  });
-
-const importing = (settings: ImportSettings | undefined) =>
-  settings?.conversations.some(
-    (row) =>
-      (settings.mode === "all" || row.enabled) && row.history !== "complete"
-  ) ?? false;
-
-export interface ChannelRow extends ChannelImport {
-  readonly external: boolean;
-  readonly title: string;
-}
+import {
+  allConversationsQuery,
+  importSettingsQuery,
+  unjoinedChannelsQuery,
+} from "@/settings/slack-import-queries";
+import { channelRows } from "@/settings/slack-import-rows";
 
 const refreshDesktopImport = () =>
   desktop?.invoke("refreshSlackImport", null).catch(() => undefined);
@@ -70,6 +32,9 @@ export function useSlackImport() {
     permits(organization.data.role, { chatImport: ["manage"] });
   const settings = useQuery(importSettingsQuery(manager ? workspaceId : null));
   const sidebar = useQuery(allConversationsQuery(manager ? workspaceId : null));
+  const unjoined = useQuery(
+    unjoinedChannelsQuery(manager ? workspaceId : null)
+  );
   const key = importSettingsQuery(workspaceId).queryKey;
 
   const patch = (update: (current: ImportSettings) => ImportSettings) =>
@@ -78,12 +43,14 @@ export function useSlackImport() {
     );
 
   const settled = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: key }),
-      queryClient.invalidateQueries({
-        queryKey: sidebarQuery(workspaceId).queryKey,
-      }),
-    ]);
+    Promise.all(
+      [
+        key,
+        sidebarQuery(workspaceId).queryKey,
+        allConversationsQuery(workspaceId).queryKey,
+        unjoinedChannelsQuery(workspaceId).queryKey,
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+    );
 
   const mode = useMutation({
     mutationFn: (next: ImportMode) =>
@@ -124,6 +91,13 @@ export function useSlackImport() {
     onSettled: settled,
   });
 
+  const join = useMutation({
+    mutationFn: (conversationId: ConversationId) =>
+      actOnConversation(conversationId, "join"),
+    onSuccess: refreshDesktopImport,
+    onSettled: settled,
+  });
+
   const members = membersById(sidebar.data?.members ?? []);
   const conversations = new Map(
     (sidebar.data?.rows ?? []).map((row) => [
@@ -131,22 +105,11 @@ export function useSlackImport() {
       row.conversation,
     ])
   );
-  const rows = (settings.data?.conversations ?? []).flatMap(
-    (row): ChannelRow[] => {
-      const conversation = conversations.get(row.conversationId);
-      return conversation === undefined
-        ? []
-        : [
-            {
-              ...row,
-              external: conversation.shared === "external",
-              title:
-                conversation.dmMemberId === null
-                  ? `#${conversationTitle(conversation, members)}`
-                  : conversationTitle(conversation, members),
-            },
-          ];
-    }
+  const rows = channelRows(
+    settings.data?.conversations ?? [],
+    conversations,
+    unjoined.data?.channels ?? [],
+    members
   );
 
   return {
@@ -157,8 +120,10 @@ export function useSlackImport() {
     pickWorkspace: setPicked,
     settings,
     ready: settings.data !== undefined && sidebar.data !== undefined,
-    rows: rows.sort((a, b) => a.title.localeCompare(b.title)),
+    rows,
     setMode: mode.mutate,
     setChannel: channel.mutate,
+    join: join.mutate,
+    joining: join.isPending ? join.variables : null,
   };
 }
