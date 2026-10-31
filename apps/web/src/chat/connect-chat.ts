@@ -4,6 +4,16 @@ import { markConnectPending } from "@/chat/connect-pending";
 import { linkAcrossOrigins } from "@/lib/auth-client";
 import { desktop } from "@/lib/desktop";
 
+export const connectChatInBrowser = async (providerId: ChatProviderId) => {
+  await linkAcrossOrigins(providerId, {
+    callbackPath: "/chat",
+    errorPath: CHAT_CONNECT_RESULT_PATH,
+  });
+  if (desktop !== null) {
+    markConnectPending(providerId);
+  }
+};
+
 export const connectChat = async (providerId: ChatProviderId) => {
   // On desktop, Slack connects through one in-app window that does the OAuth
   // link and captures the web session in a single sign-in.
@@ -12,11 +22,5 @@ export const connectChat = async (providerId: ChatProviderId) => {
     await desktop.invoke("connectSlackSession", null);
     return;
   }
-  await linkAcrossOrigins(providerId, {
-    callbackPath: "/chat",
-    errorPath: CHAT_CONNECT_RESULT_PATH,
-  });
-  if (desktop !== null) {
-    markConnectPending(providerId);
-  }
+  await connectChatInBrowser(providerId);
 };
