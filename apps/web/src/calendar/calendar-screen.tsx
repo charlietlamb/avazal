@@ -126,7 +126,6 @@ export function CalendarScreen({
                   onPlace={onPlace}
                   today={today}
                   view={view}
-                  window={window}
                 />
                 {calendars.data?.length === 0 ? (
                   <ConnectCalendar connected={connected === true} />

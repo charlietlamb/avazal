@@ -4,7 +4,6 @@ import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import type { CalendarWindow } from "@/calendar/calendar-layout";
 import { CalendarList } from "@/calendar/calendar-list";
 import { calendarsQuery } from "@/calendar/calendar-queries";
 import {
@@ -13,7 +12,6 @@ import {
   stepDate,
 } from "@/calendar/calendar-range";
 import { CalendarViewSwitch } from "@/calendar/calendar-view-switch";
-import { FindTimesPopover } from "@/calendar/find-times-popover";
 
 export interface CalendarPlace {
   readonly date: LocalDate;
@@ -31,11 +29,9 @@ export function CalendarHeader({
   onPlace,
   today,
   view,
-  window,
 }: CalendarPlace & {
   readonly onPlace: (place: CalendarPlace) => void;
   readonly today: LocalDate;
-  readonly window: CalendarWindow;
 }) {
   const unit = VIEW_UNIT[view];
   const calendars = useQuery(calendarsQuery());
@@ -77,7 +73,6 @@ export function CalendarHeader({
       <HeaderBar.Actions
         className={cn("ml-auto gap-2", calendars.isPending && "invisible")}
       >
-        <FindTimesPopover window={window} />
         <CalendarList />
         <CalendarViewSwitch
           onView={(next) => onPlace({ view: next, date })}

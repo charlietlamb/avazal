@@ -26,7 +26,7 @@ Paper file "Charlie", page "Avazal layout": <https://app.paper.design/file/01M3E
   - Thread tabs (`components/shell/thread-tabs.tsx`, `thread-tab.tsx`, `mail/thread-tabs.ts`, `mail/use-thread-tabs.ts`).
   - The shell (`components/shell/app-panel.tsx`, `app-tab-bar.tsx`, `pane-toggle.tsx`, `sidebar-toggle.tsx`).
   - The reader's calendar pane (`reader-side-pane.tsx`, `calendar/day-strip.tsx`, `draft-times-footer.tsx`).
-  - Calendar Day/Week/Month views, the now line, and "Find free times" (`calendar/*`, `packages/ui/src/components/popover.tsx`).
+  - Calendar Day/Week/Month views, and the now line (`calendar/*`).
 - `43f0992` merges `main`, which brings contacts (SC-14), meeting holds (SC-8) and accepting invites (SC-9). In that merge:
   - `thread-reader.tsx` keeps our column layout and adds main's `InviteCard` above the reply footer.
   - The sidebar keeps our People list. Clicking a person's avatar opens main's `ContactCard`, and the avatar uses the contact photo when there is one (`sidebar-people.tsx`, `sidebar-person.tsx`). Main's `contacts/people-section.tsx` was deleted.
@@ -161,7 +161,6 @@ Finish each step with `get_screenshot` of the changed artboards and `finish_work
   - Calendar 1 — Week, from `5JTH-0` and `5LQK-0`.
   - Calendar 2 — Day.
   - Calendar 3 — Month.
-  - Calendar 4 — Find free times open.
   - Reader 13 — Day pane open, from `5KO9-0`.
 - [ ] **P-7. Design the shipped UI that has no artboard yet.** Charlie signs these off, and each one joins the in-scope table in the follow-up PR (D-12):
   - Reader 14 — Invite card (main's `InviteCard`, SC-9).
