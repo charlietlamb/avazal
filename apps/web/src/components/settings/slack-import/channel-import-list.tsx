@@ -3,6 +3,7 @@ import type { ConversationId } from "@avazal/schema/chat-ids";
 import { List } from "@avazal/ui/components/list";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Switch } from "@avazal/ui/components/switch";
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { JoinButton } from "@/components/chat/directory/join-button";
@@ -41,6 +42,33 @@ const describe = (row: ChannelRow, on: boolean) => {
     .join(" · ");
 };
 
+const LOADING_ROWS = 4;
+
+function LoadingRows() {
+  return (
+    <>
+      <span className="sr-only" role="status">
+        Loading channels from Slack
+      </span>
+      <SkeletonScope>
+        {Array.from({ length: LOADING_ROWS }, (_, index) => (
+          <List.Row key={index}>
+            <List.Content>
+              <List.Title>#loading-channel</List.Title>
+              <List.Description>History not imported</List.Description>
+            </List.Content>
+          </List.Row>
+        ))}
+      </SkeletonScope>
+    </>
+  );
+}
+
+const emptyMessage = (rows: number, query: string, filter: Filter) =>
+  rows === 0 && query.trim() === "" && filter === "all"
+    ? "No channels in this workspace yet."
+    : "No channels match.";
+
 const matches = (row: ChannelRow, on: boolean, filter: Filter, query: string) =>
   row.title.toLowerCase().includes(query.trim().toLowerCase()) &&
   {
@@ -52,12 +80,14 @@ const matches = (row: ChannelRow, on: boolean, filter: Filter, query: string) =>
 
 export function ChannelImportList({
   joining,
+  loading,
   mode,
   onJoin,
   onToggle,
   rows,
 }: {
   readonly joining: ConversationId | null;
+  readonly loading: boolean;
   readonly mode: ImportMode;
   readonly onJoin: (row: ChannelRow) => void;
   readonly onToggle: (row: ChannelRow, enabled: boolean) => void;
@@ -70,7 +100,10 @@ export function ChannelImportList({
   const shown = rows.filter((row) => matches(row, isOn(row), filter, query));
   const on = rows.filter(isOn).length;
   return (
-    <SettingsCard title="Channels" trailing={`${on} of ${rows.length} on`}>
+    <SettingsCard
+      title="Channels"
+      trailing={loading ? "Loading from Slack…" : `${on} of ${rows.length} on`}
+    >
       <List.Row>
         <SearchField className="h-7.5 min-w-0 flex-1">
           <SearchField.Icon render={<SearchIcon />} />
@@ -112,10 +145,13 @@ export function ChannelImportList({
           </SettingsLane>
         </List.Row>
       ))}
-      {shown.length === 0 ? (
+      {loading && rows.length === 0 ? <LoadingRows /> : null}
+      {shown.length === 0 && !(loading && rows.length === 0) ? (
         <List.Row>
           <List.Content>
-            <List.Description>No channels match.</List.Description>
+            <List.Description>
+              {emptyMessage(rows.length, query, filter)}
+            </List.Description>
           </List.Content>
         </List.Row>
       ) : null}

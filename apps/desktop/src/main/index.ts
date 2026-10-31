@@ -120,7 +120,7 @@ const SLACK_SYNC_START_MS = 8000;
 const start = async () => {
   mark("ready");
   setAppMenu([], (id) => send("command", id), config.fromSource);
-  const slackView = createSlackView();
+  const slackView = createSlackView({ parent: () => window });
   harden(
     session.defaultSession,
     (contents) => contents.session === slackView.session

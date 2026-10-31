@@ -90,6 +90,7 @@ export function SlackImportSection() {
             </SettingsCard>
             <ChannelImportList
               joining={slackImport.joining ?? null}
+              loading={slackImport.syncing}
               mode={data.mode}
               onJoin={(row) => slackImport.join(row.conversationId)}
               onToggle={(row, enabled) =>

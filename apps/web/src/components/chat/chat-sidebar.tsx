@@ -2,7 +2,6 @@ import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
-import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { conversationTitle, sidebarSections } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
@@ -139,7 +138,6 @@ function SidebarNotice({
   readonly state: WorkspaceState;
 }) {
   const session = useSlackSession(connection.workspace.id);
-  const queryClient = useQueryClient();
   if (state === "disconnected") {
     return <SidebarDisconnectedCard provider={connection.workspace.provider} />;
   }
@@ -148,12 +146,7 @@ function SidebarNotice({
       <SidebarDisconnectedCard
         action={{
           label: "Sign in to Slack",
-          run: () =>
-            signInToSlack(
-              queryClient,
-              connection,
-              session === "account_mismatch"
-            ),
+          run: () => signInToSlack(connection, session === "account_mismatch"),
         }}
         provider={connection.workspace.provider}
         {...SESSION_NOTICE[session]}

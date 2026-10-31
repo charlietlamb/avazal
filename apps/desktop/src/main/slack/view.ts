@@ -63,16 +63,24 @@ const parseJson = (text: string): unknown => {
 const signInUrl = (domain: string | null) =>
   domain === null ? "https://slack.com/signin" : `https://${domain}.slack.com/`;
 
-const prefillEmail = (email: string) => `(() => {
+const PREPARE_TRIES = 40;
+const PREPARE_POLL_MS = 250;
+
+const preparePage = (email: string | null) => `(() => {
+  document.getElementById("onetrust-reject-all-handler")?.click();
+  const email = ${JSON.stringify(email)};
   const input = document.querySelector('[data-qa="email_field"]');
-  if (!(input instanceof HTMLInputElement) || input.value !== "") {
-    return input instanceof HTMLInputElement;
+  if (email === null || !(input instanceof HTMLInputElement)) {
+    return false;
   }
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-  setter.call(input, ${JSON.stringify(email)});
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.focus();
-  return true;
+  if (input.value === "") {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    setter.call(input, email);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.focus();
+  }
+  return input.value === email;
 })()`;
 
 const guardNavigation = (
@@ -91,7 +99,11 @@ const guardNavigation = (
   contents.on("will-attach-webview", (event) => event.preventDefault());
 };
 
-export const createSlackView = (): SlackView => {
+export const createSlackView = ({
+  parent,
+}: {
+  readonly parent: () => BrowserWindow | null;
+}): SlackView => {
   const slackSession = session.fromPartition(SLACK_PARTITION);
   slackSession.setPermissionRequestHandler((_contents, _permission, done) =>
     done(false)
@@ -182,12 +194,14 @@ export const createSlackView = (): SlackView => {
       request.end();
     });
 
-  const makeWindow = (show: boolean) =>
+  const makeWindow = (sheetOf: BrowserWindow | null) =>
     new BrowserWindow({
-      show,
+      show: false,
       width: 520,
       height: 760,
       title: "Sign in to Slack",
+      backgroundColor: "#ffffff",
+      ...(sheetOf === null ? {} : { parent: sheetOf, modal: true }),
       webPreferences: {
         partition: SLACK_PARTITION,
         sandbox: true,
@@ -217,7 +231,7 @@ export const createSlackView = (): SlackView => {
   const withTokenWindow = async <A>(
     use: (window: BrowserWindow) => Promise<A>
   ) => {
-    const window = makeWindow(false);
+    const window = makeWindow(null);
     const contentsId = window.webContents.id;
     readOnly.add(contentsId);
     tokenWindows.add(window);
@@ -336,12 +350,26 @@ export const createSlackView = (): SlackView => {
     ]).catch(() => undefined);
   };
 
+  const storedToken = (teamId: string) =>
+    withTokenWindow(async (window) => {
+      await load(window, SLACK_STATIC_URL);
+      return slackTokenFor(await readTeams(window), teamId);
+    }).catch(() => null);
+
   let signingIn: { window: BrowserWindow; done: Promise<boolean> } | null =
     null;
 
   const awaitSignIn = ({ teamId, domain, email }: SlackSignInRequest) => {
-    const window = makeWindow(true);
+    const owner = parent();
+    const window = makeWindow(
+      owner === null || owner.isDestroyed() ? null : owner
+    );
     guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
+    window.once("ready-to-show", () => {
+      if (!window.isDestroyed()) {
+        window.show();
+      }
+    });
     const done = new Promise<boolean>((resolve) => {
       let settled = false;
       const finish = async (arrived: boolean) => {
@@ -369,18 +397,21 @@ export const createSlackView = (): SlackView => {
       window.webContents.on("will-navigate", arrive);
       window.webContents.on("will-redirect", arrive);
       window.on("closed", () => finish(false));
-      if (email !== null) {
-        let filled = false;
-        window.webContents.on("did-finish-load", async () => {
-          if (filled || window.isDestroyed()) {
+      window.webContents.on("dom-ready", async () => {
+        for (let attempt = 0; attempt < PREPARE_TRIES; attempt++) {
+          if (window.isDestroyed()) {
             return;
           }
-          filled = await window.webContents
-            .executeJavaScript(prefillEmail(email), true)
-            .then((found: unknown) => found === true)
+          const ready = await window.webContents
+            .executeJavaScript(preparePage(email), true)
+            .then((filled: unknown) => filled === true)
             .catch(() => false);
-        });
-      }
+          if (ready) {
+            return;
+          }
+          await delay(PREPARE_POLL_MS);
+        }
+      });
     });
     window.webContents.loadURL(signInUrl(domain)).catch(() => undefined);
     return { window, done };
@@ -394,9 +425,11 @@ export const createSlackView = (): SlackView => {
     if (request.fresh) {
       await clear();
     } else {
-      cooling.delete(request.teamId);
       tokens.delete(request.teamId);
-      if ((await fetchToken(request.teamId)) !== null) {
+      const stored = await storedToken(request.teamId);
+      if (stored !== null) {
+        tokens.set(request.teamId, stored);
+        cooling.delete(request.teamId);
         return true;
       }
     }

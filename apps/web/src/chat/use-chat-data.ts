@@ -1,5 +1,5 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { ChatData } from "@/chat/chat-data";
@@ -51,7 +51,6 @@ export function useChatData(
     refetchInterval:
       linking === null ? workspacesQuery.refetchInterval : CONNECT_POLL_MS,
   });
-  const queryClient = useQueryClient();
   const seenIds = useRef<ReadonlySet<ChatWorkspaceId> | null>(null);
   useEffect(() => {
     if (workspaces.data === undefined) {
@@ -73,9 +72,9 @@ export function useChatData(
       return;
     }
     for (const connection of added) {
-      signInToSlack(queryClient, connection).catch(() => undefined);
+      signInToSlack(connection).catch(() => undefined);
     }
-  }, [workspaces.data, linking, queryClient]);
+  }, [workspaces.data, linking]);
   const navigate = useNavigate();
   useEffect(() => {
     if (workspaces.data === undefined) {
