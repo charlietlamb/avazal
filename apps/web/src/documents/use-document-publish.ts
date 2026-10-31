@@ -1,4 +1,3 @@
-import type { PublishDocument } from "@avazal/schema/document-sync";
 import type { Document } from "@avazal/schema/documents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
@@ -11,7 +10,9 @@ import { documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { MailRequestError } from "@/mail/mail-api";
 
-export function useDocumentAutosync(
+const IGNORE = () => undefined;
+
+export function useDocumentPublish(
   document: Document,
   markdown: string,
   saved: boolean
@@ -64,43 +65,50 @@ export function useDocumentAutosync(
     state === "queued" ||
     state === "applying" ||
     refresh.isPending;
+  const rejectedAsConflict =
+    state === "conflict" &&
+    draft?.generation === publish.variables?.expectedGeneration;
   const blocked =
+    rejectedAsConflict ||
     state === "unknown" ||
     state === "failed" ||
     publish.isError ||
     operation.isError ||
     refresh.isError;
-  const send = useEffectEvent((input: PublishDocument) =>
-    publish.mutate(input)
-  );
-  useEffect(() => {
-    if (
-      !(document.source?.canWrite && draft && saved) ||
-      pending ||
-      blocked ||
-      conflict ||
-      markdown !== draft.markdown ||
-      publish.variables?.expectedGeneration === draft.generation
-    ) {
+  const publishable =
+    document.source?.canWrite === true &&
+    draft !== null &&
+    saved &&
+    markdown === draft.markdown &&
+    !(pending || blocked || conflict);
+  const publishDraft = () => {
+    if (!publishable) {
       return;
     }
-    const input: PublishDocument = {
-      id: document.node.id,
-      expectedGeneration: draft.generation,
-      idempotencyKey: `autosync:${draft.revisionId}`,
-      bodyWrite: "replace-document",
-    };
-    const timer = setTimeout(() => send(input), 750);
-    return () => clearTimeout(timer);
-  }, [
-    document,
-    draft,
-    saved,
-    markdown,
-    pending,
-    blocked,
+    refresh.mutateAsync().then((latest) => {
+      const latestDraft = latest.draft;
+      if (
+        latestDraft === null ||
+        latestDraft.baseRevisionId !== latest.node.revisionId
+      ) {
+        return;
+      }
+      publish.mutate({
+        id: latest.node.id,
+        expectedGeneration: latestDraft.generation,
+        idempotencyKey: `publish:${latestDraft.revisionId}`,
+        bodyWrite: "replace-document",
+      });
+    }, IGNORE);
+  };
+  return {
     conflict,
-    publish.variables?.expectedGeneration,
-  ]);
-  return { publish, operation, refresh, state, pending, conflict };
+    operation,
+    pending,
+    publish,
+    publishable,
+    publishDraft,
+    refresh,
+    state,
+  };
 }

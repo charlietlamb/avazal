@@ -6,7 +6,11 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { HistoryDays, type WorkspaceStatus } from "@avazal/schema/chat";
+import {
+  type HistoryDays,
+  StoredHistoryDays,
+  WorkspaceStatus,
+} from "@avazal/schema/chat";
 import {
   ChatAccountId,
   ChatProviderId,
@@ -14,22 +18,25 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toProvider = Schema.decodeUnknownSync(ChatProviderId);
-const decodeHistoryDays = Schema.decodeUnknownSync(HistoryDays);
+const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
+const encodeHistoryDays = Schema.encodeSync(StoredHistoryDays);
+const decodeStatus = Schema.decodeUnknownSync(WorkspaceStatus);
 
 export interface SyncWorkspace {
   readonly externalId: ExternalId;
-  readonly historyDays: number | null;
+  readonly historyDays: number;
   readonly id: ChatWorkspaceId;
   readonly organizationId: string;
   readonly provider: ChatProviderId;
   readonly retentionDays: number | null;
+  readonly status: WorkspaceStatus;
 }
 
 export interface SyncAccount {
@@ -86,10 +93,18 @@ export interface SyncStoreShape {
     workspaceId: ChatWorkspaceId,
     externalId: ExternalId
   ) => Effect.Effect<Option.Option<ConversationId>>;
+  readonly forgetDelivery: (
+    provider: ChatProviderId,
+    deliveryId: string
+  ) => Effect.Effect<void>;
   readonly knownConversations: (
     workspaceId: ChatWorkspaceId,
     externalIds: readonly string[]
   ) => Effect.Effect<ReadonlySet<string>>;
+  readonly recentConversations: (
+    accountId: ChatAccountId,
+    limit: number
+  ) => Effect.Effect<readonly SyncConversation[]>;
   readonly recordDelivery: (
     provider: ChatProviderId,
     deliveryId: string
@@ -144,7 +159,7 @@ export const SyncStoreLive = Layer.effect(
           }
           await db
             .update(chatWorkspace)
-            .set({ historyDays })
+            .set({ historyDays: encodeHistoryDays(historyDays) })
             .where(eq(chatWorkspace.id, workspaceId));
           return Option.some(decodeHistoryDays(before.historyDays));
         }).pipe(Effect.withSpan("SyncStore.setHistoryDays")),
@@ -158,6 +173,7 @@ export const SyncStoreLive = Layer.effect(
               externalId: chatWorkspace.externalId,
               retentionDays: chatWorkspace.retentionDays,
               historyDays: chatWorkspace.historyDays,
+              status: chatWorkspace.status,
             })
             .from(chatWorkspace)
             .where(eq(chatWorkspace.id, workspaceId))
@@ -168,6 +184,7 @@ export const SyncStoreLive = Layer.effect(
               id: toWorkspaceId(found.id),
               provider: toProvider(found.provider),
               externalId: ExternalId.make(found.externalId),
+              status: decodeStatus(found.status),
             }))
           )
         ),
@@ -289,6 +306,37 @@ export const SyncStoreLive = Layer.effect(
           );
           return inserted.length > 0;
         }),
+      forgetDelivery: (provider, deliveryId) =>
+        query(() =>
+          db
+            .delete(chatDelivery)
+            .where(
+              and(
+                eq(chatDelivery.provider, provider),
+                eq(chatDelivery.deliveryId, deliveryId)
+              )
+            )
+        ).pipe(
+          Effect.asVoid,
+          Effect.withSpan("SyncStore.forgetDelivery"),
+          Effect.annotateLogs({ deliveryId })
+        ),
+      recentConversations: (accountId, limit) =>
+        query(() =>
+          memberConversations()
+            .where(
+              and(eq(chatMembership.accountId, accountId), activeMembership)
+            )
+            .orderBy(
+              sql`${chatConversation.latestMessageAt} desc nulls last`,
+              desc(chatConversation.id)
+            )
+            .limit(limit)
+        ).pipe(
+          Effect.map((rows) => rows.map(toSyncConversation)),
+          Effect.withSpan("SyncStore.recentConversations"),
+          Effect.annotateLogs({ accountId })
+        ),
       setStatus: (workspaceId, status, reason) =>
         Effect.gen(function* () {
           const updatedAt = new Date(yield* Clock.currentTimeMillis);

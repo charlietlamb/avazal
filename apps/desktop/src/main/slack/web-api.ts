@@ -1,14 +1,13 @@
 import {
-  Clock,
   Context,
   Duration,
   Effect,
   Layer,
   Option,
-  Ref,
   Schedule,
   Schema,
 } from "effect";
+import { SlackPacer } from "./pacer";
 import type { SlackRead } from "./sync";
 
 const THREADS_PAGE = 100;
@@ -17,6 +16,10 @@ const RETRIES = 5;
 const TRANSIENT_DELAY = Duration.seconds(1);
 const DEFAULT_RETRY_AFTER = Duration.seconds(5);
 const UNREAD = /^0+\.0+$/;
+const PACED_METHODS: ReadonlySet<string> = new Set([
+  "conversations.history",
+  "conversations.replies",
+]);
 const AUTH_ERRORS: ReadonlySet<string> = new Set([
   "not_authed",
   "invalid_auth",
@@ -222,9 +225,7 @@ const isRetryable = (error: SlackWebError) =>
 
 const backoff = Schedule.identity<SlackWebError>().pipe(
   Schedule.addDelay((error) =>
-    error._tag === "SlackRateLimited"
-      ? Duration.millis(error.retryAfterMs)
-      : TRANSIENT_DELAY
+    error._tag === "SlackRateLimited" ? Duration.zero : TRANSIENT_DELAY
   ),
   Schedule.intersect(Schedule.recurs(RETRIES))
 );
@@ -256,44 +257,31 @@ export const SlackWebLive = Layer.effect(
   SlackWeb,
   Effect.gen(function* () {
     const transport = yield* SlackTransport;
-    const cooldowns = yield* Ref.make<ReadonlyMap<string, number>>(new Map());
-
-    const waitForCooldown = (teamId: string) =>
-      Effect.gen(function* () {
-        const until = (yield* Ref.get(cooldowns)).get(teamId) ?? 0;
-        const now = yield* Clock.currentTimeMillis;
-        if (until > now) {
-          yield* Effect.sleep(Duration.millis(until - now));
-        }
-      });
-
-    const coolDown = (teamId: string, error: SlackRateLimited) =>
-      Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        Ref.update(cooldowns, (all) =>
-          new Map(all).set(
-            teamId,
-            Math.max(all.get(teamId) ?? 0, now + error.retryAfterMs)
-          )
-        )
-      );
+    const pacer = yield* SlackPacer;
 
     const attempt = (
       teamId: string,
       token: string,
       method: string,
       params: Readonly<Record<string, string>>
-    ) =>
-      waitForCooldown(teamId).pipe(
-        Effect.zipRight(
-          transport.post(method, new URLSearchParams({ ...params, token }))
-        ),
+    ) => {
+      const send = transport.post(
+        method,
+        new URLSearchParams({ ...params, token })
+      );
+      return (
+        PACED_METHODS.has(method)
+          ? pacer.paced(teamId, send)
+          : Effect.zipRight(pacer.ready(teamId), send)
+      ).pipe(
         Effect.flatMap((response) => classify(method, response)),
         Effect.tapError((error) =>
           error._tag === "SlackRateLimited"
-            ? coolDown(teamId, error)
+            ? pacer.coolDown(teamId, error.retryAfterMs)
             : Effect.void
         )
       );
+    };
 
     const signedIn = (lookup: Effect.Effect<Option.Option<string>>) =>
       Effect.flatMap(

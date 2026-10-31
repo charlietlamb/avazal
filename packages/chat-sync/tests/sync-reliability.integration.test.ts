@@ -1,0 +1,309 @@
+import { expect } from "bun:test";
+import type { ChatJob } from "@avazal/chat/jobs";
+import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { Database } from "@avazal/db/client";
+import {
+  chatConversation,
+  chatMembership,
+  chatRateBudget,
+  chatWorkspace,
+} from "@avazal/db/schema";
+import {
+  ChatAccountId,
+  ChatWorkspaceId,
+  ConversationId,
+} from "@avazal/schema/chat-ids";
+import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
+import { SlackFake } from "@avazal/slack-fake";
+import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { it } from "@avazal/testing/effect-test";
+import { and, eq } from "drizzle-orm";
+import { Clock, Duration, Effect, Layer, Schema } from "effect";
+import { ChatSync } from "../src/services/chat-sync";
+import { ROSTER_CHUNK } from "../src/services/directory-sync";
+import { ChatIngest } from "../src/services/ingest";
+import {
+  Sweep,
+  THROTTLED_RECONCILES_PER_WORKSPACE,
+} from "../src/services/sweep";
+import {
+  breakEnqueue,
+  connect,
+  drainJobs,
+  harness,
+  signed,
+  takeJobs,
+} from "./harness";
+
+const { alice, bob, general, team } = DEFAULT_WORKSPACE;
+const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
+const toConversationId = Schema.decodeUnknownSync(ConversationId);
+
+const workspaceIdOf = (organizationId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({ id: chatWorkspace.id })
+        .from(chatWorkspace)
+        .where(eq(chatWorkspace.organizationId, organizationId))
+    );
+    if (row === undefined) {
+      return yield* Effect.dieMessage("workspace missing");
+    }
+    return toWorkspaceId(row.id);
+  });
+
+const syncOnly = (slug: string) =>
+  Effect.gen(function* () {
+    const linked = yield* connect(slug, alice);
+    const sync = yield* ChatSync;
+    const first = yield* takeJobs;
+    yield* Effect.forEach(
+      first.filter((job) => job._tag === "ChatWorkspaceSync"),
+      sync.handle,
+      { discard: true }
+    );
+    const workspaceId = yield* workspaceIdOf(linked.organizationId);
+    return { ...linked, workspaceId, queued: yield* takeJobs };
+  });
+
+const calls = (method: string) =>
+  Effect.map(
+    Effect.flatMap(SlackFake, (fake) => fake.requests()),
+    (logged) => logged.filter((request) => request.method === method)
+  );
+
+const tagsFor = (jobs: readonly ChatJob[], workspaceId: string) =>
+  jobs
+    .filter((job) => "workspaceId" in job && job.workspaceId === workspaceId)
+    .map((job) => job._tag);
+
+it.live(harness(true), 60_000)("chat sync reliability", (it) => {
+  it.effect(
+    "a delivery whose enqueue fails is released so the provider retry lands",
+    () =>
+      Effect.gen(function* () {
+        const linked = yield* connect("reliability_release", alice);
+        yield* drainJobs();
+        const workspaceId = yield* workspaceIdOf(linked.organizationId);
+        const fake = yield* SlackFake;
+        const ingest = yield* ChatIngest;
+        yield* fake.setAutoEvents(false);
+        const posted = yield* fake.post({
+          channel: general,
+          user: bob,
+          text: "survives a queue outage",
+        });
+        const now = yield* Clock.currentTimeMillis;
+
+        yield* breakEnqueue(true);
+        const failed = yield* ingest
+          .receive(SLACK_PROVIDER_ID, signed(posted.envelope, now), {
+            trusted: false,
+          })
+          .pipe(Effect.ensuring(breakEnqueue(false)), Effect.flip);
+        const retried = yield* ingest.receive(
+          SLACK_PROVIDER_ID,
+          signed(posted.envelope, now, 1),
+          { trusted: false }
+        );
+        const again = yield* ingest.receive(
+          SLACK_PROVIDER_ID,
+          signed(posted.envelope, now, 2),
+          { trusted: false }
+        );
+
+        expect(failed._tag).toBe("Transient");
+        expect(retried.enqueued).toBe(1);
+        expect(again.enqueued).toBe(0);
+        yield* drainJobs();
+        const db = yield* Database;
+        const conversation = yield* Effect.promise(() =>
+          db
+            .select({ id: chatConversation.id })
+            .from(chatConversation)
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, general)
+              )
+            )
+        );
+        expect(conversation.length).toBe(1);
+      })
+  );
+
+  it.effect(
+    "a single account link syncs that account without relisting the workspace",
+    () =>
+      Effect.gen(function* () {
+        const first = yield* connect("reliability_first", alice);
+        yield* drainJobs();
+        const workspaceId = yield* workspaceIdOf(first.organizationId);
+        const second = yield* connect("reliability_second", bob, {
+          organizationId: first.organizationId,
+        });
+        yield* takeJobs;
+        const usersBefore = (yield* calls("users.list")).length;
+        const listedBefore = (yield* calls("users.conversations")).length;
+
+        yield* (yield* ChatSync).handle({
+          _tag: "ChatWorkspaceSync",
+          workspaceId,
+          accountId: toAccountId(second.accountId),
+        });
+
+        const queued = yield* takeJobs;
+        const listed = (yield* calls("users.conversations")).slice(
+          listedBefore
+        );
+        expect((yield* calls("users.list")).length).toBe(usersBefore);
+        expect(listed.length).toBeGreaterThan(0);
+        expect(new Set(listed.map((request) => request.tokenUserId))).toEqual(
+          new Set([bob])
+        );
+        expect(tagsFor(queued, workspaceId)).not.toContain("ChatSyncRosters");
+        const db = yield* Database;
+        const memberships = yield* Effect.promise(() =>
+          db
+            .select({ id: chatMembership.conversationId })
+            .from(chatMembership)
+            .where(eq(chatMembership.accountId, toAccountId(second.accountId)))
+        );
+        expect(memberships.length).toBeGreaterThan(0);
+      })
+  );
+});
+
+const unmetered = Layer.succeed(
+  RateBudgets,
+  RateBudgets.of({
+    reserve: () => Effect.succeed(Duration.zero),
+    penalize: () => Effect.void,
+  })
+);
+
+it.live(harness(true, {}, unmetered), 60_000)("chunked rosters", (it) => {
+  it.effect("member rosters run in chunks that continue themselves", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      yield* Effect.forEach(
+        Array.from({ length: ROSTER_CHUNK + 1 }, (_, index) => index),
+        (index) =>
+          fake.addConversation({
+            id: `C0ROSTER${index}`,
+            kind: "public_channel",
+            name: `roster-${index}`,
+            members: [alice, bob],
+          }),
+        { discard: true }
+      );
+      const { workspaceId, queued } = yield* syncOnly("reliability_rosters");
+      const sync = yield* ChatSync;
+      const before = (yield* calls("conversations.members")).length;
+      const [rosters] = queued.filter((job) => job._tag === "ChatSyncRosters");
+      if (rosters === undefined) {
+        return yield* Effect.dieMessage("rosters not queued");
+      }
+
+      yield* sync.handle(rosters);
+      const firstChunk = (yield* calls("conversations.members")).length;
+      const continued = (yield* takeJobs).filter(
+        (job) => job._tag === "ChatSyncRosters"
+      );
+      expect(firstChunk - before).toBe(ROSTER_CHUNK);
+      expect(continued).toEqual([
+        { _tag: "ChatSyncRosters", workspaceId, offset: ROSTER_CHUNK },
+      ]);
+
+      yield* Effect.forEach(continued, sync.handle, { discard: true });
+      const rest = (yield* calls("conversations.members")).length - firstChunk;
+      expect(rest).toBeGreaterThan(0);
+      expect(rest).toBeLessThan(ROSTER_CHUNK);
+      expect(
+        (yield* takeJobs).filter((job) => job._tag === "ChatSyncRosters")
+      ).toEqual([]);
+    })
+  );
+});
+
+it.live(harness(false), 60_000)("throttled history backlog", (it) => {
+  it.effect(
+    "the sweep caps reconciles per throttled workspace and skips a backed-up one",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* syncOnly("reliability_sweep");
+        const db = yield* Database;
+        const sweep = yield* Sweep;
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({ latestMessageAt: new Date(now) })
+            .where(eq(chatConversation.workspaceId, workspaceId))
+        );
+        const swept = Effect.gen(function* () {
+          yield* sweep.sweep();
+          return tagsFor(yield* takeJobs, workspaceId).filter(
+            (tag) => tag === "ChatReconcile"
+          );
+        });
+
+        expect((yield* swept).length).toBe(THROTTLED_RECONCILES_PER_WORKSPACE);
+        yield* Effect.promise(() =>
+          db.insert(chatRateBudget).values({
+            provider: SLACK_PROVIDER_ID,
+            workspaceExternalId: team,
+            bucket: "unlisted:conversations.history",
+            nextAt: new Date(now + Duration.toMillis("10 minutes")),
+          })
+        );
+        expect(yield* swept).toEqual([]);
+      })
+  );
+
+  it.effect(
+    "a history job waiting past the stale limit is dropped instead of deferred",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* syncOnly("reliability_stale");
+        const db = yield* Database;
+        const sync = yield* ChatSync;
+        const now = yield* Clock.currentTimeMillis;
+        const [conversation] = yield* Effect.promise(() =>
+          db
+            .select({ id: chatConversation.id })
+            .from(chatConversation)
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, general)
+              )
+            )
+        );
+        yield* Effect.promise(() =>
+          db
+            .insert(chatRateBudget)
+            .values({
+              provider: SLACK_PROVIDER_ID,
+              workspaceExternalId: team,
+              bucket: "unlisted:conversations.history",
+              nextAt: new Date(now + Duration.toMillis("10 minutes")),
+            })
+            .onConflictDoNothing()
+        );
+        const reconcile = (queuedAt: number): ChatJob => ({
+          _tag: "ChatReconcile",
+          workspaceId,
+          conversationId: toConversationId(conversation?.id),
+          queuedAt,
+        });
+
+        const fresh = yield* sync.handle(reconcile(now)).pipe(Effect.flip);
+        expect(fresh._tag).toBe("RateLimited");
+        yield* sync.handle(reconcile(now - Duration.toMillis("40 minutes")));
+      })
+  );
+});

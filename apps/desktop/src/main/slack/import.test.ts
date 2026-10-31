@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, Layer, Logger, LogLevel, Stream } from "effect";
+import { Duration, Effect, Layer, Logger, LogLevel, Stream } from "effect";
 import { type ImportFocus, SlackImport, SlackImportLive } from "./import";
+import { slackPacerLayer } from "./pacer";
 import {
   type FakeChannel,
   makeFakeServer,
@@ -25,7 +26,17 @@ const runWith = <A>(
     Effect.flatMap(SlackImport, use).pipe(
       Effect.provide(
         SlackImportLive.pipe(
-          Layer.provide(SlackWebLive.pipe(Layer.provide(slack.transport))),
+          Layer.provide(
+            SlackWebLive.pipe(
+              Layer.provide(slack.transport),
+              Layer.provide(
+                slackPacerLayer({
+                  interval: Duration.zero,
+                  jitter: Duration.zero,
+                })
+              )
+            )
+          ),
           Layer.provide(server.layer)
         )
       ),
@@ -224,6 +235,47 @@ describe("slack import", () => {
     );
     expect(
       replies.filter((reply) => !server.stored("C1").has(reply)).length
+    ).toBe(0);
+  });
+
+  test("pages through a long thread across capped continuation tasks", async () => {
+    const root = ts(10);
+    const replies = series(100, 10_500);
+    const { server, run } = workspace([
+      { id: "C1", messages: series(0, 20), threads: { [root]: replies } },
+    ]);
+    await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        yield* slackImport.focus({
+          _tag: "Thread",
+          workspaceId: "chws_1",
+          conversationId: "C1",
+          rootId: root,
+        });
+        yield* slackImport.idle;
+      })
+    );
+    expect(
+      replies.filter((reply) => !server.stored("C1").has(reply)).length
+    ).toBe(0);
+  });
+
+  test("fills a forward gap larger than one task's page cap", async () => {
+    const channels = [{ id: "C1", messages: series(0, 50) }];
+    const { slack, server, run } = workspace(channels);
+    const missed = series(1000, 10_500);
+    await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        for (const message of missed) {
+          slack.post("C1", message);
+        }
+        yield* fullImport(slackImport);
+      })
+    );
+    expect(
+      missed.filter((message) => !server.stored("C1").has(message)).length
     ).toBe(0);
   });
 

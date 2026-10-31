@@ -2,20 +2,38 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
+import { showChatFailure } from "@/chat/chat-toasts";
 import { useChatWrite } from "@/chat/composer/chat-write";
+import { broadcastsOf, slashCommandOf } from "@/chat/composer/send-checks";
 import { useChatSend } from "@/chat/composer/use-chat-send";
-import { useComposerEngine } from "@/chat/composer/use-composer-engine";
+import {
+  type ComposerSubmission,
+  useComposerEngine,
+} from "@/chat/composer/use-composer-engine";
 import { useDraftSync } from "@/chat/composer/use-draft-sync";
 import { useScheduled } from "@/chat/composer/use-scheduled";
 import { useShareSnippet } from "@/chat/composer/use-share-snippet";
 import { useTypingSignal } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { BroadcastConfirmDialog } from "@/components/chat/composer/broadcast-confirm-dialog";
 import { ComposerProvider } from "@/components/chat/composer/composer-provider";
 import { ConversationComposerContext } from "@/components/chat/composer/conversation-composer-context";
 
 const IGNORE = () => undefined;
+
+const refusedSlashCommand = (content: RichText) => {
+  const command = slashCommandOf(content);
+  if (command !== null) {
+    showChatFailure(
+      "slash-command",
+      "Slash commands aren't supported in Avazal yet",
+      `Open Slack to run ${command}. Start with a space to send it as text.`
+    );
+  }
+  return command !== null;
+};
 
 export function ConversationComposerProvider({
   children,
@@ -40,6 +58,15 @@ export function ConversationComposerProvider({
   const restore = useRef<(content: RichText) => void>(IGNORE);
   const draft = useDraftSync(conversation, threadRootId, restore);
   const typing = useTypingSignal(conversation.id, threadRootId);
+  const [held, setHeld] = useState<ComposerSubmission | null>(null);
+  const deliver = (submission: ComposerSubmission) =>
+    chat.send({
+      conversationId: conversation.id,
+      threadRootId,
+      broadcast: submission.alsoSend,
+      content: submission.content,
+      files: submission.files,
+    });
   const composer = useComposerEngine({
     attach: true,
     conversation,
@@ -55,14 +82,17 @@ export function ConversationComposerProvider({
       typing(content);
     },
     onEditLast,
-    onSubmit: (submission) =>
-      chat.send({
-        conversationId: conversation.id,
-        threadRootId,
-        broadcast: submission.alsoSend,
-        content: submission.content,
-        files: submission.files,
-      }),
+    onSubmit: (submission) => {
+      if (refusedSlashCommand(submission.content)) {
+        return "held";
+      }
+      if (broadcastsOf(submission.content).length > 0) {
+        setHeld(submission);
+        return "held";
+      }
+      deliver(submission);
+      return "sent";
+    },
     placeholder,
     seed: ownSeed,
   });
@@ -71,12 +101,13 @@ export function ConversationComposerProvider({
   }, [composer.restore]);
 
   const schedule = (sendAt: Date) => {
-    if (!composer.state.ready) {
+    const content = composer.read();
+    if (!composer.state.ready || refusedSlashCommand(content)) {
       return;
     }
     scheduled
       .schedule({
-        content: composer.read(),
+        content,
         sendAt,
         fileIds: composer.files().map((file) => file.fileId),
         ...(threadRootId === null ? {} : { threadRootId }),
@@ -85,17 +116,19 @@ export function ConversationComposerProvider({
   };
 
   const sendScheduledNow = (item: ScheduledMessage) =>
-    scheduled.cancel(item).then(
-      () =>
-        chat.send({
-          conversationId: conversation.id,
-          threadRootId: item.threadRootId,
-          broadcast: false,
-          content: item.content,
-          files: [],
-        }),
-      IGNORE
-    );
+    item.threadUnknown === true
+      ? Promise.resolve()
+      : scheduled.cancel(item).then(
+          () =>
+            chat.send({
+              conversationId: conversation.id,
+              threadRootId: item.threadRootId,
+              broadcast: false,
+              content: item.content,
+              files: [],
+            }),
+          IGNORE
+        );
 
   const title = conversationTitle(conversation, members);
 
@@ -120,6 +153,9 @@ export function ConversationComposerProvider({
               scheduled.cancel(item).catch(IGNORE);
             },
             editScheduled: (item) => {
+              if (item.threadUnknown === true) {
+                return;
+              }
               scheduled
                 .cancel(item)
                 .then(() => composer.actions.load(item.content), IGNORE);
@@ -142,6 +178,18 @@ export function ConversationComposerProvider({
         }}
       >
         {children}
+        {held === null ? null : (
+          <BroadcastConfirmDialog
+            conversation={conversation}
+            onCancel={() => setHeld(null)}
+            onConfirm={() => {
+              deliver(held);
+              composer.reset();
+              setHeld(null);
+            }}
+            submission={held}
+          />
+        )}
       </ConversationComposerContext>
     </ComposerProvider>
   );

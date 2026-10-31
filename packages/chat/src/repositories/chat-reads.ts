@@ -780,6 +780,17 @@ export const ChatReadsLive = Layer.effect(
               chatConversation,
               eq(chatConversation.id, chatThreadState.conversationId)
             )
+            .innerJoin(
+              chatMembership,
+              and(
+                eq(
+                  chatMembership.conversationId,
+                  chatThreadState.conversationId
+                ),
+                eq(chatMembership.accountId, chatThreadState.accountId),
+                isNull(chatMembership.leftAt)
+              )
+            )
             .where(
               and(
                 eq(chatThreadState.accountId, viewer.accountId),

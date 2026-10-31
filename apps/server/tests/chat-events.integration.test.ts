@@ -1,8 +1,21 @@
 import { expect } from "bun:test";
+import type { ChatChange } from "@avazal/chat/changes";
 import { ChatStore } from "@avazal/chat/chat-store";
+import { Database } from "@avazal/db/client";
+import { chatAccount, chatMembership } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { id } from "@avazal/testing/chat-board-builders";
+import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import {
+  type BoardMessage,
+  by,
+  id,
+  plain,
+  say,
+  withReplies,
+} from "@avazal/testing/chat-board-builders";
+import { BOARD_ME } from "@avazal/testing/chat-boards";
 import { it } from "@avazal/testing/effect-test";
+import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import {
   ChatApiHarness,
@@ -29,6 +42,53 @@ const react = (workspaceId: ChatWorkspaceId, emoji: string) =>
       },
     ])
   );
+
+const LEADERSHIP = id("C0LEADERSHIP");
+
+const upsert = (message: BoardMessage): ChatChange => ({
+  _tag: "MessageUpserted",
+  conversationId: LEADERSHIP,
+  message: {
+    id: message.id,
+    sentAt: message.sentAt,
+    author: message.author,
+    kind: message.kind,
+    system: message.system,
+    content: message.content,
+    attachments: message.attachments,
+    thread: message.thread,
+    editedAt: message.editedAt,
+    restricted: message.restricted,
+    fileIds: [],
+    pinned: message.pinned,
+  },
+});
+
+const leave = (workspaceId: ChatWorkspaceId, conversationId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [account] = yield* Effect.promise(() =>
+      db
+        .select({ id: chatAccount.id })
+        .from(chatAccount)
+        .where(eq(chatAccount.workspaceId, workspaceId))
+    );
+    yield* Effect.promise(() =>
+      db
+        .update(chatMembership)
+        .set({ leftAt: new Date() })
+        .where(
+          and(
+            eq(chatMembership.accountId, account?.id ?? ""),
+            eq(chatMembership.conversationId, conversationId)
+          )
+        )
+    );
+  });
+
+interface ThreadEntry {
+  readonly root: { readonly content: RichText };
+}
 
 it.live(ChatApiHarness, 60_000)("chat events", (it) => {
   it.effect("the feed pages after a seq and picks up a new apply", () =>
@@ -92,5 +152,80 @@ it.live(ChatApiHarness, 60_000)("chat events", (it) => {
       );
       expect(silent._tag).toBe("None");
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a member removed from a private channel stops seeing its threads and events",
+    () =>
+      Effect.gen(function* () {
+        const { call, workspaceId } = yield* signedInWithBoard("chat-left");
+        const store = yield* ChatStore;
+        const now = Date.now();
+        const rootAt = new Date(now - 60_000);
+        const [root, ...replies] = withReplies(
+          say(rootAt, by("U0TOM"), plain("Board deck review")),
+          [
+            say(new Date(now - 30_000), by("U0SARAH"), plain("On it"), {
+              rootAt,
+            }),
+          ]
+        );
+        if (root === undefined) {
+          return yield* Effect.dieMessage("no root");
+        }
+        yield* store.apply(workspaceId, [
+          upsert(root),
+          ...replies.map(upsert),
+          {
+            _tag: "ThreadStateSet",
+            conversationId: LEADERSHIP,
+            rootId: root.id,
+            memberId: BOARD_ME,
+            following: true,
+            lastReadMessageId: null,
+            source: "provider",
+          },
+        ]);
+        const threadTitles = Effect.map(
+          call(`/v1/chat/threads?workspaceId=${workspaceId}`),
+          (response) =>
+            response.body.threads.map((thread: ThreadEntry) =>
+              plainText(thread.root.content)
+            )
+        );
+        const before = yield* threadTitles;
+        const leadership = yield* conversationNamed(
+          call,
+          workspaceId,
+          "leadership"
+        );
+        const feed = yield* call(
+          `/v1/chat/events/list?workspaceId=${workspaceId}&after=0`
+        );
+        const last = (feed.body.events as readonly StoredEvent[]).at(-1)?.seq;
+        yield* leave(workspaceId, leadership);
+        yield* store.apply(workspaceId, [
+          upsert(
+            say(
+              new Date(now - 10_000),
+              by("U0TOM"),
+              plain("Numbers attached"),
+              {
+                rootAt,
+              }
+            )
+          ),
+        ]);
+        const after = yield* threadTitles;
+        const missed = yield* call(
+          `/v1/chat/events/list?workspaceId=${workspaceId}&after=${last}`
+        );
+
+        expect({
+          before: before.includes("Board deck review"),
+          after: after.includes("Board deck review"),
+          missed: missed.body.events,
+        }).toEqual({ before: true, after: false, missed: [] });
+      }).pipe(Effect.scoped)
   );
 });

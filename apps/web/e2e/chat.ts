@@ -7,6 +7,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { authStatePath } from "./auth-state";
 import { signInWithTestOrg } from "./support";
 
 const SEED_SCRIPT = fileURLToPath(
@@ -16,9 +17,7 @@ const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 
 const SIGN_IN_TIMEOUT_MS = 180_000;
 
-export const CHAT_STATE = fileURLToPath(
-  new URL(".auth/chat-state.json", import.meta.url)
-);
+export const CHAT_STATE = authStatePath("chat-state.json");
 
 const reseedChat = () => {
   if (!process.env.DATABASE_URL) {

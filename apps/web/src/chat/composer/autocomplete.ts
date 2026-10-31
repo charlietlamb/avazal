@@ -80,7 +80,7 @@ export const broadcastSuggestions = (
   conversation: Conversation
 ): readonly Suggestion[] =>
   conversation.kind === "channel" || conversation.kind === "private"
-    ? BROADCASTS.filter((range) => range.startsWith(query.toLowerCase())).map(
+    ? BROADCASTS.filter((range) => range === query.toLowerCase()).map(
         (range) => ({ kind: "broadcast", range })
       )
     : [];

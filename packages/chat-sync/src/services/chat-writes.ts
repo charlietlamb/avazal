@@ -440,6 +440,7 @@ export const ChatWritesLive = Layer.effect(
                   id: entry.id,
                   conversationId,
                   threadRootId: entry.threadRootId,
+                  threadUnknown: entry.threadRootId === null,
                   sendAt: entry.sendAt,
                   content: entry.content,
                 },

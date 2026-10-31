@@ -93,7 +93,7 @@ test("separate Connect OAuth keeps bot grant and validates real installer identi
   expect(identity).toMatchObject({
     id: "T1:U1",
     email: "fixture@example.test",
-    emailVerified: true,
+    emailVerified: false,
   });
   expect(calls).toEqual(["token", "auth.test", "users.info"]);
 });

@@ -2,9 +2,13 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { useNavigate } from "@tanstack/react-router";
-import { type ChatKeyCommand, chatCommand } from "@/chat/chat-keymap";
+import {
+  type ChatKeyCommand,
+  chatCommand,
+  commandTarget,
+} from "@/chat/chat-keymap";
 import { patchChatSearch } from "@/chat/chat-view";
-import type { MessageTarget, MessageUiStore } from "@/chat/message-ui-store";
+import type { MessageUiStore } from "@/chat/message-ui-store";
 import {
   setOverlay,
   useMessageActions,
@@ -45,10 +49,6 @@ export function useChatKeymap({
 
   const run = (command: ChatKeyCommand, store: MessageUiStore): boolean => {
     const ui = store.get();
-    const newest = newestReadable(messages);
-    const target: MessageTarget | null =
-      ui.hovered ??
-      (newest === null ? null : { message: newest, place: "stream" });
     if (command === "escape") {
       if (ui.active !== null || ui.editing !== null) {
         store.set({ active: null, editing: null });
@@ -59,6 +59,12 @@ export function useChatKeymap({
       }
       return threadOpen;
     }
+    const newest = newestReadable(messages);
+    const target = commandTarget(
+      command,
+      ui,
+      newest === null ? null : { message: newest, place: "stream" }
+    );
     if (target === null) {
       return false;
     }

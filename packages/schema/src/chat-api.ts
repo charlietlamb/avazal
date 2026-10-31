@@ -95,6 +95,11 @@ export const WorkspaceConnection = Schema.Struct({
 });
 export type WorkspaceConnection = typeof WorkspaceConnection.Type;
 
+export const ChatDisconnected = Schema.Struct({
+  providerAccessRevoked: Schema.Boolean,
+});
+export type ChatDisconnected = typeof ChatDisconnected.Type;
+
 export const ChatProviders = Schema.Struct({
   connectable: Schema.Array(ChatProviderId),
 });
@@ -255,7 +260,7 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
   .add(
     HttpApiEndpoint.del("disconnect", "/v1/chat/accounts/:accountId")
       .setPath(Schema.Struct({ accountId: ChatAccountId }))
-      .addSuccess(HttpApiSchema.NoContent)
+      .addSuccess(ChatDisconnected)
       .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}
@@ -392,6 +397,7 @@ export const ScheduledMessage = Schema.Struct({
   id: ExternalId,
   conversationId: ConversationId,
   threadRootId: Schema.NullOr(ExternalId),
+  threadUnknown: Schema.optional(Schema.Boolean),
   sendAt: Schema.Date,
   content: RichText,
 });

@@ -1,5 +1,7 @@
 import { expect } from "bun:test";
+import { Connections } from "@avazal/auth/connections";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import { ChatBotGrants } from "@avazal/chat/chat-bot-grants";
 import { ChatDeletion } from "@avazal/chat/chat-deletion";
 import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
@@ -23,6 +25,8 @@ const ACCOUNT = ChatAccountId.make("chac_disconnect");
 const SLACK: ChatProviderId = "slack";
 const steps = Effect.runSync(Ref.make<readonly string[]>([]));
 const tokenFails = Effect.runSync(Ref.make(false));
+const botInstalled = Effect.runSync(Ref.make(false));
+const BOT_USER = "U0CONNECTBOT";
 
 const record = (step: string) => Ref.update(steps, (all) => [...all, step]);
 
@@ -75,6 +79,41 @@ const Tokens = Layer.effect(
   )
 );
 
+const Grants = Layer.succeed(
+  ChatBotGrants,
+  ChatBotGrants.of({
+    link: () => unused,
+    find: () => unused,
+    remove: () => unused,
+    orphanedBy: () =>
+      Effect.map(Ref.get(botInstalled), (installed) =>
+        installed
+          ? [
+              {
+                userId: "user",
+                providerId: "slack-connect",
+                providerAccountId: `T0:${BOT_USER}`,
+              },
+            ]
+          : []
+      ),
+  })
+);
+
+const BotConnections = Layer.effect(
+  Connections,
+  Effect.map(SlackFake, (fake) =>
+    Connections.of({
+      accessToken: () =>
+        Effect.map(fake.grantBotToken("A0CONNECT", BOT_USER), (token) =>
+          Redacted.make(token)
+        ),
+      refreshAccessToken: () => unused,
+      refreshToken: () => unused,
+    })
+  )
+);
+
 const Config = Layer.effect(
   SlackConfig,
   Effect.map(SlackFake, (fake) => ({
@@ -102,7 +141,16 @@ const NoBudget = Layer.succeed(
 );
 
 const Live = ChatDisconnectLive.pipe(
-  Layer.provideMerge(Layer.mergeAll(Accounts, Deletion, Tokens, Providers)),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Accounts,
+      Deletion,
+      Tokens,
+      Providers,
+      Grants,
+      BotConnections
+    )
+  ),
   Layer.provideMerge(SlackWireLive),
   Layer.provideMerge(Layer.mergeAll(Config, NoBudget)),
   Layer.provideMerge(
@@ -119,25 +167,66 @@ const revokes = Effect.map(
     requests.filter((request) => request.method === "auth.revoke").length
 );
 
+const revokedBy = Effect.map(
+  Effect.flatMap(SlackFake, (fake) => fake.requests()),
+  (requests) =>
+    requests
+      .filter((request) => request.method === "auth.revoke")
+      .map((request) => request.tokenUserId)
+);
+
 it.live(Live)("ChatDisconnect", (it) => {
   it.effect("revokes the token at Slack before deleting local data", () =>
     Effect.gen(function* () {
       yield* Ref.set(steps, []);
       const before = yield* revokes;
-      yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
+      const outcome = yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
       expect((yield* revokes) - before).toBe(1);
+      expect(outcome).toEqual({ providerAccessRevoked: true });
       expect(yield* Ref.get(steps)).toEqual(["deleted"]);
     })
   );
 
-  it.effect("still deletes local data when the revoke cannot run", () =>
+  it.effect(
+    "revokes the Slack Connect bot token when its last grant goes",
+    () =>
+      Effect.gen(function* () {
+        yield* Ref.set(steps, []);
+        yield* Ref.set(botInstalled, true);
+        const before = (yield* revokedBy).length;
+        const outcome = yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
+        yield* Ref.set(botInstalled, false);
+        expect((yield* revokedBy).slice(before)).toEqual([
+          BOT_USER,
+          DEFAULT_WORKSPACE.alice,
+        ]);
+        expect(outcome).toEqual({ providerAccessRevoked: true });
+        expect(yield* Ref.get(steps)).toEqual(["deleted"]);
+      })
+  );
+
+  it.effect(
+    "still deletes local data and reports when the revoke cannot run",
+    () =>
+      Effect.gen(function* () {
+        yield* Ref.set(steps, []);
+        yield* Ref.set(tokenFails, true);
+        const before = yield* revokes;
+        const outcome = yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
+        yield* Ref.set(tokenFails, false);
+        expect((yield* revokes) - before).toBe(0);
+        expect(outcome).toEqual({ providerAccessRevoked: false });
+        expect(yield* Ref.get(steps)).toEqual(["deleted"]);
+      })
+  );
+
+  it.effect("reports when Slack rejects the revoke", () =>
     Effect.gen(function* () {
       yield* Ref.set(steps, []);
-      yield* Ref.set(tokenFails, true);
-      const before = yield* revokes;
-      yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
-      yield* Ref.set(tokenFails, false);
-      expect((yield* revokes) - before).toBe(0);
+      const fake = yield* SlackFake;
+      yield* fake.refuseNext("auth.revoke", "invalid_arguments");
+      const outcome = yield* (yield* ChatDisconnect).disconnect(ACCOUNT);
+      expect(outcome).toEqual({ providerAccessRevoked: false });
       expect(yield* Ref.get(steps)).toEqual(["deleted"]);
     })
   );

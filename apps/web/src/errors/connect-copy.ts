@@ -30,6 +30,10 @@ const CONNECT_COPY: Record<ConnectFailure, ErrorCopy> &
     description: "Sign in with that account, or connect a different Gmail.",
   },
   unable_to_link_account: NOT_CONNECTED,
+  slack_guest: {
+    title: "Slack guest accounts can't connect to Avazal yet",
+    description: "Connect a full member Slack account instead.",
+  },
   wrong_account: {
     title: "That's a different Google account",
     description:
@@ -129,6 +133,8 @@ const chatConnectCopy = (code: string, label: string): ErrorCopy => {
   switch (code) {
     case "no_organization":
       return CONNECT_COPY.no_organization;
+    case "slack_guest":
+      return CONNECT_COPY.slack_guest;
     case "access_denied":
       return {
         title: `${label} access wasn't granted`,

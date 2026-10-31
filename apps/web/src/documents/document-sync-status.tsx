@@ -2,10 +2,22 @@ import type { Document } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
-import { useDocumentAutosync } from "@/documents/use-document-autosync";
+import { useDocumentPublish } from "@/documents/use-document-publish";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const SYNCED = "Synced with Slack";
+
+function PublishDraftButton({
+  sync,
+}: {
+  readonly sync: ReturnType<typeof useDocumentPublish>;
+}) {
+  return sync.publishable ? (
+    <Button onClick={sync.publishDraft} size="compact-sm" variant="brand">
+      Publish to Slack
+    </Button>
+  ) : null;
+}
 
 export function DocumentSyncStatus({
   document,
@@ -18,11 +30,11 @@ export function DocumentSyncStatus({
   readonly saved: boolean;
   readonly localStatus: string;
 }) {
-  const sync = useDocumentAutosync(document, markdown, saved);
+  const sync = useDocumentPublish(document, markdown, saved);
   let status =
     document.draft === null && markdown === document.markdown
       ? SYNCED
-      : "Waiting to sync…";
+      : "Not published to Slack";
   let retry: (() => void) | undefined;
   if (sync.pending) {
     status = "Syncing…";
@@ -83,6 +95,7 @@ export function DocumentSyncStatus({
   return (
     <>
       <DocumentSaveIndicator status={status} synced={status === SYNCED} />
+      <PublishDraftButton sync={sync} />
       {retry ? (
         <Button
           disabled={!saved || sync.pending}

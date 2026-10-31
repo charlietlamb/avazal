@@ -44,9 +44,11 @@ const harness = (
   const landed: string[] = [];
   const reconnects: string[] = [];
   const network = { online: true };
+  const clock = { now: new Date("2026-10-25T11:05:00Z") };
   const delivery = createOutboxDelivery({
     outbox,
     isOnline: () => network.online,
+    now: () => clock.now,
     classify: () => failure,
     needsReconnect: () => {
       reconnects.push("workspaces");
@@ -62,12 +64,20 @@ const harness = (
         : Promise.reject(failWith);
     },
   });
-  const queue = (id: string) => {
-    const queued = entry(id);
-    outbox.add(queued);
-    delivery.deliver(queued);
+  const queue = (id: string) => delivery.queue(entry(id));
+  const advance = (ms: number) => {
+    clock.now = new Date(clock.now.getTime() + ms);
   };
-  return { delivery, landed, network, outbox, queue, reconnects, sent };
+  return {
+    advance,
+    delivery,
+    landed,
+    network,
+    outbox,
+    queue,
+    reconnects,
+    sent,
+  };
 };
 
 const statusOf = (
@@ -163,4 +173,62 @@ test("an unknown send outcome cannot be sent again", async () => {
   delivery.deliver(queued);
   await flush();
   expect(sent).toEqual([pendingId("a")]);
+});
+
+test("retrying a message that is still sending does not send it twice", async () => {
+  const outbox = createOutbox();
+  const sent: string[] = [];
+  const delivery = createOutboxDelivery({
+    outbox,
+    isOnline: () => true,
+    now: () => new Date("2026-10-25T11:05:00Z"),
+    classify: () => ({ _tag: "Unconfirmed" }),
+    needsReconnect: () => undefined,
+    landed: () => undefined,
+    send: (queued) => {
+      sent.push(queued.id);
+      return new Promise<ChatMessage>(() => undefined);
+    },
+  });
+  delivery.queue(entry("a"));
+  const queued = outbox.entries()[0];
+  if (!queued) {
+    throw new Error("pending message missing");
+  }
+  delivery.deliver(queued);
+  delivery.deliver(queued);
+  await flush();
+  expect(sent).toEqual([pendingId("a")]);
+});
+
+describe("messages queued while offline", () => {
+  test("send on reconnect within five minutes", async () => {
+    const { advance, delivery, network, queue, sent } = harness();
+    network.online = false;
+    queue("a");
+    advance(4 * 60_000);
+    network.online = true;
+    delivery.resendQueued();
+    await flush();
+    expect(sent).toEqual([pendingId("a")]);
+  });
+
+  test("wait for a manual retry after more than five minutes offline", async () => {
+    const { advance, delivery, network, outbox, queue, sent } = harness();
+    network.online = false;
+    queue("a");
+    advance(5 * 60_000 + 1);
+    network.online = true;
+    delivery.resendQueued();
+    await flush();
+    expect(sent).toEqual([]);
+    expect(statusOf(outbox.entries(), "a")).toBe("Failed");
+    const held = outbox.entries()[0];
+    if (!held) {
+      throw new Error("pending message missing");
+    }
+    delivery.deliver(held);
+    await flush();
+    expect(sent).toEqual([pendingId("a")]);
+  });
 });

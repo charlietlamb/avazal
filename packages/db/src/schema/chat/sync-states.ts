@@ -24,6 +24,7 @@ export const chatSyncState = pgTable(
     backfillProgressAt: instant("backfill_progress_at"),
     backfillClaimedBy: text("backfill_claimed_by"),
     watchExpiresAt: instant("watch_expires_at"),
+    liveSince: instant("live_since"),
     lastEventSeq: bigint("last_event_seq", { mode: "number" })
       .notNull()
       .default(0),

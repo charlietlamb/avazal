@@ -27,9 +27,18 @@ test("a job survives its JSON encoding", () => {
 });
 
 test("jobs group per workspace so one workspace never applies concurrently", () => {
-  expect(chatGroupOf({ _tag: "ChatWorkspaceSync", workspaceId })).toBe(
-    "chat:chws_autumn"
-  );
+  expect(
+    chatGroupOf({
+      _tag: "ChatIngest",
+      workspaceId,
+      provider: "slack",
+      deliveryId: "Ev0",
+      sealedPayload: "",
+    })
+  ).toBe("chat:chws_autumn");
+  expect(
+    chatGroupOf({ _tag: "ChatWorkspaceSync", workspaceId, accountId })
+  ).toBe("chat:chws_autumn:sync");
   expect(chatGroupOf({ _tag: "ChatBackfill", workspaceId })).toBe(
     "chat:chws_autumn:search"
   );
@@ -56,4 +65,19 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
     })
   ).toBe("chat:chac_charlie");
   expect(chatGroupOf({ _tag: "ChatSweep" })).toBe("chat:schedules");
+});
+
+test("continuation jobs carry their cursor through the queue", () => {
+  const jobs: ChatJob[] = [
+    {
+      _tag: "ChatWorkspaceSync",
+      workspaceId,
+      accountId,
+      membersCursor: "dXNlcjpVMDY=",
+    },
+    { _tag: "ChatSyncRosters", workspaceId, offset: 200 },
+  ];
+  for (const job of jobs) {
+    expect(Effect.runSync(decodeChatJob(encodeChatJob(job)))).toEqual(job);
+  }
 });

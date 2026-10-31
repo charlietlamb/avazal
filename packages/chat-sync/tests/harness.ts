@@ -27,10 +27,19 @@ const SIGNING_SECRET = "test-signing-secret";
 
 const jobLog = Effect.runSync(Ref.make<readonly ChatJob[]>([]));
 
+const enqueueBroken = Effect.runSync(Ref.make(false));
+
+export const breakEnqueue = (broken: boolean) => Ref.set(enqueueBroken, broken);
+
 const RecordedJobs = Layer.succeed(
   ChatJobs,
   ChatJobs.of({
-    enqueue: (job) => Ref.update(jobLog, (jobs) => [...jobs, job]),
+    enqueue: (job) =>
+      Effect.flatMap(Ref.get(enqueueBroken), (broken) =>
+        broken
+          ? Effect.fail(new Transient({ reason: "queue unavailable" }))
+          : Ref.update(jobLog, (jobs) => [...jobs, job])
+      ),
   })
 );
 

@@ -1,13 +1,14 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import { List } from "@avazal/ui/components/list";
-import { pillClass } from "@avazal/ui/lib/pill";
 import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-
-const ACTION = "flex h-6 items-center rounded-sm font-medium text-xs leading-5";
+import {
+  JoinButton,
+  ROW_ACTION,
+} from "@/components/chat/directory/join-button";
 
 const REVEAL_ON_ROW =
   "invisible group-hover/row:visible group-has-[[data-row-link]:focus-visible]/row:visible";
@@ -32,26 +33,19 @@ function RowAction({
   readonly onJoin: () => void;
 }) {
   if (channel.conversation.archived) {
-    return <span className={cn(ACTION, "px-2.5 text-ink-muted")}>View</span>;
+    return (
+      <span className={cn(ROW_ACTION, "px-2.5 text-ink-muted")}>View</span>
+    );
   }
   if (channel.joined) {
     return (
-      <span className={cn(ACTION, "gap-1.25 px-2.5 text-ink-muted")}>
+      <span className={cn(ROW_ACTION, "gap-1.25 px-2.5 text-ink-muted")}>
         <SmallCheckIcon className="size-2.75" />
         Joined
       </span>
     );
   }
-  return (
-    <button
-      className={pillClass({ variant: "action" }, cn(ACTION, "px-3"))}
-      disabled={joining}
-      onClick={onJoin}
-      type="button"
-    >
-      Join
-    </button>
-  );
+  return <JoinButton joining={joining} onJoin={onJoin} />;
 }
 
 function ChannelName({ channel }: { readonly channel: DirectoryChannel }) {

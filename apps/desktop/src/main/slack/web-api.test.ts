@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, Layer, Option } from "effect";
+import { Duration, Effect, Layer, Option } from "effect";
+import { slackPacerLayer } from "./pacer";
 import {
   readFollowedThreads,
   type SlackResponse,
@@ -15,6 +16,11 @@ const ok = (json: unknown): SlackResponse => ({
   retryAfterMs: null,
 });
 
+const fastPacing = slackPacerLayer({
+  interval: Duration.zero,
+  jitter: Duration.zero,
+});
+
 const scripted = (
   byMethod: Record<string, SlackResponse[]>,
   tokens: { current: string; refreshed: string } = {
@@ -26,6 +32,7 @@ const scripted = (
   const sent: string[] = [];
   let token: string | null = tokens.current;
   const layer = SlackWebLive.pipe(
+    Layer.provide(fastPacing),
     Layer.provide(
       Layer.succeed(
         SlackTransport,
@@ -160,6 +167,7 @@ describe("slack web-api", () => {
     const posts: { method: string; at: number }[] = [];
     let limited = false;
     const layer = SlackWebLive.pipe(
+      Layer.provide(fastPacing),
       Layer.provide(
         Layer.succeed(
           SlackTransport,

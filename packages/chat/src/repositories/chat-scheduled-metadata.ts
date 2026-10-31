@@ -147,6 +147,7 @@ export const ChatScheduledMetadataLive = Layer.effect(
                   ...message,
                   content: saved.request.content,
                   threadRootId: saved.request.threadRootId ?? null,
+                  threadUnknown: undefined,
                 }
               : message;
           });

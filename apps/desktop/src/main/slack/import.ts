@@ -29,6 +29,7 @@ import {
   UNAUTHORIZED_STATUS,
 } from "./import-api";
 import { hasNewer, importOrder } from "./import-order";
+import { SlackPriority } from "./pacer";
 import { type HistoryPage, SlackWeb, type SlackWebError } from "./web-api";
 
 const HOT_PAGE = 100;
@@ -38,6 +39,8 @@ const URGENT_LANES = 3;
 const BACKGROUND_LANES = 2;
 const REFRESH_EVERY = Duration.minutes(5);
 const FOCUS_TIMEOUT = Duration.minutes(2);
+const MAX_TASK_PAGES = 50;
+const BACKGROUND_PRIORITY = 10;
 
 const FOCUS = 0;
 const HOT = 1;
@@ -63,6 +66,7 @@ type Work = "history" | "forward" | "thread";
 interface Task {
   readonly background: boolean;
   readonly conversationId: ExternalId;
+  readonly cursor: string | null;
   readonly done: Option.Option<Deferred.Deferred<void>>;
   readonly rank: number;
   readonly rootId: string | null;
@@ -71,13 +75,21 @@ interface Task {
   readonly workspaceId: string;
 }
 
-type TaskInput = Omit<Task, "seq" | "done"> & {
+type TaskInput = Omit<Task, "seq" | "done" | "cursor"> & {
+  readonly cursor?: string | null;
   readonly done?: Deferred.Deferred<void>;
 };
+
+interface ForwardProgress {
+  readonly cursor: string;
+  readonly newest: string | null;
+  readonly oldest: string | null;
+}
 
 interface Channel {
   readonly backfill: ImportBackfill;
   readonly before: string | null;
+  readonly forward: ForwardProgress | null;
   readonly latest: string | null;
 }
 
@@ -112,14 +124,23 @@ const newestTs = (messages: readonly unknown[], fallback: string | null) =>
       : newest;
   }, fallback);
 
-const channelOf = (conversation: ImportPlanConversation): Channel => ({
+const channelOf = (
+  conversation: ImportPlanConversation,
+  forward: ForwardProgress | null
+): Channel => ({
   backfill: conversation.backfill,
   before: conversation.before,
+  forward,
   latest: conversation.latest,
 });
 
-const keyOf = (task: Pick<Task, "work" | "workspaceId" | "conversationId">) =>
-  `${task.work}:${task.workspaceId}:${task.conversationId}`;
+const keyOf = (
+  task: Pick<Task, "work" | "workspaceId" | "conversationId" | "rootId">
+) =>
+  `${task.work}:${task.workspaceId}:${task.conversationId}:${task.rootId ?? ""}`;
+
+const priorityOf = (task: Task) =>
+  task.background ? BACKGROUND_PRIORITY + task.rank : task.rank;
 
 export class SlackImport extends Context.Tag("@avazal/desktop/SlackImport")<
   SlackImport,
@@ -193,6 +214,7 @@ export const SlackImportLive = Layer.scoped(
         }
         const task: Task = {
           ...input,
+          cursor: input.cursor ?? null,
           done: Option.fromNullable(input.done),
           seq: yield* Ref.getAndUpdate(seq, (n) => n + 1),
         };
@@ -261,6 +283,7 @@ export const SlackImportLive = Layer.scoped(
           task.workspaceId,
           task.conversationId,
           (current) => ({
+            ...current,
             backfill: result.next === null ? "complete" : "partial",
             before: result.next,
             latest: fresh
@@ -286,33 +309,55 @@ export const SlackImportLive = Layer.scoped(
 
     const forwardFill = (workspace: Workspace, task: Task, channel: Channel) =>
       Effect.gen(function* () {
-        let cursor: string | null = null;
-        let latest = channel.latest;
-        do {
+        const oldest = channel.forward?.oldest ?? channel.latest;
+        let newest = channel.forward?.newest ?? channel.latest;
+        let cursor: string | null = channel.forward?.cursor ?? null;
+        const seen = new Set(cursor === null ? [] : [cursor]);
+        for (let pageCount = 0; pageCount < MAX_TASK_PAGES; pageCount++) {
           const page: HistoryPage = yield* web.history(
             workspace.connection.teamId,
             {
               channel: task.conversationId,
               limit: WARM_PAGE,
-              oldest: channel.latest,
+              oldest,
               cursor,
             }
           );
           yield* send(workspace, task.conversationId, page.messages);
-          latest = newestTs(page.messages, latest);
-          cursor = page.hasMore ? page.nextCursor : null;
-        } while (cursor !== null);
-        yield* updateChannel(
-          task.workspaceId,
-          task.conversationId,
-          (current) => ({ ...current, latest })
-        );
+          newest = newestTs(page.messages, newest);
+          const next = page.hasMore ? page.nextCursor : null;
+          if (next === null || seen.has(next)) {
+            const finalNewest = newest;
+            return yield* updateChannel(
+              task.workspaceId,
+              task.conversationId,
+              (current) => ({ ...current, latest: finalNewest, forward: null })
+            );
+          }
+          seen.add(next);
+          cursor = next;
+          const progress: ForwardProgress = { cursor: next, newest, oldest };
+          yield* updateChannel(
+            task.workspaceId,
+            task.conversationId,
+            (current) => ({ ...current, forward: progress })
+          );
+        }
+        yield* enqueue({
+          work: "forward",
+          workspaceId: task.workspaceId,
+          conversationId: task.conversationId,
+          rootId: null,
+          rank: FORWARD,
+          background: task.background,
+        });
       });
 
     const threadFill = (workspace: Workspace, task: Task, rootId: string) =>
       Effect.gen(function* () {
-        let cursor: string | null = null;
-        do {
+        let cursor = task.cursor;
+        const seen = new Set(cursor === null ? [] : [cursor]);
+        for (let pageCount = 0; pageCount < MAX_TASK_PAGES; pageCount++) {
           const page: HistoryPage = yield* web.replies(
             workspace.connection.teamId,
             {
@@ -323,8 +368,22 @@ export const SlackImportLive = Layer.scoped(
             }
           );
           yield* send(workspace, task.conversationId, page.messages);
-          cursor = page.hasMore ? page.nextCursor : null;
-        } while (cursor !== null);
+          const next = page.hasMore ? page.nextCursor : null;
+          if (next === null || seen.has(next)) {
+            return;
+          }
+          seen.add(next);
+          cursor = next;
+        }
+        yield* enqueue({
+          work: "thread",
+          workspaceId: task.workspaceId,
+          conversationId: task.conversationId,
+          rootId,
+          cursor,
+          rank: HOT,
+          background: task.background,
+        });
       });
 
     const execute = (task: Task) =>
@@ -377,6 +436,7 @@ export const SlackImportLive = Layer.scoped(
             execute(task)
           )
         ),
+        Effect.provideService(SlackPriority, priorityOf(task)),
         Effect.catchAll(recover(task.workspaceId, "slack import task skipped")),
         Effect.ensuring(
           Option.match(task.done, {
@@ -408,7 +468,8 @@ export const SlackImportLive = Layer.scoped(
     const queueWork = (
       workspaceId: string,
       ordered: readonly ImportPlanConversation[],
-      counts: Parameters<typeof hasNewer>[0]
+      counts: Parameters<typeof hasNewer>[0],
+      resuming: ReadonlySet<string>
     ) =>
       Effect.forEach(
         ordered,
@@ -430,7 +491,10 @@ export const SlackImportLive = Layer.scoped(
                 background: conversation.backfill === "partial",
               });
             }
-            if (hasNewer(counts, conversation)) {
+            if (
+              hasNewer(counts, conversation) ||
+              resuming.has(conversation.conversationId)
+            ) {
               yield* enqueue({
                 ...base,
                 work: "forward",
@@ -459,6 +523,9 @@ export const SlackImportLive = Layer.scoped(
           Effect.option
         );
         const ordered = importOrder(plan.conversations, counts);
+        const previous = (yield* Ref.get(workspaces)).get(workspaceId);
+        const progressOf = (conversationId: string) =>
+          previous?.channels.get(conversationId)?.forward ?? null;
         yield* Ref.update(workspaces, (all) =>
           new Map(all).set(workspaceId, {
             connection,
@@ -466,13 +533,21 @@ export const SlackImportLive = Layer.scoped(
             channels: new Map(
               ordered.map((conversation) => [
                 conversation.conversationId,
-                channelOf(conversation),
+                channelOf(
+                  conversation,
+                  progressOf(conversation.conversationId)
+                ),
               ])
             ),
           })
         );
+        const resuming = new Set(
+          ordered
+            .map((conversation) => conversation.conversationId)
+            .filter((conversationId) => progressOf(conversationId) !== null)
+        );
         yield* setStatus(workspaceId, "ok");
-        yield* queueWork(workspaceId, ordered, counts);
+        yield* queueWork(workspaceId, ordered, counts, resuming);
       }).pipe(
         Effect.catchAll(
           recover(connection.workspaceId, "slack import refresh skipped")

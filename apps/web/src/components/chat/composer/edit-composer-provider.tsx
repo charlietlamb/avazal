@@ -36,7 +36,10 @@ export function EditComposerProvider({
     label: "Edit message",
     mode: { kind: "edit", messageId, initial },
     onCancel: onDone,
-    onSubmit: (submission) => save.mutate(submission.content),
+    onSubmit: (submission) => {
+      save.mutate(submission.content);
+      return "sent";
+    },
     placeholder: "Message",
     saving: save.isPending,
     seed: FOCUSED,

@@ -53,6 +53,7 @@ export function useOutboxDelivery(): OutboxDelivery {
   return createOutboxDelivery({
     outbox,
     isOnline: () => navigator.onLine,
+    now: () => new Date(),
     classify: (error) => sendFailureStatus(error, service),
     needsReconnect: () => {
       queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey });

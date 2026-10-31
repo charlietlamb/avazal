@@ -14,7 +14,11 @@ export const ChatJob = Schema.Union(
     deliveryId: Schema.String,
     sealedPayload: Schema.String,
   }),
-  Schema.TaggedStruct("ChatWorkspaceSync", { workspaceId: ChatWorkspaceId }),
+  Schema.TaggedStruct("ChatWorkspaceSync", {
+    workspaceId: ChatWorkspaceId,
+    accountId: Schema.optional(ChatAccountId),
+    membersCursor: Schema.optional(Schema.String),
+  }),
   Schema.TaggedStruct("ChatBackfill", {
     workspaceId: ChatWorkspaceId,
     conversationId: Schema.optional(ConversationId),
@@ -26,18 +30,23 @@ export const ChatJob = Schema.Union(
   Schema.TaggedStruct("ChatReconcile", {
     workspaceId: ChatWorkspaceId,
     conversationId: ConversationId,
+    queuedAt: Schema.optional(Schema.Number),
   }),
   Schema.TaggedStruct("ChatFetchReplies", {
     workspaceId: ChatWorkspaceId,
     conversationId: ExternalId,
     rootId: ExternalId,
+    queuedAt: Schema.optional(Schema.Number),
   }),
   Schema.TaggedStruct("ChatRefreshReads", {
     accountId: ChatAccountId,
     conversationIds: Schema.Array(ConversationId),
   }),
   Schema.TaggedStruct("ChatPollPresence", { workspaceId: ChatWorkspaceId }),
-  Schema.TaggedStruct("ChatSyncRosters", { workspaceId: ChatWorkspaceId }),
+  Schema.TaggedStruct("ChatSyncRosters", {
+    workspaceId: ChatWorkspaceId,
+    offset: Schema.optional(Schema.NonNegativeInt),
+  }),
   Schema.TaggedStruct("ChatResolveMembers", {
     workspaceId: ChatWorkspaceId,
     memberIds: Schema.Array(ExternalId),
@@ -72,6 +81,8 @@ export const chatGroupOf = (job: ChatJob) => {
       return `chat:${job.workspaceId}:history`;
     case "ChatPollPresence":
       return `chat:${job.workspaceId}:presence`;
+    case "ChatWorkspaceSync":
+      return `chat:${job.workspaceId}:sync`;
     case "ChatResolveMembers":
     case "ChatSyncRosters":
       return `chat:${job.workspaceId}:members`;

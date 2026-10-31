@@ -82,8 +82,15 @@ const describeFailure = (error: unknown) =>
 const unreachable = () =>
   Response.json(encodeUnreachable(new ServerUnreachable({})), { status: 502 });
 
+export interface ApiResult {
+  readonly method: string;
+  readonly ok: boolean;
+  readonly pathname: string;
+}
+
 const forwardToApi =
-  (apiUrl: string, jar: CookieJar) => async (request: Request) => {
+  (apiUrl: string, jar: CookieJar, onResult: (result: ApiResult) => void) =>
+  async (request: Request) => {
     const url = new URL(request.url);
     const headers = new Headers(request.headers);
     const readId = headers.get(DESKTOP_READ_ID);
@@ -135,6 +142,11 @@ const forwardToApi =
       return unreachable();
     }
     jar.merge(response.headers.getSetCookie());
+    onResult({
+      method: request.method,
+      ok: response.ok,
+      pathname: url.pathname,
+    });
     const out = new Headers(response.headers);
     out.delete("set-cookie");
     out.set("cache-control", "no-store");
@@ -194,13 +206,15 @@ export const serveApp = ({
   devUrl,
   jar,
   root,
+  onApiResult = () => undefined,
 }: {
   readonly apiUrl: string;
   readonly devUrl: string | undefined;
   readonly jar: Promise<CookieJar>;
+  readonly onApiResult?: (result: ApiResult) => void;
   readonly root: string;
 }) => {
-  const forward = jar.then((ready) => forwardToApi(apiUrl, ready));
+  const forward = jar.then((ready) => forwardToApi(apiUrl, ready, onApiResult));
   const csp = contentSecurityPolicy(
     devUrl ? new URL(devUrl).origin : undefined
   );

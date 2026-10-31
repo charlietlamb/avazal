@@ -1,7 +1,7 @@
 import { ChatReads } from "@avazal/chat/chat-reads";
 import type { SidebarPage } from "@avazal/schema/chat-api";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer, Ref } from "effect";
+import { Clock, Context, Effect, Layer, Option, Ref } from "effect";
 import { ChatJobs } from "./chat-jobs";
 
 const REFRESH_EVERY_MS = 20_000;
@@ -19,40 +19,68 @@ export class ReadRefresh extends Context.Tag("@avazal/chat-sync/ReadRefresh")<
   ReadRefreshShape
 >() {}
 
-export const looksUnread = (page: SidebarPage) =>
+const unreadIds = (page: SidebarPage) =>
   page.rows
     .filter((row) => row.unread > 0 || row.mentions > 0)
-    .map((row) => row.conversation.id)
-    .slice(0, MOST_CONVERSATIONS);
+    .map((row) => row.conversation.id);
+
+export const unreadWindow = <A>(unread: readonly A[], offset: number) => {
+  if (unread.length <= MOST_CONVERSATIONS) {
+    return unread;
+  }
+  const start = offset % unread.length;
+  return [...unread.slice(start), ...unread.slice(0, start)].slice(
+    0,
+    MOST_CONVERSATIONS
+  );
+};
+
+interface Asked {
+  readonly at: number;
+  readonly offset: number;
+}
 
 export const ReadRefreshLive = Layer.effect(
   ReadRefresh,
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     const jobs = yield* ChatJobs;
-    const lastAsked = yield* Ref.make(new Map<string, number>());
+    const lastAsked = yield* Ref.make(new Map<string, Asked>());
 
     const due = (key: string) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        Ref.modify(lastAsked, (asked) => {
-          const last = asked.get(key);
-          if (last !== undefined && now - last < REFRESH_EVERY_MS) {
-            return [false, asked] as const;
+        Ref.modify(
+          lastAsked,
+          (asked): readonly [Option.Option<number>, Map<string, Asked>] => {
+            const last = asked.get(key);
+            if (last !== undefined && now - last.at < REFRESH_EVERY_MS) {
+              return [Option.none(), asked];
+            }
+            const offset = last?.offset ?? 0;
+            return [
+              Option.some(offset),
+              new Map(asked).set(key, {
+                at: now,
+                offset: offset + MOST_CONVERSATIONS,
+              }),
+            ];
           }
-          return [true, new Map(asked).set(key, now)] as const;
-        })
+        )
       );
 
     const lookUnread = (session: Session, page: SidebarPage) =>
       Effect.gen(function* () {
-        const conversationIds = looksUnread(page);
         if (
           page.workspace.capabilities.readState !== "write+poll" ||
-          conversationIds.length === 0 ||
-          !(yield* due(`${session.userId}:${page.workspace.id}`))
+          unreadIds(page).length === 0
         ) {
           return;
         }
+        const offset = yield* due(`${session.userId}:${page.workspace.id}`);
+        if (Option.isNone(offset)) {
+          return;
+        }
+        const conversationIds = unreadWindow(unreadIds(page), offset.value);
         const connection = (yield* reads.workspaces(session)).find(
           (candidate) =>
             candidate.workspace.id === page.workspace.id &&

@@ -1,8 +1,16 @@
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import type { ChangePage } from "@avazal/chat/chat-provider";
 import type { ChatProviderError } from "@avazal/chat/errors";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import {
+  Array as Arr,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
 import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
@@ -10,13 +18,21 @@ import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 import { describeWorkspace } from "./workspace-describe";
 
 const READ_REFRESH_CHUNK = 50;
+export const MEMBERS_SLICE = Duration.minutes(4);
+
+export interface WorkspaceSyncRequest {
+  readonly accountId: Option.Option<ChatAccountId>;
+  readonly membersCursor: Option.Option<string>;
+}
 
 export interface WorkspaceSyncShape {
   readonly rosters: (
-    workspaceId: ChatWorkspaceId
+    workspaceId: ChatWorkspaceId,
+    offset: number
   ) => Effect.Effect<void, SyncError>;
   readonly sync: (
-    workspaceId: ChatWorkspaceId
+    workspaceId: ChatWorkspaceId,
+    request: WorkspaceSyncRequest
   ) => Effect.Effect<void, SyncError>;
 }
 
@@ -45,6 +61,49 @@ const drain = (
   return step(Option.none());
 };
 
+export const drainUntil = (
+  fetch: (
+    cursor: Option.Option<string>
+  ) => Effect.Effect<ChangePage, ChatProviderError>,
+  apply: (page: ChangePage) => Effect.Effect<void>,
+  from: Option.Option<string>,
+  deadlineMillis: number
+) => {
+  const step = (
+    cursor: Option.Option<string>,
+    progressed: boolean
+  ): Effect.Effect<Option.Option<string>, ChatProviderError> =>
+    fetch(cursor).pipe(
+      Effect.flatMap((page) =>
+        Effect.zipRight(
+          apply(page),
+          Option.match(page.next, {
+            onNone: () => Effect.succeedNone,
+            onSome: (next) =>
+              Effect.flatMap(Clock.currentTimeMillis, (now) =>
+                now >= deadlineMillis
+                  ? Effect.succeedSome(next)
+                  : step(Option.some(next), true)
+              ),
+          })
+        )
+      ),
+      Effect.catchTag("RateLimited", (error) =>
+        progressed ? Effect.succeed(cursor) : Effect.fail(error)
+      )
+    );
+  return step(from, false);
+};
+
+const targetsOf = (
+  active: readonly SyncAccount[],
+  only: Option.Option<ChatAccountId>
+) =>
+  Option.match(only, {
+    onNone: () => active,
+    onSome: (accountId) => active.filter((account) => account.id === accountId),
+  });
+
 export const WorkspaceSyncLive = Layer.effect(
   WorkspaceSync,
   Effect.gen(function* () {
@@ -54,31 +113,46 @@ export const WorkspaceSyncLive = Layer.effect(
     const jobs = yield* ChatJobs;
     const directory = yield* DirectorySync;
 
-    const describe = (workspace: SyncWorkspace, account: SyncAccount) =>
-      describeWorkspace(access, accounts, workspace, account.id);
-
-    const syncAccount = (
+    const directoryPass = (
       workspace: SyncWorkspace,
       account: SyncAccount,
-      first: boolean
+      membersCursor: Option.Option<string>
     ) =>
-      access
-        .asAccount(workspace, account.id, (session) =>
-          Effect.gen(function* () {
-            const apply = (page: ChangePage) =>
-              access.apply(workspace.id, page.changes);
-            if (first) {
-              yield* drain(session.listMembers, apply);
+      Effect.gen(function* () {
+        const deadline =
+          (yield* Clock.currentTimeMillis) + Duration.toMillis(MEMBERS_SLICE);
+        const paused = yield* access.asAccount(
+          workspace,
+          account.id,
+          (session) =>
+            Effect.gen(function* () {
+              const apply = (page: ChangePage) =>
+                access.apply(workspace.id, page.changes);
+              const pausedAt = yield* drainUntil(
+                session.listMembers,
+                apply,
+                membersCursor,
+                deadline
+              );
+              if (Option.isSome(pausedAt)) {
+                return pausedAt;
+              }
               yield* Effect.flatMap(session.listEmoji(), apply);
-            }
-            yield* drain(session.listConversations, apply);
-          })
-        )
-        .pipe(
-          Effect.zipRight(
-            first ? directory.sync(workspace, account) : Effect.void
-          )
+              return Option.none<string>();
+            })
         );
+        return Option.flatten(paused);
+      });
+
+    const syncConversations = (
+      workspace: SyncWorkspace,
+      account: SyncAccount
+    ) =>
+      access.asAccount(workspace, account.id, (session) =>
+        drain(session.listConversations, (page) =>
+          access.apply(workspace.id, page.changes)
+        )
+      );
 
     const refreshReads = (account: SyncAccount) =>
       Effect.gen(function* () {
@@ -95,30 +169,82 @@ export const WorkspaceSyncLive = Layer.effect(
         );
       });
 
-    const sync = (workspaceId: ChatWorkspaceId) =>
+    const syncAccount = (workspace: SyncWorkspace, account: SyncAccount) =>
+      syncConversations(workspace, account).pipe(
+        Effect.zipRight(refreshReads(account).pipe(Effect.ignoreLogged))
+      );
+
+    const pause = (
+      workspace: SyncWorkspace,
+      request: WorkspaceSyncRequest,
+      membersCursor: string
+    ) =>
       Effect.gen(function* () {
-        const workspace = yield* store.workspace(workspaceId);
-        if (Option.isNone(workspace)) {
+        yield* jobs.enqueue({
+          _tag: "ChatWorkspaceSync",
+          workspaceId: workspace.id,
+          ...Option.match(request.accountId, {
+            onNone: () => ({}),
+            onSome: (accountId) => ({ accountId }),
+          }),
+          membersCursor,
+        });
+        yield* Effect.logInfo("chat member listing paused, continuing later");
+      });
+
+    const sync = (
+      workspaceId: ChatWorkspaceId,
+      request: WorkspaceSyncRequest
+    ) =>
+      Effect.gen(function* () {
+        const found = yield* store.workspace(workspaceId);
+        if (Option.isNone(found)) {
           return;
         }
-        const active = yield* store.activeAccounts(workspaceId);
-        const [first] = active;
-        if (first === undefined) {
+        const workspace = found.value;
+        const targets = targetsOf(
+          yield* store.activeAccounts(workspaceId),
+          request.accountId
+        );
+        const [lead] = targets;
+        if (lead === undefined) {
           return;
         }
-        yield* describe(workspace.value, first);
+        const wholeWorkspace =
+          Option.isNone(request.accountId) ||
+          Option.isSome(request.membersCursor) ||
+          workspace.status === "connecting";
+        if (Option.isNone(request.membersCursor)) {
+          yield* describeWorkspace(access, accounts, workspace, lead.id);
+        }
+        if (wholeWorkspace) {
+          const pausedAt = yield* directoryPass(
+            workspace,
+            lead,
+            request.membersCursor
+          );
+          if (Option.isSome(pausedAt)) {
+            return yield* pause(workspace, request, pausedAt.value);
+          }
+        }
         yield* Effect.forEach(
-          active,
+          targets,
           (account, index) =>
-            syncAccount(workspace.value, account, index === 0).pipe(
-              Effect.zipRight(refreshReads(account).pipe(Effect.ignoreLogged))
+            syncAccount(workspace, account).pipe(
+              Effect.zipRight(
+                wholeWorkspace && index === 0
+                  ? directory.sync(workspace, account)
+                  : Effect.void
+              )
             ),
           { discard: true }
         );
         yield* Effect.forEach(
           [
             { _tag: "ChatBackfill", workspaceId },
-            { _tag: "ChatSyncRosters", workspaceId },
+            ...(wholeWorkspace
+              ? [{ _tag: "ChatSyncRosters", workspaceId } as const]
+              : []),
           ] as const,
           (job) => jobs.enqueue(job).pipe(Effect.ignoreLogged),
           { discard: true }
@@ -128,19 +254,29 @@ export const WorkspaceSyncLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
-    const rosters = (workspaceId: ChatWorkspaceId) =>
+    const rosters = (workspaceId: ChatWorkspaceId, offset: number) =>
       Effect.gen(function* () {
         const workspace = yield* store.workspace(workspaceId);
         if (Option.isNone(workspace)) {
           return;
         }
-        yield* directory.rosters(
+        const next = yield* directory.rosters(
           workspace.value,
-          yield* store.activeAccounts(workspaceId)
+          yield* store.activeAccounts(workspaceId),
+          offset
         );
+        yield* Option.match(next, {
+          onNone: () => Effect.void,
+          onSome: (nextOffset) =>
+            jobs.enqueue({
+              _tag: "ChatSyncRosters",
+              workspaceId,
+              offset: nextOffset,
+            }),
+        });
       }).pipe(
         Effect.withSpan("WorkspaceSync.rosters"),
-        Effect.annotateLogs({ workspaceId })
+        Effect.annotateLogs({ workspaceId, offset })
       );
 
     return WorkspaceSync.of({ rosters, sync });

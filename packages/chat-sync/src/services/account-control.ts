@@ -1,5 +1,5 @@
 import type { Transient } from "@avazal/google-sync/errors";
-import type { HistoryDays } from "@avazal/schema/chat";
+import { ALL_HISTORY, type HistoryDays } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Context, Effect, Layer, Option } from "effect";
 import { BackfillStore } from "./backfill-store";
@@ -20,7 +20,8 @@ export class ChatAccountControl extends Context.Tag(
   "@avazal/chat-sync/ChatAccountControl"
 )<ChatAccountControl, ChatAccountControlShape>() {}
 
-const reach = (days: HistoryDays) => days ?? Number.POSITIVE_INFINITY;
+const reach = (days: HistoryDays) =>
+  days === ALL_HISTORY ? Number.POSITIVE_INFINITY : days;
 
 export const ChatAccountControlLive = Layer.effect(
   ChatAccountControl,

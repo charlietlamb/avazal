@@ -4,9 +4,11 @@ import type {
   SlackThreadRequest,
 } from "@avazal/schema/desktop";
 import { Effect, Stream } from "effect";
+import type { ApiResult } from "../protocol";
 import type { SlackApi } from "./api";
 import { SlackImport } from "./import";
 import { makeSlackRuntime } from "./runtime";
+import { slackResetFor } from "./session-reset";
 import { makeSlackSync } from "./sync";
 import type { SlackView } from "./view";
 import { readFollowedThreads } from "./web-api";
@@ -32,21 +34,23 @@ export const makeDesktopSlack = ({
       .then((ready) => ready.runPromise(Effect.flatMap(SlackImport, use)))
       .catch(() => undefined);
 
-  runtime.then((ready) =>
-    ready.runFork(
-      Effect.flatMap(SlackImport, (slack) =>
-        Stream.runForEach(slack.statuses, (current) =>
-          Effect.sync(() => {
-            statuses = [...current].map(([workspaceId, status]) => ({
-              workspaceId,
-              status,
-            }));
-            emit(statuses);
-          })
+  runtime
+    .then((ready) =>
+      ready.runFork(
+        Effect.flatMap(SlackImport, (slack) =>
+          Stream.runForEach(slack.statuses, (current) =>
+            Effect.sync(() => {
+              statuses = [...current].map(([workspaceId, status]) => ({
+                workspaceId,
+                status,
+              }));
+              emit(statuses);
+            })
+          )
         )
       )
     )
-  );
+    .catch(() => undefined);
 
   const threads = Promise.all([api, runtime]).then(([ready, slackRuntime]) =>
     makeSlackSync({
@@ -62,7 +66,25 @@ export const makeDesktopSlack = ({
       .then(() => undefined)
       .catch(() => undefined);
 
+  const forgetIfNoSlack = () =>
+    api
+      .then((ready) => ready.slackConnections())
+      .then((connections) =>
+        connections.length === 0 ? view.clear() : undefined
+      )
+      .catch(() => undefined);
+
+  const onApiResult = (result: ApiResult) => {
+    const reset = slackResetFor(result);
+    if (reset === "signed_out") {
+      view.clear().catch(() => undefined);
+    } else if (reset === "account_removed") {
+      forgetIfNoSlack();
+    }
+  };
+
   return {
+    onApiResult,
     threadsIntervalMs: THREADS_INTERVAL_MS,
     syncThreads,
     sync: (force: boolean) => {
@@ -74,6 +96,7 @@ export const makeDesktopSlack = ({
     importThread: (request: SlackThreadRequest) =>
       withImport((slack) => slack.focus({ _tag: "Thread", ...request })),
     requestStatus: () => emit(statuses),
-    dispose: () => runtime.then((ready) => ready.dispose()),
+    dispose: () =>
+      runtime.then((ready) => ready.dispose()).catch(() => undefined),
   };
 };

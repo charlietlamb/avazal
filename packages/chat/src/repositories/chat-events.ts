@@ -89,6 +89,12 @@ export const appendChatEvents = async (
   );
 };
 
+const ownMembershipChange = (accountId: string) =>
+  and(
+    eq(chatEvent.type, "membership.changed"),
+    sql`${chatEvent.payload}->>'accountId' = ${accountId}`
+  );
+
 export interface ChatEventsShape {
   readonly list: (
     session: Session,
@@ -151,7 +157,13 @@ export const ChatEventsLive = Layer.effect(
                 gt(chatEvent.seq, after),
                 or(
                   isNull(chatEvent.conversationId),
-                  eq(chatMembership.accountId, account.id)
+                  and(
+                    eq(chatMembership.accountId, account.id),
+                    or(
+                      isNull(chatMembership.leftAt),
+                      ownMembershipChange(account.id)
+                    )
+                  )
                 )
               )
             )

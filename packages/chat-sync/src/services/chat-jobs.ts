@@ -16,8 +16,29 @@ export class ChatJobs extends Context.Tag("@avazal/chat-sync/ChatJobs")<
   ChatJobsShape
 >() {}
 
-const deduplicationId = (body: string, nowMillis: number) =>
-  createHash("sha256").update(`${body}:${nowMillis}`).digest("hex");
+export const REPLIES_DEDUPE_WINDOW = Duration.minutes(10);
+
+const hash = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+
+export const deduplicationKey = (job: ChatJob, nowMillis: number) => {
+  switch (job._tag) {
+    case "ChatIngest":
+      return `ingest:${job.workspaceId}:${job.provider}:${job.deliveryId}`;
+    case "ChatFetchReplies":
+      return `replies:${job.workspaceId}:${job.conversationId}:${job.rootId}:${Math.floor(
+        nowMillis / Duration.toMillis(REPLIES_DEDUPE_WINDOW)
+      )}`;
+    default:
+      return `${encodeChatJob(job)}:${nowMillis}`;
+  }
+};
+
+export const stamped = (job: ChatJob, nowMillis: number): ChatJob =>
+  (job._tag === "ChatReconcile" || job._tag === "ChatFetchReplies") &&
+  job.queuedAt === undefined
+    ? { ...job, queuedAt: nowMillis }
+    : job;
 
 export const ChatJobsLive = Layer.effect(
   ChatJobs,
@@ -26,13 +47,11 @@ export const ChatJobsLive = Layer.effect(
     return ChatJobs.of({
       enqueue: (job, delay = Duration.zero) =>
         Effect.gen(function* () {
-          const body = encodeChatJob(job);
+          const now = yield* Clock.currentTimeMillis;
+          const body = encodeChatJob(stamped(job, now));
           yield* queue.send({
             groupId: chatGroupOf(job),
-            deduplicationId: deduplicationId(
-              body,
-              yield* Clock.currentTimeMillis
-            ),
+            deduplicationId: hash(deduplicationKey(job, now)),
             body,
             delaySeconds: Duration.toSeconds(delay),
           });

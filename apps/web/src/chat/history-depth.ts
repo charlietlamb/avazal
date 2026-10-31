@@ -1,4 +1,4 @@
-import type { HistoryDays } from "@avazal/schema/chat";
+import { ALL_HISTORY, type HistoryDays } from "@avazal/schema/chat";
 
 export const HISTORY_OPTIONS: readonly {
   readonly days: HistoryDays;
@@ -7,7 +7,7 @@ export const HISTORY_OPTIONS: readonly {
   { days: 30, label: "30 days" },
   { days: 90, label: "90 days" },
   { days: 365, label: "1 year" },
-  { days: null, label: "All" },
+  { days: ALL_HISTORY, label: "All" },
 ];
 
 const DAY_MS = 86_400_000;
@@ -23,7 +23,7 @@ const SPAN_LABEL: Readonly<Record<string, string>> = {
 };
 
 export const historySpan = (days: HistoryDays) =>
-  SPAN_LABEL[days === null ? "all" : String(days)] ?? `the last ${days} days`;
+  SPAN_LABEL[String(days)] ?? `the last ${days} days`;
 
 export const historyLabel = (days: HistoryDays) =>
   HISTORY_OPTIONS.find((option) => option.days === days)?.label ??

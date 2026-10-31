@@ -7,7 +7,7 @@ export function ForwardFooter() {
   const { actions, state } = useForward();
   return (
     <DialogFooter
-      disabled={state.target === null}
+      disabled={state.target === null || state.unconfirmed}
       label="Forward message"
       onCancel={actions.close}
       onConfirm={actions.submit}

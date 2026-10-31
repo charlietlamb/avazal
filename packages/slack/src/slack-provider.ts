@@ -190,10 +190,7 @@ export const makeSlackProvider = Effect.gen(function* () {
     revoke: (token) =>
       wire.call("auth.revoke", {}, Empty, { token, teamId: null }).pipe(
         Effect.asVoid,
-        Effect.catchTags({
-          AuthRevoked: () => Effect.void,
-          SlackApiError: () => Effect.void,
-        }),
+        Effect.catchTag("AuthRevoked", () => Effect.void),
         Effect.tap(() =>
           Ref.update(identities, (map) => {
             const next = new Map(map);

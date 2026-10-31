@@ -1,5 +1,4 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
-import { Kbd } from "@avazal/ui/components/kbd";
 import { CommandItem, CommandShortcut } from "@avazal/ui/components/ui/command";
 import {
   PALETTE_HINT,
@@ -9,20 +8,20 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { ArchiveIcon, CheckIcon } from "@/components/chat/chat-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
+import { JoinButton } from "@/components/chat/directory/join-button";
 
 const SELECTED_ICON =
   "size-3.5 text-icon group-data-[selected=true]/command-item:text-ink-secondary";
 
-function JoinChip() {
-  return (
-    <span className="hidden h-6 items-center gap-1.5 rounded-sm bg-chip pr-1.5 pl-2 font-medium text-ink text-xs leading-4 group-data-[selected=true]/command-item:flex">
-      Join
-      <Kbd>↵</Kbd>
-    </span>
-  );
-}
-
-function Trailing({ channel }: { readonly channel: DirectoryChannel }) {
+function Trailing({
+  channel,
+  joining,
+  onJoin,
+}: {
+  readonly channel: DirectoryChannel;
+  readonly joining: boolean;
+  readonly onJoin: () => void;
+}) {
   if (channel.conversation.archived) {
     return null;
   }
@@ -33,14 +32,26 @@ function Trailing({ channel }: { readonly channel: DirectoryChannel }) {
       </span>
     );
   }
-  return <JoinChip />;
+  return (
+    <JoinButton
+      joining={joining}
+      onJoin={(event) => {
+        event.stopPropagation();
+        onJoin();
+      }}
+    />
+  );
 }
 
 export function BrowseChannelRow({
   channel,
+  joining,
+  onJoin,
   onSelect,
 }: {
   readonly channel: DirectoryChannel;
+  readonly joining: boolean;
+  readonly onJoin: () => void;
   readonly onSelect: () => void;
 }) {
   const { conversation, memberCount } = channel;
@@ -82,7 +93,7 @@ export function BrowseChannelRow({
         <span className={cn(PALETTE_HINT, "tabular-nums")}>{memberCount}</span>
       )}
       <CommandShortcut className="ml-0 flex w-16 justify-end">
-        <Trailing channel={channel} />
+        <Trailing channel={channel} joining={joining} onJoin={onJoin} />
       </CommandShortcut>
     </CommandItem>
   );

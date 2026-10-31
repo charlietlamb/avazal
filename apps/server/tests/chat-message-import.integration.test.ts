@@ -1,6 +1,9 @@
 import { expect } from "bun:test";
+import { ChatStore } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
 import { chatMessage } from "@avazal/db/schema";
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { by, id, plain, say } from "@avazal/testing/chat-board-builders";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
@@ -31,7 +34,82 @@ const message = (ts: string, user: string, text: string) => ({
   text,
 });
 
+const liveMessage = (workspaceId: ChatWorkspaceId) =>
+  Effect.gen(function* () {
+    const store = yield* ChatStore;
+    const live = say(new Date(), by("U0LIVE"), plain("live from Slack"));
+    yield* store.apply(
+      workspaceId,
+      [
+        {
+          _tag: "MessageUpserted",
+          conversationId: id(SLACK.general),
+          message: {
+            id: live.id,
+            sentAt: live.sentAt,
+            author: live.author,
+            kind: live.kind,
+            system: live.system,
+            content: live.content,
+            attachments: live.attachments,
+            thread: live.thread,
+            editedAt: live.editedAt,
+            restricted: live.restricted,
+            fileIds: [],
+            pinned: live.pinned,
+          },
+        },
+      ],
+      { live: true }
+    );
+  });
+
 it.live(ChatApiHarness, 180_000)("message import", (it) => {
+  it.effect(
+    "after live ingestion begins, only the importer's own newer messages are accepted",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-import-live");
+        const general = conversationOf(SLACK.general);
+        const path = `/v1/chat/workspaces/${workspaceId}/messages/import`;
+        const put = (messages: readonly unknown[]) =>
+          call(path, {
+            method: "PUT",
+            body: JSON.stringify({
+              memberId,
+              conversationId: SLACK.general,
+              messages,
+            }),
+          });
+        const now = Math.floor(Date.now() / 1000);
+        const ts = (offset: number) => `${now + offset}.000200`;
+
+        const beforeLive = yield* put([message(ts(-60), "U0OTHER", "early")]);
+        yield* liveMessage(workspaceId);
+        const afterLive = yield* put([
+          message(ts(3), "U0OTHER", "forged"),
+          message(ts(4), memberId, "my own"),
+          message(ts(-7200), "U0OTHER", "older history"),
+        ]);
+        const stored = yield* storedTs(general, [
+          ts(-60),
+          ts(3),
+          ts(4),
+          ts(-7200),
+        ]);
+
+        expect({
+          beforeLive: beforeLive.body,
+          afterLive: afterLive.body,
+          stored,
+        }).toEqual({
+          beforeLive: { applied: 1, skipped: 0, next: null },
+          afterLive: { applied: 2, skipped: 1, next: null },
+          stored: [ts(-7200), ts(-60), ts(4)].sort(),
+        });
+      }).pipe(Effect.scoped)
+  );
   it.effect(
     "imports a raw Slack history page, skips malformed, rejects wrong member/channel",
     () =>
@@ -294,18 +372,27 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
       }).pipe(Effect.scoped)
   );
   it.effect(
-    "stops at the history depth, marks the cut, and reopens when deepened",
+    "stops at the default 90-day depth, marks the cut, and reopens for all history",
     () =>
       Effect.gen(function* () {
         const { call, conversationOf, memberId, workspaceId } =
           yield* connectSlack("chat-import-depth");
         const general = conversationOf(SLACK.general);
         const importPath = `/v1/chat/workspaces/${workspaceId}/messages/import`;
-        const setDepth = (historyDays: number | null) =>
+        const setDepth = (historyDays: number | string | null) =>
           call(`/v1/chat/workspaces/${workspaceId}/history`, {
             method: "PUT",
             body: JSON.stringify({ historyDays }),
           });
+        const depth = () =>
+          Effect.map(
+            call("/v1/chat/workspaces"),
+            (response) =>
+              response.body.find(
+                (connection: { workspace: { id: string } }) =>
+                  connection.workspace.id === workspaceId
+              )?.workspace.historyDays
+          );
         const planOf = () =>
           Effect.map(call(importPath, { method: "GET" }), (response) =>
             response.body.conversations.find(
@@ -324,7 +411,7 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
         const now = Math.floor(Date.now() / 1000);
         const daysAgo = (days: number) => `${now - days * 86_400}.000100`;
 
-        yield* setDepth(30);
+        const initial = yield* depth();
         const imported = yield* call(importPath, {
           method: "PUT",
           body: JSON.stringify({
@@ -332,24 +419,35 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
             conversationId: SLACK.general,
             messages: [
               message(daysAgo(10), memberId, "recent"),
-              message(daysAgo(40), memberId, "past the depth"),
+              message(daysAgo(100), memberId, "past the depth"),
             ],
             backfill: { hasMore: true },
           }),
         });
         const cutPlan = yield* planOf();
         const cutEdge = yield* edge();
-        yield* setDepth(365);
+        const shallower = yield* setDepth(30);
+        const stillCut = yield* planOf();
+        const unset = yield* setDepth(null);
+        const all = yield* setDepth("all");
         const reopened = yield* planOf();
 
         expect({
+          initial,
           next: imported.body.next,
           cut: [cutPlan?.backfill, cutEdge],
+          shallower: [shallower.status, stillCut?.backfill],
+          unset: unset.status,
+          all: [all.status, yield* depth()],
           reopened: [reopened?.backfill, reopened?.before],
         }).toEqual({
+          initial: 90,
           next: null,
           cut: ["complete", { backfilling: false, historyCut: true }],
-          reopened: ["partial", daysAgo(40)],
+          shallower: [204, "complete"],
+          unset: 400,
+          all: [204, "all"],
+          reopened: ["partial", daysAgo(100)],
         });
       }).pipe(Effect.scoped)
   );

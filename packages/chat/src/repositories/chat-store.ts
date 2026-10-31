@@ -27,6 +27,7 @@ import {
   pinMessage,
   upsertMessages,
 } from "./apply-messages";
+import { markLiveMessages } from "./apply-messages-live";
 import {
   addReaction,
   removeReaction,
@@ -126,10 +127,15 @@ const runStep = (context: ApplyContext, step: Step) => {
   }
 };
 
+export interface ApplyOptions {
+  readonly live?: boolean;
+}
+
 export interface ChatStoreShape {
   readonly apply: (
     workspaceId: ChatWorkspaceId,
-    changes: readonly ChatChange[]
+    changes: readonly ChatChange[],
+    options?: ApplyOptions
   ) => Effect.Effect<Option.Option<number>>;
 }
 
@@ -147,7 +153,8 @@ export const ChatStoreLive = Layer.effect(
 
     const apply = (
       workspaceId: ChatWorkspaceId,
-      changes: readonly ChatChange[]
+      changes: readonly ChatChange[],
+      options: ApplyOptions = {}
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
@@ -185,6 +192,9 @@ export const ChatStoreLive = Layer.effect(
             };
             for (const step of planSteps(changes)) {
               await runStep(context, step);
+            }
+            if (options.live === true) {
+              await markLiveMessages(context, changes);
             }
             await appendChatEvents(tx, context, events, now);
             return Option.some(changes.length);

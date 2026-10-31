@@ -39,8 +39,7 @@ export function useChatSend(conversation: Conversation) {
         status: SENDING,
         workspaceId: conversation.workspaceId,
       };
-      outbox.add(entry);
-      delivery.deliver(entry);
+      delivery.queue(entry);
     },
     retry: delivery.deliver,
     discard: (entry: OutboxEntry) => outbox.remove(entry.id),

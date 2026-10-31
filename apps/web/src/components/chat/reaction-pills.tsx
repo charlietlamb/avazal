@@ -64,11 +64,9 @@ export function ReactionPills({
     }
     recordEmoji(name);
     const existing = reactions.find((reaction) => reaction.emoji === name);
-    actions.api.react(
-      message,
-      name,
-      existing === undefined || !isMine(existing, me)
-    );
+    if (existing === undefined || !isMine(existing, me)) {
+      actions.api.react(message, name, true);
+    }
     actions.setOverlay("pills-picker", false);
   };
   return (

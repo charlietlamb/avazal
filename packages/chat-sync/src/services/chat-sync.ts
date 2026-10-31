@@ -2,7 +2,7 @@ import { ChatAccountsLive } from "@avazal/chat/chat-accounts";
 import { ChatDeletion, ChatDeletionLive } from "@avazal/chat/chat-deletion";
 import { ChatStoreLive } from "@avazal/chat/chat-store";
 import type { ChatJob } from "@avazal/chat/jobs";
-import { Context, Effect, Layer, Match, Option } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Match, Option } from "effect";
 import { ChatAccountControlLive } from "./account-control";
 import { Backfill, BackfillLive } from "./backfill";
 import { BackfillStoreLive } from "./backfill-store";
@@ -18,6 +18,27 @@ import { SearchStoreLive } from "./search-store";
 import { Sweep, SweepLive } from "./sweep";
 import { SyncStoreLive } from "./sync-store";
 import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
+
+export const HISTORY_JOB_STALE_AFTER = Duration.minutes(30);
+
+const dropWhenStale =
+  (queuedAt: number | undefined) =>
+  (job: Effect.Effect<void, SyncError>): Effect.Effect<void, SyncError> =>
+    Effect.catchTag(job, "RateLimited", (error) =>
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        const waited = queuedAt === undefined ? 0 : now - queuedAt;
+        const retryAfter = Duration.toMillis(error.retryAfter);
+        if (waited + retryAfter <= Duration.toMillis(HISTORY_JOB_STALE_AFTER)) {
+          return yield* Effect.fail(error);
+        }
+        yield* Effect.logInfo(
+          "chat history job dropped, budget is too far out; the sweep reconciles later"
+        ).pipe(
+          Effect.annotateLogs({ waitedMs: waited, retryAfterMs: retryAfter })
+        );
+      })
+    );
 
 export interface ChatSyncShape {
   readonly handle: (job: ChatJob) => Effect.Effect<void, SyncError>;
@@ -50,7 +71,11 @@ const ChatSyncHandlerLive = Layer.effect(
             deliveryId,
             sealedPayload
           ),
-        ChatWorkspaceSync: ({ workspaceId }) => workspaces.sync(workspaceId),
+        ChatWorkspaceSync: ({ workspaceId, accountId, membersCursor }) =>
+          workspaces.sync(workspaceId, {
+            accountId: Option.fromNullable(accountId),
+            membersCursor: Option.fromNullable(membersCursor),
+          }),
         ChatBackfill: ({ workspaceId, conversationId }) =>
           searchBackfill.backfill(
             workspaceId,
@@ -60,14 +85,17 @@ const ChatSyncHandlerLive = Layer.effect(
           Effect.asVoid(
             backfill.step(workspaceId, Option.fromNullable(conversationId))
           ),
-        ChatFetchReplies: ({ workspaceId, conversationId, rootId }) =>
-          ingest.fetchReplies(workspaceId, conversationId, rootId),
-        ChatReconcile: ({ conversationId }) =>
-          reconcile.reconcile(conversationId),
+        ChatFetchReplies: ({ workspaceId, conversationId, rootId, queuedAt }) =>
+          ingest
+            .fetchReplies(workspaceId, conversationId, rootId)
+            .pipe(dropWhenStale(queuedAt)),
+        ChatReconcile: ({ conversationId, queuedAt }) =>
+          reconcile.reconcile(conversationId).pipe(dropWhenStale(queuedAt)),
         ChatRefreshReads: ({ accountId, conversationIds }) =>
           reconcile.refreshReads(accountId, conversationIds),
         ChatPollPresence: ({ workspaceId }) => presence.poll(workspaceId),
-        ChatSyncRosters: ({ workspaceId }) => workspaces.rosters(workspaceId),
+        ChatSyncRosters: ({ workspaceId, offset }) =>
+          workspaces.rosters(workspaceId, offset ?? 0),
         ChatResolveMembers: ({ workspaceId, memberIds }) =>
           members.resolve(workspaceId, memberIds),
         ChatDelete: ({ target }) =>

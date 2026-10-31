@@ -138,6 +138,7 @@ const start = async () => {
     devUrl: config.rendererDevUrl,
     jar,
     root: config.rendererDir,
+    onApiResult: slack.onApiResult,
   });
   const desktopAuth = jar.then((ready) =>
     makeDesktopAuth({

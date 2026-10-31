@@ -414,6 +414,13 @@
       "when": 1793387709692,
       "tag": "0058_married_moondragon",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1793398870685,
+      "tag": "0059_illegal_night_thrasher",
+      "breakpoints": true
     }
   ]
 }

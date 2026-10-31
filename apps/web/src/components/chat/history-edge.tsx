@@ -1,4 +1,4 @@
-import type { HistoryDays } from "@avazal/schema/chat";
+import { ALL_HISTORY, type HistoryDays } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Button } from "@avazal/ui/components/button";
 import {
@@ -38,7 +38,7 @@ function HistoryCutLine({
   days,
   workspaceId,
 }: {
-  readonly days: NonNullable<HistoryDays>;
+  readonly days: Exclude<HistoryDays, typeof ALL_HISTORY>;
   readonly workspaceId: ChatWorkspaceId;
 }) {
   const { now } = useChatDirectory();
@@ -82,7 +82,7 @@ export function HistoryEdge({
   if (!hasOlder) {
     return (
       <div data-history-edge="">
-        {historyCut && historyDays !== null && workspaceId !== null ? (
+        {historyCut && historyDays !== ALL_HISTORY && workspaceId !== null ? (
           <HistoryCutLine days={historyDays} workspaceId={workspaceId} />
         ) : (
           intro

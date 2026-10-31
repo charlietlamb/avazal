@@ -1,21 +1,32 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { Outbox, OutboxEntry } from "@/chat/composer/outbox";
+import type { Outbox, OutboxEntry, OutboxStatus } from "@/chat/composer/outbox";
 import type { SendFailureStatus } from "@/chat/composer/send-failure";
 
 const SENDING = { _tag: "Sending" } as const;
-const WAITING = { _tag: "Waiting" } as const;
+const OFFLINE_SEND_WINDOW_MS = 5 * 60_000;
+const HELD_WHILE_OFFLINE: OutboxStatus = {
+  _tag: "Failed",
+  reason: "You were offline for over 5 minutes",
+};
+const IN_FLIGHT: ReadonlySet<OutboxStatus["_tag"]> = new Set([
+  "Sending",
+  "Unconfirmed",
+  "Unsynced",
+]);
 
 export interface DeliveryPorts {
   readonly classify: (error: unknown) => SendFailureStatus;
   readonly isOnline: () => boolean;
   readonly landed: (entry: OutboxEntry, message: ChatMessage) => void;
   readonly needsReconnect: () => void;
+  readonly now: () => Date;
   readonly outbox: Outbox;
   readonly send: (entry: OutboxEntry) => Promise<ChatMessage>;
 }
 
 export interface OutboxDelivery {
   readonly deliver: (entry: OutboxEntry) => void;
+  readonly queue: (entry: OutboxEntry) => void;
   readonly resendQueued: () => void;
 }
 
@@ -24,19 +35,13 @@ export const createOutboxDelivery = ({
   isOnline,
   landed,
   needsReconnect,
+  now,
   outbox,
   send,
 }: DeliveryPorts): OutboxDelivery => {
-  const deliver = (entry: OutboxEntry) => {
-    const current = outbox.entries().find((pending) => pending.id === entry.id);
-    if (
-      current?.status._tag === "Unconfirmed" ||
-      current?.status._tag === "Unsynced"
-    ) {
-      return;
-    }
+  const transmit = (entry: OutboxEntry) => {
     if (!isOnline()) {
-      outbox.setStatus(entry.id, WAITING);
+      outbox.setStatus(entry.id, { _tag: "Waiting", since: now() });
       return;
     }
     outbox.setStatus(entry.id, SENDING);
@@ -51,11 +56,27 @@ export const createOutboxDelivery = ({
       }
     );
   };
+  const deliver = (entry: OutboxEntry) => {
+    const current = outbox.entries().find((pending) => pending.id === entry.id);
+    if (current === undefined || IN_FLIGHT.has(current.status._tag)) {
+      return;
+    }
+    transmit(current);
+  };
+  const waitedTooLong = (status: OutboxStatus) =>
+    status._tag === "Waiting" &&
+    now().getTime() - status.since.getTime() > OFFLINE_SEND_WINDOW_MS;
   return {
     deliver,
+    queue: (entry) => {
+      outbox.add(entry);
+      transmit(entry);
+    },
     resendQueued: () => {
       for (const entry of outbox.entries()) {
-        if (entry.status._tag === "Waiting") {
+        if (waitedTooLong(entry.status)) {
+          outbox.setStatus(entry.id, HELD_WHILE_OFFLINE);
+        } else if (entry.status._tag === "Waiting") {
           deliver(entry);
         }
       }

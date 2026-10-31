@@ -9,6 +9,8 @@ SERVER_PORT="${E2E_SERVER_PORT:-3073}"
 WEB_PORT="${E2E_WEB_PORT:-3075}"
 GMAIL_PORT="${E2E_GMAIL_PORT:-3077}"
 GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-3078}"
+SLACK_PORT="${E2E_SLACK_PORT:-}"
+SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
 WORK="$(mktemp -d)"
 ADMIN_URL="postgres://postgres:postgres@127.0.0.1:5433/postgres"
 DB_URL="postgres://postgres:postgres@127.0.0.1:5433/$DATABASE"
@@ -24,7 +26,7 @@ aws_local() {
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    for log in seed-chat gmail server web; do
+    for log in seed-chat gmail slack server web; do
       echo "--- $log.log" >&2
       tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
     done
@@ -55,7 +57,8 @@ wait_for() {
   exit 1
 }
 
-for port in "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT"; do
+for port in "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" \
+  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"}; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "port $port is already in use" >&2
     exit 1
@@ -127,6 +130,17 @@ bun run apps/server/scripts/seed-chat.ts canonical >"$WORK/seed-chat.log" 2>&1
 GOOGLE_FAKE_LOG_REQUESTS=true bun run apps/server/scripts/e2e/stack-gmail-fake.ts "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" >"$WORK/gmail.log" 2>&1 &
 PIDS+=($!)
 wait_for "gmail fake" "curl -sf -m 10 $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
+
+if [ -n "$SLACK_PORT" ]; then
+  bun run apps/server/scripts/e2e/stack-slack-fake.ts "$SLACK_PORT" "$SLACK_CONTROL_PORT" >"$WORK/slack.log" 2>&1 &
+  PIDS+=($!)
+  SLACK_URL="http://127.0.0.1:$SLACK_PORT"
+  export SLACK_CLIENT_ID=fake-client-id SLACK_CLIENT_SECRET=fake-client-secret
+  export SLACK_API_URL="$SLACK_URL/api" SLACK_TOKEN_URL="$SLACK_URL/api/oauth.v2.access"
+  export SLACK_AUTHORIZATION_URL="$SLACK_URL/oauth/v2/authorize"
+  export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
+  wait_for "slack fake" "curl -sf -m 10 $E2E_SLACK_CONTROL_URL/healthz >/dev/null" 30
+fi
 
 bun run apps/server/src/server.ts >"$WORK/server.log" 2>&1 &
 PIDS+=($!)

@@ -38,7 +38,7 @@ const unlink = (link: Option.Option<AuthLink>) =>
       })
     ).pipe(
       Effect.catchAll((error) =>
-        Effect.logWarning("chat auth account not unlinked").pipe(
+        Effect.logError("chat auth account not unlinked").pipe(
           Effect.annotateLogs({ reason: String(error.error) })
         )
       )
@@ -101,8 +101,11 @@ export const disconnectChatAccount = ({
       (connection) => connection.account.id === path.accountId
     );
     const link = yield* (yield* ChatAccounts).authLinkOf(path.accountId);
-    yield* (yield* ChatDisconnect).disconnect(path.accountId);
+    const disconnected = yield* (yield* ChatDisconnect).disconnect(
+      path.accountId
+    );
     yield* unlink(link);
+    return disconnected;
   }).pipe(
     Effect.withSpan("ChatWorkspacesApi.disconnect"),
     Effect.annotateLogs({ accountId: path.accountId })

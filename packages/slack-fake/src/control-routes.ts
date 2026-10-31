@@ -11,6 +11,7 @@ const UserInput = Schema.Struct({
   tz: Schema.optional(Schema.String),
   isAdmin: Schema.optional(Schema.Boolean),
   isBot: Schema.optional(Schema.Boolean),
+  isGuest: Schema.optional(Schema.Boolean),
   deleted: Schema.optional(Schema.Boolean),
 });
 

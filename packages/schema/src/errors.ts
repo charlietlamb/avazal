@@ -55,7 +55,8 @@ export const PERMISSIONS_RESULT_PATH = "/settings/sending-health";
 export const ConnectFailure = Schema.Literal(
   "no_organization",
   "mailbox_not_created",
-  "wrong_account"
+  "wrong_account",
+  "slack_guest"
 );
 export type ConnectFailure = typeof ConnectFailure.Type;
 

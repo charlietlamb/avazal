@@ -89,10 +89,19 @@ export const connectionIdOf = (teamId: string, userId: string) =>
 
 export interface SlackIdentity {
   readonly email: string | undefined;
+  readonly guest: boolean;
   readonly id: string;
   readonly image: string | undefined;
   readonly name: string;
 }
+
+const Revoked = Schema.Struct({ revoked: Schema.optional(Schema.Boolean) });
+
+export const revokeToken = (apiUrl: string, token: string) =>
+  postOAuth(`${apiUrl}/auth.revoke`, {}, Revoked, token).pipe(
+    Effect.asVoid,
+    Effect.withSpan("SlackOAuth.revokeToken")
+  );
 
 export const identify = (apiUrl: string, token: string) =>
   Effect.gen(function* () {
@@ -106,6 +115,7 @@ export const identify = (apiUrl: string, token: string) =>
     const identity: SlackIdentity = {
       id: connectionIdOf(who.team_id, who.user_id),
       email: user.profile.email,
+      guest: user.is_restricted === true || user.is_ultra_restricted === true,
       name:
         user.profile.real_name ?? user.real_name ?? user.name ?? who.user_id,
       image: user.profile.image_192 ?? user.profile.image_72,

@@ -113,7 +113,11 @@ export const ConnectChatLive = Layer.effect(
           status: "active",
         });
         yield* jobs
-          .enqueue({ _tag: "ChatWorkspaceSync", workspaceId })
+          .enqueue({
+            _tag: "ChatWorkspaceSync",
+            workspaceId,
+            accountId: chatAccountId,
+          })
           .pipe(Effect.ignoreLogged);
         return chatAccountId;
       }).pipe(

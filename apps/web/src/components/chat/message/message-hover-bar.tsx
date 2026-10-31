@@ -31,15 +31,23 @@ export function MessageHoverBar() {
     return null;
   }
   const { message, target } = state;
-  const react = (name: string) => {
-    recordEmoji(name);
-    const mine = message.reactions.some(
+  const reactedWith = (name: string) =>
+    message.reactions.some(
       (reaction) =>
         reaction.emoji === name &&
         me !== null &&
         reaction.memberIds.includes(me)
     );
-    actions.api.react(message, name, !mine);
+  const toggle = (name: string) => {
+    recordEmoji(name);
+    actions.api.react(message, name, !reactedWith(name));
+    actions.closeOverlay();
+  };
+  const add = (name: string) => {
+    recordEmoji(name);
+    if (!reactedWith(name)) {
+      actions.api.react(message, name, true);
+    }
     actions.closeOverlay();
   };
   const canReplyHere = target.place === "stream" && message.deletedAt === null;
@@ -59,7 +67,7 @@ export function MessageHoverBar() {
             "text-message leading-4.5 [&_img]:size-3.75"
           )}
           key={name}
-          onClick={() => react(name)}
+          onClick={() => toggle(name)}
           type="button"
         >
           <EmojiGlyph name={name} />
@@ -73,7 +81,7 @@ export function MessageHoverBar() {
           <ReactIcon />
         </PopoverTrigger>
         <PopoverContent align="end" className={PICKER_SURFACE}>
-          <EmojiPicker onPick={react} />
+          <EmojiPicker onPick={add} />
         </PopoverContent>
       </Popover>
       <span className="mx-0.75 h-4 w-px shrink-0 bg-border" />

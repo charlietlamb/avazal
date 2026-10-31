@@ -2,6 +2,7 @@ import { Effect, Layer, ManagedRuntime, Option } from "effect";
 import type { SlackApi } from "./api";
 import { SlackImportLive } from "./import";
 import { importApiLayer } from "./import-api";
+import { SlackPacerLive } from "./pacer";
 import type { SlackView } from "./view";
 import { SlackTransport, SlackWebLive } from "./web-api";
 
@@ -22,7 +23,10 @@ const transportLayer = (view: SlackView) =>
   );
 
 export const makeSlackRuntime = (view: SlackView, api: SlackApi) => {
-  const web = SlackWebLive.pipe(Layer.provide(transportLayer(view)));
+  const web = SlackWebLive.pipe(
+    Layer.provide(transportLayer(view)),
+    Layer.provide(SlackPacerLive)
+  );
   return ManagedRuntime.make(
     SlackImportLive.pipe(
       Layer.provideMerge(web),

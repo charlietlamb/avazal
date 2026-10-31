@@ -41,8 +41,26 @@ export type WorkspaceStatus = typeof WorkspaceStatus.Type;
 
 export const HISTORY_DAYS = [30, 90, 365] as const;
 export const DEFAULT_HISTORY_DAYS = 90;
-export const HistoryDays = Schema.NullOr(Schema.Literal(...HISTORY_DAYS));
+export const ALL_HISTORY = "all" as const;
+export const ALL_HISTORY_STORED_DAYS = 36_500 as const;
+export const HistoryDays = Schema.Union(
+  Schema.Literal(...HISTORY_DAYS),
+  Schema.Literal(ALL_HISTORY)
+);
 export type HistoryDays = typeof HistoryDays.Type;
+
+export const StoredHistoryDays = Schema.Union(
+  Schema.Literal(...HISTORY_DAYS),
+  Schema.transform(
+    Schema.Literal(ALL_HISTORY_STORED_DAYS),
+    Schema.Literal(ALL_HISTORY),
+    {
+      strict: true,
+      decode: () => ALL_HISTORY,
+      encode: () => ALL_HISTORY_STORED_DAYS,
+    }
+  )
+);
 
 export const Workspace = Schema.Struct({
   id: ChatWorkspaceId,

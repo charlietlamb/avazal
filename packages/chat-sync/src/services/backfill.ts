@@ -1,4 +1,8 @@
 import type { ChatChange } from "@avazal/chat/changes";
+import {
+  ALL_HISTORY_STORED_DAYS,
+  DEFAULT_HISTORY_DAYS,
+} from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { BackfillStore } from "./backfill-store";
@@ -23,9 +27,16 @@ export interface HistoryLimits {
   readonly retentionDays: number | null;
 }
 
+const depthDays = (historyDays: number | null) => {
+  if (historyDays === null) {
+    return DEFAULT_HISTORY_DAYS;
+  }
+  return historyDays === ALL_HISTORY_STORED_DAYS ? null : historyDays;
+};
+
 export const historyCutoff = (limits: HistoryLimits) =>
   Effect.map(Clock.currentTimeMillis, (now) => {
-    const days = [limits.historyDays, limits.retentionDays].filter(
+    const days = [depthDays(limits.historyDays), limits.retentionDays].filter(
       (value): value is number => value !== null
     );
     return days.length === 0

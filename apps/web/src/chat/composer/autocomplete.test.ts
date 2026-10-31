@@ -82,16 +82,20 @@ describe("suggestions", () => {
   });
 
   test("broadcasts only show in channels", () => {
-    expect(labels(broadcastSuggestions("", named("design")))).toEqual([
+    expect(labels(broadcastSuggestions("here", named("design")))).toEqual([
       "@here",
-      "@channel",
-      "@everyone",
-    ]);
-    expect(labels(broadcastSuggestions("ev", named("design")))).toEqual([
-      "@everyone",
     ]);
     const dm = conversations.find((entry) => entry.kind === "dm");
-    expect(dm && broadcastSuggestions("", dm)).toEqual([]);
+    expect(dm && broadcastSuggestions("here", dm)).toEqual([]);
+  });
+
+  test("broadcasts wait for the whole keyword", () => {
+    expect(broadcastSuggestions("", named("design"))).toEqual([]);
+    expect(broadcastSuggestions("ev", named("design"))).toEqual([]);
+    expect(broadcastSuggestions("everyon", named("design"))).toEqual([]);
+    expect(labels(broadcastSuggestions("Channel", named("design")))).toEqual([
+      "@channel",
+    ]);
   });
 
   test("channels skip direct messages", () => {

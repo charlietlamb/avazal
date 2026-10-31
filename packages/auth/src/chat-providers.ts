@@ -1,5 +1,5 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import { exchangeCode, identify } from "@avazal/slack/oauth";
+import { exchangeCode, identify, revokeToken } from "@avazal/slack/oauth";
 import {
   BotIdentity,
   exchangeBotCode,
@@ -12,12 +12,32 @@ import {
 } from "@avazal/slack/scopes";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { FetchHttpClient, type HttpClient } from "@effect/platform";
+import { APIError } from "better-auth/api";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { Clock, Effect, Redacted, Schema } from "effect";
 import type { AuthConfigShape, SlackOAuthConfig } from "./config";
 
 const run = <A, E>(effect: Effect.Effect<A, E, HttpClient.HttpClient>) =>
   Effect.runPromise(effect.pipe(Effect.provide(FetchHttpClient.layer)));
+
+export const SLACK_GUEST_MESSAGE =
+  "Slack guest accounts can't connect to Avazal yet";
+
+const refuseGuest = (apiUrl: string, token: string) =>
+  run(
+    revokeToken(apiUrl, token).pipe(
+      Effect.catchAll((error) =>
+        Effect.logWarning("slack guest token not revoked").pipe(
+          Effect.annotateLogs({ reason: error.reason })
+        )
+      )
+    )
+  ).then(() => {
+    throw new APIError("FORBIDDEN", {
+      code: "SLACK_GUEST",
+      message: SLACK_GUEST_MESSAGE,
+    });
+  });
 
 const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
   providerId: SLACK_PROVIDER_ID,
@@ -52,16 +72,16 @@ const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
   getUserInfo: (tokens) =>
     tokens.accessToken === undefined
       ? Promise.resolve(null)
-      : run(
-          identify(slack.apiUrl, tokens.accessToken).pipe(
-            Effect.map((identity) => ({
-              id: identity.id,
-              email: identity.email,
-              name: identity.name,
-              image: identity.image,
-              emailVerified: true,
-            }))
-          )
+      : run(identify(slack.apiUrl, tokens.accessToken)).then((identity) =>
+          identity.guest
+            ? refuseGuest(slack.apiUrl, tokens.accessToken ?? "")
+            : {
+                id: identity.id,
+                email: identity.email,
+                name: identity.name,
+                image: identity.image,
+                emailVerified: false,
+              }
         ),
   mapProfileToUser: () => ({}),
 });

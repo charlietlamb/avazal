@@ -26,7 +26,7 @@ describe("suggestionGroups", () => {
       throw new Error("no design");
     }
     const ordered = orderSuggestions([
-      ...broadcastSuggestions("", design),
+      ...broadcastSuggestions("here", design),
       ...channelSuggestions(conversations, "de", 2),
       ...memberSuggestions(members, "da"),
       ...groupSuggestions(board.usergroups, "design"),
@@ -40,7 +40,7 @@ describe("suggestionGroups", () => {
       ["People", [0]],
       ["Groups", [1]],
       ["Channels", [2, 3]],
-      [null, [4, 5, 6]],
+      [null, [4]],
     ]);
   });
 });

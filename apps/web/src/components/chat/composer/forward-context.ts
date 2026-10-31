@@ -13,6 +13,7 @@ export interface ForwardValue {
     readonly error: string | null;
     readonly submitting: boolean;
     readonly target: ConversationId | null;
+    readonly unconfirmed: boolean;
   };
 }
 

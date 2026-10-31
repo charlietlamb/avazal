@@ -7,6 +7,7 @@ import {
   chatEvent,
   chatMessage,
   chatOperation,
+  chatRateBudget,
   chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -32,6 +33,9 @@ const EVENTS_KEPT = Duration.days(7);
 const DELIVERIES_KEPT = Duration.hours(25);
 const ACTIVE_WITHIN = Duration.days(1);
 const RECONCILE_LIMIT = 100;
+const RECONCILE_CANDIDATES = 500;
+export const THROTTLED_RECONCILES_PER_WORKSPACE = 2;
+const BUDGET_BACKED_UP_AFTER = Duration.minutes(2);
 const CONNECTING_STALE_AFTER = Duration.minutes(2);
 const BACKFILL_STALE_AFTER = Duration.minutes(5);
 
@@ -55,7 +59,15 @@ export const SweepLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const jobs = yield* ChatJobs;
-    const { registered } = yield* ChatProviders;
+    const { registered, forProvider } = yield* ChatProviders;
+    const throttled = new Set<string>(
+      yield* Effect.filter(registered, (provider) =>
+        forProvider(provider).pipe(
+          Effect.map((found) => found.historyThrottled),
+          Effect.orElseSucceed(() => false)
+        )
+      )
+    );
 
     const prune = (now: number) =>
       Effect.promise(async () => {
@@ -104,6 +116,8 @@ export const SweepLive = Layer.effect(
           .select({
             workspaceId: chatConversation.workspaceId,
             conversationId: chatConversation.id,
+            provider: chatWorkspace.provider,
+            externalId: chatWorkspace.externalId,
           })
           .from(chatConversation)
           .innerJoin(
@@ -118,8 +132,51 @@ export const SweepLive = Layer.effect(
             )
           )
           .orderBy(desc(chatConversation.latestMessageAt))
-          .limit(RECONCILE_LIMIT)
+          .limit(RECONCILE_CANDIDATES)
       );
+
+    const backedUp = (now: number) =>
+      Effect.promise(() =>
+        db
+          .selectDistinct({
+            provider: chatRateBudget.provider,
+            externalId: chatRateBudget.workspaceExternalId,
+          })
+          .from(chatRateBudget)
+          .where(
+            gt(
+              chatRateBudget.nextAt,
+              new Date(now + Duration.toMillis(BUDGET_BACKED_UP_AFTER))
+            )
+          )
+      ).pipe(
+        Effect.map(
+          (rows) =>
+            new Set(rows.map((row) => `${row.provider}:${row.externalId}`))
+        )
+      );
+
+    const reconcilable = (now: number) =>
+      Effect.gen(function* () {
+        const candidates = yield* active(now);
+        const busy = yield* backedUp(now);
+        const taken = new Map<string, number>();
+        const kept = candidates.filter((row) => {
+          if (!throttled.has(row.provider)) {
+            return true;
+          }
+          const count = taken.get(row.workspaceId) ?? 0;
+          if (
+            count >= THROTTLED_RECONCILES_PER_WORKSPACE ||
+            busy.has(`${row.provider}:${row.externalId}`)
+          ) {
+            return false;
+          }
+          taken.set(row.workspaceId, count + 1);
+          return true;
+        });
+        return kept.slice(0, RECONCILE_LIMIT);
+      });
 
     const stuckConnecting = (now: number) =>
       Effect.promise(() =>
@@ -197,7 +254,7 @@ export const SweepLive = Layer.effect(
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
         const pruned = yield* prune(now);
-        const conversations = yield* active(now);
+        const conversations = yield* reconcilable(now);
         const connecting = yield* stuckConnecting(now);
         const stalled = yield* stalledBackfills(now);
         yield* enqueueAll([

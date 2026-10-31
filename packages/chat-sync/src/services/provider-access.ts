@@ -5,7 +5,7 @@ import {
   ChatProviders,
   type ChatSession,
 } from "@avazal/chat/chat-provider";
-import { ChatStore } from "@avazal/chat/chat-store";
+import { type ApplyOptions, ChatStore } from "@avazal/chat/chat-store";
 import type {
   ChatProviderError,
   ProviderUnavailable,
@@ -23,7 +23,8 @@ import type { SyncWorkspace } from "./sync-store";
 export interface ProviderAccessShape {
   readonly apply: (
     workspaceId: ChatWorkspaceId,
-    changes: readonly ChatChange[]
+    changes: readonly ChatChange[],
+    options?: ApplyOptions
   ) => Effect.Effect<void>;
   readonly asAccount: <A>(
     workspace: SyncWorkspace,
@@ -81,11 +82,12 @@ export const ProviderAccessLive = Layer.effect(
 
     const apply = (
       workspaceId: ChatWorkspaceId,
-      changes: readonly ChatChange[]
+      changes: readonly ChatChange[],
+      options?: ApplyOptions
     ) =>
       changes.length === 0
         ? Effect.void
-        : Effect.asVoid(store.apply(workspaceId, changes));
+        : Effect.asVoid(store.apply(workspaceId, changes, options));
 
     return ProviderAccess.of({ apply, asAccount, provider });
   })

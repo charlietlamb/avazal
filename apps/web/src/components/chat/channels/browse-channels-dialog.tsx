@@ -34,7 +34,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 
-const HINTS: readonly string[] = ["↑↓ to move", "↵ to join", "⌘↵ to preview"];
+const HINTS: readonly string[] = ["↑↓ to move", "↵ to open", "⌘↵ to join"];
 
 interface ChannelGroup {
   readonly channels: readonly DirectoryChannel[];
@@ -115,20 +115,18 @@ export function BrowseChannelsDialog({
   const publicCount = channels.filter(
     (channel) => channel.conversation.kind === "channel"
   ).length;
-  const choose = (channel: DirectoryChannel) => {
-    if (joinable(channel)) {
-      join.mutate(channel.conversation.id);
-      return;
-    }
-    open(channel.conversation.id);
-  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const preview = channels.find(
+    const highlighted = channels.find(
       (channel) => channel.conversation.id === selected
     );
-    if (event.key === "Enter" && event.metaKey && preview !== undefined) {
+    if (
+      event.key === "Enter" &&
+      event.metaKey &&
+      highlighted !== undefined &&
+      joinable(highlighted)
+    ) {
       event.preventDefault();
-      open(preview.conversation.id);
+      join.mutate(highlighted.conversation.id);
     }
   };
   return (
@@ -191,8 +189,16 @@ export function BrowseChannelsDialog({
               {group.channels.map((channel) => (
                 <BrowseChannelRow
                   channel={channel}
+                  joining={
+                    join.isPending && join.variables === channel.conversation.id
+                  }
                   key={channel.conversation.id}
-                  onSelect={() => choose(channel)}
+                  onJoin={() => join.mutate(channel.conversation.id)}
+                  onSelect={() => {
+                    if (!joinable(channel)) {
+                      open(channel.conversation.id);
+                    }
+                  }}
                 />
               ))}
             </CommandGroup>

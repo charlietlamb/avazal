@@ -61,7 +61,7 @@ export class ChatIngest extends Context.Tag("@avazal/chat-sync/ChatIngest")<
   ChatIngestShape
 >() {}
 
-const RECONCILE_ALL_LIMIT = 200;
+const RECONCILE_ALL_LIMIT = 50;
 
 export const ChatIngestLive = Layer.effect(
   ChatIngest,
@@ -98,13 +98,44 @@ export const ChatIngestLive = Layer.effect(
           yield* Effect.logInfo("chat delivery duplicate dropped");
           return { challenge: Option.none(), enqueued: 0 };
         }
+        const { deliveryId } = decoded;
+        const enqueued = yield* enqueueDelivery(
+          provider,
+          decoded.workspaceExternalId,
+          deliveryId,
+          request.rawBody
+        ).pipe(
+          Effect.onError(() =>
+            store
+              .forgetDelivery(provider, deliveryId)
+              .pipe(
+                Effect.zipRight(
+                  Effect.logWarning(
+                    "chat delivery not enqueued, released for retry"
+                  )
+                )
+              )
+          )
+        );
+        return {
+          challenge: Option.none(),
+          enqueued,
+        };
+      }).pipe(Effect.withSpan("ChatIngest.receive"));
+
+    const enqueueDelivery = (
+      provider: ChatProviderId,
+      workspaceExternalId: string,
+      deliveryId: string,
+      rawBody: string
+    ) =>
+      Effect.gen(function* () {
         const workspaceIds = yield* store.workspacesFor(
           provider,
-          decoded.workspaceExternalId
+          workspaceExternalId
         );
-        const { deliveryId } = decoded;
         const enqueued = yield* Effect.forEach(workspaceIds, (workspaceId) =>
-          payloads.seal({ workspaceId, deliveryId }, request.rawBody).pipe(
+          payloads.seal({ workspaceId, deliveryId }, rawBody).pipe(
             Effect.flatMap((sealedPayload) =>
               jobs.enqueue({
                 _tag: "ChatIngest",
@@ -129,11 +160,8 @@ export const ChatIngestLive = Layer.effect(
             )
           )
         );
-        return {
-          challenge: Option.none(),
-          enqueued: enqueued.reduce((total, count) => total + count, 0),
-        };
-      }).pipe(Effect.withSpan("ChatIngest.receive"));
+        return enqueued.reduce((total, count) => total + count, 0);
+      }).pipe(Effect.annotateLogs({ deliveryId }));
 
     const fetchUnknown = (
       workspace: SyncWorkspace,
@@ -306,13 +334,23 @@ export const ChatIngestLive = Layer.effect(
 
     const reconcileAll = (workspace: SyncWorkspace) =>
       Effect.gen(function* () {
+        const provider = yield* access.provider(workspace.provider);
+        if (provider.historyThrottled) {
+          yield* Effect.logInfo(
+            "chat reconcile-all skipped, history is throttled; the sweep catches up"
+          );
+          return;
+        }
         const [first] = yield* store.activeAccounts(workspace.id);
         if (first === undefined) {
           return;
         }
-        const conversations = yield* store.accountConversations(first.id);
+        const conversations = yield* store.recentConversations(
+          first.id,
+          RECONCILE_ALL_LIMIT
+        );
         yield* Effect.forEach(
-          conversations.slice(0, RECONCILE_ALL_LIMIT),
+          conversations,
           (conversation) =>
             jobs.enqueue({
               _tag: "ChatReconcile",
@@ -343,7 +381,7 @@ export const ChatIngestLive = Layer.effect(
         }
         const accounts = yield* store.activeAccounts(workspaceId);
         yield* fetchUnknown(workspace.value, decoded.changes, accounts);
-        yield* access.apply(workspaceId, decoded.changes);
+        yield* access.apply(workspaceId, decoded.changes, { live: true });
         yield* members.afterApply(workspaceId, decoded.changes);
         yield* Effect.forEach(
           decoded.followUps,

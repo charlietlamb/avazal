@@ -6,7 +6,12 @@ import type {
   chatMessage,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { Conversation, Member, Workspace } from "@avazal/schema/chat";
+import {
+  Conversation,
+  Member,
+  StoredHistoryDays,
+  Workspace,
+} from "@avazal/schema/chat";
 import { ChatProviderId } from "@avazal/schema/chat-ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
 import { Schema } from "effect";
@@ -36,6 +41,7 @@ type OpenedWorkspace = Opened<typeof ChatWorkspaces.cells, WorkspaceRow>;
 
 const decodeProvider = Schema.decodeUnknownSync(ChatProviderId);
 const validateWorkspace = Schema.validateSync(Workspace);
+const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const validateConversation = Schema.validateSync(Conversation);
 const validateMember = Schema.validateSync(Member);
 const validateFields = Schema.validateSync(MessageFields);
@@ -57,7 +63,7 @@ export const workspaceFromRow = (row: OpenedWorkspace): Workspace =>
     statusReason: row.statusReason,
     capabilities: capabilitiesOf(row),
     ownAppId: row.ownAppId,
-    historyDays: row.historyDays,
+    historyDays: decodeHistoryDays(row.historyDays),
   });
 
 export const conversationFromRow = (row: OpenedConversation): Conversation =>

@@ -13,7 +13,7 @@ import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 
 export type OutboxStatus =
   | { readonly _tag: "Sending" }
-  | { readonly _tag: "Waiting" }
+  | { readonly _tag: "Waiting"; readonly since: Date }
   | { readonly _tag: "Failed"; readonly reason: string }
   | { readonly _tag: "Reconnect"; readonly reason: string }
   | { readonly _tag: "Unconfirmed" }
@@ -150,7 +150,7 @@ export const hasLanded = (
   me: ExternalId | null
 ) => landedCopy(entry, messages, me) !== undefined;
 
-const MAYBE_DELIVERED: ReadonlySet<OutboxStatus["_tag"]> = new Set([
+export const MAYBE_DELIVERED: ReadonlySet<OutboxStatus["_tag"]> = new Set([
   "Unconfirmed",
   "Unsynced",
 ]);

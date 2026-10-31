@@ -38,7 +38,10 @@ it.live(ChatApiHarness, 90_000)("chat workspaces api", (it) => {
         method: "DELETE",
       });
 
-      expect(response.status).toBe(204);
+      expect([response.status, response.body]).toEqual([
+        200,
+        { providerAccessRevoked: true },
+      ]);
       expect((yield* call("/v1/chat/workspaces")).body).toEqual([]);
       const leftovers = yield* Effect.promise(() =>
         Promise.all([

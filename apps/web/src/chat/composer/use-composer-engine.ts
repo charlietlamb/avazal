@@ -28,7 +28,9 @@ const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
   note: true,
 };
 
-interface ComposerSubmission {
+type SubmitOutcome = "sent" | "held";
+
+export interface ComposerSubmission {
   readonly alsoSend: boolean;
   readonly content: RichText;
   readonly files: readonly UploadedFile[];
@@ -44,7 +46,7 @@ export interface ComposerEngineOptions {
   readonly onCancel?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onEditLast?: () => void;
-  readonly onSubmit: (submission: ComposerSubmission) => void;
+  readonly onSubmit: (submission: ComposerSubmission) => SubmitOutcome;
   readonly placeholder: string;
   readonly saving?: boolean;
   readonly seed: ComposerSeed | null;
@@ -102,12 +104,12 @@ export function useComposerEngine({
     if (!ready) {
       return;
     }
-    onSubmit({
+    const outcome = onSubmit({
       content: editor.read(),
       files: uploadedFiles(state),
       alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
     });
-    if (!KEEPS_CONTENT[state.mode.kind]) {
+    if (outcome === "sent" && !KEEPS_CONTENT[state.mode.kind]) {
       reset();
     }
   };

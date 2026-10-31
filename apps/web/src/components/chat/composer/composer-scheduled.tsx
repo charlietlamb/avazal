@@ -1,5 +1,11 @@
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/tooltip";
+import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ComposerHeader } from "@/components/chat/composer/composer-header";
 import { ComposerHeaderAction } from "@/components/chat/composer/composer-header-action";
@@ -20,6 +26,26 @@ const scheduledSummary = (
     : `${scheduled.length} messages scheduled, next ${when}`;
 };
 
+function ChangeScheduled({
+  children,
+  locked,
+}: {
+  readonly children: ReactNode;
+  readonly locked: boolean;
+}) {
+  if (!locked) {
+    return children;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="flex" />}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>Open in Slack to change this</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function ComposerScheduled() {
   const { now } = useChatDirectory();
   const { actions, state } = useConversationComposer();
@@ -33,18 +59,20 @@ export function ComposerScheduled() {
       <span className="min-w-0 flex-1 truncate text-ink-secondary">
         {scheduledSummary(state.scheduled, next, now, browserTimeZone())}
       </span>
-      <ComposerHeaderAction
-        disabled={state.scheduling}
-        onClick={() => actions.editScheduled(next)}
-      >
-        Edit
-      </ComposerHeaderAction>
-      <ComposerHeaderAction
-        disabled={state.scheduling}
-        onClick={() => actions.sendScheduledNow(next)}
-      >
-        Send now
-      </ComposerHeaderAction>
+      <ChangeScheduled locked={next.threadUnknown === true}>
+        <ComposerHeaderAction
+          disabled={state.scheduling || next.threadUnknown === true}
+          onClick={() => actions.editScheduled(next)}
+        >
+          Edit
+        </ComposerHeaderAction>
+        <ComposerHeaderAction
+          disabled={state.scheduling || next.threadUnknown === true}
+          onClick={() => actions.sendScheduledNow(next)}
+        >
+          Send now
+        </ComposerHeaderAction>
+      </ChangeScheduled>
       <ComposerHeaderAction
         disabled={state.scheduling}
         onClick={() => actions.cancelScheduled(next)}

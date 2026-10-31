@@ -45,6 +45,17 @@ const notAfter = (message: SlackMessage, latestMillis: number) =>
     (ts) => ts === undefined || Number(ts) * MILLIS_PER_SECOND <= latestMillis
   );
 
+const trustedImport = (
+  message: SlackMessage,
+  memberId: string,
+  liveSince: Option.Option<Date>
+) =>
+  message.user === memberId ||
+  Option.match(liveSince, {
+    onNone: () => true,
+    onSome: (since) => Number(message.ts) * MILLIS_PER_SECOND < since.getTime(),
+  });
+
 const tsOf = (millis: number) =>
   ExternalId.make(`${Math.floor(millis / 1000)}.000000`);
 
@@ -188,11 +199,18 @@ export const ChatMessageImportLive = Layer.effect(
               notAfter(message, latestAllowed) ? [message] : [],
           })
         );
+        const liveSince = yield* lookups.liveSince(
+          writer.workspaceId,
+          conversationId
+        );
+        const trusted = messages.filter((message) =>
+          trustedImport(message, writer.viewer.memberId, liveSince)
+        );
         const stored = yield* lookups.storedMessageIds(
           conversationId,
-          messages.map((message) => ExternalId.make(message.ts))
+          trusted.map((message) => ExternalId.make(message.ts))
         );
-        const unseen = messages.filter((message) => !stored.has(message.ts));
+        const unseen = trusted.filter((message) => !stored.has(message.ts));
         const changes = historyChanges(batch.conversationId, unseen);
         if (changes.length > 0) {
           yield* store.apply(writer.workspaceId, changes);

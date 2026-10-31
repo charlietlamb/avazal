@@ -111,9 +111,11 @@ export function EmojiPicker({
                 grid.current
                   ?.querySelector<HTMLButtonElement>("button")
                   ?.focus();
-              } else if (event.key === "Enter" && shown) {
+              } else if (event.key === "Enter") {
                 event.preventDefault();
-                pick(shown);
+                if (query.trim() !== "" && shown) {
+                  pick(shown);
+                }
               }
             }}
             placeholder="Search all emoji"

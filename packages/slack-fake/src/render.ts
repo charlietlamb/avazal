@@ -12,6 +12,7 @@ export interface FakeUserInput {
   readonly id: string;
   readonly isAdmin?: boolean;
   readonly isBot?: boolean;
+  readonly isGuest?: boolean;
   readonly name: string;
   readonly realName: string;
   readonly title?: string;
@@ -46,7 +47,7 @@ export const userJson = (
     is_admin: input.isAdmin ?? false,
     is_owner: false,
     is_primary_owner: false,
-    is_restricted: false,
+    is_restricted: input.isGuest ?? false,
     is_ultra_restricted: false,
     is_bot: input.isBot ?? false,
     is_app_user: false,

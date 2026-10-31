@@ -1,10 +1,16 @@
+import { randomUUID } from "node:crypto";
 import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
 import { BrowserWindow, net, type Session, session } from "electron";
+import { slackTeams, slackTokenFor } from "./local-config";
+import { connectAllows, isSlackPage, readOnlyBlocks } from "./request-policy";
 import type { SlackResponse } from "./web-api";
 
 const SLACK_PARTITION = "persist:slack";
-const SLACK_CLIENT_URL = "https://app.slack.com/client";
-const SLACK_API = "https://app.slack.com/api/";
+const SLACK_ORIGIN = "https://app.slack.com";
+const SLACK_CLIENT_URL = `${SLACK_ORIGIN}/client`;
+const SLACK_STATIC_URL = `${SLACK_ORIGIN}/robots.txt`;
+const SLACK_API = `${SLACK_ORIGIN}/api/`;
+const DESKTOP_HEADER = "x-avazal-desktop";
 const REQUEST_TIMEOUT_MS = 10_000;
 const LOAD_TIMEOUT_MS = 15_000;
 const TOKEN_TRIES = 20;
@@ -12,6 +18,8 @@ const TOKEN_POLL_MS = 500;
 const MINT_TRIES = 25;
 const MINT_POLL_MS = 1000;
 const CONNECT_TIMEOUT_MS = 15 * 60 * 1000;
+const MISS_TTL_MS = 15 * 60 * 1000;
+const CONFIG_EXPR = `location.origin === ${JSON.stringify(SLACK_ORIGIN)} ? localStorage.getItem('localConfig_v2') : null`;
 
 type ConnectResult = "connected" | "failed";
 
@@ -24,6 +32,7 @@ interface ConnectRequest {
 }
 
 export interface SlackView {
+  readonly clear: () => Promise<void>;
   readonly connect: (request: ConnectRequest) => Promise<void>;
   readonly post: (
     method: string,
@@ -48,38 +57,32 @@ const retryAfterMs = (header: string | string[] | undefined) => {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const parseUrl = (url: string) => {
+const parseJson = (text: string): unknown => {
   try {
-    return new URL(url);
+    return JSON.parse(text);
   } catch {
     return null;
   }
 };
 
-const SLACK_REQUESTS = ["https://*.slack.com/*", "wss://*.slack.com/*"];
-const API_METHOD = /^\/api\/([\w.]+)$/;
-const SIDE_EFFECT_METHOD =
-  /^(mark|view|set|join|leave|open|close|create|update|delete|add|remove|post|send|invite|kick|archive|unarchive|rename|pin|unpin|star|unstar|share|end)/i;
+const isOrigin = (url: string, origin: string) =>
+  URL.canParse(url) && new URL(url).origin === origin;
 
-const hasSideEffect = (url: string) => {
-  const parsed = parseUrl(url);
-  if (parsed === null) {
-    return true;
-  }
-  if (parsed.protocol === "wss:") {
-    return true;
-  }
-  const method = parsed.pathname.match(API_METHOD)?.[1];
-  return (
-    method !== undefined &&
-    SIDE_EFFECT_METHOD.test(method.split(".").at(-1) ?? "")
-  );
+const guardNavigation = (
+  window: BrowserWindow,
+  allows: (url: string) => boolean
+) => {
+  const contents = window.webContents;
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const block = (event: Electron.Event, url: string) => {
+    if (!allows(url)) {
+      event.preventDefault();
+    }
+  };
+  contents.on("will-navigate", block);
+  contents.on("will-redirect", block);
+  contents.on("will-attach-webview", (event) => event.preventDefault());
 };
-
-const tokenExpr = (teamId: string) =>
-  `(JSON.parse(localStorage.getItem('localConfig_v2')||'{}').teams||{})[${JSON.stringify(teamId)}]?.token || null`;
-const TEAMS_EXPR =
-  "Object.keys((JSON.parse(localStorage.getItem('localConfig_v2')||'{}').teams)||{})";
 
 export const createSlackView = (): SlackView => {
   const slackSession = session.fromPartition(SLACK_PARTITION);
@@ -87,59 +90,87 @@ export const createSlackView = (): SlackView => {
     done(false)
   );
   slackSession.setPermissionCheckHandler(() => false);
+  slackSession
+    .clearStorageData({ storages: ["serviceworkers"] })
+    .catch(() => undefined);
+  const marker = randomUUID();
   const tokens = new Map<string, string>();
+  const cooling = new Map<string, number>();
   const pending = new Map<string, Promise<string | null>>();
   const readOnly = new Set<number>();
-  slackSession.webRequest.onBeforeRequest(
-    { urls: SLACK_REQUESTS },
-    (details, done) =>
-      done({
-        cancel:
-          details.webContentsId !== undefined &&
-          readOnly.has(details.webContentsId) &&
-          hasSideEffect(details.url),
-      })
+  const tokenWindows = new Set<BrowserWindow>();
+  let generation = 0;
+
+  slackSession.webRequest.onBeforeRequest((details, done) =>
+    done({
+      cancel:
+        details.webContentsId !== undefined &&
+        readOnly.has(details.webContentsId) &&
+        readOnlyBlocks(details.url, details.method),
+    })
   );
+
+  slackSession.webRequest.onBeforeSendHeaders((details, done) => {
+    const tagName = Object.keys(details.requestHeaders).find(
+      (name) => name.toLowerCase() === DESKTOP_HEADER
+    );
+    const ours =
+      tagName !== undefined && details.requestHeaders[tagName] === marker;
+    if (details.webContentsId === undefined && !ours) {
+      done({ cancel: true });
+      return;
+    }
+    if (tagName === undefined) {
+      done({});
+      return;
+    }
+    const requestHeaders = { ...details.requestHeaders };
+    delete requestHeaders[tagName];
+    done({ requestHeaders });
+  });
 
   const post = (method: string, body: URLSearchParams) =>
     new Promise<SlackResponse>((resolve) => {
+      let settled = false;
+      const settle = (response: SlackResponse) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        resolve(response);
+      };
       const request = net.request({
         method: "POST",
         url: SLACK_API + method,
         session: slackSession,
         useSessionCookies: true,
       });
-      request.setHeader("content-type", "application/x-www-form-urlencoded");
-      let out = "";
       const timer = setTimeout(() => {
         request.abort();
-        resolve(FAILED);
+        settle(FAILED);
       }, REQUEST_TIMEOUT_MS);
+      request.setHeader("content-type", "application/x-www-form-urlencoded");
+      request.setHeader(DESKTOP_HEADER, marker);
+      let out = "";
       request.on("response", (response) => {
         response.on("data", (chunk) => {
           out += chunk;
         });
         response.on("end", () => {
-          clearTimeout(timer);
-          let json: unknown = null;
-          try {
-            json = JSON.parse(out);
-          } catch {
-            json = null;
-          }
           const status = response.statusCode ?? 0;
-          resolve({
+          settle({
             ok: status >= 200 && status < 300,
             status,
-            json,
+            json: parseJson(out),
             retryAfterMs: retryAfterMs(response.headers["retry-after"]),
           });
         });
+        response.on("aborted", () => settle(FAILED));
+        response.on("error", () => settle(FAILED));
       });
-      request.on("error", () => {
-        clearTimeout(timer);
-        resolve(FAILED);
-      });
+      request.on("abort", () => settle(FAILED));
+      request.on("error", () => settle(FAILED));
       request.write(body.toString());
       request.end();
     });
@@ -156,57 +187,70 @@ export const createSlackView = (): SlackView => {
         contextIsolation: true,
         nodeIntegration: false,
         webviewTag: false,
-        backgroundThrottling: show,
+        backgroundThrottling: true,
       },
     });
 
-  const loadClient = (window: BrowserWindow) =>
+  const load = (window: BrowserWindow, url: string) =>
     Promise.race([
-      window.webContents.loadURL(SLACK_CLIENT_URL).catch(() => undefined),
+      window.webContents.loadURL(url).catch(() => undefined),
       delay(LOAD_TIMEOUT_MS),
     ]);
 
-  const readString = (window: BrowserWindow, expr: string) =>
-    window.webContents.executeJavaScript(expr, true).catch(() => null);
-
-  const cacheTokens = async (window: BrowserWindow) => {
-    const teams = await readString(window, TEAMS_EXPR);
-    const list = Array.isArray(teams)
-      ? teams.filter((team): team is string => typeof team === "string")
-      : [];
-    for (const teamId of list) {
-      const token = await readString(window, tokenExpr(teamId));
-      if (typeof token === "string") {
-        tokens.set(teamId, token);
-      }
+  const readTeams = async (window: BrowserWindow) => {
+    if (window.isDestroyed()) {
+      return slackTeams(null);
     }
-    return list.length;
+    const raw: unknown = await window.webContents
+      .executeJavaScript(CONFIG_EXPR, true)
+      .catch(() => null);
+    return slackTeams(raw);
   };
 
-  const openTokenWindow = async (teamId: string): Promise<string | null> => {
+  const withTokenWindow = async <A>(
+    use: (window: BrowserWindow) => Promise<A>
+  ) => {
     const window = makeWindow(false);
     const contentsId = window.webContents.id;
     readOnly.add(contentsId);
+    tokenWindows.add(window);
+    window.webContents.setAudioMuted(true);
+    guardNavigation(window, isSlackPage);
     try {
-      await loadClient(window);
-      for (let i = 0; i < TOKEN_TRIES; i++) {
-        if (window.isDestroyed()) {
-          return null;
-        }
-        await cacheTokens(window);
-        const token = tokens.get(teamId);
-        if (token) {
-          return token;
-        }
-        await delay(TOKEN_POLL_MS);
-      }
-      return null;
+      return await use(window);
     } finally {
-      readOnly.delete(contentsId);
+      tokenWindows.delete(window);
       if (!window.isDestroyed()) {
         window.destroy();
       }
+      readOnly.delete(contentsId);
     }
+  };
+
+  const pollTeams = async <A>(
+    window: BrowserWindow,
+    tries: number,
+    pollMs: number,
+    found: (teams: ReturnType<typeof slackTeams>) => A | null
+  ) => {
+    const fromStatic = await load(window, SLACK_STATIC_URL).then(async () =>
+      found(await readTeams(window))
+    );
+    if (fromStatic !== null) {
+      return fromStatic;
+    }
+    await load(window, SLACK_CLIENT_URL);
+    for (let i = 0; i < tries; i++) {
+      if (window.isDestroyed()) {
+        return null;
+      }
+      const result = found(await readTeams(window));
+      if (result !== null) {
+        return result;
+      }
+      await delay(pollMs);
+    }
+    return null;
   };
 
   const fetchToken = (teamId: string): Promise<string | null> => {
@@ -214,33 +258,68 @@ export const createSlackView = (): SlackView => {
     if (existing) {
       return existing;
     }
-    const inflight = openTokenWindow(teamId).finally(() =>
-      pending.delete(teamId)
-    );
+    const started = generation;
+    const inflight = withTokenWindow((window) =>
+      pollTeams(window, TOKEN_TRIES, TOKEN_POLL_MS, (teams) =>
+        slackTokenFor(teams, teamId)
+      )
+    )
+      .catch(() => null)
+      .then((found) => {
+        if (started !== generation) {
+          return null;
+        }
+        if (found === null) {
+          cooling.set(teamId, Date.now() + MISS_TTL_MS);
+        } else {
+          tokens.set(teamId, found);
+        }
+        return found;
+      })
+      .finally(() => pending.delete(teamId));
     pending.set(teamId, inflight);
     return inflight;
   };
 
-  const token = async (teamId: string) =>
-    tokens.get(teamId) ?? (await fetchToken(teamId));
+  const isCooling = (teamId: string) => (cooling.get(teamId) ?? 0) > Date.now();
+
+  const token = async (teamId: string) => {
+    const cached = tokens.get(teamId);
+    if (cached !== undefined) {
+      return cached;
+    }
+    return isCooling(teamId) ? null : await fetchToken(teamId);
+  };
 
   const refresh = (teamId: string) => {
     tokens.delete(teamId);
+    if (isCooling(teamId)) {
+      return Promise.resolve(null);
+    }
+    cooling.set(teamId, Date.now() + MISS_TTL_MS);
     return fetchToken(teamId);
   };
 
-  const mintWebSession = async (window: BrowserWindow) => {
-    await loadClient(window);
-    for (let i = 0; i < MINT_TRIES; i++) {
-      if (window.isDestroyed()) {
-        return 0;
+  const mintWebSession = () =>
+    withTokenWindow((window) =>
+      pollTeams(window, MINT_TRIES, MINT_POLL_MS, (teams) =>
+        teams.size > 0 ? teams.size : null
+      )
+    ).catch(() => null);
+
+  const clear = async () => {
+    generation += 1;
+    tokens.clear();
+    cooling.clear();
+    for (const window of tokenWindows) {
+      if (!window.isDestroyed()) {
+        window.destroy();
       }
-      if ((await cacheTokens(window)) > 0) {
-        return tokens.size;
-      }
-      await delay(MINT_POLL_MS);
     }
-    return 0;
+    await Promise.all([
+      slackSession.clearStorageData(),
+      slackSession.clearCache(),
+    ]).catch(() => undefined);
   };
 
   const connect = async ({
@@ -251,6 +330,7 @@ export const createSlackView = (): SlackView => {
     onResult,
   }: ConnectRequest) => {
     const window = makeWindow(true);
+    guardNavigation(window, (url) => connectAllows(url, appOrigins));
     window.focus();
     let settled = false;
     const finish = async (linked: boolean) => {
@@ -260,24 +340,24 @@ export const createSlackView = (): SlackView => {
       settled = true;
       if (!window.isDestroyed()) {
         window.webContents.off("did-navigate", onNavigate);
-      }
-      const teams =
-        linked && !window.isDestroyed() ? await mintWebSession(window) : 0;
-      if (!window.isDestroyed()) {
         window.destroy();
       }
-      onResult(teams > 0 ? "connected" : "failed");
+      const teams = linked ? await mintWebSession() : null;
+      if (teams !== null) {
+        cooling.clear();
+      }
+      onResult(teams === null ? "failed" : "connected");
     };
     window.on("closed", () => {
       finish(false);
     });
     const returnPaths = new Set([DESKTOP_RETURN_PATH, callbackPath, errorPath]);
     function onNavigate(_event: Electron.Event, url: string) {
-      const parsed = parseUrl(url);
-      if (parsed === null || !appOrigins.includes(parsed.origin)) {
-        return;
-      }
-      if (returnPaths.has(parsed.pathname)) {
+      const returned = appOrigins.some(
+        (origin) =>
+          isOrigin(url, origin) && returnPaths.has(new URL(url).pathname)
+      );
+      if (returned) {
         finish(true);
       }
     }
@@ -286,5 +366,5 @@ export const createSlackView = (): SlackView => {
     await window.webContents.loadURL(linkUrl).catch(() => undefined);
   };
 
-  return { session: slackSession, connect, post, token, refresh };
+  return { session: slackSession, clear, connect, post, token, refresh };
 };
