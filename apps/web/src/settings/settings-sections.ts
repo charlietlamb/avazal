@@ -1,4 +1,4 @@
-export const SETTINGS_GROUPS = [
+const SETTINGS_GROUPS = [
   {
     label: "Account",
     items: [
@@ -43,12 +43,6 @@ export const SETTINGS_GROUPS = [
         command: "View plan and usage",
         to: "/settings/billing",
       },
-      {
-        id: "slack-import",
-        label: "Slack import",
-        command: "Choose which Slack channels to import",
-        to: "/settings/slack-import",
-      },
     ],
   },
   {
@@ -91,6 +85,18 @@ export const SETTINGS_GROUPS = [
       },
     ],
   },
+  {
+    label: "Admin",
+    admin: true,
+    items: [
+      {
+        id: "slack-import",
+        label: "Slack import",
+        command: "Choose which Slack channels to import",
+        to: "/settings/slack-import",
+      },
+    ],
+  },
 ] as const;
 
 type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
@@ -121,3 +127,6 @@ export const settingsEntry = (id: string) =>
 
 export const sectionAtPath = (pathname: string) =>
   SETTINGS_ENTRIES.find((entry) => pathname.startsWith(entry.to)) ?? null;
+
+export const visibleGroups = (admin: boolean) =>
+  SETTINGS_GROUPS.filter((group) => admin || !("admin" in group));

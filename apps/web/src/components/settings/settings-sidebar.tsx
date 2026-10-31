@@ -12,7 +12,8 @@ import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { startAddAccount } from "@/errors/show-error-toast";
 import { inboxUnread } from "@/mail/inbox-unread";
-import { SETTINGS_GROUPS, sectionAtPath } from "@/settings/settings-sections";
+import { sectionAtPath } from "@/settings/settings-sections";
+import { useSettingsGroups } from "@/settings/use-settings-groups";
 import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 
 export function SettingsSidebar({
@@ -25,6 +26,7 @@ export function SettingsSidebar({
   readonly user: SidebarUserInfo | null;
 }) {
   const chatUnread = useChatRailUnread();
+  const groups = useSettingsGroups();
   const current = useRouterState({
     select: (state) => sectionAtPath(state.location.pathname)?.id ?? null,
   });
@@ -53,7 +55,7 @@ export function SettingsSidebar({
             <SidebarToggle />
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1.5 pb-4">
-            {SETTINGS_GROUPS.map((group) => (
+            {groups.map((group) => (
               <section className="flex flex-col gap-px" key={group.label}>
                 <h2 className="flex h-7 shrink-0 items-center px-2 font-medium text-ink-faint text-xs">
                   {group.label}

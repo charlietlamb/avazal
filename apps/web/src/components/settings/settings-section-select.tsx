@@ -10,10 +10,10 @@ import { SelectContent } from "@avazal/ui/components/ui/select-content";
 import { useNavigate } from "@tanstack/react-router";
 import {
   SETTINGS_ENTRIES,
-  SETTINGS_GROUPS,
   type SettingsPath,
   type SettingsSectionEntry,
 } from "@/settings/settings-sections";
+import { useSettingsGroups } from "@/settings/use-settings-groups";
 
 const LABELS = Object.fromEntries(
   SETTINGS_ENTRIES.map((entry) => [entry.to, entry.label])
@@ -25,6 +25,7 @@ export function SettingsSectionSelect({
   readonly current: SettingsSectionEntry | null;
 }) {
   const navigate = useNavigate();
+  const groups = useSettingsGroups();
   return (
     <Select
       items={LABELS}
@@ -38,7 +39,7 @@ export function SettingsSectionSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {SETTINGS_GROUPS.map((group) => (
+        {groups.map((group) => (
           <SelectGroup key={group.label}>
             <SelectLabel>{group.label}</SelectLabel>
             {group.items.map((item) => (
