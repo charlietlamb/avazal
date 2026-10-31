@@ -11,11 +11,13 @@ import {
 } from "@avazal/schema/zoned-time";
 import { Schema } from "effect";
 
-export const HOUR_HEIGHT = 44;
+export const HOUR_HEIGHT = 72;
 export const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 export const DAY_HEIGHT = HOURS.length * HOUR_HEIGHT;
 const DAY_MINUTES = 24 * 60;
-const MIN_BLOCK_MINUTES = 15;
+const MIN_BLOCK_MINUTES = 30;
+const BLOCK_LINE_HEIGHT = 16;
+const BLOCK_INSET = 4;
 const WEEKDAYS = [
   "sunday",
   "monday",
@@ -112,8 +114,17 @@ export interface TimedBlock {
   readonly height: number;
   readonly lane: number;
   readonly lanes: number;
+  readonly titleLines: number;
   readonly top: number;
 }
+
+const titleLinesFor = (minutes: number) =>
+  Math.max(
+    1,
+    Math.floor(
+      ((minutes / 60) * HOUR_HEIGHT - BLOCK_INSET) / BLOCK_LINE_HEIGHT
+    ) - 1
+  );
 
 const wallMinutes = (at: Date, window: CalendarWindow) => {
   if (at <= window.from) {
@@ -207,6 +218,7 @@ export const timedBlocks = (
       height: (end - start) / DAY_MINUTES,
       lane,
       lanes,
+      titleLines: titleLinesFor(end - start),
     }));
   });
 };

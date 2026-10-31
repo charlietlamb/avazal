@@ -150,6 +150,18 @@ describe("timedBlocks", () => {
     expect(block?.top).toBe(90 / 1440);
     expect(block?.height).toBe(45 / 1440);
   });
+  test("gives short events room for a title and time, longer ones more title lines", () => {
+    const [quick, hour] = timedBlocks(
+      [
+        timed("Quick chat", "2026-10-29T21:00:00Z", "2026-10-29T21:15:00Z"),
+        timed("Review", "2026-10-29T22:00:00Z", "2026-10-29T23:00:00Z"),
+      ],
+      THURSDAY,
+      LONDON
+    );
+    expect(quick).toMatchObject({ height: 30 / 1440, titleLines: 1 });
+    expect(hour).toMatchObject({ height: 1 / 24, titleLines: 3 });
+  });
   test("splits overlapping events into side-by-side lanes", () => {
     const blocks = timedBlocks(
       [

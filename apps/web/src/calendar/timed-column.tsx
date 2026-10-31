@@ -29,10 +29,10 @@ export function TimedColumn({
     >
       <HourGrid />
       {timedBlocks(events, day, timeZone).map(
-        ({ event, height, lane, lanes, top }) => (
+        ({ event, height, lane, lanes, titleLines, top }) => (
           <div
             className={cn(
-              "absolute overflow-hidden rounded-sm border px-1.5 py-0.5 text-2xs leading-4",
+              "absolute overflow-hidden rounded-sm border px-1.5 pt-0.5 text-2xs leading-4",
               event.availability === "free"
                 ? "border-hairline border-dashed bg-panel text-ink-muted"
                 : "border-border bg-raised text-ink-body shadow-xs"
@@ -46,7 +46,12 @@ export function TimedColumn({
               width: `calc(${percent(1 / lanes)} - 4px)`,
             }}
           >
-            <p className="truncate font-medium">{event.title}</p>
+            <p
+              className="line-clamp-1 break-words font-medium"
+              style={{ WebkitLineClamp: titleLines }}
+            >
+              {event.title}
+            </p>
             {event.time._tag === "Timed" ? (
               <p className="truncate text-3xs text-ink-muted tabular-nums">
                 {clock24(event.time.start, timeZone)}
