@@ -7,6 +7,7 @@ import {
   ConversationDetail,
   MessagePage,
   SidebarPage,
+  type SidebarScope,
   ThreadPage,
   ThreadsPage,
   WorkspaceConnection,
@@ -44,11 +45,12 @@ export const fetchChatProviders = async (signal?: AbortSignal) =>
 
 export const fetchSidebar = async (
   workspaceId: ChatWorkspaceId,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  scope: SidebarScope = "imported"
 ) =>
   decodeSidebar(
     await getJson(
-      `/v1/chat/sidebar?${new URLSearchParams({ workspaceId })}`,
+      `/v1/chat/sidebar?${new URLSearchParams({ workspaceId, scope })}`,
       signal
     )
   );

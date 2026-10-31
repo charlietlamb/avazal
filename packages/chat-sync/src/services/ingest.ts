@@ -422,7 +422,10 @@ export const ChatIngestLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const workspace = yield* store.workspace(workspaceId);
-        if (Option.isNone(workspace)) {
+        if (
+          Option.isNone(workspace) ||
+          !(yield* store.importable(workspaceId, conversationId))
+        ) {
           return;
         }
         const accounts = yield* store.activeAccounts(workspaceId);

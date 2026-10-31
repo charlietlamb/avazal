@@ -14,12 +14,13 @@ import type {
   UpdateConversationRequest,
 } from "@avazal/schema/chat-channels-api";
 import {
-  type ChatWorkspaceId,
+  ChatWorkspaceId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { ChatImportSettings } from "./import-settings";
 import {
   type ConversationWriter,
   requireOperation,
@@ -31,6 +32,7 @@ import {
 
 const DIRECTORY_PAGES = 5;
 const toExternalId = Schema.decodeSync(ExternalId);
+const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 type Write<A> = Effect.Effect<A, WriteError>;
 
@@ -109,6 +111,7 @@ export const ChatChannelsLive = Layer.effect(
   Effect.gen(function* () {
     const context = yield* WriteContext;
     const directoryReads = yield* ChatDirectory;
+    const importSettings = yield* ChatImportSettings;
     const reads = yield* ChatReads;
     const store = yield* ChatStore;
 
@@ -249,6 +252,11 @@ export const ChatChannelsLive = Layer.effect(
           )
         );
         yield* apply(writer, changes);
+        yield* importSettings.setChannel(
+          toWorkspaceId(reachable.conversation.workspaceId),
+          conversationId,
+          true
+        );
       });
 
     const act: ChatChannelsShape["act"] = (session, conversationId, action) =>

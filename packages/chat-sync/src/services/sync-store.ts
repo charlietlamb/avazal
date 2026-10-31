@@ -107,7 +107,8 @@ export interface SyncStoreShape {
     deliveryId: string
   ) => Effect.Effect<void>;
   readonly importable: (
-    conversationId: ConversationId
+    workspaceId: ChatWorkspaceId,
+    externalId: ExternalId
   ) => Effect.Effect<boolean>;
   readonly knownConversations: (
     workspaceId: ChatWorkspaceId,
@@ -302,16 +303,21 @@ export const SyncStoreLive = Layer.effect(
             Option.map(Option.fromNullable(row), toSyncConversation)
           )
         ),
-      importable: (conversationId) =>
+      importable: (workspaceId, externalId) =>
         query(() =>
           db
             .select({ importable })
             .from(chatConversation)
-            .where(eq(chatConversation.id, conversationId))
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, externalId)
+              )
+            )
         ).pipe(
           Effect.map(([row]) => row?.importable === true),
           Effect.withSpan("SyncStore.importable"),
-          Effect.annotateLogs({ conversationId })
+          Effect.annotateLogs({ workspaceId, externalId })
         ),
       accountConversations: (accountId) =>
         query(() =>

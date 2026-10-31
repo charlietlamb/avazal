@@ -1,6 +1,9 @@
 import { expect } from "bun:test";
+import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { Database } from "@avazal/db/client";
-import { member, user } from "@avazal/db/schema";
+import { chatMessage, member, user } from "@avazal/db/schema";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -64,6 +67,95 @@ it.live(ChatApiHarness, 180_000)("chat import settings", (it) => {
         planWithAll: [dm, SLACK.general].sort(),
       });
     }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "off channels stay out of the sidebar and thread fetches, and joining switches import on",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const fake = yield* SlackFake;
+        const sync = yield* ChatSync;
+        yield* fake.addConversation({
+          id: "C0LOBBYPICK",
+          kind: "public_channel",
+          name: "lobby",
+          members: [SLACK.alice, SLACK.bob],
+        });
+        const { call, conversationOf, workspaceId } = yield* connectSlack(
+          "chat-import-hidden",
+          null
+        );
+        const general = conversationOf(SLACK.general);
+        const root = yield* fake.post({
+          channel: SLACK.general,
+          user: SLACK.bob,
+          text: "old thread",
+        });
+        yield* fake.post({
+          channel: SLACK.general,
+          user: SLACK.bob,
+          text: "old reply",
+          threadTs: root.ts,
+        });
+        yield* sync.handle({
+          _tag: "ChatFetchReplies",
+          workspaceId,
+          conversationId: ExternalId.make(SLACK.general),
+          rootId: ExternalId.make(root.ts),
+        });
+        const stored = yield* Effect.promise(() =>
+          db
+            .select({ id: chatMessage.externalId })
+            .from(chatMessage)
+            .where(eq(chatMessage.conversationId, general))
+        );
+        const sidebarIds = (scope: string) =>
+          Effect.map(
+            call(`/v1/chat/sidebar?workspaceId=${workspaceId}&scope=${scope}`),
+            (response) =>
+              (
+                response.body.rows as readonly {
+                  conversation: { id: string };
+                }[]
+              ).map((row) => row.conversation.id)
+          );
+        const importedBefore = yield* sidebarIds("imported");
+        const everything = yield* sidebarIds("all");
+
+        const directory = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/conversations`
+        );
+        const lobby = (
+          directory.body.channels as readonly {
+            conversation: { id: string; name: string };
+          }[]
+        ).find((row) => row.conversation.name === "lobby");
+        const joined = yield* call(
+          `/v1/chat/conversations/${lobby?.conversation.id}/join`,
+          { method: "POST" }
+        );
+        const settings = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/import`
+        );
+
+        expect({
+          stored: stored.length,
+          importedBefore,
+          generalListed: everything.includes(general),
+          joined: joined.status,
+          lobbyOn: settings.body.conversations.some(
+            (row: { conversationId: string; enabled: boolean }) =>
+              row.conversationId === lobby?.conversation.id && row.enabled
+          ),
+        }).toEqual({
+          stored: 0,
+          importedBefore: [],
+          generalListed: true,
+          joined: 204,
+          lobbyOn: true,
+        });
+      }).pipe(Effect.scoped)
   );
 
   it.effect("members cannot read or change import settings", () =>

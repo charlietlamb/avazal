@@ -13,6 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
+import { fetchSidebar } from "@/chat/chat-api";
 import { conversationTitle, membersById } from "@/chat/chat-directory";
 import { sidebarQuery, workspacesQuery } from "@/chat/chat-queries";
 import {
@@ -33,6 +34,14 @@ const importSettingsQuery = (workspaceId: ChatWorkspaceId | null) =>
       : skipToken,
     refetchInterval: (query) =>
       importing(query.state.data) ? IMPORT_POLL_MS : false,
+  });
+
+const allConversationsQuery = (workspaceId: ChatWorkspaceId | null) =>
+  queryOptions({
+    queryKey: ["chat", workspaceId, "sidebar-all"],
+    queryFn: workspaceId
+      ? ({ signal }) => fetchSidebar(workspaceId, signal, "all")
+      : skipToken,
   });
 
 const importing = (settings: ImportSettings | undefined) =>
@@ -60,7 +69,7 @@ export function useSlackImport() {
     organization.data !== undefined &&
     permits(organization.data.role, { chatImport: ["manage"] });
   const settings = useQuery(importSettingsQuery(manager ? workspaceId : null));
-  const sidebar = useQuery(sidebarQuery(manager ? workspaceId : null));
+  const sidebar = useQuery(allConversationsQuery(manager ? workspaceId : null));
   const key = importSettingsQuery(workspaceId).queryKey;
 
   const patch = (update: (current: ImportSettings) => ImportSettings) =>
@@ -68,7 +77,13 @@ export function useSlackImport() {
       current === undefined ? current : update(current)
     );
 
-  const settled = () => queryClient.invalidateQueries({ queryKey: key });
+  const settled = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({
+        queryKey: sidebarQuery(workspaceId).queryKey,
+      }),
+    ]);
 
   const mode = useMutation({
     mutationFn: (next: ImportMode) =>

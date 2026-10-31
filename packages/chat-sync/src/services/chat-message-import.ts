@@ -192,7 +192,12 @@ export const ChatMessageImportLive = Layer.effect(
             reason: "You are not a member of that channel",
           });
         }
-        if (!(yield* syncStore.importable(conversationId))) {
+        if (
+          !(yield* syncStore.importable(
+            writer.workspaceId,
+            batch.conversationId
+          ))
+        ) {
           return yield* new Rejected({
             reason: "History import is off for that channel",
           });

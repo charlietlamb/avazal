@@ -22,6 +22,7 @@ import type {
   MemberProfile,
   MessagePage,
   SidebarPage,
+  SidebarScope,
   ThreadPage,
   ThreadsPage,
   WorkspaceConnection,
@@ -346,7 +347,8 @@ export interface ChatReadsShape {
   ) => Effect.Effect<Option.Option<ThreadPage>>;
   readonly sidebar: (
     session: Session,
-    workspaceId: ChatWorkspaceId
+    workspaceId: ChatWorkspaceId,
+    scope?: SidebarScope
   ) => Effect.Effect<Option.Option<SidebarPage>>;
   readonly threads: (
     session: Session,
@@ -504,7 +506,11 @@ export const ChatReadsLive = Layer.effect(
           );
       }).pipe(Effect.withSpan("ChatReads.workspaces"));
 
-    const sidebar = (session: Session, workspaceId: ChatWorkspaceId) =>
+    const sidebar = (
+      session: Session,
+      workspaceId: ChatWorkspaceId,
+      scope: SidebarScope = "imported"
+    ) =>
       forViewer("sidebar")(
         () => viewerIn(db, session, workspaceId),
         async (viewer) => {
@@ -531,7 +537,11 @@ export const ChatReadsLive = Layer.effect(
             .where(
               and(
                 eq(chatMembership.accountId, viewer.accountId),
-                isNull(chatMembership.leftAt)
+                isNull(chatMembership.leftAt),
+                scope === "imported" &&
+                  viewer.workspace.importMode === "selected"
+                  ? eq(chatConversation.importEnabled, true)
+                  : undefined
               )
             )
             .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`);

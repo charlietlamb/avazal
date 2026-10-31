@@ -119,6 +119,9 @@ export const SidebarRow = Schema.Struct({
 });
 export type SidebarRow = typeof SidebarRow.Type;
 
+export const SidebarScope = Schema.Literal("imported", "all");
+export type SidebarScope = typeof SidebarScope.Type;
+
 export const SidebarPage = Schema.Struct({
   workspace: Workspace,
   rows: Schema.Array(SidebarRow),
@@ -320,7 +323,12 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
   )
   .add(
     HttpApiEndpoint.get("sidebar", "/v1/chat/sidebar")
-      .setUrlParams(WorkspaceQuery)
+      .setUrlParams(
+        Schema.Struct({
+          ...WorkspaceQuery.fields,
+          scope: Schema.optional(SidebarScope),
+        })
+      )
       .addSuccess(SidebarPage)
       .addError(HttpApiError.NotFound)
   )

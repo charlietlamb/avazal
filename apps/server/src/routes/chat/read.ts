@@ -4,7 +4,7 @@ import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { HistoryNudge } from "@avazal/chat-sync/history-nudge";
 import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
-import type { ActivityTab } from "@avazal/schema/chat-api";
+import type { ActivityTab, SidebarScope } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -17,7 +17,10 @@ import { chatRejected } from "./answered";
 import { found } from "./found";
 
 interface WorkspaceQuery {
-  readonly urlParams: { readonly workspaceId: ChatWorkspaceId };
+  readonly urlParams: {
+    readonly workspaceId: ChatWorkspaceId;
+    readonly scope?: SidebarScope;
+  };
 }
 
 interface ConversationRequest {
@@ -28,7 +31,9 @@ export const chatSidebar = ({ urlParams }: WorkspaceQuery) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     const session = yield* CurrentMember;
-    const page = yield* found(reads.sidebar(session, urlParams.workspaceId));
+    const page = yield* found(
+      reads.sidebar(session, urlParams.workspaceId, urlParams.scope)
+    );
     yield* Effect.forkDaemon((yield* ReadRefresh).lookUnread(session, page));
     return page;
   }).pipe(

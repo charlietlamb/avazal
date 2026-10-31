@@ -136,7 +136,10 @@ export const ReconcileLive = Layer.effect(
         const conversation = yield* store.conversation(conversationId);
         if (
           Option.isNone(conversation) ||
-          !(yield* store.importable(conversationId))
+          !(yield* store.importable(
+            conversation.value.workspaceId,
+            conversation.value.externalId
+          ))
         ) {
           return;
         }

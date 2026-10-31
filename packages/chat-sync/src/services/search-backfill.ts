@@ -238,7 +238,7 @@ export const SearchBackfillLive = Layer.effect(
           const target = yield* store.conversation(conversationId.value);
           if (
             Option.isSome(target) &&
-            (yield* store.importable(conversationId.value))
+            (yield* store.importable(workspaceId, target.value.externalId))
           ) {
             yield* window(workspace.value, target.value).pipe(
               Effect.catchTag("Transient", skipped("window"))
