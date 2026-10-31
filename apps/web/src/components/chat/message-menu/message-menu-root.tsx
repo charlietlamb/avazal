@@ -3,9 +3,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FLOATING_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import type { KeyboardEvent, ReactNode } from "react";
 import { MoreIcon } from "@/components/chat/chat-icons";
-import { HOVER_BAR_BUTTON } from "@/components/chat/message/hover-bar-button";
 import { useMessage } from "@/components/chat/message/message-context";
 
 const runShortcut = (event: KeyboardEvent<HTMLElement>) => {
@@ -36,7 +36,7 @@ export function MessageMenuRoot({
     >
       <DropdownMenuTrigger
         aria-label="More actions"
-        className={HOVER_BAR_BUTTON}
+        className={FLOATING_BAR_BUTTON}
       >
         <MoreIcon />
       </DropdownMenuTrigger>

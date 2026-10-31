@@ -161,5 +161,10 @@ export function DropdownMenuShortcut({
   className,
   ...props
 }: ComponentProps<typeof Kbd>) {
-  return <Kbd className={cn("ml-auto", className)} {...props} />;
+  return (
+    <Kbd
+      className={cn("ml-auto bg-chip text-ink-subtle shadow-none", className)}
+      {...props}
+    />
+  );
 }

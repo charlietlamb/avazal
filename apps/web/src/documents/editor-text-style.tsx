@@ -1,10 +1,11 @@
-import { Button } from "@avazal/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { FLOATING_BAR_LABEL_BUTTON } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   CaretDownIcon,
   CheckIcon,
@@ -34,11 +35,13 @@ export function EditorTextStyle({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
+          <button
             aria-label="Text style"
-            className="h-7 min-w-19 justify-between gap-1 px-2 text-xs"
-            size="sm"
-            variant="quiet"
+            className={cn(
+              FLOATING_BAR_LABEL_BUTTON,
+              "min-w-19 justify-between gap-1 px-2 font-normal"
+            )}
+            type="button"
           />
         }
       >

@@ -1,9 +1,17 @@
 const SURFACE = "outline-none";
 
-export const FLOATING_SURFACE =
-  "border-edge border-thin bg-raised shadow-floating";
+export const FLOATING_SURFACE = "bg-menu text-ink-menu shadow-dropdown";
 
-export const FLOATING_PANEL = `${FLOATING_SURFACE} rounded-md p-1`;
+export const FLOATING_BAR = `${FLOATING_SURFACE} flex h-8 items-center gap-0.5 rounded-lg p-0.75`;
+
+export const FLOATING_BAR_BUTTON =
+  "flex size-6.5 shrink-0 items-center justify-center rounded-control text-icon outline-none hover:bg-menu-selected hover:text-ink focus-visible:bg-menu-selected aria-expanded:bg-alpha-8 aria-expanded:text-ink aria-pressed:bg-alpha-8 aria-pressed:text-ink [&>svg]:size-3.5";
+
+export const FLOATING_BAR_LABEL_BUTTON =
+  "flex h-6.5 shrink-0 items-center gap-1.5 rounded-control pr-2.25 pl-1.75 font-medium text-ink-menu text-label outline-none hover:bg-menu-selected hover:text-ink focus-visible:bg-menu-selected aria-expanded:bg-alpha-8 [&>svg]:size-3.5 [&>svg]:text-icon";
+
+export const FLOATING_BAR_DIVIDER =
+  "mx-0.75 h-3.5 w-px shrink-0 bg-border-subtle";
 
 export const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
@@ -18,15 +26,15 @@ export const SCRIM_BACKDROP =
 
 export const MODAL = `${POPUP} ${POPUP_MOTION} fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl sm:max-w-sm`;
 
-export const POPOVER_SURFACE = `${SURFACE} rounded-md bg-menu text-ink-menu shadow-dropdown`;
+export const POPOVER_SURFACE = `${SURFACE} rounded-lg bg-menu text-ink-menu shadow-dropdown`;
 
 export const MENU_SURFACE = `${POPOVER_SURFACE} p-1`;
 
 export const MENU_ITEM =
-  "relative flex h-8 w-full min-w-0 cursor-default select-none items-center gap-2 rounded-sm px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.75 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "relative flex h-7.5 w-full min-w-0 cursor-default select-none items-center gap-2.25 rounded-control px-2 text-left text-ink-menu text-label outline-hidden data-highlighted:bg-menu-selected data-popup-open:bg-menu-selected data-selected:bg-menu-selected data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.5 [&_svg:not([class*='text-'])]:text-icon [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 export const MENU_LABEL =
-  "px-2.5 pt-2 pb-1 font-medium text-ink-subtle text-xs leading-4";
+  "flex h-6 items-center px-2 font-medium text-ink-subtle text-xs leading-4";
 
 export const MENU_NOTE = "px-2 py-1.5 text-ink-faint text-xs leading-4";
 
@@ -39,14 +47,14 @@ export const MENU_FIELD =
 export const MENU_HINT =
   "ml-auto shrink-0 truncate text-ink-subtle text-xs leading-4";
 
-export const MENU_ICON = "size-3.75 shrink-0 text-icon";
+export const MENU_ICON = "size-3.5 shrink-0 text-icon";
 
 export const MENU_MARK =
   "flex size-4 shrink-0 items-center justify-center [&_svg]:size-3.5";
 
 export const MENU_CARET = "ml-auto size-3 shrink-0 text-ink-subtle";
 
-export const MENU_SEPARATOR = "mx-1.5 my-1 h-px bg-border-subtle";
+export const MENU_SEPARATOR = "m-1 h-px bg-border-subtle";
 
 export const PALETTE_PANEL =
   "top-35 animate-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette [[data-slot=dialog-overlay]:has(~&)]:animate-none!";

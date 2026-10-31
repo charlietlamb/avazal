@@ -1,4 +1,5 @@
 import { Tabs } from "@avazal/ui/components/tabs-primitive";
+import { FLOATING_BAR, FLOATING_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   AirplaneIcon,
@@ -195,13 +196,13 @@ export function EmojiPicker({
         {choosingTone ? (
           <fieldset
             aria-label="Skin tone"
-            className="absolute right-2 bottom-12 flex rounded-md border border-border-subtle bg-popover p-1 shadow-lg"
+            className={cn(FLOATING_BAR, "absolute right-2 bottom-12 h-auto")}
           >
             {EMOJI_TONES.map((candidate, index) => (
               <button
                 aria-label={TONE_LABELS[index]}
                 aria-pressed={tone === candidate}
-                className="flex size-9 items-center justify-center rounded text-[22px] hover:bg-alpha-8 aria-pressed:bg-alpha-8"
+                className={cn(FLOATING_BAR_BUTTON, "size-8 text-xl")}
                 key={TONE_LABELS[index]}
                 onClick={() => {
                   store(candidate === undefined ? "" : String(candidate));

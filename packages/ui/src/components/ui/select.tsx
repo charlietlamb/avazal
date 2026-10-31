@@ -2,7 +2,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 
 import { buttonVariants } from "@avazal/ui/lib/button-variants"
 import { PILL_VARIANT } from "@avazal/ui/lib/pill"
-import { MENU_ITEM } from "@avazal/ui/lib/popup"
+import { MENU_ITEM, MENU_LABEL } from "@avazal/ui/lib/popup"
 import { cn } from "@avazal/ui/lib/utils"
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react"
 
@@ -115,7 +115,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.GroupLabel
       data-slot="select-label"
-      className={cn("px-2 pt-1 pb-1 text-muted-foreground text-xs", className)}
+      className={cn(MENU_LABEL, className)}
       {...props}
     />
   )

@@ -1,6 +1,9 @@
-import { Button } from "@avazal/ui/components/button";
-import { Toolbar, ToolbarDivider } from "@avazal/ui/components/toolbar";
-import { FLOATING_PANEL } from "@avazal/ui/lib/popup";
+import { Toolbar } from "@avazal/ui/components/toolbar";
+import {
+  FLOATING_BAR,
+  FLOATING_BAR_BUTTON,
+  FLOATING_BAR_DIVIDER,
+} from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { commandsCtx, type Editor, editorViewCtx } from "@milkdown/kit/core";
 import {
@@ -65,8 +68,8 @@ export function EditorSelectionToolbar({
       <Toolbar
         aria-label="Text formatting"
         className={cn(
-          FLOATING_PANEL,
-          "absolute z-20 h-9 w-62 max-w-full justify-between gap-0.5 overflow-visible p-1 [&_button[aria-pressed=true]]:bg-selected [&_button[aria-pressed=true]]:text-ink"
+          FLOATING_BAR,
+          "absolute z-20 w-62 max-w-full justify-between overflow-visible"
         )}
         onKeyDown={(event) => {
           if (event.defaultPrevented) {
@@ -112,61 +115,61 @@ export function EditorSelectionToolbar({
           onClose={focus}
           value={selection.heading}
         />
-        <ToolbarDivider />
-        <Button
+        <span aria-hidden className={FLOATING_BAR_DIVIDER} />
+        <button
           aria-label="Bold"
           aria-pressed={selection.bold}
+          className={FLOATING_BAR_BUTTON}
           onClick={() => command("bold")}
           onMouseDown={(event) => event.preventDefault()}
-          size="icon-xs"
           title="Bold"
-          variant="quiet"
+          type="button"
         >
           <TextBIcon />
-        </Button>
-        <Button
+        </button>
+        <button
           aria-label="Italic"
           aria-pressed={selection.italic}
+          className={FLOATING_BAR_BUTTON}
           onClick={() => command("italic")}
           onMouseDown={(event) => event.preventDefault()}
-          size="icon-xs"
           title="Italic"
-          variant="quiet"
+          type="button"
         >
           <TextItalicIcon />
-        </Button>
-        <Button
+        </button>
+        <button
           aria-label="Add link"
+          className={FLOATING_BAR_BUTTON}
           onClick={() => setLink(true)}
           onMouseDown={(event) => event.preventDefault()}
-          size="icon-xs"
           title="Add link"
-          variant="quiet"
+          type="button"
         >
           <LinkIcon />
-        </Button>
-        <Button
+        </button>
+        <button
           aria-label="Inline code"
           aria-pressed={selection.code}
+          className={FLOATING_BAR_BUTTON}
           onClick={() => command("code")}
           onMouseDown={(event) => event.preventDefault()}
-          size="icon-xs"
           title="Inline code"
-          variant="quiet"
+          type="button"
         >
           <CodeIcon />
-        </Button>
-        <Button
+        </button>
+        <button
           aria-label="Strikethrough"
           aria-pressed={selection.strike}
+          className={FLOATING_BAR_BUTTON}
           onClick={() => command("strike")}
           onMouseDown={(event) => event.preventDefault()}
-          size="icon-xs"
           title="Strikethrough"
-          variant="quiet"
+          type="button"
         >
           <TextStrikethroughIcon />
-        </Button>
+        </button>
       </Toolbar>
       {link ? (
         <EditorLinkDialog

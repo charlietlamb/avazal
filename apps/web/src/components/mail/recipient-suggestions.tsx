@@ -1,4 +1,4 @@
-import { MENU_ITEM, POPUP } from "@avazal/ui/lib/popup";
+import { MENU_ITEM, MENU_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import type { Address } from "@/mail/addresses";
@@ -19,7 +19,7 @@ export function RecipientSuggestions({
 }) {
   return (
     <div
-      className={cn(POPUP, "absolute top-full left-0 z-50 mt-1 w-80 p-1")}
+      className={cn(MENU_SURFACE, "absolute top-full left-0 z-50 mt-1 w-80")}
       id={id}
       role="listbox"
     >
