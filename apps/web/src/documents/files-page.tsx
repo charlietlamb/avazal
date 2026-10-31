@@ -3,9 +3,10 @@ import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DocumentHistory } from "@/documents/document-history";
 import { documentsQuery } from "@/documents/documents-queries";
+import { preloadRichEditor } from "@/documents/editor-preload";
 import {
   type FileDialog,
   FilePropertiesDialog,
@@ -24,6 +25,7 @@ export function FilesPage({
 }) {
   const nodes = useQuery(documentsQuery());
   const user = useSessionUser();
+  useEffect(preloadRichEditor, []);
   const [dialog, setDialog] = useState<FileDialog | null>(null);
   const [history, setHistory] = useState(false);
   const selected = nodes.data?.find((node) => node.id === id);

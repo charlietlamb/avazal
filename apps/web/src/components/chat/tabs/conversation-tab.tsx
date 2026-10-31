@@ -8,18 +8,28 @@ export function ConversationTab({
   children,
   count = null,
   icon,
+  onIntent,
   panel,
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
   readonly count?: number | null;
   readonly icon?: ReactNode;
+  readonly onIntent?: () => void;
   readonly panel: ConversationPanel;
 }) {
   return (
     <Tabs.Tab
       active={active}
-      render={<Link search={panelSearch(panel)} to="." />}
+      render={
+        <Link
+          onFocus={onIntent}
+          onPointerDown={onIntent}
+          onPointerEnter={onIntent}
+          search={panelSearch(panel)}
+          to="."
+        />
+      }
     >
       {icon}
       <Tabs.Label>{children}</Tabs.Label>

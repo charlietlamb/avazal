@@ -1,13 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { lazy, Suspense } from "react";
 import { DocumentReader } from "@/documents/document-reader";
-
-const loadSourceEditor = () => import("@/documents/markdown-source-editor");
-const loadRichEditor = () => import("@/documents/rich-document-editor");
-
-if (typeof window !== "undefined") {
-  Promise.all([loadRichEditor(), loadSourceEditor()]).catch(() => undefined);
-}
+import { loadRichEditor, loadSourceEditor } from "@/documents/editor-preload";
 
 const MarkdownSourceEditor = lazy(() =>
   loadSourceEditor().then((module) => ({

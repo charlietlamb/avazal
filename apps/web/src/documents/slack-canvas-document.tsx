@@ -6,9 +6,8 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { canvasDocumentQuery } from "@/documents/canvas-document-query";
 import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
-import { documentQuery } from "@/documents/documents-queries";
-import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function SlackCanvasDocument({
   conversationId,
@@ -23,24 +22,15 @@ export function SlackCanvasDocument({
 }) {
   const queryClient = useQueryClient();
   const backend = useSurfacesBackend();
-  const document = useQuery({
-    queryKey: ["chat", workspaceId, "canvas-document", conversationId, fileId],
-    queryFn: async ({ signal }) => {
-      const current = await backend.connectCanvas(
-        conversationId,
-        fileId,
-        signal
-      );
-      queryClient.setQueryData(
-        documentQuery(current.node.id).queryKey,
-        current
-      );
-      return current;
-    },
-    staleTime: 15_000,
-    retry: false,
-    meta: INLINE_ERRORS,
-  });
+  const document = useQuery(
+    canvasDocumentQuery(
+      queryClient,
+      backend,
+      workspaceId,
+      conversationId,
+      fileId
+    )
+  );
   if (document.isError && document.data === undefined) {
     return fallback;
   }

@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Tabs } from "@avazal/ui/components/tabs";
 import {
   ChatCircleIcon,
@@ -16,6 +17,7 @@ import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useBookmarkMutations } from "@/chat/surfaces-mutations";
 import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
+import { useCanvasWarmup } from "@/chat/use-canvas-warmup";
 import { usePinsSync } from "@/chat/use-pins-sync";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
@@ -61,6 +63,14 @@ export function ConversationTabsBar({
   );
   const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
   const active = panelKey(panel);
+  const firstCanvas = tabs.find((tab) => tab.panel.kind === "canvas")?.panel;
+  const warmCanvas = useCanvasWarmup(
+    conversation.id,
+    firstCanvas?.kind === "canvas" && panel.kind !== "canvas"
+      ? firstCanvas.fileId
+      : null
+  );
+  const warmFor = (fileId: ExternalId) => () => warmCanvas(fileId);
   return (
     <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">
       <div className="flex items-center pr-3">
@@ -76,6 +86,11 @@ export function ConversationTabsBar({
               count={tab.count}
               icon={TAB_ICONS[tab.panel.kind]}
               key={tab.key}
+              onIntent={
+                tab.panel.kind === "canvas"
+                  ? warmFor(tab.panel.fileId)
+                  : undefined
+              }
               panel={tab.panel}
             >
               {tab.label}
