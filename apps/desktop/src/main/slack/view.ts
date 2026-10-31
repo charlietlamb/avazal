@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
+import type { SlackSignInRequest } from "@avazal/schema/desktop";
 import { BrowserWindow, net, type Session, session } from "electron";
 import { slackTeams, slackTokenFor } from "./local-config";
-import { connectAllows, isSlackPage, readOnlyBlocks } from "./request-policy";
+import {
+  isSlackPage,
+  readOnlyBlocks,
+  signedInPage,
+  signInAllows,
+} from "./request-policy";
 import type { SlackResponse } from "./web-api";
 
 const SLACK_PARTITION = "persist:slack";
@@ -17,29 +22,19 @@ const TOKEN_TRIES = 20;
 const TOKEN_POLL_MS = 500;
 const MINT_TRIES = 25;
 const MINT_POLL_MS = 1000;
-const CONNECT_TIMEOUT_MS = 15 * 60 * 1000;
+const SIGN_IN_TIMEOUT_MS = 15 * 60 * 1000;
 const MISS_TTL_MS = 15 * 60 * 1000;
 const CONFIG_EXPR = `location.origin === ${JSON.stringify(SLACK_ORIGIN)} ? localStorage.getItem('localConfig_v2') : null`;
 
-type ConnectResult = "connected" | "failed";
-
-interface ConnectRequest {
-  readonly appOrigins: readonly string[];
-  readonly callbackPath: string;
-  readonly errorPath: string;
-  readonly linkUrl: string;
-  readonly onResult: (result: ConnectResult) => void;
-}
-
 export interface SlackView {
   readonly clear: () => Promise<void>;
-  readonly connect: (request: ConnectRequest) => Promise<void>;
   readonly post: (
     method: string,
     body: URLSearchParams
   ) => Promise<SlackResponse>;
   readonly refresh: (teamId: string) => Promise<string | null>;
   readonly session: Session;
+  readonly signIn: (request: SlackSignInRequest) => Promise<boolean>;
   readonly token: (teamId: string) => Promise<string | null>;
 }
 
@@ -65,8 +60,20 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-const isOrigin = (url: string, origin: string) =>
-  URL.canParse(url) && new URL(url).origin === origin;
+const signInUrl = (domain: string | null) =>
+  domain === null ? "https://slack.com/signin" : `https://${domain}.slack.com/`;
+
+const prefillEmail = (email: string) => `(() => {
+  const input = document.querySelector('[data-qa="email_field"]');
+  if (!(input instanceof HTMLInputElement) || input.value !== "") {
+    return input instanceof HTMLInputElement;
+  }
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  setter.call(input, ${JSON.stringify(email)});
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+  return true;
+})()`;
 
 const guardNavigation = (
   window: BrowserWindow,
@@ -178,9 +185,9 @@ export const createSlackView = (): SlackView => {
   const makeWindow = (show: boolean) =>
     new BrowserWindow({
       show,
-      width: 1180,
-      height: 820,
-      title: "Connect Slack",
+      width: 520,
+      height: 760,
+      title: "Sign in to Slack",
       webPreferences: {
         partition: SLACK_PARTITION,
         sandbox: true,
@@ -300,12 +307,19 @@ export const createSlackView = (): SlackView => {
     return fetchToken(teamId);
   };
 
-  const mintWebSession = () =>
+  const mintToken = (teamId: string) =>
     withTokenWindow((window) =>
       pollTeams(window, MINT_TRIES, MINT_POLL_MS, (teams) =>
-        teams.size > 0 ? teams.size : null
+        slackTokenFor(teams, teamId)
       )
-    ).catch(() => null);
+    )
+      .catch(() => null)
+      .then((found) => {
+        if (found !== null) {
+          tokens.set(teamId, found);
+        }
+        return found;
+      });
 
   const clear = async () => {
     generation += 1;
@@ -322,49 +336,78 @@ export const createSlackView = (): SlackView => {
     ]).catch(() => undefined);
   };
 
-  const connect = async ({
-    linkUrl,
-    appOrigins,
-    callbackPath,
-    errorPath,
-    onResult,
-  }: ConnectRequest) => {
+  let signingIn: { window: BrowserWindow; done: Promise<boolean> } | null =
+    null;
+
+  const awaitSignIn = ({ teamId, domain, email }: SlackSignInRequest) => {
     const window = makeWindow(true);
-    guardNavigation(window, (url) => connectAllows(url, appOrigins));
-    window.focus();
-    let settled = false;
-    const finish = async (linked: boolean) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      if (!window.isDestroyed()) {
-        window.webContents.off("did-navigate", onNavigate);
-        window.destroy();
-      }
-      const teams = linked ? await mintWebSession() : null;
-      if (teams !== null) {
+    guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
+    const done = new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = async (arrived: boolean) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        if (!window.isDestroyed()) {
+          window.destroy();
+        }
+        if (!arrived) {
+          resolve(false);
+          return;
+        }
         cooling.clear();
+        resolve((await mintToken(teamId)) !== null);
+      };
+      const timer = setTimeout(() => finish(false), SIGN_IN_TIMEOUT_MS);
+      const arrive = (_event: Electron.Event, url: string) => {
+        if (signedInPage(url)) {
+          finish(true);
+        }
+      };
+      window.webContents.on("will-navigate", arrive);
+      window.webContents.on("will-redirect", arrive);
+      window.on("closed", () => finish(false));
+      if (email !== null) {
+        let filled = false;
+        window.webContents.on("did-finish-load", async () => {
+          if (filled || window.isDestroyed()) {
+            return;
+          }
+          filled = await window.webContents
+            .executeJavaScript(prefillEmail(email), true)
+            .then((found: unknown) => found === true)
+            .catch(() => false);
+        });
       }
-      onResult(teams === null ? "failed" : "connected");
-    };
-    window.on("closed", () => {
-      finish(false);
     });
-    const returnPaths = new Set([DESKTOP_RETURN_PATH, callbackPath, errorPath]);
-    function onNavigate(_event: Electron.Event, url: string) {
-      const returned = appOrigins.some(
-        (origin) =>
-          isOrigin(url, origin) && returnPaths.has(new URL(url).pathname)
-      );
-      if (returned) {
-        finish(true);
-      }
-    }
-    window.webContents.on("did-navigate", onNavigate);
-    setTimeout(() => finish(false), CONNECT_TIMEOUT_MS);
-    await window.webContents.loadURL(linkUrl).catch(() => undefined);
+    window.webContents.loadURL(signInUrl(domain)).catch(() => undefined);
+    return { window, done };
   };
 
-  return { session: slackSession, clear, connect, post, token, refresh };
+  const signIn = async (request: SlackSignInRequest) => {
+    if (signingIn !== null && !signingIn.window.isDestroyed()) {
+      signingIn.window.focus();
+      return signingIn.done;
+    }
+    if (request.fresh) {
+      await clear();
+    } else {
+      cooling.delete(request.teamId);
+      tokens.delete(request.teamId);
+      if ((await fetchToken(request.teamId)) !== null) {
+        return true;
+      }
+    }
+    const current = awaitSignIn(request);
+    signingIn = current;
+    return current.done.finally(() => {
+      if (signingIn === current) {
+        signingIn = null;
+      }
+    });
+  };
+
+  return { session: slackSession, clear, post, refresh, signIn, token };
 };

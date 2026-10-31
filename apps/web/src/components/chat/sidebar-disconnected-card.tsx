@@ -4,11 +4,18 @@ import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
+interface CardAction {
+  readonly label: string;
+  readonly run: () => Promise<void>;
+}
+
 export function SidebarDisconnectedCard({
+  action,
   provider,
   title = `${PROVIDER_LABEL[provider]} disconnected`,
   body = "Reading works. Sending is paused.",
 }: {
+  readonly action?: CardAction;
   readonly provider: ChatProviderId;
   readonly title?: string;
   readonly body?: string;
@@ -25,11 +32,15 @@ export function SidebarDisconnectedCard({
       <p className="text-ink-faint text-xs leading-4">{body}</p>
       <Button
         className="mt-0.5 w-full text-xs"
-        onClick={() => startChatConnect(provider)}
+        onClick={() =>
+          action === undefined
+            ? startChatConnect(provider)
+            : action.run().catch(() => undefined)
+        }
         size="mail"
         variant="brand"
       >
-        Reconnect
+        {action?.label ?? "Reconnect"}
       </Button>
     </div>
   );

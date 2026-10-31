@@ -50,6 +50,14 @@ export const SlackThreadRequest = Schema.Struct({
 });
 export type SlackThreadRequest = typeof SlackThreadRequest.Type;
 
+export const SlackSignInRequest = Schema.Struct({
+  teamId: Schema.String,
+  domain: Schema.NullOr(Schema.String),
+  email: Schema.NullOr(Schema.String),
+  fresh: Schema.Boolean,
+});
+export type SlackSignInRequest = typeof SlackSignInRequest.Type;
+
 export const SlackImportStatus = Schema.Literal(
   "ok",
   "signed_out",
@@ -65,7 +73,7 @@ export type SlackImportStatuses = typeof SlackImportStatuses.Type;
 export const DesktopInvoke = {
   cancelRead: Schema.String,
   openSlack: Schema.String,
-  connectSlackSession: Schema.Null,
+  signInSlack: SlackSignInRequest,
   syncSlackThreads: Schema.Null,
   refreshSlackImport: Schema.Null,
   importSlackHistory: SlackHistoryRequest,

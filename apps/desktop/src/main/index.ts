@@ -4,7 +4,6 @@ import {
   DESKTOP_SCHEME,
   desktopChannel,
 } from "@avazal/schema/desktop-bridge";
-import { CHAT_CONNECT_RESULT_PATH } from "@avazal/schema/errors";
 import {
   app,
   type BrowserWindow,
@@ -154,26 +153,8 @@ const start = async () => {
   auth = desktopAuth;
   handleInvokes({
     openSlack,
-    connectSlackSession: async () => {
-      const ready = await desktopAuth;
-      const callbackPath = "/chat";
-      const errorPath = CHAT_CONNECT_RESULT_PATH;
-      const linkUrl = await ready.linkUrl({
-        providerId: "slack",
-        callbackPath,
-        errorPath,
-      });
-      await slackView.connect({
-        linkUrl,
-        appOrigins: [config.webUrl, DESKTOP_ORIGIN],
-        callbackPath,
-        errorPath,
-        onResult: (result) => {
-          if (result === "connected") {
-            slack.sync(true);
-          }
-        },
-      });
+    signInSlack: async (request) => {
+      await slackView.signIn(request).finally(() => slack.sync(true));
     },
     syncSlackThreads: () => slack.syncThreads(true),
     refreshSlackImport: () => slack.sync(true),

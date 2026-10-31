@@ -1,5 +1,5 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { ChatData } from "@/chat/chat-data";
@@ -23,6 +23,7 @@ import {
 import { clearConnectPending, useConnectPending } from "@/chat/connect-pending";
 import { queryFailure } from "@/chat/query-failure";
 import { slackImporter } from "@/chat/slack-importer";
+import { signInToSlack } from "@/chat/slack-sign-in";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
@@ -50,17 +51,31 @@ export function useChatData(
     refetchInterval:
       linking === null ? workspacesQuery.refetchInterval : CONNECT_POLL_MS,
   });
-  const connectedCount = workspaces.data?.length;
-  const seenCount = useRef(connectedCount);
+  const queryClient = useQueryClient();
+  const seenIds = useRef<ReadonlySet<ChatWorkspaceId> | null>(null);
   useEffect(() => {
-    if (connectedCount === undefined) {
+    if (workspaces.data === undefined) {
       return;
     }
-    if (seenCount.current !== undefined && connectedCount > seenCount.current) {
-      clearConnectPending();
+    const seen = seenIds.current;
+    seenIds.current = new Set(
+      workspaces.data.map(({ workspace }) => workspace.id)
+    );
+    const added =
+      seen === null
+        ? []
+        : workspaces.data.filter(({ workspace }) => !seen.has(workspace.id));
+    if (added.length === 0) {
+      return;
     }
-    seenCount.current = connectedCount;
-  }, [connectedCount]);
+    clearConnectPending();
+    if (linking === null) {
+      return;
+    }
+    for (const connection of added) {
+      signInToSlack(queryClient, connection).catch(() => undefined);
+    }
+  }, [workspaces.data, linking, queryClient]);
   const navigate = useNavigate();
   useEffect(() => {
     if (workspaces.data === undefined) {

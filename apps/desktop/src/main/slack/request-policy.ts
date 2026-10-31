@@ -1,11 +1,7 @@
 const READ_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
 const SLACK_DOMAIN = "slack.com";
 const TELEMETRY_DOMAIN = "slackb.com";
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
-  "localhost",
-  "127.0.0.1",
-  "[::1]",
-]);
+const CLIENT_HOST = "app.slack.com";
 const SIDE_EFFECT_PATH = /^\/(api|beacon|clog|track|metrics)(\/|$)/i;
 
 const parseUrl = (url: string) => (URL.canParse(url) ? new URL(url) : null);
@@ -22,17 +18,18 @@ export const isSlackPage = (url: string) => {
   );
 };
 
-export const connectAllows = (url: string, appOrigins: readonly string[]) => {
+export const signInAllows = (url: string) =>
+  parseUrl(url)?.protocol === "https:";
+
+export const signedInPage = (url: string) => {
   const parsed = parseUrl(url);
-  if (parsed === null) {
+  if (parsed === null || !isSlackPage(url)) {
     return false;
   }
   return (
-    parsed.protocol === "https:" ||
-    appOrigins.some(
-      (origin) => url === origin || url.startsWith(`${origin}/`)
-    ) ||
-    (parsed.protocol === "http:" && LOOPBACK_HOSTS.has(parsed.hostname))
+    (parsed.hostname === CLIENT_HOST &&
+      parsed.pathname.startsWith("/client")) ||
+    parsed.pathname.startsWith("/ssb/redirect")
   );
 };
 

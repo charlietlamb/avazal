@@ -2,9 +2,11 @@ import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { conversationTitle, sidebarSections } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
+import { signInToSlack } from "@/chat/slack-sign-in";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useSlackSession } from "@/chat/use-slack-session";
 import {
@@ -118,12 +120,12 @@ const syncOfRows = (
 
 const SESSION_NOTICE = {
   signed_out: {
-    title: "Slack sign-in expired",
-    body: "Reconnect to finish importing history.",
+    title: "Sign in to Slack",
+    body: "Brings in your history and followed threads.",
   },
   account_mismatch: {
     title: "Different Slack account",
-    body: "Reconnect with the account you linked to keep importing.",
+    body: "Sign in as the account you connected to keep importing.",
   },
 } as const;
 
@@ -137,15 +139,22 @@ function SidebarNotice({
   readonly state: WorkspaceState;
 }) {
   const session = useSlackSession(connection.workspace.id);
+  const queryClient = useQueryClient();
   if (state === "disconnected") {
     return <SidebarDisconnectedCard provider={connection.workspace.provider} />;
   }
-  if (
-    (session === "signed_out" || session === "account_mismatch") &&
-    state !== "live"
-  ) {
+  if (session === "signed_out" || session === "account_mismatch") {
     return (
       <SidebarDisconnectedCard
+        action={{
+          label: "Sign in to Slack",
+          run: () =>
+            signInToSlack(
+              queryClient,
+              connection,
+              session === "account_mismatch"
+            ),
+        }}
         provider={connection.workspace.provider}
         {...SESSION_NOTICE[session]}
       />

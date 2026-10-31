@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { connectAllows, isSlackPage, readOnlyBlocks } from "./request-policy";
+import {
+  isSlackPage,
+  readOnlyBlocks,
+  signedInPage,
+  signInAllows,
+} from "./request-policy";
 
 describe("slack request policy", () => {
   test("token windows load pages and assets but never call Slack", () => {
@@ -44,15 +49,23 @@ describe("slack request policy", () => {
     ]).toEqual([true, true, false, false, false]);
   });
 
-  test("the connect window allows sign-in pages and the app only", () => {
-    const app = ["https://app.avazal.com", "app://avazal"];
+  test("the sign-in window allows https pages only", () => {
     expect([
-      connectAllows("https://accounts.google.com/o/oauth2", app),
-      connectAllows("http://localhost:3005/chat", app),
-      connectAllows("app://avazal/chat", app),
-      connectAllows("http://evil.example/", app),
-      connectAllows("slack://open", app),
-      connectAllows("file:///etc/passwd", app),
-    ]).toEqual([true, true, true, false, false, false]);
+      signInAllows("https://avazal.slack.com/"),
+      signInAllows("https://accounts.google.com/o/oauth2"),
+      signInAllows("http://evil.example/"),
+      signInAllows("slack://open"),
+      signInAllows("file:///etc/passwd"),
+    ]).toEqual([true, true, false, false, false]);
+  });
+
+  test("sign-in finishes when Slack heads for the client", () => {
+    expect([
+      signedInPage("https://app.slack.com/client/T0CB9435L4X"),
+      signedInPage("https://avazal.slack.com/ssb/redirect"),
+      signedInPage("https://avazal.slack.com/"),
+      signedInPage("https://avazal.slack.com/client"),
+      signedInPage("https://evil.example/client"),
+    ]).toEqual([true, true, false, false, false]);
   });
 });
