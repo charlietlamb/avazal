@@ -50,7 +50,7 @@ export interface CalendarScreenProps extends CalendarPlace {
   readonly user: SidebarUserInfo | null;
 }
 
-const SETTLING_POLL_MS = 5000;
+const SETTLING_POLL_MS = 1000;
 
 export function CalendarScreen({
   date,

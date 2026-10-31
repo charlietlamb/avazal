@@ -76,9 +76,14 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
       const session = yield* browser;
       yield* signUp(session, "owner@acme.test");
 
+      const reconnects = yield* PubSub.subscribe(yield* MailboxReconnects);
       const first = yield* linkGmail(session);
       const linked = yield* rows;
       const mailboxId = toMailAccountId(linked.mailboxes[0]?.id);
+
+      expect(Chunk.toReadonlyArray(yield* Queue.takeAll(reconnects))).toEqual([
+        mailboxId,
+      ]);
 
       expect(first.authorize.searchParams.get("scope")).toBe(
         "openid email profile https://www.googleapis.com/auth/gmail.modify"
@@ -113,7 +118,6 @@ it.live(AuthHarness)("Better Auth gmail connection", (it) => {
         },
       ]);
 
-      const reconnects = yield* PubSub.subscribe(yield* MailboxReconnects);
       yield* linkGmail(session);
       const relinked = yield* rows;
 

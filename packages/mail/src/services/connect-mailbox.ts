@@ -132,6 +132,7 @@ export const ConnectMailboxLive = Layer.effect(
         if (!created) {
           return;
         }
+        yield* PubSub.publish(reconnects, created);
         yield* backfill(created);
         yield* checkSendingDomain(created);
         return created;
