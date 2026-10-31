@@ -63,8 +63,16 @@ export const BlankTab = Schema.Struct({
 });
 export type BlankTab = typeof BlankTab.Type;
 
+export const SettingsTab = Schema.Struct({
+  id: Schema.Literal("settings"),
+  kind: Schema.Literal("settings"),
+  section: Schema.String,
+});
+export type SettingsTab = typeof SettingsTab.Type;
+
 export const OpenTab = Schema.Union(
   SectionTab,
+  SettingsTab,
   ChatTab,
   ThreadTab,
   HomeTab,
@@ -112,6 +120,15 @@ export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
 export const isBlankTab = (tab: MenuTab): tab is BlankTab =>
   "kind" in tab && tab.kind === "blank";
 
+export const isSettingsTab = (tab: MenuTab): tab is SettingsTab =>
+  "kind" in tab && tab.kind === "settings";
+
+export const settingsTab = (section: string): SettingsTab => ({
+  id: "settings",
+  kind: "settings",
+  section,
+});
+
 export const blankTab = (): BlankTab => ({
   id: `blank:${crypto.randomUUID()}`,
   kind: "blank",
@@ -129,6 +146,9 @@ const sameTab = (current: OpenTab, next: OpenTab) => {
   if (isDocumentTab(current) && isDocumentTab(next)) {
     return current.title === next.title;
   }
+  if (isSettingsTab(current) && isSettingsTab(next)) {
+    return current.section === next.section;
+  }
   return current.id === next.id;
 };
 
@@ -144,17 +164,6 @@ export const openTab = (
       : tabs.with(index, tab);
   }
   return [...tabs, tab].slice(-MAX_TABS);
-};
-
-export const insertTabAfter = (
-  tabs: readonly OpenTab[],
-  tab: OpenTab,
-  afterId: string | null
-): readonly OpenTab[] => {
-  const index = tabs.findIndex((candidate) => candidate.id === afterId);
-  const next =
-    index === -1 ? [...tabs, tab] : tabs.toSpliced(index + 1, 0, tab);
-  return next.slice(-MAX_TABS);
 };
 
 export const fillTab = (
@@ -280,16 +289,20 @@ export const shownRange = (
   return { start, end: start + capacity };
 };
 
-export type TabGroup = "Chat" | "Mail" | "Calendar" | "Files";
+export type TabGroup = "Chat" | "Mail" | "Calendar" | "Files" | "Settings";
 
 export const TAB_GROUPS: readonly TabGroup[] = [
   "Chat",
   "Mail",
   "Calendar",
   "Files",
+  "Settings",
 ];
 
 export const tabGroup = (tab: MenuTab): TabGroup => {
+  if (isSettingsTab(tab)) {
+    return "Settings";
+  }
   if (isDocumentTab(tab) || isFilesHomeTab(tab)) {
     return "Files";
   }

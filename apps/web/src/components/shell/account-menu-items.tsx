@@ -7,9 +7,11 @@ import {
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { keyGlyphs } from "@avazal/ui/lib/key-glyphs";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
-import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { AccountSwitcher } from "@/components/mail/account-switcher";
+import {
+  AccountSwitcher,
+  type SwitcherOpenState,
+} from "@/components/mail/account-switcher";
 import { WorkspaceSwitcher } from "@/components/mail/workspace-switcher";
 import {
   AccountSignOutIcon,
@@ -18,6 +20,9 @@ import {
 import { startSignOut } from "@/errors/show-error-toast";
 import { useDeviceAccounts } from "@/lib/use-device-accounts";
 import { keysFor } from "@/mail/keymap";
+import { isSettingsTab, settingsTab } from "@/tabs/tab-model";
+import { openTabs } from "@/tabs/tab-store";
+import { useOpenTab } from "@/tabs/use-open-tab";
 
 export interface SidebarUserInfo {
   readonly email: string;
@@ -27,24 +32,26 @@ export interface SidebarUserInfo {
 
 export function AccountMenuItems({
   shortcuts = null,
-  preferences,
+  switcher,
   user,
 }: {
   readonly shortcuts?: ReactNode;
-  readonly preferences?: { readonly label: string; readonly open: () => void };
+  readonly switcher?: SwitcherOpenState;
   readonly user: SidebarUserInfo | null;
 }) {
-  const navigate = useNavigate();
+  const openTab = useOpenTab();
   const mod = useMetaKeyLabel();
   const accounts = useDeviceAccounts();
   return (
     <>
       <DropdownMenuGroup>
         <DropdownMenuItem
-          onClick={preferences?.open ?? (() => navigate({ to: "/settings" }))}
+          onClick={() =>
+            openTab(openTabs().find(isSettingsTab) ?? settingsTab("profile"))
+          }
         >
           <AccountSlidersIcon />
-          <span className="flex-1">{preferences?.label ?? "Preferences"}</span>
+          <span className="flex-1">Settings</span>
           <DropdownMenuShortcut>
             {keyGlyphs(keysFor("settings.open"), mod).join("")}
           </DropdownMenuShortcut>
@@ -53,6 +60,7 @@ export function AccountMenuItems({
         <AccountSwitcher
           accounts={accounts}
           currentEmail={user?.email ?? null}
+          openState={switcher}
         />
       </DropdownMenuGroup>
       <WorkspaceSwitcher />

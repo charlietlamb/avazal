@@ -22,7 +22,6 @@ import {
   startSwitchAccount,
 } from "@/errors/show-error-toast";
 import type { DeviceAccount } from "@/lib/device-accounts";
-import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 
 const MAX_NUMBERED_ACCOUNTS = 9;
 
@@ -32,17 +31,22 @@ const switchTo = (account: DeviceAccount) => {
   }
 };
 
+export interface SwitcherOpenState {
+  readonly onOpenChange: (open: boolean) => void;
+  readonly open: boolean;
+}
+
 export function AccountSwitcher({
   accounts,
   currentEmail,
+  openState,
 }: {
   readonly accounts: readonly DeviceAccount[];
   readonly currentEmail: string | null;
+  readonly openState?: SwitcherOpenState | undefined;
 }) {
   const isCurrent = (account: DeviceAccount) =>
     account.active || account.email === currentEmail;
-  const open = useMailUiSelect((state) => state.overlay === "accounts");
-  const dispatch = useMailUiDispatch();
   const switchByNumber = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = Number.parseInt(event.key, 10) - 1;
     const account = accounts[index];
@@ -54,10 +58,8 @@ export function AccountSwitcher({
   };
   return (
     <DropdownMenuSub
-      onOpenChange={(next) =>
-        dispatch({ type: "overlay", overlay: next ? "accounts" : "account" })
-      }
-      open={open}
+      onOpenChange={openState?.onOpenChange}
+      open={openState?.open}
     >
       <DropdownMenuSubTrigger>
         <UserSwitchIcon className={MENU_ICON} />

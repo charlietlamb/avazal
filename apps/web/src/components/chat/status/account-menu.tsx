@@ -21,7 +21,10 @@ import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
 import { SendTimeDialog } from "@/components/mail/send-time-dialog";
 import { AccountMenuHeader } from "@/components/shell/account-menu-header";
-import { AccountPersonIcon } from "@/components/shell/account-menu-icons";
+import {
+  AccountBellIcon,
+  AccountPersonIcon,
+} from "@/components/shell/account-menu-icons";
 import {
   AccountMenuItems,
   type SidebarUserInfo,
@@ -91,15 +94,19 @@ export function AccountMenu({
             Edit profile
           </DropdownMenuItem>
           <AccountMenuItems
-            preferences={{
-              label: "Notifications",
-              open: () => {
-                navigate({
-                  to: ".",
-                  search: preferencesSearch("notifications"),
-                }).catch(() => undefined);
-              },
-            }}
+            shortcuts={
+              <DropdownMenuItem
+                onClick={() => {
+                  navigate({
+                    to: ".",
+                    search: preferencesSearch("notifications"),
+                  }).catch(() => undefined);
+                }}
+              >
+                <AccountBellIcon />
+                Notifications
+              </DropdownMenuItem>
+            }
             user={user}
           />
         </DropdownMenuContent>

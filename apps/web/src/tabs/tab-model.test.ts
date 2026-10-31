@@ -4,13 +4,13 @@ import {
   CHAT_HOME_TAB,
   closeTab,
   fillTab,
-  insertTabAfter,
   MAX_TABS,
   menuTabs,
   navigateTab,
   openTab,
   replaceTab,
   sectionTab,
+  settingsTab,
   shownRange,
   stepTab,
   type ThreadTab,
@@ -115,6 +115,17 @@ describe("section tabs", () => {
   });
 });
 
+describe("settings tab", () => {
+  test("stays one tab that follows the open section", () => {
+    const tabs = openTab(
+      [tab("a"), settingsTab("profile")],
+      settingsTab("labels")
+    );
+    expect(tabs).toEqual([tab("a"), settingsTab("labels")]);
+    expect(tabGroup(settingsTab("labels"))).toBe("Settings");
+  });
+});
+
 describe("stepTab", () => {
   const tabs = [tab("a"), sectionTab("calendar"), tab("b")];
 
@@ -213,20 +224,6 @@ test("Activity closes and reopens through the same tab list", () => {
 });
 
 const blank: BlankTab = { id: "blank:1", kind: "blank" };
-
-describe("insertTabAfter", () => {
-  test("opens the blank tab right after the active one", () => {
-    expect(
-      insertTabAfter([tab("a"), tab("b")], blank, "a").map(({ id }) => id)
-    ).toEqual(["a", "blank:1", "b"]);
-  });
-
-  test("puts it last when the active tab isn't open", () => {
-    expect(insertTabAfter([tab("a")], blank, null).map(({ id }) => id)).toEqual(
-      ["a", "blank:1"]
-    );
-  });
-});
 
 describe("fillTab", () => {
   test("replaces the blank tab in place", () => {

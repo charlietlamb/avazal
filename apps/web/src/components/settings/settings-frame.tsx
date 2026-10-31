@@ -3,12 +3,11 @@ import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { MailHomeContext } from "@/components/mail/mail-link";
-import { MailSidebar } from "@/components/mail/mail-sidebar";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import { SettingsCommands } from "@/components/settings/settings-commands";
 import { SettingsContent } from "@/components/settings/settings-content";
-import { SettingsNav } from "@/components/settings/settings-nav";
-import { SettingsTopBar } from "@/components/settings/settings-top-bar";
+import { SettingsSidebar } from "@/components/settings/settings-sidebar";
+import { SettingsTabBar } from "@/components/settings/settings-tab-bar";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import {
@@ -50,11 +49,10 @@ export function SettingsFrame({
           style={APP_SIDEBAR_STYLE}
         >
           <SettingsCommands>
-            <MailSidebar now={now} page={page} user={user} view={null} />
+            <SettingsSidebar now={now} page={page} user={user} />
             <div className="flex min-w-0 flex-1 flex-col desktop:pt-(--titlebar-height) pt-1 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
-              <SettingsTopBar />
+              <SettingsTabBar />
               <SettingsPanel>
-                <SettingsNav />
                 <SettingsContent>{children}</SettingsContent>
               </SettingsPanel>
             </div>

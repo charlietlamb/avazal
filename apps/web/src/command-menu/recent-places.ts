@@ -5,6 +5,7 @@ import {
   DocumentTab,
   HomeTab,
   SectionTab,
+  SettingsTab,
   ThreadTab,
 } from "@/tabs/tab-model";
 
@@ -15,7 +16,8 @@ export const RecentPlace = Schema.Union(
   ThreadTab,
   DocumentTab,
   SectionTab,
-  HomeTab
+  HomeTab,
+  SettingsTab
 );
 export type RecentPlace = typeof RecentPlace.Type;
 

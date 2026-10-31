@@ -172,7 +172,7 @@ export function TabStrip({
           tabs={tabs}
         />
       ) : null}
-      <NewTabButton onClick={() => openBlankTab(activeId)} />
+      <NewTabButton onClick={openBlankTab} />
     </nav>
   );
 }

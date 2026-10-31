@@ -5,6 +5,7 @@ import {
   isDocumentTab,
   isHomeTab,
   isSectionTab,
+  isSettingsTab,
 } from "@/tabs/tab-model";
 
 const CHAT_KIND: Readonly<Record<ChatTabGlyph, string>> = {
@@ -21,7 +22,7 @@ export const recentPlaceKind = (place: RecentPlace) => {
   if (isDocumentTab(place)) {
     return "Document";
   }
-  if (isSectionTab(place) || isHomeTab(place)) {
+  if (isSectionTab(place) || isHomeTab(place) || isSettingsTab(place)) {
     return "Page";
   }
   return "Mail";

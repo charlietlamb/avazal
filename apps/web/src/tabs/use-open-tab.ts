@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { type ChatView, patchChatSearch } from "@/chat/chat-view";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
+import { settingsEntry } from "@/settings/settings-sections";
 import {
   type ChatTab,
   isBlankTab,
@@ -12,6 +13,7 @@ import {
   isFilesHomeTab,
   isMailHomeTab,
   isSectionTab,
+  isSettingsTab,
   type MenuTab,
   type OpenTab,
 } from "@/tabs/tab-model";
@@ -64,6 +66,10 @@ export function useOpenTab() {
     (tab: MenuTab | null) => {
       if (tab !== null && isBlankTab(tab)) {
         showBlankTab(tab.id);
+        return;
+      }
+      if (tab !== null && isSettingsTab(tab)) {
+        navigate({ to: settingsEntry(tab.section).to });
         return;
       }
       if (tab !== null && isFilesTab(tab)) {

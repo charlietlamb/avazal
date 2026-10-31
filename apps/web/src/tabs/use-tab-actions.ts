@@ -26,8 +26,6 @@ const remembering = (href: (tab: OpenTab) => string, ids: Set<string>) => {
   }
 };
 
-const openNewTab = () => openBlankTab(null);
-
 export function useTabActions({
   activeId,
 }: {
@@ -41,7 +39,7 @@ export function useTabActions({
   const leaveFor = (keepId: string | null) => {
     const kept = openTabs().find((tab) => tab.id === keepId) ?? null;
     if (kept === null) {
-      openNewTab();
+      openBlankTab();
       return;
     }
     openTab(kept);
@@ -63,7 +61,7 @@ export function useTabActions({
         return;
       }
       if (next === null) {
-        openNewTab();
+        openBlankTab();
         return;
       }
       openTab(next);
@@ -90,7 +88,7 @@ export function useTabActions({
       closeWhere(() => true);
       keepOnlyTab(null);
       if (wasOpen) {
-        openNewTab();
+        openBlankTab();
       }
     },
   };

@@ -33,7 +33,7 @@ export function SettingsSectionSelect({
     >
       <SelectTrigger
         aria-label="Settings section"
-        className="mb-6 w-full sm:hidden"
+        className="mb-6 w-full md:hidden"
       >
         <SelectValue />
       </SelectTrigger>

@@ -21,10 +21,12 @@ import {
   InboxIcon,
   ScheduledIcon,
 } from "@/components/mail/nav-icons";
+import { AccountSlidersIcon } from "@/components/shell/account-menu-icons";
 import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { sectionTarget } from "@/mail/section-tabs";
 import { useThreadActions } from "@/mail/use-thread-actions";
+import { settingsEntry } from "@/settings/settings-sections";
 import type { TabIndicator } from "@/tabs/tab-indicator";
 import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
 import {
@@ -36,9 +38,11 @@ import {
   isFilesHomeTab,
   isMailHomeTab,
   isSectionTab,
+  isSettingsTab,
   isThreadTab,
   type MenuTab,
   type Section,
+  type SettingsTab,
   type ThreadTab,
 } from "@/tabs/tab-model";
 import { showBlankTab, useOpenTabs } from "@/tabs/tab-store";
@@ -171,6 +175,15 @@ const blankView = (id: string): TabView => ({
   ),
 });
 
+const settingsView = (tab: SettingsTab): TabView => ({
+  design: "settings-tab",
+  indicator: null,
+  markRead: null,
+  title: "Settings",
+  mark: <AccountSlidersIcon />,
+  link: (props) => <Link {...props} to={settingsEntry(tab.section).to} />,
+});
+
 const filesHomeView: TabView = {
   design: "home-tab",
   indicator: null,
@@ -223,6 +236,9 @@ export function useTabView() {
     }
     if (isBlankTab(tab)) {
       return blankView(tab.id);
+    }
+    if (isSettingsTab(tab)) {
+      return settingsView(tab);
     }
     if (isFilesHomeTab(tab)) {
       return filesHomeView;

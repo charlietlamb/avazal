@@ -109,5 +109,9 @@ export const settingsSection = (id: SettingsSectionId) => {
   return entry;
 };
 
+export const settingsEntry = (id: string) =>
+  SETTINGS_ENTRIES.find((entry) => entry.id === id) ??
+  settingsSection("profile");
+
 export const sectionAtPath = (pathname: string) =>
   SETTINGS_ENTRIES.find((entry) => pathname.startsWith(entry.to)) ?? null;

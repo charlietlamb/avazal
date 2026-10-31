@@ -26,6 +26,7 @@ export function MailAccountMenu({
   const open = useMailUiSelect(
     (state) => state.overlay === "account" || state.overlay === "accounts"
   );
+  const switcherOpen = useMailUiSelect((state) => state.overlay === "accounts");
   const dispatch = useMailUiDispatch();
   return (
     <DropdownMenu
@@ -57,6 +58,14 @@ export function MailAccountMenu({
               <DropdownMenuShortcut>?</DropdownMenuShortcut>
             </DropdownMenuItem>
           }
+          switcher={{
+            open: switcherOpen,
+            onOpenChange: (next) =>
+              dispatch({
+                type: "overlay",
+                overlay: next ? "accounts" : "account",
+              }),
+          }}
           user={user}
         />
       </DropdownMenuContent>

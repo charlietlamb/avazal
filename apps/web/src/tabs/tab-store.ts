@@ -5,7 +5,6 @@ import {
   blankTab,
   closeTab,
   fillTab,
-  insertTabAfter,
   isChatTab,
   navigateTab,
   type OpenTab,
@@ -129,9 +128,9 @@ export const useShownBlankTab = () =>
     () => null
   );
 
-export const openBlankTab = (afterId: string | null) => {
+export const openBlankTab = () => {
   const tab = blankTab();
-  write(insertTabAfter(snapshot(), tab, afterId));
+  write(openTab(snapshot(), tab));
   showBlank(tab.id);
 };
 
