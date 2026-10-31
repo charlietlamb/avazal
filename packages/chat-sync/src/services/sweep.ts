@@ -24,6 +24,7 @@ import {
   isNull,
   lt,
   notExists,
+  or,
   sql,
 } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Schema } from "effect";
@@ -128,7 +129,11 @@ export const SweepLive = Layer.effect(
             and(
               eq(chatWorkspace.status, "live"),
               inArray(chatWorkspace.provider, [...registered]),
-              gt(chatConversation.latestMessageAt, before(now, ACTIVE_WITHIN))
+              gt(chatConversation.latestMessageAt, before(now, ACTIVE_WITHIN)),
+              or(
+                chatConversation.importEnabled,
+                eq(chatWorkspace.importMode, "all")
+              )
             )
           )
           .orderBy(desc(chatConversation.latestMessageAt))

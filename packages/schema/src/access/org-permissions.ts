@@ -20,6 +20,7 @@ export const statements = {
   share: ["shareOrgWide", "revokeAny"],
   agent: ["manage"],
   audit: ["read"],
+  chatImport: ["manage"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -35,6 +36,7 @@ export const roles = {
     share: ["shareOrgWide", "revokeAny"],
     agent: ["manage"],
     audit: ["read"],
+    chatImport: ["manage"],
   }),
   owner: ac.newRole(statements),
 } as const satisfies Record<OrganizationRole, unknown>;

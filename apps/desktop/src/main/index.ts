@@ -176,6 +176,7 @@ const start = async () => {
       });
     },
     syncSlackThreads: () => slack.syncThreads(true),
+    refreshSlackImport: () => slack.sync(true),
     importSlackHistory: slack.importHistory,
     importSlackThread: slack.importThread,
     requestSlackImport: () => slack.requestStatus(),

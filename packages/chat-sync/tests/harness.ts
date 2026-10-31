@@ -4,7 +4,7 @@ import { type ChatJob, chatGroupOf } from "@avazal/chat/jobs";
 import { type RateBudgets, RateBudgetsLive } from "@avazal/chat/rate-budgets";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { account } from "@avazal/db/schema";
+import { account, chatWorkspace } from "@avazal/db/schema";
 import { Transient } from "@avazal/google-sync/errors";
 import { SlackConfig } from "@avazal/slack/config";
 import { signBody } from "@avazal/slack/signature";
@@ -18,6 +18,7 @@ import {
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
+import { eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
 import { ChatJobs } from "../src/services/chat-jobs";
 import { ChatSync, ChatSyncLive } from "../src/services/chat-sync";
@@ -208,6 +209,12 @@ export const connect = (
         userId,
       },
       Effect.succeed(organizationId)
+    );
+    yield* Effect.promise(() =>
+      db
+        .update(chatWorkspace)
+        .set({ importMode: "all" })
+        .where(eq(chatWorkspace.organizationId, organizationId))
     );
     return { organizationId, userId, accountId, authAccountId };
   });

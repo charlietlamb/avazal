@@ -91,11 +91,14 @@ import {
   chatWorkspaceFiles,
 } from "./chat/surfaces";
 import {
+  chatImportSettings,
   disconnectChatAccount,
   listChatProviders,
   listChatWorkspaces,
   reimportChatWorkspace,
+  setChatChannelImport,
   setChatHistory,
+  setChatImportMode,
 } from "./chat/workspaces";
 import {
   chatAction,
@@ -337,6 +340,9 @@ const ChatWorkspacesLive = HttpApiBuilder.group(
       .handle("providers", listChatProviders)
       .handle("reimport", reimportChatWorkspace)
       .handle("setHistory", setChatHistory)
+      .handle("importSettings", chatImportSettings)
+      .handle("setImportMode", setChatImportMode)
+      .handle("setChannelImport", setChatChannelImport)
       .handle("disconnect", disconnectChatAccount)
 );
 

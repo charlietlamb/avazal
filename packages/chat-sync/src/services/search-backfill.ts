@@ -229,12 +229,17 @@ export const SearchBackfillLive = Layer.effect(
           return;
         }
         if (Option.isNone(conversationId)) {
-          yield* seed(workspace.value).pipe(
-            Effect.catchTag("Transient", skipped("seed"))
-          );
+          if (workspace.value.importMode === "all") {
+            yield* seed(workspace.value).pipe(
+              Effect.catchTag("Transient", skipped("seed"))
+            );
+          }
         } else {
           const target = yield* store.conversation(conversationId.value);
-          if (Option.isSome(target)) {
+          if (
+            Option.isSome(target) &&
+            (yield* store.importable(conversationId.value))
+          ) {
             yield* window(workspace.value, target.value).pipe(
               Effect.catchTag("Transient", skipped("window"))
             );

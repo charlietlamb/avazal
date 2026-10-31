@@ -9,6 +9,7 @@ import {
   chatWorkspace,
   user,
 } from "@avazal/db/schema";
+import type { ImportMode } from "@avazal/schema/chat";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
@@ -45,7 +46,10 @@ const linkSlack = (
     await session.get(`${callback.pathname}${callback.search}`);
   });
 
-export const connectSlack = (slug: string) =>
+export const connectSlack = (
+  slug: string,
+  importMode: ImportMode | null = "all"
+) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const sync = yield* ChatSync;
@@ -82,6 +86,14 @@ export const connectSlack = (slug: string) =>
       return yield* Effect.dieMessage(`${slug} has no chat workspace`);
     }
     const workspaceId = toWorkspaceId(linked.workspaceId);
+    if (importMode !== null) {
+      yield* Effect.promise(() =>
+        db
+          .update(chatWorkspace)
+          .set({ importMode })
+          .where(eq(chatWorkspace.id, workspaceId))
+      );
+    }
     yield* sync.handle({ _tag: "ChatWorkspaceSync", workspaceId });
     const conversations = yield* Effect.promise(() =>
       db

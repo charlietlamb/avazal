@@ -43,6 +43,12 @@ export const SETTINGS_GROUPS = [
         command: "View plan and usage",
         to: "/settings/billing",
       },
+      {
+        id: "slack-import",
+        label: "Slack import",
+        command: "Choose which Slack channels to import",
+        to: "/settings/slack-import",
+      },
     ],
   },
   {

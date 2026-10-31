@@ -41,6 +41,11 @@ import {
   ConversationId,
   ExternalId,
 } from "./chat-ids";
+import {
+  ImportSettings,
+  SetChannelImport,
+  SetImportMode,
+} from "./chat-import-settings";
 import { ChatMessage } from "./chat-message";
 import {
   ImportPlan,
@@ -256,6 +261,43 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       .setPayload(Schema.Struct({ historyDays: HistoryDays }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "importSettings",
+      "/v1/chat/workspaces/:workspaceId/import"
+    )
+      .setPath(WorkspacePath)
+      .addSuccess(ImportSettings)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "setImportMode",
+      "/v1/chat/workspaces/:workspaceId/import"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SetImportMode)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "setChannelImport",
+      "/v1/chat/workspaces/:workspaceId/import/:conversationId"
+    )
+      .setPath(
+        Schema.Struct({
+          workspaceId: ChatWorkspaceId,
+          conversationId: ConversationId,
+        })
+      )
+      .setPayload(SetChannelImport)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
   )
   .add(
     HttpApiEndpoint.del("disconnect", "/v1/chat/accounts/:accountId")

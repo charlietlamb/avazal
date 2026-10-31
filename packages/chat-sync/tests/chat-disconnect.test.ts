@@ -38,6 +38,7 @@ const Accounts = Layer.succeed(
     authLinkOf: () => unused,
     byAuthAccount: () => unused,
     ensureWorkspace: () => unused,
+    organizationRole: () => unused,
     providerOf: () => Effect.succeed(Option.some(SLACK)),
     requireReconnect: () => unused,
     upsertAccount: () => unused,

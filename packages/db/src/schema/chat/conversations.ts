@@ -26,6 +26,7 @@ export const chatConversation = pgTable(
     shared: text("shared").notNull().default("none"),
     isArchived: boolean("is_archived").notNull().default(false),
     isReadOnly: boolean("is_read_only").notNull().default(false),
+    importEnabled: boolean("import_enabled").notNull().default(false),
     properties: sealed("properties").notNull(),
     createdBy: text("created_by"),
     remoteCreatedAt: instant("remote_created_at"),

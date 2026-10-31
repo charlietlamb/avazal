@@ -2,6 +2,8 @@ import { ChatAccounts, ChatAccountsLive } from "@avazal/chat/chat-accounts";
 import { ChatBotGrants, ChatBotGrantsLive } from "@avazal/chat/chat-bot-grants";
 import { ChatDeletionLive } from "@avazal/chat/chat-deletion";
 import { ChatProviders } from "@avazal/chat/chat-provider";
+import { permits } from "@avazal/schema/access/org-permissions";
+import { defaultImportMode } from "@avazal/schema/chat";
 import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
 import { Context, Data, Effect, Layer, Option, Schema } from "effect";
 import { ChatDisconnect, ChatDisconnectLive } from "./chat-disconnect";
@@ -92,6 +94,10 @@ export const ConnectChatLive = Layer.effect(
         if (!organizationId) {
           return yield* new ChatWithoutOrganization();
         }
+        const role = yield* accounts.organizationRole(
+          account.userId,
+          organizationId
+        );
         const workspaceId = yield* accounts.ensureWorkspace({
           organizationId,
           provider: providerId,
@@ -102,6 +108,9 @@ export const ConnectChatLive = Layer.effect(
           ownAppId: null,
           plan: null,
           status: "connecting",
+          importMode: defaultImportMode(
+            permits(role, { chatImport: ["manage"] })
+          ),
         });
         const chatAccountId = yield* accounts.upsertAccount({
           organizationId,

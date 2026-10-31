@@ -67,6 +67,7 @@ export const DesktopInvoke = {
   openSlack: Schema.String,
   connectSlackSession: Schema.Null,
   syncSlackThreads: Schema.Null,
+  refreshSlackImport: Schema.Null,
   importSlackHistory: SlackHistoryRequest,
   importSlackThread: SlackThreadRequest,
   requestSlackImport: Schema.Null,

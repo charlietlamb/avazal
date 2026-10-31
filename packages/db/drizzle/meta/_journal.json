@@ -421,6 +421,13 @@
       "when": 1793398870685,
       "tag": "0059_illegal_night_thrasher",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1793447540614,
+      "tag": "0060_nice_crystal",
+      "breakpoints": true
     }
   ]
 }

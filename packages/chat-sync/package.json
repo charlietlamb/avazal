@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./account-control": "./src/services/account-control.ts",
+    "./import-settings": "./src/services/import-settings.ts",
     "./chat-channels": "./src/services/chat-channels.ts",
     "./chat-disconnect": "./src/services/chat-disconnect.ts",
     "./chat-jobs": "./src/services/chat-jobs.ts",

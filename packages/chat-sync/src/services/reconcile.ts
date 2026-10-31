@@ -134,7 +134,10 @@ export const ReconcileLive = Layer.effect(
     const reconcile = (conversationId: ConversationId) =>
       Effect.gen(function* () {
         const conversation = yield* store.conversation(conversationId);
-        if (Option.isNone(conversation)) {
+        if (
+          Option.isNone(conversation) ||
+          !(yield* store.importable(conversationId))
+        ) {
           return;
         }
         const target = conversation.value;

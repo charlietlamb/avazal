@@ -52,6 +52,7 @@ test("each role grants exactly its row of the permission table", () => {
       "share:revokeAny",
       "agent:manage",
       "audit:read",
+      "chatImport:manage",
     ],
     admin: [
       "organization:update",
@@ -75,6 +76,7 @@ test("each role grants exactly its row of the permission table", () => {
       "share:revokeAny",
       "agent:manage",
       "audit:read",
+      "chatImport:manage",
     ],
     member: ["ac:read", "share:shareOrgWide"],
   });

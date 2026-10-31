@@ -179,6 +179,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_workspaces.enterprise_external_id": "Slack enterprise id",
   "chat_workspaces.plan": ENUM,
   "chat_workspaces.status": ENUM,
+  "chat_workspaces.import_mode": ENUM,
   "chat_workspaces.status_reason": "disconnect reason code",
   "chat_workspaces.own_app_id": "Slack app id",
   "contact_emails.organization_id": ID,

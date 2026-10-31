@@ -62,6 +62,12 @@ export const StoredHistoryDays = Schema.Union(
   )
 );
 
+export const ImportMode = Schema.Literal("all", "selected");
+export type ImportMode = typeof ImportMode.Type;
+
+export const defaultImportMode = (canManageImport: boolean): ImportMode =>
+  canManageImport ? "selected" : "all";
+
 export const Workspace = Schema.Struct({
   id: ChatWorkspaceId,
   provider: ChatProviderId,

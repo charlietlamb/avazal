@@ -594,9 +594,13 @@ export const ChatReadsLive = Layer.effect(
             return Option.none<MessagePage>();
           }
           const page = await streamPage(db, viewer, cursor);
-          const history = page.hasOlder
-            ? { importing: false, cut: false }
-            : await historyState(db, viewer.conversation);
+          const importable =
+            viewer.workspace.importMode === "all" ||
+            viewer.conversation.importEnabled;
+          const history =
+            page.hasOlder || !importable
+              ? { importing: false, cut: false }
+              : await historyState(db, viewer.conversation);
           const backfilling = history.importing;
           const hydrated = await hydrateMessages(
             db,

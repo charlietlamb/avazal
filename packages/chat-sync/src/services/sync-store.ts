@@ -8,6 +8,7 @@ import {
 } from "@avazal/db/schema";
 import {
   type HistoryDays,
+  ImportMode,
   StoredHistoryDays,
   WorkspaceStatus,
 } from "@avazal/schema/chat";
@@ -28,11 +29,19 @@ const toProvider = Schema.decodeUnknownSync(ChatProviderId);
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const encodeHistoryDays = Schema.encodeSync(StoredHistoryDays);
 const decodeStatus = Schema.decodeUnknownSync(WorkspaceStatus);
+const decodeImportMode = Schema.decodeUnknownSync(ImportMode);
+
+export const importable = sql<boolean>`(${chatConversation.importEnabled} or exists (
+  select 1 from ${chatWorkspace}
+  where ${chatWorkspace.id} = ${chatConversation.workspaceId}
+    and ${chatWorkspace.importMode} = 'all'
+))`;
 
 export interface SyncWorkspace {
   readonly externalId: ExternalId;
   readonly historyDays: number;
   readonly id: ChatWorkspaceId;
+  readonly importMode: ImportMode;
   readonly organizationId: string;
   readonly provider: ChatProviderId;
   readonly retentionDays: number | null;
@@ -97,6 +106,9 @@ export interface SyncStoreShape {
     provider: ChatProviderId,
     deliveryId: string
   ) => Effect.Effect<void>;
+  readonly importable: (
+    conversationId: ConversationId
+  ) => Effect.Effect<boolean>;
   readonly knownConversations: (
     workspaceId: ChatWorkspaceId,
     externalIds: readonly string[]
@@ -173,6 +185,7 @@ export const SyncStoreLive = Layer.effect(
               externalId: chatWorkspace.externalId,
               retentionDays: chatWorkspace.retentionDays,
               historyDays: chatWorkspace.historyDays,
+              importMode: chatWorkspace.importMode,
               status: chatWorkspace.status,
             })
             .from(chatWorkspace)
@@ -185,6 +198,7 @@ export const SyncStoreLive = Layer.effect(
               provider: toProvider(found.provider),
               externalId: ExternalId.make(found.externalId),
               status: decodeStatus(found.status),
+              importMode: decodeImportMode(found.importMode),
             }))
           )
         ),
@@ -288,6 +302,17 @@ export const SyncStoreLive = Layer.effect(
             Option.map(Option.fromNullable(row), toSyncConversation)
           )
         ),
+      importable: (conversationId) =>
+        query(() =>
+          db
+            .select({ importable })
+            .from(chatConversation)
+            .where(eq(chatConversation.id, conversationId))
+        ).pipe(
+          Effect.map(([row]) => row?.importable === true),
+          Effect.withSpan("SyncStore.importable"),
+          Effect.annotateLogs({ conversationId })
+        ),
       accountConversations: (accountId) =>
         query(() =>
           memberConversations().where(
@@ -325,7 +350,11 @@ export const SyncStoreLive = Layer.effect(
         query(() =>
           memberConversations()
             .where(
-              and(eq(chatMembership.accountId, accountId), activeMembership)
+              and(
+                eq(chatMembership.accountId, accountId),
+                activeMembership,
+                importable
+              )
             )
             .orderBy(
               sql`${chatConversation.latestMessageAt} desc nulls last`,

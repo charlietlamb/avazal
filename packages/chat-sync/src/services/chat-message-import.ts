@@ -27,6 +27,7 @@ import {
 import { historyCutoff, pastCutoff } from "./backfill";
 import { type BackfillPlanItem, BackfillStore } from "./backfill-store";
 import { MemberResolve } from "./member-resolve";
+import { SyncStore } from "./sync-store";
 import {
   WriteContext,
   type WriteError,
@@ -114,6 +115,7 @@ export const ChatMessageImportLive = Layer.effect(
     const store = yield* ChatStore;
     const members = yield* MemberResolve;
     const backfills = yield* BackfillStore;
+    const syncStore = yield* SyncStore;
 
     const plan = (session: Session, workspaceId: ChatWorkspaceId) =>
       Effect.gen(function* () {
@@ -188,6 +190,11 @@ export const ChatMessageImportLive = Layer.effect(
         if (conversationId === undefined) {
           return yield* new Rejected({
             reason: "You are not a member of that channel",
+          });
+        }
+        if (!(yield* syncStore.importable(conversationId))) {
+          return yield* new Rejected({
+            reason: "History import is off for that channel",
           });
         }
         const latestAllowed =

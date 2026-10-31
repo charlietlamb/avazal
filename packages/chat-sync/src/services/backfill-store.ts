@@ -16,6 +16,7 @@ import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import {
   activeMembership,
+  importable,
   type SyncConversation,
   toSyncConversation,
 } from "./sync-store";
@@ -147,6 +148,7 @@ export const BackfillStoreLive = Layer.effect(
           and(
             eq(chatConversation.workspaceId, workspaceId),
             activeMembership,
+            importable,
             Option.match(only, {
               onNone: () => undefined,
               onSome: (id) => eq(chatConversation.id, id),

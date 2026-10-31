@@ -6,9 +6,18 @@ import {
   chatAccount,
   chatSyncState,
   chatWorkspace,
+  member,
 } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
-import type { ChatAccountStatus, WorkspaceStatus } from "@avazal/schema/chat";
+import {
+  type OrganizationRole,
+  parseOrganizationRole,
+} from "@avazal/schema/access/org-permissions";
+import type {
+  ChatAccountStatus,
+  ImportMode,
+  WorkspaceStatus,
+} from "@avazal/schema/chat";
 import {
   ChatAccountId,
   ChatProviderId,
@@ -27,6 +36,7 @@ export interface WorkspaceInput {
   readonly domain: string | null;
   readonly externalId: ExternalId;
   readonly iconUrl: string | null;
+  readonly importMode?: ImportMode;
   readonly name: string;
   readonly organizationId: string;
   readonly ownAppId: ExternalId | null;
@@ -60,6 +70,10 @@ export interface ChatAccountsShape {
   readonly ensureWorkspace: (
     input: WorkspaceInput
   ) => Effect.Effect<ChatWorkspaceId>;
+  readonly organizationRole: (
+    userId: string,
+    organizationId: string
+  ) => Effect.Effect<OrganizationRole>;
   readonly providerOf: (
     accountId: ChatAccountId
   ) => Effect.Effect<Option.Option<ChatProviderId>>;
@@ -140,6 +154,9 @@ export const ChatAccountsLive = Layer.effect(
                     provider: input.provider,
                     externalId: input.externalId,
                     createdAt: now,
+                    ...(input.importMode === undefined
+                      ? {}
+                      : { importMode: input.importMode }),
                     ...columns,
                   })
                   .onConflictDoNothing()
@@ -229,6 +246,24 @@ export const ChatAccountsLive = Layer.effect(
         Effect.withSpan("ChatAccounts.ensureWorkspace")
       );
 
+    const organizationRole = (userId: string, organizationId: string) =>
+      Effect.promise(() =>
+        db
+          .select({ role: member.role })
+          .from(member)
+          .where(
+            and(
+              eq(member.userId, userId),
+              eq(member.organizationId, organizationId)
+            )
+          )
+          .limit(1)
+      ).pipe(
+        Effect.map(([row]) => parseOrganizationRole(row?.role ?? "member")),
+        Effect.withSpan("ChatAccounts.organizationRole"),
+        Effect.annotateLogs({ organizationId })
+      );
+
     const byAuthAccount = (authAccountId: string) =>
       Effect.promise(() =>
         db
@@ -302,6 +337,7 @@ export const ChatAccountsLive = Layer.effect(
     return {
       authLinkOf,
       upsertWorkspace,
+      organizationRole,
       upsertAccount,
       ensureWorkspace,
       byAuthAccount,

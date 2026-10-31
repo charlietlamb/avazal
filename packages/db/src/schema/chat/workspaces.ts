@@ -1,5 +1,6 @@
 import {
   DEFAULT_HISTORY_DAYS,
+  ImportMode,
   WorkspacePlan,
   WorkspaceStatus,
 } from "@avazal/schema/chat";
@@ -37,6 +38,7 @@ export const chatWorkspace = pgTable(
     historyDays: integer("history_days")
       .notNull()
       .default(DEFAULT_HISTORY_DAYS),
+    importMode: text("import_mode").notNull().default("all"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
@@ -61,6 +63,11 @@ export const chatWorkspace = pgTable(
       "chat_workspaces_status_check",
       table.status,
       WorkspaceStatus.literals
+    ),
+    oneOf(
+      "chat_workspaces_import_mode_check",
+      table.importMode,
+      ImportMode.literals
     ),
   ]
 );
