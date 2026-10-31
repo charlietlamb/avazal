@@ -1,7 +1,7 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { slot } from "@/chat/chat-data";
 import {
@@ -20,7 +20,7 @@ import {
   messageAnchor,
   type ShownActivityTab,
 } from "@/chat/chat-view";
-import { useConnectPending } from "@/chat/connect-pending";
+import { clearConnectPending, useConnectPending } from "@/chat/connect-pending";
 import { queryFailure } from "@/chat/query-failure";
 import { slackImporter } from "@/chat/slack-importer";
 import { useOlderMessages } from "@/chat/use-older-messages";
@@ -38,12 +38,29 @@ const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
   data === undefined ? null : data.items.length;
 
 const NO_WORKSPACES = [] as const;
+const CONNECT_POLL_MS = 2000;
 
 export function useChatData(
   view: ChatView,
   selected: ChatWorkspaceId | undefined
 ): ChatData {
-  const workspaces = useQuery(workspacesQuery);
+  const linking = useConnectPending();
+  const workspaces = useQuery({
+    ...workspacesQuery,
+    refetchInterval:
+      linking === null ? workspacesQuery.refetchInterval : CONNECT_POLL_MS,
+  });
+  const connectedCount = workspaces.data?.length;
+  const seenCount = useRef(connectedCount);
+  useEffect(() => {
+    if (connectedCount === undefined) {
+      return;
+    }
+    if (seenCount.current !== undefined && connectedCount > seenCount.current) {
+      clearConnectPending();
+    }
+    seenCount.current = connectedCount;
+  }, [connectedCount]);
   const navigate = useNavigate();
   useEffect(() => {
     if (workspaces.data === undefined) {
@@ -65,7 +82,6 @@ export function useChatData(
     view.kind === "conversation" ? view.conversationId : null;
   const threadId = view.kind === "conversation" ? view.threadId : null;
   const tab: ShownActivityTab = view.kind === "activity" ? view.tab : "all";
-  const linking = useConnectPending();
   const sidebar = useQuery(sidebarQuery(workspaceId));
   const messageId = messageAnchor(view);
   const messages = useQuery(
