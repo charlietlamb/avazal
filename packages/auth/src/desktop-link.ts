@@ -49,6 +49,19 @@ const hashTicket = async (ticket: string) => {
 
 const HOPPED = "1";
 
+const reachedOrigin = (request: Request, baseURL: string) => {
+  const url = new URL(request.url);
+  const forwarded = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim();
+  url.protocol =
+    forwarded === "http" || forwarded === "https"
+      ? forwarded
+      : new URL(baseURL).protocol;
+  return url.origin;
+};
+
 const readTicket = (value: string | undefined) => {
   if (value === undefined) {
     return null;
@@ -141,7 +154,7 @@ export const desktopLink = ({
           const self =
             ctx.request === undefined
               ? ctx.context.baseURL
-              : `${new URL(ctx.request.url).origin}${new URL(ctx.context.baseURL).pathname}`;
+              : `${reachedOrigin(ctx.request, ctx.context.baseURL)}${new URL(ctx.context.baseURL).pathname}`;
           const response = await fetch(`${self}/oauth2/link`, {
             method: "POST",
             headers: {
