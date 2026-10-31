@@ -55,7 +55,7 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
     task.sources.blocks.length === 0
   ) {
     return (
-      <div className="flex min-h-7 items-center gap-2 text-ink text-sm leading-5">
+      <div className="flex min-h-5.5 items-center gap-2 text-ink text-message">
         {title}
       </div>
     );
@@ -63,7 +63,7 @@ export function TaskRow({ task }: { readonly task: AppTask }) {
   return (
     <Disclosure className="min-w-0" data-task="">
       <DisclosureTrigger
-        className="flex min-h-7 w-fit max-w-full items-center gap-2 rounded-sm text-left text-ink text-sm leading-5 hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-line-strong"
+        className="flex min-h-5.5 w-fit max-w-full items-center gap-2 rounded-sm text-left text-ink text-message hover:text-ink-secondary focus-visible:ring-2 focus-visible:ring-line-strong"
         title={task.title}
       >
         {title}

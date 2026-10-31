@@ -14,8 +14,8 @@ export function MessageContent({ children }: { readonly children: ReactNode }) {
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 flex-col",
-        hasExtras(state.message) || state.editing ? "gap-1" : "gap-0.5"
+        "flex min-w-0 flex-1 flex-col [&>[data-message-header]+*]:mt-0",
+        (hasExtras(state.message) || state.editing) && "[&>*+*]:mt-2"
       )}
     >
       {children}

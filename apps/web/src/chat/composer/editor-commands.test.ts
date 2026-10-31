@@ -3,7 +3,6 @@ import { Window } from "happy-dom";
 import {
   type FormatCommand,
   formatShortcut,
-  isUrl,
   runFormat,
 } from "@/chat/composer/editor-commands";
 import { formatsAt } from "@/chat/composer/editor-dom";
@@ -83,14 +82,5 @@ describe("inline code and code languages", () => {
     runFormat(root, "code", formatsAt(root, inner));
     expect(root.textContent).toBe("run bun x now");
     expect(root.querySelector("code")).toBeNull();
-  });
-
-  test("only http links count as urls", () => {
-    expect([
-      isUrl("https://a.co/x"),
-      isUrl(" http://a.co "),
-      isUrl("a.co"),
-      isUrl("javascript:alert(1)"),
-    ]).toEqual([true, true, false, false]);
   });
 });

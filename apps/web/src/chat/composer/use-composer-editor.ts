@@ -26,13 +26,16 @@ import {
 import {
   convertLine,
   type FormatCommand,
+  insertLink,
   insertPlainText,
-  isUrl,
   runFormat,
 } from "@/chat/composer/editor-commands";
 import {
   applyInlineShortcut,
+  applyLinkShortcut,
+  type Caret,
   caretIn,
+  enclosing,
   formatsAt,
   insertToken,
   NO_FORMATS,
@@ -40,11 +43,13 @@ import {
   startsLine,
   textBefore,
 } from "@/chat/composer/editor-dom";
+import { linkUrl, markdownLink, typedLink } from "@/chat/composer/links";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
 import { blockShortcut, inlineShortcut } from "@/chat/composer/shortcuts";
 
 const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
+const PLAIN_TAGS = ["A", "CODE", "PRE"];
 const BLOCK_KEYS = new Set([" ", "`"]);
 const ANY_EMOJI_QUERY = 0;
 const EMOJI_TONE = /^(.*)::skin-tone-([2-6])$/;
@@ -97,6 +102,16 @@ const placeCaretAtEnd = (root: HTMLElement) => {
   selection?.addRange(range);
 };
 
+const linkShortcut = (root: HTMLElement, caret: Caret, data: string) => {
+  if (enclosing(root, caret.node, PLAIN_TAGS) !== null) {
+    return null;
+  }
+  if (data === " ") {
+    return typedLink(textBefore(caret));
+  }
+  return data === ")" ? markdownLink(textBefore(caret)) : null;
+};
+
 const applyShortcuts = (root: HTMLElement, data: string) => {
   const selection = root.ownerDocument.getSelection();
   const caret = caretIn(root, selection);
@@ -111,6 +126,11 @@ const applyShortcuts = (root: HTMLElement, data: string) => {
     removeLeading(caret.node, block.prefix);
     selection.collapse(caret.node, 0);
     convertLine(root, block.kind);
+    return;
+  }
+  const link = linkShortcut(root, caret, data);
+  if (link !== null) {
+    applyLinkShortcut(selection, caret, link);
     return;
   }
   const inline = INLINE_MARKERS.has(data)
@@ -201,6 +221,8 @@ export function useComposerEditor({
     onChange?.(content);
     detect(root, latest.current, dispatch);
   };
+
+  const linkRange = useRef<Range | null>(null);
 
   const withRoot = (run: (root: HTMLDivElement) => void) => {
     const root = ref.current;
@@ -322,6 +344,40 @@ export function useComposerEditor({
         insertPlainText(document, text);
         changed(root);
       }),
+    beginLink: () => {
+      const root = ref.current;
+      const selection = document.getSelection();
+      if (root === null || selection === null) {
+        return null;
+      }
+      if (selection.rangeCount === 0 || !root.contains(selection.anchorNode)) {
+        root.focus();
+        placeCaretAtEnd(root);
+      }
+      const formats = formatsAt(root, selection.anchorNode);
+      if (formats.active.has("link")) {
+        runFormat(root, "link", formats);
+        changed(root);
+        return null;
+      }
+      linkRange.current = selection.getRangeAt(0).cloneRange();
+      return selection.toString();
+    },
+    addLink: (text: string, url: string) =>
+      withRoot((root) => {
+        root.focus();
+        const selection = document.getSelection();
+        const range = linkRange.current;
+        linkRange.current = null;
+        if (selection !== null && range !== null) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+        } else {
+          placeCaretAtEnd(root);
+        }
+        insertLink(document, url, text);
+        changed(root);
+      }),
     format: (command: FormatCommand) =>
       withRoot((root) => {
         root.focus();
@@ -352,11 +408,14 @@ export function useComposerEditor({
           return;
         }
         const text = event.clipboardData.getData("text/plain");
+        const url = linkUrl(text);
         const selection = document.getSelection();
-        if (isUrl(text) && selection !== null && !selection.isCollapsed) {
-          runFormat(event.currentTarget, "link", NO_FORMATS, text.trim());
-        } else {
+        if (url === null) {
           insertPlainText(document, text);
+        } else if (selection !== null && !selection.isCollapsed) {
+          runFormat(event.currentTarget, "link", NO_FORMATS, url);
+        } else {
+          insertLink(document, url, text.trim());
         }
         changed(event.currentTarget);
       },

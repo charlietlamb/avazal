@@ -17,7 +17,7 @@ export interface Autocomplete {
 }
 
 export type ComposerMenu = "none" | "plus" | "schedule";
-export type ComposerDialog = "none" | "snippet";
+export type ComposerDialog = "none" | "snippet" | "link";
 
 export type UploadState =
   | { readonly _tag: "Uploading"; readonly progress: number }

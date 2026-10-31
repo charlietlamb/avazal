@@ -2,7 +2,7 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { UploadedFile } from "@avazal/schema/chat-api";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { type KeyboardEvent, useReducer, useRef } from "react";
+import { type KeyboardEvent, useReducer, useRef, useState } from "react";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import { composerKey, type KeyIntent } from "@/chat/composer/composer-keys";
 import {
@@ -116,6 +116,16 @@ export function useComposerEngine({
 
   const browse = () => fileInput.current?.click();
 
+  const [linkText, setLinkText] = useState("");
+
+  const beginLink = () => {
+    const text = editor.beginLink();
+    if (text !== null) {
+      setLinkText(text);
+      dispatch({ type: "dialog", dialog: "link" });
+    }
+  };
+
   const run = (intent: KeyIntent) => {
     switch (intent.kind) {
       case "move":
@@ -139,7 +149,11 @@ export function useComposerEngine({
         dispatch({ type: "escaped" });
         return;
       case "format":
-        editor.format(intent.command);
+        if (intent.command === "link") {
+          beginLink();
+        } else {
+          editor.format(intent.command);
+        }
         return;
       case "upload":
         browse();
@@ -182,6 +196,7 @@ export function useComposerEngine({
       dialog: state.dialog,
       empty: state.empty,
       focused: state.focused,
+      linkText,
       menu: state.menu,
       ready,
       saving,
@@ -189,6 +204,10 @@ export function useComposerEngine({
       waiting: uploadsInFlight(state),
     },
     actions: {
+      addLink: (text, url) => {
+        editor.addLink(text, url);
+        dispatch({ type: "dialog", dialog: "none" });
+      },
       attach: uploads.attach,
       browse,
       cancel: () => onCancel?.(),

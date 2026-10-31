@@ -30,7 +30,7 @@ export function MessageRow({
   return (
     <article
       className={cn(
-        "group/message relative flex gap-2",
+        "group/message relative flex gap-3",
         className,
         highlighted && "bg-fill-card",
         !(state.editing || state.threadOpen) &&

@@ -41,6 +41,7 @@ export function ChannelComposer({
       </Composer.Frame>
       <TypingIndicator conversationId={conversation.id} threadRootId={null} />
       <Composer.Snippet />
+      <Composer.Link />
     </ConversationComposerProvider>
   );
 }

@@ -273,3 +273,21 @@ test("custom emoji tokens update when the workspace catalog arrives or changes",
   );
   expect(readRichText(root)).toEqual(content);
 });
+
+test("reads bare urls as links outside code", () => {
+  expect(
+    readRichText(editor("<div>see www.a.co <code>https://b.co</code></div>"))
+  ).toEqual({
+    blocks: [
+      {
+        _tag: "Section",
+        inlines: [
+          text("see "),
+          { _tag: "Link", url: "https://www.a.co", text: "www.a.co" },
+          text(" "),
+          { _tag: "Text", text: "https://b.co", style: { code: true } },
+        ],
+      },
+    ],
+  });
+});

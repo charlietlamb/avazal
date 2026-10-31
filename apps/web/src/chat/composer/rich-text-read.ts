@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/chat-rich-text";
 import { plainSpaces } from "@/chat/composer/chars";
 import { readToken } from "@/chat/composer/composer-tokens";
+import { splitLinks } from "@/chat/composer/links";
 import { sameStyle, styleField, styleOfTag } from "@/chat/composer/text-styles";
 
 const ELEMENT_NODE = 1;
@@ -43,11 +44,29 @@ const readLink = (element: Element, style: TextStyle, out: Inline[]) => {
   });
 };
 
+const readText = (text: string, style: TextStyle, out: Inline[]) => {
+  const parts = style.code
+    ? [{ _tag: "Text", text } as const]
+    : splitLinks(text);
+  for (const part of parts) {
+    out.push(
+      part._tag === "Link"
+        ? {
+            _tag: "Link",
+            url: part.url,
+            ...(part.text === part.url ? {} : { text: part.text }),
+            ...styleField(style),
+          }
+        : { _tag: "Text", text: part.text, ...styleField(style) }
+    );
+  }
+};
+
 function readNode(node: Node, style: TextStyle, out: Inline[], last: boolean) {
   if (isText(node)) {
     const text = plainSpaces(node.data);
     if (text !== "") {
-      out.push({ _tag: "Text", text, ...styleField(style) });
+      readText(text, style, out);
     }
     return;
   }

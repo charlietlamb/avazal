@@ -40,6 +40,7 @@ export function ThreadComposer({
       </Composer.Frame>
       <TypingIndicator conversationId={conversation.id} threadRootId={rootId} />
       <Composer.Snippet />
+      <Composer.Link />
     </ConversationComposerProvider>
   );
 }

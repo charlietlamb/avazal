@@ -98,7 +98,6 @@ export function MessagePayload({
         <div className="flex items-baseline gap-1.5">
           <RichTextView
             className={cn(
-              "leading-6",
               tone === "quiet" && "text-ink-secondary",
               me && "text-ink-secondary italic"
             )}

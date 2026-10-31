@@ -36,6 +36,7 @@ export function EditComposer({
           <Composer.Save />
         </Composer.Footer>
       </Composer.Frame>
+      <Composer.Link />
     </EditComposerProvider>
   );
 }

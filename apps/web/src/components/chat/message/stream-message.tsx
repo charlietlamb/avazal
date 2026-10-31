@@ -1,10 +1,8 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { cn } from "@avazal/ui/lib/utils";
 import { memo } from "react";
 import { useChatDisplay } from "@/chat/chat-display";
 import { Message } from "@/components/chat/message";
 import { streamInset } from "@/components/chat/message/message-inset";
-import { hasAppBlocks } from "@/components/chat/message/message-payload";
 
 export const StreamMessage = memo(function StreamMessage({
   continued,
@@ -17,10 +15,7 @@ export const StreamMessage = memo(function StreamMessage({
   return (
     <Message message={message} place="stream">
       <Message.Row
-        className={cn(
-          streamInset({ compact, continued, grouped: false }),
-          hasAppBlocks(message) && "py-2"
-        )}
+        className={streamInset({ compact, continued, grouped: false })}
       >
         <Message.Avatar />
         <Message.Content>

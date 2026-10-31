@@ -5,6 +5,7 @@ import {
   type TokenLabels,
   tokenElement,
 } from "@/chat/composer/composer-tokens";
+import type { LinkShortcut } from "@/chat/composer/links";
 import type { InlineShortcut } from "@/chat/composer/shortcuts";
 import {
   STYLE_TAG,
@@ -103,6 +104,24 @@ export const applyInlineShortcut = (
   wrapper.textContent = shortcut.inner;
   const resume = doc.createTextNode(ZERO_WIDTH_SPACE);
   tail.before(wrapper, resume);
+  collapseAfter(selection, resume);
+};
+
+export const applyLinkShortcut = (
+  selection: Selection,
+  caret: Caret,
+  shortcut: LinkShortcut
+) => {
+  const doc = caret.node.ownerDocument;
+  const data = caret.node.data;
+  const tail = caret.node.splitText(caret.offset);
+  caret.node.data = data.slice(0, shortcut.start);
+  const link = doc.createElement("a");
+  link.setAttribute("href", shortcut.url);
+  link.textContent = shortcut.text;
+  const rest = data.slice(shortcut.end, caret.offset);
+  const resume = doc.createTextNode(rest === "" ? ZERO_WIDTH_SPACE : rest);
+  tail.before(link, resume);
   collapseAfter(selection, resume);
 };
 

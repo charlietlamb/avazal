@@ -23,6 +23,7 @@ interface ComposerState {
   readonly dialog: ComposerDialog;
   readonly empty: boolean;
   readonly focused: boolean;
+  readonly linkText: string;
   readonly menu: ComposerMenu;
   readonly ready: boolean;
   readonly saving: boolean;
@@ -31,6 +32,7 @@ interface ComposerState {
 }
 
 interface ComposerActions {
+  readonly addLink: (text: string, url: string) => void;
   readonly attach: (files: readonly File[]) => void;
   readonly browse: () => void;
   readonly cancel: () => void;

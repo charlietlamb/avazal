@@ -29,6 +29,7 @@ const SHORTCUTS: readonly {
   readonly shift?: boolean;
 }[] = [
   { key: "KeyB", command: "bold" },
+  { key: "KeyU", shift: true, command: "link" },
   { key: "KeyI", command: "italic" },
   { key: "KeyX", shift: true, command: "strike" },
   { key: "KeyC", shift: true, alt: true, command: "codeBlock" },
@@ -135,13 +136,17 @@ export const runFormat = (
     return;
   }
   if (selection.isCollapsed) {
-    const link = doc.createElement("a");
-    link.setAttribute("href", url);
-    link.textContent = url;
-    exec(doc, "insertHTML", link.outerHTML);
+    insertLink(doc, url, url);
     return;
   }
   exec(doc, "createLink", url);
+};
+
+export const insertLink = (doc: Document, url: string, text: string) => {
+  const link = doc.createElement("a");
+  link.setAttribute("href", url);
+  link.textContent = text === "" ? url : text;
+  exec(doc, "insertHTML", `${link.outerHTML}${ZERO_WIDTH_SPACE}`);
 };
 
 export const convertLine = (
@@ -166,15 +171,6 @@ export const convertLine = (
 
 export const insertPlainText = (doc: Document, text: string) =>
   exec(doc, "insertText", text);
-
-export const isUrl = (text: string) => {
-  try {
-    const url = new URL(text.trim());
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-};
 
 export const CODE_LANGUAGES = [
   { label: "Plain text", value: null },
