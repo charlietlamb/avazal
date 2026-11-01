@@ -1,4 +1,19 @@
+import { Option, Schema } from "effect";
 import { net, type Session } from "electron";
+import type { SlackSession } from "./slack-session";
+import type { SlackResponse } from "./slack-transport";
+
+const SLACK_API = "https://app.slack.com/api/";
+const API_TIMEOUT_MS = 10_000;
+
+const FAILED: SlackResponse = {
+  ok: false,
+  status: 0,
+  json: null,
+  retryAfterMs: null,
+};
+
+const decodeJson = Schema.decodeUnknownOption(Schema.parseJson());
 
 export interface SlackHttpRequest {
   readonly body?: string;
@@ -69,3 +84,34 @@ export const slackRequest = (
     }
     request.end();
   });
+
+const retryAfterMs = (header: string | undefined) => {
+  const value = Number(header);
+  return Number.isFinite(value) && value >= 0 ? value * 1000 : null;
+};
+
+export const slackApiPost = async (
+  slack: SlackSession,
+  method: string,
+  body: URLSearchParams
+): Promise<SlackResponse> => {
+  const response = await slackRequest(slack.session, {
+    method: "POST",
+    url: SLACK_API + method,
+    headers: {
+      ...slack.headers,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: body.toString(),
+    timeoutMs: API_TIMEOUT_MS,
+  });
+  if (response === null) {
+    return FAILED;
+  }
+  return {
+    ok: response.status >= 200 && response.status < 300,
+    status: response.status,
+    json: Option.getOrNull(decodeJson(response.body)),
+    retryAfterMs: retryAfterMs(response.retryAfter),
+  };
+};
