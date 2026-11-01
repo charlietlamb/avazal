@@ -5,6 +5,7 @@ import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
 import { isImageFile } from "@/chat/file-kinds";
+import { shownAttachments } from "@/chat/link-unfurls";
 import {
   sharedMessageContent,
   sharedMessageUrl,
@@ -93,11 +94,12 @@ export function MessagePayload({
   const content = sharedMessageContent(message);
   const me = message.kind === "me";
   const actor = speakerOf(message.author, members).name;
+  const attachments = shownAttachments(message.attachments);
   return (
     <>
       {showContent ? (
         <div className="flex items-baseline gap-1.5">
-          <LinkTitles value={linkTitlesOf(message.attachments)}>
+          <LinkTitles value={linkTitlesOf(attachments)}>
             <RichTextView
               className={cn(
                 tone === "quiet" && "text-ink-secondary",
@@ -116,7 +118,7 @@ export function MessagePayload({
         <SnippetFile file={file} key={file.id} />
       ))}
       <FileChips files={message.files.filter(isChipFile)} />
-      {message.attachments.map((attachment, index) => (
+      {attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}
           key={`${attachment._tag}:${index}`}
