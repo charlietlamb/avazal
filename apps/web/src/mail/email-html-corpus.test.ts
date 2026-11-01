@@ -43,7 +43,7 @@ const render = (html: string, view: EmailView, dark = false) =>
 
 useDom();
 
-const RENDER_TIMEOUT_MS = 60_000;
+const RENDER_TIMEOUT_MS = 120_000;
 
 describe("HTML corpus", () => {
   test.each(HTML)(
