@@ -5,7 +5,7 @@ import type {
   MessageImportBatch,
 } from "@avazal/schema/chat-message-import";
 import { Effect, Layer, Option } from "effect";
-import type { SlackConnection } from "./api";
+import type { SlackConnection, SnapshotInput } from "./api";
 import { ImportApi, ImportRejected } from "./import-api";
 import { type SlackResponse, SlackTransport } from "./web-api";
 
@@ -35,6 +35,10 @@ export interface FakeChannel {
 
 export interface FakeSlackOptions {
   readonly channels: readonly FakeChannel[];
+  readonly followed?: readonly {
+    readonly channel: string;
+    readonly root: string;
+  }[];
   readonly memberId?: string;
   readonly rateLimitFirst?: number;
   readonly signedOut?: boolean;
@@ -138,6 +142,13 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return history(params);
       case "conversations.replies":
         return replies(params);
+      case "subscriptions.thread.getTimestamps":
+        return ok({
+          subscriptions: (options.followed ?? []).map((thread) => ({
+            channel_id: thread.channel,
+            timestamp: thread.root,
+          })),
+        });
       default:
         return slackError("unknown_method");
     }
@@ -261,6 +272,7 @@ export const makeFakeServer = (options: {
     };
   };
 
+  const threadSnapshots: SnapshotInput[] = [];
   const layer = Layer.succeed(
     ImportApi,
     ImportApi.of({
@@ -280,12 +292,22 @@ export const makeFakeServer = (options: {
         batches.push(batch);
         return Effect.succeed(store(channel, batch));
       },
+      importThreads: (_workspaceId, snapshot) => {
+        threadSnapshots.push(snapshot);
+        return Effect.succeed({
+          following: snapshot.threads.length,
+          unfollowed: 0,
+          fetching: 0,
+          skipped: 0,
+        });
+      },
     })
   );
 
   return {
     connection,
     batches,
+    threadSnapshots,
     layer,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),
   };

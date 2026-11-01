@@ -1,10 +1,16 @@
+import type { FollowedThreadsImported } from "@avazal/schema/chat-followed-threads";
 import type {
   ImportPlan,
   MessageImportBatch,
   MessageImported,
 } from "@avazal/schema/chat-message-import";
 import { Context, Effect, Layer, Schema } from "effect";
-import { ApiStatusError, type SlackApi, type SlackConnection } from "./api";
+import {
+  ApiStatusError,
+  type SlackApi,
+  type SlackConnection,
+  type SnapshotInput,
+} from "./api";
 
 const REJECTED_STATUS = 422;
 export const UNAUTHORIZED_STATUS = 401;
@@ -30,6 +36,10 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
       workspaceId: string,
       batch: MessageImportBatch
     ) => Effect.Effect<MessageImported, ImportApiFailed | ImportRejected>;
+    readonly importThreads: (
+      workspaceId: string,
+      snapshot: SnapshotInput
+    ) => Effect.Effect<FollowedThreadsImported, ImportApiFailed>;
     readonly plan: (
       workspaceId: string
     ) => Effect.Effect<ImportPlan, ImportApiFailed>;
@@ -52,6 +62,10 @@ export const importApiLayer = (api: SlackApi) =>
     ImportApi.of({
       connections: apiCall("connections", () => api.slackConnections()),
       plan: (workspaceId) => apiCall("plan", () => api.importPlan(workspaceId)),
+      importThreads: (workspaceId, snapshot) =>
+        apiCall("followed-threads", () =>
+          api.importThreads(workspaceId, snapshot)
+        ),
       importBatch: (workspaceId, batch) =>
         apiCall("import", () => api.importMessages(workspaceId, batch)).pipe(
           Effect.catchIf(

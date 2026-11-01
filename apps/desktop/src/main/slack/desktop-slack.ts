@@ -11,11 +11,8 @@ import type { FullSyncSwitch } from "./full-sync-switch";
 import { SlackImport } from "./import";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
-import { makeSlackSync } from "./sync";
+import { SlackSnapshotSync } from "./snapshot-sync";
 import type { SlackView } from "./view";
-import { readFollowedThreads } from "./web-api";
-
-const THREADS_INTERVAL_MS = 15 * 60 * 1000;
 
 type SlackImportShape = typeof SlackImport.Service;
 
@@ -76,17 +73,13 @@ export const makeDesktopSlack = ({
     )
     .catch(() => undefined);
 
-  const threads = Promise.all([api, runtime]).then(([ready, slackRuntime]) =>
-    makeSlackSync({
-      api: ready,
-      read: (teamId) => slackRuntime.runPromise(readFollowedThreads(teamId)),
-      minIntervalMs: THREADS_INTERVAL_MS,
-    })
-  );
-
-  const syncThreads = (force: boolean) =>
-    threads
-      .then((sync) => sync.sync(force))
+  const syncSnapshots = () =>
+    runtime
+      .then((ready) =>
+        ready.runPromise(
+          Effect.flatMap(SlackSnapshotSync, (sync) => sync.syncNow)
+        )
+      )
       .then(() => undefined)
       .catch(() => undefined);
 
@@ -109,10 +102,9 @@ export const makeDesktopSlack = ({
 
   return {
     onApiResult,
-    threadsIntervalMs: THREADS_INTERVAL_MS,
-    syncThreads,
+    syncSnapshots,
     sync: (force: boolean) => {
-      syncThreads(force);
+      syncSnapshots();
       withImport((slack) => slack.refresh(force));
     },
     importHistory: (request: SlackHistoryRequest) =>
