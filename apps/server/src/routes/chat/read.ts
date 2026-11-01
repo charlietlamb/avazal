@@ -11,7 +11,11 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiError, HttpServerResponse } from "@effect/platform";
+import {
+  HttpApiError,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "@effect/platform";
 import { Effect } from "effect";
 import { messageUrls, withRefs } from "../../refs/with-refs";
 import { chatRejected } from "./answered";
@@ -165,6 +169,12 @@ interface FileRequest {
 const UNSAFE_FILENAME = /["\\\r\n]/g;
 const NON_ASCII = /[^\x20-\x7e]/g;
 const FILE_CACHE = "private, max-age=300";
+const BYTE_RANGE = /^bytes=\d*-\d*$/;
+
+const byteRange = (header: string | undefined) =>
+  header !== undefined && header !== "bytes=-" && BYTE_RANGE.test(header)
+    ? header
+    : undefined;
 
 const contentDisposition = (disposition: string, filename: string) =>
   `${disposition}; filename="${filename.replace(UNSAFE_FILENAME, "_").replace(NON_ASCII, "_")}"; filename*=UTF-8''${encodeURIComponent(filename).replaceAll("'", "%27")}`;
@@ -176,14 +186,19 @@ export const chatFile = ({ path, urlParams }: FileRequest) =>
     const file = yield* found(
       reads.file(session, path.workspaceId, path.fileId)
     );
+    const request = yield* HttpServerRequest.HttpServerRequest;
     const body = yield* (yield* ChatSurfaces).fileBody(
       session,
       path.workspaceId,
       path.fileId,
-      urlParams.variant
+      urlParams.variant,
+      urlParams.variant === "full"
+        ? byteRange(request.headers.range)
+        : undefined
     );
     const thumb = urlParams.variant === "thumb";
     return HttpServerResponse.stream(body.bytes, {
+      status: body.contentRange === null ? 200 : 206,
       contentType:
         (thumb ? body.contentType : file.mimeType) ??
         body.contentType ??
@@ -196,6 +211,10 @@ export const chatFile = ({ path, urlParams }: FileRequest) =>
         ),
         "content-security-policy": "sandbox",
         "x-content-type-options": "nosniff",
+        ...(thumb ? {} : { "accept-ranges": "bytes" }),
+        ...(body.contentRange === null
+          ? {}
+          : { "content-range": body.contentRange }),
         ...(body.contentLength === null
           ? {}
           : { "content-length": String(body.contentLength) }),

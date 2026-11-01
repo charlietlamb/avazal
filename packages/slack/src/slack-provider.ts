@@ -204,7 +204,14 @@ export const makeSlackProvider = Effect.gen(function* () {
       ),
     session: (token) =>
       makeSession(
-        { wire, http, identify, titles, appListed: config.appListed },
+        {
+          wire,
+          http,
+          identify,
+          titles,
+          apiUrl: config.apiUrl,
+          appListed: config.appListed,
+        },
         token
       ),
     historyThrottled: !config.appListed,

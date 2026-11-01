@@ -195,7 +195,8 @@ export const handle = (
   if (url.pathname.startsWith("/files-pri/")) {
     return serveFile(
       deps.state.workspace,
-      url.pathname.slice("/files-pri/".length)
+      url.pathname.slice("/files-pri/".length),
+      request.headers.get("range")
     );
   }
   if (url.pathname === "/socket") {

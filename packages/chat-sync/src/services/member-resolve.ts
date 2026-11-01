@@ -10,6 +10,7 @@ import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore } from "./sync-store";
 
 const BATCH = 25;
+const LOOKUPS = 8;
 
 export interface MemberResolveShape {
   readonly afterApply: (
@@ -152,7 +153,10 @@ export const MemberResolveLive = Layer.effect(
         const pages = yield* access.asAccount(
           workspace.value,
           account.id,
-          (session) => Effect.forEach(unknown, (id) => session.memberInfo(id))
+          (session) =>
+            Effect.forEach(unknown, (id) => session.memberInfo(id), {
+              concurrency: LOOKUPS,
+            })
         );
         const changes = Option.match(pages, {
           onNone: () => [],
@@ -164,16 +168,19 @@ export const MemberResolveLive = Layer.effect(
           workspace.value,
           account.id,
           (session) =>
-            Effect.forEach(orgs, (orgId) =>
-              session.teamInfo(orgId).pipe(
-                Effect.map((page) => page.changes),
-                Effect.catchTag("Transient", (error) =>
-                  Effect.logWarning("member org skipped").pipe(
-                    Effect.annotateLogs({ reason: error.reason }),
-                    Effect.as([])
+            Effect.forEach(
+              orgs,
+              (orgId) =>
+                session.teamInfo(orgId).pipe(
+                  Effect.map((page) => page.changes),
+                  Effect.catchTag("Transient", (error) =>
+                    Effect.logWarning("member org skipped").pipe(
+                      Effect.annotateLogs({ reason: error.reason }),
+                      Effect.as([])
+                    )
                   )
-                )
-              )
+                ),
+              { concurrency: LOOKUPS }
             )
         );
         yield* access.apply(

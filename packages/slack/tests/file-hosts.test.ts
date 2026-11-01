@@ -14,4 +14,13 @@ describe("slackHosted", () => {
       slackHosted("not a url"),
     ]).toEqual([true, true, true, false, false, false, false, false]);
   });
+
+  test("also trusts the configured Slack API origin", () => {
+    const api = "http://127.0.0.1:4010/api";
+    expect([
+      slackHosted("http://127.0.0.1:4010/files-pri/F1", api),
+      slackHosted("http://127.0.0.1:4011/files-pri/F1", api),
+      slackHosted("https://files.slack.com/files-pri/T1-F1/a.pdf", api),
+    ]).toEqual([true, false, true]);
+  });
 });

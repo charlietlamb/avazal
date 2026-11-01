@@ -15,6 +15,7 @@ import {
   fitBox,
   groupFiles,
   isImageFile,
+  isVideoFile,
   sharedInLabel,
 } from "@/chat/file-kinds";
 
@@ -139,6 +140,14 @@ describe("images", () => {
     expect(isImageFile(file({}))).toBe(false);
     expect(
       isImageFile(file({ mimeType: "image/png", deletedAt: new Date(0) }))
+    ).toBe(false);
+  });
+
+  test("only live video files play inline", () => {
+    expect(isVideoFile(file({ mimeType: "video/quicktime" }))).toBe(true);
+    expect(isVideoFile(file({ mimeType: "image/png" }))).toBe(false);
+    expect(
+      isVideoFile(file({ mimeType: "video/mp4", deletedAt: new Date(0) }))
     ).toBe(false);
   });
 

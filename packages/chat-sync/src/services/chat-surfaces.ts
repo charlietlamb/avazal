@@ -77,7 +77,8 @@ export interface ChatSurfacesShape {
     session: Session,
     workspaceId: ChatWorkspaceId,
     fileId: ExternalId,
-    variant: FileVariant
+    variant: FileVariant,
+    range?: string
   ) => Surface<FileBody>;
   readonly files: (
     session: Session,
@@ -337,10 +338,11 @@ export const ChatSurfacesLive = Layer.effect(
       session,
       workspaceId,
       fileId,
-      variant
+      variant,
+      range
     ) =>
       Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
-        writer.run((chat) => chat.fileStream(fileId, variant))
+        writer.run((chat) => chat.fileStream(fileId, variant, range))
       ).pipe(Effect.withSpan("ChatSurfaces.fileBody"));
 
     const files: ChatSurfacesShape["files"] = (session, workspaceId, query) =>

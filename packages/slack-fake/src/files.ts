@@ -57,13 +57,32 @@ export const receiveUpload = async (
   return new Response(`OK - ${file.bytes.byteLength}`);
 };
 
-export const serveFile = (workspace: WorkspaceState, id: string) => {
+const RANGE = /^bytes=(\d+)-(\d*)$/;
+
+export const serveFile = (
+  workspace: WorkspaceState,
+  id: string,
+  range: string | null = null
+) => {
   const file = workspace.files.get(id);
-  return file?.bytes === undefined
-    ? new Response("not found", { status: 404 })
-    : new Response(file.bytes, {
-        headers: {
-          "content-type": file.mimeType ?? "application/octet-stream",
-        },
-      });
+  if (file?.bytes === undefined) {
+    return new Response("not found", { status: 404 });
+  }
+  const contentType = file.mimeType ?? "application/octet-stream";
+  const match = range === null ? null : RANGE.exec(range);
+  if (match === null) {
+    return new Response(file.bytes, {
+      headers: { "content-type": contentType },
+    });
+  }
+  const size = file.bytes.byteLength;
+  const start = Number(match[1]);
+  const end = Math.min(size - 1, match[2] ? Number(match[2]) : size - 1);
+  return new Response(file.bytes.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "content-type": contentType,
+      "content-range": `bytes ${start}-${end}/${size}`,
+    },
+  });
 };

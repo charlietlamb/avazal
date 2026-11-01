@@ -4,7 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
-import { isImageFile } from "@/chat/file-kinds";
+import { isImageFile, isVideoFile } from "@/chat/file-kinds";
 import { shownAttachments } from "@/chat/link-unfurls";
 import {
   sharedMessageContent,
@@ -20,6 +20,7 @@ import { ReactionPills } from "@/components/chat/reaction-pills";
 import { LinkTitles, linkTitlesOf } from "@/components/chat/rich/link-titles";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SnippetFile } from "@/components/chat/snippet-file";
+import { VideoAttachment } from "@/components/chat/video-attachment";
 
 const RESTRICTED: Record<"plan" | "ekm", string> = {
   plan: "Hidden by the workspace's plan.",
@@ -37,7 +38,7 @@ const isSnippetFile = (file: ChatFile) =>
   !isImageFile(file) && file.mode === "snippet";
 
 const isChipFile = (file: ChatFile) =>
-  !(isImageFile(file) || isSnippetFile(file));
+  !(isImageFile(file) || isVideoFile(file) || isSnippetFile(file));
 
 function MessageImages({ files }: { readonly files: readonly ChatFile[] }) {
   const [only, ...rest] = files;
@@ -114,6 +115,9 @@ export function MessagePayload({
         </div>
       ) : null}
       <MessageImages files={message.files.filter(isImageFile)} />
+      {message.files.filter(isVideoFile).map((file) => (
+        <VideoAttachment file={file} key={file.id} />
+      ))}
       {message.files.filter(isSnippetFile).map((file) => (
         <SnippetFile file={file} key={file.id} />
       ))}

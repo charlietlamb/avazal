@@ -65,6 +65,12 @@ test("jobs group per workspace so one workspace never applies concurrently", () 
     })
   ).toBe("chat:chac_charlie");
   expect(chatGroupOf({ _tag: "ChatSweep" })).toBe("chat:schedules");
+  expect(chatGroupOf({ _tag: "ChatSyncRosters", workspaceId })).toBe(
+    "chat:chws_autumn:members"
+  );
+  expect(
+    chatGroupOf({ _tag: "ChatResolveMembers", workspaceId, memberIds: [] })
+  ).toBe("chat:chws_autumn:resolve");
 });
 
 test("continuation jobs carry their cursor through the queue", () => {

@@ -93,6 +93,9 @@ export const fileTitle = (file: ChatFile) => file.title ?? file.name;
 export const isImageFile = (file: ChatFile) =>
   file.mimeType?.startsWith("image/") === true && file.deletedAt === null;
 
+export const isVideoFile = (file: ChatFile) =>
+  file.mimeType?.startsWith("video/") === true && file.deletedAt === null;
+
 export const isPdfFile = (file: ChatFile) =>
   file.mimeType === "application/pdf" || fileBadge(file) === "PDF";
 

@@ -12,6 +12,7 @@ import {
   fileTitle,
   isImageFile,
   isPdfFile,
+  isVideoFile,
 } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -107,6 +108,22 @@ function Stage({ entry }: { readonly entry: FileEntry }) {
           fit="contain"
           variant="full"
         />
+      </div>
+    );
+  }
+  if (isVideoFile(entry.file) && href !== null) {
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center px-10 pt-8 pb-10">
+        <video
+          aria-label={fileTitle(entry.file)}
+          className="max-h-full max-w-full rounded-sm"
+          controls
+          playsInline
+          preload="metadata"
+          src={href}
+        >
+          <track kind="captions" />
+        </video>
       </div>
     );
   }

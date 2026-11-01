@@ -195,6 +195,7 @@ export type FileVariant = "thumb" | "full";
 export interface FileBody {
   readonly bytes: Stream.Stream<Uint8Array, ChatProviderError>;
   readonly contentLength: number | null;
+  readonly contentRange: string | null;
   readonly contentType: string | null;
 }
 
@@ -292,7 +293,8 @@ export interface ChatSession {
   readonly fileInfo: (fileId: ExternalId) => Read<ChangePage>;
   readonly fileStream: (
     fileId: ExternalId,
-    variant: FileVariant
+    variant: FileVariant,
+    range?: string
   ) => Write<FileBody>;
   readonly fileTitle?: (fileId: ExternalId) => Write<string | null>;
   readonly history: (

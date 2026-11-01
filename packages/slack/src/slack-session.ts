@@ -73,11 +73,18 @@ const page = (
 
 const SLACK_FILE_HOSTS = ["slack.com", "slack-files.com"] as const;
 
-export const slackHosted = (url: string) => {
+export const slackHosted = (url: string, apiUrl?: string) => {
   if (!URL.canParse(url)) {
     return false;
   }
-  const { hostname, protocol } = new URL(url);
+  const { hostname, origin, protocol } = new URL(url);
+  if (
+    apiUrl !== undefined &&
+    URL.canParse(apiUrl) &&
+    origin === new URL(apiUrl).origin
+  ) {
+    return true;
+  }
   return (
     protocol === "https:" &&
     SLACK_FILE_HOSTS.some(
@@ -87,6 +94,7 @@ export const slackHosted = (url: string) => {
 };
 
 export interface SessionDeps {
+  readonly apiUrl?: string;
   readonly appListed: boolean;
   readonly http: HttpClient.HttpClient;
   readonly identify: (
@@ -163,7 +171,7 @@ export const makeSession = (
     });
 
   const signedGet = (url: string) =>
-    slackHosted(url)
+    slackHosted(url, deps.apiUrl)
       ? Effect.succeed(
           HttpClientRequest.get(url).pipe(
             HttpClientRequest.bearerToken(Redacted.value(token))
@@ -200,6 +208,7 @@ export const makeSession = (
           variant === "thumb"
             ? (result.file.thumb_480 ??
                 result.file.thumb_360 ??
+                result.file.thumb_video ??
                 result.file.url_private)
             : result.file.url_private
         )
@@ -352,13 +361,17 @@ export const makeSession = (
           Option.none()
         );
       }),
-    fileStream: (fileId, variant) =>
+    fileStream: (fileId, variant, range) =>
       Effect.gen(function* () {
         const url = yield* fileUrl(fileId, variant);
         if (Option.isNone(url)) {
           return yield* new Rejected({ reason: "This file has no download" });
         }
-        const request = yield* signedGet(url.value);
+        const signed = yield* signedGet(url.value);
+        const request =
+          range === undefined
+            ? signed
+            : HttpClientRequest.setHeader(signed, "range", range);
         const response = yield* deps.http
           .execute(request)
           .pipe(
@@ -380,6 +393,10 @@ export const makeSession = (
           ),
           contentLength:
             Number.isInteger(length) && length >= 0 ? length : null,
+          contentRange:
+            response.status === 206
+              ? (response.headers["content-range"] ?? null)
+              : null,
           contentType: response.headers["content-type"] ?? null,
         };
       }),
