@@ -1,9 +1,24 @@
 import type { Conversation, Member } from "@avazal/schema/chat";
+import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
 import { useSyncExternalStore } from "react";
 
 export type EditField = "name" | "topic" | "purpose";
 
+export type SectionDialog =
+  | {
+      readonly kind: "section-new";
+      readonly conversationId: ConversationId | null;
+    }
+  | { readonly kind: "section-rename"; readonly section: SidebarSection }
+  | { readonly kind: "section-delete"; readonly section: SidebarSection };
+
+export const isSectionDialog = (
+  dialog: ChannelDialog
+): dialog is SectionDialog => dialog.kind.startsWith("section-");
+
 export type ChannelDialog =
+  | SectionDialog
   | { readonly kind: "create" }
   | { readonly kind: "browse" }
   | {

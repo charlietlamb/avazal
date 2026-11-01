@@ -1,21 +1,20 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
-import {
-  chatSidebarImport,
-  chatSidebarSection,
-  chatSidebarSectionItem,
-} from "@avazal/db/schema";
+import { chatSidebarImport, chatSidebarSection } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
+  type SidebarSection,
   SidebarSectionId,
   type SlackSidebarSnapshot,
 } from "@avazal/schema/chat-sidebar-sections";
 import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
-import type { SeedPlan } from "../domain/sidebar-seed";
-import { appendChatEvents } from "./chat-events";
 import { ChatSidebarImports, ChatSidebarSections } from "./sealed-tables";
+import { sidebarSectionsOf } from "./sidebar-sections";
+import { writeSidebar } from "./sidebar-writes";
+import type { Db } from "./tx";
 
 export interface SidebarOwner {
   readonly accountId: ChatAccountId;
@@ -23,12 +22,20 @@ export interface SidebarOwner {
   readonly workspaceId: ChatWorkspaceId;
 }
 
+export type SectionDraft = Omit<SidebarSection, "id"> & {
+  readonly externalId?: string | null;
+  readonly id: SidebarSectionId | null;
+};
+
 export interface ChatSidebarStoreShape {
   readonly hasSections: (accountId: ChatAccountId) => Effect.Effect<boolean>;
-  readonly replaceSections: (
+  readonly saveSections: (
     owner: SidebarOwner,
-    plan: SeedPlan
-  ) => Effect.Effect<void>;
+    sections: readonly SectionDraft[]
+  ) => Effect.Effect<readonly SidebarSection[]>;
+  readonly sections: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<readonly SidebarSection[]>;
   readonly snapshot: (
     accountId: ChatAccountId
   ) => Effect.Effect<Option.Option<SlackSidebarSnapshot>>;
@@ -44,11 +51,68 @@ export class ChatSidebarStore extends Context.Tag(
 
 const newSectionId = makeBrandedId(SidebarSectionId, "chss");
 
+const storedIds = (db: Db, accountId: ChatAccountId) =>
+  db
+    .select({ id: chatSidebarSection.id })
+    .from(chatSidebarSection)
+    .where(eq(chatSidebarSection.accountId, accountId));
+
 export const ChatSidebarStoreLive = Layer.effect(
   ChatSidebarStore,
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const sealedAsync = yield* sealedTablesAsync;
+
+    const sections = (accountId: ChatAccountId) =>
+      Effect.promise(() => sidebarSectionsOf(db, sealedAsync, accountId)).pipe(
+        Effect.withSpan("ChatSidebarStore.sections")
+      );
+
+    const saveSections = Effect.fn("ChatSidebarStore.saveSections")(function* (
+      owner: SidebarOwner,
+      next: readonly SectionDraft[]
+    ) {
+      const at = new Date(yield* Clock.currentTimeMillis);
+      const stored = new Set(
+        (yield* Effect.promise(() => storedIds(db, owner.accountId))).map(
+          (row) => row.id
+        )
+      );
+      const saved = yield* Effect.forEach(next, ({ externalId, ...draft }) =>
+        Effect.map(
+          draft.id !== null && stored.has(draft.id)
+            ? Effect.succeed(draft.id)
+            : newSectionId,
+          (id) => ({ section: { ...draft, id }, externalId })
+        )
+      );
+      const rows = yield* sealed.seal(
+        ChatSidebarSections,
+        saved.map(({ section, externalId }, position) => ({
+          ...owner,
+          id: section.id,
+          externalId: externalId ?? null,
+          type: section.type,
+          name: section.name,
+          emoji: section.emoji,
+          position,
+          collapsed: section.collapsed,
+          createdAt: at,
+          updatedAt: at,
+        }))
+      );
+      const items = saved.flatMap(({ section }) =>
+        section.conversationIds.map((conversationId) => ({
+          accountId: owner.accountId,
+          organizationId: owner.organizationId,
+          sectionId: section.id,
+          conversationId,
+        }))
+      );
+      yield* Effect.promise(() => writeSidebar(db, owner, rows, items, at));
+      return saved.map(({ section }) => section);
+    });
 
     const hasSections = Effect.fn("ChatSidebarStore.hasSections")(function* (
       accountId: ChatAccountId
@@ -99,60 +163,10 @@ export const ChatSidebarStoreLive = Layer.effect(
       }
     );
 
-    const replaceSections = Effect.fn("ChatSidebarStore.replaceSections")(
-      function* (owner: SidebarOwner, plan: SeedPlan) {
-        const at = new Date(yield* Clock.currentTimeMillis);
-        const placed = yield* Effect.forEach(plan.sections, (section) =>
-          Effect.map(newSectionId, (id) => ({ id, section }))
-        );
-        const rows = yield* sealed.seal(
-          ChatSidebarSections,
-          placed.map(({ id, section }, position) => ({
-            ...owner,
-            id,
-            externalId: section.externalId,
-            type: section.type,
-            name: section.name,
-            emoji: section.emoji,
-            position,
-            collapsed: false,
-            createdAt: at,
-            updatedAt: at,
-          }))
-        );
-        const items = placed.flatMap(({ id, section }) =>
-          section.conversationIds.map((conversationId) => ({
-            accountId: owner.accountId,
-            organizationId: owner.organizationId,
-            sectionId: id,
-            conversationId,
-          }))
-        );
-        yield* Effect.promise(() =>
-          db.transaction(async (tx) => {
-            await tx
-              .delete(chatSidebarSection)
-              .where(eq(chatSidebarSection.accountId, owner.accountId));
-            if (rows.length > 0) {
-              await tx.insert(chatSidebarSection).values(rows);
-            }
-            if (items.length > 0) {
-              await tx.insert(chatSidebarSectionItem).values(items);
-            }
-            await appendChatEvents(
-              tx,
-              owner,
-              [{ _tag: "sidebar.changed", accountId: owner.accountId }],
-              at
-            );
-          })
-        );
-      }
-    );
-
     return ChatSidebarStore.of({
       hasSections,
-      replaceSections,
+      saveSections,
+      sections,
       snapshot,
       storeSnapshot,
     });

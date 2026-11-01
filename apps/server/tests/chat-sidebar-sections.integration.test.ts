@@ -182,4 +182,84 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         });
       }).pipe(Effect.scoped)
   );
+
+  it.effect(
+    "edits keep one section per conversation and survive a reload",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, dm, workspaceId } = yield* connectSlack(
+          "chat-sidebar-edit",
+          "all"
+        );
+        const editPath = `/v1/chat/workspaces/${workspaceId}/sidebar-sections`;
+        const sidebarPath = `/v1/chat/sidebar?workspaceId=${workspaceId}`;
+        const edit = (body: unknown) =>
+          call(editPath, { method: "PATCH", body: JSON.stringify(body) });
+        const general = conversationOf(SLACK.general);
+        const direct = conversationOf(dm);
+
+        const created = yield* edit({
+          _tag: "Create",
+          name: "  Launch ",
+          conversationId: general,
+        });
+        const sections = created.body as readonly (SectionBody & {
+          readonly id: string;
+        })[];
+        const launch = sections[0]?.id ?? "";
+        const directSection = sections[2]?.id ?? "";
+        yield* edit({ _tag: "Place", conversationId: direct, target: launch });
+        yield* edit({ _tag: "Place", conversationId: direct, target: "stars" });
+        yield* edit({
+          _tag: "Collapse",
+          sectionId: directSection,
+          collapsed: true,
+        });
+        yield* edit({ _tag: "Rename", sectionId: launch, name: "Ship" });
+        const unknownSection = yield* edit({
+          _tag: "Delete",
+          sectionId: "chss_nope",
+        });
+        const foreign = yield* edit({
+          _tag: "Place",
+          conversationId: "chcv_someone_else",
+          target: "home",
+        });
+        const reloaded = yield* call(sidebarPath);
+
+        expect({
+          created: created.status,
+          ids: sections.map((section) => section.id.startsWith("chss_")),
+          pendingLeft: sections.some((section) =>
+            ["chss_pending", "chss_channels", "chss_direct_messages"].includes(
+              section.id
+            )
+          ),
+          unknownSection: unknownSection.status,
+          foreign: foreign.status,
+          after: (
+            reloaded.body.sections as readonly (SectionBody & {
+              readonly collapsed: boolean;
+            })[]
+          ).map((section) => [
+            section.type,
+            section.name,
+            section.collapsed,
+            section.conversationIds,
+          ]),
+        }).toEqual({
+          created: 200,
+          ids: [true, true, true],
+          pendingLeft: false,
+          unknownSection: 404,
+          foreign: 404,
+          after: [
+            ["stars", null, false, [direct]],
+            ["standard", "Ship", false, [general]],
+            ["channels", null, false, []],
+            ["direct_messages", null, true, []],
+          ],
+        });
+      }).pipe(Effect.scoped)
+  );
 });

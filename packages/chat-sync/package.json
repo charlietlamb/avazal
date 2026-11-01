@@ -12,6 +12,7 @@
     "./chat-connect-invites": "./src/services/chat-connect-invites.ts",
     "./chat-featured-workflows": "./src/services/chat-featured-workflows.ts",
     "./chat-followed-threads": "./src/services/chat-followed-threads.ts",
+    "./chat-sidebar-edits": "./src/services/chat-sidebar-edits.ts",
     "./chat-sidebar-import": "./src/services/chat-sidebar-import.ts",
     "./chat-usergroups": "./src/services/chat-usergroups.ts",
     "./chat-me": "./src/services/chat-me.ts",

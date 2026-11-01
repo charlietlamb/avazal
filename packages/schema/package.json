@@ -44,6 +44,7 @@
     "./chat-channels-api": "./src/chat-channels-api.ts",
     "./chat-search-api": "./src/chat-search-api.ts",
     "./chat-saved": "./src/chat-saved.ts",
+    "./chat-sidebar-edits": "./src/chat-sidebar-edits.ts",
     "./chat-sidebar-sections": "./src/chat-sidebar-sections.ts",
     "./chat-surfaces": "./src/chat-surfaces.ts",
     "./chat-surfaces-api": "./src/chat-surfaces-api.ts",

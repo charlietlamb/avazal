@@ -42,6 +42,9 @@ const ownerOf = (writer: Writer): SidebarOwner => ({
   workspaceId: writer.workspaceId,
 });
 
+const draftsOf = (plan: SeedPlan) =>
+  plan.sections.map((section) => ({ ...section, id: null, collapsed: false }));
+
 const result = (plan: SeedPlan, seeded: boolean): SidebarImported => ({
   seeded,
   sections: seeded ? plan.sections.length : 0,
@@ -80,7 +83,7 @@ export const ChatSidebarImportLive = Layer.effect(
       const plan = seedPlan(snapshot.sections, known);
       const seeded = !(yield* store.hasSections(owner.accountId));
       if (seeded) {
-        yield* store.replaceSections(owner, plan);
+        yield* store.saveSections(owner, draftsOf(plan));
       }
       return result(plan, seeded);
     });
@@ -109,7 +112,7 @@ export const ChatSidebarImportLive = Layer.effect(
         idsOf(snapshot.sections)
       );
       const plan = seedPlan(snapshot.sections, known);
-      yield* store.replaceSections(owner, plan);
+      yield* store.saveSections(owner, draftsOf(plan));
       return result(plan, true);
     });
 
