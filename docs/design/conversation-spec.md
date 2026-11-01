@@ -124,7 +124,7 @@ Files (step 5): `tabs/conversation-tabs-bar.tsx`, `tabs/conversation-tab.tsx`, `
 
 ## List tab (39)
 
-A 48px title row `px-6`: 15 / 20 semibold `ink` name, 13 / 20 `ink-subtle` "8 items", spacer, Status and Owner filter pills (`FilterPill`, 28px). Then `DataTable` in `px-3 pb-3`: 32px header (12 / 16 medium `ink-subtle`, `border-subtle` bottom), columns Task (flex, 13 / 18 medium `ink-menu`, done = `ink-faint` line-through), Owner 170px (16px avatar + 13 / 18 `ink-muted`), Status 130px (22px pill: `alpha-4`, `border` ring, 6px dot `success` / `warning` / `destructive` / `ink-subtle`, 12 / 16 medium `ink-secondary`), Due 90px, Points 70px right tabular, Done 48px centred 16px box. 36px rows, 12px gap, hover `alpha-4`, no dividers. Cells are editable (`useListCellMutation`), so the list tab has no read-only strip. Step 6.
+Superseded 1 November 2026 by Paper "Charlie 2", page "Todos" (L1, L2, L4–L7). Lists use the provider-neutral Tasks model (`packages/schema/src/tasks.ts`): fields with a type and an optional role (title, done, assignee, due, priority, status), typed values, per-user saved views (`chat_task_views`, sealed). The Slack adapter is one codec table per Slack column type (`packages/slack/src/mapping/tasks.ts`). The web tab (`components/tasks/`) renders `DataTable variant="grid"` with a frozen title column, the done checkbox inside the title cell, one view and one editor per field kind (`field-view.tsx`, `field-cell.tsx`), and filter, sort and group derived by the pure `apply-view.ts` from one `keysOf` per kind. Item comments link out to Slack until a comments transport is proven.
 
 ## Pins (41)
 
