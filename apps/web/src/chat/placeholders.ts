@@ -14,6 +14,15 @@ const PLACEHOLDER_LINES = [
   "Short one",
 ] as const;
 
+const ACTIVITY_SPEAKERS = [
+  "Maya Chen",
+  "Sam Lee",
+  "Jordan Patel",
+  "Riley Kim",
+  "Alex Morgan",
+  "Casey Diaz",
+] as const;
+
 const MINUTE_MS = 60_000;
 const ACTIVITY_PLACEHOLDERS = 6;
 
@@ -95,13 +104,23 @@ export const placeholderActivity = (now: Date): ActivityPage => ({
     PLACEHOLDER_CONVERSATION,
     now,
     ACTIVITY_PLACEHOLDERS
-  ).map((message) => ({
+  ).map((message, index) => ({
     kind: "mention",
     at: message.sentAt,
-    message,
+    message: {
+      ...message,
+      author: {
+        _tag: "App",
+        appId: ExternalId.make(`placeholder-${index}`),
+        name: ACTIVITY_SPEAKERS[index % ACTIVITY_SPEAKERS.length] ?? "",
+        iconUrl: null,
+        iconEmoji: null,
+        memberId: null,
+      },
+    },
     actorId: null,
     emoji: null,
   })),
-  conversations: [],
+  conversations: [PLACEHOLDER_CONVERSATION],
   members: [],
 });

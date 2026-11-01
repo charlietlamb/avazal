@@ -84,7 +84,7 @@ export function ActivityScreen({
       >
         <List>
           {days.map((day) => (
-            <List.Group key={day.key} label={day.label}>
+            <List.Group key={day.key} label={<span>{day.label}</span>}>
               {day.items.map((row) => (
                 <ActivityRow key={row.key} onDone={onDone} row={row} />
               ))}
