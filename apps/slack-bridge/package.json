@@ -12,5 +12,9 @@
   "dependencies": {
     "@avazal/schema": "workspace:*",
     "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:"
   }
 }

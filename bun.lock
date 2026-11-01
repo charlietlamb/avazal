@@ -88,6 +88,10 @@
         "@avazal/schema": "workspace:*",
         "effect": "catalog:",
       },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+      },
     },
     "apps/web": {
       "name": "@avazal/web",
