@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@avazal/schema": "workspace:*",
+    "@avazal/slack": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
