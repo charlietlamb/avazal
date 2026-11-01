@@ -5,6 +5,7 @@ export interface LinkLabel {
 
 const WWW = /^www\./;
 const TRAILING_SLASH = /\/$/;
+const WORDLIKE = /[\p{L}\p{N}]/u;
 
 const parse = (url: string): URL | null => {
   try {
@@ -17,14 +18,26 @@ const parse = (url: string): URL | null => {
 const bare = (url: URL) =>
   `${url.host.replace(WWW, "")}${url.pathname}`.replace(TRAILING_SLASH, "");
 
-export const linkLabel = (url: string, text: string | null): LinkLabel => {
+const meaningful = (text: string | null | undefined) => {
+  const shown = text?.trim() ?? "";
+  return WORDLIKE.test(shown) ? shown : "";
+};
+
+export const linkLabel = (
+  url: string,
+  text: string | null,
+  title: string | null = null
+): LinkLabel => {
   const parsed = parse(url);
   if (parsed === null) {
     return { label: text ?? url, detail: null };
   }
-  const shown = text?.trim() ?? "";
+  const shown = meaningful(text);
   if (shown === "" || shown === url || parse(shown) !== null) {
-    return { label: bare(parsed), detail: null };
+    const pageTitle = meaningful(title);
+    return pageTitle === ""
+      ? { label: bare(parsed), detail: null }
+      : { label: pageTitle, detail: parsed.host.replace(WWW, "") };
   }
   if (shown.replace(WWW, "") === bare(parsed)) {
     return { label: shown, detail: null };

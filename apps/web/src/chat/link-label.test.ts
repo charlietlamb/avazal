@@ -31,4 +31,26 @@ describe("linkLabel", () => {
       detail: null,
     });
   });
+  test("ignores a label that is only a symbol", () => {
+    expect(linkLabel("https://app.devin.ai/sessions/abc123", "[↗]")).toEqual({
+      label: "app.devin.ai/sessions/abc123",
+      detail: null,
+    });
+  });
+
+  test("uses the page title with the host when the label says nothing", () => {
+    expect(
+      linkLabel(
+        "https://app.devin.ai/sessions/abc123",
+        "[↗]",
+        "Fix billing sync"
+      )
+    ).toEqual({ label: "Fix billing sync", detail: "app.devin.ai" });
+  });
+
+  test("a written label still wins over the page title", () => {
+    expect(
+      linkLabel("https://notion.so/pricing", "pricing brief", "Pricing")
+    ).toEqual({ label: "pricing brief", detail: "notion.so" });
+  });
 });

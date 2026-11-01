@@ -16,6 +16,7 @@ import { ImageAttachment } from "@/components/chat/image-attachment";
 import { ImageGrid } from "@/components/chat/image-grid";
 import { EditedMark } from "@/components/chat/message/edited-mark";
 import { ReactionPills } from "@/components/chat/reaction-pills";
+import { LinkTitles, linkTitlesOf } from "@/components/chat/rich/link-titles";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SnippetFile } from "@/components/chat/snippet-file";
 
@@ -96,13 +97,15 @@ export function MessagePayload({
     <>
       {showContent ? (
         <div className="flex items-baseline gap-1.5">
-          <RichTextView
-            className={cn(
-              tone === "quiet" && "text-ink-secondary",
-              me && "text-ink-secondary italic"
-            )}
-            content={me ? withActor(content, actor) : content}
-          />
+          <LinkTitles value={linkTitlesOf(message.attachments)}>
+            <RichTextView
+              className={cn(
+                tone === "quiet" && "text-ink-secondary",
+                me && "text-ink-secondary italic"
+              )}
+              content={me ? withActor(content, actor) : content}
+            />
+          </LinkTitles>
           {message.editedAt === null ? null : (
             <EditedMark at={message.editedAt} />
           )}

@@ -5,6 +5,7 @@ import { GlobeSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { linkLabel } from "@/chat/link-label";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
+import { useLinkTitle } from "@/components/chat/rich/link-titles";
 import { ObjectPill } from "@/objects/object-pill";
 import { refOf } from "@/objects/ref-queries";
 
@@ -39,6 +40,7 @@ function LinkFavicon({ url }: { readonly url: string }) {
 export function LinkInline({ inline }: InlineProps<"Link">) {
   const { url } = inline;
   const text = inline.text ?? null;
+  const title = useLinkTitle(url);
   const ref = refOf(url);
   if (ref !== null) {
     return (
@@ -50,7 +52,7 @@ export function LinkInline({ inline }: InlineProps<"Link">) {
       />
     );
   }
-  const { label, detail } = linkLabel(url, text);
+  const { label, detail } = linkLabel(url, text, title);
   return (
     <a
       className={pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]")}
