@@ -1,3 +1,4 @@
+import { TaskViewStore } from "@avazal/chat/task-views";
 import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { ChatTabTitles } from "@avazal/chat-sync/chat-tab-titles";
 import type {
@@ -5,7 +6,6 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import type { ListCellUpdate } from "@avazal/schema/chat-lists";
 import type {
   BookmarkPatch,
   BookmarkRequest,
@@ -14,6 +14,12 @@ import type {
   TabTitlesQuery,
 } from "@avazal/schema/chat-surfaces";
 import { CurrentMember } from "@avazal/schema/principal";
+import {
+  type TaskCreate,
+  type TaskValueUpdate,
+  type TaskView,
+  taskSourceKey,
+} from "@avazal/schema/tasks";
 import { HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { answeredIn } from "./answered";
@@ -174,25 +180,36 @@ export const chatTabTitles = ({
     )
   ).pipe(Effect.annotateLogs(path));
 
-export const chatList = ({ path }: FilePath) =>
+export const chatTasks = ({ path }: FilePath) =>
   answered(
-    "list",
+    "tasks",
     Effect.flatMap(surfaces, ([chat, session]) =>
-      chat.list(session, path.conversationId, path.fileId)
+      chat.tasks(session, path.conversationId, path.fileId)
     )
   ).pipe(Effect.annotateLogs(path));
 
-export const chatUpdateListItem = ({
+export const chatCreateTask = ({
+  path,
+  payload,
+}: FilePath & { readonly payload: TaskCreate }) =>
+  answered(
+    "createTask",
+    Effect.flatMap(surfaces, ([chat, session]) =>
+      chat.createTask(session, path.conversationId, path.fileId, payload)
+    )
+  ).pipe(Effect.annotateLogs(path));
+
+export const chatUpdateTask = ({
   path,
   payload,
 }: {
   readonly path: FilePath["path"] & { readonly itemId: ExternalId };
-  readonly payload: ListCellUpdate;
+  readonly payload: TaskValueUpdate;
 }) =>
   answered(
-    "updateListItem",
+    "updateTask",
     Effect.flatMap(surfaces, ([chat, session]) =>
-      chat.updateListItem(
+      chat.updateTask(
         session,
         path.conversationId,
         path.fileId,
@@ -201,3 +218,27 @@ export const chatUpdateListItem = ({
       )
     )
   ).pipe(Effect.annotateLogs(path));
+
+const viewKey = (path: FilePath["path"]) =>
+  taskSourceKey({ _tag: "SlackList", ...path });
+
+const views = Effect.zip(TaskViewStore, CurrentMember);
+
+export const chatTaskView = ({ path }: FilePath) =>
+  Effect.flatMap(views, ([store, session]) =>
+    store.get(session, viewKey(path))
+  ).pipe(
+    Effect.withSpan("ChatSurfacesApi.taskView"),
+    Effect.annotateLogs(path)
+  );
+
+export const chatSaveTaskView = ({
+  path,
+  payload,
+}: FilePath & { readonly payload: TaskView }) =>
+  Effect.flatMap(views, ([store, session]) =>
+    store.set(session, viewKey(path), payload)
+  ).pipe(
+    Effect.withSpan("ChatSurfacesApi.saveTaskView"),
+    Effect.annotateLogs(path)
+  );

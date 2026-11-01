@@ -95,14 +95,17 @@ import {
   chatBookmarks,
   chatCanvas,
   chatConversationFiles,
+  chatCreateTask,
   chatEditBookmark,
   chatHuddles,
-  chatList,
   chatPins,
   chatRemoveBookmark,
+  chatSaveTaskView,
   chatSent,
   chatTabTitles,
-  chatUpdateListItem,
+  chatTasks,
+  chatTaskView,
+  chatUpdateTask,
   chatWorkspaceFiles,
 } from "./chat/surfaces";
 import {
@@ -458,8 +461,11 @@ const ChatSurfacesLive = HttpApiBuilder.group(
       .handle("removeBookmark", chatRemoveBookmark)
       .handle("canvas", chatCanvas)
       .handle("tabTitles", chatTabTitles)
-      .handle("list", chatList)
-      .handle("updateListItem", chatUpdateListItem)
+      .handle("tasks", chatTasks)
+      .handle("createTask", chatCreateTask)
+      .handle("updateTask", chatUpdateTask)
+      .handle("taskView", chatTaskView)
+      .handle("saveTaskView", chatSaveTaskView)
 );
 
 const ChatEventsLive = HttpApiBuilder.group(

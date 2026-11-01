@@ -42,6 +42,7 @@ import {
   chatSidebarSectionItem,
 } from "./schema/chat/sidebar-sections";
 import { chatSyncState } from "./schema/chat/sync-states";
+import { chatTaskView } from "./schema/chat/task-views";
 import { chatThreadState } from "./schema/chat/thread-states";
 import { chatUsergroup } from "./schema/chat/usergroups";
 import { chatWorkspace } from "./schema/chat/workspaces";
@@ -121,6 +122,7 @@ export {
   chatSyncState,
   chatWorkspaceSyncRow,
 } from "./schema/chat/sync-states";
+export { chatTaskView } from "./schema/chat/task-views";
 export { chatThreadState } from "./schema/chat/thread-states";
 export { chatUsergroup } from "./schema/chat/usergroups";
 export { chatWorkspace } from "./schema/chat/workspaces";
@@ -216,6 +218,7 @@ export const schema = {
   chatMessage,
   chatOrg,
   chatPreferences,
+  chatTaskView,
   chatPresence,
   chatRateBudget,
   chatReaction,

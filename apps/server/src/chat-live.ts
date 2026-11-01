@@ -14,6 +14,7 @@ import { ChatScheduledMetadataLive } from "@avazal/chat/chat-scheduled-metadata"
 import { ChatSidebarStoreLive } from "@avazal/chat/chat-sidebar-store";
 import { ChatSurfaceReadsLive } from "@avazal/chat/chat-surface-reads";
 import { ChatRealtimeLive } from "@avazal/chat/realtime";
+import { TaskViewStoreLive } from "@avazal/chat/task-views";
 import { ChatChannelsLive } from "@avazal/chat-sync/chat-channels";
 import { ChatConnectInvitesLive } from "@avazal/chat-sync/chat-connect-invites";
 import { ChatFeaturedWorkflowsLive } from "@avazal/chat-sync/chat-featured-workflows";
@@ -73,5 +74,6 @@ export const ChatLive = Layer.mergeAll(
   ChatLaterLive,
   ChatActivityDoneLive,
   ChatPreferencesStoreLive,
+  TaskViewStoreLive,
   ChatWritesWithContextLive
 ).pipe(Layer.provideMerge(ChatEngineLive));

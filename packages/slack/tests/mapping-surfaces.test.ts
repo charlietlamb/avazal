@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ListColumn } from "@avazal/schema/chat-lists";
 import { Schema } from "effect";
 import {
   addBookmarkParams,
@@ -8,7 +7,7 @@ import {
   toBookmark,
 } from "../src/mapping/bookmarks";
 import { canvasMeta, isCanvas, isList } from "../src/mapping/canvas";
-import { listCellParams, toListColumn, toListItem } from "../src/mapping/lists";
+import { slackCell, toTask, toTaskField } from "../src/mapping/tasks";
 import { eventChanges } from "../src/mapping/to-changes";
 import { SurfaceFile } from "../src/schemas/surfaces";
 
@@ -96,13 +95,13 @@ describe("canvas", () => {
   });
 });
 
-describe("lists", () => {
-  const columns: readonly ListColumn[] = [
+describe("tasks", () => {
+  const columns = [
     {
       id: "Col0",
       key: "name",
       name: "Item",
-      type: "text",
+      type: "rich_text",
       is_primary_column: true,
     },
     {
@@ -116,111 +115,128 @@ describe("lists", () => {
         ],
       },
     },
-    { id: "Col2", name: "Assignee", type: "user" },
-    { id: "Col3", name: "Due", type: "date" },
+    { id: "Col2", name: "Assignee", type: "todo_assignee" },
+    { id: "Col3", name: "Due", type: "todo_due_date" },
     { id: "Col4", name: "Points", type: "number" },
-    { id: "Col5", name: "Shipped", type: "checkbox" },
+    { id: "Col5", name: "Completed", type: "todo_completed" },
     { id: "Col6", name: "Created by", type: "created_by" },
-    { id: "Col7", name: "Attachment", type: "attachment" },
-  ].map(toListColumn);
+    { id: "Col7", name: "Message", type: "message" },
+    { id: "Col8", name: "Priority", type: "number" },
+    { id: "Col9", name: "Mystery", type: "formula" },
+  ];
+  const fields = columns.map(toTaskField);
 
-  test("maps column kinds and options", () => {
+  test("maps column types, roles and options", () => {
     expect(
-      columns.map((column) => [column.kind, column.editable, column.primary])
+      fields.map((field) => [field.type._tag, field.role, field.editable])
     ).toEqual([
-      ["text", true, true],
-      ["select", true, false],
-      ["person", true, false],
-      ["date", true, false],
-      ["number", true, false],
-      ["checkbox", true, false],
-      ["person", false, false],
-      ["other", false, false],
+      ["Text", "title", true],
+      ["Choice", null, true],
+      ["Person", "assignee", true],
+      ["Date", "due", true],
+      ["Number", null, true],
+      ["Checkbox", "done", true],
+      ["Person", null, false],
+      ["Ref", null, false],
+      ["Choice", "priority", true],
+      ["Unknown", null, false],
     ]);
-    expect(columns[1]?.options).toEqual([
-      { id: "Opt1", label: "Done", color: "green" },
-      { id: "Opt2", label: "In progress", color: null },
-    ]);
-  });
-
-  test("maps cells by column kind", () => {
-    expect(
-      toListItem(columns, {
-        id: "Rec1",
-        fields: [
-          { column_id: "Col0", text: "Rate card in billing settings" },
-          { column_id: "Col1", select: ["Opt1"] },
-          { column_id: "Col2", user: ["U0DANIEL"] },
-          { column_id: "Col3", date: ["2026-10-14"] },
-          { column_id: "Col4", number: [3] },
-          { column_id: "Col5", checkbox: true },
-          { column_id: "Col6", value: "U0MAYA" },
-        ],
-      })
-    ).toEqual({
-      id: id("Rec1"),
-      cells: {
-        Col0: { _tag: "Text", text: "Rate card in billing settings" },
-        Col1: { _tag: "Select", optionIds: ["Opt1"] },
-        Col2: { _tag: "Person", memberIds: [id("U0DANIEL")] },
-        Col3: { _tag: "Date", date: "2026-10-14" },
-        Col4: { _tag: "Number", value: 3 },
-        Col5: { _tag: "Checkbox", checked: true },
-        Col6: { _tag: "Person", memberIds: [id("U0MAYA")] },
-        Col7: { _tag: "Empty" },
-      },
+    expect(fields[1]?.type).toEqual({
+      _tag: "Choice",
+      variant: "select",
+      multi: true,
+      options: [
+        { id: "Opt1", label: "Done", color: "green", group: null },
+        { id: "Opt2", label: "In progress", color: null, group: null },
+      ],
     });
   });
 
-  test("builds update cells and refuses the wrong shape", () => {
-    expect(
-      listCellParams(columns[1], "Rec1", {
-        _tag: "Select",
-        optionIds: ["Opt2"],
-      })
-    ).toEqual({
-      _tag: "Cell",
-      cell: { row_id: "Rec1", column_id: "Col1", select: ["Opt2"] },
+  test("maps values, refs and item metadata", () => {
+    const task = toTask(columns, {
+      id: "Rec1",
+      date_created: 1_793_000_000,
+      created_by: "U0MAYA",
+      fields: [
+        {
+          column_id: "Col0",
+          rich_text: [
+            {
+              type: "rich_text",
+              elements: [
+                {
+                  type: "rich_text_section",
+                  elements: [
+                    { type: "user", user_id: "U0DANIEL" },
+                    { type: "text", text: " check billing" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        { column_id: "Col1", select: ["Opt1"] },
+        { column_id: "Col2", user: ["U0DANIEL"] },
+        { column_id: "Col3", date: ["2026-10-14"] },
+        { column_id: "Col4", number: [3] },
+        { column_id: "Col5", checkbox: true },
+        { column_id: "Col6", value: "U0MAYA" },
+        {
+          column_id: "Col7",
+          message: ["https://acme.slack.com/archives/C0TEAM/p1793000000000100"],
+        },
+        { column_id: "Col8", number: [2] },
+      ],
     });
-    expect(
-      listCellParams(columns[0], "Rec1", { _tag: "Text", text: "Hi" })
-    ).toEqual({
-      _tag: "Cell",
-      cell: {
-        row_id: "Rec1",
-        column_id: "Col0",
-        rich_text: [
+    expect(task.values.Col0?._tag).toBe("Text");
+    expect(task.values).toMatchObject({
+      Col1: { _tag: "Choices", ids: ["Opt1"] },
+      Col2: { _tag: "People", ids: [id("U0DANIEL")] },
+      Col3: { _tag: "Date", date: "2026-10-14" },
+      Col4: { _tag: "Number", value: 3 },
+      Col5: { _tag: "Checkbox", checked: true },
+      Col6: { _tag: "People", ids: [id("U0MAYA")] },
+      Col7: {
+        _tag: "Refs",
+        refs: [
           {
-            type: "rich_text",
-            elements: [
-              {
-                type: "rich_text_section",
-                elements: [{ type: "text", text: "Hi" }],
-              },
-            ],
+            kind: "message",
+            url: "https://acme.slack.com/archives/C0TEAM/p1793000000000100",
+            label: null,
           },
         ],
       },
+      Col8: { _tag: "Choices", ids: ["2"] },
+      Col9: { _tag: "Empty" },
     });
-    expect(listCellParams(columns[3], "Rec1", { _tag: "Empty" })).toEqual({
+    expect(task.createdBy).toBe(id("U0MAYA"));
+    expect(task.createdAt?.toISOString()).toBe("2026-10-26T07:33:20.000Z");
+  });
+
+  test("builds cells and refuses values a field can't hold", () => {
+    expect(slackCell(columns[1], { _tag: "Choices", ids: ["Opt2"] })).toEqual({
       _tag: "Cell",
-      cell: { row_id: "Rec1", column_id: "Col3", date: [] },
+      cell: { column_id: "Col1", select: ["Opt2"] },
     });
-    expect(
-      listCellParams(columns[3], "Rec1", { _tag: "Checkbox", checked: true })
-    ).toEqual({ _tag: "Refused", reason: "Due takes a date value" });
-    expect(
-      listCellParams(columns[6], "Rec1", {
-        _tag: "Person",
-        memberIds: [id("U1")],
-      })
-    ).toEqual({
-      _tag: "Refused",
-      reason: "This column can only change in Slack",
+    expect(slackCell(columns[3], { _tag: "Empty" })).toEqual({
+      _tag: "Cell",
+      cell: { column_id: "Col3", date: [] },
     });
-    expect(listCellParams(undefined, "Rec1", { _tag: "Empty" })).toEqual({
+    expect(slackCell(columns[8], { _tag: "Choices", ids: ["3"] })).toEqual({
+      _tag: "Cell",
+      cell: { column_id: "Col8", number: [3] },
+    });
+    expect(slackCell(columns[3], { _tag: "Checkbox", checked: true })).toEqual({
       _tag: "Refused",
-      reason: "This column no longer exists",
+      reason: "Due can't hold that value",
+    });
+    expect(slackCell(columns[6], { _tag: "People", ids: [id("U1")] })).toEqual({
+      _tag: "Refused",
+      reason: "This field can only change in Slack",
+    });
+    expect(slackCell(undefined, { _tag: "Empty" })).toEqual({
+      _tag: "Refused",
+      reason: "This field no longer exists",
     });
   });
 });
