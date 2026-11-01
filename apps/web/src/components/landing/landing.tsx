@@ -1,6 +1,8 @@
 import { Dither } from "@avazal/ui/components/ui/dither";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/use-test-org-button";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -24,11 +26,18 @@ export function Landing() {
           There's nothing new to learn. It sits across your mail, Slack and
           calendar, and drafts the next step for the right person.
         </p>
-        <div className="pt-4">
+        <div className="flex flex-wrap items-center gap-2.5 pt-4">
           <GoogleSignInButton
             className={buttonVariants({ variant: "brand", size: "lg" })}
-            label="Continue with Google"
+            label="Sign up for waitlist"
           />
+          <Link
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+            to="/download"
+          >
+            <DownloadSimpleIcon weight="bold" />
+            Download
+          </Link>
         </div>
         {import.meta.env.DEV ? <UseTestOrgButton /> : null}
       </section>
