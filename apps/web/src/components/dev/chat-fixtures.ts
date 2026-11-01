@@ -8,6 +8,7 @@ import type {
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets } from "@avazal/schema/chat-rich-text";
+import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
 import type {
   BoardConversation,
   BoardMessage,
@@ -28,12 +29,14 @@ import {
   isTopLevel,
 } from "@/components/dev/chat-fixture-board";
 import { paperMessages } from "@/components/dev/chat-paper-messages";
+import { IMPORTED_SECTIONS } from "@/components/dev/chat-sections-fixture";
 import { designThreadsPage } from "@/components/dev/chat-threads-fixture";
 import { messageTypesConversation } from "@/components/dev/chat-type-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 
 export const CHAT_FIXTURE_STATES = [
   "design",
+  "sections",
   "paper",
   "channel-empty",
   "types",
@@ -249,6 +252,7 @@ const activityPage = (tab: ShownActivityTab): ActivityPage => {
 const STATUS: Record<ChatFixtureState, "live" | "connecting" | "disconnected"> =
   {
     design: "live",
+    sections: "live",
     paper: "live",
     "channel-empty": "live",
     types: "live",
@@ -310,6 +314,9 @@ const WORKSPACES_FAILURE = {
   retry: () => undefined,
 };
 
+const sectionsFor = (state: ChatFixtureState) =>
+  state === "sections" ? IMPORTED_SECTIONS : DEFAULT_SECTIONS;
+
 export const chatFixtureData = (
   state: ChatFixtureState,
   view: ChatView
@@ -347,6 +354,7 @@ export const chatFixtureData = (
         : {
             workspace: connection.workspace,
             rows,
+            sections: sectionsFor(state),
             members: membersFor(state),
             orgs: board.orgs,
           }

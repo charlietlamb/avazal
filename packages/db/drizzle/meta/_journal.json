@@ -442,6 +442,13 @@
       "when": 1793454584680,
       "tag": "0062_aberrant_black_cat",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1793557402107,
+      "tag": "0063_careful_tyger_tiger",
+      "breakpoints": true
     }
   ]
 }

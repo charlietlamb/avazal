@@ -64,6 +64,7 @@ import {
   workspaceFromRow,
 } from "./rows";
 import { ChatConversations, ChatWorkspaces } from "./sealed-tables";
+import { sidebarSectionsOf } from "./sidebar-sections";
 import type { Db } from "./tx";
 import {
   type ConversationViewer,
@@ -595,6 +596,7 @@ export const ChatReadsLive = Layer.effect(
                 },
               ];
             }),
+            sections: await sidebarSectionsOf(db, sealed, viewer.accountId),
             members,
             orgs: await workspaceOrgs(db, sealed, workspaceId),
           });

@@ -9,6 +9,7 @@ import {
   ChatMembers,
   ChatMessages,
   ChatOrgs,
+  ChatSidebarSections,
   ChatUsergroups,
   ChatWorkspaces,
 } from "./sealed-tables";
@@ -21,6 +22,7 @@ export const ChatSealedTables: readonly AnySealedTable[] = [
   ChatFiles,
   ChatOrgs,
   ChatWorkspaces,
+  ChatSidebarSections,
   Drafts,
   Preferences,
   ScheduledMetadata,

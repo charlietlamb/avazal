@@ -60,6 +60,7 @@ import {
 import { ChatOperations } from "./chat-operations";
 import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
+import { DEFAULT_SECTIONS, SidebarSection } from "./chat-sidebar-sections";
 import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
 import { ResolvedRefs } from "./refs/refs-api";
@@ -126,6 +127,9 @@ export type SidebarScope = typeof SidebarScope.Type;
 export const SidebarPage = Schema.Struct({
   workspace: Workspace,
   rows: Schema.Array(SidebarRow),
+  sections: Schema.optionalWith(Schema.Array(SidebarSection), {
+    default: () => DEFAULT_SECTIONS,
+  }),
   members: Schema.Array(Member),
   orgs: Schema.Array(ChatOrg),
 });
