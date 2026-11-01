@@ -27,12 +27,13 @@ export function ConversationTab({
           onPointerDown={onIntent}
           onPointerEnter={onIntent}
           search={panelSearch(panel)}
+          title={typeof children === "string" ? children : undefined}
           to="."
         />
       }
     >
       {icon}
-      <Tabs.Label>{children}</Tabs.Label>
+      <Tabs.Label className="max-w-44 truncate">{children}</Tabs.Label>
       {panel.kind === "pins" ? (
         <Tabs.Count className="shrink-0">{count ?? "\u00a0"}</Tabs.Count>
       ) : null}
