@@ -57,6 +57,10 @@ export const identifyBot = (
       email: user.profile.email,
       emailVerified: false,
       id: `${identity.teamId}:${identity.installerId}`,
-      name: "Slack Connect",
+      name:
+        user.profile.real_name ||
+        user.real_name ||
+        user.name ||
+        user.profile.email,
     };
   });

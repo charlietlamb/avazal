@@ -71,6 +71,21 @@ const page = (
   next: Option.Option<string>
 ): ChangePage => ({ changes, next });
 
+const SLACK_FILE_HOSTS = ["slack.com", "slack-files.com"] as const;
+
+export const slackHosted = (url: string) => {
+  if (!URL.canParse(url)) {
+    return false;
+  }
+  const { hostname, protocol } = new URL(url);
+  return (
+    protocol === "https:" &&
+    SLACK_FILE_HOSTS.some(
+      (host) => hostname === host || hostname.endsWith(`.${host}`)
+    )
+  );
+};
+
 export interface SessionDeps {
   readonly appListed: boolean;
   readonly http: HttpClient.HttpClient;
@@ -147,29 +162,35 @@ export const makeSession = (
       );
     });
 
-  const download = (url: string): Effect.Effect<string, ChatWriteError> =>
-    deps.http
-      .execute(
-        HttpClientRequest.get(url).pipe(
-          HttpClientRequest.bearerToken(Redacted.value(token))
+  const signedGet = (url: string) =>
+    slackHosted(url)
+      ? Effect.succeed(
+          HttpClientRequest.get(url).pipe(
+            HttpClientRequest.bearerToken(Redacted.value(token))
+          )
         )
-      )
-      .pipe(
-        Effect.flatMap(
-          (response): Effect.Effect<string, Rejected | ResponseError> =>
-            response.status >= 200 && response.status < 300
-              ? response.text
-              : Effect.fail(
-                  new Rejected({ reason: "Slack didn't return this file" })
-                )
-        ),
-        Effect.catchTags({
-          RequestError: () =>
-            Effect.fail(new Transient({ reason: "slack file unreachable" })),
-          ResponseError: () =>
-            Effect.fail(new Transient({ reason: "slack file unreachable" })),
-        })
-      );
+      : Effect.fail(
+          new Rejected({ reason: "This file isn't stored in Slack" })
+        );
+
+  const download = (url: string): Effect.Effect<string, ChatWriteError> =>
+    signedGet(url).pipe(
+      Effect.flatMap(deps.http.execute),
+      Effect.flatMap(
+        (response): Effect.Effect<string, Rejected | ResponseError> =>
+          response.status >= 200 && response.status < 300
+            ? response.text
+            : Effect.fail(
+                new Rejected({ reason: "Slack didn't return this file" })
+              )
+      ),
+      Effect.catchTags({
+        RequestError: () =>
+          Effect.fail(new Transient({ reason: "slack file unreachable" })),
+        ResponseError: () =>
+          Effect.fail(new Transient({ reason: "slack file unreachable" })),
+      })
+    );
 
   const fileUrl = (fileId: ExternalId, variant: "thumb" | "full") =>
     Effect.map(
@@ -337,12 +358,9 @@ export const makeSession = (
         if (Option.isNone(url)) {
           return yield* new Rejected({ reason: "This file has no download" });
         }
+        const request = yield* signedGet(url.value);
         const response = yield* deps.http
-          .execute(
-            HttpClientRequest.get(url.value).pipe(
-              HttpClientRequest.bearerToken(Redacted.value(token))
-            )
-          )
+          .execute(request)
           .pipe(
             Effect.mapError(
               () => new Transient({ reason: "slack file unreachable" })
