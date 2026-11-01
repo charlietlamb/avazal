@@ -1,0 +1,143 @@
+import { describe, expect, test } from "bun:test";
+import {
+  Duration,
+  Effect,
+  Layer,
+  Logger,
+  LogLevel,
+  TestClock,
+  TestContext,
+} from "effect";
+import { slackPacerLayer } from "./pacer";
+import { makeFakeServer, makeFakeSlack } from "./slack-fake";
+import { followedThreadsTask } from "./slack-followed-threads";
+import {
+  SlackSnapshotSync,
+  type SnapshotTask,
+  slackSnapshotSyncLayer,
+  snapshotTask,
+} from "./snapshot-sync";
+import { SlackCallFailed, SlackWebLive } from "./web-api";
+
+const followed = [{ channel: "C1", root: "1.1" }];
+
+const setup = (
+  options: {
+    readonly serverMember?: string;
+    readonly signedOut?: boolean;
+    readonly tasks?: readonly SnapshotTask[];
+  } = {}
+) => {
+  const slack = makeFakeSlack({
+    channels: [],
+    followed,
+    signedOut: options.signedOut ?? false,
+  });
+  const server = makeFakeServer({
+    channels: [],
+    memberId: options.serverMember ?? "U1",
+  });
+  const web = SlackWebLive.pipe(
+    Layer.provide(slack.transport),
+    Layer.provide(
+      slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
+    )
+  );
+  const layer = slackSnapshotSyncLayer(
+    options.tasks ?? [followedThreadsTask]
+  ).pipe(Layer.provide(web), Layer.provide(server.layer));
+  const run = <A, E>(program: Effect.Effect<A, E, SlackSnapshotSync>) =>
+    Effect.runPromise(
+      program.pipe(
+        Effect.provide(layer),
+        Effect.provide(TestContext.TestContext),
+        Logger.withMinimumLogLevel(LogLevel.Error)
+      )
+    );
+  return { slack, server, run };
+};
+
+const syncNow = Effect.flatMap(SlackSnapshotSync, (sync) => sync.syncNow);
+
+describe("slack snapshot sync", () => {
+  test("pushes the followed-threads snapshot for a matching account", async () => {
+    const { server, run } = setup();
+    const outcomes = await run(syncNow);
+    expect(outcomes).toEqual([
+      { teamId: "T1", task: "followedThreads", status: "synced" },
+    ]);
+    expect(server.threadSnapshots).toEqual([
+      {
+        memberId: "U1",
+        threads: [{ conversationId: "C1", rootId: "1.1", lastReadId: null }],
+      },
+    ]);
+  });
+
+  test("skips a signed-out session and a different Slack account", async () => {
+    const signedOut = setup({ signedOut: true });
+    expect(await signedOut.run(syncNow)).toEqual([
+      {
+        teamId: "T1",
+        task: "followedThreads",
+        status: "skipped",
+        reason: "signed_out",
+      },
+    ]);
+    const mismatch = setup({ serverMember: "U9" });
+    expect(await mismatch.run(syncNow)).toEqual([
+      {
+        teamId: "T1",
+        task: "followedThreads",
+        status: "skipped",
+        reason: "account_mismatch",
+      },
+    ]);
+    expect(signedOut.server.threadSnapshots).toHaveLength(0);
+    expect(mismatch.server.threadSnapshots).toHaveLength(0);
+  });
+
+  test("a failing task does not block the others", async () => {
+    const broken = snapshotTask({
+      name: "broken",
+      every: Duration.minutes(5),
+      read: () =>
+        Effect.fail(
+          new SlackCallFailed({
+            method: "x",
+            error: "decode",
+            transient: false,
+          })
+        ),
+      push: () => Effect.void,
+    });
+    const { server, run } = setup({ tasks: [broken, followedThreadsTask] });
+    const outcomes = await run(syncNow);
+    expect(outcomes.map((outcome) => [outcome.task, outcome.status])).toEqual([
+      ["broken", "skipped"],
+      ["followedThreads", "synced"],
+    ]);
+    expect(server.threadSnapshots).toHaveLength(1);
+  });
+
+  test("concurrent syncs share one run", async () => {
+    const { server, run } = setup();
+    await run(Effect.all([syncNow, syncNow], { concurrency: "unbounded" }));
+    expect(server.threadSnapshots).toHaveLength(1);
+  });
+
+  test("each task repeats on its own schedule", async () => {
+    const { server, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* SlackSnapshotSync;
+        yield* TestClock.adjust(Duration.minutes(14));
+        const before = server.threadSnapshots.length;
+        yield* TestClock.adjust(Duration.minutes(1));
+        yield* Effect.yieldNow();
+        return before;
+      }).pipe(Effect.tap((before) => Effect.sync(() => expect(before).toBe(0))))
+    );
+    expect(server.threadSnapshots).toHaveLength(1);
+  });
+});

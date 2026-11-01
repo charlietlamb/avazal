@@ -1,13 +1,26 @@
 import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, Option } from "effect";
 import { slackPacerLayer } from "./pacer";
+import { followedThreads } from "./slack-followed-threads";
+import { skipReason } from "./snapshot-sync";
 import {
-  readFollowedThreads,
   type SlackResponse,
   SlackTransport,
   SlackWeb,
   SlackWebLive,
 } from "./web-api";
+
+const readFollowedThreads = (teamId: string) =>
+  Effect.gen(function* () {
+    const web = yield* SlackWeb;
+    const who = yield* web.identity(teamId);
+    const threads = yield* followedThreads(teamId);
+    return { ok: true as const, ...who, threads };
+  }).pipe(
+    Effect.catchAll((error) =>
+      Effect.succeed({ ok: false as const, error: skipReason(error) })
+    )
+  );
 
 const ok = (json: unknown): SlackResponse => ({
   ok: true,
