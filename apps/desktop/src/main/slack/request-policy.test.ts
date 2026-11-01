@@ -4,6 +4,7 @@ import {
   readOnlyBlocks,
   signedInPage,
   signInAllows,
+  signInBlocks,
 } from "./request-policy";
 
 describe("slack request policy", () => {
@@ -47,6 +48,18 @@ describe("slack request policy", () => {
       isSlackPage("http://app.slack.com/"),
       isSlackPage("slack://open"),
     ]).toEqual([true, true, false, false, false]);
+  });
+
+  test("the sign-in window never opens sockets or marks anything read", () => {
+    expect([
+      signInBlocks("https://avazal.slack.com/"),
+      signInBlocks("https://avazal.slack.com/api/signin.confirmCode"),
+      signInBlocks("https://accounts.google.com/o/oauth2"),
+      signInBlocks("wss://wss-primary.slack.com/"),
+      signInBlocks("https://app.slack.com/api/conversations.mark"),
+      signInBlocks("https://acme.slack.com/api/users.setActive"),
+      signInBlocks("not a url"),
+    ]).toEqual([false, false, false, true, true, true, true]);
   });
 
   test("the sign-in window allows https pages only", () => {

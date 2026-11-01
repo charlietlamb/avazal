@@ -7,6 +7,7 @@ import {
   readOnlyBlocks,
   signedInPage,
   signInAllows,
+  signInBlocks,
 } from "./request-policy";
 import type { SlackResponse } from "./web-api";
 
@@ -64,8 +65,19 @@ const parseJson = (text: string): unknown => {
   }
 };
 
+const WORKSPACE_DOMAIN = /^[a-z0-9][a-z0-9-]*(\.enterprise)?$/i;
+const SHOW_FALLBACK_MS = 5000;
+
+const workspaceUrl = (domain: string | null) =>
+  domain !== null && WORKSPACE_DOMAIN.test(domain)
+    ? `https://${domain}.slack.com/`
+    : null;
+
 const signInUrl = (domain: string | null) =>
-  domain === null ? "https://slack.com/signin" : `https://${domain}.slack.com/`;
+  workspaceUrl(domain) ?? "https://slack.com/signin";
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null;
 
 const PREPARE_TRIES = 40;
 const PREPARE_POLL_MS = 250;
@@ -121,6 +133,8 @@ export const createSlackView = ({
   const cooling = new Map<string, number>();
   const pending = new Map<string, Promise<string | null>>();
   const readOnly = new Set<number>();
+  const sheets = new Set<number>();
+  const rejected = new Set<string>();
   const tokenWindows = new Set<BrowserWindow>();
   let generation = 0;
 
@@ -128,8 +142,9 @@ export const createSlackView = ({
     done({
       cancel:
         details.webContentsId !== undefined &&
-        readOnly.has(details.webContentsId) &&
-        readOnlyBlocks(details.url, details.method),
+        ((readOnly.has(details.webContentsId) &&
+          readOnlyBlocks(details.url, details.method)) ||
+          (sheets.has(details.webContentsId) && signInBlocks(details.url))),
     })
   );
 
@@ -154,7 +169,8 @@ export const createSlackView = ({
 
   const bootToken = (domain: string | null) =>
     new Promise<string | null>((resolve) => {
-      if (domain === null) {
+      const url = workspaceUrl(domain);
+      if (url === null) {
         resolve(null);
         return;
       }
@@ -169,7 +185,7 @@ export const createSlackView = ({
       };
       const request = net.request({
         method: "GET",
-        url: signInUrl(domain),
+        url,
         session: slackSession,
         useSessionCookies: true,
       });
@@ -296,7 +312,7 @@ export const createSlackView = ({
     window: BrowserWindow,
     tries: number,
     pollMs: number,
-    found: (teams: ReturnType<typeof slackTeams>) => A | null
+    found: (teams: ReturnType<typeof slackTeams>) => Promise<A | null>
   ) => {
     const fromStatic = await load(window, SLACK_STATIC_URL).then(async () =>
       found(await readTeams(window))
@@ -309,7 +325,7 @@ export const createSlackView = ({
       if (window.isDestroyed()) {
         return null;
       }
-      const result = found(await readTeams(window));
+      const result = await found(await readTeams(window));
       if (result !== null) {
         return result;
       }
@@ -318,6 +334,30 @@ export const createSlackView = ({
     return null;
   };
 
+  const verdict = async (token: string, teamId: string) => {
+    if (rejected.has(token)) {
+      return false;
+    }
+    const response = await post("auth.test", new URLSearchParams({ token }));
+    if (!(response.ok && isRecord(response.json))) {
+      return null;
+    }
+    const { json } = response;
+    const valid =
+      json.ok === true &&
+      (json.team_id === teamId || json.enterprise_id === teamId);
+    if (!valid) {
+      rejected.add(token);
+    }
+    return valid;
+  };
+
+  const usable = async (teamId: string, token: string | null) =>
+    token !== null && (await verdict(token, teamId)) !== false ? token : null;
+
+  const tokenIn = (teamId: string) => (teams: ReturnType<typeof slackTeams>) =>
+    usable(teamId, slackTokenFor(teams, teamId));
+
   const fetchToken = (teamId: string): Promise<string | null> => {
     const existing = pending.get(teamId);
     if (existing) {
@@ -325,9 +365,7 @@ export const createSlackView = ({
     }
     const started = generation;
     const inflight = withTokenWindow((window) =>
-      pollTeams(window, TOKEN_TRIES, TOKEN_POLL_MS, (teams) =>
-        slackTokenFor(teams, teamId)
-      )
+      pollTeams(window, TOKEN_TRIES, TOKEN_POLL_MS, tokenIn(teamId))
     )
       .catch(() => null)
       .then((found) => {
@@ -366,16 +404,16 @@ export const createSlackView = ({
   };
 
   const mintToken = async (teamId: string, domain: string | null) => {
+    const started = generation;
     const found =
-      (await bootToken(domain)) ??
+      (await usable(teamId, await bootToken(domain))) ??
       (await withTokenWindow((window) =>
-        pollTeams(window, MINT_TRIES, MINT_POLL_MS, (teams) =>
-          slackTokenFor(teams, teamId)
-        )
+        pollTeams(window, MINT_TRIES, MINT_POLL_MS, tokenIn(teamId))
       ).catch(() => null));
-    if (found !== null) {
-      tokens.set(teamId, found);
+    if (found === null || started !== generation) {
+      return null;
     }
+    tokens.set(teamId, found);
     return found;
   };
 
@@ -407,9 +445,16 @@ export const createSlackView = ({
       owner === null || owner.isDestroyed() ? null : owner
     );
     guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
-    const rendered = new Promise<void>((resolve) =>
-      window.once("ready-to-show", () => resolve())
-    );
+    const contentsId = window.webContents.id;
+    sheets.add(contentsId);
+    window.once("closed", () => sheets.delete(contentsId));
+    const rendered = Promise.race([
+      new Promise<void>((resolve) => {
+        window.once("ready-to-show", () => resolve());
+        window.webContents.once("did-fail-load", () => resolve());
+      }),
+      delay(SHOW_FALLBACK_MS),
+    ]).then(() => undefined);
     window.webContents.loadURL(signInUrl(domain)).catch(() => undefined);
     return { rendered, window };
   };
@@ -428,9 +473,19 @@ export const createSlackView = ({
     return openSheet(domain);
   };
 
+  const signing = new Map<
+    string,
+    { window: BrowserWindow; done: Promise<boolean> }
+  >();
+
   const clear = async () => {
     generation += 1;
     dropWarm();
+    for (const { window } of signing.values()) {
+      if (!window.isDestroyed()) {
+        window.destroy();
+      }
+    }
     tokens.clear();
     cooling.clear();
     for (const window of tokenWindows) {
@@ -447,11 +502,8 @@ export const createSlackView = ({
   const storedToken = (teamId: string) =>
     withTokenWindow(async (window) => {
       await load(window, SLACK_STATIC_URL);
-      return slackTokenFor(await readTeams(window), teamId);
+      return tokenIn(teamId)(await readTeams(window));
     }).catch(() => null);
-
-  let signingIn: { window: BrowserWindow; done: Promise<boolean> } | null =
-    null;
 
   const fillEmail = async (window: BrowserWindow, email: string | null) => {
     for (let attempt = 0; attempt < PREPARE_TRIES; attempt++) {
@@ -513,7 +565,7 @@ export const createSlackView = ({
   };
 
   const prepareSignIn = (domain: string | null) => {
-    if (signingIn !== null || warmFor(domain)) {
+    if (signing.size > 0 || warmFor(domain)) {
       return;
     }
     dropWarm();
@@ -525,13 +577,17 @@ export const createSlackView = ({
   };
 
   const signIn = async (request: SlackSignInRequest) => {
-    if (signingIn !== null && !signingIn.window.isDestroyed()) {
-      signingIn.window.focus();
-      return signingIn.done;
+    const existing = signing.get(request.teamId);
+    if (existing !== undefined && !existing.window.isDestroyed()) {
+      if (existing.window.isVisible()) {
+        existing.window.focus();
+      }
+      return existing.done;
     }
     if (request.fresh) {
       await clear();
     }
+    const started = generation;
     tokens.delete(request.teamId);
     const stored = request.fresh
       ? Promise.resolve(null)
@@ -540,21 +596,24 @@ export const createSlackView = ({
       request,
       stored.then((found) => found === null)
     );
-    signingIn = current;
+    signing.set(request.teamId, current);
     const finished = current.done.finally(() => {
-      if (signingIn === current) {
-        signingIn = null;
+      if (signing.get(request.teamId) === current) {
+        signing.delete(request.teamId);
       }
     });
     const found = await stored;
     if (found === null) {
       return finished;
     }
-    tokens.set(request.teamId, found);
-    cooling.delete(request.teamId);
     if (!current.window.isDestroyed()) {
       current.window.destroy();
     }
+    if (started !== generation) {
+      return false;
+    }
+    tokens.set(request.teamId, found);
+    cooling.delete(request.teamId);
     return true;
   };
 

@@ -3,6 +3,9 @@ const SLACK_DOMAIN = "slack.com";
 const TELEMETRY_DOMAIN = "slackb.com";
 const CLIENT_HOST = "app.slack.com";
 const SIDE_EFFECT_PATH = /^\/(api|beacon|clog|track|metrics)(\/|$)/i;
+const PRESENCE_PATH =
+  /^\/api\/(conversations\.mark|users\.setActive|users\.setPresence|subscriptions\.thread\.mark)(\/|$)/i;
+const SOCKET_PROTOCOLS: ReadonlySet<string> = new Set(["ws:", "wss:"]);
 
 const parseUrl = (url: string) => (URL.canParse(url) ? new URL(url) : null);
 
@@ -45,5 +48,17 @@ export const readOnlyBlocks = (url: string, method: string) => {
     within(parsed.hostname, TELEMETRY_DOMAIN) ||
     (within(parsed.hostname, SLACK_DOMAIN) &&
       SIDE_EFFECT_PATH.test(parsed.pathname))
+  );
+};
+
+export const signInBlocks = (url: string) => {
+  const parsed = parseUrl(url);
+  if (parsed === null) {
+    return true;
+  }
+  return (
+    SOCKET_PROTOCOLS.has(parsed.protocol) ||
+    (within(parsed.hostname, SLACK_DOMAIN) &&
+      PRESENCE_PATH.test(parsed.pathname))
   );
 };
