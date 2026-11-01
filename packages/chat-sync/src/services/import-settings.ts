@@ -2,42 +2,24 @@ import { Database } from "@avazal/db/client";
 import {
   chatConversation,
   chatMembership,
-  chatMessage,
-  chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ImportMode } from "@avazal/schema/chat";
-import {
-  type ChatAccountId,
-  type ChatWorkspaceId,
+import type { ImportMode } from "@avazal/schema/chat";
+import type {
+  ChatAccountId,
+  ChatWorkspaceId,
   ConversationId,
 } from "@avazal/schema/chat-ids";
-import type {
-  ChannelHistory,
-  ImportSettings,
-} from "@avazal/schema/chat-import-settings";
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { Clock, Context, Data, Effect, Layer, Option, Schema } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
 
 const PREVIEWABLE_KIND = "channel";
 
-const decodeMode = Schema.decodeUnknownSync(ImportMode);
-
-export class ChatImportTargetMissing extends Data.TaggedError(
-  "ChatImportTargetMissing"
+export class ChatImportTargetMissing extends Schema.TaggedError<ChatImportTargetMissing>()(
+  "ChatImportTargetMissing",
+  {}
 ) {}
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-
-const historyOf = (row: {
-  readonly completedAt: Date | null;
-  readonly progressAt: Date | null;
-}): ChannelHistory => {
-  if (row.completedAt !== null) {
-    return "complete";
-  }
-  return row.progressAt === null ? "waiting" : "importing";
-};
 
 export interface ChatImportSettingsShape {
   readonly setChannel: (
@@ -50,10 +32,6 @@ export interface ChatImportSettingsShape {
     workspaceId: ChatWorkspaceId,
     mode: ImportMode
   ) => Effect.Effect<void, ChatImportTargetMissing>;
-  readonly settings: (
-    workspaceId: ChatWorkspaceId,
-    accountId: ChatAccountId
-  ) => Effect.Effect<Option.Option<ImportSettings>>;
 }
 
 export class ChatImportSettings extends Context.Tag(
@@ -77,68 +55,6 @@ export const ChatImportSettingsLive = Layer.effect(
           ...(conversationId === undefined ? {} : { conversationId }),
         })
         .pipe(Effect.ignoreLogged);
-
-    const settings = Effect.fn("ChatImportSettings.settings")(
-      function* (workspaceId: ChatWorkspaceId, accountId: ChatAccountId) {
-        const [workspace] = yield* Effect.promise(() =>
-          db
-            .select({ mode: chatWorkspace.importMode })
-            .from(chatWorkspace)
-            .where(eq(chatWorkspace.id, workspaceId))
-        );
-        if (workspace === undefined) {
-          return Option.none<ImportSettings>();
-        }
-        const rows = yield* Effect.promise(() =>
-          db
-            .select({
-              id: chatConversation.id,
-              enabled: chatConversation.importEnabled,
-              preview: chatMembership.preview,
-              progressAt: chatSyncState.backfillProgressAt,
-              completedAt: chatSyncState.backfillCompletedAt,
-              messages: sql<number>`(
-                select count(*)::int from ${chatMessage}
-                where ${chatMessage.conversationId} = ${chatConversation.id}
-              )`,
-            })
-            .from(chatConversation)
-            .innerJoin(
-              chatMembership,
-              eq(chatMembership.conversationId, chatConversation.id)
-            )
-            .leftJoin(
-              chatSyncState,
-              and(
-                eq(chatSyncState.workspaceId, chatConversation.workspaceId),
-                eq(
-                  chatSyncState.resource,
-                  sql`'conversation:' || ${chatConversation.id}`
-                )
-              )
-            )
-            .where(
-              and(
-                eq(chatConversation.workspaceId, workspaceId),
-                eq(chatMembership.accountId, accountId),
-                isNull(chatMembership.leftAt)
-              )
-            )
-        );
-        return Option.some<ImportSettings>({
-          mode: decodeMode(workspace.mode),
-          conversations: rows.map((row) => ({
-            conversationId: toConversationId(row.id),
-            enabled: row.enabled,
-            joined: !row.preview,
-            history: historyOf(row),
-            messages: row.messages,
-          })),
-        });
-      },
-      (effect, workspaceId, accountId) =>
-        Effect.annotateLogs(effect, { workspaceId, accountId })
-    );
 
     const setMode = Effect.fn("ChatImportSettings.setMode")(
       function* (workspaceId: ChatWorkspaceId, mode: ImportMode) {
@@ -224,6 +140,6 @@ export const ChatImportSettingsLive = Layer.effect(
         Effect.annotateLogs(effect, { workspaceId, conversationId, enabled })
     );
 
-    return ChatImportSettings.of({ settings, setMode, setChannel });
+    return ChatImportSettings.of({ setMode, setChannel });
   })
 );

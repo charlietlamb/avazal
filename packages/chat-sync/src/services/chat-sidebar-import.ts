@@ -1,7 +1,7 @@
 import { ChatLookups } from "@avazal/chat/chat-lookups";
 import { ChatSidebarStore } from "@avazal/chat/chat-sidebar-store";
 import { Rejected } from "@avazal/chat/errors";
-import { type SeedPlan, seedPlan } from "@avazal/chat/sidebar-seed";
+import { type SidebarSeedPlan, seedPlan } from "@avazal/chat/sidebar-seed";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type {
   SidebarImported,
@@ -10,8 +10,7 @@ import type {
 } from "@avazal/schema/chat-sidebar-sections";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
-import { sidebarOwner } from "./sidebar-owner";
-import { snapshotScopeIn } from "./snapshot-scope";
+import { knownIn, snapshotScopeIn } from "./snapshot-scope";
 import { WriteContext, type WriteError } from "./write-context";
 
 export class ChatSidebarImport extends Context.Tag(
@@ -34,10 +33,10 @@ export class ChatSidebarImport extends Context.Tag(
 const idsOf = (sections: readonly SlackSidebarSection[]) =>
   sections.flatMap((section) => section.conversationIds);
 
-const draftsOf = (plan: SeedPlan) =>
+const draftsOf = (plan: SidebarSeedPlan) =>
   plan.sections.map((section) => ({ ...section, id: null, collapsed: false }));
 
-const result = (plan: SeedPlan, seeded: boolean): SidebarImported => ({
+const result = (plan: SidebarSeedPlan, seeded: boolean): SidebarImported => ({
   seeded,
   sections: seeded ? plan.sections.length : 0,
   placed: seeded ? plan.placed : 0,
@@ -51,6 +50,7 @@ export const ChatSidebarImportLive = Layer.effect(
     const lookups = yield* ChatLookups;
     const store = yield* ChatSidebarStore;
     const snapshotScope = snapshotScopeIn(context, lookups);
+    const knownFor = knownIn(lookups);
 
     const receive = Effect.fn("ChatSidebarImport.receive")(function* (
       session: Session,
@@ -63,7 +63,7 @@ export const ChatSidebarImportLive = Layer.effect(
         snapshot.memberId,
         idsOf(snapshot.sections)
       );
-      const owner = sidebarOwner(writer);
+      const owner = writer.scope;
       const stored = yield* store.snapshot(owner.accountId);
       const changed = Option.match(stored, {
         onNone: () => true,
@@ -73,19 +73,14 @@ export const ChatSidebarImportLive = Layer.effect(
         yield* store.storeSnapshot(owner, snapshot);
       }
       const plan = seedPlan(snapshot.sections, known);
-      const seeded = !(yield* store.hasSections(owner.accountId));
-      if (seeded) {
-        yield* store.saveSections(owner, draftsOf(plan));
-      }
-      return result(plan, seeded);
+      return result(plan, yield* store.seedSections(owner, draftsOf(plan)));
     });
 
     const reset = Effect.fn("ChatSidebarImport.reset")(function* (
       session: Session,
       workspaceId: ChatWorkspaceId
     ) {
-      const writer = yield* context.inWorkspace(session, workspaceId);
-      const owner = sidebarOwner(writer);
+      const owner = (yield* context.inWorkspace(session, workspaceId)).scope;
       const snapshot = yield* store.snapshot(owner.accountId).pipe(
         Effect.flatMap(
           Option.match({
@@ -99,11 +94,10 @@ export const ChatSidebarImportLive = Layer.effect(
           })
         )
       );
-      const known = yield* lookups.conversationIds(
-        owner.accountId,
-        idsOf(snapshot.sections)
+      const plan = seedPlan(
+        snapshot.sections,
+        yield* knownFor(owner.accountId, idsOf(snapshot.sections))
       );
-      const plan = seedPlan(snapshot.sections, known);
       yield* store.saveSections(owner, draftsOf(plan));
       return result(plan, true);
     });

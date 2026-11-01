@@ -33,6 +33,11 @@ import {
 } from "./chat/featured-workflows";
 import { chatImportFollowedThreads } from "./chat/followed-threads";
 import {
+  chatImportSettings,
+  setChatChannelImport,
+  setChatImportMode,
+} from "./chat/import-settings";
+import {
   chatImportMessages,
   chatMessageImportPlan,
 } from "./chat/message-import";
@@ -101,14 +106,11 @@ import {
   chatWorkspaceFiles,
 } from "./chat/surfaces";
 import {
-  chatImportSettings,
   disconnectChatAccount,
   listChatProviders,
   listChatWorkspaces,
   reimportChatWorkspace,
-  setChatChannelImport,
   setChatHistory,
-  setChatImportMode,
 } from "./chat/workspaces";
 import {
   chatAction,

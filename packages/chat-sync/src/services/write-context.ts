@@ -1,5 +1,6 @@
 import { CAPABILITIES } from "@avazal/chat/capabilities";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import type { AccountScope } from "@avazal/chat/chat-events";
 import {
   ChatLookups,
   type ConversationViewer,
@@ -45,6 +46,7 @@ export interface Writer {
   readonly run: <A>(
     effect: (session: ChatSession) => Effect.Effect<A, ChatWriteError>
   ) => Effect.Effect<A, Rejected>;
+  readonly scope: AccountScope;
   readonly viewer: Viewer;
   readonly workspaceId: ChatWorkspaceId;
 }
@@ -115,12 +117,18 @@ export const WriteContextLive = Layer.effect(
         const run = <A>(
           use: (session: ChatSession) => Effect.Effect<A, ChatWriteError>
         ) => guard(Effect.flatMap(sessionOf, use));
+        const workspaceId = toWorkspaceId(viewer.workspace.id);
         return {
           viewer,
           provider,
           capabilities,
           guard,
-          workspaceId: toWorkspaceId(viewer.workspace.id),
+          workspaceId,
+          scope: {
+            accountId: viewer.accountId,
+            organizationId: viewer.workspace.organizationId,
+            workspaceId,
+          },
           run,
         };
       });

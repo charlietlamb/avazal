@@ -78,7 +78,15 @@ export const SlackSidebarSnapshot = Schema.Struct({
   memberId: ExternalId,
   lastUpdated: Schema.NonNegativeInt,
   sections: Schema.Array(SlackSidebarSection).pipe(
-    Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_SECTIONS)
+    Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_SECTIONS),
+    Schema.filter(
+      (sections) =>
+        sections.reduce(
+          (total, section) => total + section.conversationIds.length,
+          0
+        ) <= SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS ||
+        `Expected at most ${SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS} conversations across all sections`
+    )
   ),
 });
 export type SlackSidebarSnapshot = typeof SlackSidebarSnapshot.Type;

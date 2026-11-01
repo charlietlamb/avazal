@@ -262,4 +262,42 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         });
       }).pipe(Effect.scoped)
   );
+
+  it.effect("concurrent edits each land", () =>
+    Effect.gen(function* () {
+      const { call, workspaceId } = yield* connectSlack(
+        "chat-sidebar-race",
+        "all"
+      );
+      const names = ["One", "Two", "Three", "Four", "Five"];
+      const statuses = yield* Effect.forEach(
+        names,
+        (name) =>
+          Effect.map(
+            call(`/v1/chat/workspaces/${workspaceId}/sidebar-sections`, {
+              method: "PATCH",
+              body: JSON.stringify({
+                _tag: "Create",
+                name,
+                conversationId: null,
+              }),
+            }),
+            (response) => response.status
+          ),
+        { concurrency: "unbounded" }
+      );
+      const reloaded = yield* call(
+        `/v1/chat/sidebar?workspaceId=${workspaceId}`
+      );
+      const created = (reloaded.body.sections as readonly SectionBody[])
+        .filter((section) => section.type === "standard")
+        .map((section) => section.name)
+        .toSorted();
+
+      expect({ statuses, created }).toEqual({
+        statuses: names.map(() => 200),
+        created: [...names].sort(),
+      });
+    }).pipe(Effect.scoped)
+  );
 });
