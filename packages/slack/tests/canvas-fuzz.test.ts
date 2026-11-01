@@ -4,6 +4,8 @@ import { Effect } from "effect";
 import { verifiesCanvas } from "../src/canvas-contract";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
 
+const UNWRITABLE = /<!subteam|slack_date:/;
+
 const random = (initial: number) => {
   let seed = initial;
   return () => {
@@ -143,12 +145,14 @@ it.live(CanvasTestLive)("canvas adversarial model", (it) => {
             "![](@U0123ABC)",
             "![](#C024BE91L)",
           ]);
-        const unverified = () =>
+        const broadcast = () =>
           pick([
             "<!here>",
-            "<!subteam^S0614TZR7|@design>",
+            "<!channel>",
             "<!date^1792922400^{date_short}|26 Oct>",
           ]);
+        const unwritable = () =>
+          pick(["<!subteam^S0614TZR7|@design>", "![](slack_date:2026-10-26)"]);
         const inline = (index: number) =>
           `${pick(["Owner", "**Lead**", "_Note_", "Ping"])} ${mention()} ${index} 東京`;
         const block = (index: number): string =>
@@ -162,7 +166,9 @@ it.live(CanvasTestLive)("canvas adversarial model", (it) => {
             () =>
               `::: {.callout}\n\n${inline(index)}\n\n- one ${mention()}\n\n:::`,
             () => `Intro ${index}\n::: {.callout}\n${inline(index)}\n:::`,
-            () => `${inline(index)} ${unverified()}`,
+            () => `${inline(index)} ${broadcast()}`,
+            () => `${inline(index)}\nnext line ${index}`,
+            () => `${inline(index)} ${unwritable()}`,
           ])();
         const fixture = yield* canvasFixture("Start");
         const { source, caller, id, fake } = fixture;
@@ -176,7 +182,7 @@ it.live(CanvasTestLive)("canvas adversarial model", (it) => {
               block(index * 10 + at)
             ).join("\n\n"),
           };
-          const writable = !local.markdown.includes("<!");
+          const writable = !UNWRITABLE.test(local.markdown);
           const before = (yield* fake.requests()).length;
           const plan = yield* source.plan(caller, id, {
             base: remote,

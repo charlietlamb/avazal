@@ -50,11 +50,17 @@ const canvasOf = (
 export const canvasMethods: MethodFamily = {
   "canvases.getContent": userMethod((context, caller) => {
     const { canvas, file } = canvasOf(context, caller, "canvases:read");
+    if (textParam(context.params, "content_type") === "html") {
+      return { content: new TextDecoder().decode(file.bytes) };
+    }
+    const stale = canvas.staleTitle;
+    if (stale !== undefined) {
+      stale.reads--;
+      canvas.staleTitle = stale.reads > 0 ? stale : undefined;
+    }
+    const heading = stale?.title ?? file.title;
     return {
-      content:
-        textParam(context.params, "content_type") === "html"
-          ? new TextDecoder().decode(file.bytes)
-          : (canvas.exportMarkdown ?? `# ${file.title}\n\n${canvas.markdown}`),
+      content: canvas.exportMarkdown ?? `# ${heading}\n\n${canvas.markdown}`,
     };
   }),
   "canvases.sections.lookup": userMethod((context, caller) => {
@@ -89,7 +95,10 @@ export const canvasMethods: MethodFamily = {
     const markdown =
       change.operation === "rename"
         ? change.title_content.markdown
-        : storedCanvasMarkdown(change.document_content.markdown);
+        : storedCanvasMarkdown(
+            change.document_content.markdown,
+            context.state.workspace.team.domain
+          );
     const refusal =
       change.operation === "rename"
         ? undefined
@@ -98,6 +107,10 @@ export const canvasMethods: MethodFamily = {
       throw new SlackError(refusal);
     }
     if (change.operation === "rename") {
+      canvas.staleTitle =
+        canvas.renameLagReads > 0
+          ? { title: file.title, reads: canvas.renameLagReads }
+          : undefined;
       file.title = markdown;
     } else if (change.operation === "insert_at_end") {
       canvas.markdown += `\n\n${markdown}`;

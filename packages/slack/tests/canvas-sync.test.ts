@@ -140,10 +140,7 @@ it.live(CanvasTestLive)("canvas sync with Slack elements", (it) => {
             operation: "replace",
             document_content: {
               type: "markdown",
-              markdown: local.markdown
-                .replace("<@U0123ABC>", "![](@U0123ABC)")
-                .replace("<#C024BE91L>", "![](#C024BE91L)")
-                .replace("<@U0999XYZ>", "![](@U0999XYZ)"),
+              markdown: local.markdown,
             },
           },
         ]),
@@ -240,7 +237,11 @@ it.live(CanvasTestLive)("canvas sync with Slack elements", (it) => {
         "#### Deep heading",
         "::: {.callout}\n| A |\n| - |\n| 1 |\n:::",
         "::: {.callout}\n::: {.callout}\nx\n:::\n:::",
-        "Due <!date^1792922400^{date_short}|26 Oct>",
+        "Due ![](slack_date:2026-10-26)",
+        "3. third\n4. fourth",
+        "Escaped \\_not italic\\_",
+        "See ![a.png](https://example.slack.com/files/U1/F1/a.png) inline",
+        "<b>bold</b>",
       ]) {
         const fixture = yield* canvasFixture(SEEDED);
         const result = yield* write(fixture, fixture.base, {

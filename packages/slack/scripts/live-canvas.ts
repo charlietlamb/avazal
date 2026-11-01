@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { Effect, Layer, Redacted } from "effect";
-import type { CanvasSnapshot } from "../src/canvas-contract";
+import { type CanvasSnapshot, verifiesCanvas } from "../src/canvas-contract";
+import { canvasWriteIssue, slackEditMarkdown } from "../src/canvas-profile";
 import { SlackCanvasSource, SlackCanvasSourceLive } from "../src/canvas-source";
 import { SandboxConfig, SandboxWire } from "./sandbox";
 import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
@@ -8,6 +9,8 @@ import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
 const PARITY = "C0CBU6N0XKK";
 const RUN = `avz-test-${Date.now().toString(36)}`;
 const DATE = 1_792_922_400;
+const PIXEL =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const CAPTURE = process.argv.includes("--capture");
 const CAPTURE_PATH = fileURLToPath(
   new URL("../tests/fixtures/canvas-live.json", import.meta.url)
@@ -20,21 +23,41 @@ if (token === "") {
   throw new Error("SLACK_LIVE_TOKEN is required");
 }
 
-const slack = async (method: string, params: Json): Promise<Json> => {
+const send = async (
+  method: string,
+  params: Json,
+  form: boolean
+): Promise<Json> => {
   const response = await fetch(`https://slack.com/api/${method}`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
-      "content-type": "application/json; charset=utf-8",
+      "content-type": form
+        ? "application/x-www-form-urlencoded"
+        : "application/json; charset=utf-8",
     },
-    body: JSON.stringify(params),
+    body: form
+      ? new URLSearchParams(
+          Object.entries(params).map(([key, value]) => [
+            key,
+            typeof value === "string" ? value : JSON.stringify(value),
+          ])
+        )
+      : JSON.stringify(params),
   });
+  if (response.status === 429) {
+    const wait = Number(response.headers.get("retry-after") ?? "5");
+    await Bun.sleep(wait * 1000);
+    return send(method, params, form);
+  }
   const body: Json = await response.json();
   if (body.ok !== true) {
     throw new Error(`${method} failed: ${String(body.error)}`);
   }
   return body;
 };
+
+const slack = (method: string, params: Json) => send(method, params, false);
 
 const field = (body: Json, key: string) => {
   const value = body[key];
@@ -63,7 +86,40 @@ const exported = async (canvas: string) =>
     "content"
   );
 
-const elements = (user: string, group: string | undefined) =>
+const LAYOUT =
+  "::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::";
+
+const fileElements = (image: string | undefined) =>
+  image === undefined
+    ? []
+    : ([
+        ["file-image", `![tiny.png](${image})`],
+        ["file-image-inline", `See ![tiny.png](${image}) here`],
+        [
+          "file-image-column",
+          `::: {.layout}\n::: {.column}\n![tiny.png](${image})\n:::\n:::`,
+        ],
+      ] as const);
+
+const seedMarkdown = (user: string) =>
+  [
+    "## Plan",
+    "",
+    `Owner <@${user}> due <!date^${DATE}^{date_short}|26 Oct>`,
+    "",
+    "::: {.callout}",
+    "Inside the callout",
+    ":::",
+    "",
+    "- [ ] todo",
+    "- [x] done",
+  ].join("\n");
+
+const elements = (
+  user: string,
+  group: string | undefined,
+  image: string | undefined
+) =>
   [
     ["h1", "# Heading one"],
     ["h2", "## Heading two"],
@@ -128,6 +184,34 @@ const elements = (user: string, group: string | undefined) =>
     ],
     ["callout-between", "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro"],
     ["callout-tight", "Intro\n::: {.callout}\nMiddle\n:::\nOutro"],
+    ["callout-tight-before", "Intro\n::: {.callout}\nMiddle\n:::\n\nOutro"],
+    ["callout-tight-after", "Intro\n\n::: {.callout}\nMiddle\n:::\nOutro"],
+    ["date-embed", "Due ![](slack_date:2026-10-26)"],
+    ["date-embed-alone", "![](slack_date:2026-10-26)"],
+    ["layout", LAYOUT],
+    [
+      "layout-padded",
+      "::: {.layout}\n\n::: {.column}\n\nLeft\n\n:::\n\n::: {.column}\n\nRight\n\n:::\n\n:::",
+    ],
+    ["layout-one-column", "::: {.layout}\n::: {.column}\nOnly\n:::\n:::"],
+    ["layout-between", `Intro\n\n${LAYOUT}\n\nOutro`],
+    ["layout-tight", `Intro\n${LAYOUT}\nOutro`],
+    [
+      "layout-rich",
+      "::: {.layout}\n::: {.column}\n## Left\n\n- one\n- two\n:::\n::: {.column}\nRight <@" +
+        user +
+        ">\n:::\n:::",
+    ],
+    ...fileElements(image),
+    ["user-card", `![](https://avazal.slack.com/team/${user})`],
+    ["quote-hard-break", "> one\\\n> two"],
+    ["list-soft-break", "* one\n  more\n* two"],
+    ["list-hard-break", "* one\\\n  more\n* two"],
+    ["ordered-nested", "1. a\n   1. b\n2. c"],
+    ["checklist-nested", "- [ ] a\n  - [x] b"],
+    ["entities", "a &lt; b &amp; c &copy; d"],
+    ["escape-safe", "1 \\* 2 and \\[x\\]"],
+    ["autolink-email", "<team@avazal.com>"],
     ["image", "![logo](https://a.slack-edge.com/80588/img/slack_logo_240.png)"],
     ["unfurl", `![](https://avazal.slack.com/archives/${PARITY})`],
     ["html", "<b>bold</b>"],
@@ -135,14 +219,39 @@ const elements = (user: string, group: string | undefined) =>
     ["escapes", "1 \\* 2, snake_case, \\_x\\_, [brackets]"],
     ["blank-lines", "One\n\n\n\nTwo"],
     ["trailing-newline", "Text\n"],
+    ["source-seed", seedMarkdown(user)],
   ] as const;
 
-interface Probe {
+interface Result {
   readonly error?: string;
-  readonly input: string;
-  readonly name: string;
   readonly output?: string;
 }
+
+interface Probe extends Result {
+  readonly input: string;
+  readonly name: string;
+  readonly payload?: string;
+  readonly payloadResult?: Result;
+}
+
+const roundTrip = async (
+  canvas: string,
+  title: string,
+  markdown: string
+): Promise<Result> => {
+  try {
+    await replaceAll(canvas, markdown);
+    const content = await exported(canvas);
+    const heading = `# ${title}\n\n`;
+    return {
+      output: content.startsWith(heading)
+        ? content.slice(heading.length)
+        : content,
+    };
+  } catch (error) {
+    return { error: String(error) };
+  }
+};
 
 const probe = async (
   canvas: string,
@@ -150,19 +259,46 @@ const probe = async (
   name: string,
   input: string
 ): Promise<Probe> => {
+  const raw = await roundTrip(canvas, title, input);
+  const payload = slackEditMarkdown(input);
+  return payload === input
+    ? { name, input, ...raw }
+    : {
+        name,
+        input,
+        ...raw,
+        payload,
+        payloadResult: await roundTrip(canvas, title, payload),
+      };
+};
+
+const uploadImage = async () => {
   try {
-    await replaceAll(canvas, input);
-    const content = await exported(canvas);
-    const heading = `# ${title}\n\n`;
-    return {
-      name,
-      input,
-      output: content.startsWith(heading)
-        ? content.slice(heading.length)
-        : content,
-    };
+    const bytes = Buffer.from(PIXEL, "base64");
+    const ticket = await send(
+      "files.getUploadURLExternal",
+      { filename: "tiny.png", length: String(bytes.length) },
+      true
+    );
+    const upload = await fetch(field(ticket, "upload_url"), {
+      method: "POST",
+      body: bytes,
+    });
+    if (!upload.ok) {
+      throw new Error(`upload failed: ${upload.status}`);
+    }
+    const id = field(ticket, "file_id");
+    await send(
+      "files.completeUploadExternal",
+      { files: [{ id, title: "tiny.png" }] },
+      true
+    );
+    const info = await send("files.info", { file: id }, true);
+    const file = info.file as Json;
+    return { id, permalink: field(file, "permalink") };
   } catch (error) {
-    return { name, input, error: String(error) };
+    console.log(JSON.stringify({ imageSkipped: String(error) }));
+    return;
   }
 };
 
@@ -206,19 +342,7 @@ const sourceChecks = (canvas: string, title: string, user: string) =>
         return { plan: plan._tag, matches: verified.matches };
       });
 
-    const seed = [
-      "## Plan",
-      "",
-      `Owner <@${user}> due <!date^${DATE}^{date_short}|26 Oct>`,
-      "",
-      "::: {.callout}",
-      "Inside the callout",
-      ":::",
-      "",
-      "- [ ] todo",
-      "- [x] done",
-    ].join("\n");
-    yield* Effect.promise(() => replaceAll(canvas, seed));
+    yield* Effect.promise(() => replaceAll(canvas, seedMarkdown(user)));
     const base = yield* source.read(caller, canvas);
     yield* record("read seed", base.title === title);
     console.log(JSON.stringify({ seedExport: base.markdown }));
@@ -329,6 +453,11 @@ const sanitizer = (ids: Readonly<Record<string, string>>) => {
     pairs.reduce((text, [real, safe]) => text.replaceAll(real, safe), value);
 };
 
+const cleanResult = (result: Result, clean: (value: string) => string) => ({
+  ...(result.output === undefined ? {} : { output: clean(result.output) }),
+  ...(result.error === undefined ? {} : { error: clean(result.error) }),
+});
+
 const capture = async (
   probes: readonly Probe[],
   clean: (value: string) => string
@@ -339,8 +468,13 @@ const capture = async (
       probes.map((entry) => ({
         name: entry.name,
         input: clean(entry.input),
-        ...(entry.output === undefined ? {} : { output: clean(entry.output) }),
-        ...(entry.error === undefined ? {} : { error: clean(entry.error) }),
+        ...cleanResult(entry, clean),
+        ...(entry.payload === undefined
+          ? {}
+          : {
+              payload: clean(entry.payload),
+              payloadResult: cleanResult(entry.payloadResult ?? {}, clean),
+            }),
       })),
       null,
       2
@@ -349,36 +483,84 @@ const capture = async (
   console.log(JSON.stringify({ captured: CAPTURE_PATH }));
 };
 
+const unsafeAccepts = (probes: readonly Probe[]) =>
+  probes
+    .filter(
+      (entry) =>
+        canvasWriteIssue(entry.input, { richWrites: true }) === undefined
+    )
+    .filter((entry) => {
+      const sent = entry.payloadResult ?? entry;
+      return (
+        sent.output === undefined ||
+        !verifiesCanvas(
+          { title: "Plan", markdown: sent.output },
+          { title: "Plan", markdown: entry.input }
+        )
+      );
+    })
+    .map((entry) => entry.name);
+
+const diagnose = async (
+  canvas: string,
+  error: unknown,
+  clean: (value: string) => string
+) => {
+  const info = await send("files.info", { file: canvas }, true);
+  const file = info.file as Json;
+  const content = await exported(canvas);
+  console.log(
+    JSON.stringify({
+      failure: clean(String(error)).slice(0, 300),
+      title: clean(field(file, "title")),
+      exportHead: clean(content.slice(0, 200)),
+    })
+  );
+};
+
 const main = async () => {
   const who = await slack("auth.test", {});
   assertSandboxTeam(field(who, "team_id"));
   const user = field(who, "user_id");
   const group = await usergroup();
+  const image = await uploadImage();
   const title = `${RUN} canvas`;
   const created = await createScratch(title);
   const canvas = field(created, "canvas_id");
-  console.log(JSON.stringify({ run: RUN, canvas }));
+  console.log(JSON.stringify({ run: RUN, canvas, image: image?.id }));
+  const clean = sanitizer({
+    [user]: "U0123ABC",
+    [PARITY]: "C024BE91L",
+    [group ?? ""]: "S0614TZR7",
+    [SANDBOX_TEAM]: "T0123ABC",
+    [canvas]: "F0123CANVAS",
+    [image?.id ?? ""]: "F0456IMAGE",
+    "avazal.slack.com": "example.slack.com",
+  });
   try {
     const probes: Probe[] = [];
-    for (const [name, input] of elements(user, group)) {
+    for (const [name, input] of elements(user, group, image?.permalink)) {
       const result = await probe(canvas, title, name, input);
       probes.push(result);
       console.log(JSON.stringify(result));
     }
     if (CAPTURE) {
-      await capture(
-        probes,
-        sanitizer({
-          [user]: "U0123ABC",
-          [PARITY]: "C024BE91L",
-          [group ?? ""]: "S0614TZR7",
-          [SANDBOX_TEAM]: "T0123ABC",
-          [canvas]: "F0123CANVAS",
-          "avazal.slack.com": "example.slack.com",
-        })
-      );
+      await capture(probes, clean);
     }
-    const checks = await Effect.runPromise(sourceChecks(canvas, title, user));
+    const unsafe = unsafeAccepts(probes);
+    console.log(
+      JSON.stringify({ check: "accepted probes round-trip", unsafe })
+    );
+    const sourceResults = await Effect.runPromise(
+      sourceChecks(canvas, title, user)
+    ).catch(async (error: unknown) => {
+      await diagnose(canvas, error, clean);
+      return [{ check: "source checks completed", ok: false }];
+    });
+    const checks = [
+      { check: "accepted probes round-trip", ok: unsafe.length === 0 },
+      ...sourceResults,
+    ];
     console.log(
       JSON.stringify({
         probes: probes.length,
@@ -397,6 +579,10 @@ const main = async () => {
   } finally {
     await slack("canvases.delete", { canvas_id: canvas });
     console.log(JSON.stringify({ deleted: canvas }));
+    if (image !== undefined) {
+      await send("files.delete", { file: image.id }, true);
+      console.log(JSON.stringify({ deletedImage: image.id }));
+    }
   }
 };
 

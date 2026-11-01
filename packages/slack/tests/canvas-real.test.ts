@@ -28,6 +28,15 @@ const PLAIN_REFUSALS: Readonly<Record<string, string | undefined>> = {
     "Mentions, dates and @here can't be saved to Slack from Avazal yet",
 };
 
+const RICH_REFUSALS: Readonly<Record<string, string | undefined>> = {
+  "spec-callout-dates":
+    "Slack refuses date chips sent through its API, so edit dates in Slack",
+};
+
+const SLACK_IMAGE_ALT = /!\[[^\]]*\]\((https:\/\/[^/]+\/files\/)/g;
+const slackStored = (markdown: string) =>
+  markdown.replaceAll(SLACK_IMAGE_ALT, "![]($1");
+
 describe("real Slack canvas exports", () => {
   test.each(named)("%s is understood and verifiable", (_, canvas) => {
     expect(canvasReadIssue(canvas.markdown)).toBeUndefined();
@@ -38,9 +47,9 @@ describe("real Slack canvas exports", () => {
         snapshot(`${canvas.markdown}\n`)
       )
     ).toBe(true);
-    expect(
-      canvasWriteIssue(canvas.markdown, { richWrites: true })
-    ).toBeUndefined();
+    expect(canvasWriteIssue(canvas.markdown, { richWrites: true })).toBe(
+      RICH_REFUSALS[canvas.name]
+    );
     expect(canvasWriteIssue(canvas.markdown, { richWrites: false })).toBe(
       PLAIN_REFUSALS[canvas.name]
     );
@@ -82,7 +91,7 @@ describe("real Slack canvas exports", () => {
 });
 
 it.live(CanvasTestLive)("real canvases through the fake", (it) => {
-  it.effect("reads each export and rewrites it byte for byte", () =>
+  it.effect("reads each export and rewrites every writable one", () =>
     Effect.gen(function* () {
       for (const canvas of realCanvases) {
         const fixture = yield* canvasFixture(canvas.markdown);
@@ -96,6 +105,14 @@ it.live(CanvasTestLive)("real canvases through the fake", (it) => {
           local,
           bodyWrite: "replace-document",
         });
+        const refusal = RICH_REFUSALS[canvas.name];
+        if (refusal !== undefined) {
+          expect(plan).toEqual({
+            _tag: "Unsupported",
+            reason: `${refusal}. Your draft is preserved.`,
+          });
+          continue;
+        }
         expect([canvas.name, plan._tag]).toEqual([canvas.name, "Ready"]);
         if (plan._tag === "Ready") {
           yield* Effect.forEach(plan.steps, (step) =>
@@ -106,9 +123,32 @@ it.live(CanvasTestLive)("real canvases through the fake", (it) => {
           yield* empty.source.verify(empty.caller, empty.id, local)
         ).toEqual({
           matches: true,
-          snapshot: local,
+          snapshot: snapshot(slackStored(canvas.markdown)),
         });
       }
+    })
+  );
+
+  it.effect("appends below date chips that cannot be rewritten", () =>
+    Effect.gen(function* () {
+      const markdown = real("spec-callout-dates");
+      const fixture = yield* canvasFixture(markdown);
+      const local = snapshot(`${markdown}\n\nFollow-up <@U0123ABC>`);
+      const plan = yield* fixture.source.plan(fixture.caller, fixture.id, {
+        base: fixture.base,
+        local,
+      });
+      expect(plan._tag === "Ready" && plan.steps).toEqual([
+        { _tag: "Append", markdown: "Follow-up <@U0123ABC>" },
+      ]);
+      if (plan._tag === "Ready") {
+        yield* Effect.forEach(plan.steps, (step) =>
+          fixture.source.applyStep(fixture.caller, fixture.id, step)
+        );
+      }
+      expect(
+        yield* fixture.source.verify(fixture.caller, fixture.id, local)
+      ).toEqual({ matches: true, snapshot: local });
     })
   );
 
@@ -134,7 +174,7 @@ it.live(CanvasTestLive)("real canvases through the fake", (it) => {
         yield* fixture.source.verify(fixture.caller, fixture.id, local)
       ).toEqual({
         matches: true,
-        snapshot: local,
+        snapshot: snapshot(slackStored(local.markdown)),
       });
     })
   );

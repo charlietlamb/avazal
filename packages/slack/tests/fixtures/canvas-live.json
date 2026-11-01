@@ -1,0 +1,470 @@
+[
+  {
+    "name": "h1",
+    "input": "# Heading one",
+    "output": "# Heading one"
+  },
+  {
+    "name": "h2",
+    "input": "## Heading two",
+    "output": "## Heading two"
+  },
+  {
+    "name": "h3",
+    "input": "### Heading three",
+    "output": "### Heading three"
+  },
+  {
+    "name": "h4",
+    "input": "#### Heading four",
+    "error": "Error: canvases.edit failed: canvas_editing_failed"
+  },
+  {
+    "name": "paragraph",
+    "input": "Plain paragraph",
+    "output": "Plain paragraph"
+  },
+  {
+    "name": "two-paragraphs",
+    "input": "First\n\nSecond",
+    "output": "First\n\nSecond"
+  },
+  {
+    "name": "soft-break",
+    "input": "Line one\nLine two",
+    "output": "Line one Line two",
+    "payload": "Line one\\\nLine two",
+    "payloadResult": {
+      "output": "Line one\nLine two"
+    }
+  },
+  {
+    "name": "hard-break-spaces",
+    "input": "Line one  \nLine two",
+    "output": "Line one\nLine two"
+  },
+  {
+    "name": "hard-break-backslash",
+    "input": "Line one\\\nLine two",
+    "output": "Line one\nLine two"
+  },
+  {
+    "name": "br",
+    "input": "Line one<br>Line two",
+    "output": "Line one<br>Line two"
+  },
+  {
+    "name": "bold-stars",
+    "input": "**bold**",
+    "output": "**bold**"
+  },
+  {
+    "name": "bold-underscores",
+    "input": "__bold__",
+    "output": "**bold**"
+  },
+  {
+    "name": "italic-star",
+    "input": "*italic*",
+    "output": "*italic*"
+  },
+  {
+    "name": "italic-underscore",
+    "input": "_italic_",
+    "output": "*italic*"
+  },
+  {
+    "name": "strike",
+    "input": "~~struck~~",
+    "output": "~~struck~~"
+  },
+  {
+    "name": "code-span",
+    "input": "`code` span",
+    "output": "`code` span"
+  },
+  {
+    "name": "mixed-inline",
+    "input": "**bold _nested italic_** and ~~gone~~ `x`",
+    "output": "**bold *nested italic*** and ~~gone~~ `x`"
+  },
+  {
+    "name": "bullets-dash",
+    "input": "- one\n- two",
+    "output": "* one\n* two"
+  },
+  {
+    "name": "bullets-star",
+    "input": "* one\n* two",
+    "output": "* one\n* two"
+  },
+  {
+    "name": "bullets-nested",
+    "input": "- one\n  - nested\n- two",
+    "output": "* one\n    * nested\n* two"
+  },
+  {
+    "name": "ordered",
+    "input": "1. first\n2. second",
+    "output": "1. first\n2. second"
+  },
+  {
+    "name": "ordered-start",
+    "input": "3. third\n4. fourth",
+    "output": "1. third\n2. fourth"
+  },
+  {
+    "name": "checklist",
+    "input": "- [ ] todo\n- [x] done",
+    "output": "* [ ] todo\n* [x] done"
+  },
+  {
+    "name": "table",
+    "input": "| A | B |\n| --- | --- |\n| 1 | 2 |",
+    "output": "|A|B|\n|  ---  |  ---  |\n|1|2|\n"
+  },
+  {
+    "name": "table-tight",
+    "input": "|A|B|\n|--|--|\n|1|2|",
+    "output": "|A|B|\n|  ---  |  ---  |\n|1|2|\n"
+  },
+  {
+    "name": "code-fence",
+    "input": "```\nconst a = 1;\n```",
+    "output": "```\nconst a = 1;\n```"
+  },
+  {
+    "name": "code-fence-lang",
+    "input": "```ts\nconst a = 1;\n```",
+    "output": "```ts\nconst a = 1;\n```"
+  },
+  {
+    "name": "quote",
+    "input": "> quoted",
+    "output": "> quoted"
+  },
+  {
+    "name": "quote-multi",
+    "input": "> one\n> two",
+    "output": "> one two",
+    "payload": "> one\\\n> two",
+    "payloadResult": {
+      "output": "> one\n> two"
+    }
+  },
+  {
+    "name": "divider",
+    "input": "Before\n\n---\n\nAfter",
+    "output": "Before\n\n---\n\nAfter"
+  },
+  {
+    "name": "divider-stars",
+    "input": "Before\n\n***\n\nAfter",
+    "output": "Before\n\n---\n\nAfter"
+  },
+  {
+    "name": "link",
+    "input": "[Avazal](https://avazal.com)",
+    "output": "[Avazal](https://avazal.com)"
+  },
+  {
+    "name": "autolink",
+    "input": "<https://avazal.com>",
+    "output": "[https://avazal.com](https://avazal.com)"
+  },
+  {
+    "name": "bare-url",
+    "input": "https://avazal.com",
+    "output": "https://avazal.com"
+  },
+  {
+    "name": "emoji",
+    "input": "Ship it :tada:",
+    "output": "Ship it :tada:"
+  },
+  {
+    "name": "emoji-unicode",
+    "input": "Ship it 🎉 café 東京",
+    "output": "Ship it 🎉 café 東京"
+  },
+  {
+    "name": "user-image",
+    "input": "![](@U0123ABC)",
+    "output": "![](https://example.slack.com/team/U0123ABC)",
+    "payload": "<@U0123ABC>",
+    "payloadResult": {
+      "output": "<@U0123ABC>"
+    }
+  },
+  {
+    "name": "user-inline-image",
+    "input": "Owner ![](@U0123ABC) today",
+    "output": "Owner <@U0123ABC> today",
+    "payload": "Owner <@U0123ABC> today",
+    "payloadResult": {
+      "output": "Owner <@U0123ABC> today"
+    }
+  },
+  {
+    "name": "user-token",
+    "input": "Owner <@U0123ABC> today",
+    "output": "Owner <@U0123ABC> today"
+  },
+  {
+    "name": "user-token-label",
+    "input": "Owner <@U0123ABC|someone> today",
+    "output": "Owner <@U0123ABC|someone> today"
+  },
+  {
+    "name": "channel-image",
+    "input": "See ![](#C024BE91L) now",
+    "output": "See <#C024BE91L> now",
+    "payload": "See <#C024BE91L> now",
+    "payloadResult": {
+      "output": "See <#C024BE91L> now"
+    }
+  },
+  {
+    "name": "channel-token",
+    "input": "See <#C024BE91L> now",
+    "output": "See <#C024BE91L> now"
+  },
+  {
+    "name": "channel-token-label",
+    "input": "See <#C024BE91L|parity> now",
+    "output": "See <#C024BE91L|parity> now"
+  },
+  {
+    "name": "here",
+    "input": "<!here> standup",
+    "output": "<!here> standup"
+  },
+  {
+    "name": "channel-broadcast",
+    "input": "Heads up <!channel>",
+    "output": "Heads up <!channel>"
+  },
+  {
+    "name": "everyone",
+    "input": "Heads up <!everyone>",
+    "output": "Heads up <!everyone>"
+  },
+  {
+    "name": "date",
+    "input": "Due <!date^1792922400^{date_short}|26 Oct>",
+    "output": "Due <!date^1792922400^{date_short}|26 Oct>"
+  },
+  {
+    "name": "date-link",
+    "input": "Due <!date^1792922400^{date_short}^https://avazal.com|26 Oct>",
+    "output": "Due <!date^1792922400^{date_short}^https://avazal.com|26 Oct>"
+  },
+  {
+    "name": "callout",
+    "input": "::: {.callout}\nCallout body\n:::",
+    "output": "::: {.callout}\nCallout body\n:::"
+  },
+  {
+    "name": "callout-padded",
+    "input": "::: {.callout}\n\nCallout body\n\n:::",
+    "output": "::: {.callout}\nCallout body\n:::",
+    "payload": "::: {.callout}\nCallout body\n:::",
+    "payloadResult": {
+      "output": "::: {.callout}\nCallout body\n:::"
+    }
+  },
+  {
+    "name": "callout-list",
+    "input": "::: {.callout}\n- one\n- two\n:::",
+    "output": "::: {.callout}\n* one\n* two\n:::"
+  },
+  {
+    "name": "callout-tokens",
+    "input": "::: {.callout}\nOwner <@U0123ABC> on <!date^1792922400^{date_short}|26 Oct>\n:::",
+    "output": "::: {.callout}\nOwner <@U0123ABC> on <!date^1792922400^{date_short}|26 Oct>\n:::"
+  },
+  {
+    "name": "callout-between",
+    "input": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "output": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro"
+  },
+  {
+    "name": "callout-tight",
+    "input": "Intro\n::: {.callout}\nMiddle\n:::\nOutro",
+    "output": "Intro ::: {.callout} Middle ::: Outro",
+    "payload": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "payloadResult": {
+      "output": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro"
+    }
+  },
+  {
+    "name": "callout-tight-before",
+    "input": "Intro\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "output": "Intro ::: {.callout} Middle :::\n\nOutro",
+    "payload": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "payloadResult": {
+      "output": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro"
+    }
+  },
+  {
+    "name": "callout-tight-after",
+    "input": "Intro\n\n::: {.callout}\nMiddle\n:::\nOutro",
+    "output": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "payload": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "payloadResult": {
+      "output": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro"
+    }
+  },
+  {
+    "name": "date-embed",
+    "input": "Due ![](slack_date:2026-10-26)",
+    "error": "Error: canvases.edit failed: canvas_editing_failed"
+  },
+  {
+    "name": "date-embed-alone",
+    "input": "![](slack_date:2026-10-26)",
+    "error": "Error: canvases.edit failed: canvas_editing_failed"
+  },
+  {
+    "name": "layout",
+    "input": "::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::",
+    "output": "::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::"
+  },
+  {
+    "name": "layout-padded",
+    "input": "::: {.layout}\n\n::: {.column}\n\nLeft\n\n:::\n\n::: {.column}\n\nRight\n\n:::\n\n:::",
+    "output": "::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::",
+    "payload": "::: {.layout}\n::: {.column}\nLeft\n:::\n\n::: {.column}\nRight\n:::\n:::",
+    "payloadResult": {
+      "output": "::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::"
+    }
+  },
+  {
+    "name": "layout-one-column",
+    "input": "::: {.layout}\n::: {.column}\nOnly\n:::\n:::",
+    "output": "::: {.layout}\n::: {.column}\nOnly\n:::\n:::"
+  },
+  {
+    "name": "layout-between",
+    "input": "Intro\n\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::\n\nOutro",
+    "output": "Intro\n\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::\n\nOutro"
+  },
+  {
+    "name": "layout-tight",
+    "input": "Intro\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::\nOutro",
+    "output": "Intro ::: {.layout} ::: {.column} Left ::: ::: {.column} Right ::: ::: Outro",
+    "payload": "Intro\n\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::\n\nOutro",
+    "payloadResult": {
+      "output": "Intro\n\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::\n\nOutro"
+    }
+  },
+  {
+    "name": "layout-rich",
+    "input": "::: {.layout}\n::: {.column}\n## Left\n\n- one\n- two\n:::\n::: {.column}\nRight <@U0123ABC>\n:::\n:::",
+    "output": "::: {.layout}\n::: {.column}\n## Left\n\n* one\n* two\n:::\n::: {.column}\nRight <@U0123ABC>\n:::\n:::"
+  },
+  {
+    "name": "file-image",
+    "input": "![tiny.png](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png)",
+    "output": "![](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png)"
+  },
+  {
+    "name": "file-image-inline",
+    "input": "See ![tiny.png](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png) here",
+    "output": "See [tiny.png](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png) here"
+  },
+  {
+    "name": "file-image-column",
+    "input": "::: {.layout}\n::: {.column}\n![tiny.png](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png)\n:::\n:::",
+    "output": "::: {.layout}\n::: {.column}\n![](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png)\n:::\n:::"
+  },
+  {
+    "name": "user-card",
+    "input": "![](https://example.slack.com/team/U0123ABC)",
+    "output": "![](https://example.slack.com/team/U0123ABC)"
+  },
+  {
+    "name": "quote-hard-break",
+    "input": "> one\\\n> two",
+    "output": "> one\n> two"
+  },
+  {
+    "name": "list-soft-break",
+    "input": "* one\n  more\n* two",
+    "output": "* one more\n* two",
+    "payload": "* one\\\n  more\n* two",
+    "payloadResult": {
+      "output": "* one\nmore\n* two"
+    }
+  },
+  {
+    "name": "list-hard-break",
+    "input": "* one\\\n  more\n* two",
+    "output": "* one\nmore\n* two"
+  },
+  {
+    "name": "ordered-nested",
+    "input": "1. a\n   1. b\n2. c",
+    "output": "1. a\n    1. b\n2. c"
+  },
+  {
+    "name": "checklist-nested",
+    "input": "- [ ] a\n  - [x] b",
+    "output": "* [ ] a\n    * [x] b"
+  },
+  {
+    "name": "entities",
+    "input": "a &lt; b &amp; c &copy; d",
+    "output": "a < b & c © d"
+  },
+  {
+    "name": "escape-safe",
+    "input": "1 \\* 2 and \\[x\\]",
+    "output": "1 * 2 and [x]"
+  },
+  {
+    "name": "autolink-email",
+    "input": "<team@avazal.com>",
+    "output": "[team@avazal.com](mailto:team@avazal.com)"
+  },
+  {
+    "name": "image",
+    "input": "![logo](https://a.slack-edge.com/80588/img/slack_logo_240.png)",
+    "output": "[](https://a.slack-edge.com/80588/img/slack_logo_240.png)"
+  },
+  {
+    "name": "unfurl",
+    "input": "![](https://example.slack.com/archives/C024BE91L)",
+    "output": "<#C024BE91L>"
+  },
+  {
+    "name": "html",
+    "input": "<b>bold</b>",
+    "output": "<b>bold</b>"
+  },
+  {
+    "name": "comparison",
+    "input": "a < b and c > d",
+    "output": "a < b and c > d"
+  },
+  {
+    "name": "escapes",
+    "input": "1 \\* 2, snake_case, \\_x\\_, [brackets]",
+    "output": "1 * 2, snake_case, _x_, [brackets]"
+  },
+  {
+    "name": "blank-lines",
+    "input": "One\n\n\n\nTwo",
+    "output": "One\n\nTwo"
+  },
+  {
+    "name": "trailing-newline",
+    "input": "Text\n",
+    "output": "Text"
+  },
+  {
+    "name": "source-seed",
+    "input": "## Plan\n\nOwner <@U0123ABC> due <!date^1792922400^{date_short}|26 Oct>\n\n::: {.callout}\nInside the callout\n:::\n\n- [ ] todo\n- [x] done",
+    "output": "## Plan\n\nOwner <@U0123ABC> due <!date^1792922400^{date_short}|26 Oct>\n\n::: {.callout}\nInside the callout\n:::\n\n* [ ] todo\n* [x] done"
+  }
+]

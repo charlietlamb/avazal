@@ -22,6 +22,8 @@ interface FakeCanvas {
   loseNextResponse: boolean;
   markdown: string;
   readOnly: boolean;
+  readonly renameLagReads: number;
+  staleTitle: { readonly title: string; reads: number } | undefined;
   updated: number;
 }
 
@@ -108,6 +110,7 @@ export interface FakeCanvasInput {
   readonly loseNextResponse?: boolean;
   readonly markdown?: string;
   readonly readOnly?: boolean;
+  readonly renameLagReads?: number;
   readonly title: string;
   readonly user: string;
 }
@@ -190,6 +193,8 @@ export const makeSurfaceOperations = (
           exportMarkdown: input.exportMarkdown,
           loseNextResponse: input.loseNextResponse ?? false,
           readOnly: input.readOnly ?? false,
+          renameLagReads: input.renameLagReads ?? 0,
+          staleTitle: undefined,
           id,
           lastEditor: input.user,
           updated: Math.floor(now / 1000),

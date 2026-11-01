@@ -4,14 +4,15 @@ import { gfm } from "micromark-extension-gfm";
 import {
   type FencedSegment,
   fencedDivClass,
+  outsideCode,
   splitFencedDivs,
   withoutCode,
 } from "./canvas-fences";
-import { slackFileImageId } from "./canvas-images";
+import { isSlackEmbedUrl, slackFileImageId } from "./canvas-images";
 import {
   compactMaskedTokens,
-  isMentionToken,
   isSlackDateToken,
+  isSubteamToken,
   maskedTokenIndexes,
   maskSlackTokens,
   restoreSlackTokens,
@@ -23,12 +24,23 @@ const MAX_CANVAS_CONTENT = 1_048_576;
 const MAX_TABLE_CELLS = 300;
 const MAX_HEADING_DEPTH = 3;
 const MAX_COLUMNS = 3;
-const RAW_SYNTAX = /<|^(?![ \t]*>).*>/m;
+const RAW_SYNTAX =
+  /<(?![a-z][a-z0-9+.-]{1,31}:[^\s<>]*>|[^\s<>@]+@[^\s<>]+>)[a-z/!?]/i;
+const ESCAPE_OR_ENTITY =
+  /\\([!-/:-@[-`{-~])|&(?:#\d{1,7}|#x[0-9a-f]{1,6}|[a-z][a-z0-9]{1,31});/gi;
 const RELATIVE_LINK = /\]\((?![a-z][a-z0-9+.-]*:)/i;
 
+interface Point {
+  readonly offset?: number;
+}
+
 interface Node {
+  readonly alt?: string | null;
   readonly children?: readonly Node[];
   readonly depth?: number;
+  readonly ordered?: boolean | null;
+  readonly position?: { readonly start: Point; readonly end: Point };
+  readonly start?: number | null;
   readonly type: string;
   readonly url?: string;
   readonly value?: string;
@@ -123,18 +135,30 @@ const has = (node: Node, types: readonly string[]) =>
     (inner) => inner !== node && types.includes(inner.type)
   );
 
+const SLACK_REWRITES: Readonly<Record<string, (node: Node) => boolean>> = {
+  heading: (node) => (node.depth ?? 0) > MAX_HEADING_DEPTH,
+  list: (node) => node.ordered === true && (node.start ?? 1) !== 1,
+  html: () => true,
+  image: (node) => !isSlackEmbedUrl(node.url ?? ""),
+  paragraph: (node) => (node.children ?? []).length > 1 && has(node, ["image"]),
+};
+
+const SLACK_REWRITE_REASONS: Readonly<Record<string, string>> = {
+  heading: "Slack refuses headings below level 3",
+  list: "Slack renumbers numbered lists from 1",
+  html: "Slack shows raw HTML as literal text",
+  image: "Only images stored in Slack can be saved to a canvas",
+  paragraph:
+    "Slack turns images inside text into links, so keep each image on its own line",
+};
+
+const rewriteIssue = (node: Node) =>
+  SLACK_REWRITES[node.type]?.(node) === true
+    ? SLACK_REWRITE_REASONS[node.type]
+    : undefined;
+
 const nodeIssue = (node: Node): string | undefined => {
   switch (node.type) {
-    case "heading":
-      return (node.depth ?? 0) > MAX_HEADING_DEPTH
-        ? "Slack stores headings below level 3 as plain paragraphs"
-        : undefined;
-    case "html":
-      return "Slack drops raw HTML from canvases";
-    case "image":
-      return slackFileImageId(node.url ?? "") === undefined
-        ? "Only images stored in Slack can be saved to a canvas"
-        : undefined;
     case "imageReference":
       return "Images and embeds round-trip only when edited in Slack";
     case "definition":
@@ -183,7 +207,9 @@ const markdownIssue = (root: Node, container: Container) => {
         ? node.type !== "root"
         : node.type === "table" || node.type === "code");
     const issue =
-      nodeIssue(node) ?? (contained ? CONTAINED[container] : undefined);
+      rewriteIssue(node) ??
+      nodeIssue(node) ??
+      (contained ? CONTAINED[container] : undefined);
     if (issue !== undefined) {
       return issue;
     }
@@ -249,7 +275,7 @@ const sourceIssue = (markdown: string): string | undefined => {
   }
   const masked = withoutCode(maskSlackTokens(markdown).masked);
   if (RAW_SYNTAX.test(masked)) {
-    return "Raw HTML, autolinks and bare angle brackets do not round-trip through Slack";
+    return "Slack shows raw HTML as literal text";
   }
   if (RELATIVE_LINK.test(masked)) {
     return "Slack needs absolute link URLs";
@@ -318,8 +344,38 @@ const richIssue = (markdown: string): string | undefined => {
     : undefined;
 };
 
-const writableToken = (token: string) =>
-  isMentionToken(token) || isSlackDateToken(token);
+const decodedEntity = (entity: string) => {
+  const paragraph: Node | undefined = parse(entity).children[0];
+  return paragraph?.children?.[0]?.value ?? entity;
+};
+
+const slackUnescaped = (markdown: string) => {
+  const { masked, tokens } = maskSlackTokens(markdown);
+  return restoreSlackTokens(
+    outsideCode(masked, (text) =>
+      text.replace(
+        ESCAPE_OR_ENTITY,
+        (raw, escaped: string | undefined) => escaped ?? decodedEntity(raw)
+      )
+    ),
+    tokens
+  );
+};
+
+const escapeIssue = (markdown: string) =>
+  canvasStructure(slackUnescaped(markdown)) === canvasStructure(markdown)
+    ? undefined
+    : "Slack drops backslash escapes and decodes entities, which would change how this text reads";
+
+const dateIssue = (markdown: string) =>
+  writtenTokens(markdown).some(isSlackDateToken)
+    ? "Slack refuses date chips sent through its API, so edit dates in Slack"
+    : undefined;
+
+const tokenIssue = (markdown: string) =>
+  writtenTokens(markdown).some(isSubteamToken)
+    ? "Slack user group mentions have not been verified for canvas writes"
+    : undefined;
 
 export const canvasWriteIssue = (
   markdown: string,
@@ -327,17 +383,44 @@ export const canvasWriteIssue = (
 ): string | undefined =>
   canvasReadIssue(markdown) ??
   (richWrites ? undefined : richIssue(markdown)) ??
-  (writtenTokens(markdown).every(writableToken)
-    ? undefined
-    : "Slack has no verified write syntax for @here, user group and date tokens");
+  dateIssue(markdown) ??
+  tokenIssue(markdown) ??
+  escapeIssue(markdown);
 
 const withoutPositions = (key: string, value: unknown) =>
   key === "position" ? undefined : value;
 
+const canonicalChildren = (children: readonly Node[]): Node[] =>
+  children.reduce<Node[]>((merged, child) => {
+    const node = canonical(child);
+    const last = merged.at(-1);
+    if (node.type === "text" && last?.type === "text") {
+      merged[merged.length - 1] = {
+        type: "text",
+        value: `${last.value ?? ""}${node.value ?? ""}`,
+      };
+    } else {
+      merged.push(node);
+    }
+    return merged;
+  }, []);
+
+const canonical = (node: Node): Node => {
+  if (node.type === "break") {
+    return { type: "text", value: "\n" };
+  }
+  if (node.type === "image" && slackFileImageId(node.url ?? "") !== undefined) {
+    return { ...node, alt: "" };
+  }
+  return node.children === undefined
+    ? node
+    : { ...node, children: canonicalChildren(node.children) };
+};
+
 const structureOf = (blocks: readonly Block[]): unknown[] =>
   blocks.flatMap((block): unknown[] =>
     block.kind === "markdown"
-      ? [...(block.root.children ?? [])]
+      ? canonicalChildren(block.root.children ?? [])
       : [{ div: block.open, blocks: structureOf(block.blocks) }]
   );
 
@@ -360,6 +443,57 @@ export const canvasStructure = (markdown: string): string | undefined => {
   );
 };
 
+const withHardBreaks = (markdown: string) => {
+  const root: Node = parse(markdown);
+  let result = markdown;
+  const ranges = [...nodesOf(root)]
+    .filter((node) => node.type === "text" && (node.value ?? "").includes("\n"))
+    .map((node) => ({
+      start: node.position?.start.offset ?? 0,
+      end: node.position?.end.offset ?? 0,
+    }))
+    .sort((left, right) => right.start - left.start);
+  for (const { start, end } of ranges) {
+    result =
+      result.slice(0, start) +
+      result.slice(start, end).replaceAll("\n", "\\\n") +
+      result.slice(end);
+  }
+  return result;
+};
+
+const isBlank = (text: string, edge: "first" | "last") => {
+  const lines = text.split("\n");
+  return (edge === "first" ? lines[0] : lines.at(-1))?.trim() === "";
+};
+
+const slackEditBlocks = (masked: string, root: boolean): string => {
+  const parts = splitFencedDivs(masked).segments.map((segment) => ({
+    div: root && segment.kind === "div",
+    text:
+      segment.kind === "markdown"
+        ? withHardBreaks(segment.markdown)
+        : [
+            segment.open,
+            slackEditBlocks(segment.body, false),
+            segment.close,
+          ].join("\n"),
+  }));
+  return parts
+    .map((part, index) => {
+      const previous = parts[index - 1];
+      if (previous === undefined) {
+        return part.text;
+      }
+      const tight =
+        (part.div || previous.div) &&
+        !isBlank(previous.text, "last") &&
+        !isBlank(part.text, "first");
+      return `${tight ? "\n\n" : "\n"}${part.text}`;
+    })
+    .join("");
+};
+
 export const slackEditMarkdown = (markdown: string): string => {
   const analysis = analyze(markdown);
   const { masked, tokens } = maskSlackTokens(markdown);
@@ -367,7 +501,7 @@ export const slackEditMarkdown = (markdown: string): string => {
     return markdown;
   }
   return restoreSlackTokens(
-    masked,
+    slackEditBlocks(masked, true),
     tokens.map((raw, index) =>
       analysis.textTokens.has(index) ? slackEditToken(raw) : raw
     )

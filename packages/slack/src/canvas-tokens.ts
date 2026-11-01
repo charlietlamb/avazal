@@ -75,7 +75,10 @@ const SLACK_DATE = /^slack_date:/;
 export const isSlackDateToken = (raw: string): boolean =>
   SLACK_DATE.test(slackTokenParts(raw).target);
 
-export const slackEditToken = (raw: string): string => {
-  const { target } = slackTokenParts(raw);
-  return MENTION.test(target) ? `![](${target})` : raw;
-};
+export const isSubteamToken = (raw: string): boolean =>
+  slackTokenParts(raw).target.startsWith("!subteam^");
+
+export const slackEditToken = (raw: string): string =>
+  raw.startsWith("![](") && isMentionToken(raw)
+    ? `<${slackTokenParts(raw).target}>`
+    : raw;

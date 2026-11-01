@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/slack-fake.ts",
+    "./canvas-markdown": "./src/canvas-markdown.ts",
     "./default-workspace": "./src/default-workspace.ts"
   },
   "scripts": {

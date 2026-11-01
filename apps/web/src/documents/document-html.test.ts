@@ -19,8 +19,8 @@ const LABELS: SlackTokenLabels = {
 
 const page = new Window().document;
 const TOKEN_SOURCE = /<[@#!]|!\[\]\(/;
-const CALLOUT_OPEN = /^::: \{\.callout\}$/gm;
-const TOKENS = /<[@#!][^>\n]*>|!\[\]\([@#][A-Z0-9]+\)/g;
+const CALLOUT_OPEN = /^::: \{\.(?:callout|layout|column)\}$/gm;
+const TOKENS = /<[@#!][^>\n]*>|!\[\]\((?:[@#][A-Z0-9]+|slack_date:[\d-]+)\)/g;
 
 const render = (markdown: string, fileHref = NO_FILES) => {
   const host = page.createElement("div");

@@ -155,6 +155,28 @@ export const splitFencedDivs = (
 
 const INLINE_CODE = /(`+)[^\n]*?\1/g;
 
+export const outsideCode = (
+  markdown: string,
+  edit: (text: string) => string
+): string => {
+  const inCode = codeFenceTracker();
+  return markdown
+    .split("\n")
+    .map((line) => {
+      if (inCode(line)) {
+        return line;
+      }
+      let result = "";
+      let from = 0;
+      for (const match of line.matchAll(INLINE_CODE)) {
+        result += edit(line.slice(from, match.index)) + match[0];
+        from = match.index + match[0].length;
+      }
+      return result + edit(line.slice(from));
+    })
+    .join("\n");
+};
+
 export const withoutCode = (markdown: string): string => {
   const inCode = codeFenceTracker();
   return markdown

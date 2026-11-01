@@ -1,11 +1,11 @@
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schedule, Schema } from "effect";
 import {
   type CanvasPlan,
   type CanvasSnapshot,
   type CanvasStep,
   type CanvasWriteRequest,
-  canvasBody,
   canvasBodyStep,
+  canvasExport,
   sameCanvas,
   verifiesCanvas,
 } from "./canvas-contract";
@@ -15,6 +15,19 @@ import { SurfaceFileInfo } from "./schemas/surfaces";
 import { type Caller, SlackApiError, SlackWire, type WireError } from "./wire";
 
 const Content = Schema.Struct({ content: Schema.String });
+interface Fetched {
+  readonly heading: string | undefined;
+  readonly markdown: string | undefined;
+  readonly title: string;
+}
+
+const headingSettles = Schedule.recurWhile<Fetched>(
+  ({ heading, title }) => heading !== undefined && heading !== title
+).pipe(
+  Schedule.intersect(Schedule.spaced("500 millis")),
+  Schedule.intersect(Schedule.recurs(6)),
+  Schedule.passthrough
+);
 
 type Call<A> = Effect.Effect<A, WireError>;
 interface CanvasSource {
@@ -46,7 +59,7 @@ export const SlackCanvasSourceLive = Layer.effect(
   Effect.gen(function* () {
     const wire = yield* SlackWire;
     const { canvasRichWrites } = yield* SlackConfig;
-    const read: CanvasSource["read"] = (caller, id) =>
+    const fetchCanvas = (caller: Caller, id: string): Call<Fetched> =>
       Effect.gen(function* () {
         const { file } = yield* wire.call(
           "files.info",
@@ -63,16 +76,26 @@ export const SlackCanvasSourceLive = Layer.effect(
           Content,
           caller
         );
+        const exported = canvasExport(content);
         const title = file.title ?? file.name ?? "Untitled";
-        const markdown = canvasBody(content, title);
-        if (markdown === undefined) {
-          return yield* new SlackApiError({
-            method: "canvases.getContent",
-            error: "undecodable_response",
-          });
-        }
-        return { title, markdown };
-      }).pipe(
+        return {
+          title,
+          heading: exported?.heading,
+          markdown: exported?.markdown,
+        };
+      });
+
+    const read: CanvasSource["read"] = (caller, id) =>
+      fetchCanvas(caller, id).pipe(
+        Effect.repeat(headingSettles),
+        Effect.flatMap(({ heading, title, markdown }) =>
+          heading === title && markdown !== undefined
+            ? Effect.succeed({ title, markdown })
+            : new SlackApiError({
+                method: "canvases.getContent",
+                error: "undecodable_response",
+              })
+        ),
         Effect.withSpan("SlackCanvasSource.read"),
         Effect.annotateLogs({ canvasId: id })
       );

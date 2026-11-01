@@ -47,7 +47,7 @@
   {
     "name": "broadcasts",
     "markdown": "<!here> standup moved\n\nHeads up <!channel> and <!everyone>",
-    "write": "refused"
+    "write": "ok"
   },
   {
     "name": "user group",
@@ -57,7 +57,7 @@
   {
     "name": "date",
     "markdown": "As of <!date^1792922400^{date_short}|26 Oct>, of the 105 paid accounts",
-    "write": "refused"
+    "write": "ok"
   },
   {
     "name": "callout",
@@ -87,11 +87,31 @@
   {
     "name": "callout with date",
     "markdown": "::: {.callout}\nUpdated <!date^1792922400^{date_short}|26 Oct>: owned by <@U0123ABC>\n:::\n\nAs of today",
-    "write": "refused"
+    "write": "ok"
   },
   {
     "name": "mention embeds",
     "markdown": "Owner ![](@U0123ABC) in ![](#C024BE91L)",
+    "write": "ok"
+  },
+  {
+    "name": "date chip",
+    "markdown": "Due ![](slack_date:2026-10-26)",
+    "write": "refused"
+  },
+  {
+    "name": "columns",
+    "markdown": "::: {.layout}\n::: {.column}\n## Left\n\n- one\n- two\n:::\n::: {.column}\nRight <@U0123ABC>\n:::\n:::",
+    "write": "ok"
+  },
+  {
+    "name": "slack image and user card",
+    "markdown": "![tiny.png](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png)\n\n![](https://example.slack.com/team/U0123ABC)",
+    "write": "ok"
+  },
+  {
+    "name": "line breaks",
+    "markdown": "Line one\nLine two\n\n> quoted\n> lines\n\n- item\n  continued",
     "write": "ok"
   }
 ]

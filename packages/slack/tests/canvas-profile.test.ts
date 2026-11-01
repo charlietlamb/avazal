@@ -90,9 +90,18 @@ describe("callouts in verification", () => {
 describe("canvas write profile", () => {
   test.each([
     ["#### Deep", "headings below level 3"],
-    ["<div>x</div>", "Raw HTML"],
-    ["<https://avazal.com>", "autolinks"],
-    ["a > b", "angle brackets"],
+    ["<div>x</div>", "raw HTML as literal text"],
+    ["<b>bold</b>", "raw HTML as literal text"],
+    ["Line one<br>Line two", "raw HTML as literal text"],
+    ["3. third\n4. fourth", "renumbers numbered lists"],
+    ["Due ![](slack_date:2026-10-26)", "date chips"],
+    [
+      "See ![a.png](https://example.slack.com/files/U1/F1/a.png) here",
+      "images inside text into links",
+    ],
+    ["![](https://example.slack.com/archives/C1)", "stored in Slack"],
+    ["1 \\* 2, \\_x\\_", "drops backslash escapes"],
+    ["&lt;b&gt;bold&lt;/b&gt;", "decodes entities"],
     ["See [notes](#notes)", "absolute link"],
     ["See [notes][1]\n\n[1]: https://avazal.com", "reference links"],
     ["Text[^1]\n\n[^1]: note", "footnotes"],
@@ -123,7 +132,7 @@ describe("canvas write profile", () => {
     ["![logo](https://avazal.com/logo.png)", "stored in Slack"],
     ["::: {.callout}\nopen", "Unclosed"],
     ["Line\r\nbreak", "Carriage"],
-    ["<!here> ship", "@here"],
+    ["Ask <!subteam^S1|@design>", "user group"],
     [
       `| ${Array.from({ length: 16 }, () => "c").join(" | ")} |\n| ${Array.from({ length: 16 }, () => "-").join(" | ")} |\n${Array.from({ length: 19 }, () => `| ${Array.from({ length: 16 }, () => "x").join(" | ")} |`).join("\n")}`,
       "300 cells",
@@ -132,13 +141,47 @@ describe("canvas write profile", () => {
     expect(canvasWriteIssue(markdown, RICH)).toContain(reason);
   });
 
-  test("translates text mentions to Slack's documented edit syntax only", () => {
+  test.each([
+    "a < b and c > d",
+    "<https://avazal.com> and <team@avazal.com>",
+    "1 \\* 2 and \\[x\\]",
+    "a &lt; b &amp; c &copy; d",
+    "<!here> <!channel> <!everyone> ship",
+    "Due <!date^1792922400^{date_short}^https://avazal.com|26 Oct>",
+    "![tiny.png](https://example.slack.com/files/U1/F1/tiny.png)",
+    "![](https://example.slack.com/team/U1)",
+    "Line one\nLine two",
+  ])("accepts %j, which Slack keeps", (markdown) => {
+    expect(canvasWriteIssue(markdown, RICH)).toBeUndefined();
+  });
+
+  test("sends Slack angle tokens verbatim and mention embeds as tokens", () => {
     expect(
       slackEditMarkdown(
-        "Owner <@U1|maya> in <#C1>, `<@U2>`\n\n```\n<#C2>\n```\n\n::: {.callout}\n<@U3>\n:::"
+        "Owner <@U1|maya> in ![](#C1), `![](@U2)`\n\n```\n![](@U4)\n```\n\n::: {.callout}\n<@U3> <!here>\n:::\n\n![](@U5)"
       )
     ).toBe(
-      "Owner ![](@U1) in ![](#C1), `<@U2>`\n\n```\n<#C2>\n```\n\n::: {.callout}\n![](@U3)\n:::"
+      "Owner <@U1|maya> in <#C1>, `![](@U2)`\n\n```\n![](@U4)\n```\n\n::: {.callout}\n<@U3> <!here>\n:::\n\n<@U5>"
+    );
+  });
+
+  test("puts blank lines around top-level fences so Slack keeps the block", () => {
+    expect(
+      slackEditMarkdown(
+        "Intro\n::: {.callout}\nMiddle\n:::\nOutro\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::"
+      )
+    ).toBe(
+      "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro\n\n::: {.layout}\n::: {.column}\nLeft\n:::\n::: {.column}\nRight\n:::\n:::"
+    );
+  });
+
+  test("sends line breaks as hard breaks so Slack keeps them", () => {
+    expect(
+      slackEditMarkdown(
+        "One\ntwo **bold\nstill** <@U1>\nend\n\n> a\n> b\n\n* item\n  more\n\n```\nkeep\nlines\n```"
+      )
+    ).toBe(
+      "One\\\ntwo **bold\\\nstill** <@U1>\\\nend\n\n> a\\\n> b\n\n* item\\\n  more\n\n```\nkeep\nlines\n```"
     );
   });
 
@@ -155,7 +198,7 @@ describe("canvas write profile", () => {
       )
     ).toEqual({
       _tag: "Step",
-      step: { _tag: "ReplaceDocument", markdown: "Lead ![](@U1)" },
+      step: { _tag: "ReplaceDocument", markdown: "Lead <@U1>" },
     });
     expect(
       canvasBodyStep(
@@ -164,15 +207,15 @@ describe("canvas write profile", () => {
       )
     ).toEqual({
       _tag: "Step",
-      step: { _tag: "Append", markdown: "Ask ![](#C1)" },
+      step: { _tag: "Append", markdown: "Ask <#C1>" },
     });
   });
 
   test("explains why a write is refused", () => {
     const refusal = canvasBodyStep(
       {
-        base: snapshot("As of <!date^1792922400^{date_short}|26 Oct>"),
-        local: snapshot("As of <!date^1792922400^{date_short}|27 Oct>"),
+        base: snapshot("As of ![](slack_date:2026-10-26)"),
+        local: snapshot("Now ![](slack_date:2026-10-26)"),
         bodyWrite: "replace-document",
       },
       RICH
@@ -180,13 +223,13 @@ describe("canvas write profile", () => {
     expect(refusal).toEqual({
       _tag: "Refused",
       reason:
-        "Slack has no verified write syntax for @here, user group and date tokens. Your draft is preserved.",
+        "Slack refuses date chips sent through its API, so edit dates in Slack. Your draft is preserved.",
     });
   });
 
   test("appends plain text to a canvas whose existing body cannot be rewritten", () => {
     const base = snapshot(
-      "<!here> As of <!date^1792922400^{date_short}|26 Oct>"
+      "<!subteam^S1|@design> As of ![](slack_date:2026-10-26)"
     );
     expect(
       canvasBodyStep(
