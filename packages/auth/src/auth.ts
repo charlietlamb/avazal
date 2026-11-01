@@ -3,7 +3,10 @@ import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { ac, roles } from "@avazal/schema/access/org-permissions";
 import { scopesFor } from "@avazal/schema/deliverability";
-import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import {
+  DESKTOP_SCHEME,
+  DEV_DESKTOP_SCHEME,
+} from "@avazal/schema/desktop-bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
@@ -184,6 +187,7 @@ const makeAuth = Effect.gen(function* () {
       ...config.trustedOrigins,
       ...Object.values(chatLinkOrigins(config)),
       `${DESKTOP_SCHEME}:/`,
+      `${DEV_DESKTOP_SCHEME}:/`,
     ],
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {

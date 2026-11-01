@@ -47,6 +47,16 @@ describe("deep links", () => {
     expect(parseDeepLink("https://avazal.com/auth/callback#token=x")).toEqual({
       kind: "unknown",
     });
+    expect([
+      parseDeepLink(
+        "com.avazal.desktop.dev://open?path=%2Fchat",
+        "com.avazal.desktop.dev"
+      ),
+      parseDeepLink(
+        "com.avazal.desktop://open?path=%2Fchat",
+        "com.avazal.desktop.dev"
+      ),
+    ]).toEqual([{ kind: "open", path: "/chat" }, { kind: "unknown" }]);
     expect(parseDeepLink("not a url")).toEqual({ kind: "unknown" });
   });
 

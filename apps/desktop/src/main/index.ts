@@ -1,9 +1,5 @@
 import { join, resolve } from "node:path";
-import {
-  DESKTOP_ORIGIN,
-  DESKTOP_SCHEME,
-  desktopChannel,
-} from "@avazal/schema/desktop-bridge";
+import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
 import {
   app,
   type BrowserWindow,
@@ -73,7 +69,7 @@ const openDeepLink = async (url: string) => {
     queuedLinks.push(url);
     return;
   }
-  const link = parseDeepLink(url);
+  const link = parseDeepLink(url, config.scheme);
   if (link.kind === "callback") {
     await auth
       .then((ready) => ready.completeSignIn(link.token))
@@ -210,11 +206,11 @@ if (config.hidden) {
 if (app.requestSingleInstanceLock()) {
   if (!config.hidden) {
     if (process.defaultApp && process.argv[1]) {
-      app.setAsDefaultProtocolClient(DESKTOP_SCHEME, process.execPath, [
+      app.setAsDefaultProtocolClient(config.scheme, process.execPath, [
         resolve(process.argv[1]),
       ]);
     } else {
-      app.setAsDefaultProtocolClient(DESKTOP_SCHEME);
+      app.setAsDefaultProtocolClient(config.scheme);
     }
   }
   app.on("open-url", (event, url) => {
@@ -223,7 +219,7 @@ if (app.requestSingleInstanceLock()) {
   });
   app.on("second-instance", (_event, argv) => {
     focusWindow();
-    const url = argv.find((arg) => arg.startsWith(`${DESKTOP_SCHEME}:`));
+    const url = argv.find((arg) => arg.startsWith(`${config.scheme}:`));
     if (url) {
       openDeepLink(url);
     }

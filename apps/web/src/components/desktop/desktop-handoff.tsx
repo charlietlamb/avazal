@@ -2,7 +2,6 @@ import { scopesFor } from "@avazal/schema/deliverability";
 import {
   DESKTOP_CONNECT_PATH,
   DESKTOP_RETURN_PATH,
-  DESKTOP_SCHEME,
   desktopOpenUrl,
 } from "@avazal/schema/desktop-bridge";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
@@ -15,6 +14,7 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
 import { unwrap } from "@/lib/auth-client";
+import { desktopScheme } from "@/lib/desktop-scheme";
 import { runOncePerSession } from "@/lib/run-once";
 
 export interface DesktopHandoff {
@@ -28,7 +28,7 @@ export interface DesktopHandoff {
 const authClient = createAuthClient({
   plugins: [
     electronProxyClient({
-      protocol: { scheme: DESKTOP_SCHEME },
+      protocol: { scheme: desktopScheme },
       cookiePrefix: "avazal",
     }),
   ],
@@ -165,7 +165,7 @@ export function DesktopReturn({
   readonly next?: string;
   readonly error?: string;
 }) {
-  const target = desktopOpenUrl(next ?? "/");
+  const target = desktopOpenUrl(next ?? "/", desktopScheme);
   useEffect(() => {
     if (!(error || next)) {
       openApp();

@@ -17,6 +17,7 @@ case "${1:-local}" in
     ;;
   dev)
     name="Avazal Dev"
+    export MAIN_VITE_AVAZAL_DESKTOP_SCHEME=com.avazal.desktop.dev
     options=(-c.appId=com.avazal.desktop.dev -c.productName="$name" -c.extraMetadata.productName="$name" -c.directories.output=release/dev -c.mac.icon=icons/icon-dev.icns)
     ;;
   *) echo "Expected local, dev or release" >&2; exit 1 ;;

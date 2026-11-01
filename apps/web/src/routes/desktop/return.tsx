@@ -1,6 +1,7 @@
 import { desktopOpenUrl } from "@avazal/schema/desktop-bridge";
 import { createFileRoute } from "@tanstack/react-router";
 import { DesktopReturn } from "@/components/desktop/desktop-handoff";
+import { desktopScheme } from "@/lib/desktop-scheme";
 
 interface ReturnSearch {
   readonly error?: string;
@@ -14,7 +15,7 @@ const openAppNow = ({ error, next }: ReturnSearch) =>
   error === undefined && next !== undefined
     ? [
         {
-          children: `window.location.replace(${JSON.stringify(desktopOpenUrl(next))})`,
+          children: `window.location.replace(${JSON.stringify(desktopOpenUrl(next, desktopScheme))})`,
         },
       ]
     : [];
