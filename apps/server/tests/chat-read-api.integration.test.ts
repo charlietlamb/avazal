@@ -122,6 +122,39 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
     }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "resolves channel links by Avazal id and provider id for members only",
+    () =>
+      Effect.gen(function* () {
+        const { call, workspaceId } = yield* signedInWithBoard("chat-refs");
+        const design = yield* conversationNamed(call, workspaceId, "design");
+        const detail = yield* call(`/v1/chat/conversations/${design}`);
+        const slackUrl = `https://acme.slack.com/archives/${detail.body.conversation.externalId}/p1720000000123456`;
+        const urls = [`https://www.avazal.com/o/${design}`, slackUrl];
+        const resolved = yield* call("/v1/refs/resolve", {
+          method: "POST",
+          body: JSON.stringify({ urls }),
+        });
+        expect(resolved.status).toBe(200);
+        expect(
+          Object.values(resolved.body).map((summary) => [
+            (summary as { id: string }).id,
+            (summary as { title: string }).title,
+            (summary as { message: string | null }).message,
+          ])
+        ).toEqual([
+          [design, "design", null],
+          [design, "design", "1720000000.123456"],
+        ]);
+        const stranger = yield* signedIn("chat-refs-stranger");
+        const leaked = yield* stranger.call("/v1/refs/resolve", {
+          method: "POST",
+          body: JSON.stringify({ urls }),
+        });
+        expect(leaked.body).toEqual({});
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("the design stream and its thread read back in order", () =>
     Effect.gen(function* () {
       const { call, workspaceId } = yield* signedInWithBoard("chat-stream");

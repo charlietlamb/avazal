@@ -1,7 +1,7 @@
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useState } from "react";
 import { ThreadMessages } from "@/components/mail/thread-messages";
 import { threadQuery } from "@/mail/mail-queries";
 import { PLACEHOLDER_THREAD } from "@/mail/placeholder-rows";
@@ -11,8 +11,8 @@ const PLACEHOLDER = seedDetail(PLACEHOLDER_THREAD);
 const NOT_SENDING: ReadonlySet<string> = new Set();
 const OWNER = { email: null };
 
-export function LinkedMailThread({ threadId }: { readonly threadId: string }) {
-  const { now } = useChatDirectory();
+export function MailThreadBody({ threadId }: { readonly threadId: string }) {
+  const [now] = useState(() => new Date());
   const query = useQuery(threadQuery(threadId));
   if (query.data === undefined && query.isError) {
     return (

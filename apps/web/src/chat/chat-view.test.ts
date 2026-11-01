@@ -6,7 +6,6 @@ import {
 } from "@avazal/schema/chat-ids";
 import {
   chatView,
-  linkedSearch,
   patchChatSearch,
   profileSearch,
   searchFor,
@@ -74,7 +73,7 @@ describe("chat search", () => {
     });
     expect(workspaceSearch(other)(search)).toEqual({
       workspace: other,
-      linked: undefined,
+      pane: undefined,
       conversation: undefined,
       thread: undefined,
       view: undefined,
@@ -137,26 +136,16 @@ describe("directory, search and panes", () => {
     });
   });
 
-  test("one side pane at a time: a profile wins over a linked object", () => {
+  test("an open object pane closes the thread, and a profile closes the object pane", () => {
     expect(
-      validateChatSearch({ linked: "/?thread=thr_1", tab: "dms" })
-    ).toEqual({
-      tab: "dms",
-      linked: "/?thread=thr_1",
-    });
-    expect(
-      validateChatSearch({ linked: "/?thread=thr_1", profile: "U0MAYA" })
-    ).toEqual({ profile: maya });
-    expect(
-      validateChatSearch({ linked: "/calendar?date=soon&event=e1" })
-    ).toEqual({});
-    expect(
-      linkedSearch({ kind: "mail-thread", threadId: "thr_2" })({ tab: "dms" })
-    ).toEqual({ tab: "dms", profile: undefined, linked: "/?thread=thr_2" });
-    expect(profileSearch(maya)({ tab: "dms" })).toEqual({
+      validateChatSearch({ conversation: design, thread: root, pane: "mthr_1" })
+        .thread
+    ).toBeUndefined();
+    expect(profileSearch(maya)({ tab: "dms", pane: "mthr_1" })).toEqual({
       tab: "dms",
       profile: maya,
-      linked: undefined,
+      thread: undefined,
+      pane: undefined,
     });
   });
 });
@@ -172,21 +161,13 @@ describe("side pane ownership", () => {
         .thread
     ).toBeUndefined();
   });
-  test("opening a thread replaces a profile or linked pane", () => {
+  test("opening a thread replaces a profile or object pane", () => {
     const next = patchChatSearch({
       kind: "conversation",
       conversationId: design,
       threadId: root,
-    })({ profile: maya, linked: "/?thread=thr_1" });
+    })({ profile: maya, pane: "mthr_1" });
     expect(next.profile).toBeUndefined();
-    expect(next.linked).toBeUndefined();
-  });
-  test("opening a linked object replaces a thread", () => {
-    expect(
-      linkedSearch({ kind: "mail-thread", threadId: "thr_1" })({
-        conversation: design,
-        thread: root,
-      }).thread
-    ).toBeUndefined();
+    expect(next.pane).toBeUndefined();
   });
 });

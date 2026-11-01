@@ -13,6 +13,7 @@ import type {
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
+import { messageUrls, withRefs } from "../../refs/with-refs";
 import { chatRejected } from "./answered";
 import { found } from "./found";
 
@@ -78,6 +79,7 @@ export const chatMessages = ({ path, urlParams }: MessagesRequest) =>
     }
     return page;
   }).pipe(
+    withRefs((page) => messageUrls(page.messages)),
     Effect.withSpan("ChatReadApi.messages"),
     Effect.annotateLogs({ conversationId: path.conversationId })
   );
@@ -96,6 +98,7 @@ export const chatReplies = ({ path }: RepliesRequest) =>
       reads.replies(yield* CurrentMember, path.conversationId, path.messageId)
     );
   }).pipe(
+    withRefs((page) => messageUrls([page.root, ...page.replies])),
     Effect.withSpan("ChatReadApi.replies"),
     Effect.annotateLogs({
       conversationId: path.conversationId,

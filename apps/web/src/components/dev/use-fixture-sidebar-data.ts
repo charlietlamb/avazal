@@ -55,9 +55,9 @@ const meeting = (
   meetingLink: null,
 });
 
-const FIXTURE_EVENTS: readonly CalendarEventView[] = [
+export const FIXTURE_EVENTS: readonly CalendarEventView[] = [
   meeting("evt_standup", "Team standup", at(19, 9, 30), at(19, 10)),
-  meeting("evt_harbor", "Harbor pilot review", at(19, 14), at(19, 15)),
+  meeting("cevt_harbor", "Harbor pilot review", at(19, 14), at(19, 15)),
   meeting("evt_board", "Board prep", at(20, 11), at(20, 12, 30)),
   meeting("evt_lumen", "Lumen Health intro", at(21, 10), at(21, 10, 45)),
   meeting("evt_maya", "Maya / partners", at(21, 15), at(21, 16)),

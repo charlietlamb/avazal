@@ -33,7 +33,9 @@
     "./search-plan": "./src/domain/search-plan.ts",
     "./chat-surface-reads": "./src/repositories/surfaces.ts",
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
-    "./sealed-registry": "./src/repositories/sealed-registry.ts"
+    "./sealed-registry": "./src/repositories/sealed-registry.ts",
+    "./chat-object-kind": "./src/repositories/chat-object-kind.ts",
+    "./viewer": "./src/repositories/viewer.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -45,6 +47,7 @@
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
+    "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",

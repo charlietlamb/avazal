@@ -7,7 +7,6 @@
       "devDependencies": {
         "@biomejs/biome": "catalog:",
         "@types/bun": "catalog:",
-        "effect": "catalog:",
         "husky": "catalog:",
         "knip": "catalog:",
         "turbo": "catalog:",
@@ -61,6 +60,7 @@
         "@avazal/jobs": "workspace:*",
         "@avazal/keys": "workspace:*",
         "@avazal/mail": "workspace:*",
+        "@avazal/refs": "workspace:*",
         "@avazal/scheduling": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
@@ -234,6 +234,7 @@
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
+        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
@@ -256,6 +257,7 @@
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
+        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
@@ -375,9 +377,11 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/auth": "workspace:*",
+        "@avazal/chat": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
+        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
         "@aws-sdk/s3-presigned-post": "3.1152.0",
@@ -513,6 +517,7 @@
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
+        "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@aws-sdk/client-s3": "catalog:",
         "drizzle-orm": "catalog:",
@@ -526,6 +531,18 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@types/pg": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/refs": {
+      "name": "@avazal/refs",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/schema": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -811,6 +828,8 @@
     "@avazal/keys": ["@avazal/keys@workspace:packages/keys"],
 
     "@avazal/mail": ["@avazal/mail@workspace:packages/mail"],
+
+    "@avazal/refs": ["@avazal/refs@workspace:packages/refs"],
 
     "@avazal/scheduling": ["@avazal/scheduling@workspace:packages/scheduling"],
 

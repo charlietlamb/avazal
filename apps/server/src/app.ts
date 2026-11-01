@@ -37,6 +37,7 @@ import { DocumentsFeatureLive } from "./documents-live";
 import { GrantFollowUpsLive } from "./grant-follow-ups";
 import { unhandledResponse } from "./http/error-envelope";
 import { MailLive, MailProviderLive, SendChecksLive } from "./mail-live";
+import { RefsLive } from "./refs-live";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
@@ -128,10 +129,13 @@ const AppLive = Layer.mergeAll(
   ServerConfigLive,
   OrganizationSettingsLive,
   KeyLifecycleLive,
-  Layer.mergeAll(
-    MailLive,
-    DocumentsFeatureLive.pipe(Layer.provide(DocumentContentStoreLive))
-  ).pipe(
+  RefsLive.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        MailLive,
+        DocumentsFeatureLive.pipe(Layer.provide(DocumentContentStoreLive))
+      )
+    ),
     Layer.provideMerge(ChatLive),
     Layer.provideMerge(AiLive),
     Layer.provideMerge(

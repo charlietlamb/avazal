@@ -89,6 +89,7 @@ import { ChatLive } from "../src/chat-live";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { DocumentsFeatureLive } from "../src/documents-live";
 import { MailLive, MailProviderLive, SendChecksLive } from "../src/mail-live";
+import { RefsLive } from "../src/refs-live";
 import { SchedulingLive } from "../src/scheduling-live";
 import { AiWorkerLive } from "../src/worker/ai-worker-live";
 import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
@@ -295,31 +296,31 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
+const FeaturesLive = RefsLive.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      MailLive,
+      DocumentsFeatureLive.pipe(Layer.provide(TestDocumentContentStore))
+    )
+  ),
+  Layer.provideMerge(ChatLive)
+);
+
 export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
 ) =>
-  Layer.mergeAll(
-    MailLive,
-    DocumentsFeatureLive.pipe(Layer.provide(TestDocumentContentStore))
-  )
-    .pipe(Layer.provideMerge(ChatLive))
-    .pipe(
-      Layer.provideMerge(aiHarness(outbox)),
-      Layer.provideMerge(SendChecks),
-      Layer.provideMerge(MailProviderLive),
-      Layer.provideMerge(Infrastructure),
-      Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
-    );
+  FeaturesLive.pipe(
+    Layer.provideMerge(aiHarness(outbox)),
+    Layer.provideMerge(SendChecks),
+    Layer.provideMerge(MailProviderLive),
+    Layer.provideMerge(Infrastructure),
+    Layer.provideMerge(Layer.succeed(DevSandbox, sandbox))
+  );
 
 export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        MailLive,
-        DocumentsFeatureLive.pipe(Layer.provide(TestDocumentContentStore))
-      ).pipe(Layer.provideMerge(ChatLive))
-    ),
+    Layer.provideMerge(FeaturesLive),
     Layer.provideMerge(
       ContactReadyMessages.pipe(
         Layer.provide(ReadyMessagesLive),

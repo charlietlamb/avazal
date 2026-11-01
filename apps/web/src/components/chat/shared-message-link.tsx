@@ -1,10 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import type { MessageShare } from "@avazal/schema/chat-message";
-import { chatLinkTarget } from "@/chat/chat-link-target";
 import { ChatLink } from "@/components/chat/chat-link";
-import { MessageLinkPill } from "@/components/chat/message-link-pill";
 import { ProviderMark } from "@/components/chat/provider-mark";
+import { ObjectPill } from "@/objects/object-pill";
+import { refOf } from "@/objects/ref-queries";
 
 export function SharedMessageLink({
   conversation,
@@ -17,10 +17,15 @@ export function SharedMessageLink({
   readonly share: typeof MessageShare.Type;
   readonly sourceUrl?: string;
 }) {
-  const target = sourceUrl ? chatLinkTarget(sourceUrl) : null;
-  if (target && sourceUrl) {
+  const ref = sourceUrl ? refOf(sourceUrl) : null;
+  if (ref && sourceUrl) {
     return (
-      <MessageLinkPill target={target} text="View message" url={sourceUrl} />
+      <ObjectPill
+        fallbackIcon={null}
+        objectRef={ref}
+        text="View message"
+        url={sourceUrl}
+      />
     );
   }
   return conversation ? (

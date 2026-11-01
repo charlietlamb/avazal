@@ -34,7 +34,7 @@ export interface ConversationViewer extends Viewer {
   readonly preview: boolean;
 }
 
-const ownedBy = (session: Session) =>
+export const ownedBy = (session: Session) =>
   and(
     eq(chatAccount.userId, session.userId),
     eq(chatAccount.organizationId, session.organizationId),

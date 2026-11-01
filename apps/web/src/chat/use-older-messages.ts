@@ -13,6 +13,7 @@ import { fetchMessages } from "@/chat/chat-api";
 import { messagesQuery } from "@/chat/chat-queries";
 import { OLDER_PAGE, withOlder } from "@/chat/message-window";
 import type { SlackImporter } from "@/chat/slack-importer";
+import { seedRefs } from "@/objects/ref-queries";
 
 export interface OlderMessages {
   readonly load: () => void;
@@ -54,6 +55,7 @@ export function useOlderMessages(
       if (page === null || before === null) {
         return queryClient.invalidateQueries({ queryKey: request.queryKey });
       }
+      seedRefs(queryClient, page, page.messages);
       queryClient.setQueryData<MessagePage>(
         request.queryKey,
         (window) => window && withOlder(window, before, page)

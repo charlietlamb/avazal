@@ -38,6 +38,7 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/deliverability": "workspace:*",
+    "@avazal/documents": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail": "workspace:*",
     "@avazal/google-sync": "workspace:*",
@@ -45,6 +46,7 @@
     "@avazal/jobs": "workspace:*",
     "@avazal/keys": "workspace:*",
     "@avazal/mail": "workspace:*",
+    "@avazal/refs": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",
@@ -53,8 +55,7 @@
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
-    "jose": "catalog:",
-    "@avazal/documents": "workspace:*"
+    "jose": "catalog:"
   },
   "devDependencies": {
     "@avazal/gmail-fake": "workspace:*",

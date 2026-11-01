@@ -3,24 +3,20 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";
-import type { CrossLink } from "@/chat/cross-link";
 import { ChatMain } from "@/components/chat/chat-main";
 import { ConnectCard } from "@/components/chat/connect-card";
 import { ConnectingScreen } from "@/components/chat/connecting-screen";
-import { LinkedPane } from "@/components/chat/linked-pane";
 import { ProfilePane } from "@/components/chat/profile/profile-pane";
 import { InlineError } from "@/components/errors/inline-error";
 
 export function ChatPanelBody({
   conversation,
   data,
-  linked,
   profile,
   view,
 }: {
   readonly conversation: Conversation | null;
   readonly data: ChatData;
-  readonly linked: CrossLink | null;
   readonly profile: ExternalId | null;
   readonly view: ChatView;
 }) {
@@ -47,13 +43,7 @@ export function ChatPanelBody({
   }
   return (
     <SidePane.Layout
-      pane={
-        profile === null ? (
-          linked && <LinkedPane link={linked} />
-        ) : (
-          <ProfilePane memberId={profile} />
-        )
-      }
+      pane={profile === null ? null : <ProfilePane memberId={profile} />}
     >
       <ChatMain conversation={conversation} data={data} view={view} />
     </SidePane.Layout>

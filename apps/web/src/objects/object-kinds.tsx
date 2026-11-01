@@ -1,0 +1,98 @@
+import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import type { ObjectRef } from "@avazal/schema/refs/object-ref";
+import type {
+  ObjectSummary,
+  SummaryOf,
+} from "@avazal/schema/refs/object-summary";
+import { formatLocalDay } from "@avazal/ui/lib/format-date";
+import { weekdayClock, weekStamp } from "@avazal/ui/lib/time-label";
+import {
+  CalendarBlankIcon,
+  ChatCircleIcon,
+  EnvelopeSimpleIcon,
+  FileTextIcon,
+  HashIcon,
+  type Icon,
+  LockSimpleIcon,
+} from "@phosphor-icons/react";
+import { localDateFromKey } from "@/calendar/calendar-layout";
+
+type Tag = ObjectSummary["_tag"];
+
+interface ObjectKind<T extends Tag> {
+  readonly detail: (
+    summary: SummaryOf<T>,
+    now: Date,
+    timeZone: string
+  ) => string | null;
+  readonly icon: (summary: SummaryOf<T>) => Icon;
+  readonly label: (summary: SummaryOf<T>) => string;
+  readonly noun: string;
+}
+
+const pillWhen = (
+  { time }: Pick<CalendarEventView, "time">,
+  timeZone: string
+) => {
+  if (time._tag === "Timed") {
+    return weekdayClock(time.start, timeZone);
+  }
+  const day = localDateFromKey(time.startDate);
+  return day === undefined
+    ? "All day"
+    : `${formatLocalDay(day, "EEE")} all day`;
+};
+
+const MARKDOWN_EXTENSION = /\.md$/i;
+
+const CHANNEL_ICONS: Partial<Record<SummaryOf<"Conversation">["kind"], Icon>> =
+  { channel: HashIcon, private: LockSimpleIcon };
+
+const OBJECT_KINDS: { readonly [T in Tag]: ObjectKind<T> } = {
+  MailThread: {
+    noun: "Email",
+    icon: () => EnvelopeSimpleIcon,
+    label: ({ title }) => title || "(no subject)",
+    detail: ({ lastAt }, now, timeZone) => weekStamp(lastAt, now, timeZone),
+  },
+  CalendarEvent: {
+    noun: "Event",
+    icon: () => CalendarBlankIcon,
+    label: ({ title }) => title || "(no title)",
+    detail: (summary, _now, timeZone) => pillWhen(summary, timeZone),
+  },
+  Document: {
+    noun: "Document",
+    icon: () => FileTextIcon,
+    label: ({ title }) => title.replace(MARKDOWN_EXTENSION, "") || "Untitled",
+    detail: () => null,
+  },
+  Conversation: {
+    noun: "Conversation",
+    icon: ({ kind }) => CHANNEL_ICONS[kind] ?? ChatCircleIcon,
+    label: ({ title }) => title,
+    detail: ({ message }) => (message === null ? null : "Message"),
+  },
+};
+
+export const objectKind = <T extends Tag>(summary: SummaryOf<T>) =>
+  OBJECT_KINDS[summary._tag] as ObjectKind<T>;
+
+const PROVIDER_NOUNS: { readonly [T in ObjectRef["_tag"]]: string } = {
+  MailMessage: "Gmail message",
+  MailThread: "Gmail thread",
+  CalendarEvent: "Google Calendar event",
+  ChatRef: "Slack conversation",
+  RemoteFile: "Google Drive file",
+  Avazal: "Avazal link",
+};
+
+export const providerNoun = (ref: ObjectRef) => {
+  if (ref._tag === "ChatRef" && ref.message !== null) {
+    return "Slack message";
+  }
+  if (ref._tag === "RemoteFile") {
+    return ref.provider === "slack" ? "Slack canvas" : "Google Drive file";
+  }
+  return PROVIDER_NOUNS[ref._tag];
+};

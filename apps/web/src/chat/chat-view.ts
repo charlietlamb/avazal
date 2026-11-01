@@ -7,11 +7,7 @@ import {
 import { LaterState } from "@avazal/schema/chat-saved";
 import { SearchType } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";
-import {
-  type CrossLink,
-  crossLinkPath,
-  parseCrossLinkPath,
-} from "@/chat/cross-link";
+import { isPaneId, type PaneId } from "@/objects/object-pane-search";
 
 export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;
 export type ShownActivityTab = (typeof ACTIVITY_TABS)[number];
@@ -76,8 +72,8 @@ export interface ChatSearch {
   readonly dir?: DirectoryTab;
   readonly error?: string;
   readonly later?: LaterState;
-  readonly linked?: string;
   readonly message?: ExternalId;
+  readonly pane?: PaneId;
   readonly panel?: string;
   readonly prefs?: PreferencesPage;
   readonly profile?: ExternalId;
@@ -96,8 +92,8 @@ export interface ChatSearchInput {
   readonly dir?: unknown;
   readonly error?: unknown;
   readonly later?: unknown;
-  readonly linked?: unknown;
   readonly message?: unknown;
+  readonly pane?: unknown;
   readonly panel?: unknown;
   readonly prefs?: unknown;
   readonly profile?: unknown;
@@ -195,7 +191,7 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
   const profile = Option.getOrUndefined(decodeExternal(search.profile));
   const prefs = Option.getOrUndefined(decodePreferences(search.prefs));
-  const link = parseCrossLinkPath(search.linked);
+  const pane = isPaneId(search.pane);
   const error = Option.getOrUndefined(
     decodeQuery(search.error).pipe(Option.filter((code) => code !== ""))
   );
@@ -204,11 +200,10 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
     ...(conversation
       ? conversationParams(conversation, {
           ...search,
-          thread: profile || link ? undefined : search.thread,
+          thread: profile || pane ? undefined : search.thread,
         })
       : viewParams(search)),
     ...(profile ? { profile } : {}),
-    ...(link === null || profile ? {} : { linked: crossLinkPath(link) }),
     ...(prefs ? { prefs } : {}),
     ...(error ? { error } : {}),
   };
@@ -269,7 +264,7 @@ export const searchFor = (view: ChatView): ChatSearch => {
         thread: view.threadId ?? undefined,
         message: view.messageId,
         profile: undefined,
-        linked: undefined,
+        pane: undefined,
       };
     case "threads":
     case "huddles":
@@ -319,24 +314,12 @@ export const profileSearch =
   (profile: ExternalId | null) =>
   <Search extends object>(
     prev: Search
-  ): Omit<Search, "thread" | "profile" | "linked"> &
-    Pick<ChatSearch, "thread" | "profile" | "linked"> => ({
+  ): Omit<Search, "thread" | "profile" | "pane"> &
+    Pick<ChatSearch, "thread" | "profile" | "pane"> => ({
     ...prev,
     profile: profile ?? undefined,
     thread: undefined,
-    linked: undefined,
-  });
-
-export const linkedSearch =
-  (link: CrossLink | null) =>
-  <Search extends object>(
-    prev: Search
-  ): Omit<Search, "thread" | "profile" | "linked"> &
-    Pick<ChatSearch, "thread" | "profile" | "linked"> => ({
-    ...prev,
-    linked: link === null ? undefined : crossLinkPath(link),
-    thread: undefined,
-    profile: undefined,
+    pane: undefined,
   });
 
 export const workspaceSearch =
@@ -345,7 +328,7 @@ export const workspaceSearch =
     ...prev,
     ...searchFor({ kind: "activity", tab: "all" }),
     profile: undefined,
-    linked: undefined,
+    pane: undefined,
     workspace,
   });
 

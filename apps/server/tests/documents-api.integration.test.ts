@@ -6,6 +6,47 @@ import { ApiHarness, apiClient } from "./api-client";
 import { signUpWithSession } from "./worker-harness";
 
 it.live(ApiHarness, 60_000)("documents API", (it) => {
+  it.effect("resolves a document link for its organization only", () =>
+    Effect.gen(function* () {
+      const request = yield* apiClient(
+        yield* signUpWithSession("document-refs")
+      );
+      const created = yield* request("/v1/documents", {
+        method: "POST",
+        body: JSON.stringify({
+          parentId: null,
+          kind: "file",
+          name: "Launch plan.md",
+          markdown: "# Launch\n",
+        }),
+      });
+      const node = yield* Schema.decodeUnknown(FileNode)(created.body);
+      const body = JSON.stringify({
+        urls: [`https://www.avazal.com/files?document=${node.id}`],
+      });
+      const resolved = yield* request("/v1/refs/resolve", {
+        method: "POST",
+        body,
+      });
+      expect(Object.values(resolved.body)).toEqual([
+        {
+          _tag: "Document",
+          id: node.id,
+          url: `https://www.avazal.com/o/${node.id}`,
+          title: "Launch plan.md",
+          source: "avazal",
+        },
+      ]);
+      const stranger = yield* apiClient(
+        yield* signUpWithSession("document-refs-stranger")
+      );
+      const leaked = yield* stranger("/v1/refs/resolve", {
+        method: "POST",
+        body,
+      });
+      expect(leaked.body).toEqual({});
+    }).pipe(Effect.scoped)
+  );
   it.effect("persists Markdown, rejects stale saves and isolates tenants", () =>
     Effect.gen(function* () {
       const session = yield* signUpWithSession("document-owner");

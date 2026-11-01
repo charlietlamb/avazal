@@ -30,6 +30,7 @@ import {
 import { withLatest } from "@/chat/message-window";
 import { isImporting, isSyncing } from "@/chat/workspace-state";
 import type { ErrorMeta } from "@/errors/error-policy";
+import { seedRefs } from "@/objects/ref-queries";
 
 const CHAT_KEY = ["chat"] as const;
 const CHAT_STALE_MS = 30_000;
@@ -86,15 +87,15 @@ export const messagesQuery = (
       ...(around ? [around] : []),
     ],
     queryFn: conversationId
-      ? async ({ client, queryKey, signal }) =>
-          withLatest(
-            client.getQueryData<MessagePage>(queryKey),
-            await fetchMessages(
-              conversationId,
-              around ? { around } : undefined,
-              signal
-            )
-          )
+      ? async ({ client, queryKey, signal }) => {
+          const page = await fetchMessages(
+            conversationId,
+            around ? { around } : undefined,
+            signal
+          );
+          seedRefs(client, page, page.messages);
+          return withLatest(client.getQueryData<MessagePage>(queryKey), page);
+        }
       : skipToken,
     staleTime: CHAT_STALE_MS,
     meta: MISSING_INLINE,
@@ -122,7 +123,10 @@ export const repliesQuery = (
     queryKey: [...workspaceKey(workspaceId), "replies", conversationId, rootId],
     queryFn:
       conversationId && rootId
-        ? ({ signal }) => fetchReplies(conversationId, rootId, signal)
+        ? async ({ client, signal }) => {
+            const page = await fetchReplies(conversationId, rootId, signal);
+            return seedRefs(client, page, [page.root, ...page.replies]);
+          }
         : skipToken,
     staleTime: CHAT_STALE_MS,
     meta: MISSING_INLINE,

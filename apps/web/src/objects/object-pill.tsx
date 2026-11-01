@@ -1,0 +1,138 @@
+import type { ObjectRef } from "@avazal/schema/refs/object-ref";
+import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { Kbd } from "@avazal/ui/components/kbd";
+import { Pill } from "@avazal/ui/components/pill";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@avazal/ui/components/tooltip";
+import { pillClass } from "@avazal/ui/lib/pill";
+import { cn } from "@avazal/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { validateChatSearch } from "@/chat/chat-view";
+import { ProviderMark } from "@/components/chat/provider-mark";
+import { objectKind, providerNoun } from "@/objects/object-kinds";
+import { withPane } from "@/objects/object-pane-search";
+import { refQuery } from "@/objects/ref-queries";
+
+const PILL = pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]");
+
+function PillBody({
+  detail,
+  icon,
+  label,
+  loading = false,
+}: {
+  readonly detail: string | null;
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly loading?: boolean;
+}) {
+  return (
+    <>
+      {icon}
+      <Pill.Label className={cn(loading && "skeleton-text")}>
+        {label}
+      </Pill.Label>
+      {detail === null ? null : <Pill.Detail>{detail}</Pill.Detail>}
+    </>
+  );
+}
+
+function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
+  const kind = objectKind(summary);
+  const Icon = kind.icon(summary);
+  const body = (
+    <PillBody
+      detail={kind.detail(summary, new Date(), browserTimeZone())}
+      icon={<Pill.Icon render={<Icon weight="bold" />} />}
+      label={kind.label(summary)}
+    />
+  );
+  if (summary._tag === "Conversation") {
+    return (
+      <Link
+        className={PILL}
+        data-object={summary._tag}
+        search={validateChatSearch({
+          workspace: summary.workspaceId,
+          conversation: summary.id,
+          message: summary.message,
+          thread: summary.thread,
+        })}
+        title={kind.label(summary)}
+        to="/chat"
+      >
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Link
+            className={PILL}
+            data-object={summary._tag}
+            search={withPane(summary.id)}
+            to="."
+          />
+        }
+      >
+        {body}
+      </TooltipTrigger>
+      <TooltipContent align="start" side="bottom">
+        Open in side pane
+        <Kbd>↵</Kbd>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+const providerIcon = (ref: ObjectRef) =>
+  ref._tag === "ChatRef" ||
+  (ref._tag === "RemoteFile" && ref.provider === "slack") ? (
+    <Pill.Icon render={<ProviderMark provider="slack" />} />
+  ) : null;
+
+export function ObjectPill({
+  fallbackIcon,
+  objectRef,
+  text,
+  url,
+}: {
+  readonly fallbackIcon: ReactNode;
+  readonly objectRef: ObjectRef;
+  readonly text: string | null;
+  readonly url: string;
+}) {
+  const query = useQuery(refQuery(url, objectRef));
+  if (query.data) {
+    return <ResolvedPill summary={query.data} />;
+  }
+  const label = text && text !== url ? text : providerNoun(objectRef);
+  const icon = providerIcon(objectRef) ?? fallbackIcon;
+  if (query.isPending) {
+    return (
+      <span aria-busy className={PILL} data-object="loading">
+        <PillBody detail={null} icon={icon} label={label} loading />
+      </span>
+    );
+  }
+  return (
+    <a
+      className={cn(PILL, "group/source")}
+      data-object="external"
+      href={url}
+      rel="noreferrer"
+      target="_blank"
+      title={url}
+    >
+      <PillBody detail={null} icon={icon} label={label} />
+    </a>
+  );
+}

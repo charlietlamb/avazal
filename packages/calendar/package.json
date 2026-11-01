@@ -15,7 +15,8 @@
     "./calendar-channels": "./src/services/calendar-channels.ts",
     "./calendar-jobs": "./src/services/calendar-jobs.ts",
     "./calendar-reads": "./src/services/calendar-reads.ts",
-    "./calendar-harness": "./tests/calendar-harness.ts"
+    "./calendar-harness": "./tests/calendar-harness.ts",
+    "./calendar-object-kind": "./src/repositories/calendar-object-kind.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -30,6 +31,7 @@
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
+    "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",

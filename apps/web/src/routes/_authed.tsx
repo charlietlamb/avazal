@@ -9,11 +9,13 @@ import { currentSession } from "@/lib/get-session";
 import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
 import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
+import { validatePaneSearch } from "@/objects/object-pane-search";
 import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
 import { useTabNavigation } from "@/tabs/use-tab-navigation";
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => currentSession(),
+  validateSearch: validatePaneSearch,
   component: AuthedLayout,
 });
 

@@ -28,6 +28,7 @@ import {
 import { MailSettingsApi } from "./mail-settings";
 import { OrganizationApi } from "./organization";
 import { OutboxApi } from "./outbox-api";
+import { RefsApi } from "./refs/refs-api";
 import { SchedulingApi } from "./scheduling";
 import { SendingHealthApi } from "./sending-health";
 
@@ -48,6 +49,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(SchedulingApi)
   .add(ContactsApi)
   .add(CalendarApi)
+  .add(RefsApi)
   .add(ChatWorkspacesApi)
   .add(ChatReadApi)
   .add(ChatPeopleApi)

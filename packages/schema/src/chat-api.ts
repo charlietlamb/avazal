@@ -62,6 +62,7 @@ import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
 import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
+import { ResolvedRefs } from "./refs/refs-api";
 
 export const ChatWriteOutcome = Schema.Literal("unknown", "delivered");
 export type ChatWriteOutcome = typeof ChatWriteOutcome.Type;
@@ -147,6 +148,7 @@ export const MessagePage = Schema.Struct({
   hasNewer: Schema.Boolean,
   backfilling: Schema.Boolean,
   historyCut: Schema.optional(Schema.Boolean),
+  refs: Schema.optional(ResolvedRefs),
 });
 export type MessagePage = typeof MessagePage.Type;
 
@@ -155,6 +157,7 @@ export const ThreadPage = Schema.Struct({
   replies: Schema.Array(ChatMessage),
   members: Schema.Array(Member),
   missingReplies: Schema.optional(Schema.Boolean),
+  refs: Schema.optional(ResolvedRefs),
 });
 export type ThreadPage = typeof ThreadPage.Type;
 

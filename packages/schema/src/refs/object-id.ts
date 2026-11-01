@@ -1,0 +1,18 @@
+import { Schema } from "effect";
+
+export const OBJECT_PREFIXES = ["mthr", "cevt", "doc", "chcv"] as const;
+
+export const ObjectPrefix = Schema.Literal(...OBJECT_PREFIXES);
+export type ObjectPrefix = typeof ObjectPrefix.Type;
+
+export const ObjectId = Schema.TemplateLiteral(
+  ObjectPrefix,
+  "_",
+  Schema.String
+);
+export type ObjectId = typeof ObjectId.Type;
+
+export const isObjectId = Schema.is(ObjectId);
+
+export const prefixOf = (id: ObjectId): ObjectPrefix =>
+  id.slice(0, id.indexOf("_")) as ObjectPrefix;

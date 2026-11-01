@@ -61,6 +61,11 @@ export interface StoredEventDetail {
   readonly view: CalendarEventView;
 }
 
+export interface EventMatch {
+  readonly googleIds: readonly string[];
+  readonly ids: readonly string[];
+}
+
 export interface CalendarEventsShape {
   readonly apply: (
     calendar: StoredCalendar,
@@ -76,6 +81,10 @@ export interface CalendarEventsShape {
     viewer: Session,
     eventId: string
   ) => Effect.Effect<StoredEventDetail | undefined>;
+  readonly matching: (
+    viewer: Session,
+    match: EventMatch
+  ) => Effect.Effect<readonly StoredEventDetail[]>;
 }
 
 export class CalendarEvents extends Context.Tag(
@@ -160,6 +169,69 @@ export const CalendarEventsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+
+    const matching = (viewer: Session, match: EventMatch) =>
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({
+              event: calendarEvent,
+              calendar: {
+                id: calendarCalendar.id,
+                organizationId: calendarCalendar.organizationId,
+                accountId: calendarCalendar.accountId,
+                googleId: calendarCalendar.googleId,
+                summary: calendarCalendar.summary,
+                color: calendarCalendar.color,
+              },
+            })
+            .from(calendarEvent)
+            .innerJoin(
+              calendarCalendar,
+              eq(calendarCalendar.id, calendarEvent.calendarId)
+            )
+            .where(
+              and(
+                or(
+                  inArray(calendarEvent.id, [...match.ids]),
+                  inArray(calendarEvent.googleId, [...match.googleIds])
+                ),
+                inArray(calendarEvent.accountId, viewerAccountIds(db, viewer))
+              )
+            )
+        );
+        const events = yield* sealed.open(
+          CalendarEventsTable,
+          rows.map(({ event }) => event)
+        );
+        const calendars = new Map(
+          (yield* sealed.open(
+            CalendarCalendars,
+            rows.map(({ calendar }) => calendar)
+          )).map((calendar) => [calendar.id, calendar])
+        );
+        return events.flatMap((event): StoredEventDetail[] => {
+          const calendar = calendars.get(event.calendarId);
+          return calendar === undefined
+            ? []
+            : [
+                {
+                  accountId: event.accountId,
+                  attendees: event.attendees,
+                  calendar: {
+                    color: calendar.color,
+                    googleId: calendar.googleId,
+                    summary: calendar.summary,
+                  },
+                  description: event.description,
+                  googleId: event.googleId,
+                  organizer: event.organizer,
+                  recurring: event.recurringEventId !== null,
+                  view: toView(event),
+                },
+              ];
+        });
+      }).pipe(Effect.withSpan("CalendarEvents.matching"));
 
     return CalendarEvents.of({
       apply: (calendar, batch, now) =>
@@ -288,57 +360,11 @@ export const CalendarEventsLive = Layer.effect(
           Effect.withSpan("CalendarEvents.between")
         ),
       detail: (viewer, eventId) =>
-        Effect.gen(function* () {
-          const [row] = yield* Effect.promise(() =>
-            db
-              .select({
-                event: calendarEvent,
-                calendar: {
-                  organizationId: calendarCalendar.organizationId,
-                  accountId: calendarCalendar.accountId,
-                  googleId: calendarCalendar.googleId,
-                  summary: calendarCalendar.summary,
-                  color: calendarCalendar.color,
-                },
-              })
-              .from(calendarEvent)
-              .innerJoin(
-                calendarCalendar,
-                eq(calendarCalendar.id, calendarEvent.calendarId)
-              )
-              .where(
-                and(
-                  eq(calendarEvent.id, eventId),
-                  inArray(calendarEvent.accountId, viewerAccountIds(db, viewer))
-                )
-              )
-              .limit(1)
-          );
-          if (row === undefined) {
-            return;
-          }
-          const [event] = yield* sealed.open(CalendarEventsTable, [row.event]);
-          const [calendar] = yield* sealed.open(CalendarCalendars, [
-            row.calendar,
-          ]);
-          if (event === undefined || calendar === undefined) {
-            return;
-          }
-          return {
-            accountId: event.accountId,
-            attendees: event.attendees,
-            calendar: {
-              color: calendar.color,
-              googleId: calendar.googleId,
-              summary: calendar.summary,
-            },
-            description: event.description,
-            googleId: event.googleId,
-            organizer: event.organizer,
-            recurring: event.recurringEventId !== null,
-            view: toView(event),
-          };
-        }).pipe(Effect.withSpan("CalendarEvents.detail")),
+        matching(viewer, { ids: [eventId], googleIds: [] }).pipe(
+          Effect.map(([found]) => found),
+          Effect.withSpan("CalendarEvents.detail")
+        ),
+      matching,
       count: (calendarId) =>
         Effect.promise(() =>
           db

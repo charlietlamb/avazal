@@ -12,7 +12,8 @@
     "./document-providers": "./src/document-providers.ts",
     "./document-sync": "./src/document-sync.ts",
     "./document-sync-live": "./src/document-sync-live.ts",
-    "./testing": "./tests/testing.ts"
+    "./testing": "./tests/testing.ts",
+    "./document-object-kind": "./src/repositories/document-object-kind.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -20,17 +21,19 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/auth": "workspace:*",
+    "@avazal/chat": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/ids": "workspace:*",
+    "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/s3-presigned-post": "3.1152.0",
     "@aws-sdk/s3-request-presigner": "catalog:",
-    "files-sdk": "3.1.2",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
-    "@avazal/auth": "workspace:*"
+    "files-sdk": "3.1.2"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",

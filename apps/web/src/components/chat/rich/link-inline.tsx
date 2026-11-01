@@ -3,12 +3,10 @@ import { Pill } from "@avazal/ui/components/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { chatLinkTarget } from "@/chat/chat-link-target";
-import { parseCrossLink } from "@/chat/cross-link";
 import { linkLabel } from "@/chat/link-label";
-import { CrossLinkPill } from "@/components/chat/cross-link-pill";
-import { MessageLinkPill } from "@/components/chat/message-link-pill";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
+import { ObjectPill } from "@/objects/object-pill";
+import { refOf } from "@/objects/ref-queries";
 
 const FAVICON_SIZE = 64;
 
@@ -41,13 +39,16 @@ function LinkFavicon({ url }: { readonly url: string }) {
 export function LinkInline({ inline }: InlineProps<"Link">) {
   const { url } = inline;
   const text = inline.text ?? null;
-  const target = chatLinkTarget(url, globalThis.location?.host ?? null);
-  if (target !== null) {
-    return <MessageLinkPill target={target} text={text} url={url} />;
-  }
-  const link = parseCrossLink(url, globalThis.location?.host ?? null);
-  if (link !== null) {
-    return <CrossLinkPill link={link} />;
+  const ref = refOf(url);
+  if (ref !== null) {
+    return (
+      <ObjectPill
+        fallbackIcon={<LinkFavicon url={url} />}
+        objectRef={ref}
+        text={text}
+        url={url}
+      />
+    );
   }
   const { label, detail } = linkLabel(url, text);
   return (

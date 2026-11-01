@@ -1,6 +1,6 @@
 const CLIENT = /^\/client\/([^/]+)(?:\/([^/]+))?/;
 const ARCHIVE = /^\/archives\/([^/]+)(?:\/p(\d{10})(\d{6}))?/;
-const WORKSPACE = /^([a-z0-9-]+)\.slack\.com$/;
+const WORKSPACE = /^([a-z0-9-]+)(?:\.enterprise)?\.slack\.com$/;
 
 export const parseSlackLink = (raw: string) => {
   if (!URL.canParse(raw)) {

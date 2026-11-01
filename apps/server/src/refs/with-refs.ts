@@ -1,0 +1,29 @@
+import { ObjectRefs } from "@avazal/refs/object-refs";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { CurrentMember } from "@avazal/schema/principal";
+import { richTextUrls } from "@avazal/schema/refs/link-urls";
+import type { ResolvedRefs } from "@avazal/schema/refs/refs-api";
+import { Effect } from "effect";
+
+export const messageUrls = (messages: readonly ChatMessage[]) =>
+  messages.flatMap((message) => richTextUrls(message.content));
+
+export const withRefs =
+  <A extends { readonly refs?: ResolvedRefs }>(
+    urlsOf: (value: A) => readonly string[]
+  ) =>
+  <E, R>(self: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(self, (value) => {
+      const urls = urlsOf(value);
+      return urls.length === 0
+        ? Effect.succeed(value)
+        : Effect.gen(function* () {
+            const found = yield* (yield* ObjectRefs).resolve(
+              yield* CurrentMember,
+              urls
+            );
+            return found.size === 0
+              ? value
+              : { ...value, refs: Object.fromEntries(found) };
+          });
+    });

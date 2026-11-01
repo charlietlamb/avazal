@@ -31,6 +31,25 @@ export class ChatLinks extends Context.Tag("@avazal/chat/ChatLinks")<
   ChatLinksShape
 >() {}
 
+export const webLink = (
+  providers: typeof ChatProviders.Service,
+  row: Pick<WorkspaceRow, "externalId" | "provider">,
+  target: Omit<ChatLinkTarget, "workspaceExternalId">
+): Effect.Effect<Option.Option<string>> =>
+  capabilitiesOf(row).linkOut === null
+    ? Effect.succeed(Option.none())
+    : providers.forProvider(toProviderId(row.provider)).pipe(
+        Effect.map((provider) =>
+          Option.some(
+            provider.linkOut({
+              ...target,
+              workspaceExternalId: toExternalId(row.externalId),
+            }).webUrl
+          )
+        ),
+        Effect.orElse(() => Effect.succeed(Option.none()))
+      );
+
 export const ChatLinksLive = Layer.effect(
   ChatLinks,
   Effect.gen(function* () {
@@ -38,24 +57,13 @@ export const ChatLinksLive = Layer.effect(
     const providers = yield* ChatProviders;
 
     const none = Effect.succeed(Option.none<ChatLink>());
-
     const linkFor = (
       row: WorkspaceRow,
       target: Omit<ChatLinkTarget, "workspaceExternalId">
     ) =>
-      capabilitiesOf(row).linkOut === null
-        ? none
-        : providers.forProvider(toProviderId(row.provider)).pipe(
-            Effect.map((provider) =>
-              Option.some({
-                url: provider.linkOut({
-                  ...target,
-                  workspaceExternalId: toExternalId(row.externalId),
-                }).webUrl,
-              })
-            ),
-            Effect.orElse(() => none)
-          );
+      webLink(providers, row, target).pipe(
+        Effect.map(Option.map((url) => ({ url })))
+      );
 
     const conversation = (session: Session, conversationId: ConversationId) =>
       Effect.promise(() => viewerOf(db, session, conversationId)).pipe(

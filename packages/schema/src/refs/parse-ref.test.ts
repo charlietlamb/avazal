@@ -1,0 +1,186 @@
+import { describe, expect, test } from "bun:test";
+import { refKey } from "./object-ref";
+import { parseRef } from "./parse-ref";
+import { objectUrl } from "./parsers/avazal";
+import { gmailMessageUrl } from "./parsers/gmail";
+import { googleEventUrl } from "./parsers/google-calendar";
+import { slackConversationUrl, slackFileUrl } from "./parsers/slack";
+
+describe("Gmail", () => {
+  test("reads the Message-ID from an rfc822 search link and restores its brackets", () => {
+    expect(
+      parseRef(
+        "https://mail.google.com/mail/u/0/#search/rfc822msgid%3ACAB123%40mail.gmail.com"
+      )
+    ).toEqual({ _tag: "MailMessage", rfc822Id: "<CAB123@mail.gmail.com>" });
+    expect(
+      parseRef(
+        "https://mail.google.com/mail/u/1/#search/rfc822msgid:<CAB123@mail.gmail.com>"
+      )
+    ).toEqual({ _tag: "MailMessage", rfc822Id: "<CAB123@mail.gmail.com>" });
+  });
+  test("round-trips the link it builds", () => {
+    expect(parseRef(gmailMessageUrl("<a.b+c@x.io>"))).toEqual({
+      _tag: "MailMessage",
+      rfc822Id: "<a.b+c@x.io>",
+    });
+  });
+  test("reads legacy and new thread tokens from any folder", () => {
+    expect(
+      parseRef("https://mail.google.com/mail/u/0/#inbox/18f2a3b4c5d6e7f8")
+    ).toEqual({ _tag: "MailThread", threadId: "18f2a3b4c5d6e7f8" });
+    expect(
+      parseRef(
+        "https://mail.google.com/mail/u/0/#label/Clients/FMfcgzQXJWDsKmFqlVbBXdHvPwrTkLzm"
+      )
+    ).toEqual({
+      _tag: "MailThread",
+      threadId: "FMfcgzQXJWDsKmFqlVbBXdHvPwrTkLzm",
+    });
+    expect(parseRef("https://mail.google.com/mail/u/0/#inbox")).toBeNull();
+  });
+});
+
+describe("Google Calendar", () => {
+  test("decodes the event and calendar from an eid", () => {
+    expect(parseRef(googleEventUrl("abc123", "charlie@avazal.com"))).toEqual({
+      _tag: "CalendarEvent",
+      eventId: "abc123",
+      calendarId: "charlie@avazal.com",
+    });
+  });
+  test("keeps recurring instance ids and reads edit links", () => {
+    const eid = btoa("abc123_20261101T150000Z team@group.calendar.google.com");
+    expect(
+      parseRef(`https://calendar.google.com/calendar/u/0/r/eventedit/${eid}`)
+    ).toEqual({
+      _tag: "CalendarEvent",
+      eventId: "abc123_20261101T150000Z",
+      calendarId: "team@group.calendar.google.com",
+    });
+  });
+  test("ignores other Google pages and broken eids", () => {
+    expect(parseRef("https://www.google.com/search?q=eid")).toBeNull();
+    expect(
+      parseRef("https://calendar.google.com/calendar/event?eid=%%%")
+    ).toBeNull();
+  });
+});
+
+describe("Slack", () => {
+  test("reads channels and messages from permalinks, client and redirect links", () => {
+    expect(parseRef(slackConversationUrl("acme", "C456", null))).toEqual({
+      _tag: "ChatRef",
+      conversation: "C456",
+      message: null,
+      thread: null,
+    });
+    expect(
+      parseRef(
+        "https://acme.enterprise.slack.com/archives/C456/p1720000000123456?thread_ts=1710000000.000001"
+      )
+    ).toEqual({
+      _tag: "ChatRef",
+      conversation: "C456",
+      message: "1720000000.123456",
+      thread: "1710000000.000001",
+    });
+    expect(parseRef("https://app.slack.com/client/T1/D789")).toMatchObject({
+      conversation: "D789",
+    });
+    expect(
+      parseRef("https://slack.com/app_redirect?team=T1&channel=C456")
+    ).toMatchObject({ conversation: "C456" });
+  });
+  test("reads files and canvases", () => {
+    expect(parseRef(slackFileUrl("T1", "F0AB12"))).toEqual({
+      _tag: "RemoteFile",
+      provider: "slack",
+      fileId: "F0AB12",
+    });
+    expect(
+      parseRef("https://acme.slack.com/files/U1/F0CD34/notes.pdf")
+    ).toMatchObject({ fileId: "F0CD34" });
+  });
+});
+
+describe("Google Drive", () => {
+  test("reads docs, sheets, slides and drive files", () => {
+    for (const url of [
+      "https://docs.google.com/document/d/1AbC-d_E/edit",
+      "https://docs.google.com/spreadsheets/d/1AbC-d_E/edit#gid=0",
+      "https://docs.google.com/presentation/d/1AbC-d_E/view",
+      "https://drive.google.com/file/d/1AbC-d_E/view",
+      "https://drive.google.com/open?id=1AbC-d_E",
+    ]) {
+      expect(parseRef(url)).toEqual({
+        _tag: "RemoteFile",
+        provider: "google-drive",
+        fileId: "1AbC-d_E",
+      });
+    }
+  });
+});
+
+describe("Avazal", () => {
+  test("reads object links and the old query routes", () => {
+    expect(parseRef(objectUrl("cevt_1"))).toEqual({
+      _tag: "Avazal",
+      id: "cevt_1",
+      message: null,
+      thread: null,
+    });
+    expect(parseRef("https://www.avazal.com/?thread=mthr_1")).toMatchObject({
+      id: "mthr_1",
+      thread: null,
+    });
+    expect(
+      parseRef("https://avazal.com/calendar?date=2026-11-01&event=cevt_1")
+    ).toMatchObject({ id: "cevt_1" });
+    expect(
+      parseRef("https://app.avazal.com/files?document=doc_1")
+    ).toMatchObject({ id: "doc_1" });
+    expect(
+      parseRef(
+        "https://www.avazal.com/chat?conversation=chcv_1&message=1720000000.123456&thread=1710000000.000001"
+      )
+    ).toEqual({
+      _tag: "Avazal",
+      id: "chcv_1",
+      message: "1720000000.123456",
+      thread: "1710000000.000001",
+    });
+  });
+  test("accepts the current host and app-relative paths, rejects others", () => {
+    expect(
+      parseRef("http://localhost:3015/o/doc_1", "localhost:3015")
+    ).toMatchObject({ id: "doc_1" });
+    expect(parseRef("/o/mthr_1")).toMatchObject({ id: "mthr_1" });
+    expect(parseRef("https://evil.example/o/mthr_1")).toBeNull();
+    expect(parseRef("https://www.avazal.com/o/usr_1")).toBeNull();
+    expect(
+      parseRef("https://www.avazal.com/?compose=new&thread=mthr_1")
+    ).toBeNull();
+  });
+});
+
+test("unrelated links parse to nothing", () => {
+  expect(parseRef("https://example.com/a")).toBeNull();
+  expect(parseRef("not a url")).toBeNull();
+});
+
+test("refKey is stable per object and focus", () => {
+  const a = parseRef(slackConversationUrl("acme", "C456", "1720000000.123456"));
+  const b = parseRef(
+    "https://other.slack.com/archives/C456/p1720000000123456?thread_ts=1"
+  );
+  expect(a && refKey(a)).toBe(b && refKey(b));
+  expect(a && refKey(a)).not.toBe(
+    refKey({
+      _tag: "ChatRef",
+      conversation: "C456",
+      message: null,
+      thread: null,
+    })
+  );
+});

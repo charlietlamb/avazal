@@ -162,6 +162,8 @@ const dateAndColour = (at: Date): RichText =>
   );
 
 export const FIXTURE_LINKED_THREAD = "mthr_daniel";
+export const FIXTURE_LINKED_EVENT =
+  "https://www.avazal.com/calendar?date=2026-10-19&event=cevt_harbor";
 
 const crossLinks: RichText = paragraph(
   mention("U0DANIEL"),
@@ -173,7 +175,7 @@ const crossLinks: RichText = paragraph(
   t(", let's go through it at "),
   {
     _tag: "Link",
-    url: "https://www.avazal.com/calendar?date=2026-10-19&event=evt_harbor",
+    url: FIXTURE_LINKED_EVENT,
   }
 );
 

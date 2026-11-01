@@ -61,7 +61,17 @@
     "./chat-followed-threads": "./src/chat-followed-threads.ts",
     "./chat-profile-photo": "./src/chat-profile-photo.ts",
     "./chat-message-import": "./src/chat-message-import.ts",
-    "./chat-import-settings": "./src/chat-import-settings.ts"
+    "./chat-import-settings": "./src/chat-import-settings.ts",
+    "./refs/object-id": "./src/refs/object-id.ts",
+    "./refs/object-ref": "./src/refs/object-ref.ts",
+    "./refs/object-summary": "./src/refs/object-summary.ts",
+    "./refs/parse-ref": "./src/refs/parse-ref.ts",
+    "./refs/link-urls": "./src/refs/link-urls.ts",
+    "./refs/refs-api": "./src/refs/refs-api.ts",
+    "./refs/parsers/avazal": "./src/refs/parsers/avazal.ts",
+    "./refs/parsers/gmail": "./src/refs/parsers/gmail.ts",
+    "./refs/parsers/google-calendar": "./src/refs/parsers/google-calendar.ts",
+    "./refs/parsers/slack": "./src/refs/parsers/slack.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

@@ -55,7 +55,8 @@
     "./thread-bodies": "./src/services/thread-bodies.ts",
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-drafts": "./src/repositories/sealed-drafts.ts",
-    "./sealed-registry": "./src/repositories/sealed-registry.ts"
+    "./sealed-registry": "./src/repositories/sealed-registry.ts",
+    "./mail-object-kind": "./src/repositories/mail-object-kind.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
@@ -63,14 +64,15 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "catalog:",
     "@avazal/auth": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
+    "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@aws-sdk/client-s3": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "pg": "catalog:"
