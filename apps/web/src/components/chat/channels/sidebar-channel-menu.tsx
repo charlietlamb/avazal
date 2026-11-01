@@ -20,6 +20,7 @@ import {
   copyConversationLink,
   detailsOf,
 } from "@/components/chat/channels/conversation-commands";
+import { SidebarPlaceItems } from "@/components/chat/channels/sidebar-place-items";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CheckIcon,
@@ -72,6 +73,8 @@ export function SidebarChannelMenu({
             shortcut="Esc"
           />
         ) : null}
+        <DropdownMenuSeparator />
+        <SidebarPlaceItems conversation={conversation} />
         {capabilities?.linkOut ? (
           <>
             <DropdownMenuSeparator />
@@ -89,6 +92,29 @@ export function SidebarChannelMenu({
           label="Leave channel"
           onClick={() => openChannelDialog({ kind: "leave", conversation })}
         />
+      </DropdownMenuContent>
+    </ContextMenu>
+  );
+}
+
+export function SidebarDirectMenu({
+  children,
+  conversation,
+}: {
+  readonly children: ReactNode;
+  readonly conversation: Conversation;
+}) {
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
+      <DropdownMenuContent className="w-65" data-design="sidebar-direct-menu">
+        <ChannelMenuItem
+          icon={<LinkIcon />}
+          label="Copy link"
+          onClick={() => copyConversationLink(conversation)}
+        />
+        <DropdownMenuSeparator />
+        <SidebarPlaceItems conversation={conversation} />
       </DropdownMenuContent>
     </ContextMenu>
   );

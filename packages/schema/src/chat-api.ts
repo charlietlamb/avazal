@@ -60,6 +60,7 @@ import {
 import { ChatOperations } from "./chat-operations";
 import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
+import { SidebarEdit } from "./chat-sidebar-edits";
 import {
   DEFAULT_SECTIONS,
   SidebarImported,
@@ -664,6 +665,17 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(SlackSidebarSnapshot)
       .addSuccess(SidebarImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.patch(
+      "editSidebarSections",
+      "/v1/chat/workspaces/:workspaceId/sidebar-sections"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SidebarEdit)
+      .addSuccess(Schema.Array(SidebarSection))
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

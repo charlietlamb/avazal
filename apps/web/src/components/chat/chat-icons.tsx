@@ -427,3 +427,19 @@ export const ChevronRightIcon = glyph(
   <path d="m6 4 4 4-4 4" strokeWidth="1.5" {...STROKE} />,
   12
 );
+
+export const StarIcon = glyph(
+  <path
+    d="m8 2.5 1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.7l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5L8 2.5Z"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);
+
+export const SectionIcon = glyph(
+  <path
+    d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-7.5Z"
+    strokeWidth="1.3"
+    {...STROKE}
+  />
+);

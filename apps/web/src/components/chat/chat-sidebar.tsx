@@ -10,6 +10,7 @@ import type { ChatView } from "@/chat/chat-view";
 import { type SidebarGroup, sidebarGroups } from "@/chat/sidebar-groups";
 import { prepareSlackSignIn, signInToSlack } from "@/chat/slack-sign-in";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
+import { useSidebarEdit } from "@/chat/use-sidebar-sections";
 import { useSlackSession } from "@/chat/use-slack-session";
 import {
   historyCount,
@@ -30,11 +31,41 @@ import {
   FullSyncProgress,
 } from "@/components/chat/sidebar-full-sync";
 import { SidebarPlaceholder } from "@/components/chat/sidebar-placeholder";
+import { SidebarSectionMenu } from "@/components/chat/sidebar-section-menu";
 import { SidebarSyncStrip } from "@/components/chat/sidebar-sync-strip";
 import { WorkspaceTitle } from "@/components/chat/workspace-title";
 import { SearchIcon } from "@/components/mail/nav-icons";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
+
+function SectionToggle({ group }: { readonly group: SidebarGroup }) {
+  const edit = useSidebarEdit();
+  return (
+    <h3 className="font-medium text-ink-faint text-xs">
+      <button
+        aria-expanded={!group.collapsed}
+        className="flex items-center gap-1 rounded-sm outline-none hover:text-ink-muted focus-visible:text-ink-muted"
+        onClick={() =>
+          edit.mutate({
+            _tag: "Collapse",
+            sectionId: group.section.id,
+            collapsed: !group.collapsed,
+          })
+        }
+        type="button"
+      >
+        {group.label}
+        {group.collapsed ? (
+          <CaretRightIcon
+            aria-hidden="true"
+            className="size-2.5"
+            weight="bold"
+          />
+        ) : null}
+      </button>
+    </h3>
+  );
+}
 
 function Section({
   action,
@@ -50,16 +81,9 @@ function Section({
   return (
     <div className="flex flex-col">
       <div className="group/section flex h-8 shrink-0 items-center justify-between pr-1 pl-2">
-        <h3 className="flex items-center gap-1 font-medium text-ink-faint text-xs">
-          {group.label}
-          {group.collapsed ? (
-            <CaretRightIcon
-              aria-hidden="true"
-              className="size-2.5"
-              weight="bold"
-            />
-          ) : null}
-        </h3>
+        <SidebarSectionMenu group={group}>
+          <SectionToggle group={group} />
+        </SidebarSectionMenu>
         {action}
       </div>
       <SidebarMenu className="gap-px">

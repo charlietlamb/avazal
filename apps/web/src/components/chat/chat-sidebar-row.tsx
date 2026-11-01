@@ -15,7 +15,10 @@ import { useChatDisplay } from "@/chat/chat-display";
 import type { RowSync } from "@/chat/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
-import { SidebarChannelMenu } from "@/components/chat/channels/sidebar-channel-menu";
+import {
+  SidebarChannelMenu,
+  SidebarDirectMenu,
+} from "@/components/chat/channels/sidebar-channel-menu";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -130,7 +133,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           {button}
         </SidebarChannelMenu>
       ) : (
-        button
+        <SidebarDirectMenu conversation={conversation}>
+          {button}
+        </SidebarDirectMenu>
       )}
     </SidebarItem>
   );
