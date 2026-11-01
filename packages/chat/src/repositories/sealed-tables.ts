@@ -6,6 +6,7 @@ import {
   chatMember,
   chatMessage,
   chatOrg,
+  chatSidebarImport,
   chatSidebarSection,
   chatUsergroup,
   chatWorkspace,
@@ -21,6 +22,7 @@ import {
   SystemEvent,
 } from "@avazal/schema/chat-message";
 import { plainText, RichText } from "@avazal/schema/chat-rich-text";
+import { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
 import { Schema } from "effect";
 import { linkTags } from "../domain/link-tags";
 
@@ -116,4 +118,10 @@ export const ChatSidebarSections = sealedTable(chatSidebarSection, {
   scope: ["workspaceId", chatScope],
   rowId: ["id"],
   cells: { name: OptionalText, emoji: OptionalText },
+});
+
+export const ChatSidebarImports = sealedTable(chatSidebarImport, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["accountId"],
+  cells: { snapshot: SlackSidebarSnapshot },
 });

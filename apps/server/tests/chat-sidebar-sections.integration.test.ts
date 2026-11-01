@@ -98,4 +98,88 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
         });
       }).pipe(Effect.scoped)
   );
+
+  it.effect(
+    "a Slack snapshot seeds the sidebar once, and reset re-seeds from the latest",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, dm, memberId, workspaceId } =
+          yield* connectSlack("chat-sidebar-seed", "all");
+        const importPath = `/v1/chat/workspaces/${workspaceId}/sidebar-import`;
+        const sidebarPath = `/v1/chat/sidebar?workspaceId=${workspaceId}`;
+        const put = (body: unknown) =>
+          call(importPath, { method: "PUT", body: JSON.stringify(body) });
+        const sectionsOf = () =>
+          Effect.map(call(sidebarPath), (response) =>
+            (response.body.sections as readonly SectionBody[]).map(
+              (section) => [section.type, section.name, section.conversationIds]
+            )
+          );
+        const slackSection = (
+          externalId: string,
+          type: string,
+          conversationIds: readonly string[],
+          name: string | null = null
+        ) => ({ externalId, type, name, emoji: null, conversationIds });
+        const first = {
+          memberId,
+          lastUpdated: 100,
+          sections: [
+            slackSection("S1", "stars", [dm]),
+            slackSection(
+              "S2",
+              "standard",
+              [SLACK.general, "C0UNKNOWN"],
+              "Launch"
+            ),
+            slackSection("S3", "channels", []),
+          ],
+        };
+        const second = {
+          memberId,
+          lastUpdated: 200,
+          sections: [slackSection("S4", "standard", [dm], "Later")],
+        };
+
+        const resetBefore = yield* call(`${importPath}/reset`, {
+          method: "POST",
+        });
+        const wrongUser = yield* put({ ...first, memberId: "U0SOMEONE" });
+        const seeded = yield* put(first);
+        const afterSeed = yield* sectionsOf();
+        const again = yield* put(second);
+        const afterAgain = yield* sectionsOf();
+        const reset = yield* call(`${importPath}/reset`, { method: "POST" });
+        const afterReset = yield* sectionsOf();
+
+        expect({
+          resetBefore: [resetBefore.status, resetBefore.body._tag],
+          wrongUser: [wrongUser.status, wrongUser.body._tag],
+          seeded: seeded.body,
+          afterSeed,
+          again: again.body,
+          unchanged: afterAgain,
+          reset: reset.body,
+          afterReset,
+        }).toEqual({
+          resetBefore: [422, "ChatRejected"],
+          wrongUser: [422, "ChatRejected"],
+          seeded: { seeded: true, sections: 4, placed: 2, skipped: 1 },
+          afterSeed: [
+            ["stars", null, [conversationOf(dm)]],
+            ["standard", "Launch", [conversationOf(SLACK.general)]],
+            ["channels", null, []],
+            ["direct_messages", null, []],
+          ],
+          again: { seeded: false, sections: 0, placed: 0, skipped: 0 },
+          unchanged: afterSeed,
+          reset: { seeded: true, sections: 3, placed: 1, skipped: 0 },
+          afterReset: [
+            ["standard", "Later", [conversationOf(dm)]],
+            ["channels", null, []],
+            ["direct_messages", null, []],
+          ],
+        });
+      }).pipe(Effect.scoped)
+  );
 });

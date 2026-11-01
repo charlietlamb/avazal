@@ -11,6 +11,7 @@ import { ChatOperationsLive } from "@avazal/chat/chat-operations";
 import { ChatPreferencesStoreLive } from "@avazal/chat/chat-preferences";
 import { ChatReadsLive } from "@avazal/chat/chat-reads";
 import { ChatScheduledMetadataLive } from "@avazal/chat/chat-scheduled-metadata";
+import { ChatSidebarStoreLive } from "@avazal/chat/chat-sidebar-store";
 import { ChatSurfaceReadsLive } from "@avazal/chat/chat-surface-reads";
 import { ChatRealtimeLive } from "@avazal/chat/realtime";
 import { ChatChannelsLive } from "@avazal/chat-sync/chat-channels";
@@ -20,6 +21,7 @@ import { ChatFollowedThreadsLive } from "@avazal/chat-sync/chat-followed-threads
 import { ChatMeLive } from "@avazal/chat-sync/chat-me";
 import { ChatMessageImportLive } from "@avazal/chat-sync/chat-message-import";
 import { ChatSearchLive } from "@avazal/chat-sync/chat-search";
+import { ChatSidebarImportLive } from "@avazal/chat-sync/chat-sidebar-import";
 import { ChatSurfacesLive } from "@avazal/chat-sync/chat-surfaces";
 import { ChatTabTitlesLive } from "@avazal/chat-sync/chat-tab-titles";
 import { ChatUsergroupsLive } from "@avazal/chat-sync/chat-usergroups";
@@ -40,10 +42,12 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatFollowedThreadsLive,
   ChatMessageImportLive,
   ChatSearchLive,
+  ChatSidebarImportLive,
   ChatSurfacesLive,
   ChatTabTitlesLive
 ).pipe(
   Layer.provideMerge(ChatScheduledMetadataLive),
+  Layer.provideMerge(ChatSidebarStoreLive),
   Layer.provideMerge(WriteContextLive),
   Layer.provideMerge(ChatOperationsLive),
   Layer.provideMerge(ChatBotGrantsLive),

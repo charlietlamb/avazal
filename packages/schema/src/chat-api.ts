@@ -60,7 +60,12 @@ import {
 import { ChatOperations } from "./chat-operations";
 import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
-import { DEFAULT_SECTIONS, SidebarSection } from "./chat-sidebar-sections";
+import {
+  DEFAULT_SECTIONS,
+  SidebarImported,
+  SidebarSection,
+  SlackSidebarSnapshot,
+} from "./chat-sidebar-sections";
 import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
 import { ResolvedRefs } from "./refs/refs-api";
@@ -648,6 +653,27 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(FollowedThreadsSnapshot)
       .addSuccess(FollowedThreadsImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "importSidebarSections",
+      "/v1/chat/workspaces/:workspaceId/sidebar-import"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SlackSidebarSnapshot)
+      .addSuccess(SidebarImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "resetSidebarSections",
+      "/v1/chat/workspaces/:workspaceId/sidebar-import/reset"
+    )
+      .setPath(WorkspacePath)
+      .addSuccess(SidebarImported)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

@@ -4,6 +4,10 @@ import type {
   MessageImportBatch,
   MessageImported,
 } from "@avazal/schema/chat-message-import";
+import type {
+  SidebarImported,
+  SlackSidebarSnapshot,
+} from "@avazal/schema/chat-sidebar-sections";
 import { Context, Effect, Layer, Schema } from "effect";
 import {
   ApiStatusError,
@@ -40,6 +44,10 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
       workspaceId: string,
       snapshot: SnapshotInput
     ) => Effect.Effect<FollowedThreadsImported, ImportApiFailed>;
+    readonly importSidebar: (
+      workspaceId: string,
+      snapshot: typeof SlackSidebarSnapshot.Encoded
+    ) => Effect.Effect<SidebarImported, ImportApiFailed>;
     readonly plan: (
       workspaceId: string
     ) => Effect.Effect<ImportPlan, ImportApiFailed>;
@@ -62,6 +70,10 @@ export const importApiLayer = (api: SlackApi) =>
     ImportApi.of({
       connections: apiCall("connections", () => api.slackConnections()),
       plan: (workspaceId) => apiCall("plan", () => api.importPlan(workspaceId)),
+      importSidebar: (workspaceId, snapshot) =>
+        apiCall("sidebar-import", () =>
+          api.importSidebar(workspaceId, snapshot)
+        ),
       importThreads: (workspaceId, snapshot) =>
         apiCall("followed-threads", () =>
           api.importThreads(workspaceId, snapshot)

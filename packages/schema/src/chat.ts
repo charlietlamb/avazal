@@ -283,6 +283,7 @@ export const ChatFeedEvent = Schema.Union(
   Schema.TaggedStruct("emoji.changed", {}),
   Schema.TaggedStruct("file.changed", { fileId: ExternalId }),
   Schema.TaggedStruct("presence.changed", { memberId: ExternalId }),
+  Schema.TaggedStruct("sidebar.changed", { accountId: ChatAccountId }),
   Schema.TaggedStruct("workspace.changed", { status: WorkspaceStatus })
 );
 export type ChatFeedEvent = typeof ChatFeedEvent.Type;

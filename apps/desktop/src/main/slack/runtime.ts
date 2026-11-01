@@ -3,6 +3,7 @@ import type { SlackApi } from "./api";
 import { SlackImportLive } from "./import";
 import { importApiLayer } from "./import-api";
 import { SlackPacerLive } from "./pacer";
+import { channelSectionsTask } from "./slack-channel-sections";
 import { followedThreadsTask } from "./slack-followed-threads";
 import { slackSnapshotSyncLayer } from "./snapshot-sync";
 import type { SlackView } from "./view";
@@ -32,7 +33,7 @@ export const makeSlackRuntime = (view: SlackView, api: SlackApi) => {
   return ManagedRuntime.make(
     Layer.merge(
       SlackImportLive,
-      slackSnapshotSyncLayer([followedThreadsTask])
+      slackSnapshotSyncLayer([followedThreadsTask, channelSectionsTask])
     ).pipe(Layer.provideMerge(web), Layer.provide(importApiLayer(api)))
   );
 };

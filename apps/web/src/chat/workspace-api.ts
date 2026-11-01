@@ -6,6 +6,7 @@ import type {
   ConversationId,
 } from "@avazal/schema/chat-ids";
 import { ImportSettings } from "@avazal/schema/chat-import-settings";
+import { SidebarImported } from "@avazal/schema/chat-sidebar-sections";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/mail/mail-api";
 
@@ -61,3 +62,14 @@ export const setChannelImport = async (
     jsonBody("PUT", { enabled })
   );
 };
+
+const decodeSidebarImported = Schema.decodeUnknownSync(SidebarImported);
+
+export const resetSidebarSections = async (workspaceId: ChatWorkspaceId) =>
+  decodeSidebarImported(
+    await (
+      await request(`/v1/chat/workspaces/${workspaceId}/sidebar-import/reset`, {
+        method: "POST",
+      })
+    ).json()
+  );

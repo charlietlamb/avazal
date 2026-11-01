@@ -12,6 +12,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { ResetSidebarRow } from "@/components/settings/slack/reset-sidebar-row";
 import { desktop } from "@/lib/desktop";
 import { fullSyncRowView } from "@/settings/full-sync-row";
 
@@ -118,6 +119,7 @@ export function FullSyncSection() {
                 title={connection.workspace.name}
               >
                 <FullSyncRow connection={connection} />
+                <ResetSidebarRow connection={connection} />
               </SettingsCard>
             ))
           )

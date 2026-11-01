@@ -7,6 +7,10 @@ import {
   MessageImportBatch,
   MessageImported,
 } from "@avazal/schema/chat-message-import";
+import {
+  SidebarImported,
+  SlackSidebarSnapshot,
+} from "@avazal/schema/chat-sidebar-sections";
 import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { Schema } from "effect";
 import { net } from "electron";
@@ -37,6 +41,9 @@ const decodeConnections = Schema.decodeUnknownSync(Connections);
 const decodeImported = Schema.decodeUnknownSync(FollowedThreadsImported);
 const decodeSnapshot = Schema.decodeUnknownSync(FollowedThreadsSnapshot);
 const decodePlan = Schema.decodeUnknownSync(ImportPlan);
+const decodeSidebar = Schema.decodeUnknownSync(SlackSidebarSnapshot);
+const encodeSidebar = Schema.encodeSync(SlackSidebarSnapshot);
+const decodeSidebarImported = Schema.decodeUnknownSync(SidebarImported);
 const encodeBatch = Schema.encodeSync(MessageImportBatch);
 const decodeMessageImported = Schema.decodeUnknownSync(MessageImported);
 
@@ -64,6 +71,10 @@ export interface SlackApi {
     batch: MessageImportBatch
   ) => Promise<MessageImported>;
   readonly importPlan: (workspaceId: string) => Promise<ImportPlan>;
+  readonly importSidebar: (
+    workspaceId: string,
+    snapshot: typeof SlackSidebarSnapshot.Encoded
+  ) => Promise<SidebarImported>;
   readonly importThreads: (
     workspaceId: string,
     snapshot: SnapshotInput
@@ -115,6 +126,14 @@ export const makeSlackApi = ({
           method: "PUT",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(decodeSnapshot(snapshot)),
+        })
+      ),
+    importSidebar: async (workspaceId, snapshot) =>
+      decodeSidebarImported(
+        await call(`/v1/chat/workspaces/${workspaceId}/sidebar-import`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(encodeSidebar(decodeSidebar(snapshot))),
         })
       ),
     importPlan: async (workspaceId) =>

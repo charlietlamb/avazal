@@ -89,6 +89,12 @@ export const appendChatEvents = async (
   );
 };
 
+const ownSidebarOrShared = (accountId: string) =>
+  or(
+    sql`${chatEvent.type} <> 'sidebar.changed'`,
+    sql`${chatEvent.payload}->>'accountId' = ${accountId}`
+  );
+
 const ownMembershipChange = (accountId: string) =>
   and(
     eq(chatEvent.type, "membership.changed"),
@@ -156,7 +162,10 @@ export const ChatEventsLive = Layer.effect(
                 eq(chatEvent.workspaceId, workspaceId),
                 gt(chatEvent.seq, after),
                 or(
-                  isNull(chatEvent.conversationId),
+                  and(
+                    isNull(chatEvent.conversationId),
+                    ownSidebarOrShared(account.id)
+                  ),
                   and(
                     eq(chatMembership.accountId, account.id),
                     or(

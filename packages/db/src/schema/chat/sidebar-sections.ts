@@ -79,3 +79,22 @@ export const chatSidebarSectionItem = pgTable(
     index("chat_sidebar_section_items_section_idx").on(table.sectionId),
   ]
 );
+
+export const chatSidebarImport = pgTable(
+  "chat_sidebar_imports",
+  {
+    accountId: text("account_id").primaryKey(),
+    organizationId: organizationId(),
+    workspaceId: text("workspace_id").notNull(),
+    snapshot: sealed("snapshot").notNull(),
+    slackUpdatedAt: instant("slack_updated_at").notNull(),
+    receivedAt: instant("received_at").notNull(),
+  },
+  (table) => [
+    sameTenant(
+      "chat_sidebar_imports_account_fk",
+      [table.accountId, table.organizationId],
+      [chatAccount.id, chatAccount.organizationId]
+    ),
+  ]
+);
