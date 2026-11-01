@@ -11,7 +11,7 @@ import {
   signInBlocks,
 } from "./request-policy";
 import { slackRequest } from "./slack-http";
-import type { SlackResponse } from "./web-api";
+import type { SlackResponse } from "./slack-transport";
 
 const SLACK_PARTITION = "persist:slack";
 const SLACK_ORIGIN = "https://app.slack.com";

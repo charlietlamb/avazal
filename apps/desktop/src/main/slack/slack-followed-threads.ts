@@ -6,28 +6,32 @@ import {
   ThreadSubscriptionsPage,
   threadSubscriptionsParams,
 } from "@avazal/slack/thread-subscriptions";
-import { Duration, Effect } from "effect";
+import { Duration, Effect, Option } from "effect";
 import { ImportApi } from "./import-api";
+import { SlackCallFailed } from "./slack-errors";
 import { collectPages } from "./slack-pages";
 import { snapshotTask } from "./snapshot-sync";
-import { SlackCallFailed, SlackWeb } from "./web-api";
+import { SlackWeb } from "./web-api";
 
 export const followedThreads = (teamId: string) =>
   Effect.gen(function* () {
     const web = yield* SlackWeb;
     const { items, complete } = yield* collectPages(
-      "",
+      Option.none(),
       (cursor) =>
         Effect.map(
           web.call(
             teamId,
             THREAD_SUBSCRIPTIONS_METHOD,
-            threadSubscriptionsParams(cursor),
+            threadSubscriptionsParams(Option.getOrElse(cursor, () => "")),
             ThreadSubscriptionsPage
           ),
           (page) => ({
             items: page.subscriptions,
-            next: nextThreadSubscriptionsCursor(page),
+            next: Option.liftPredicate(
+              nextThreadSubscriptionsCursor(page),
+              (next) => next !== ""
+            ),
           })
         ),
       THREAD_SUBSCRIPTIONS_MAX_PAGES

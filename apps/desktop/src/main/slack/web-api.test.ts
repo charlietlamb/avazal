@@ -2,13 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, Option } from "effect";
 import { slackPacerLayer } from "./pacer";
 import { followedThreads } from "./slack-followed-threads";
+import { type SlackResponse, SlackTransport } from "./slack-transport";
 import { syncErrorReason } from "./sync-error";
-import {
-  type SlackResponse,
-  SlackTransport,
-  SlackWeb,
-  SlackWebLive,
-} from "./web-api";
+import { SlackWeb, SlackWebLive } from "./web-api";
 
 const readFollowedThreads = (teamId: string) =>
   Effect.gen(function* () {
@@ -136,6 +132,29 @@ describe("slack web-api", () => {
     expect(
       result.ok && result.threads.map((thread) => thread.conversationId)
     ).toEqual(["C1", "C2"]);
+  });
+
+  test("a thread listed on two pages is followed once", async () => {
+    const slack = scripted({
+      "auth.test": [identity],
+      "subscriptions.thread.getTimestamps": [
+        ok({
+          ok: true,
+          subscriptions: [{ channel_id: "C1", timestamp: "1.1" }],
+          response_metadata: { next_cursor: "page2" },
+        }),
+        ok({
+          ok: true,
+          subscriptions: [
+            { channel_id: "C1", timestamp: "1.1", last_read: "1.5" },
+          ],
+        }),
+      ],
+    });
+    const result = await slack.read();
+    expect(result.ok && result.threads).toEqual([
+      { conversationId: "C1", rootId: "1.1", lastReadId: "1.5" },
+    ]);
   });
 
   test("refreshes an expired token once and retries with it", async () => {

@@ -4,9 +4,10 @@ import type { ImportApi } from "./import-api";
 import { SlackPacerLive } from "./pacer";
 import { channelSectionsTask } from "./slack-channel-sections";
 import { followedThreadsTask } from "./slack-followed-threads";
+import { SlackTransport } from "./slack-transport";
 import { slackSnapshotSyncLayer } from "./snapshot-sync";
 import type { SlackView } from "./view";
-import { SlackTransport, SlackWebLive } from "./web-api";
+import { SlackWebLive } from "./web-api";
 
 const lookup = (run: () => Promise<string | null>) =>
   Effect.tryPromise(run).pipe(

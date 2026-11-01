@@ -1,7 +1,7 @@
 import type { SlackImportStatus } from "@avazal/schema/desktop";
 import { Option } from "effect";
 import type { ImportApiError, ImportRejected } from "./import-api-errors";
-import type { SlackWebError } from "./web-api";
+import type { SlackWebError } from "./slack-errors";
 
 const UNAUTHORIZED_STATUS = 401;
 

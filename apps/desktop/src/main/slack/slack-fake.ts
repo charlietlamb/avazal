@@ -10,7 +10,7 @@ import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections"
 import { Effect, Layer, Option } from "effect";
 import { ImportApi } from "./import-api";
 import { ImportRejected } from "./import-api-errors";
-import { type SlackResponse, SlackTransport } from "./web-api";
+import { type SlackResponse, SlackTransport } from "./slack-transport";
 
 const ok = (json: unknown): SlackResponse => ({
   ok: true,

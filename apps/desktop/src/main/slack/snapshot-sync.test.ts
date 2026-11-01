@@ -9,6 +9,7 @@ import {
   TestContext,
 } from "effect";
 import { slackPacerLayer } from "./pacer";
+import { SlackCallFailed } from "./slack-errors";
 import { makeFakeServer, makeFakeSlack } from "./slack-fake";
 import { followedThreadsTask } from "./slack-followed-threads";
 import {
@@ -17,7 +18,7 @@ import {
   slackSnapshotSyncLayer,
   snapshotTask,
 } from "./snapshot-sync";
-import { SlackCallFailed, SlackWebLive } from "./web-api";
+import { SlackWebLive } from "./web-api";
 
 const followed = [{ channel: "C1", root: "1.1" }];
 

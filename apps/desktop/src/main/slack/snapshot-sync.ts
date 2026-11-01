@@ -16,8 +16,9 @@ import {
 import { ImportApi } from "./import-api";
 import type { ImportApiError, ImportRejected } from "./import-api-errors";
 import { signedInAs } from "./slack-account";
+import type { SlackWebError } from "./slack-errors";
 import { syncErrorReason } from "./sync-error";
-import { SlackWeb, type SlackWebError } from "./web-api";
+import { SlackWeb } from "./web-api";
 
 export interface SnapshotReader<A> {
   readonly every: Duration.Duration;
