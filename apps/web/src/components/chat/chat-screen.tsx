@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
 import { PanelToaster } from "@avazal/ui/components/sonner";
 import type { ReactNode } from "react";
 import { type CSSProperties, useState } from "react";
@@ -178,6 +179,7 @@ export function ChatScreen({
                 />
               }
               rows={data.sidebar.data?.rows ?? null}
+              sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
               view={view}
             />
             <AppPanel

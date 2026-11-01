@@ -6,6 +6,7 @@ import {
   chatMember,
   chatMessage,
   chatOrg,
+  chatSidebarSection,
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -109,4 +110,10 @@ export const ChatWorkspaces = sealedTable(chatWorkspace, {
   scope: ["id", chatScope],
   rowId: ["id"],
   cells: placeCells,
+});
+
+export const ChatSidebarSections = sealedTable(chatSidebarSection, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["id"],
+  cells: { name: OptionalText, emoji: OptionalText },
 });

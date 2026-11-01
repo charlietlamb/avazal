@@ -36,6 +36,10 @@ import { chatPreferences } from "./schema/chat/preferences";
 import { chatPresence } from "./schema/chat/presence";
 import { chatRateBudget } from "./schema/chat/rate-budgets";
 import { chatReaction } from "./schema/chat/reactions";
+import {
+  chatSidebarSection,
+  chatSidebarSectionItem,
+} from "./schema/chat/sidebar-sections";
 import { chatSyncState } from "./schema/chat/sync-states";
 import { chatThreadState } from "./schema/chat/thread-states";
 import { chatUsergroup } from "./schema/chat/usergroups";
@@ -106,6 +110,10 @@ export { chatPreferences } from "./schema/chat/preferences";
 export { chatPresence } from "./schema/chat/presence";
 export { chatRateBudget } from "./schema/chat/rate-budgets";
 export { chatReaction } from "./schema/chat/reactions";
+export {
+  chatSidebarSection,
+  chatSidebarSectionItem,
+} from "./schema/chat/sidebar-sections";
 export {
   CHAT_WORKSPACE_RESOURCE,
   chatSyncState,
@@ -209,6 +217,8 @@ export const schema = {
   chatPresence,
   chatRateBudget,
   chatReaction,
+  chatSidebarSection,
+  chatSidebarSectionItem,
   chatSyncState,
   chatThreadState,
   chatUsergroup,

@@ -1,10 +1,13 @@
 import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
 import { Button } from "@avazal/ui/components/button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect } from "react";
-import { conversationTitle, sidebarSections } from "@/chat/chat-directory";
+import { conversationTitle } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
+import { type SidebarGroup, sidebarGroups } from "@/chat/sidebar-groups";
 import { prepareSlackSignIn, signInToSlack } from "@/chat/slack-sign-in";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useSlackSession } from "@/chat/use-slack-session";
@@ -36,24 +39,31 @@ import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 function Section({
   action,
   activeId,
-  label,
-  rows,
+  group,
   syncOf,
 }: {
   readonly action?: ReactNode;
   readonly activeId: string | null;
-  readonly label: string;
-  readonly rows: readonly SidebarRow[];
+  readonly group: SidebarGroup;
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
   return (
-    <>
+    <div className="flex flex-col">
       <div className="group/section flex h-8 shrink-0 items-center justify-between pr-1 pl-2">
-        <h3 className="font-medium text-ink-faint text-xs">{label}</h3>
+        <h3 className="flex items-center gap-1 font-medium text-ink-faint text-xs">
+          {group.label}
+          {group.collapsed ? (
+            <CaretRightIcon
+              aria-hidden="true"
+              className="size-2.5"
+              weight="bold"
+            />
+          ) : null}
+        </h3>
         {action}
       </div>
       <SidebarMenu className="gap-px">
-        {rows.map((row) => (
+        {group.rows.map((row) => (
           <ChatSidebarRow
             active={row.conversation.id === activeId}
             key={row.conversation.id}
@@ -62,43 +72,32 @@ function Section({
           />
         ))}
       </SidebarMenu>
-    </>
+    </div>
   );
 }
 
 function ConversationSections({
   activeId,
-  channels,
-  direct,
-  directShown,
+  groups,
   syncOf,
 }: {
   readonly activeId: string | null;
-  readonly channels: readonly SidebarRow[];
-  readonly direct: readonly SidebarRow[];
-  readonly directShown: boolean;
+  readonly groups: readonly SidebarGroup[];
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
   return (
-    <div className="flex flex-col px-2 pt-2.5 pb-4">
-      <Section
-        action={<CreateChannelButton />}
-        activeId={activeId}
-        label="Channels"
-        rows={channels}
-        syncOf={syncOf}
-      />
-      {directShown ? (
-        <>
-          <div className="h-4.5 shrink-0" />
-          <Section
-            activeId={activeId}
-            label="Direct messages"
-            rows={direct}
-            syncOf={syncOf}
-          />
-        </>
-      ) : null}
+    <div className="flex flex-col gap-4.5 px-2 pt-2.5 pb-4">
+      {groups.map((group) => (
+        <Section
+          action={
+            group.section.type === "channels" ? <CreateChannelButton /> : null
+          }
+          activeId={activeId}
+          group={group}
+          key={group.section.id}
+          syncOf={syncOf}
+        />
+      ))}
     </div>
   );
 }
@@ -175,6 +174,7 @@ export function ChatSidebar({
   loading,
   rail,
   rows,
+  sections,
   view,
 }: {
   readonly connection: WorkspaceConnection | null;
@@ -183,6 +183,7 @@ export function ChatSidebar({
   readonly loading: boolean;
   readonly rail: ReactNode;
   readonly rows: readonly SidebarRow[] | null;
+  readonly sections: readonly SidebarSection[];
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
@@ -190,12 +191,17 @@ export function ChatSidebar({
   const state = connection === null ? null : workspaceState(connection);
   const { members } = useChatDirectory();
   const { preferences } = useChatPreferences();
-  const sections = sidebarSections(rows ?? [], activeId, {
+  const groups = sidebarGroups(sections, rows ?? [], activeId, {
     hideMuted: preferences.hideMuted,
     sort: preferences.sort,
     title: (conversation) => conversationTitle(conversation, members),
-  });
-  const syncOf = syncOfRows(state, [...sections.channels, ...sections.direct]);
+  }).filter(
+    (group) => !(preferences.dmsTab && group.section.type === "direct_messages")
+  );
+  const syncOf = syncOfRows(
+    state,
+    groups.flatMap((group) => group.rows)
+  );
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
       <div className="flex h-full">
@@ -250,9 +256,7 @@ export function ChatSidebar({
               {rows === null ? null : (
                 <ConversationSections
                   activeId={activeId}
-                  channels={sections.channels}
-                  direct={sections.direct}
-                  directShown={!preferences.dmsTab}
+                  groups={groups}
                   syncOf={syncOf}
                 />
               )}
