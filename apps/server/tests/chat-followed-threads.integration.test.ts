@@ -96,4 +96,36 @@ it.live(ChatApiHarness, 180_000)("followed threads import", (it) => {
         });
       }).pipe(Effect.scoped)
   );
+
+  it.effect("counts a thread listed twice in one snapshot once", () =>
+    Effect.gen(function* () {
+      const { call, conversationOf, memberId, workspaceId } =
+        yield* connectSlack("chat-follow-dupes");
+      const general = conversationOf(SLACK.general);
+      const rootId = yield* rootIn(general);
+      const thread = {
+        conversationId: SLACK.general,
+        rootId,
+        lastReadId: rootId,
+      };
+      const imported = yield* call(
+        `/v1/chat/workspaces/${workspaceId}/followed-threads`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ memberId, threads: [thread, thread] }),
+        }
+      );
+      const followed = yield* threadRows(general);
+
+      expect({ imported: [imported.status, imported.body], followed }).toEqual({
+        imported: [
+          200,
+          { following: 1, unfollowed: 0, fetching: 1, skipped: 0 },
+        ],
+        followed: [
+          { rootId, following: true, lastRead: rootId, source: "provider" },
+        ],
+      });
+    }).pipe(Effect.scoped)
+  );
 });

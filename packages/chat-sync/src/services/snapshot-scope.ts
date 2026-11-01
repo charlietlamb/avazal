@@ -1,6 +1,7 @@
 import type { ChatLookupsShape } from "@avazal/chat/chat-lookups";
 import { Rejected } from "@avazal/chat/errors";
 import type {
+  ChatAccountId,
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
@@ -14,23 +15,32 @@ export interface SnapshotScope {
   readonly writer: Writer;
 }
 
-export const snapshotScopeIn =
-  (context: WriteContextShape, lookups: ChatLookupsShape) =>
-  (
+export const knownIn =
+  (lookups: ChatLookupsShape) =>
+  (accountId: ChatAccountId, conversationIds: readonly string[]) =>
+    lookups.conversationIds(accountId, [...new Set(conversationIds)]);
+
+export const snapshotScopeIn = (
+  context: WriteContextShape,
+  lookups: ChatLookupsShape
+) => {
+  const known = knownIn(lookups);
+  return Effect.fn("SnapshotScope.resolve")(function* (
     session: Session,
     workspaceId: ChatWorkspaceId,
     memberId: ExternalId,
     conversationIds: readonly ExternalId[]
-  ): Effect.Effect<SnapshotScope, WriteError> =>
-    Effect.gen(function* () {
-      const writer = yield* context.inWorkspace(session, workspaceId);
-      if (memberId !== writer.viewer.memberId) {
-        return yield* new Rejected({
-          reason: "This browser is signed in to a different Slack account",
-        });
-      }
-      const known = yield* lookups.conversationIds(writer.viewer.accountId, [
-        ...new Set(conversationIds),
-      ]);
-      return { writer, known };
-    }).pipe(Effect.withSpan("snapshotScope", { attributes: { workspaceId } }));
+  ): Effect.fn.Return<SnapshotScope, WriteError> {
+    yield* Effect.annotateCurrentSpan({ workspaceId });
+    const writer = yield* context.inWorkspace(session, workspaceId);
+    if (memberId !== writer.viewer.memberId) {
+      return yield* new Rejected({
+        reason: "This browser is signed in to a different Slack account",
+      });
+    }
+    return {
+      writer,
+      known: yield* known(writer.viewer.accountId, conversationIds),
+    };
+  });
+};

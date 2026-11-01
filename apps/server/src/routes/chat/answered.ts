@@ -18,12 +18,14 @@ export const answeredIn =
   (api: string) =>
   <A, R>(
     name: string,
-    effect: Effect.Effect<A, { readonly _tag: "WriteNotFound" } | Rejected, R>
+    effect: Effect.Effect<A, { readonly _tag: "WriteNotFound" } | Rejected, R>,
+    logs: Readonly<Record<string, unknown>> = {}
   ) =>
     effect.pipe(
       Effect.catchTags({
         WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
         Rejected: (error) => Effect.fail(chatRejected(error)),
       }),
-      Effect.withSpan(`${api}.${name}`)
+      Effect.withSpan(`${api}.${name}`),
+      Effect.annotateLogs(logs)
     );

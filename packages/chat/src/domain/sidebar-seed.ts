@@ -15,7 +15,7 @@ export interface SeedSection {
   readonly type: SidebarSectionType;
 }
 
-export interface SeedPlan {
+export interface SidebarSeedPlan {
   readonly placed: number;
   readonly sections: readonly SeedSection[];
   readonly skipped: number;
@@ -24,7 +24,7 @@ export interface SeedPlan {
 export const seedPlan = (
   sections: readonly SlackSidebarSection[],
   known: ReadonlyMap<string, ConversationId>
-): SeedPlan => {
+): SidebarSeedPlan => {
   const taken = new Set<ConversationId>();
   const builtIns = new Set<SidebarSectionType>();
   let skipped = 0;

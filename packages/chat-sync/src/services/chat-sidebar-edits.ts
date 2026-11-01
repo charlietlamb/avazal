@@ -10,8 +10,7 @@ import type {
   SidebarSectionId,
 } from "@avazal/schema/chat-sidebar-sections";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option } from "effect";
-import { sidebarOwner } from "./sidebar-owner";
+import { Context, Effect, Either, Layer, Option } from "effect";
 import { WriteContext, type WriteError, WriteNotFound } from "./write-context";
 
 export class ChatSidebarEdits extends Context.Tag(
@@ -77,15 +76,11 @@ export const ChatSidebarEditsLive = Layer.effect(
     ) {
       const writer = yield* context.inWorkspace(session, workspaceId);
       yield* ownConversation(session, workspaceId, conversationOf(change));
-      const accountId = writer.viewer.accountId;
-      const current = yield* store.sections(accountId);
       const target = sectionOf(change);
-      if (target !== null && !current.some((entry) => entry.id === target)) {
-        return yield* new WriteNotFound();
-      }
-      return yield* store.saveSections(
-        sidebarOwner(writer),
-        applySidebarEdit(current, change)
+      return yield* store.updateSections(writer.scope, (current) =>
+        target !== null && !current.some((entry) => entry.id === target)
+          ? Either.left(new WriteNotFound())
+          : Either.right(applySidebarEdit(current, change))
       );
     });
 

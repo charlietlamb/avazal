@@ -1,4 +1,5 @@
 import { ChatMessageImport } from "@avazal/chat-sync/chat-message-import";
+import { ChatMessageImportPlan } from "@avazal/chat-sync/chat-message-import-plan";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { MessageImportBatch } from "@avazal/schema/chat-message-import";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -21,8 +22,9 @@ export const chatImportMessages = ({
       Effect.zip(ChatMessageImport, CurrentMember),
       ([messages, session]) =>
         messages.importBatch(session, path.workspaceId, payload)
-    )
-  ).pipe(Effect.annotateLogs({ workspaceId: path.workspaceId }));
+    ),
+    { workspaceId: path.workspaceId }
+  );
 
 export const chatMessageImportPlan = ({
   path,
@@ -30,8 +32,8 @@ export const chatMessageImportPlan = ({
   readonly path: { readonly workspaceId: ChatWorkspaceId };
 }) =>
   Effect.flatMap(
-    Effect.zip(ChatMessageImport, CurrentMember),
-    ([messages, session]) => messages.plan(session, path.workspaceId)
+    Effect.zip(ChatMessageImportPlan, CurrentMember),
+    ([imports, session]) => imports.plan(session, path.workspaceId)
   ).pipe(
     Effect.catchTag("WriteNotFound", () =>
       Effect.fail(new HttpApiError.NotFound())
