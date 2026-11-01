@@ -95,7 +95,8 @@ html{overflow-y:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 img{max-width:100%;overflow-wrap:normal;word-break:normal}
 [data-missing-image]{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:middle}
-body [data-missing-image=filled]{padding:0 16px!important;border-radius:6px;background-color:color-mix(in srgb,currentColor 6%,transparent)!important;color:color-mix(in srgb,currentColor 45%,transparent)!important;font-size:12px!important;font-weight:400!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none!important}
+body [data-missing-image=inline]{height:24px;line-height:24px!important;padding:0 8px!important}
+body :is([data-missing-image=filled],[data-missing-image=inline]){padding:0 16px;border-radius:6px;background-color:color-mix(in srgb,currentColor 6%,transparent)!important;color:color-mix(in srgb,currentColor 45%,transparent)!important;font-size:12px!important;font-weight:400!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none!important}
 pre{white-space:pre-wrap}`;
 
 const appCss = (
@@ -171,6 +172,7 @@ export const emailDocument = (
   policy.setAttribute("http-equiv", "Content-Security-Policy");
   policy.setAttribute("content", framePolicy(window.location.origin));
   head.prepend(policy, style);
+  root.setAttribute("data-surface", surface);
   const srcDoc = `<!doctype html>${root.outerHTML}`;
   return {
     srcDoc,

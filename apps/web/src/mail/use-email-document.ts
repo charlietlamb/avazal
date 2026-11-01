@@ -1,10 +1,12 @@
 import { useTheme } from "next-themes";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   type EmailTheme,
   type EmailView,
   emailDocument,
 } from "@/mail/email-html";
+
+const ignoreChanges = () => () => undefined;
 
 const INITIAL_VIEW: EmailView = { original: false, showQuoted: false };
 
@@ -24,12 +26,17 @@ export type EmailDocumentState = ReturnType<typeof useEmailDocument>;
 export function useEmailDocument(html: string | null) {
   const [view, setView] = useState(INITIAL_VIEW);
   const dark = useTheme().resolvedTheme === "dark";
+  const hydrated = useSyncExternalStore(
+    ignoreChanges,
+    () => true,
+    () => false
+  );
   const email = useMemo(
     () =>
-      html === null || typeof window === "undefined"
+      html === null || !hydrated
         ? null
         : emailDocument(html, view, currentTheme(), dark),
-    [html, view, dark]
+    [html, view, dark, hydrated]
   );
   return {
     email,

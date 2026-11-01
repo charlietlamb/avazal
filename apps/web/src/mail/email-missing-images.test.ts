@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { replaceMissingImages } from "@/mail/email-missing-images";
 
-const render = (body: string) => {
-  const { document } = new JSDOM(`<body>${body}</body>`).window;
+const render = (body: string, surface = "paper") => {
+  const { document } = new JSDOM(
+    `<html data-surface="${surface}"><body>${body}</body></html>`
+  ).window;
   for (const image of document.images) {
     Object.defineProperty(image, "complete", { value: true });
   }
@@ -20,6 +22,15 @@ describe("replaceMissingImages", () => {
     expect(document.querySelector("img")).toBeNull();
     expect(document.querySelector("[data-missing-image]")).toBeNull();
     expect(document.body.textContent).toBe("Hi");
+  });
+
+  test("keeps the alt text of an unsized image in plain mail", () => {
+    const box = render(
+      '<p><img src="cid:x" alt="Screenshot of the error"></p>',
+      "app"
+    ).querySelector<HTMLElement>("[data-missing-image]");
+    expect(box?.dataset.missingImage).toBe("inline");
+    expect(box?.textContent).toBe("Screenshot of the error");
   });
 
   test("keeps an empty box for a failed icon so columns stay aligned", () => {

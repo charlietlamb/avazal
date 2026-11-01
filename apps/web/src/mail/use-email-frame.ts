@@ -32,6 +32,7 @@ interface Shown {
   readonly size: FrameSize;
   readonly srcDoc: string;
   readonly version: string;
+  readonly width: number;
 }
 
 const naturalWidthOf = (document: Document) => {
@@ -100,10 +101,27 @@ export function useEmailFrame({
       if (current !== null) {
         return current;
       }
-      const cached = cachedFrameSize(version, available());
-      return cached ? { version, srcDoc, size: cached } : null;
+      const width = available();
+      const cached = cachedFrameSize(version, width);
+      return cached ? { version, srcDoc, size: cached, width } : null;
     });
   }, [version, srcDoc]);
+
+  const layout = (frame: HTMLIFrameElement, document: Document) => {
+    const width = available();
+    const naturalWidth = naturalWidthOf(document);
+    const floor = minWidth ?? width;
+    const frameWidth = framed
+      ? framedWidth(width, naturalWidth, floor, padding)
+      : width;
+    const { layoutWidth, zoom } = frameLayout(naturalWidth, frameWidth, floor);
+    const previous = { width: frame.style.width, zoom: frame.style.zoom };
+    frame.style.width = `${layoutWidth}px`;
+    frame.style.zoom = String(zoom);
+    const height = document.documentElement.scrollHeight;
+    Object.assign(frame.style, previous);
+    return { width, size: { height, naturalWidth, layoutWidth, zoom } };
+  };
 
   const measure = async (
     frame: HTMLIFrameElement,
@@ -119,24 +137,13 @@ export function useEmailFrame({
     if (latest.current !== measured) {
       return;
     }
-    const width = available();
-    const naturalWidth = naturalWidthOf(document);
-    const floor = minWidth ?? width;
-    const frameWidth = framed
-      ? framedWidth(width, naturalWidth, floor, padding)
-      : width;
-    const { layoutWidth, zoom } = frameLayout(naturalWidth, frameWidth, floor);
-    const previous = { width: frame.style.width, zoom: frame.style.zoom };
-    frame.style.width = `${layoutWidth}px`;
-    frame.style.zoom = String(zoom);
-    const height = document.documentElement.scrollHeight;
-    Object.assign(frame.style, previous);
-    const size = { height, naturalWidth, layoutWidth, zoom };
+    const { width, size } = layout(frame, document);
     rememberFrameSize(measured, width, size);
-    setShown({ version: measured, srcDoc: measuredDoc, size });
+    setShown({ version: measured, srcDoc: measuredDoc, size, width });
   };
 
   const shownVersion = shown?.version ?? null;
+  const shownWidth = shown?.width ?? 0;
   useEffect(() => {
     const frame = shownVersion ? frames.current.get(shownVersion) : undefined;
     const document = frame?.contentDocument;
@@ -145,6 +152,16 @@ export function useEmailFrame({
     }
     const resize = () => {
       if (document.readyState !== "complete") {
+        return;
+      }
+      if (available() !== shownWidth) {
+        const relaid = layout(frame, document);
+        rememberFrameSize(shownVersion, relaid.width, relaid.size);
+        setShown((current) =>
+          current?.version === shownVersion
+            ? { ...current, ...relaid }
+            : current
+        );
         return;
       }
       const height = document.documentElement.scrollHeight;
@@ -156,7 +173,13 @@ export function useEmailFrame({
           : { ...current, size: { ...current.size, height } }
       );
     };
-    const stopResize = observeResize([document.documentElement], resize);
+    const container = host.current?.parentElement;
+    const stopResize = observeResize(
+      container
+        ? [document.documentElement, container]
+        : [document.documentElement],
+      resize
+    );
     const stopKeys = forwardKeys(document);
     const stopMissing = watchMissingImages(document);
     const openLink = openObjectOnClick(openObject);
@@ -167,7 +190,7 @@ export function useEmailFrame({
       stopMissing();
       document.removeEventListener("click", openLink);
     };
-  }, [shownVersion, openObject]);
+  }, [shownVersion, shownWidth, openObject]);
 
   const documents =
     shown === null || shown.version === version
