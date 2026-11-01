@@ -12,6 +12,7 @@ import {
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { BillingOff } from "@avazal/billing/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -65,6 +66,7 @@ const AuthTest = AuthLive.pipe(
         appName: "Avazal",
         from: "Avazal <test@example.com>",
       }),
+      BillingOff,
       Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
       Layer.succeed(OrganizationDeletion, {
         beforeDelete: async () => undefined,

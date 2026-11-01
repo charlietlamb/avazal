@@ -23,6 +23,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/billing": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",

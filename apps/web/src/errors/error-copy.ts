@@ -55,6 +55,10 @@ const ERROR_COPY: Record<AppErrorTag, ErrorCopy> = {
     description: "Sign in again, or ask a teammate to invite you.",
     action: "signIn",
   },
+  AccessPending: {
+    title: "Your workspace is on the waitlist",
+    description: "You'll get in as soon as it's approved.",
+  },
   ReconnectRequired: {
     title: "Gmail needs reconnecting",
     description: "Avazal lost access to your Gmail.",

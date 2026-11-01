@@ -4,6 +4,7 @@ import {
 } from "@avazal/schema/attachment";
 import { SendBlock } from "@avazal/schema/deliverability";
 import {
+  AccessPending,
   NoOrganization,
   PermissionRequired,
   RateLimited,
@@ -47,6 +48,7 @@ export const AppError = Schema.Union(
   plain("BadRequest"),
   plain("Conflict"),
   plain("NoOrganization"),
+  plain("AccessPending"),
   plain("ReconnectRequired"),
   plain("NoMailbox"),
   plain("AlreadySent"),
@@ -93,6 +95,7 @@ const HttpApiDecodeError = Schema.TaggedStruct("HttpApiDecodeError", {
 const decodeKnown = Schema.decodeUnknownOption(
   Schema.Union(
     NoOrganization,
+    AccessPending,
     ReconnectRequired,
     RateLimited,
     ServerError,
@@ -172,12 +175,16 @@ const fromBody = (body: unknown, traceId: string | null) =>
     });
   });
 
-type PlainTag = Exclude<
-  AppErrorTag,
-  "InvalidRecipients" | "RateLimited" | "SendNeedsConfirmation" | "Unknown"
->;
+type StatusTag =
+  | "BadRequest"
+  | "Unauthorized"
+  | "Forbidden"
+  | "NotFound"
+  | "Conflict"
+  | "ServerUnreachable"
+  | "ServerError";
 
-const BY_STATUS: Readonly<Record<number, PlainTag>> = {
+const BY_STATUS: Readonly<Record<number, StatusTag>> = {
   400: "BadRequest",
   401: "Unauthorized",
   403: "Forbidden",
@@ -192,7 +199,8 @@ const fromStatus = (status: number, received: Received): AppError => {
   if (status === 429) {
     return { _tag: "RateLimited", ...received, retryAfterSeconds: null };
   }
-  const tag = BY_STATUS[status] ?? (status >= 500 ? "ServerError" : null);
+  const tag: StatusTag | null =
+    BY_STATUS[status] ?? (status >= 500 ? "ServerError" : null);
   return tag === null
     ? { _tag: "Unknown", ...received, serverTag: null }
     : { _tag: tag, ...received };

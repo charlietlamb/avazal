@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useSlackLinks } from "@/chat/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
+import { Waitlist } from "@/components/auth/waitlist";
 import { Landing } from "@/components/landing/landing";
 import { AppCommandMenu } from "@/components/shell/app-command-menu";
 import { authClient } from "@/lib/auth-client";
@@ -33,6 +34,9 @@ function AuthedLayout() {
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {
     return desktop === null ? <Landing /> : <DesktopSignIn />;
+  }
+  if (session === "waitlisted") {
+    return <Waitlist />;
   }
   return (
     <>

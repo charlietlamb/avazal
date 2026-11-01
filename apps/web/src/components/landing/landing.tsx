@@ -5,7 +5,6 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { UseTestOrgButton } from "@/components/auth/use-test-org-button";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingMark } from "@/components/landing/landing-mark";
-import { REQUEST_ACCESS_URL } from "@/lib/request-access";
 import { useSignInResult } from "@/lib/use-sign-in-result";
 
 export function Landing() {
@@ -25,17 +24,10 @@ export function Landing() {
           There's nothing new to learn. It sits across your mail, Slack and
           calendar, and drafts the next step for the right person.
         </p>
-        <div className="flex flex-wrap items-center gap-2.5 pt-4">
-          <a
-            className={buttonVariants({ variant: "brand", size: "lg" })}
-            href={REQUEST_ACCESS_URL}
-            rel="noopener"
-            target="_blank"
-          >
-            Request access
-          </a>
+        <div className="pt-4">
           <GoogleSignInButton
-            className={buttonVariants({ variant: "outline", size: "lg" })}
+            className={buttonVariants({ variant: "brand", size: "lg" })}
+            label="Continue with Google"
           />
         </div>
         {import.meta.env.DEV ? <UseTestOrgButton /> : null}

@@ -192,6 +192,7 @@
       "name": "@avazal/auth",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/billing": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -419,6 +420,7 @@
       },
       "devDependencies": {
         "@avazal/auth": "workspace:*",
+        "@avazal/billing": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/email": "workspace:*",
@@ -525,6 +527,7 @@
         "pg": "catalog:",
       },
       "devDependencies": {
+        "@avazal/billing": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/gmail-fake": "workspace:*",
         "@avazal/testing": "workspace:*",

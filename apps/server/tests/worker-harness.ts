@@ -26,7 +26,6 @@ import { Membership, MembershipLive } from "@avazal/auth/membership";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
-import { BillingOff } from "@avazal/billing/billing";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarConfig } from "@avazal/calendar/google-calendar";
 import { ContactBookLive } from "@avazal/contacts/contact-book";
@@ -95,6 +94,7 @@ import { SchedulingLive } from "../src/scheduling-live";
 import { AiWorkerLive } from "../src/worker/ai-worker-live";
 import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
+import { TestBilling } from "./test-billing";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
@@ -207,7 +207,7 @@ const Infrastructure = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(
-    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, BillingOff)
+    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, TestBilling)
   )
 );
 
