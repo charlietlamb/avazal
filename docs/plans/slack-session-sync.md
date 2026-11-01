@@ -117,22 +117,25 @@ throwaway harnesses.
 
 Implemented in `apps/desktop/src/main/slack/`:
 
-- `reader.ts` — the in-page reader source + `buildReadExpression(teamId)`.
-- `view.ts` — hidden `BrowserWindow` on the `persist:slack` partition, reused;
-  `read(teamId)` runs the reader via `executeJavaScript` with a 20s timeout;
-  `connect(onSignedIn)` shows the window only when signed out and auto-hides
-  once a workspace appears. Its session denies all permissions and is exempted
-  from the main-window navigation guard.
-- `api.ts` — `net.fetch` calls to `GET /v1/chat/workspaces` and
-  `PUT /v1/chat/workspaces/:id/followed-threads` with the app cookie jar.
-- `sync.ts` — the controller: list Slack connections, read each, verify the
-  Slack member matches, import; throttled and single-flight. Unit tested.
+- `view.ts` — the `persist:slack` session: `signIn` shows a window only for
+  sign-in, `token`/`refresh` read the session token, `post` calls the Slack
+  Web API. Its session is exempted from the main-window navigation guard.
+- `local-config.ts` — finds a team's token in `localConfig_v2`, Grid-aware.
+- `web-api.ts` — `SlackWeb`: Slack Web API calls with the session token.
+- `api.ts` / `import-api.ts` — `net.fetch` calls to `GET /v1/chat/workspaces`
+  and the snapshot `PUT`s with the app cookie jar.
+- `slack-pages.ts` — bounded cursor pagination that reports completeness.
+- `slack-followed-threads.ts` — reads `subscriptions.thread.getTimestamps` and
+  pushes the followed-threads snapshot.
+- `slack-channel-sections.ts` — reads sidebar sections and pushes them.
+- `snapshot-sync.ts` — the controller: list Slack connections, verify the
+  Slack member matches, run each snapshot task; coalesced and on a timer.
+  Unit tested.
 
-Wiring: `index.ts` creates the view before `harden` (with the exemption), builds
-the sync over the cookie jar, exposes `connectSlackSession` and
-`syncSlackThreads` invokes, and runs a sync 8s after launch and every 15 min.
-`security.ts harden` takes an exemption predicate. `connect-chat.ts` triggers
-`connectSlackSession` when a desktop user connects Slack.
+Wiring: `index.ts` creates the view before `harden` (with the exemption),
+builds `desktop-slack.ts` over the cookie jar, exposes `signInSlack` and
+`syncSlackThreads` invokes, and starts a sync 8s after launch. `runtime.ts`
+runs the snapshot tasks every 15 min.
 
 Not yet done: a live end-to-end run inside a packaged/dev desktop build
 (needs the one-time Slack sign-in in the app window), and the web-only transport.
