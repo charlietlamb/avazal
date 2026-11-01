@@ -11,6 +11,7 @@ import type {
 } from "@avazal/schema/chat-sidebar-sections";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
+import { sidebarOwner } from "./sidebar-owner";
 import { WriteContext, type WriteError, WriteNotFound } from "./write-context";
 
 export class ChatSidebarEdits extends Context.Tag(
@@ -83,11 +84,7 @@ export const ChatSidebarEditsLive = Layer.effect(
         return yield* new WriteNotFound();
       }
       return yield* store.saveSections(
-        {
-          accountId,
-          organizationId: writer.viewer.workspace.organizationId,
-          workspaceId: writer.workspaceId,
-        },
+        sidebarOwner(writer),
         applySidebarEdit(current, change)
       );
     });

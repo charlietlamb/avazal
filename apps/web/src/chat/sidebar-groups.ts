@@ -1,7 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-api";
 import {
-  DEFAULT_SECTIONS,
+  missingDefaults,
+  SHOWN_SECTION_TYPES,
   type SidebarSection,
   type SidebarSectionType,
 } from "@avazal/schema/chat-sidebar-sections";
@@ -33,13 +34,8 @@ const LABELS: Partial<Record<SidebarSectionType, string>> = {
   slack_connect: "External",
 };
 
-const SHOWN_TYPES: ReadonlySet<SidebarSectionType> = new Set([
-  "stars",
-  "standard",
-  "slack_connect",
-  "channels",
-  "direct_messages",
-]);
+export const sectionLabel = (section: Pick<SidebarSection, "name" | "type">) =>
+  LABELS[section.type] ?? section.name ?? "Untitled";
 
 const HIDDEN_WHEN_EMPTY: ReadonlySet<SidebarSectionType> = new Set([
   "stars",
@@ -67,10 +63,8 @@ const visible = (
       !(row.conversation.archived || (hideMuted && row.muted));
 
 const withBuiltIns = (sections: readonly SidebarSection[]) => [
-  ...sections.filter((section) => SHOWN_TYPES.has(section.type)),
-  ...DEFAULT_SECTIONS.filter(
-    (fallback) => !sections.some((section) => section.type === fallback.type)
-  ),
+  ...sections.filter((section) => SHOWN_SECTION_TYPES.has(section.type)),
+  ...missingDefaults(new Set(sections.map((section) => section.type))),
 ];
 
 const homeOf = (
@@ -143,7 +137,7 @@ export const sidebarGroups = (
       {
         section,
         collapsed: section.collapsed,
-        label: LABELS[section.type] ?? section.name ?? "Untitled",
+        label: sectionLabel(section),
         rows: sectionRows.toSorted(order),
       },
     ];

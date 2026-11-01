@@ -4,6 +4,7 @@ import {
 } from "@avazal/schema/chat-sidebar-sections";
 import { Duration, Effect, Option, Schema } from "effect";
 import { ImportApi } from "./import-api";
+import { collectPages } from "./slack-pages";
 import { snapshotTask } from "./snapshot-sync";
 import { SlackWeb } from "./web-api";
 
@@ -38,7 +39,7 @@ const OneSection = Schema.Struct({ channel_section: WireSection });
 
 const toType = Schema.decodeUnknownOption(SidebarSectionType);
 
-const present = (value: string | undefined) =>
+const blankToNull = (value: string | undefined) =>
   value === undefined || value === "" ? null : value;
 
 const orderSections = (
@@ -66,26 +67,30 @@ const orderSections = (
 
 const remainingIds = (teamId: string, section: WireSection) =>
   Effect.gen(function* () {
-    const web = yield* SlackWeb;
-    const ids = [...(section.channel_ids_page?.channel_ids ?? [])];
-    let cursor = section.channel_ids_page?.cursor ?? "";
-    for (let page = 0; cursor && page < MAX_SECTION_PAGES; page++) {
-      const next = yield* web.call(
-        teamId,
-        GET,
-        { channel_section_id: section.channel_section_id, cursor },
-        OneSection
-      );
-      const fresh = (
-        next.channel_section.channel_ids_page?.channel_ids ?? []
-      ).filter((id) => !ids.includes(id));
-      if (fresh.length === 0) {
-        break;
-      }
-      ids.push(...fresh);
-      cursor = next.channel_section.channel_ids_page?.cursor ?? "";
+    const first = section.channel_ids_page?.channel_ids ?? [];
+    const cursor = section.channel_ids_page?.cursor ?? "";
+    if (cursor === "") {
+      return first;
     }
-    return ids;
+    const web = yield* SlackWeb;
+    const rest = yield* collectPages(
+      cursor,
+      (next) =>
+        Effect.map(
+          web.call(
+            teamId,
+            GET,
+            { channel_section_id: section.channel_section_id, cursor: next },
+            OneSection
+          ),
+          (result) => ({
+            items: result.channel_section.channel_ids_page?.channel_ids ?? [],
+            next: result.channel_section.channel_ids_page?.cursor ?? "",
+          })
+        ),
+      MAX_SECTION_PAGES
+    );
+    return [...new Set([...first, ...rest.items])];
   });
 
 const toSection = (
@@ -94,8 +99,8 @@ const toSection = (
 ): typeof SlackSidebarSection.Encoded => ({
   externalId: section.channel_section_id,
   type: Option.getOrElse(toType(section.type), () => "unknown" as const),
-  name: present(section.name),
-  emoji: present(section.emoji),
+  name: blankToNull(section.name),
+  emoji: blankToNull(section.emoji),
   conversationIds,
 });
 

@@ -4,12 +4,16 @@ import { and, eq, notInArray } from "drizzle-orm";
 import { appendChatEvents, type WorkspaceScope } from "./chat-events";
 import type { Db } from "./tx";
 
+export interface SidebarOwner extends WorkspaceScope {
+  readonly accountId: ChatAccountId;
+}
+
 type SectionRow = typeof chatSidebarSection.$inferInsert;
 type ItemRow = typeof chatSidebarSectionItem.$inferInsert;
 
 export const writeSidebar = (
   db: Db,
-  owner: WorkspaceScope & { readonly accountId: ChatAccountId },
+  owner: SidebarOwner,
   rows: readonly SectionRow[],
   items: readonly ItemRow[],
   at: Date

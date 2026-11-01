@@ -56,14 +56,7 @@ export class ApiStatusError extends Error {
   }
 }
 
-export interface SnapshotInput {
-  readonly memberId: string;
-  readonly threads: readonly {
-    readonly conversationId: string;
-    readonly rootId: string;
-    readonly lastReadId: string | null;
-  }[];
-}
+export type SnapshotInput = typeof FollowedThreadsSnapshot.Encoded;
 
 export interface SlackApi {
   readonly importMessages: (
