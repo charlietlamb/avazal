@@ -2,13 +2,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { SlackWorkspaceRef } from "@avazal/schema/desktop";
 import { Either, Option, Schema } from "effect";
 
-const decodeOff = Schema.decodeUnknownOption(
-  Schema.parseJson(Schema.Array(SlackWorkspaceRef))
+const decodeEntries = Schema.decodeUnknownOption(
+  Schema.parseJson(Schema.Array(Schema.Unknown))
 );
+const decodeRef = Schema.decodeUnknownOption(SlackWorkspaceRef);
 
 const readOff = (file: string): readonly SlackWorkspaceRef[] =>
   Either.getRight(Either.try(() => readFileSync(file, "utf8"))).pipe(
-    Option.flatMap(decodeOff),
+    Option.flatMap(decodeEntries),
+    Option.map((entries) =>
+      entries.flatMap((entry) => Option.toArray(decodeRef(entry)))
+    ),
     Option.getOrElse(() => [])
   );
 

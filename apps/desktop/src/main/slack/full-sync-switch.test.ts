@@ -32,4 +32,13 @@ describe("full sync switch", () => {
     writeFileSync(file, "{not json");
     expect(makeFullSyncSwitch(file).offWorkspaces()).toEqual([]);
   });
+
+  test("a bad entry is dropped without turning the others back on", () => {
+    const file = freshFile();
+    writeFileSync(
+      file,
+      JSON.stringify([{ workspaceId: "cw_1", teamId: "T1" }, { teamId: 7 }])
+    );
+    expect(makeFullSyncSwitch(file).offWorkspaces()).toEqual(["cw_1"]);
+  });
 });
