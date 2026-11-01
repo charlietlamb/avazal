@@ -17,9 +17,9 @@ import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
-import { makeSlackApi } from "./slack/api";
 import { makeDesktopSlack } from "./slack/desktop-slack";
 import { makeFullSyncSwitch } from "./slack/full-sync-switch";
+import { importApiLayer } from "./slack/import-api";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
@@ -126,7 +126,7 @@ const start = async () => {
   const slack = makeDesktopSlack({
     view: slackView,
     api: jar.then((ready) =>
-      makeSlackApi({ apiUrl: config.apiUrl, jar: ready })
+      importApiLayer({ apiUrl: config.apiUrl, jar: ready })
     ),
     emit: (statuses) => send("slackImport", statuses),
     fullSync: makeFullSyncSwitch(

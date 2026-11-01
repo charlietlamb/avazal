@@ -23,7 +23,10 @@ const followed = [{ channel: "C1", root: "1.1" }];
 
 const setup = (
   options: {
+    readonly enterpriseId?: string;
     readonly serverMember?: string;
+    readonly serverTeam?: string;
+    readonly slackTeam?: string;
     readonly signedOut?: boolean;
     readonly tasks?: readonly SnapshotTask[];
   } = {}
@@ -32,10 +35,15 @@ const setup = (
     channels: [],
     followed,
     signedOut: options.signedOut ?? false,
+    ...(options.slackTeam === undefined ? {} : { teamId: options.slackTeam }),
+    ...(options.enterpriseId === undefined
+      ? {}
+      : { enterpriseId: options.enterpriseId }),
   });
   const server = makeFakeServer({
     channels: [],
     memberId: options.serverMember ?? "U1",
+    ...(options.serverTeam === undefined ? {} : { teamId: options.serverTeam }),
   });
   const web = SlackWebLive.pipe(
     Layer.provide(slack.transport),
@@ -95,6 +103,25 @@ describe("slack snapshot sync", () => {
     ]);
     expect(signedOut.server.threadSnapshots).toHaveLength(0);
     expect(mismatch.server.threadSnapshots).toHaveLength(0);
+  });
+
+  test("an Enterprise Grid session matches a connection stored under the org id", async () => {
+    const grid = setup({
+      slackTeam: "T1",
+      enterpriseId: "E1",
+      serverTeam: "E1",
+    });
+    const elsewhere = setup({
+      slackTeam: "T1",
+      enterpriseId: "E2",
+      serverTeam: "E1",
+    });
+    expect([
+      (await grid.run(syncNow)).map((outcome) => outcome.status),
+      (await elsewhere.run(syncNow)).map((outcome) =>
+        outcome.status === "skipped" ? outcome.reason : outcome.status
+      ),
+    ]).toEqual([["synced"], ["account_mismatch"]]);
   });
 
   test("a failing task does not block the others", async () => {

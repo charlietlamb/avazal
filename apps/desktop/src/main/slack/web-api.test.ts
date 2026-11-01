@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, Option } from "effect";
 import { slackPacerLayer } from "./pacer";
 import { followedThreads } from "./slack-followed-threads";
-import { skipReason } from "./snapshot-sync";
+import { syncErrorReason } from "./sync-error";
 import {
   type SlackResponse,
   SlackTransport,
@@ -15,10 +15,15 @@ const readFollowedThreads = (teamId: string) =>
     const web = yield* SlackWeb;
     const who = yield* web.identity(teamId);
     const threads = yield* followedThreads(teamId);
-    return { ok: true as const, ...who, threads };
+    return {
+      ok: true as const,
+      memberId: who.user_id,
+      teamId: who.team_id,
+      threads,
+    };
   }).pipe(
     Effect.catchAll((error) =>
-      Effect.succeed({ ok: false as const, error: skipReason(error) })
+      Effect.succeed({ ok: false as const, error: syncErrorReason(error) })
     )
   );
 

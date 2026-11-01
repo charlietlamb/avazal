@@ -1,3 +1,4 @@
+import { AuthTest } from "@avazal/slack/auth-test";
 import {
   Context,
   Duration,
@@ -76,14 +77,9 @@ const Envelope = Schema.Struct({
   error: Schema.optional(Schema.String),
 });
 
-export const NextCursor = Schema.optional(
+const NextCursor = Schema.optional(
   Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
 );
-
-const AuthTest = Schema.Struct({
-  user_id: Schema.String,
-  team_id: Schema.String,
-});
 
 const ChannelCount = Schema.Struct({
   id: Schema.String,
@@ -116,11 +112,6 @@ const toPage = (result: typeof History.Type) => ({
   hasMore: result.has_more,
   nextCursor: result.response_metadata?.next_cursor || null,
 });
-
-export interface SlackIdentity {
-  readonly memberId: string;
-  readonly teamId: string;
-}
 
 export interface ConversationCount {
   readonly latest: string | null;
@@ -224,7 +215,7 @@ export class SlackWeb extends Context.Tag("@avazal/desktop/SlackWeb")<
     ) => Effect.Effect<HistoryPage, SlackWebError>;
     readonly identity: (
       teamId: string
-    ) => Effect.Effect<SlackIdentity, SlackWebError>;
+    ) => Effect.Effect<AuthTest, SlackWebError>;
     readonly replies: (
       teamId: string,
       request: RepliesRequest
@@ -302,10 +293,9 @@ export const SlackWebLive = Layer.effect(
       );
 
     const identity = (teamId: string) =>
-      Effect.map(call(teamId, "auth.test", {}, AuthTest), (auth) => ({
-        memberId: auth.user_id,
-        teamId: auth.team_id,
-      })).pipe(Effect.withSpan("SlackWeb.identity"));
+      call(teamId, "auth.test", {}, AuthTest).pipe(
+        Effect.withSpan("SlackWeb.identity")
+      );
 
     const counts = (teamId: string) =>
       Effect.map(

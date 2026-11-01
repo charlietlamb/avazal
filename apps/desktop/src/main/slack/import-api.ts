@@ -1,89 +1,177 @@
-import type { FollowedThreadsImported } from "@avazal/schema/chat-followed-threads";
-import type {
+import {
+  activeSlackConnections,
+  type SlackConnectionRef,
+} from "@avazal/schema/chat-connection-ref";
+import {
+  FollowedThreadsImported,
+  FollowedThreadsSnapshot,
+} from "@avazal/schema/chat-followed-threads";
+import {
   ImportPlan,
   MessageImportBatch,
   MessageImported,
 } from "@avazal/schema/chat-message-import";
-import type {
+import {
   SidebarImported,
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat-sidebar-sections";
+import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { Context, Effect, Layer, Schema } from "effect";
+import { net } from "electron";
+import type { CookieJar } from "../cookie-jar";
 import {
-  ApiStatusError,
-  type SlackApi,
-  type SlackConnection,
-  type SnapshotInput,
-} from "./api";
+  type ImportApiError,
+  ImportApiFailed,
+  ImportApiMalformed,
+  ImportRejected,
+} from "./import-api-errors";
 
 const REJECTED_STATUS = 422;
-export const UNAUTHORIZED_STATUS = 401;
-
-export class ImportApiFailed extends Schema.TaggedError<ImportApiFailed>()(
-  "ImportApiFailed",
-  { path: Schema.String, status: Schema.Number }
-) {}
-
-export class ImportRejected extends Schema.TaggedError<ImportRejected>()(
-  "ImportRejected",
-  {}
-) {}
 
 export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
   ImportApi,
   {
     readonly connections: Effect.Effect<
-      readonly SlackConnection[],
-      ImportApiFailed
+      readonly SlackConnectionRef[],
+      ImportApiError
     >;
     readonly importBatch: (
       workspaceId: string,
       batch: MessageImportBatch
-    ) => Effect.Effect<MessageImported, ImportApiFailed | ImportRejected>;
+    ) => Effect.Effect<MessageImported, ImportApiError | ImportRejected>;
     readonly importThreads: (
       workspaceId: string,
-      snapshot: SnapshotInput
-    ) => Effect.Effect<FollowedThreadsImported, ImportApiFailed>;
+      snapshot: typeof FollowedThreadsSnapshot.Encoded
+    ) => Effect.Effect<FollowedThreadsImported, ImportApiError>;
     readonly importSidebar: (
       workspaceId: string,
       snapshot: typeof SlackSidebarSnapshot.Encoded
-    ) => Effect.Effect<SidebarImported, ImportApiFailed>;
+    ) => Effect.Effect<SidebarImported, ImportApiError>;
     readonly plan: (
       workspaceId: string
-    ) => Effect.Effect<ImportPlan, ImportApiFailed>;
+    ) => Effect.Effect<ImportPlan, ImportApiError>;
   }
 >() {}
 
-const apiCall = <A>(path: string, run: () => Promise<A>) =>
-  Effect.tryPromise({
-    try: run,
-    catch: (error) =>
-      new ImportApiFailed({
-        path,
-        status: error instanceof ApiStatusError ? error.status : 0,
-      }),
-  });
+export interface ImportApiOptions {
+  readonly apiUrl: string;
+  readonly jar: CookieJar;
+  readonly request?: (url: string, init: RequestInit) => Promise<Response>;
+}
 
-export const importApiLayer = (api: SlackApi) =>
-  Layer.succeed(
-    ImportApi,
-    ImportApi.of({
-      connections: apiCall("connections", () => api.slackConnections()),
-      plan: (workspaceId) => apiCall("plan", () => api.importPlan(workspaceId)),
-      importSidebar: (workspaceId, snapshot) =>
-        apiCall("sidebar-import", () =>
-          api.importSidebar(workspaceId, snapshot)
-        ),
-      importThreads: (workspaceId, snapshot) =>
-        apiCall("followed-threads", () =>
-          api.importThreads(workspaceId, snapshot)
-        ),
-      importBatch: (workspaceId, batch) =>
-        apiCall("import", () => api.importMessages(workspaceId, batch)).pipe(
-          Effect.catchIf(
-            (error) => error.status === REJECTED_STATUS,
-            () => Effect.fail(new ImportRejected())
-          )
-        ),
-    })
+const jsonBody = <A, I>(path: string, schema: Schema.Schema<A, I>, value: A) =>
+  Schema.encode(Schema.parseJson(schema))(value).pipe(
+    Effect.mapError(() => new ImportApiMalformed({ path }))
   );
+
+const validJsonBody = <A, I>(
+  path: string,
+  schema: Schema.Schema<A, I>,
+  input: I
+) =>
+  Schema.decode(schema)(input).pipe(
+    Effect.mapError(() => new ImportApiMalformed({ path })),
+    Effect.flatMap((value) => jsonBody(path, schema, value))
+  );
+
+const put = (body: string): RequestInit => ({
+  method: "PUT",
+  headers: { "content-type": "application/json" },
+  body,
+});
+
+const GET: RequestInit = { method: "GET" };
+
+export const makeImportApi = ({
+  apiUrl,
+  jar,
+  request = (url, init) => net.fetch(url, init),
+}: ImportApiOptions): typeof ImportApi.Service => {
+  const call = <A>(
+    path: string,
+    init: RequestInit,
+    decode: (json: unknown) => Effect.Effect<A, unknown>
+  ) =>
+    Effect.tryPromise({
+      try: () =>
+        request(new URL(path, apiUrl).href, {
+          ...init,
+          headers: {
+            ...init.headers,
+            cookie: jar.header(),
+            "electron-origin": `${DESKTOP_SCHEME}:/`,
+          },
+        }),
+      catch: () => new ImportApiFailed({ path, status: 0 }),
+    }).pipe(
+      Effect.tap((response) =>
+        Effect.sync(() => jar.merge(response.headers.getSetCookie()))
+      ),
+      Effect.filterOrFail(
+        (response) => response.ok,
+        (response) => new ImportApiFailed({ path, status: response.status })
+      ),
+      Effect.flatMap((response) =>
+        Effect.tryPromise({
+          try: (): Promise<unknown> => response.json(),
+          catch: () => new ImportApiMalformed({ path }),
+        })
+      ),
+      Effect.flatMap((json) =>
+        decode(json).pipe(
+          Effect.mapError(() => new ImportApiMalformed({ path }))
+        )
+      )
+    );
+
+  const workspacePath = (workspaceId: string, rest: string) =>
+    `/v1/chat/workspaces/${workspaceId}/${rest}`;
+
+  return ImportApi.of({
+    connections: call("/v1/chat/workspaces", GET, (json) =>
+      Effect.try(() => activeSlackConnections(json))
+    ).pipe(Effect.withSpan("ImportApi.connections")),
+    plan: (workspaceId) =>
+      call(
+        workspacePath(workspaceId, "messages/import"),
+        GET,
+        Schema.decodeUnknown(ImportPlan)
+      ).pipe(Effect.withSpan("ImportApi.plan")),
+    importThreads: (workspaceId, snapshot) => {
+      const path = workspacePath(workspaceId, "followed-threads");
+      return validJsonBody(path, FollowedThreadsSnapshot, snapshot).pipe(
+        Effect.flatMap((body) =>
+          call(path, put(body), Schema.decodeUnknown(FollowedThreadsImported))
+        ),
+        Effect.withSpan("ImportApi.importThreads")
+      );
+    },
+    importSidebar: (workspaceId, snapshot) => {
+      const path = workspacePath(workspaceId, "sidebar-import");
+      return validJsonBody(path, SlackSidebarSnapshot, snapshot).pipe(
+        Effect.flatMap((body) =>
+          call(path, put(body), Schema.decodeUnknown(SidebarImported))
+        ),
+        Effect.withSpan("ImportApi.importSidebar")
+      );
+    },
+    importBatch: (workspaceId, batch) => {
+      const path = workspacePath(workspaceId, "messages/import");
+      return jsonBody(path, MessageImportBatch, batch).pipe(
+        Effect.flatMap((body) =>
+          call(path, put(body), Schema.decodeUnknown(MessageImported))
+        ),
+        Effect.catchIf(
+          (error) =>
+            error._tag === "ImportApiFailed" &&
+            error.status === REJECTED_STATUS,
+          () => Effect.fail(new ImportRejected())
+        ),
+        Effect.withSpan("ImportApi.importBatch")
+      );
+    },
+  });
+};
+
+export const importApiLayer = (options: ImportApiOptions) =>
+  Layer.succeed(ImportApi, makeImportApi(options));

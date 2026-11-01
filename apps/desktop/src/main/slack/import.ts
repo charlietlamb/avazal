@@ -1,3 +1,4 @@
+import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type {
   ImportBackfill,
@@ -21,16 +22,18 @@ import {
   TQueue,
   TRef,
 } from "effect";
-import type { SlackConnection } from "./api";
-import {
-  ImportApi,
-  type ImportApiFailed,
-  type ImportRejected,
-  UNAUTHORIZED_STATUS,
-} from "./import-api";
+import { ImportApi } from "./import-api";
 import { hasNewer, importOrder } from "./import-order";
 import { SlackPriority } from "./pacer";
-import { type HistoryPage, SlackWeb, type SlackWebError } from "./web-api";
+import { signedInAs } from "./slack-account";
+import {
+  apiSignedOut,
+  type ImportStatus,
+  type SyncError,
+  syncErrorReason,
+  syncErrorStatus,
+} from "./sync-error";
+import { type HistoryPage, SlackWeb } from "./web-api";
 
 const HOT_PAGE = 100;
 const WARM_PAGE = 200;
@@ -58,8 +61,6 @@ export type ImportFocus =
       readonly rootId: string;
       readonly workspaceId: string;
     };
-
-export type ImportStatus = "ok" | "signed_out" | "account_mismatch";
 
 type Work = "history" | "forward" | "thread";
 
@@ -95,21 +96,14 @@ interface Channel {
 
 interface Workspace {
   readonly channels: ReadonlyMap<string, Channel>;
-  readonly connection: SlackConnection;
+  readonly connection: SlackConnectionRef;
   readonly memberId: ExternalId;
 }
-
-type TaskError = SlackWebError | ImportApiFailed | ImportRejected;
 
 const taskOrder = Order.combine(
   Order.mapInput(Order.number, (task: Task) => task.rank),
   Order.mapInput(Order.number, (task: Task) => task.seq)
 );
-
-const fatalStatus = (error: TaskError): Option.Option<ImportStatus> =>
-  error._tag === "SlackSignedOut" || error._tag === "SlackAuthExpired"
-    ? Option.some("signed_out")
-    : Option.none();
 
 const tsOf = (message: unknown) => {
   const ts = (message as { readonly ts?: unknown }).ts;
@@ -412,17 +406,14 @@ export const SlackImportLive = Layer.scoped(
       Effect.zipRight(forget(workspaceId), setStatus(workspaceId, next));
 
     const recover =
-      (workspaceId: string, message: string) => (error: TaskError) => {
+      (workspaceId: string, message: string) => (error: SyncError) => {
         const warn = Effect.logWarning(message).pipe(
-          Effect.annotateLogs({ reason: error._tag })
+          Effect.annotateLogs({ reason: syncErrorReason(error) })
         );
-        if (
-          error._tag === "ImportApiFailed" &&
-          error.status === UNAUTHORIZED_STATUS
-        ) {
+        if (apiSignedOut(error)) {
           return Effect.zipRight(warn, forget(workspaceId));
         }
-        return Option.match(fatalStatus(error), {
+        return Option.match(syncErrorStatus(error), {
           onSome: (next) => dropWorkspace(workspaceId, next),
           onNone: () => warn,
         });
@@ -505,11 +496,10 @@ export const SlackImportLive = Layer.scoped(
         { discard: true }
       );
 
-    const loadWorkspace = (connection: SlackConnection) =>
+    const loadWorkspace = (connection: SlackConnectionRef) =>
       Effect.gen(function* () {
         const { teamId, workspaceId } = connection;
-        const who = yield* web.identity(teamId);
-        if (who.memberId !== connection.memberId) {
+        if (!(yield* signedInAs(web, connection))) {
           return yield* dropWorkspace(workspaceId, "account_mismatch");
         }
         const plan = yield* api.plan(workspaceId);
