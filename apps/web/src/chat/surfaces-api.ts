@@ -15,6 +15,7 @@ import {
   FilesPage,
   HuddlesPage,
   MessageList,
+  TabTitles,
 } from "@avazal/schema/chat-surfaces";
 import { Schema } from "effect";
 import { fileUrl } from "@/chat/file-urls";
@@ -27,6 +28,7 @@ const decodeBookmarks = Schema.decodeUnknownSync(BookmarkList);
 const decodeBookmark = Schema.decodeUnknownSync(Bookmark);
 const decodeCanvas = Schema.decodeUnknownSync(CanvasDocument);
 const decodeList = Schema.decodeUnknownSync(ChatList);
+const decodeTabTitles = Schema.decodeUnknownSync(TabTitles);
 const decodeItem = Schema.decodeUnknownSync(ListItem);
 const encodeCellUpdate = Schema.encodeSync(ListCellUpdate);
 
@@ -143,6 +145,18 @@ export const fetchCanvas = async (
 ) =>
   decodeCanvas(
     await json(filePath(conversationId, "canvases", fileId), { signal })
+  );
+
+export const fetchTabTitles = async (
+  conversationId: ConversationId,
+  fileIds: readonly ExternalId[],
+  signal?: AbortSignal
+) =>
+  decodeTabTitles(
+    await json(
+      `${conversationPath(conversationId)}/tab-titles?${new URLSearchParams({ fileIds: fileIds.join(",") })}`,
+      { signal }
+    )
   );
 
 export const fetchList = async (

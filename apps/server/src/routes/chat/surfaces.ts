@@ -1,4 +1,5 @@
 import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
+import { ChatTabTitles } from "@avazal/chat-sync/chat-tab-titles";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -10,6 +11,7 @@ import type {
   BookmarkRequest,
   FileFilter,
   FileSort,
+  TabTitlesQuery,
 } from "@avazal/schema/chat-surfaces";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiError } from "@effect/platform";
@@ -156,6 +158,19 @@ export const chatCanvas = ({ path }: FilePath) =>
     "canvas",
     Effect.flatMap(surfaces, ([chat, session]) =>
       chat.canvas(session, path.conversationId, path.fileId)
+    )
+  ).pipe(Effect.annotateLogs(path));
+
+export const chatTabTitles = ({
+  path,
+  urlParams,
+}: ConversationPath & { readonly urlParams: TabTitlesQuery }) =>
+  answered(
+    "tabTitles",
+    Effect.flatMap(
+      Effect.zip(ChatTabTitles, CurrentMember),
+      ([titles, session]) =>
+        titles.titles(session, path.conversationId, urlParams.fileIds)
     )
   ).pipe(Effect.annotateLogs(path));
 

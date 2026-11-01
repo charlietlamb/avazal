@@ -91,6 +91,7 @@ import {
   chatPins,
   chatRemoveBookmark,
   chatSent,
+  chatTabTitles,
   chatUpdateListItem,
   chatWorkspaceFiles,
 } from "./chat/surfaces";
@@ -449,6 +450,7 @@ const ChatSurfacesLive = HttpApiBuilder.group(
       .handle("editBookmark", chatEditBookmark)
       .handle("removeBookmark", chatRemoveBookmark)
       .handle("canvas", chatCanvas)
+      .handle("tabTitles", chatTabTitles)
       .handle("list", chatList)
       .handle("updateListItem", chatUpdateListItem)
 );

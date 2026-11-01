@@ -21,6 +21,7 @@ import { ChatMeLive } from "@avazal/chat-sync/chat-me";
 import { ChatMessageImportLive } from "@avazal/chat-sync/chat-message-import";
 import { ChatSearchLive } from "@avazal/chat-sync/chat-search";
 import { ChatSurfacesLive } from "@avazal/chat-sync/chat-surfaces";
+import { ChatTabTitlesLive } from "@avazal/chat-sync/chat-tab-titles";
 import { ChatUsergroupsLive } from "@avazal/chat-sync/chat-usergroups";
 import { ChatWritesLive } from "@avazal/chat-sync/chat-writes";
 import { HistoryNudgeLive } from "@avazal/chat-sync/history-nudge";
@@ -39,7 +40,8 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatFollowedThreadsLive,
   ChatMessageImportLive,
   ChatSearchLive,
-  ChatSurfacesLive
+  ChatSurfacesLive,
+  ChatTabTitlesLive
 ).pipe(
   Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(WriteContextLive),

@@ -1,21 +1,22 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Tabs } from "@avazal/ui/components/tabs";
-import {
-  ChatCircleIcon,
-  ListChecksIcon,
-  NoteIcon,
-  PaperclipIcon,
-  PushPinIcon,
-} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { bookmarkTree } from "@/chat/bookmark-cache";
 import type { ConversationPanel } from "@/chat/chat-view";
-import { conversationTabs, panelKey } from "@/chat/conversation-tabs";
+import {
+  conversationTabs,
+  panelKey,
+  tabRow,
+  untitledFileIds,
+} from "@/chat/conversation-tabs";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useBookmarkMutations } from "@/chat/surfaces-mutations";
-import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
+import {
+  bookmarksQuery,
+  pinsQuery,
+  tabTitlesQuery,
+} from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { useCanvasWarmup } from "@/chat/use-canvas-warmup";
 import { usePinsSync } from "@/chat/use-pins-sync";
@@ -25,14 +26,8 @@ import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks-row";
 import { ConversationAddButton } from "@/components/chat/tabs/conversation-add-button";
 import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
-
-const TAB_ICONS: Record<ConversationPanel["kind"], ReactNode> = {
-  messages: <ChatCircleIcon aria-hidden="true" />,
-  files: <PaperclipIcon aria-hidden="true" />,
-  pins: <PushPinIcon aria-hidden="true" />,
-  canvas: <NoteIcon aria-hidden="true" />,
-  list: <ListChecksIcon aria-hidden="true" />,
-};
+import { MoreTabsMenu } from "@/components/chat/tabs/more-tabs-menu";
+import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
 
 export function ConversationTabsBar({
   conversation,
@@ -48,6 +43,8 @@ export function ConversationTabsBar({
   const ui = useSurfacesUi();
   const withPins = capabilities?.pins === true;
   const withBookmarks = capabilities?.bookmarks === true;
+  const withTitles =
+    capabilities?.canvases === true || capabilities?.lists === true;
   const pins = useQuery(
     pinsQuery(backend, workspaceId, conversation.id, withPins)
   );
@@ -57,12 +54,22 @@ export function ConversationTabsBar({
   usePinsSync(workspaceId, conversation.id, withPins);
   const service = capabilities?.linkOut?.label ?? "The chat service";
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
+  const titles = useQuery(
+    tabTitlesQuery(
+      backend,
+      workspaceId,
+      conversation.id,
+      withTitles ? untitledFileIds(conversation.tabs) : []
+    )
+  );
   const tabs = conversationTabs(
     conversation.tabs,
-    withPins ? { count: pins.data?.messages.length ?? null } : null
+    withPins ? { count: pins.data?.messages.length ?? null } : null,
+    titles.data
   );
   const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
   const active = panelKey(panel);
+  const row = tabRow(tabs, active);
   const firstCanvas = tabs.find((tab) => tab.panel.kind === "canvas")?.panel;
   const warmCanvas = useCanvasWarmup(
     conversation.id,
@@ -80,7 +87,7 @@ export function ConversationTabsBar({
           size="md"
           variant="underline"
         >
-          {tabs.map((tab) => (
+          {row.inline.map((tab) => (
             <ConversationTab
               active={tab.key === active}
               count={tab.count}
@@ -96,6 +103,9 @@ export function ConversationTabsBar({
               {tab.label}
             </ConversationTab>
           ))}
+          {row.overflow.length === 0 ? null : (
+            <MoreTabsMenu tabs={row.overflow} />
+          )}
           {nodes.length === 0 && withBookmarks ? (
             <ConversationAddButton to={conversation.id} />
           ) : (

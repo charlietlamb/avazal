@@ -14,6 +14,7 @@ import {
   canvasMeta,
   isCanvas,
   isList,
+  knownTitle,
   surfaceTitle,
 } from "./mapping/canvas";
 import { messageChanges } from "./mapping/from-history";
@@ -52,6 +53,7 @@ type SurfaceMethods = Required<
     | "bookmarks"
     | "canvas"
     | "editBookmark"
+    | "fileTitle"
     | "list"
     | "pins"
     | "removeBookmark"
@@ -222,6 +224,7 @@ export const makeSurfaces = ({
         }
         return { ...canvasMeta(file), html: yield* download(url) };
       }),
+    fileTitle: (fileId) => Effect.map(fileInfo(fileId), knownTitle),
     list,
     updateListItem: (fileId, itemId, update) =>
       Effect.gen(function* () {

@@ -5,6 +5,7 @@ import { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { FIXTURE_TAB_TITLES } from "@/components/dev/chat-surface-tabs";
 import {
   FIXTURE_BOOKMARKS,
   FIXTURE_CANVAS,
@@ -147,6 +148,12 @@ export const fixtureSurfacesBackend = (
         };
       }),
     fetchCanvas: () => later(() => FIXTURE_CANVAS),
+    fetchTabTitles: (_conversationId, fileIds) =>
+      later(() =>
+        Object.fromEntries(
+          fileIds.map((fileId) => [fileId, FIXTURE_TAB_TITLES[fileId] ?? null])
+        )
+      ),
     connectCanvas: () => later(() => FIXTURE_CANVAS_DOCUMENT),
     fetchList: () =>
       later(() => {

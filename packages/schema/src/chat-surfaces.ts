@@ -104,6 +104,23 @@ export const CanvasDocument = Schema.Struct({
 });
 export type CanvasDocument = typeof CanvasDocument.Type;
 
+export const MAX_TAB_TITLES = 20;
+
+export const TabTitlesQuery = Schema.Struct({
+  fileIds: Schema.split(",").pipe(
+    Schema.compose(
+      Schema.Array(ExternalId).pipe(Schema.maxItems(MAX_TAB_TITLES))
+    )
+  ),
+});
+export type TabTitlesQuery = typeof TabTitlesQuery.Type;
+
+export const TabTitles = Schema.Record({
+  key: Schema.String,
+  value: Schema.NullOr(Schema.String),
+});
+export type TabTitles = typeof TabTitles.Type;
+
 export const MessageList = Schema.Struct({
   messages: Schema.Array(ChatMessage),
   members: Schema.Array(Member),

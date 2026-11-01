@@ -11,6 +11,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SURFACES_STALE_MS = 30_000;
 const HUDDLES_POLL_MS = 60_000;
+const TAB_TITLES_STALE_MS = 30 * 60_000;
 const CONVERSATION_FILES: FilesInput = { kind: "all", sort: "recent" };
 
 export const huddlesQuery = (
@@ -99,6 +100,29 @@ export const canvasQuery = (
     queryFn: ({ signal }) =>
       backend.fetchCanvas(conversationId, fileId, signal),
     staleTime: SURFACES_STALE_MS,
+    retry: false,
+    meta: INLINE_ERRORS,
+  });
+
+export const tabTitlesQuery = (
+  backend: SurfacesBackend,
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId,
+  fileIds: readonly ExternalId[]
+) =>
+  queryOptions({
+    queryKey: [
+      ...workspaceKey(workspaceId),
+      "tab-titles",
+      conversationId,
+      fileIds,
+    ],
+    queryFn:
+      fileIds.length === 0
+        ? skipToken
+        : ({ signal }) =>
+            backend.fetchTabTitles(conversationId, fileIds, signal),
+    staleTime: TAB_TITLES_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,
   });

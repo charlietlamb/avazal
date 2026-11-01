@@ -34,6 +34,8 @@ import {
   FilesQuery,
   HuddlesPage,
   MessageList,
+  TabTitles,
+  TabTitlesQuery,
 } from "./chat-surfaces";
 import { Authentication } from "./principal";
 
@@ -207,6 +209,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
     )
       .setPath(FilePath)
       .addSuccess(CanvasDocument)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "tabTitles",
+      "/v1/chat/conversations/:conversationId/tab-titles"
+    )
+      .setPath(ConversationPath)
+      .setUrlParams(TabTitlesQuery)
+      .addSuccess(TabTitles)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
