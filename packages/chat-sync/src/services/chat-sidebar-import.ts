@@ -1,8 +1,5 @@
 import { ChatLookups } from "@avazal/chat/chat-lookups";
-import {
-  ChatSidebarStore,
-  type SidebarOwner,
-} from "@avazal/chat/chat-sidebar-store";
+import { ChatSidebarStore } from "@avazal/chat/chat-sidebar-store";
 import { Rejected } from "@avazal/chat/errors";
 import { type SeedPlan, seedPlan } from "@avazal/chat/sidebar-seed";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
@@ -13,8 +10,9 @@ import type {
 } from "@avazal/schema/chat-sidebar-sections";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
+import { sidebarOwner } from "./sidebar-owner";
 import { snapshotScopeIn } from "./snapshot-scope";
-import { WriteContext, type WriteError, type Writer } from "./write-context";
+import { WriteContext, type WriteError } from "./write-context";
 
 export class ChatSidebarImport extends Context.Tag(
   "@avazal/chat-sync/ChatSidebarImport"
@@ -35,12 +33,6 @@ export class ChatSidebarImport extends Context.Tag(
 
 const idsOf = (sections: readonly SlackSidebarSection[]) =>
   sections.flatMap((section) => section.conversationIds);
-
-const ownerOf = (writer: Writer): SidebarOwner => ({
-  accountId: writer.viewer.accountId,
-  organizationId: writer.viewer.workspace.organizationId,
-  workspaceId: writer.workspaceId,
-});
 
 const draftsOf = (plan: SeedPlan) =>
   plan.sections.map((section) => ({ ...section, id: null, collapsed: false }));
@@ -71,7 +63,7 @@ export const ChatSidebarImportLive = Layer.effect(
         snapshot.memberId,
         idsOf(snapshot.sections)
       );
-      const owner = ownerOf(writer);
+      const owner = sidebarOwner(writer);
       const stored = yield* store.snapshot(owner.accountId);
       const changed = Option.match(stored, {
         onNone: () => true,
@@ -93,7 +85,7 @@ export const ChatSidebarImportLive = Layer.effect(
       workspaceId: ChatWorkspaceId
     ) {
       const writer = yield* context.inWorkspace(session, workspaceId);
-      const owner = ownerOf(writer);
+      const owner = sidebarOwner(writer);
       const snapshot = yield* store.snapshot(owner.accountId).pipe(
         Effect.flatMap(
           Option.match({

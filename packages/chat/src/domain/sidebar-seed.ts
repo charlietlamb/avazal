@@ -1,7 +1,10 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import type {
-  SidebarSectionType,
-  SlackSidebarSection,
+import {
+  isBuiltInSection,
+  missingDefaults,
+  SHOWN_SECTION_TYPES,
+  type SidebarSectionType,
+  type SlackSidebarSection,
 } from "@avazal/schema/chat-sidebar-sections";
 
 export interface SeedSection {
@@ -18,24 +21,6 @@ export interface SeedPlan {
   readonly skipped: number;
 }
 
-const STORED: ReadonlySet<SidebarSectionType> = new Set([
-  "stars",
-  "standard",
-  "slack_connect",
-  "channels",
-  "direct_messages",
-]);
-
-const REQUIRED: readonly SidebarSectionType[] = ["channels", "direct_messages"];
-
-const blank = (type: SidebarSectionType): SeedSection => ({
-  type,
-  name: null,
-  emoji: null,
-  externalId: null,
-  conversationIds: [],
-});
-
 export const seedPlan = (
   sections: readonly SlackSidebarSection[],
   known: ReadonlyMap<string, ConversationId>
@@ -45,10 +30,13 @@ export const seedPlan = (
   let skipped = 0;
   const kept = sections
     .filter((section) => {
-      if (!STORED.has(section.type) || builtIns.has(section.type)) {
+      if (
+        !SHOWN_SECTION_TYPES.has(section.type) ||
+        builtIns.has(section.type)
+      ) {
         return false;
       }
-      if (section.type !== "standard") {
+      if (isBuiltInSection(section.type)) {
         builtIns.add(section.type);
       }
       return true;
@@ -72,9 +60,17 @@ export const seedPlan = (
         conversationIds,
       };
     });
-  const missing = REQUIRED.filter(
-    (type) => !kept.some((section) => section.type === type)
-  ).map(blank);
+  const missing = missingDefaults(
+    new Set(kept.map((section) => section.type))
+  ).map(
+    (section): SeedSection => ({
+      type: section.type,
+      name: null,
+      emoji: null,
+      externalId: null,
+      conversationIds: [],
+    })
+  );
   return {
     sections: [...kept, ...missing],
     placed: taken.size,

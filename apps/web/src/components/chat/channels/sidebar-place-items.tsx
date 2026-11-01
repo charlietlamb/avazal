@@ -11,6 +11,7 @@ import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { isDirect } from "@/chat/chat-directory";
+import { sectionLabel } from "@/chat/sidebar-groups";
 import {
   useSidebarEdit,
   useSidebarSections,
@@ -71,13 +72,16 @@ export function SidebarPlaceItems({
               <TargetItem
                 current={current?.id === section.id}
                 key={section.id}
-                label={section.name ?? "Untitled"}
+                label={sectionLabel(section)}
                 onClick={() => place(section.id)}
               />
             ))}
           <TargetItem
             current={current === null}
-            label={isDirect(conversation) ? "Direct messages" : "Channels"}
+            label={sectionLabel({
+              type: isDirect(conversation) ? "direct_messages" : "channels",
+              name: null,
+            })}
             onClick={() => place("home")}
           />
           <DropdownMenuSeparator />

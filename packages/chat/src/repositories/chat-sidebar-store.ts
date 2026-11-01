@@ -3,7 +3,7 @@ import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { chatSidebarImport, chatSidebarSection } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
-import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatAccountId } from "@avazal/schema/chat-ids";
 import {
   type SidebarSection,
   SidebarSectionId,
@@ -13,14 +13,8 @@ import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { ChatSidebarImports, ChatSidebarSections } from "./sealed-tables";
 import { sidebarSectionsOf } from "./sidebar-sections";
-import { writeSidebar } from "./sidebar-writes";
+import { type SidebarOwner, writeSidebar } from "./sidebar-writes";
 import type { Db } from "./tx";
-
-export interface SidebarOwner {
-  readonly accountId: ChatAccountId;
-  readonly organizationId: string;
-  readonly workspaceId: ChatWorkspaceId;
-}
 
 export type SectionDraft = Omit<SidebarSection, "id"> & {
   readonly externalId?: string | null;

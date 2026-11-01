@@ -28,7 +28,22 @@ export const SidebarSection = Schema.Struct({
 });
 export type SidebarSection = typeof SidebarSection.Type;
 
-const builtIn = (type: "channels" | "direct_messages"): SidebarSection => ({
+export const SHOWN_SECTION_TYPES: ReadonlySet<SidebarSectionType> = new Set([
+  "stars",
+  "standard",
+  "slack_connect",
+  "channels",
+  "direct_messages",
+]);
+
+export const isBuiltInSection = (type: SidebarSectionType) =>
+  type !== "standard" && type !== "unknown";
+
+const DEFAULT_SECTION_TYPES = ["channels", "direct_messages"] as const;
+
+const builtIn = (
+  type: (typeof DEFAULT_SECTION_TYPES)[number]
+): SidebarSection => ({
   id: SidebarSectionId.make(`chss_${type}`),
   type,
   name: null,
@@ -37,10 +52,13 @@ const builtIn = (type: "channels" | "direct_messages"): SidebarSection => ({
   conversationIds: [],
 });
 
-export const DEFAULT_SECTIONS: readonly SidebarSection[] = [
-  builtIn("channels"),
-  builtIn("direct_messages"),
-];
+export const DEFAULT_SECTIONS: readonly SidebarSection[] =
+  DEFAULT_SECTION_TYPES.map(builtIn);
+
+export const missingDefaults = (
+  types: ReadonlySet<SidebarSectionType>
+): readonly SidebarSection[] =>
+  DEFAULT_SECTIONS.filter((section) => !types.has(section.type));
 
 export const SIDEBAR_SNAPSHOT_MAX_SECTIONS = 200;
 export const SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS = 5000;
