@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Tabs } from "@avazal/ui/components/tabs";
+import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { bookmarkTree } from "@/chat/bookmark-cache";
 import type { ConversationPanel } from "@/chat/chat-view";
@@ -99,7 +100,10 @@ export function ConversationTabsBar({
       <div className="@container/tab-bar relative flex items-center gap-2 pr-3">
         <Tabs
           aria-label="Conversation tabs"
-          className="min-w-0 flex-1 overflow-hidden pr-1 pl-6"
+          className={cn(
+            "min-w-0 flex-1 overflow-hidden pr-1 pl-6",
+            measured.fit === null && "invisible"
+          )}
           ref={measured.nav}
           size="md"
           variant="underline"
