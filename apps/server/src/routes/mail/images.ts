@@ -26,7 +26,7 @@ export const proxyImage = ({
     });
   }).pipe(
     Effect.catchTag("ImageUnavailable", (error) =>
-      Effect.logDebug("remote image unavailable", error.reason).pipe(
+      Effect.logInfo("remote image unavailable", error.reason).pipe(
         Effect.zipRight(new HttpApiError.NotFound())
       )
     ),

@@ -4,6 +4,7 @@ import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
 import { MessageAttachments } from "@/components/mail/message-attachments";
 import { MessageBody } from "@/components/mail/message-body";
 import { MessageStamp } from "@/components/mail/message-stamp";
+import { OriginalToggle } from "@/components/mail/original-toggle";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useContactPhoto } from "@/contacts/use-contact-photo";
 import {
@@ -12,6 +13,7 @@ import {
   recipientsLine,
   senderLabel,
 } from "@/mail/people";
+import { useEmailDocument } from "@/mail/use-email-document";
 
 const COLLAPSED_WHILE_MEASURING =
   "has-[[data-measuring=collapse]]:invisible has-[[data-measuring=collapse]]:absolute has-[[data-measuring=collapse]]:inset-x-0 has-[[data-measuring=collapse]]:top-7.5";
@@ -34,6 +36,7 @@ export function MessageExpanded({
   readonly railed?: boolean;
 }) {
   const image = useContactPhoto(message.fromEmail);
+  const body = useEmailDocument(message.html);
   return (
     <section
       className="relative flex flex-col gap-2.5 pt-1 has-[[data-measuring=collapse]]:gap-0"
@@ -68,6 +71,7 @@ export function MessageExpanded({
         >
           {senderLabel(message)}
         </button>
+        <OriginalToggle body={body} />
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
       <div
@@ -77,6 +81,7 @@ export function MessageExpanded({
         )}
       >
         <MessageBody
+          body={body}
           message={message}
           reserve={newest ? "estimate" : "collapse"}
         />

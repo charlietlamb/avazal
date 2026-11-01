@@ -136,7 +136,12 @@ export const makeRemoteImages = ({
       if (Option.isNone(url)) {
         return yield* unavailable("unsupported url");
       }
-      const response = yield* request(url.value, 0);
+      const response = yield* request(url.value, 0).pipe(
+        Effect.retry({
+          times: 1,
+          while: (error) => error.reason === "fetch failed",
+        })
+      );
       const status = response.statusCode ?? 0;
       const contentType = imageType(header(response, "content-type"));
       const declared = Number(header(response, "content-length") ?? 0);

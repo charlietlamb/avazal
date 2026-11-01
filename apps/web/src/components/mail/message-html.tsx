@@ -1,19 +1,18 @@
 import { EmailFrame, type FrameReserve } from "@/components/mail/email-frame";
 import { QuotedToggle } from "@/components/mail/quoted-toggle";
-import { useEmailDocument } from "@/mail/use-email-document";
+import type { EmailDocumentState } from "@/mail/use-email-document";
 
 export function MessageHtml({
-  html,
+  body: { email, view, toggleQuoted },
   id,
   reserve,
   title,
 }: {
-  readonly html: string;
+  readonly body: EmailDocumentState;
   readonly id: string;
   readonly reserve: FrameReserve;
   readonly title: string;
 }) {
-  const { email, view, toggleQuoted } = useEmailDocument(html);
   if (email === null) {
     return (
       <div

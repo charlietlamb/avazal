@@ -10,6 +10,7 @@ import {
 import { dropUnsafeUrls } from "@/mail/email-urls";
 
 export interface EmailView {
+  readonly original: boolean;
   readonly showQuoted: boolean;
 }
 
@@ -24,6 +25,7 @@ export interface EmailTheme {
 export type { EmailSurface } from "@/mail/email-surface";
 
 export interface EmailDocument {
+  readonly adapted: boolean;
   readonly hasQuoted: boolean;
   readonly srcDoc: string;
   readonly surface: EmailSurface;
@@ -91,7 +93,9 @@ const unfenceStyles = (html: string) =>
 const BASE_CSS = `html,body{margin:0;padding:0}
 html{overflow-y:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-img{max-width:100%}
+img{max-width:100%;overflow-wrap:normal;word-break:normal}
+[data-missing-image]{display:inline-block;box-sizing:border-box;max-width:100%;vertical-align:middle}
+body [data-missing-image=filled]{padding:0 16px!important;border-radius:6px;background-color:color-mix(in srgb,currentColor 6%,transparent)!important;color:color-mix(in srgb,currentColor 45%,transparent)!important;font-size:12px!important;font-weight:400!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none!important}
 pre{white-space:pre-wrap}`;
 
 const appCss = (
@@ -144,7 +148,8 @@ export const emailDocument = (
   cleanStyles(root);
   removeTrackingImages(root);
   const hasQuoted = foldQuotes(root, view.showQuoted);
-  const surface = surfaceOf(root, dark);
+  const fitted = surfaceOf(root, dark);
+  const surface = view.original ? "paper" : fitted;
   if (surface === "app") {
     trimBlankEdges(root);
     flushEdgeMargins(root);
@@ -170,6 +175,7 @@ export const emailDocument = (
   return {
     srcDoc,
     version: `${view.showQuoted ? "quoted" : "folded"}:${surface}`,
+    adapted: fitted !== "paper",
     hasQuoted,
     surface,
   };

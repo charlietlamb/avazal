@@ -32,7 +32,7 @@ const pixels = (value: string | null | undefined) => {
   return match === null ? undefined : Number(match[1]);
 };
 
-const dimension = (element: Element, axis: "width" | "height") =>
+export const dimension = (element: Element, axis: "width" | "height") =>
   pixels(styleProperty(element, axis)) ?? pixels(element.getAttribute(axis));
 
 export const isTrackingImage = (image: Element) => {

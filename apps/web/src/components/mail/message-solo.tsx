@@ -3,6 +3,7 @@ import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
 import { MessageAttachments } from "@/components/mail/message-attachments";
 import { MessageBody } from "@/components/mail/message-body";
 import { MessageStamp } from "@/components/mail/message-stamp";
+import { OriginalToggle } from "@/components/mail/original-toggle";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useContactPhoto } from "@/contacts/use-contact-photo";
 import {
@@ -11,6 +12,7 @@ import {
   recipientsLine,
   senderLabel,
 } from "@/mail/people";
+import { useEmailDocument } from "@/mail/use-email-document";
 
 export function MessageSolo({
   message,
@@ -24,6 +26,7 @@ export function MessageSolo({
   readonly sending: boolean;
 }) {
   const image = useContactPhoto(message.fromEmail);
+  const body = useEmailDocument(message.html);
   return (
     <section
       className="-mt-0.5 flex flex-col gap-3.5"
@@ -49,10 +52,11 @@ export function MessageSolo({
         >
           {senderLabel(message)}
         </span>
+        <OriginalToggle body={body} />
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
       <div className="flex flex-col gap-2.5 pl-6.5">
-        <MessageBody message={message} reserve="estimate" />
+        <MessageBody body={body} message={message} reserve="estimate" />
         <MessageAttachments
           attachments={message.attachments}
           messageId={sending ? null : message.id}

@@ -11,8 +11,8 @@ const THEME = {
   muted: "rgb(150, 150, 150)",
   quiet: "rgb(110, 110, 110)",
 };
-const FOLDED: EmailView = { showQuoted: false };
-const UNFOLDED: EmailView = { showQuoted: true };
+const FOLDED: EmailView = { original: false, showQuoted: false };
+const UNFOLDED: EmailView = { original: false, showQuoted: true };
 const NOT_TEXT = new Set(["STYLE", "SCRIPT", "NOSCRIPT", "TEMPLATE", "TITLE"]);
 const SPACES = /[\s\u00a0]+/g;
 const FRAME_POLICY = /<meta http-equiv="Content-Security-Policy"[^>]*>/;

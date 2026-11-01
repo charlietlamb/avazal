@@ -6,7 +6,7 @@ import {
   emailDocument,
 } from "@/mail/email-html";
 
-const INITIAL_VIEW: EmailView = { showQuoted: false };
+const INITIAL_VIEW: EmailView = { original: false, showQuoted: false };
 
 const cssVariable = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -19,12 +19,14 @@ const currentTheme = (): EmailTheme => ({
   fontFamily: getComputedStyle(document.body).fontFamily,
 });
 
-export function useEmailDocument(html: string) {
+export type EmailDocumentState = ReturnType<typeof useEmailDocument>;
+
+export function useEmailDocument(html: string | null) {
   const [view, setView] = useState(INITIAL_VIEW);
   const dark = useTheme().resolvedTheme === "dark";
   const email = useMemo(
     () =>
-      typeof window === "undefined"
+      html === null || typeof window === "undefined"
         ? null
         : emailDocument(html, view, currentTheme(), dark),
     [html, view, dark]
@@ -34,5 +36,7 @@ export function useEmailDocument(html: string) {
     view,
     toggleQuoted: () =>
       setView((current) => ({ ...current, showQuoted: !current.showQuoted })),
+    toggleOriginal: () =>
+      setView((current) => ({ ...current, original: !current.original })),
   };
 }

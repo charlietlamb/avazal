@@ -52,7 +52,9 @@ export function EmailFrame({
       className={cn(
         "relative w-full",
         framed && "mx-auto overflow-hidden rounded-lg",
-        surface === "paper" && !waiting && "bg-white p-6 ring-1 ring-border"
+        surface === "paper" &&
+          !waiting &&
+          "bg-white p-6 ring-1 ring-border dark:brightness-92"
       )}
       data-measuring={waiting ? reserve.kind : undefined}
       data-surface={surface}

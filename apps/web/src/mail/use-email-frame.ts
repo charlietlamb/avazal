@@ -1,6 +1,10 @@
 import { observeResize } from "@avazal/ui/lib/observe-resize";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  replaceMissingImages,
+  watchMissingImages,
+} from "@/mail/email-missing-images";
+import {
   cachedFrameSize,
   type FrameSize,
   framedWidth,
@@ -111,6 +115,7 @@ export function useEmailFrame({
       return;
     }
     await settled(document);
+    replaceMissingImages(document);
     if (latest.current !== measured) {
       return;
     }
@@ -153,11 +158,13 @@ export function useEmailFrame({
     };
     const stopResize = observeResize([document.documentElement], resize);
     const stopKeys = forwardKeys(document);
+    const stopMissing = watchMissingImages(document);
     const openLink = openObjectOnClick(openObject);
     document.addEventListener("click", openLink);
     return () => {
       stopResize();
       stopKeys();
+      stopMissing();
       document.removeEventListener("click", openLink);
     };
   }, [shownVersion, openObject]);

@@ -70,6 +70,11 @@ describe("isPublicAddress", () => {
       "fd00::1",
       "fe80::1",
       "::ffff:127.0.0.1",
+      "::ffff:7f00:1",
+      "64:ff9b::7f00:1",
+      "64:ff9b::10.0.0.1",
+      "64:ff9b:0:0:0:0:a9fe:a9fe",
+      "64:ff9b::1",
       "not-an-ip",
     ]) {
       expect(isPublicAddress(address)).toBe(false);
@@ -79,6 +84,13 @@ describe("isPublicAddress", () => {
   test("accepts public addresses", () => {
     expect(isPublicAddress("93.184.216.34")).toBe(true);
     expect(isPublicAddress("2606:4700::1111")).toBe(true);
+  });
+
+  test("accepts NAT64 and mapped forms of public addresses", () => {
+    expect(isPublicAddress("64:ff9b::12ac:9904")).toBe(true);
+    expect(isPublicAddress("64:ff9b::18.172.153.4")).toBe(true);
+    expect(isPublicAddress("64:ff9b:0:0:0:0:12ac:9904")).toBe(true);
+    expect(isPublicAddress("::ffff:93.184.216.34")).toBe(true);
   });
 });
 

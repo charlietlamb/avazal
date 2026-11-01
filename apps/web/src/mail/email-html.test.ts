@@ -12,8 +12,10 @@ const THEME = {
 };
 
 const bodyOf = (html: string) =>
-  new JSDOM(emailDocument(html, { showQuoted: false }, THEME, false).srcDoc)
-    .window.document.body;
+  new JSDOM(
+    emailDocument(html, { original: false, showQuoted: false }, THEME, false)
+      .srcDoc
+  ).window.document.body;
 
 const LOCAL_IMAGES_ONLY = /img-src 'self'[^;]* data:(;|$)/;
 
@@ -57,7 +59,7 @@ describe("emailDocument", () => {
     const { document } = new JSDOM(
       emailDocument(
         `<style>.hero{background:url(${signed})}.x{background:url(https://cdn.example/x.png)}</style><table background="${signed}"><tr><td><img src="${signed}" srcset="https://cdn.example/a@2x.png 2x" alt="a"><img src="https://t.example/open.gif" alt="t"></td></tr></table>`,
-        { showQuoted: false },
+        { original: false, showQuoted: false },
         THEME,
         false
       ).srcDoc
@@ -78,7 +80,7 @@ describe("emailDocument", () => {
     const { document } = new JSDOM(
       emailDocument(
         '<div style="background:url(/v1/mail/image?url=x)"><img src="/v1/mail/image/x" alt="a"></div>',
-        { showQuoted: false },
+        { original: false, showQuoted: false },
         THEME,
         false
       ).srcDoc
@@ -107,7 +109,7 @@ describe("emailDocument", () => {
     ];
     const { srcDoc } = emailDocument(
       payloads.join(""),
-      { showQuoted: true },
+      { original: false, showQuoted: true },
       THEME,
       false
     );
@@ -130,7 +132,7 @@ describe("emailDocument", () => {
     const { document } = new JSDOM(
       emailDocument(
         `<img src="cid:logo@x" alt="a"><img src="${data}" alt="b"><div style="background:url('${data}')">c</div>`,
-        { showQuoted: false },
+        { original: false, showQuoted: false },
         THEME,
         false
       ).srcDoc
@@ -147,7 +149,12 @@ describe("emailDocument", () => {
 
   test("the frame carries its own policy that blocks remote images", () => {
     const { document } = new JSDOM(
-      emailDocument("<p>Hi</p>", { showQuoted: false }, THEME, false).srcDoc
+      emailDocument(
+        "<p>Hi</p>",
+        { original: false, showQuoted: false },
+        THEME,
+        false
+      ).srcDoc
     ).window;
     const policy = document.head.firstElementChild;
     expect(policy?.getAttribute("http-equiv")).toBe("Content-Security-Policy");
@@ -163,5 +170,40 @@ describe("emailDocument", () => {
         "<p>Pick one</p><select><option>corp.example</option></select><button>Sign in</button>"
       ).textContent
     ).toBe("Pick one");
+  });
+});
+
+describe("original view", () => {
+  const designed =
+    '<table width="600" bgcolor="#f4f4f4"><tr><td>Sale</td></tr></table>';
+
+  test("marks a rethemed email as adapted and shows it as sent on request", () => {
+    const fitted = emailDocument(
+      "<p>Hi</p>",
+      { original: false, showQuoted: false },
+      THEME,
+      true
+    );
+    const original = emailDocument(
+      "<p>Hi</p>",
+      { original: true, showQuoted: false },
+      THEME,
+      true
+    );
+    expect(fitted.adapted).toBe(true);
+    expect(fitted.surface).toBe("app");
+    expect(original.surface).toBe("paper");
+    expect(original.version).not.toBe(fitted.version);
+  });
+
+  test("leaves a light-only designed email unadapted", () => {
+    const email = emailDocument(
+      designed,
+      { original: false, showQuoted: false },
+      THEME,
+      true
+    );
+    expect(email.surface).toBe("paper");
+    expect(email.adapted).toBe(false);
   });
 });

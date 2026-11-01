@@ -43,7 +43,6 @@ const PRIVATE_V4 = [
 const PRIVATE_V6 = [
   ["::", 128],
   ["::1", 128],
-  ["64:ff9b::", 96],
   ["100::", 64],
   ["2001:db8::", 32],
   ["fc00::", 7],
@@ -59,14 +58,38 @@ for (const [network, prefix] of PRIVATE_V6) {
   blocked.addSubnet(network, prefix, "ipv6");
 }
 
-const MAPPED_V4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
+const embedsV4 = new BlockList();
+embedsV4.addSubnet("::ffff:0:0", 96, "ipv6");
+embedsV4.addSubnet("64:ff9b::", 96, "ipv6");
+
+const DOTTED_TAIL = /:(\d+\.\d+\.\d+\.\d+)$/;
+
+const lastHextets = (address: string) =>
+  address
+    .split("::")
+    .at(-1)
+    ?.split(":")
+    .filter(Boolean)
+    .slice(-2)
+    .map((group) => Number.parseInt(group, 16))
+    .reverse() ?? [];
+
+const embeddedV4 = (address: string) => {
+  const dotted = DOTTED_TAIL.exec(address)?.[1];
+  if (dotted) {
+    return dotted;
+  }
+  const [low = 0, high = 0] = lastHextets(address);
+  return [high, low]
+    .flatMap((hextet) => [Math.floor(hextet / 256), hextet % 256])
+    .join(".");
+};
 
 export const isPublicAddress = (address: string): boolean => {
-  const mapped = MAPPED_V4.exec(address)?.[1];
-  if (mapped) {
-    return isPublicAddress(mapped);
-  }
   const family = isIP(address);
+  if (family === 6 && embedsV4.check(address, "ipv6")) {
+    return isPublicAddress(embeddedV4(address));
+  }
   if (family === 0) {
     return false;
   }
