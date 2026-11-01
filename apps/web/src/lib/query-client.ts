@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { isWorkspaceScopedKey, workspacesQuery } from "@/chat/chat-queries";
 import { toAppError } from "@/errors/app-error";
 import {
   handledInline,
@@ -43,10 +44,19 @@ export const queryClient: QueryClient = new QueryClient({
       if (isOffline(appError._tag) && !isTimedOut(error)) {
         reconnect.start();
       }
+      if (handledInline(query.meta, appError)) {
+        return;
+      }
       if (
-        handledInline(query.meta, appError) ||
-        !ledger.failed(query.queryHash, appError)
+        appError._tag === "NotFound" &&
+        isWorkspaceScopedKey(query.queryKey)
       ) {
+        queryClient
+          .invalidateQueries({ queryKey: workspacesQuery.queryKey })
+          .catch(() => undefined);
+        return;
+      }
+      if (!ledger.failed(query.queryHash, appError)) {
         return;
       }
       toastAppError(appError, () =>

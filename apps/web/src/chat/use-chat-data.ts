@@ -27,6 +27,7 @@ import { signInToSlack } from "@/chat/slack-sign-in";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
+import { desktop } from "@/lib/desktop";
 import { MailRequestError } from "@/mail/mail-api";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
 
@@ -68,6 +69,7 @@ export function useChatData(
       return;
     }
     clearConnectPending();
+    desktop?.invoke("refreshSlackImport", null).catch(() => undefined);
     if (linking === null) {
       return;
     }

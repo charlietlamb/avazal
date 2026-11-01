@@ -18,6 +18,8 @@ const SLACK_CLIENT_URL = `${SLACK_ORIGIN}/client`;
 const SLACK_STATIC_URL = `${SLACK_ORIGIN}/robots.txt`;
 const SLACK_API = `${SLACK_ORIGIN}/api/`;
 const DESKTOP_HEADER = "x-avazal-desktop";
+const SLACK_COOKIE_DOMAIN = "slack.com";
+const SESSION_COOKIE = "d";
 const REQUEST_TIMEOUT_MS = 10_000;
 const LOAD_TIMEOUT_MS = 15_000;
 const TOKEN_TRIES = 20;
@@ -360,15 +362,26 @@ export const createSlackView = ({
   const tokenIn = (teamId: string) => (teams: ReturnType<typeof slackTeams>) =>
     usable(teamId, slackTokenFor(teams, teamId));
 
+  const hasSession = () =>
+    slackSession.cookies
+      .get({ domain: SLACK_COOKIE_DOMAIN, name: SESSION_COOKIE })
+      .then((cookies) => cookies.length > 0)
+      .catch(() => true);
+
   const fetchToken = (teamId: string): Promise<string | null> => {
     const existing = pending.get(teamId);
     if (existing) {
       return existing;
     }
     const started = generation;
-    const inflight = withTokenWindow((window) =>
-      pollTeams(window, TOKEN_TRIES, TOKEN_POLL_MS, tokenIn(teamId))
-    )
+    const inflight = hasSession()
+      .then((signedIn) =>
+        signedIn
+          ? withTokenWindow((window) =>
+              pollTeams(window, TOKEN_TRIES, TOKEN_POLL_MS, tokenIn(teamId))
+            )
+          : null
+      )
       .catch(() => null)
       .then((found) => {
         if (started !== generation) {
@@ -501,11 +514,13 @@ export const createSlackView = ({
     ]).catch(() => undefined);
   };
 
-  const storedToken = (teamId: string) =>
-    withTokenWindow(async (window) => {
-      await load(window, SLACK_STATIC_URL);
-      return tokenIn(teamId)(await readTeams(window));
-    }).catch(() => null);
+  const storedToken = async (teamId: string) =>
+    (await hasSession())
+      ? withTokenWindow(async (window) => {
+          await load(window, SLACK_STATIC_URL);
+          return tokenIn(teamId)(await readTeams(window));
+        }).catch(() => null)
+      : null;
 
   const fillEmail = async (window: BrowserWindow, email: string | null) => {
     for (let attempt = 0; attempt < PREPARE_TRIES; attempt++) {

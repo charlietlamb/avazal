@@ -60,6 +60,9 @@ export const chatProvidersQuery = queryOptions({
 export const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>
   [...CHAT_KEY, workspaceId] as const;
 
+export const isWorkspaceScopedKey = (queryKey: QueryKey) =>
+  queryKey[0] === CHAT_KEY[0] && queryKey.length > 2;
+
 const SIDEBAR = "sidebar";
 
 export const isSidebarKey = (queryKey: QueryKey) =>
