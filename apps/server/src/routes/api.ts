@@ -173,6 +173,7 @@ import {
   setSenderOverride,
 } from "./mail/threads";
 import { resolveRefs } from "./refs/resolve";
+import { searchRefs } from "./refs/search";
 import { confirmMeeting, draftHolds, placeHolds } from "./scheduling/holds";
 import { suggestSlots } from "./scheduling/suggest";
 import { billingAccount } from "./settings/billing";
@@ -339,7 +340,7 @@ const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>
 );
 
 const RefsLive = HttpApiBuilder.group(AvazalApi, "refs", (handlers) =>
-  handlers.handle("resolve", resolveRefs)
+  handlers.handle("resolve", resolveRefs).handle("search", searchRefs)
 );
 
 const ChatWorkspacesLive = HttpApiBuilder.group(

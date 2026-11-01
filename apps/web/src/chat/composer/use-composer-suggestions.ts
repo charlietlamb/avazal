@@ -9,6 +9,7 @@ import {
   emojiSuggestions,
   groupSuggestions,
   memberSuggestions,
+  objectSuggestions,
   type Suggestion,
 } from "@/chat/composer/autocomplete";
 import { useChatWrite } from "@/chat/composer/chat-write";
@@ -21,6 +22,7 @@ import { orderSuggestions } from "@/chat/composer/suggestion-groups";
 import { emojiGlyph } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
+import { refSearchQuery } from "@/objects/ref-queries";
 
 const MENTION_CHANNELS = 3;
 
@@ -64,12 +66,14 @@ export function useComposerSuggestions(
       backend.members
     )
   );
+  const objects = useQuery(refSearchQuery(mentioning ? query : null));
   switch (autocomplete?.trigger) {
     case "@":
       return orderSuggestions([
         ...memberSuggestions(search.data ?? [...members.values()], query),
         ...groupSuggestions(groups, query),
         ...channelSuggestions(conversations.values(), query, MENTION_CHANNELS),
+        ...objectSuggestions(objects.data ?? []),
         ...broadcastSuggestions(query, conversation),
       ]);
     case "#":

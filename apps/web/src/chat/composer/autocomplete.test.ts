@@ -40,6 +40,8 @@ const labels = (suggestions: readonly Suggestion[]) =>
         return `#${suggestion.conversation.name}`;
       case "group":
         return `@${suggestion.group.handle}`;
+      case "object":
+        return suggestion.summary.title;
       default:
         return `:${suggestion.name}:${suggestion.custom ? "custom" : ""}`;
     }

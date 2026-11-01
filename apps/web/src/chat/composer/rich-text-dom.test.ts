@@ -5,6 +5,7 @@ import { Window } from "happy-dom";
 import {
   relabelTokens,
   type TokenLabels,
+  tokenElement,
 } from "@/chat/composer/composer-tokens";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
@@ -286,6 +287,39 @@ test("reads bare urls as links outside code", () => {
           { _tag: "Link", url: "https://www.a.co", text: "www.a.co" },
           text(" "),
           { _tag: "Text", text: "https://b.co", style: { code: true } },
+        ],
+      },
+    ],
+  });
+});
+
+test("a picked object is one atomic token that sends as a titled link", () => {
+  const document = new Window().document as unknown as Document;
+  const root = document.createElement("div");
+  root.append(
+    "See ",
+    tokenElement(
+      document,
+      {
+        _tag: "Link",
+        url: "https://www.google.com/calendar/event?eid=abc",
+        text: "Pricing review",
+      },
+      LABELS
+    )
+  );
+  expect(root.textContent).toBe("See Pricing review");
+  expect(readRichText(root)).toEqual({
+    blocks: [
+      {
+        _tag: "Section",
+        inlines: [
+          text("See "),
+          {
+            _tag: "Link",
+            url: "https://www.google.com/calendar/event?eid=abc",
+            text: "Pricing review",
+          },
         ],
       },
     ],

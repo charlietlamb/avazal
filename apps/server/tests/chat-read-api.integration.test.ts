@@ -152,6 +152,13 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
           body: JSON.stringify({ urls }),
         });
         expect(leaked.body).toEqual({});
+        const searched = yield* call("/v1/refs/search?q=desi");
+        expect(
+          searched.body.map((summary: { id: string; title: string }) => [
+            summary.id,
+            summary.title,
+          ])
+        ).toEqual([[design, "design"]]);
       }).pipe(Effect.scoped)
   );
 

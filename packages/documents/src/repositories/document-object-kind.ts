@@ -18,8 +18,10 @@ import {
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
+import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";
 import {
   and,
+  desc,
   eq,
   exists,
   inArray,
@@ -65,81 +67,101 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
       )
     ) ?? sql`false`;
 
-  const kind = objectKind({
+  const visible = (viewer: Member, match: SQL) =>
+    Effect.promise(() =>
+      db
+        .select({
+          id: fileNode.id,
+          organizationId: fileNode.organizationId,
+          name: fileNode.name,
+          provider: documentBinding.provider,
+          remoteWorkspaceId: documentBinding.remoteWorkspaceId,
+          remoteObjectId: documentBinding.remoteObjectId,
+        })
+        .from(fileNode)
+        .leftJoin(
+          documentBinding,
+          and(
+            eq(documentBinding.documentId, fileNode.id),
+            eq(documentBinding.organizationId, fileNode.organizationId)
+          )
+        )
+        .where(
+          and(
+            eq(fileNode.organizationId, viewer.organizationId),
+            eq(fileNode.kind, "file"),
+            isNull(fileNode.archivedAt),
+            match,
+            canSee(viewer)
+          )
+        )
+        .orderBy(desc(fileNode.updatedAt))
+    ).pipe(Effect.flatMap((rows) => sealed.open(FileNodes, rows)));
+
+  type Visible = Effect.Effect.Success<ReturnType<typeof visible>>[number];
+
+  const summaryOf = (row: Visible): ObjectSummary => {
+    const id = row.id as DocumentId;
+    const source = isFileProvider(row.provider) ? row.provider : "avazal";
+    return {
+      _tag: "Document",
+      id,
+      url:
+        source === "slack" &&
+        row.remoteWorkspaceId !== null &&
+        row.remoteObjectId !== null
+          ? slackFileUrl(row.remoteWorkspaceId, row.remoteObjectId)
+          : objectUrl(id),
+      title: row.name,
+      source,
+    };
+  };
+
+  return objectKind({
     prefix: "doc",
     tags: ["RemoteFile"],
+    search: (viewer, text, limit) =>
+      visible(viewer, sql`true`).pipe(
+        Effect.map((rows) => {
+          const wanted = typeAheadQuery(text);
+          return rows
+            .filter(({ name }) => matchesTitle(wanted, name))
+            .slice(0, limit)
+            .map(({ id }) => id as DocumentId);
+        }),
+        Effect.withSpan("DocumentObjectKind.search")
+      ),
     resolve: (viewer, refs) =>
-      Effect.gen(function* () {
-        const rows = yield* Effect.promise(() =>
-          db
-            .select({
-              id: fileNode.id,
-              organizationId: fileNode.organizationId,
-              name: fileNode.name,
-              provider: documentBinding.provider,
-              remoteWorkspaceId: documentBinding.remoteWorkspaceId,
-              remoteObjectId: documentBinding.remoteObjectId,
-            })
-            .from(fileNode)
-            .leftJoin(
-              documentBinding,
-              and(
-                eq(documentBinding.documentId, fileNode.id),
-                eq(documentBinding.organizationId, fileNode.organizationId)
-              )
+      visible(
+        viewer,
+        or(
+          inArray(
+            fileNode.id,
+            refs.flatMap((ref) => (ref._tag === "Avazal" ? [ref.id] : []))
+          ),
+          inArray(
+            documentBinding.remoteObjectId,
+            refs.flatMap((ref) =>
+              ref._tag === "RemoteFile" ? [ref.fileId] : []
             )
-            .where(
-              and(
-                eq(fileNode.organizationId, viewer.organizationId),
-                eq(fileNode.kind, "file"),
-                isNull(fileNode.archivedAt),
-                or(
-                  inArray(
-                    fileNode.id,
-                    refs.flatMap((ref) =>
-                      ref._tag === "Avazal" ? [ref.id] : []
-                    )
-                  ),
-                  inArray(
-                    documentBinding.remoteObjectId,
-                    refs.flatMap((ref) =>
-                      ref._tag === "RemoteFile" ? [ref.fileId] : []
-                    )
-                  )
-                ),
-                canSee(viewer)
-              )
+          )
+        ) ?? sql`false`
+      ).pipe(
+        Effect.map(
+          (documents) =>
+            new Map<RefKey, ObjectSummary>(
+              refs.flatMap((ref) => {
+                const row = documents.find((candidate) =>
+                  ref._tag === "Avazal"
+                    ? candidate.id === ref.id
+                    : candidate.provider === ref.provider &&
+                      candidate.remoteObjectId === ref.fileId
+                );
+                return row === undefined ? [] : [[refKey(ref), summaryOf(row)]];
+              })
             )
-        );
-        const documents = yield* sealed.open(FileNodes, rows);
-        const summaryOf = (row: (typeof documents)[number]): ObjectSummary => {
-          const id = row.id as DocumentId;
-          const source = isFileProvider(row.provider) ? row.provider : "avazal";
-          return {
-            _tag: "Document",
-            id,
-            url:
-              source === "slack" &&
-              row.remoteWorkspaceId !== null &&
-              row.remoteObjectId !== null
-                ? slackFileUrl(row.remoteWorkspaceId, row.remoteObjectId)
-                : objectUrl(id),
-            title: row.name,
-            source,
-          };
-        };
-        return new Map<RefKey, ObjectSummary>(
-          refs.flatMap((ref) => {
-            const row = documents.find((candidate) =>
-              ref._tag === "Avazal"
-                ? candidate.id === ref.id
-                : candidate.provider === ref.provider &&
-                  candidate.remoteObjectId === ref.fileId
-            );
-            return row === undefined ? [] : [[refKey(ref), summaryOf(row)]];
-          })
-        );
-      }).pipe(Effect.withSpan("DocumentObjectKind.resolve")),
+        ),
+        Effect.withSpan("DocumentObjectKind.resolve")
+      ),
   });
-  return kind;
 });

@@ -5,6 +5,7 @@ import { ChannelSuggestion } from "@/components/chat/composer/suggestions/channe
 import { EmojiSuggestion } from "@/components/chat/composer/suggestions/emoji-suggestion";
 import { GroupSuggestion } from "@/components/chat/composer/suggestions/group-suggestion";
 import { MemberSuggestion } from "@/components/chat/composer/suggestions/member-suggestion";
+import { ObjectSuggestion } from "@/components/chat/composer/suggestions/object-suggestion";
 
 type Kind = Suggestion["kind"];
 
@@ -19,6 +20,7 @@ const ROW: { readonly [K in Kind]: ComponentType<SuggestionProps<K>> } = {
   emoji: EmojiSuggestion,
   group: GroupSuggestion,
   member: MemberSuggestion,
+  object: ObjectSuggestion,
 };
 
 export function SuggestionRow({

@@ -1,5 +1,9 @@
 import type { Member } from "@avazal/schema/principal";
-import { type ObjectPrefix, prefixOf } from "@avazal/schema/refs/object-id";
+import {
+  type ObjectId,
+  type ObjectPrefix,
+  prefixOf,
+} from "@avazal/schema/refs/object-id";
 import type {
   ObjectRef,
   RefKey,
@@ -11,18 +15,21 @@ import { Context, type Effect } from "effect";
 
 type NonEmpty<A> = readonly [A, ...A[]];
 type Resolved = Effect.Effect<ReadonlyMap<RefKey, ObjectSummary>>;
+type Found = Effect.Effect<readonly ObjectId[]>;
 
 export type KindRef<Tag extends RefTag> = RefOf<Tag | "Avazal">;
 
 export interface ObjectKindShape {
   readonly owns: (ref: ObjectRef) => boolean;
   readonly resolve: (viewer: Member, refs: NonEmpty<ObjectRef>) => Resolved;
+  readonly search: (viewer: Member, text: string, limit: number) => Found;
 }
 
 export const objectKind = <Tag extends Exclude<RefTag, "Avazal">>(spec: {
   readonly prefix: ObjectPrefix;
-  readonly tags: readonly Tag[];
   readonly resolve: (viewer: Member, refs: NonEmpty<KindRef<Tag>>) => Resolved;
+  readonly search: (viewer: Member, text: string, limit: number) => Found;
+  readonly tags: readonly Tag[];
 }): ObjectKindShape => {
   const tags = new Set<RefTag>(spec.tags);
   return {
@@ -32,6 +39,7 @@ export const objectKind = <Tag extends Exclude<RefTag, "Avazal">>(spec: {
         : tags.has(ref._tag),
     resolve: (viewer, refs) =>
       spec.resolve(viewer, refs as NonEmpty<KindRef<Tag>>),
+    search: spec.search,
   };
 };
 

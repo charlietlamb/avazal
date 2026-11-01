@@ -1,4 +1,5 @@
 import type { Member } from "@avazal/schema/principal";
+import type { ObjectId } from "@avazal/schema/refs/object-id";
 import {
   type ObjectRef,
   type RefKey,
@@ -6,14 +7,22 @@ import {
 } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { parseRef } from "@avazal/schema/refs/parse-ref";
-import { Array as Arr, Context, Effect, Layer } from "effect";
-import { ObjectKinds } from "./object-kinds";
+import { normalise } from "@avazal/schema/search-text";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { type ObjectKindShape, ObjectKinds } from "./object-kinds";
+
+const KIND_SEARCH_TIMEOUT = "1 second";
 
 export interface ObjectRefsShape {
   readonly resolve: (
     viewer: Member,
     urls: readonly string[]
   ) => Effect.Effect<ReadonlyMap<RefKey, ObjectSummary>>;
+  readonly search: (
+    viewer: Member,
+    text: string,
+    limit: number
+  ) => Effect.Effect<readonly ObjectSummary[]>;
 }
 
 export class ObjectRefs extends Context.Tag("@avazal/refs/ObjectRefs")<
@@ -32,6 +41,39 @@ const uniqueRefs = (urls: readonly string[]) => {
   return [...refs.values()];
 };
 
+const byId = (id: ObjectId): ObjectRef => ({
+  _tag: "Avazal",
+  id,
+  message: null,
+  thread: null,
+});
+
+const closeness = (text: string) => {
+  const wanted = normalise(text).join(" ");
+  return (summary: ObjectSummary) => {
+    const title = normalise(summary.title).join(" ");
+    if (title === wanted) {
+      return 0;
+    }
+    return title.startsWith(wanted) ? 1 : 2;
+  };
+};
+
+const found = (
+  kind: ObjectKindShape,
+  viewer: Member,
+  ids: readonly ObjectId[]
+) =>
+  Arr.isNonEmptyReadonlyArray(ids)
+    ? kind
+        .resolve(viewer, Arr.map(ids, byId))
+        .pipe(
+          Effect.map((summaries) =>
+            ids.flatMap((id) => summaries.get(refKey(byId(id))) ?? [])
+          )
+        )
+    : Effect.succeed([]);
+
 export const ObjectRefsLive = Layer.effect(
   ObjectRefs,
   Effect.map(ObjectKinds, (kinds) =>
@@ -49,12 +91,44 @@ export const ObjectRefsLive = Layer.effect(
           { concurrency: "unbounded" }
         ).pipe(
           Effect.map(
-            (found) => new Map(found.flatMap((summaries) => [...summaries]))
+            (maps) => new Map(maps.flatMap((summaries) => [...summaries]))
           ),
           Effect.withSpan("ObjectRefs.resolve"),
           Effect.annotateLogs({ refs: refs.length })
         );
       },
+      search: (viewer, text, limit) =>
+        Effect.forEach(
+          kinds,
+          (kind) =>
+            kind.search(viewer, text, limit).pipe(
+              Effect.flatMap((ids) => found(kind, viewer, ids)),
+              Effect.timeout(KIND_SEARCH_TIMEOUT),
+              Effect.option,
+              Effect.map(Option.getOrElse(() => []))
+            ),
+          { concurrency: "unbounded" }
+        ).pipe(
+          Effect.map((perKind) => {
+            const rank = closeness(text);
+            return perKind
+              .flatMap((summaries, kind) =>
+                summaries.map((summary, place) => ({
+                  summary,
+                  kind,
+                  place,
+                  rank: rank(summary),
+                }))
+              )
+              .sort(
+                (a, b) =>
+                  a.rank - b.rank || a.place - b.place || a.kind - b.kind
+              )
+              .slice(0, limit)
+              .map(({ summary }) => summary);
+          }),
+          Effect.withSpan("ObjectRefs.search")
+        ),
     })
   )
 );

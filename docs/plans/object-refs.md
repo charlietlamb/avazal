@@ -197,6 +197,15 @@ There are two tools: `refs.resolve(urls)` and `refs.search(q, kinds)`. Agents wr
 - Web: `objects/` holds `ref-queries` (frame batcher, page seeding), `object-kinds` (registry), `ObjectPill`, `ObjectPane`, `?pane=` on `_authed`, mounted once in `AppPanel`. Conversations navigate to chat instead of opening a pane. Opening a chat thread or profile closes the object pane; an object pane closes the chat thread.
 - Deviations from the plan above: no mail `participants` (title and date only), no recurring-series fallback for calendar links, no realtime invalidation yet (60s `staleTime`). `/o/:id` is `routes/_authed/o/$id.tsx`.
 
+## Built in Phase 2 (2026-11-01)
+
+- Each kind's `search` returns ids; `ObjectRefs.search` turns them into summaries through the same `resolve`, so no kind builds a summary twice. Kinds run in parallel with a 1 s cap each, ranked exact title, then title prefix, then each kind's own order.
+- No migrations: mail uses the existing message `search_terms`; calendar matches titles of events from 60 days back to 120 days ahead, nearest first, one row per repeating title; chat and documents match titles of what the viewer can already see (the same query `resolve` uses).
+- `GET /v1/refs/search?q=&limit=` (q of 2+ characters from the client).
+- Chat composer: `@` adds an "Email, events and files" group under people, groups and channels (conversations stay in Channels). Choosing one inserts a `Link` token with the provider URL and title, so it sends as a plain titled link. Like other mentions, the query is one word.
+- ⌘K: an "Email and events" group from the same search opens results in the side pane, skipping threads the inbox already lists. Files keep their own client source.
+- Not yet: recents in the picker before typing, multi-word `@` queries.
+
 ## Phases
 
 0. **Contract.**

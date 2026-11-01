@@ -121,6 +121,19 @@ it.live(Harness, 90_000)("refs api", (it) => {
           }),
         });
         expect(leaked.body).toEqual({});
+
+        const searched = yield* call("/v1/refs/search?q=pric");
+        expect(searched.status).toBe(200);
+        expect(
+          (searched.body as Summary[]).map(({ _tag, title }) => [_tag, title])
+        ).toEqual([
+          ["MailThread", "Pricing"],
+          ["CalendarEvent", "Pricing review"],
+        ]);
+        expect(
+          (yield* call("/v1/refs/search?q=nothing%20like%20this")).body
+        ).toEqual([]);
+        expect((yield* stranger("/v1/refs/search?q=pric")).body).toEqual([]);
       }).pipe(Effect.scoped)
   );
 });

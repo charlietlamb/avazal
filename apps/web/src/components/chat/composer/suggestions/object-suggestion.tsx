@@ -1,0 +1,26 @@
+import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import type { SuggestionProps } from "@/components/chat/composer/suggestions/suggestion-row";
+import { objectKind } from "@/objects/object-kinds";
+
+export function ObjectSuggestion({
+  query,
+  suggestion: { summary },
+}: SuggestionProps<"object">) {
+  const kind = objectKind(summary);
+  const Icon = kind.icon(summary);
+  const detail = kind.detail(summary, new Date(), browserTimeZone());
+  return (
+    <>
+      <SuggestionMenu.Lead>
+        <Icon weight="bold" />
+      </SuggestionMenu.Lead>
+      <SuggestionMenu.Name match={query}>
+        {kind.label(summary)}
+      </SuggestionMenu.Name>
+      <SuggestionMenu.Detail>
+        {detail === null ? kind.noun : `${kind.noun} · ${detail}`}
+      </SuggestionMenu.Detail>
+    </>
+  );
+}

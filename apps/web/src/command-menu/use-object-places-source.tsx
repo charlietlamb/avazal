@@ -1,0 +1,74 @@
+import { browserTimeZone } from "@avazal/schema/zoned-time";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import {
+  useCommandMenuQuery,
+  useCommandMenuWanted,
+} from "@/command-menu/command-menu-state";
+import { useCommandSource } from "@/command-menu/command-sources";
+import { threadKey } from "@/command-menu/recent-place-key";
+import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
+import {
+  menuThreads,
+  SEARCHED_VIEWS,
+  toViewThreads,
+} from "@/mail/command-menu-items";
+import { inboxQuery } from "@/mail/mail-queries";
+import { objectKind } from "@/objects/object-kinds";
+import { withPane } from "@/objects/object-pane-search";
+import { refSearchQuery } from "@/objects/ref-queries";
+
+export function useObjectPlacesSource() {
+  const wanted = useCommandMenuWanted();
+  const text = useCommandMenuQuery();
+  const navigate = useNavigate();
+  const found = useQuery({
+    ...refSearchQuery(text),
+    enabled: wanted,
+  }).data;
+  const listed = useQueries({
+    queries: SEARCHED_VIEWS.map((view) => ({
+      ...inboxQuery(view),
+      enabled: wanted,
+    })),
+    combine: (results) =>
+      new Set(menuThreads(toViewThreads(results)).map(({ key }) => key)),
+  });
+  useCommandSource({
+    scope: "global",
+    build: () => [
+      {
+        heading: "Email and events",
+        kind: "places",
+        shown: "searching",
+        items: (found ?? []).flatMap((summary) => {
+          if (
+            summary._tag === "Conversation" ||
+            summary._tag === "Document" ||
+            listed.has(summary.id)
+          ) {
+            return [];
+          }
+          const kind = objectKind(summary);
+          const Icon = kind.icon(summary);
+          const label = kind.label(summary);
+          const hint = kind.detail(summary, new Date(), browserTimeZone());
+          return [
+            {
+              key:
+                summary._tag === "MailThread"
+                  ? threadKey(summary.id)
+                  : summary.id,
+              label,
+              hint,
+              icon: <CommandMenuIcon icon={Icon} />,
+              keywords: [label, hint ?? "", text],
+              onSelect: () =>
+                navigate({ to: ".", search: withPane(summary.id) }),
+            },
+          ];
+        }),
+      },
+    ],
+  });
+}

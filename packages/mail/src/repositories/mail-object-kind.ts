@@ -7,12 +7,15 @@ import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { gmailMessageUrl } from "@avazal/schema/refs/parsers/gmail";
-import { and, asc, inArray, or, type SQL, sql } from "drizzle-orm";
+import { typeAheadQuery } from "@avazal/schema/refs/title-match";
+import { and, asc, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { MailMessages, MailThreads } from "./sealed-tables";
 import { viewerAccountIds } from "./viewer";
 
 type MailThreadId = Extract<ObjectSummary, { _tag: "MailThread" }>["id"];
+
+const SEARCH_OVERFETCH = 4;
 
 export const makeMailObjectKind = Effect.gen(function* () {
   const db = yield* Database;
@@ -82,8 +85,38 @@ export const makeMailObjectKind = Effect.gen(function* () {
       )
     );
 
+  const threadsMatching = (viewer: Session, text: string, limit: number) =>
+    Effect.gen(function* () {
+      const accounts = yield* accountsOf(viewer);
+      const wanted = typeAheadQuery(text);
+      const matches = yield* Effect.forEach(accounts, (accountId) =>
+        sealed
+          .match(MailMessages, accountId, wanted)
+          .pipe(
+            Effect.map((match) =>
+              and(eq(mailMessage.accountId, accountId), match)
+            )
+          )
+      );
+      const rows =
+        matches.length === 0
+          ? []
+          : yield* query(() =>
+              db
+                .select({ threadId: mailMessage.threadId })
+                .from(mailMessage)
+                .where(or(...matches))
+                .orderBy(desc(mailMessage.internalDate))
+                .limit(limit * SEARCH_OVERFETCH)
+            );
+      return [...new Set(rows.map(({ threadId }) => threadId))]
+        .slice(0, limit)
+        .map((id) => id as MailThreadId);
+    }).pipe(Effect.withSpan("MailObjectKind.search"));
+
   const kind = objectKind({
     prefix: "mthr",
+    search: threadsMatching,
     tags: ["MailMessage", "MailThread"],
     resolve: (viewer, refs) =>
       Effect.gen(function* () {

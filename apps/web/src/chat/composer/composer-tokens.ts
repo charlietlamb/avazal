@@ -16,7 +16,8 @@ export type ComposerToken = Extract<
       | "ConversationMention"
       | "GroupMention"
       | "Broadcast"
-      | "Emoji";
+      | "Emoji"
+      | "Link";
   }
 >;
 
@@ -31,6 +32,7 @@ export interface TokenLabels {
 export const TOKEN_ATTRIBUTE = "data-token";
 const VALUE_ATTRIBUTE = "data-value";
 const SKIN_ATTRIBUTE = "data-skin";
+const TEXT_ATTRIBUTE = "data-text";
 
 const decodeRange = Schema.decodeUnknownOption(BroadcastRange);
 const decodeSkin = Schema.decodeUnknownOption(SkinTone);
@@ -46,6 +48,8 @@ const tokenValue = (token: ComposerToken) => {
       return token.groupId;
     case "Broadcast":
       return token.range;
+    case "Link":
+      return token.url;
     default:
       return token.name;
   }
@@ -61,6 +65,8 @@ const tokenLabel = (token: ComposerToken, labels: TokenLabels) => {
       return `@${labels.group(token.groupId)}`;
     case "Broadcast":
       return `@${token.range}`;
+    case "Link":
+      return token.text ?? token.url;
     default:
       return (
         withSkinTone(labels.emoji(token.name), token.skinTone).text ??
@@ -80,6 +86,9 @@ export const tokenElement = (
   element.setAttribute("contenteditable", "false");
   if (token._tag === "Emoji" && token.skinTone !== undefined) {
     element.setAttribute(SKIN_ATTRIBUTE, String(token.skinTone));
+  }
+  if (token._tag === "Link" && token.text !== undefined) {
+    element.setAttribute(TEXT_ATTRIBUTE, token.text);
   }
   if (token._tag !== "Emoji") {
     element.className = mentionClass(
@@ -166,6 +175,12 @@ export const readToken = (element: Element): ComposerToken | null => {
       return Option.getOrNull(
         Option.map(decodeRange(value), (range) => ({ _tag: tag, range }))
       );
+    case "Link": {
+      const text = element.getAttribute(TEXT_ATTRIBUTE);
+      return value === ""
+        ? null
+        : { _tag: tag, url: value, ...(text === null ? {} : { text }) };
+    }
     case "Emoji": {
       const skinTone = Option.getOrUndefined(
         decodeSkin(Number(element.getAttribute(SKIN_ATTRIBUTE)))

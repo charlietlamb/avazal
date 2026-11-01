@@ -1,8 +1,10 @@
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
+import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { plainSpaces } from "@/chat/composer/chars";
 import type { ComposerToken } from "@/chat/composer/composer-tokens";
 import { type EmojiSet, standardEmojiNames } from "@/chat/emoji";
+import { objectKind } from "@/objects/object-kinds";
 
 const TRIGGERS = ["@", "#", ":"] as const;
 export type Trigger = (typeof TRIGGERS)[number];
@@ -46,7 +48,8 @@ export type Suggestion =
   | { readonly kind: "group"; readonly group: Usergroup }
   | { readonly kind: "broadcast"; readonly range: BroadcastRange }
   | { readonly kind: "channel"; readonly conversation: Conversation }
-  | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string };
+  | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string }
+  | { readonly kind: "object"; readonly summary: ObjectSummary };
 
 const rank = (name: string, query: string) => {
   const lower = name.toLowerCase();
@@ -136,6 +139,14 @@ export const emojiSuggestions = (
     .map((name) => ({ kind: "emoji", name, custom: custom.has(name) }));
 };
 
+export const objectSuggestions = (
+  summaries: readonly ObjectSummary[]
+): readonly Suggestion[] =>
+  summaries
+    .filter((summary) => summary._tag !== "Conversation")
+    .slice(0, LIMIT)
+    .map((summary) => ({ kind: "object", summary }));
+
 export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
   switch (suggestion.kind) {
     case "member":
@@ -148,6 +159,12 @@ export const suggestionToken = (suggestion: Suggestion): ComposerToken => {
       return {
         _tag: "ConversationMention",
         conversationExternalId: suggestion.conversation.externalId,
+      };
+    case "object":
+      return {
+        _tag: "Link",
+        url: suggestion.summary.url,
+        text: objectKind(suggestion.summary).label(suggestion.summary),
       };
     default:
       return { _tag: "Emoji", name: suggestion.name };
@@ -164,6 +181,8 @@ export const suggestionKey = (suggestion: Suggestion) => {
       return `broadcast:${suggestion.range}`;
     case "channel":
       return `channel:${suggestion.conversation.externalId}`;
+    case "object":
+      return `object:${suggestion.summary.id}`;
     default:
       return `emoji:${suggestion.name}`;
   }

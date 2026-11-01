@@ -71,7 +71,8 @@
     "./refs/parsers/avazal": "./src/refs/parsers/avazal.ts",
     "./refs/parsers/gmail": "./src/refs/parsers/gmail.ts",
     "./refs/parsers/google-calendar": "./src/refs/parsers/google-calendar.ts",
-    "./refs/parsers/slack": "./src/refs/parsers/slack.ts"
+    "./refs/parsers/slack": "./src/refs/parsers/slack.ts",
+    "./refs/title-match": "./src/refs/title-match.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

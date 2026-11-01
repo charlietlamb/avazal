@@ -45,6 +45,11 @@ it.live(ApiHarness, 60_000)("documents API", (it) => {
         body,
       });
       expect(leaked.body).toEqual({});
+      const searched = yield* request("/v1/refs/search?q=launch%20pl");
+      expect(searched.body.map(({ id }: { id: string }) => id)).toEqual([
+        node.id,
+      ]);
+      expect((yield* stranger("/v1/refs/search?q=launch")).body).toEqual([]);
     }).pipe(Effect.scoped)
   );
   it.effect("persists Markdown, rejects stale saves and isolates tenants", () =>
