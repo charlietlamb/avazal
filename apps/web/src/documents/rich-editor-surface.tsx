@@ -4,26 +4,28 @@ import {
   editorViewCtx,
   editorViewOptionsCtx,
   prosePluginsCtx,
-  remarkStringifyOptionsCtx,
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
 import { history } from "@milkdown/kit/plugin/history";
 import { listener, listenerCtx } from "@milkdown/kit/plugin/listener";
 import { trailing } from "@milkdown/kit/plugin/trailing";
-import {
-  commonmark,
-  insertHrInputRule,
-  remarkPreserveEmptyLinePlugin,
-} from "@milkdown/kit/preset/commonmark";
-import { gfm } from "@milkdown/kit/preset/gfm";
 import { Plugin } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { Milkdown, useEditor } from "@milkdown/react";
-import { useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  repaintSlackTokens,
+  slackTokenView,
+} from "@/documents/editor-canvas-nodes";
 import { editorInputRules } from "@/documents/editor-input-rules";
 import { editorKeyDown } from "@/documents/editor-keydown";
 import { openLinkAt } from "@/documents/editor-links";
+import {
+  configureMarkdown,
+  markdownPlugins,
+  withSourceEnding,
+} from "@/documents/editor-markdown";
 import {
   caretAnchor,
   insertObjectLink,
@@ -31,7 +33,10 @@ import {
 } from "@/documents/editor-mentions";
 import { editorPaste } from "@/documents/editor-paste";
 import { readEditorSelection } from "@/documents/editor-selection";
+import { openSlackTokenOnClick } from "@/documents/slack-token-click";
 import { taskListView } from "@/documents/task-list-view";
+import { useOpenSlackToken } from "@/documents/use-open-slack-token";
+import { useSlackTokenLabels } from "@/documents/use-slack-token-labels";
 import { useObjectPicker } from "@/objects/object-picker";
 import {
   openObjectOnClick,
@@ -42,13 +47,6 @@ import {
   type EditorSelection,
   EditorSelectionToolbar,
 } from "@/documents/editor-selection-toolbar";
-
-const markdownPreset = commonmark.filter(
-  (plugin) =>
-    plugin !== insertHrInputRule &&
-    plugin !== remarkPreserveEmptyLinePlugin.plugin &&
-    plugin !== remarkPreserveEmptyLinePlugin.options
-);
 
 interface Props {
   readonly onChange: (value: string) => void;
@@ -61,6 +59,15 @@ export function RichEditor({ value, onChange, onReady }: Props) {
   const ready = useEffectEvent(() => onReady?.());
   const [selection, setSelection] = useState<EditorSelection | null>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const labels = useSlackTokenLabels();
+  const labelsRef = useRef(labels);
+  useEffect(() => {
+    labelsRef.current = labels;
+    const view = viewRef.current;
+    if (view !== null) {
+      repaintSlackTokens(view.dom, labels);
+    }
+  }, [labels]);
   const [anchor] = useState(() => caretAnchor(() => viewRef.current));
   const picker = useObjectPicker({
     container: () => viewRef.current?.dom ?? null,
@@ -74,8 +81,10 @@ export function RichEditor({ value, onChange, onReady }: Props) {
     picker.onKeyDown(event)
   );
   const openObjectLink = openObjectOnClick(useOpenObjectLink());
+  const openSlackToken = openSlackTokenOnClick(useOpenSlackToken());
   const clickLink = useEffectEvent(
-    (event: MouseEvent) => openObjectLink(event) || openLinkAt(event)
+    (event: MouseEvent) =>
+      openSlackToken(event) || openObjectLink(event) || openLinkAt(event)
   );
   const { get } = useEditor(
     (root) =>
@@ -83,10 +92,7 @@ export function RichEditor({ value, onChange, onReady }: Props) {
         .config((ctx) => {
           ctx.set(rootCtx, root);
           ctx.set(defaultValueCtx, value);
-          ctx.update(remarkStringifyOptionsCtx, (options) => ({
-            ...options,
-            bullet: "-" as const,
-          }));
+          configureMarkdown(ctx);
           ctx.get(listenerCtx).mounted((mountedCtx) => {
             const view = mountedCtx.get(editorViewCtx);
             view.dispatch(view.state.tr.setMeta("addToHistory", false));
@@ -106,7 +112,10 @@ export function RichEditor({ value, onChange, onReady }: Props) {
             ...plugins,
             new Plugin({
               props: {
-                nodeViews: { list_item: taskListView },
+                nodeViews: {
+                  list_item: taskListView,
+                  slack_token: slackTokenView(() => labelsRef.current),
+                },
                 handleClick: (_view, _pos, event) => clickLink(event),
               },
               view: () => ({
@@ -115,15 +124,19 @@ export function RichEditor({ value, onChange, onReady }: Props) {
                   setSelection(readEditorSelection(view));
                   picker.track(textBeforeCaret(view));
                   if (view.hasFocus() && !view.state.doc.eq(previous.doc)) {
-                    change(ctx.get(serializerCtx)(view.state.doc));
+                    change(
+                      withSourceEnding(
+                        value,
+                        ctx.get(serializerCtx)(view.state.doc)
+                      )
+                    );
                   }
                 },
               }),
             }),
           ]);
         })
-        .use(markdownPreset)
-        .use(gfm)
+        .use(markdownPlugins)
         .use(trailing)
         .use(listener)
         .use(editorInputRules)

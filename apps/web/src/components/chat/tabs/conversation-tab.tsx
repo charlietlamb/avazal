@@ -3,6 +3,28 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
 
+export function ConversationTabFace({
+  children,
+  count = null,
+  icon,
+  panel,
+}: {
+  readonly children: ReactNode;
+  readonly count?: number | null;
+  readonly icon?: ReactNode;
+  readonly panel: ConversationPanel;
+}) {
+  return (
+    <>
+      {icon}
+      <Tabs.Label className="max-w-44 truncate">{children}</Tabs.Label>
+      {panel.kind === "pins" ? (
+        <Tabs.Count className="shrink-0">{count ?? " "}</Tabs.Count>
+      ) : null}
+    </>
+  );
+}
+
 export function ConversationTab({
   active,
   children,
@@ -32,11 +54,9 @@ export function ConversationTab({
         />
       }
     >
-      {icon}
-      <Tabs.Label className="max-w-44 truncate">{children}</Tabs.Label>
-      {panel.kind === "pins" ? (
-        <Tabs.Count className="shrink-0">{count ?? "\u00a0"}</Tabs.Count>
-      ) : null}
+      <ConversationTabFace count={count} icon={icon} panel={panel}>
+        {children}
+      </ConversationTabFace>
     </Tabs.Tab>
   );
 }

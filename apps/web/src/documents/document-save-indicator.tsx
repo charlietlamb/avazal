@@ -10,6 +10,7 @@ export function DocumentSaveIndicator({
       aria-live="polite"
       className="flex min-w-0 shrink-0 items-center gap-1.5 pr-2 text-ink-faint text-xs"
       role="status"
+      title={synced ? status : undefined}
     >
       {synced ? (
         <span
@@ -17,7 +18,9 @@ export function DocumentSaveIndicator({
           className="size-1.5 shrink-0 rounded-full bg-presence"
         />
       ) : null}
-      <span className="truncate">{status}</span>
+      <span className="truncate" data-status-label={synced ? "" : undefined}>
+        {status}
+      </span>
     </span>
   );
 }

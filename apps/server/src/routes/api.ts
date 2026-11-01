@@ -182,7 +182,7 @@ import { resolveRefs } from "./refs/resolve";
 import { searchRefs } from "./refs/search";
 import { confirmMeeting, draftHolds, placeHolds } from "./scheduling/holds";
 import { suggestSlots } from "./scheduling/suggest";
-import { billingAccount } from "./settings/billing";
+import { billingAccess, billingAccount } from "./settings/billing";
 import { listMailboxes, listSenders, reimportMailbox } from "./settings/mail";
 import {
   organizationSettings,
@@ -301,7 +301,7 @@ const SendingHealthLive = HttpApiBuilder.group(
 );
 
 const BillingLive = HttpApiBuilder.group(AvazalApi, "billing", (handlers) =>
-  handlers.handle("account", billingAccount)
+  handlers.handle("account", billingAccount).handle("access", billingAccess)
 );
 
 const OrganizationLive = HttpApiBuilder.group(
