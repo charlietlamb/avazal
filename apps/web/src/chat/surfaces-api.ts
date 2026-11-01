@@ -3,7 +3,6 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { ChatList, ListCellUpdate, ListItem } from "@avazal/schema/chat-lists";
 import {
   Bookmark,
   BookmarkList,
@@ -27,10 +26,7 @@ const decodeMessages = Schema.decodeUnknownSync(MessageList);
 const decodeBookmarks = Schema.decodeUnknownSync(BookmarkList);
 const decodeBookmark = Schema.decodeUnknownSync(Bookmark);
 const decodeCanvas = Schema.decodeUnknownSync(CanvasDocument);
-const decodeList = Schema.decodeUnknownSync(ChatList);
 const decodeTabTitles = Schema.decodeUnknownSync(TabTitles);
-const decodeItem = Schema.decodeUnknownSync(ListItem);
-const encodeCellUpdate = Schema.encodeSync(ListCellUpdate);
 
 export interface FilesInput {
   readonly kind: FileFilter;
@@ -50,7 +46,7 @@ const bookmarkPath = (conversationId: ConversationId, bookmarkId: ExternalId) =>
 
 const filePath = (
   conversationId: ConversationId,
-  kind: "canvases" | "lists",
+  kind: "canvases",
   fileId: ExternalId
 ) =>
   `${conversationPath(conversationId)}/${kind}/${encodeURIComponent(fileId)}`;
@@ -156,26 +152,6 @@ export const fetchTabTitles = async (
     await json(
       `${conversationPath(conversationId)}/tab-titles?${new URLSearchParams({ fileIds: fileIds.join(",") })}`,
       { signal }
-    )
-  );
-
-export const fetchList = async (
-  conversationId: ConversationId,
-  fileId: ExternalId,
-  signal?: AbortSignal
-) =>
-  decodeList(await json(filePath(conversationId, "lists", fileId), { signal }));
-
-export const updateListItem = async (
-  conversationId: ConversationId,
-  fileId: ExternalId,
-  itemId: ExternalId,
-  update: ListCellUpdate
-) =>
-  decodeItem(
-    await json(
-      `${filePath(conversationId, "lists", fileId)}/items/${encodeURIComponent(itemId)}`,
-      jsonBody("PATCH", encodeCellUpdate(update))
     )
   );
 

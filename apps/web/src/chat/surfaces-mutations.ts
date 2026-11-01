@@ -3,7 +3,6 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import type { ChatList, ListCell, ListItem } from "@avazal/schema/chat-lists";
 import type {
   BookmarkList,
   BookmarkPatch,
@@ -25,15 +24,18 @@ import {
 import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { bookmarksKey, listKey } from "@/chat/surfaces-queries";
+import { bookmarksKey } from "@/chat/surfaces-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
-const snapshotOf = async <T>(queryClient: QueryClient, queryKey: QueryKey) => {
+export const snapshotOf = async <T>(
+  queryClient: QueryClient,
+  queryKey: QueryKey
+) => {
   await queryClient.cancelQueries({ queryKey });
   return queryClient.getQueryData<T>(queryKey);
 };
 
-const failureNotice =
+export const failureNotice =
   (service: string) => (id: string, title: string, error: unknown) =>
     showChatFailure(id, title, failureReason(error, service));
 
@@ -125,66 +127,4 @@ export function useBookmarkMutations(
       run({ kind: "edit", id, body }),
     remove: (id: ExternalId) => run({ kind: "remove", id }),
   };
-}
-
-interface CellVars {
-  readonly cell: ListCell;
-  readonly columnId: string;
-  readonly itemId: ExternalId;
-}
-
-const withCell = (list: ChatList, vars: CellVars): ChatList => ({
-  ...list,
-  items: list.items.map((item) =>
-    item.id === vars.itemId
-      ? { ...item, cells: { ...item.cells, [vars.columnId]: vars.cell } }
-      : item
-  ),
-});
-
-const withItem = (list: ChatList, saved: ListItem): ChatList => ({
-  ...list,
-  items: list.items.map((item) => (item.id === saved.id ? saved : item)),
-});
-
-export function useListCellMutation(
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId,
-  fileId: ExternalId,
-  service: string
-) {
-  const backend = useSurfacesBackend();
-  const queryClient = useQueryClient();
-  const notice = failureNotice(service);
-  const queryKey = listKey(workspaceId, conversationId, fileId);
-  const mutation = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: (vars: CellVars) =>
-      backend.updateListItem(conversationId, fileId, vars.itemId, {
-        columnId: vars.columnId,
-        cell: vars.cell,
-      }),
-    onMutate: async (vars) => {
-      const snapshot = await snapshotOf<ChatList>(queryClient, queryKey);
-      queryClient.setQueryData<ChatList>(
-        queryKey,
-        (list) => list && withCell(list, vars)
-      );
-      return snapshot;
-    },
-    onSuccess: (saved) =>
-      queryClient.setQueryData<ChatList>(
-        queryKey,
-        (list) => list && withItem(list, saved)
-      ),
-    onError: (error, vars, snapshot) => {
-      queryClient.setQueryData(queryKey, snapshot);
-      notice(
-        `chat-list-cell:${vars.itemId}:${vars.columnId}`,
-        "Not saved",
-        error
-      );
-    },
-  });
-  return (vars: CellVars) => mutation.mutate(vars);
 }

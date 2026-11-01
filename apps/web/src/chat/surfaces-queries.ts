@@ -127,23 +127,3 @@ export const tabTitlesQuery = (
     retry: false,
     meta: INLINE_ERRORS,
   });
-
-export const listKey = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId,
-  fileId: ExternalId
-) => [...workspaceKey(workspaceId), "list", conversationId, fileId] as const;
-
-export const listQuery = (
-  backend: SurfacesBackend,
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId,
-  fileId: ExternalId
-) =>
-  queryOptions({
-    queryKey: listKey(workspaceId, conversationId, fileId),
-    queryFn: ({ signal }) => backend.fetchList(conversationId, fileId, signal),
-    staleTime: SURFACES_STALE_MS,
-    retry: false,
-    meta: INLINE_ERRORS,
-  });
