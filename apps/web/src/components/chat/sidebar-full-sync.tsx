@@ -11,7 +11,7 @@ const CARD =
 const PROMISES = [
   "You sign in on Slack's own page",
   "Unlocks a deeper Slack integration",
-  "Takes about a minute",
+  "Turn it off any time in Settings",
 ] as const;
 
 const COPY = {

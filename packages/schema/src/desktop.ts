@@ -58,10 +58,17 @@ export const SlackSignInRequest = Schema.Struct({
 });
 export type SlackSignInRequest = typeof SlackSignInRequest.Type;
 
+export const SlackWorkspaceRef = Schema.Struct({
+  workspaceId: Schema.String,
+  teamId: Schema.String,
+});
+export type SlackWorkspaceRef = typeof SlackWorkspaceRef.Type;
+
 export const SlackImportStatus = Schema.Literal(
   "ok",
   "signed_out",
-  "account_mismatch"
+  "account_mismatch",
+  "off"
 );
 export type SlackImportStatus = typeof SlackImportStatus.Type;
 
@@ -75,6 +82,7 @@ export const DesktopInvoke = {
   openSlack: Schema.String,
   prepareSlackSignIn: Schema.NullOr(Schema.String),
   signInSlack: SlackSignInRequest,
+  turnOffSlackFullSync: SlackWorkspaceRef,
   syncSlackThreads: Schema.Null,
   refreshSlackImport: Schema.Null,
   importSlackHistory: SlackHistoryRequest,

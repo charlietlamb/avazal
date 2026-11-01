@@ -2,10 +2,12 @@ import type {
   SlackHistoryRequest,
   SlackImportStatuses,
   SlackThreadRequest,
+  SlackWorkspaceRef,
 } from "@avazal/schema/desktop";
 import { Effect, Stream } from "effect";
 import type { ApiResult } from "../protocol";
 import type { SlackApi } from "./api";
+import type { FullSyncSwitch } from "./full-sync-switch";
 import { SlackImport } from "./import";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
@@ -17,17 +19,39 @@ const THREADS_INTERVAL_MS = 15 * 60 * 1000;
 
 type SlackImportShape = typeof SlackImport.Service;
 
+const NO_TOKEN = Promise.resolve(null);
+
 export const makeDesktopSlack = ({
   view,
   api,
   emit,
+  fullSync,
 }: {
   readonly view: SlackView;
   readonly api: Promise<SlackApi>;
   readonly emit: (statuses: SlackImportStatuses) => void;
+  readonly fullSync: FullSyncSwitch;
 }) => {
-  const runtime = api.then((ready) => makeSlackRuntime(view, ready));
+  const gated: SlackView = {
+    ...view,
+    token: (teamId) =>
+      fullSync.offTeam(teamId) ? NO_TOKEN : view.token(teamId),
+    refresh: (teamId) =>
+      fullSync.offTeam(teamId) ? NO_TOKEN : view.refresh(teamId),
+  };
+  const runtime = api.then((ready) => makeSlackRuntime(gated, ready));
   let statuses: SlackImportStatuses = [];
+
+  const publish = () => {
+    const off = new Set(fullSync.offWorkspaces());
+    emit([
+      ...statuses.filter((entry) => !off.has(entry.workspaceId)),
+      ...[...off].map((workspaceId) => ({
+        workspaceId,
+        status: "off" as const,
+      })),
+    ]);
+  };
 
   const withImport = (use: (slack: SlackImportShape) => Effect.Effect<void>) =>
     runtime
@@ -44,7 +68,7 @@ export const makeDesktopSlack = ({
                 workspaceId,
                 status,
               }));
-              emit(statuses);
+              publish();
             })
           )
         )
@@ -95,7 +119,23 @@ export const makeDesktopSlack = ({
       withImport((slack) => slack.focus({ _tag: "History", ...request })),
     importThread: (request: SlackThreadRequest) =>
       withImport((slack) => slack.focus({ _tag: "Thread", ...request })),
-    requestStatus: () => emit(statuses),
+    requestStatus: publish,
+    turnOffFullSync: async (ref: SlackWorkspaceRef) => {
+      fullSync.turnOff(ref);
+      publish();
+      const connections = await api
+        .then((ready) => ready.slackConnections())
+        .catch(() => []);
+      if (
+        connections.every((connection) => fullSync.offTeam(connection.teamId))
+      ) {
+        await view.clear();
+      }
+    },
+    turnOnFullSync: (teamId: string) => {
+      fullSync.turnOn(teamId);
+      publish();
+    },
     dispose: () =>
       runtime.then((ready) => ready.dispose()).catch(() => undefined),
   };

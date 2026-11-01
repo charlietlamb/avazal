@@ -69,6 +69,17 @@ const SETTINGS_GROUPS = [
     ],
   },
   {
+    label: "Chat",
+    items: [
+      {
+        id: "slack",
+        label: "Slack",
+        command: "Turn Slack Full sync on or off",
+        to: "/settings/slack",
+      },
+    ],
+  },
+  {
     label: "AI",
     items: [
       {

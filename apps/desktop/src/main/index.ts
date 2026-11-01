@@ -23,6 +23,7 @@ import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
 import { makeSlackApi } from "./slack/api";
 import { makeDesktopSlack } from "./slack/desktop-slack";
+import { makeFullSyncSwitch } from "./slack/full-sync-switch";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
@@ -132,6 +133,9 @@ const start = async () => {
       makeSlackApi({ apiUrl: config.apiUrl, jar: ready })
     ),
     emit: (statuses) => send("slackImport", statuses),
+    fullSync: makeFullSyncSwitch(
+      join(app.getPath("userData"), "slack-full-sync-off.json")
+    ),
   });
   app.on("will-quit", () => {
     slack.dispose();
@@ -155,8 +159,10 @@ const start = async () => {
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
     signInSlack: async (request) => {
+      slack.turnOnFullSync(request.teamId);
       await slackView.signIn(request).finally(() => slack.sync(true));
     },
+    turnOffSlackFullSync: slack.turnOffFullSync,
     syncSlackThreads: () => slack.syncThreads(true),
     refreshSlackImport: () => slack.sync(true),
     importSlackHistory: slack.importHistory,

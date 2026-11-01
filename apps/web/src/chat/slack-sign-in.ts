@@ -55,3 +55,13 @@ export const signInToSlack = async (
     fresh,
   });
 };
+
+export const turnOffFullSync = async (connection: WorkspaceConnection) => {
+  if (desktop === null) {
+    return;
+  }
+  await desktop.invoke("turnOffSlackFullSync", {
+    workspaceId: connection.workspace.id,
+    teamId: connection.workspace.externalId,
+  });
+};
