@@ -10,6 +10,7 @@ import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
+import { snapshotScopeIn } from "./snapshot-scope";
 import { WriteContext, type WriteError } from "./write-context";
 
 const toExternalId = Schema.decodeSync(ExternalId);
@@ -32,23 +33,20 @@ export class ChatFollowedThreads extends Context.Tag(
 export const ChatFollowedThreadsLive = Layer.effect(
   ChatFollowedThreads,
   Effect.gen(function* () {
-    const context = yield* WriteContext;
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
     const jobs = yield* ChatJobs;
+    const snapshotScope = snapshotScopeIn(yield* WriteContext, lookups);
     return ChatFollowedThreads.of({
       importSnapshot: (session, workspaceId, snapshot) =>
         Effect.gen(function* () {
-          const writer = yield* context.inWorkspace(session, workspaceId);
+          const { writer, known } = yield* snapshotScope(
+            session,
+            workspaceId,
+            snapshot.memberId,
+            snapshot.threads.map((thread) => thread.conversationId)
+          );
           const { accountId, memberId } = writer.viewer;
-          if (snapshot.memberId !== memberId) {
-            return yield* new Rejected({
-              reason: "This browser is signed in to a different Slack account",
-            });
-          }
-          const known = yield* lookups.conversationIds(accountId, [
-            ...new Set(snapshot.threads.map((thread) => thread.conversationId)),
-          ]);
           const threads = snapshot.threads.filter((thread) =>
             known.has(thread.conversationId)
           );

@@ -8,14 +8,10 @@ import {
   Schema,
 } from "effect";
 import { SlackPacer } from "./pacer";
-import type { SlackRead } from "./sync";
 
-const THREADS_PAGE = 100;
-const MAX_THREAD_PAGES = 50;
 const RETRIES = 5;
 const TRANSIENT_DELAY = Duration.seconds(1);
 const DEFAULT_RETRY_AFTER = Duration.seconds(5);
-const UNREAD = /^0+\.0+$/;
 const PACED_METHODS: ReadonlySet<string> = new Set([
   "conversations.history",
   "conversations.replies",
@@ -80,27 +76,13 @@ const Envelope = Schema.Struct({
   error: Schema.optional(Schema.String),
 });
 
-const NextCursor = Schema.optional(
+export const NextCursor = Schema.optional(
   Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
 );
 
 const AuthTest = Schema.Struct({
   user_id: Schema.String,
   team_id: Schema.String,
-});
-
-const ThreadsPage = Schema.Struct({
-  subscriptions: Schema.optionalWith(
-    Schema.Array(
-      Schema.Struct({
-        channel_id: Schema.String,
-        timestamp: Schema.String,
-        last_read: Schema.optional(Schema.String),
-      })
-    ),
-    { default: () => [] }
-  ),
-  response_metadata: NextCursor,
 });
 
 const ChannelCount = Schema.Struct({
@@ -138,12 +120,6 @@ const toPage = (result: typeof History.Type) => ({
 export interface SlackIdentity {
   readonly memberId: string;
   readonly teamId: string;
-}
-
-export interface FollowedThread {
-  readonly conversationId: string;
-  readonly lastReadId: string | null;
-  readonly rootId: string;
 }
 
 export interface ConversationCount {
@@ -233,12 +209,15 @@ const backoff = Schedule.identity<SlackWebError>().pipe(
 export class SlackWeb extends Context.Tag("@avazal/desktop/SlackWeb")<
   SlackWeb,
   {
+    readonly call: <A, I>(
+      teamId: string,
+      method: string,
+      params: Readonly<Record<string, string>>,
+      schema: Schema.Schema<A, I>
+    ) => Effect.Effect<A, SlackWebError>;
     readonly counts: (
       teamId: string
     ) => Effect.Effect<ReadonlyMap<string, ConversationCount>, SlackWebError>;
-    readonly followedThreads: (
-      teamId: string
-    ) => Effect.Effect<readonly FollowedThread[], SlackWebError>;
     readonly history: (
       teamId: string,
       request: HistoryRequest
@@ -328,45 +307,6 @@ export const SlackWebLive = Layer.effect(
         teamId: auth.team_id,
       })).pipe(Effect.withSpan("SlackWeb.identity"));
 
-    const followedThreads = (teamId: string) =>
-      Effect.gen(function* () {
-        const threads: FollowedThread[] = [];
-        let cursor = "";
-        for (let page = 0; page < MAX_THREAD_PAGES; page++) {
-          const result = yield* call(
-            teamId,
-            "subscriptions.thread.getTimestamps",
-            {
-              mode: "all_subscriptions",
-              limit: String(THREADS_PAGE),
-              priority_mode: "all",
-              fetch_threads_state: "false",
-              ...(cursor ? { cursor } : {}),
-            },
-            ThreadsPage
-          );
-          threads.push(
-            ...result.subscriptions.map((sub) => ({
-              conversationId: sub.channel_id,
-              rootId: sub.timestamp,
-              lastReadId:
-                sub.last_read && !UNREAD.test(sub.last_read)
-                  ? sub.last_read
-                  : null,
-            }))
-          );
-          cursor = result.response_metadata?.next_cursor ?? "";
-          if (!cursor) {
-            return threads;
-          }
-        }
-        return yield* new SlackCallFailed({
-          method: "subscriptions.thread.getTimestamps",
-          error: "too_many_threads",
-          transient: false,
-        });
-      }).pipe(Effect.withSpan("SlackWeb.followedThreads"));
-
     const counts = (teamId: string) =>
       Effect.map(
         call(
@@ -434,33 +374,6 @@ export const SlackWebLive = Layer.effect(
         })
       );
 
-    return SlackWeb.of({ counts, followedThreads, history, identity, replies });
+    return SlackWeb.of({ call, counts, history, identity, replies });
   })
 );
-
-export const readFollowedThreads = (
-  teamId: string
-): Effect.Effect<SlackRead, never, SlackWeb> =>
-  Effect.gen(function* () {
-    const web = yield* SlackWeb;
-    const who = yield* web.identity(teamId);
-    const threads = yield* web.followedThreads(teamId);
-    return { ok: true as const, ...who, threads };
-  }).pipe(
-    Effect.catchAll((error) =>
-      Effect.succeed({ ok: false as const, error: slackReadError(error) })
-    )
-  );
-
-const slackReadError = (error: SlackWebError) => {
-  switch (error._tag) {
-    case "SlackSignedOut":
-      return "signed_out";
-    case "SlackAuthExpired":
-      return "auth";
-    case "SlackRateLimited":
-      return "ratelimited";
-    default:
-      return error.error;
-  }
-};

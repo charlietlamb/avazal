@@ -162,7 +162,7 @@ const start = async () => {
       slack.sync(true);
     },
     turnOffSlackFullSync: slack.turnOffFullSync,
-    syncSlackThreads: () => slack.syncThreads(true),
+    syncSlackThreads: () => slack.syncSnapshots(),
     refreshSlackImport: () => slack.sync(true),
     importSlackHistory: slack.importHistory,
     importSlackThread: slack.importThread,
@@ -195,7 +195,6 @@ const start = async () => {
   window?.webContents.once("did-finish-load", () => {
     startUpdates((state) => send("update", state)).catch(() => undefined);
     setTimeout(() => slack.sync(true), SLACK_SYNC_START_MS);
-    setInterval(() => slack.syncThreads(false), slack.threadsIntervalMs);
   });
 };
 
