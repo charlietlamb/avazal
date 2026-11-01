@@ -81,7 +81,8 @@ export const accountOf = (
 };
 
 export const grantsAccess = (customer: AutumnCustomer) =>
-  customer.products.some(({ status }) => ACCESS_STATUSES.has(status));
+  customer.products.some(({ status }) => ACCESS_STATUSES.has(status)) ||
+  Object.keys(customer.features).length > 0;
 
 const accessTtl = (exit: Exit.Exit<boolean, unknown>) => {
   if (Exit.isFailure(exit)) {

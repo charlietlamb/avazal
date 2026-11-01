@@ -10,7 +10,7 @@
     "start": "bun --env-file=../../.env --env-file=../../.env.local run src/server.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
-    "billing:grant-plan": "bun scripts/grant-plan.ts",
+    "billing:grant-access": "bun scripts/grant-access.ts",
     "perf:sync": "bash scripts/perf/sync-lane.sh",
     "perf:fake-gmail": "bun scripts/perf/fake-gmail.ts",
     "perf:connect-fake": "bun scripts/perf/connect-fake.ts",
