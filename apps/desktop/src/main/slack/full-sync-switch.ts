@@ -1,29 +1,21 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import type { SlackWorkspaceRef } from "@avazal/schema/desktop";
+import { SlackWorkspaceRef } from "@avazal/schema/desktop";
+import { Either, Option, Schema } from "effect";
 
-const isRef = (value: unknown): value is SlackWorkspaceRef =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as SlackWorkspaceRef).workspaceId === "string" &&
-  typeof (value as SlackWorkspaceRef).teamId === "string";
+const decodeOff = Schema.decodeUnknownOption(
+  Schema.parseJson(Schema.Array(SlackWorkspaceRef))
+);
 
-const readOff = (file: string): readonly SlackWorkspaceRef[] => {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-    return Array.isArray(parsed) ? parsed.filter(isRef) : [];
-  } catch {
-    return [];
-  }
-};
+const readOff = (file: string): readonly SlackWorkspaceRef[] =>
+  Either.getRight(Either.try(() => readFileSync(file, "utf8"))).pipe(
+    Option.flatMap(decodeOff),
+    Option.getOrElse(() => [])
+  );
 
 export const makeFullSyncSwitch = (file: string) => {
   let off = readOff(file);
   const save = () => {
-    try {
-      writeFileSync(file, JSON.stringify(off));
-    } catch {
-      return;
-    }
+    Either.try(() => writeFileSync(file, JSON.stringify(off)));
   };
   return {
     offTeam: (teamId: string) => off.some((ref) => ref.teamId === teamId),

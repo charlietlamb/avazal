@@ -1,48 +1,55 @@
-type Entry = Readonly<Record<string, unknown>>;
+import { Option, Schema } from "effect";
 
-const isEntry = (value: unknown): value is Entry =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const TeamEntry = Schema.Struct(
+  { token: Schema.NonEmptyString },
+  Schema.Record({ key: Schema.String, value: Schema.Unknown })
+);
+type TeamEntry = typeof TeamEntry.Type;
 
-const tokenOf = (entry: Entry) =>
-  typeof entry.token === "string" && entry.token !== "" ? entry.token : null;
+const LocalConfig = Schema.parseJson(
+  Schema.Struct({
+    teams: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+  })
+);
 
-const mentions = (entry: Entry, teamId: string) =>
+const decodeConfig = Schema.decodeUnknownOption(LocalConfig);
+const decodeEntry = Schema.decodeUnknownOption(TeamEntry);
+
+const mentions = (entry: TeamEntry, teamId: string) =>
   Object.values(entry).some(
     (value) =>
       (Array.isArray(value) && value.includes(teamId)) ||
-      (isEntry(value) && Object.hasOwn(value, teamId))
+      (typeof value === "object" &&
+        value !== null &&
+        Object.hasOwn(value, teamId))
   );
 
-export const slackTeams = (raw: unknown): ReadonlyMap<string, Entry> => {
-  if (typeof raw !== "string") {
-    return new Map();
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    const teams = isEntry(parsed) ? parsed.teams : undefined;
-    return new Map(
-      Object.entries(isEntry(teams) ? teams : {}).filter(
-        (pair): pair is [string, Entry] =>
-          isEntry(pair[1]) && tokenOf(pair[1]) !== null
-      )
-    );
-  } catch {
-    return new Map();
-  }
-};
+export const slackTeams = (raw: unknown): ReadonlyMap<string, TeamEntry> =>
+  new Map(
+    Option.match(decodeConfig(raw), {
+      onNone: () => [],
+      onSome: ({ teams }) =>
+        Object.entries(teams).flatMap(([teamId, value]) =>
+          Option.match(decodeEntry(value), {
+            onNone: () => [],
+            onSome: (entry) => [[teamId, entry] as const],
+          })
+        ),
+    })
+  );
 
 export const slackTokenFor = (
-  teams: ReadonlyMap<string, Entry>,
+  teams: ReadonlyMap<string, TeamEntry>,
   teamId: string
 ) => {
   const exact = teams.get(teamId);
   if (exact !== undefined) {
-    return tokenOf(exact);
+    return exact.token;
   }
   const entries = [...teams.values()];
   const match =
     entries.find((entry) => entry.id === teamId) ??
     entries.find((entry) => entry.enterprise_id === teamId) ??
     entries.find((entry) => mentions(entry, teamId));
-  return match === undefined ? null : tokenOf(match);
+  return match === undefined ? null : match.token;
 };
