@@ -11,6 +11,29 @@ export const fileOf = (workspace: WorkspaceState, id: string) => {
   return file;
 };
 
+export const visibleFileOf = (
+  workspace: WorkspaceState,
+  id: string,
+  userId: string
+) => {
+  const file = fileOf(workspace, id);
+  const visible =
+    file.user === userId ||
+    file.shares.size === 0 ||
+    [...file.shares.keys()].some((channel) => {
+      const conversation = workspace.conversations.get(channel);
+      return (
+        conversation !== undefined &&
+        (conversation.kind === "public_channel" ||
+          conversation.members.has(userId))
+      );
+    });
+  if (!visible) {
+    throw new SlackError("file_not_found");
+  }
+  return file;
+};
+
 const sharesJson = (workspace: WorkspaceState, file: FakeFile) => {
   const visibility = (kind: "public" | "private") =>
     Object.fromEntries(

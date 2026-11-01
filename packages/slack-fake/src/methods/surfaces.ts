@@ -1,4 +1,4 @@
-import { fileJson, fileOf } from "../files";
+import { fileJson, visibleFileOf } from "../files";
 import { jsonParam, requiredParam, SlackError, textParam } from "../params";
 import {
   bookmarkJson,
@@ -133,12 +133,12 @@ export const surfacesMethods: MethodFamily = {
         })),
     };
   }),
-  "files.info": userMethod(({ state, params, url }) => {
+  "files.info": userMethod(({ state, params, url }, caller) => {
     const id = requiredParam(params, "file");
     const file = fileJson(
       state.workspace,
       url.origin,
-      fileOf(state.workspace, id)
+      visibleFileOf(state.workspace, id, caller.userId)
     );
     const surfaces = surfacesOf(state.workspace);
     const canvas = surfaces.canvases.get(id);

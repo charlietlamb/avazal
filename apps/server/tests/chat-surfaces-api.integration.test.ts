@@ -444,6 +444,13 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           [200, null, "png-bytes!"],
         ]);
 
+        const embedded = yield* upload("canvas-shot.png", "image/png", "shot");
+        const unshared = yield* rawGet(
+          session,
+          `/v1/chat/workspaces/${workspaceId}/files/${embedded}?variant=full`
+        );
+        expect([unshared.status, unshared.text]).toEqual([200, "shot"]);
+
         const stranger = yield* connectSlack("surf-stranger");
         const foreign = yield* rawGet(
           stranger.session,

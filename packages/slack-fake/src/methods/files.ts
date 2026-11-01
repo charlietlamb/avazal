@@ -1,4 +1,4 @@
-import { fileJson, fileOf } from "../files";
+import { fileJson, fileOf, visibleFileOf } from "../files";
 import { postMessage } from "../messages";
 import { jsonParam, requiredParam, SlackError, textParam } from "../params";
 import { joinedConversation, nextSequence } from "../workspace-state";
@@ -91,11 +91,15 @@ export const filesMethods: MethodFamily = {
       };
     }
   ),
-  "files.info": userMethod(({ state, params, url }) => ({
+  "files.info": userMethod(({ state, params, url }, caller) => ({
     file: fileJson(
       state.workspace,
       url.origin,
-      fileOf(state.workspace, requiredParam(params, "file"))
+      visibleFileOf(
+        state.workspace,
+        requiredParam(params, "file"),
+        caller.userId
+      )
     ),
   })),
 };

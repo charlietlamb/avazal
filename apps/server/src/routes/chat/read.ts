@@ -16,7 +16,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { messageUrls, withRefs } from "../../refs/with-refs";
 import { chatRejected } from "./answered";
 import { found } from "./found";
@@ -183,31 +183,37 @@ export const chatFile = ({ path, urlParams }: FileRequest) =>
   Effect.gen(function* () {
     const reads = yield* ChatReads;
     const session = yield* CurrentMember;
-    const file = yield* found(
-      reads.file(session, path.workspaceId, path.fileId)
+    const file = Option.getOrNull(
+      yield* reads.file(session, path.workspaceId, path.fileId)
     );
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const body = yield* (yield* ChatSurfaces).fileBody(
-      session,
-      path.workspaceId,
-      path.fileId,
-      urlParams.variant,
-      urlParams.variant === "full"
-        ? byteRange(request.headers.range)
-        : undefined
-    );
+    const body = yield* (yield* ChatSurfaces)
+      .fileBody(
+        session,
+        path.workspaceId,
+        path.fileId,
+        urlParams.variant,
+        urlParams.variant === "full"
+          ? byteRange(request.headers.range)
+          : undefined
+      )
+      .pipe(
+        Effect.catchTag("Rejected", (error) =>
+          Effect.fail(file === null ? new HttpApiError.NotFound() : error)
+        )
+      );
     const thumb = urlParams.variant === "thumb";
     return HttpServerResponse.stream(body.bytes, {
       status: body.contentRange === null ? 200 : 206,
       contentType:
-        (thumb ? body.contentType : file.mimeType) ??
+        (thumb ? body.contentType : file?.mimeType) ??
         body.contentType ??
         "application/octet-stream",
       headers: {
         "cache-control": FILE_CACHE,
         "content-disposition": contentDisposition(
           urlParams.download === "1" ? "attachment" : "inline",
-          file.name
+          file?.name ?? path.fileId
         ),
         "content-security-policy": "sandbox",
         "x-content-type-options": "nosniff",
