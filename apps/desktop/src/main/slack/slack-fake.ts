@@ -1,4 +1,6 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
+import type { FollowedThreadsSnapshot } from "@avazal/schema/chat-followed-threads";
+import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import type {
   ImportBackfill,
   ImportPlanConversation,
@@ -6,9 +8,9 @@ import type {
 } from "@avazal/schema/chat-message-import";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
 import { Effect, Layer, Option } from "effect";
-import type { SlackConnection, SnapshotInput } from "./api";
-import { ImportApi, ImportRejected } from "./import-api";
-import { type SlackResponse, SlackTransport } from "./web-api";
+import { ImportApi } from "./import-api";
+import { ImportRejected } from "./import-api-errors";
+import { type SlackResponse, SlackTransport } from "./slack-transport";
 
 const ok = (json: unknown): SlackResponse => ({
   ok: true,
@@ -36,6 +38,7 @@ export interface FakeChannel {
 
 export interface FakeSlackOptions {
   readonly channels: readonly FakeChannel[];
+  readonly enterpriseId?: string;
   readonly followed?: readonly {
     readonly channel: string;
     readonly root: string;
@@ -131,7 +134,13 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     }
     switch (method) {
       case "auth.test":
-        return ok({ user_id: memberId, team_id: teamId });
+        return ok({
+          user_id: memberId,
+          team_id: teamId,
+          ...(options.enterpriseId === undefined
+            ? {}
+            : { enterprise_id: options.enterpriseId }),
+        });
       case "client.counts":
         return ok({
           channels: [...channels.values()].map((channel) => ({
@@ -209,10 +218,10 @@ export const makeFakeServer = (options: {
   readonly teamId?: string;
 }) => {
   const memberId = options.memberId ?? "U1";
-  const connection: SlackConnection = {
-    workspaceId: "chws_1",
-    teamId: options.teamId ?? "T1",
-    memberId,
+  const connection: SlackConnectionRef = {
+    workspaceId: ChatWorkspaceId.make("chws_1"),
+    teamId: ExternalId.make(options.teamId ?? "T1"),
+    memberId: ExternalId.make(memberId),
   };
   const channels = new Map<string, ServerChannel>(
     options.channels.map((channel) => [
@@ -279,7 +288,7 @@ export const makeFakeServer = (options: {
     };
   };
 
-  const threadSnapshots: SnapshotInput[] = [];
+  const threadSnapshots: (typeof FollowedThreadsSnapshot.Encoded)[] = [];
   const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
   const layer = Layer.succeed(
     ImportApi,

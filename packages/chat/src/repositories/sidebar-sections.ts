@@ -10,14 +10,14 @@ import {
 import { asc, eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { ChatSidebarSections } from "./sealed-tables";
-import type { Db } from "./tx";
+import type { Db, Tx } from "./tx";
 
 const toSectionId = Schema.decodeUnknownSync(SidebarSectionId);
 const toType = Schema.decodeUnknownSync(SidebarSectionType);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export const sidebarSectionsOf = async (
-  db: Db,
+  db: Db | Tx,
   sealed: SealedTablesAsync,
   accountId: ChatAccountId
 ): Promise<readonly SidebarSection[]> => {

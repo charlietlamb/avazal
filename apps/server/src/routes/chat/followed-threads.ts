@@ -20,5 +20,6 @@ export const chatImportFollowedThreads = ({
       Effect.zip(ChatFollowedThreads, CurrentMember),
       ([threads, session]) =>
         threads.importSnapshot(session, path.workspaceId, payload)
-    )
-  ).pipe(Effect.annotateLogs({ workspaceId: path.workspaceId }));
+    ),
+    { workspaceId: path.workspaceId }
+  );

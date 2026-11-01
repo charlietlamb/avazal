@@ -35,7 +35,7 @@ await writeFile(
       version: "0.0.1",
       description:
         "Syncs your followed Slack threads from your signed-in Slack tab into Avazal.",
-      permissions: ["alarms", "scripting", "storage", "tabs"],
+      permissions: ["alarms", "scripting", "storage"],
       host_permissions: ["https://app.slack.com/*", `${origin}/*`],
       background: { service_worker: "worker.js", type: "module" },
       action: { default_popup: "popup.html" },

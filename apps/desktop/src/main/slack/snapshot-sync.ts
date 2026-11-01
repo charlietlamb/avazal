@@ -1,3 +1,9 @@
+import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
+import {
+  ACCOUNT_MISMATCH,
+  type SnapshotOutcome as SharedSnapshotOutcome,
+  snapshotSkipped,
+} from "@avazal/schema/chat-snapshot-outcome";
 import {
   Context,
   type Duration,
@@ -7,13 +13,12 @@ import {
   Option,
   SynchronizedRef,
 } from "effect";
-import type { SlackConnection } from "./api";
-import {
-  ImportApi,
-  type ImportApiFailed,
-  type ImportRejected,
-} from "./import-api";
-import { SlackWeb, type SlackWebError } from "./web-api";
+import { ImportApi } from "./import-api";
+import type { ImportApiError, ImportRejected } from "./import-api-errors";
+import { signedInAs } from "./slack-account";
+import type { SlackWebError } from "./slack-errors";
+import { syncErrorReason } from "./sync-error";
+import { SlackWeb } from "./web-api";
 
 export interface SnapshotReader<A> {
   readonly every: Duration.Duration;
@@ -22,78 +27,42 @@ export interface SnapshotReader<A> {
     workspaceId: string,
     memberId: string,
     data: A
-  ) => Effect.Effect<unknown, ImportApiFailed | ImportRejected, ImportApi>;
+  ) => Effect.Effect<unknown, ImportApiError | ImportRejected, ImportApi>;
   readonly read: (teamId: string) => Effect.Effect<A, SlackWebError, SlackWeb>;
 }
 
-export type SnapshotOutcome =
-  | {
-      readonly teamId: string;
-      readonly task: string;
-      readonly status: "synced";
-    }
-  | {
-      readonly teamId: string;
-      readonly task: string;
-      readonly status: "skipped";
-      readonly reason: string;
-    };
+export type SnapshotOutcome = SharedSnapshotOutcome & { readonly task: string };
 
 export interface SnapshotTask {
   readonly every: Duration.Duration;
   readonly name: string;
   readonly run: (
-    connection: SlackConnection
+    connection: SlackConnectionRef
   ) => Effect.Effect<SnapshotOutcome, never, SlackWeb | ImportApi>;
 }
-
-export const skipReason = (
-  error: SlackWebError | ImportApiFailed | ImportRejected
-) => {
-  switch (error._tag) {
-    case "SlackSignedOut":
-      return "signed_out";
-    case "SlackAuthExpired":
-      return "auth";
-    case "SlackRateLimited":
-      return "ratelimited";
-    case "ImportApiFailed":
-      return `api_${error.status}`;
-    case "ImportRejected":
-      return "rejected";
-    default:
-      return error.error;
-  }
-};
 
 export const snapshotTask = <A>(reader: SnapshotReader<A>): SnapshotTask => ({
   name: reader.name,
   every: reader.every,
   run: (connection) => {
-    const outcome = { teamId: connection.teamId, task: reader.name };
+    const { teamId } = connection;
+    const skipped = (reason: string): SnapshotOutcome => ({
+      ...snapshotSkipped(teamId, reason),
+      task: reader.name,
+    });
     return Effect.gen(function* () {
-      const web = yield* SlackWeb;
-      const who = yield* web.identity(connection.teamId);
-      if (who.memberId !== connection.memberId) {
-        return {
-          ...outcome,
-          status: "skipped",
-          reason: "account_mismatch",
-        } as const;
+      if (!(yield* signedInAs(yield* SlackWeb, connection))) {
+        return skipped(ACCOUNT_MISMATCH);
       }
-      const data = yield* reader.read(connection.teamId);
-      yield* reader.push(connection.workspaceId, who.memberId, data);
-      return { ...outcome, status: "synced" } as const;
+      const data = yield* reader.read(teamId);
+      yield* reader.push(connection.workspaceId, connection.memberId, data);
+      return { teamId, status: "synced", task: reader.name } as const;
     }).pipe(
       Effect.catchAll((error) =>
-        Effect.succeed({
-          ...outcome,
-          status: "skipped",
-          reason: skipReason(error),
-        } as const)
+        Effect.succeed(skipped(syncErrorReason(error)))
       ),
       Effect.withSpan(`SlackSnapshotSync.${reader.name}`, {
-        attributes: { teamId: connection.teamId },
+        attributes: { teamId },
       })
     );
   },
@@ -137,7 +106,7 @@ export const slackSnapshotSyncLayer = (tasks: readonly SnapshotTask[]) =>
         Effect.tapError((error) =>
           Effect.logWarning("Slack connections unavailable", error)
         ),
-        Effect.orElseSucceed((): readonly SlackConnection[] => [])
+        Effect.orElseSucceed((): readonly SlackConnectionRef[] => [])
       );
       const runners = yield* Effect.forEach(tasks, (task) =>
         Effect.map(

@@ -1,89 +1,24 @@
-import {
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schedule,
-  Schema,
-} from "effect";
+import { AuthTest } from "@avazal/slack/auth-test";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SlackPacer } from "./pacer";
+import {
+  backoff,
+  classify,
+  isRetryable,
+  SlackCallFailed,
+  SlackSignedOut,
+  type SlackWebError,
+} from "./slack-errors";
+import { SlackTransport } from "./slack-transport";
 
-const RETRIES = 5;
-const TRANSIENT_DELAY = Duration.seconds(1);
-const DEFAULT_RETRY_AFTER = Duration.seconds(5);
 const PACED_METHODS: ReadonlySet<string> = new Set([
   "conversations.history",
   "conversations.replies",
 ]);
-const AUTH_ERRORS: ReadonlySet<string> = new Set([
-  "not_authed",
-  "invalid_auth",
-  "token_revoked",
-  "token_expired",
-  "account_inactive",
-]);
 
-export interface SlackResponse {
-  readonly json: unknown;
-  readonly ok: boolean;
-  readonly retryAfterMs: number | null;
-  readonly status: number;
-}
-
-export class SlackTransport extends Context.Tag(
-  "@avazal/desktop/SlackTransport"
-)<
-  SlackTransport,
-  {
-    readonly post: (
-      method: string,
-      body: URLSearchParams
-    ) => Effect.Effect<SlackResponse>;
-    readonly refresh: (teamId: string) => Effect.Effect<Option.Option<string>>;
-    readonly token: (teamId: string) => Effect.Effect<Option.Option<string>>;
-  }
->() {}
-
-class SlackSignedOut extends Schema.TaggedError<SlackSignedOut>()(
-  "SlackSignedOut",
-  {}
-) {}
-
-export class SlackAuthExpired extends Schema.TaggedError<SlackAuthExpired>()(
-  "SlackAuthExpired",
-  { error: Schema.String }
-) {}
-
-export class SlackRateLimited extends Schema.TaggedError<SlackRateLimited>()(
-  "SlackRateLimited",
-  { method: Schema.String, retryAfterMs: Schema.Number }
-) {}
-
-export class SlackCallFailed extends Schema.TaggedError<SlackCallFailed>()(
-  "SlackCallFailed",
-  { method: Schema.String, error: Schema.String, transient: Schema.Boolean }
-) {}
-
-export type SlackWebError =
-  | SlackSignedOut
-  | SlackAuthExpired
-  | SlackRateLimited
-  | SlackCallFailed;
-
-const Envelope = Schema.Struct({
-  ok: Schema.optional(Schema.Boolean),
-  error: Schema.optional(Schema.String),
-});
-
-export const NextCursor = Schema.optional(
+const NextCursor = Schema.optional(
   Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
 );
-
-const AuthTest = Schema.Struct({
-  user_id: Schema.String,
-  team_id: Schema.String,
-});
 
 const ChannelCount = Schema.Struct({
   id: Schema.String,
@@ -109,18 +44,15 @@ const History = Schema.Struct({
   response_metadata: NextCursor,
 });
 
-const decodeEnvelope = Schema.decodeUnknownOption(Envelope);
-
 const toPage = (result: typeof History.Type) => ({
   messages: result.messages,
   hasMore: result.has_more,
-  nextCursor: result.response_metadata?.next_cursor || null,
+  next: Option.fromNullable(result.response_metadata?.next_cursor).pipe(
+    Option.filter((cursor) => result.has_more && cursor !== "")
+  ),
 });
 
-export interface SlackIdentity {
-  readonly memberId: string;
-  readonly teamId: string;
-}
+export type HistoryPage = ReturnType<typeof toPage>;
 
 export interface ConversationCount {
   readonly latest: string | null;
@@ -149,63 +81,6 @@ export interface RepliesRequest {
   readonly rootId: string;
 }
 
-export interface HistoryPage {
-  readonly hasMore: boolean;
-  readonly messages: readonly unknown[];
-  readonly nextCursor: string | null;
-}
-
-const classify = (
-  method: string,
-  response: SlackResponse
-): Effect.Effect<
-  unknown,
-  SlackAuthExpired | SlackRateLimited | SlackCallFailed
-> => {
-  const envelope = Option.getOrElse(decodeEnvelope(response.json), () => ({
-    ok: undefined,
-    error: undefined,
-  }));
-  if (response.status === 429 || envelope.error === "ratelimited") {
-    return Effect.fail(
-      new SlackRateLimited({
-        method,
-        retryAfterMs:
-          response.retryAfterMs ?? Duration.toMillis(DEFAULT_RETRY_AFTER),
-      })
-    );
-  }
-  if (!response.ok) {
-    return Effect.fail(
-      new SlackCallFailed({
-        method,
-        error: `http_${response.status}`,
-        transient: response.status === 0 || response.status >= 500,
-      })
-    );
-  }
-  if (envelope.ok !== true) {
-    const error = envelope.error ?? "unknown";
-    return Effect.fail(
-      AUTH_ERRORS.has(error)
-        ? new SlackAuthExpired({ error })
-        : new SlackCallFailed({ method, error, transient: false })
-    );
-  }
-  return Effect.succeed(response.json);
-};
-
-const isRetryable = (error: SlackWebError) =>
-  error._tag === "SlackRateLimited" ||
-  (error._tag === "SlackCallFailed" && error.transient);
-
-const backoff = Schedule.identity<SlackWebError>().pipe(
-  Schedule.addDelay((error) =>
-    error._tag === "SlackRateLimited" ? Duration.zero : TRANSIENT_DELAY
-  ),
-  Schedule.intersect(Schedule.recurs(RETRIES))
-);
-
 export class SlackWeb extends Context.Tag("@avazal/desktop/SlackWeb")<
   SlackWeb,
   {
@@ -224,7 +99,7 @@ export class SlackWeb extends Context.Tag("@avazal/desktop/SlackWeb")<
     ) => Effect.Effect<HistoryPage, SlackWebError>;
     readonly identity: (
       teamId: string
-    ) => Effect.Effect<SlackIdentity, SlackWebError>;
+    ) => Effect.Effect<AuthTest, SlackWebError>;
     readonly replies: (
       teamId: string,
       request: RepliesRequest
@@ -302,10 +177,9 @@ export const SlackWebLive = Layer.effect(
       );
 
     const identity = (teamId: string) =>
-      Effect.map(call(teamId, "auth.test", {}, AuthTest), (auth) => ({
-        memberId: auth.user_id,
-        teamId: auth.team_id,
-      })).pipe(Effect.withSpan("SlackWeb.identity"));
+      call(teamId, "auth.test", {}, AuthTest).pipe(
+        Effect.withSpan("SlackWeb.identity")
+      );
 
     const counts = (teamId: string) =>
       Effect.map(

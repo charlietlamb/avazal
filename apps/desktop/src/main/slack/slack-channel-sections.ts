@@ -74,18 +74,23 @@ const remainingIds = (teamId: string, section: WireSection) =>
     }
     const web = yield* SlackWeb;
     const rest = yield* collectPages(
-      cursor,
+      Option.some(cursor),
       (next) =>
         Effect.map(
           web.call(
             teamId,
             GET,
-            { channel_section_id: section.channel_section_id, cursor: next },
+            {
+              channel_section_id: section.channel_section_id,
+              cursor: Option.getOrElse(next, () => ""),
+            },
             OneSection
           ),
           (result) => ({
             items: result.channel_section.channel_ids_page?.channel_ids ?? [],
-            next: result.channel_section.channel_ids_page?.cursor ?? "",
+            next: Option.fromNullable(
+              result.channel_section.channel_ids_page?.cursor
+            ).pipe(Option.filter((next) => next !== "")),
           })
         ),
       MAX_SECTION_PAGES

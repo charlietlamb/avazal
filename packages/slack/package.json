@@ -25,7 +25,11 @@
     "./canvas-shapes": "./tests/fixtures/canvas-shapes.json",
     "./canvas-tokens": "./src/canvas-tokens.ts",
     "./from-history": "./src/mapping/from-history.ts",
-    "./message": "./src/schemas/message.ts"
+    "./message": "./src/schemas/message.ts",
+    "./auth-test": "./src/schemas/auth-test.ts",
+    "./thread-subscriptions": "./src/schemas/thread-subscriptions.ts",
+    "./followed-threads": "./src/mapping/followed-threads.ts",
+    "./session-identity": "./src/session-identity.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

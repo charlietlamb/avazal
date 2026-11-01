@@ -62,6 +62,8 @@
     "./chat-connect": "./src/chat-connect.ts",
     "./chat-featured-workflows": "./src/chat-featured-workflows.ts",
     "./chat-followed-threads": "./src/chat-followed-threads.ts",
+    "./chat-connection-ref": "./src/chat-connection-ref.ts",
+    "./chat-snapshot-outcome": "./src/chat-snapshot-outcome.ts",
     "./chat-profile-photo": "./src/chat-profile-photo.ts",
     "./chat-message-import": "./src/chat-message-import.ts",
     "./chat-import-settings": "./src/chat-import-settings.ts",

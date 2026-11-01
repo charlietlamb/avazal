@@ -9,9 +9,7 @@ import type { SlackConversation } from "../schemas/conversation";
 import { conversationProperties } from "./conversation-properties";
 import { nonEmpty, toId } from "./ids";
 import { decodeEntities } from "./mrkdwn-angle";
-import { epochSecondsToDate, isTs, tsToDate } from "./ts";
-
-const UNREAD = "0000000000.000000";
+import { epochSecondsToDate, isTs, isUnreadTs, tsToDate } from "./ts";
 
 const kind = (
   conversation: SlackConversation,
@@ -96,7 +94,8 @@ const readCursor = (
   lastRead: string | undefined,
   self: ExternalId
 ): readonly ChatChange[] => {
-  const messageId = lastRead === UNREAD ? null : toId(lastRead);
+  const messageId =
+    lastRead === undefined || isUnreadTs(lastRead) ? null : toId(lastRead);
   return messageId === null || !isTs(messageId)
     ? []
     : [

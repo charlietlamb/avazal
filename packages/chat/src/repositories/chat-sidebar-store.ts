@@ -2,50 +2,49 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { chatSidebarImport, chatSidebarSection } from "@avazal/db/schema";
-import { makeBrandedId } from "@avazal/ids";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
-import {
-  type SidebarSection,
-  SidebarSectionId,
-  type SlackSidebarSnapshot,
+import type {
+  SidebarSection,
+  SlackSidebarSnapshot,
 } from "@avazal/schema/chat-sidebar-sections";
 import { eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option } from "effect";
-import { ChatSidebarImports, ChatSidebarSections } from "./sealed-tables";
+import { Clock, Context, Effect, Either, Layer, Option, Runtime } from "effect";
+import type { AccountScope } from "./chat-events";
+import { ChatSidebarImports } from "./sealed-tables";
+import { type SectionDraft, sidebarRowsOf } from "./sidebar-rows";
 import { sidebarSectionsOf } from "./sidebar-sections";
-import { type SidebarOwner, writeSidebar } from "./sidebar-writes";
-import type { Db } from "./tx";
-
-export type SectionDraft = Omit<SidebarSection, "id"> & {
-  readonly externalId?: string | null;
-  readonly id: SidebarSectionId | null;
-};
+import { lockSidebar, writeSidebar } from "./sidebar-writes";
+import type { Db, Tx } from "./tx";
 
 export interface ChatSidebarStoreShape {
-  readonly hasSections: (accountId: ChatAccountId) => Effect.Effect<boolean>;
   readonly saveSections: (
-    owner: SidebarOwner,
+    owner: AccountScope,
     sections: readonly SectionDraft[]
   ) => Effect.Effect<readonly SidebarSection[]>;
-  readonly sections: (
-    accountId: ChatAccountId
-  ) => Effect.Effect<readonly SidebarSection[]>;
+  readonly seedSections: (
+    owner: AccountScope,
+    drafts: readonly SectionDraft[]
+  ) => Effect.Effect<boolean>;
   readonly snapshot: (
     accountId: ChatAccountId
   ) => Effect.Effect<Option.Option<SlackSidebarSnapshot>>;
   readonly storeSnapshot: (
-    owner: SidebarOwner,
+    owner: AccountScope,
     snapshot: SlackSidebarSnapshot
   ) => Effect.Effect<void>;
+  readonly updateSections: <E>(
+    owner: AccountScope,
+    update: (
+      current: readonly SidebarSection[]
+    ) => Either.Either<readonly SectionDraft[], E>
+  ) => Effect.Effect<readonly SidebarSection[], E>;
 }
 
 export class ChatSidebarStore extends Context.Tag(
   "@avazal/chat/ChatSidebarStore"
 )<ChatSidebarStore, ChatSidebarStoreShape>() {}
 
-const newSectionId = makeBrandedId(SidebarSectionId, "chss");
-
-const storedIds = (db: Db, accountId: ChatAccountId) =>
+const storedIds = (db: Db | Tx, accountId: ChatAccountId) =>
   db
     .select({ id: chatSidebarSection.id })
     .from(chatSidebarSection)
@@ -57,69 +56,71 @@ export const ChatSidebarStoreLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* SealedTables;
     const sealedAsync = yield* sealedTablesAsync;
+    const run = Runtime.runPromise(yield* Effect.runtime<never>());
 
-    const sections = (accountId: ChatAccountId) =>
-      Effect.promise(() => sidebarSectionsOf(db, sealedAsync, accountId)).pipe(
-        Effect.withSpan("ChatSidebarStore.sections")
-      );
-
-    const saveSections = Effect.fn("ChatSidebarStore.saveSections")(function* (
-      owner: SidebarOwner,
-      next: readonly SectionDraft[]
-    ) {
-      const at = new Date(yield* Clock.currentTimeMillis);
+    const persist = async (
+      tx: Tx,
+      owner: AccountScope,
+      next: readonly SectionDraft[],
+      at: Date
+    ) => {
       const stored = new Set(
-        (yield* Effect.promise(() => storedIds(db, owner.accountId))).map(
-          (row) => row.id
-        )
+        (await storedIds(tx, owner.accountId)).map((row) => row.id)
       );
-      const saved = yield* Effect.forEach(next, ({ externalId, ...draft }) =>
-        Effect.map(
-          draft.id !== null && stored.has(draft.id)
-            ? Effect.succeed(draft.id)
-            : newSectionId,
-          (id) => ({ section: { ...draft, id }, externalId })
-        )
+      const prepared = await run(
+        sidebarRowsOf(sealed, owner, stored, next, at)
       );
-      const rows = yield* sealed.seal(
-        ChatSidebarSections,
-        saved.map(({ section, externalId }, position) => ({
-          ...owner,
-          id: section.id,
-          externalId: externalId ?? null,
-          type: section.type,
-          name: section.name,
-          emoji: section.emoji,
-          position,
-          collapsed: section.collapsed,
-          createdAt: at,
-          updatedAt: at,
-        }))
-      );
-      const items = saved.flatMap(({ section }) =>
-        section.conversationIds.map((conversationId) => ({
-          accountId: owner.accountId,
-          organizationId: owner.organizationId,
-          sectionId: section.id,
-          conversationId,
-        }))
-      );
-      yield* Effect.promise(() => writeSidebar(db, owner, rows, items, at));
-      return saved.map(({ section }) => section);
-    });
+      await writeSidebar(tx, owner, prepared.rows, prepared.items, at);
+      return prepared.sections;
+    };
 
-    const hasSections = Effect.fn("ChatSidebarStore.hasSections")(function* (
-      accountId: ChatAccountId
-    ) {
-      const rows = yield* Effect.promise(() =>
-        db
-          .select({ id: chatSidebarSection.id })
-          .from(chatSidebarSection)
-          .where(eq(chatSidebarSection.accountId, accountId))
-          .limit(1)
+    const locked = <A>(
+      accountId: ChatAccountId,
+      use: (tx: Tx, at: Date) => Promise<A>
+    ) =>
+      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+        Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await lockSidebar(tx, accountId);
+            return use(tx, new Date(millis));
+          })
+        )
       );
-      return rows.length > 0;
-    });
+
+    const saveSections = (owner: AccountScope, next: readonly SectionDraft[]) =>
+      locked(owner.accountId, (tx, at) => persist(tx, owner, next, at)).pipe(
+        Effect.withSpan("ChatSidebarStore.saveSections")
+      );
+
+    const updateSections = <E>(
+      owner: AccountScope,
+      update: (
+        current: readonly SidebarSection[]
+      ) => Either.Either<readonly SectionDraft[], E>
+    ) =>
+      locked(owner.accountId, async (tx, at) => {
+        const next = update(
+          await sidebarSectionsOf(tx, sealedAsync, owner.accountId)
+        );
+        return Either.isLeft(next)
+          ? Either.left(next.left)
+          : Either.right(await persist(tx, owner, next.right, at));
+      }).pipe(
+        Effect.flatten,
+        Effect.withSpan("ChatSidebarStore.updateSections")
+      );
+
+    const seedSections = (
+      owner: AccountScope,
+      drafts: readonly SectionDraft[]
+    ) =>
+      locked(owner.accountId, async (tx, at) => {
+        if ((await storedIds(tx, owner.accountId).limit(1)).length > 0) {
+          return false;
+        }
+        await persist(tx, owner, drafts, at);
+        return true;
+      }).pipe(Effect.withSpan("ChatSidebarStore.seedSections"));
 
     const snapshot = Effect.fn("ChatSidebarStore.snapshot")(function* (
       accountId: ChatAccountId
@@ -135,7 +136,7 @@ export const ChatSidebarStoreLive = Layer.effect(
     });
 
     const storeSnapshot = Effect.fn("ChatSidebarStore.storeSnapshot")(
-      function* (owner: SidebarOwner, latest: SlackSidebarSnapshot) {
+      function* (owner: AccountScope, latest: SlackSidebarSnapshot) {
         const receivedAt = new Date(yield* Clock.currentTimeMillis);
         const [row] = yield* sealed.seal(ChatSidebarImports, [
           {
@@ -158,11 +159,11 @@ export const ChatSidebarStoreLive = Layer.effect(
     );
 
     return ChatSidebarStore.of({
-      hasSections,
       saveSections,
-      sections,
+      seedSections,
       snapshot,
       storeSnapshot,
+      updateSections,
     });
   })
 );

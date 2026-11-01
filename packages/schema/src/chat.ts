@@ -6,6 +6,7 @@ import {
   ConversationId,
   ExternalId,
 } from "./chat-ids";
+import { ChatOperations } from "./chat-operations";
 
 export const PresenceSupport = Schema.Literal(
   "poll-one",
@@ -86,6 +87,15 @@ export type Workspace = typeof Workspace.Type;
 
 export const ChatAccountStatus = Schema.Literal("active", "reauth", "revoked");
 export type ChatAccountStatus = typeof ChatAccountStatus.Type;
+
+export const ChatAccount = Schema.Struct({
+  id: ChatAccountId,
+  workspaceId: ChatWorkspaceId,
+  memberId: ExternalId,
+  status: ChatAccountStatus,
+  operations: Schema.optional(ChatOperations),
+});
+export type ChatAccount = typeof ChatAccount.Type;
 
 export const ConversationKind = Schema.Literal(
   "channel",

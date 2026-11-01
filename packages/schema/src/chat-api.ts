@@ -7,7 +7,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import {
-  ChatAccountStatus,
+  ChatAccount,
   ChatEmoji,
   ChatOrg,
   Conversation,
@@ -57,7 +57,6 @@ import {
   OperationId,
   OperationReceipt,
 } from "./chat-operation-result";
-import { ChatOperations } from "./chat-operations";
 import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
 import { SidebarEdit } from "./chat-sidebar-edits";
@@ -85,15 +84,6 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
-
-export const ChatAccount = Schema.Struct({
-  id: ChatAccountId,
-  workspaceId: ChatWorkspaceId,
-  memberId: ExternalId,
-  status: ChatAccountStatus,
-  operations: Schema.optional(ChatOperations),
-});
-export type ChatAccount = typeof ChatAccount.Type;
 
 export const SyncProgress = Schema.Struct({
   conversations: Schema.NonNegativeInt,

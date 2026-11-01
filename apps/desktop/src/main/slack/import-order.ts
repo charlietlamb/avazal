@@ -1,10 +1,9 @@
 import type { ImportPlanConversation } from "@avazal/schema/chat-message-import";
 import { Option } from "effect";
+import { tsValue } from "./message-ts";
 import type { ConversationCount } from "./web-api";
 
 export type Counts = Option.Option<ReadonlyMap<string, ConversationCount>>;
-
-const tsValue = (ts: string | null | undefined) => (ts ? Number(ts) : 0);
 
 const countOf = (counts: Counts, conversationId: string) =>
   Option.flatMap(counts, (map) => Option.fromNullable(map.get(conversationId)));

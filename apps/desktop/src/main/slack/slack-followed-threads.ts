@@ -1,72 +1,49 @@
-import type { FollowedThreadRef } from "@avazal/schema/chat-followed-threads";
-import { Duration, Effect, Schema } from "effect";
+import { followedThreadRefs } from "@avazal/slack/followed-threads";
+import {
+  nextThreadSubscriptionsCursor,
+  THREAD_SUBSCRIPTIONS_MAX_PAGES,
+  THREAD_SUBSCRIPTIONS_METHOD,
+  ThreadSubscriptionsPage,
+  threadSubscriptionsParams,
+} from "@avazal/slack/thread-subscriptions";
+import { Duration, Effect, Option } from "effect";
 import { ImportApi } from "./import-api";
+import { SlackCallFailed } from "./slack-errors";
 import { collectPages } from "./slack-pages";
 import { snapshotTask } from "./snapshot-sync";
-import { NextCursor, SlackCallFailed, SlackWeb } from "./web-api";
-
-const METHOD = "subscriptions.thread.getTimestamps";
-const PAGE_SIZE = 100;
-const MAX_PAGES = 50;
-const UNREAD = /^0+\.0+$/;
-
-const ThreadsPage = Schema.Struct({
-  subscriptions: Schema.optionalWith(
-    Schema.Array(
-      Schema.Struct({
-        channel_id: Schema.String,
-        timestamp: Schema.String,
-        last_read: Schema.optional(Schema.String),
-      })
-    ),
-    { default: () => [] }
-  ),
-  response_metadata: NextCursor,
-});
-
-const toThread = (
-  sub: (typeof ThreadsPage.Type)["subscriptions"][number]
-): typeof FollowedThreadRef.Encoded => ({
-  conversationId: sub.channel_id,
-  rootId: sub.timestamp,
-  lastReadId:
-    sub.last_read && !UNREAD.test(sub.last_read) ? sub.last_read : null,
-});
+import { SlackWeb } from "./web-api";
 
 export const followedThreads = (teamId: string) =>
   Effect.gen(function* () {
     const web = yield* SlackWeb;
     const { items, complete } = yield* collectPages(
-      "",
+      Option.none(),
       (cursor) =>
         Effect.map(
           web.call(
             teamId,
-            METHOD,
-            {
-              mode: "all_subscriptions",
-              limit: String(PAGE_SIZE),
-              priority_mode: "all",
-              fetch_threads_state: "false",
-              ...(cursor ? { cursor } : {}),
-            },
-            ThreadsPage
+            THREAD_SUBSCRIPTIONS_METHOD,
+            threadSubscriptionsParams(Option.getOrElse(cursor, () => "")),
+            ThreadSubscriptionsPage
           ),
-          (result) => ({
-            items: result.subscriptions.map(toThread),
-            next: result.response_metadata?.next_cursor ?? "",
+          (page) => ({
+            items: page.subscriptions,
+            next: Option.liftPredicate(
+              nextThreadSubscriptionsCursor(page),
+              (next) => next !== ""
+            ),
           })
         ),
-      MAX_PAGES
+      THREAD_SUBSCRIPTIONS_MAX_PAGES
     );
     if (!complete) {
       return yield* new SlackCallFailed({
-        method: METHOD,
+        method: THREAD_SUBSCRIPTIONS_METHOD,
         error: "too_many_threads",
         transient: false,
       });
     }
-    return items;
+    return followedThreadRefs(items);
   }).pipe(Effect.withSpan("SlackFollowedThreads.read"));
 
 export const followedThreadsTask = snapshotTask({

@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@avazal/schema": "workspace:*",
+    "@avazal/slack": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
