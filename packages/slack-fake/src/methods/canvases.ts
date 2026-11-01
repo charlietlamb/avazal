@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { canvasEditError, storedCanvasMarkdown } from "../canvas-markdown";
 import { jsonParam, requiredParam, SlackError, textParam } from "../params";
 import { surfacesOf } from "../surfaces";
 import {
@@ -85,12 +86,23 @@ export const canvasMethods: MethodFamily = {
     if (!change) {
       throw new SlackError("invalid_arguments");
     }
+    const markdown =
+      change.operation === "rename"
+        ? change.title_content.markdown
+        : storedCanvasMarkdown(change.document_content.markdown);
+    const refusal =
+      change.operation === "rename"
+        ? undefined
+        : canvasEditError(change.document_content.markdown);
+    if (refusal !== undefined) {
+      throw new SlackError(refusal);
+    }
     if (change.operation === "rename") {
-      file.title = change.title_content.markdown;
+      file.title = markdown;
     } else if (change.operation === "insert_at_end") {
-      canvas.markdown += `\n\n${change.document_content.markdown}`;
+      canvas.markdown += `\n\n${markdown}`;
     } else if (change.section_id === undefined) {
-      canvas.markdown = change.document_content.markdown;
+      canvas.markdown = markdown;
     } else {
       const blocks = canvas.markdown.split(BLOCKS);
       const index = blocks.findIndex(
@@ -99,7 +111,7 @@ export const canvasMethods: MethodFamily = {
       if (index < 0) {
         throw new SlackError("invalid_section_id");
       }
-      blocks[index] = change.document_content.markdown;
+      blocks[index] = markdown;
       canvas.markdown = blocks.join("\n\n");
     }
     canvas.updated = Math.floor(context.now / 1000);

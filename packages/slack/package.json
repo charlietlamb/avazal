@@ -19,6 +19,9 @@
     "./wire": "./src/wire.ts",
     "./canvas-source": "./src/canvas-source.ts",
     "./canvas-contract": "./src/canvas-contract.ts",
+    "./canvas-fences": "./src/canvas-fences.ts",
+    "./canvas-shapes": "./tests/fixtures/canvas-shapes.json",
+    "./canvas-tokens": "./src/canvas-tokens.ts",
     "./from-history": "./src/mapping/from-history.ts",
     "./message": "./src/schemas/message.ts"
   },
@@ -28,7 +31,8 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",
-    "slack:live-parity": "bun scripts/live-parity.ts"
+    "slack:live-parity": "bun scripts/live-parity.ts",
+    "slack:live-canvas": "bun scripts/live-canvas.ts"
   },
   "dependencies": {
     "@avazal/chat": "workspace:*",

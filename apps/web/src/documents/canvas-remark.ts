@@ -1,13 +1,10 @@
+import { type SourceStart, splitFencedDivs } from "@avazal/slack/canvas-fences";
+import {
+  MASKED_TOKEN_PARTS,
+  maskSlackTokens,
+  restoreSlackTokens,
+} from "@avazal/slack/canvas-tokens";
 import type { MarkdownNode, RemarkPluginRaw } from "@milkdown/kit/transformer";
-import { type SourceStart, splitFencedDivs } from "@/documents/fenced-divs";
-import { SLACK_TOKEN } from "@/documents/slack-tokens";
-
-const MASK_START = String.fromCodePoint(0xe0_00);
-const MASK_FILL = String.fromCodePoint(0xe0_01);
-const MASK_END = String.fromCodePoint(0xe0_02);
-const MASK_SOURCE = `${MASK_START}(\\d+)${MASK_FILL}*${MASK_END}`;
-const MASK = new RegExp(MASK_SOURCE, "g");
-const MASK_PARTS = new RegExp(MASK_SOURCE);
 
 type Parse = (markdown: string) => MarkdownNode;
 
@@ -15,24 +12,8 @@ interface FlowState {
   containerFlow(parent: MarkdownNode, info: unknown): string;
 }
 
-const maskTokens = (markdown: string) => {
-  const tokens: string[] = [];
-  if (markdown.includes(MASK_START)) {
-    return { masked: markdown, tokens };
-  }
-  const masked = markdown.replace(SLACK_TOKEN, (raw) => {
-    const index = String(tokens.push(raw) - 1);
-    const fill = MASK_FILL.repeat(Math.max(0, raw.length - index.length - 2));
-    return `${MASK_START}${index}${fill}${MASK_END}`;
-  });
-  return { masked, tokens };
-};
-
-const restore = (value: string, tokens: readonly string[]) =>
-  value.replace(MASK, (_, index: string) => tokens[Number(index)] ?? "");
-
 const splitText = (value: string, tokens: readonly string[]) =>
-  value.split(MASK_PARTS).flatMap((part, index) => {
+  value.split(MASKED_TOKEN_PARTS).flatMap((part, index) => {
     if (index % 2 === 1) {
       return [{ type: "slackToken", value: tokens[Number(part)] ?? "" }];
     }
@@ -48,7 +29,7 @@ const unmask = (
   }
   for (const [key, value] of Object.entries(node)) {
     if (key !== "type" && typeof value === "string") {
-      node[key] = restore(value, tokens);
+      node[key] = restoreSlackTokens(value, tokens);
     }
   }
   if (node.children !== undefined) {
@@ -97,7 +78,10 @@ const parseBlocks = (
           type: "callout",
           open: segment.open,
           close: segment.close,
-          padded: segment.padded,
+          padStart: segment.padStart,
+          padEnd: segment.padEnd,
+          tightBefore: segment.tightBefore,
+          tightAfter: segment.tightAfter,
           children: parseBlocks(parse, segment.body, start),
         },
       ];
@@ -112,7 +96,7 @@ const parseBlocks = (
 const parseCanvas =
   (parse: Parse) =>
   (markdown: string): MarkdownNode => {
-    const { masked, tokens } = maskTokens(markdown);
+    const { masked, tokens } = maskSlackTokens(markdown);
     const root = {
       type: "root",
       children: parseBlocks(parse, masked, { line: 0, offset: 0 }),
@@ -126,11 +110,21 @@ const callout = (
   state: FlowState,
   info: unknown
 ) => {
-  const separator = node.padded === true ? "\n\n" : "\n";
-  return [node.open, state.containerFlow(node, info), node.close].join(
-    separator
-  );
+  const flow = state.containerFlow(node, info);
+  return [
+    node.open,
+    ...(node.padStart === true ? [""] : []),
+    ...(flow === "" ? [] : [flow]),
+    ...(node.padEnd === true ? [""] : []),
+    node.close,
+  ].join("\n");
 };
+
+const joinCallout = (left: MarkdownNode, right: MarkdownNode) =>
+  (left.type === "callout" && left.tightAfter === true) ||
+  (right.type === "callout" && right.tightBefore === true)
+    ? 0
+    : undefined;
 
 const slackToken = (node: MarkdownNode) => String(node.value ?? "");
 
@@ -146,5 +140,8 @@ export const remarkCanvas: RemarkPluginRaw<Record<string, never>> =
     const handlers = { callout, slackToken } as NonNullable<
       (typeof extensions)[number]["handlers"]
     >;
-    data.toMarkdownExtensions = [...extensions, { handlers }];
+    const join = [joinCallout] as unknown as NonNullable<
+      (typeof extensions)[number]["join"]
+    >;
+    data.toMarkdownExtensions = [...extensions, { handlers, join }];
   };

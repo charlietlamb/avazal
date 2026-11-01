@@ -1,5 +1,5 @@
-import { hasStrayFence } from "@/documents/fenced-divs";
-import { SLACK_TOKEN } from "@/documents/slack-tokens";
+import { hasStrayFence } from "@avazal/slack/canvas-fences";
+import { SLACK_TOKEN } from "@avazal/slack/canvas-tokens";
 
 const FRONTMATTER = /^(?:\uFEFF)?(?:---|\+\+\+)\s*\r?\n/;
 const RAW_HTML = /<!--[\s\S]*?-->|<\/?[a-z][^>]*>/i;

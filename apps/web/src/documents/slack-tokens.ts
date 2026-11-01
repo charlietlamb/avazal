@@ -1,9 +1,7 @@
+import { slackTokenParts } from "@avazal/slack/canvas-tokens";
 import { mentionClass } from "@avazal/ui/lib/mention";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { slackDate } from "@/chat/slack-date";
-
-export const SLACK_TOKEN =
-  /<(?:[@#][A-Z0-9]+|!(?:here|channel|everyone)|!(?:subteam|date)\^[^<>|\n]+)(?:\|[^<>\n]*)?>/g;
 
 const EPOCH = /^\d+$/;
 
@@ -42,10 +40,7 @@ const readDate = (target: string, label: string | undefined): SlackToken => {
 };
 
 export const readSlackToken = (raw: string): SlackToken => {
-  const content = raw.slice(1, -1);
-  const bar = content.indexOf("|");
-  const target = bar === -1 ? content : content.slice(0, bar);
-  const label = bar === -1 ? undefined : content.slice(bar + 1);
+  const { target, label } = slackTokenParts(raw);
   if (target.startsWith("@")) {
     return { kind: "member", id: target.slice(1), label };
   }

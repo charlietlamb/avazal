@@ -20,7 +20,10 @@ const calloutSchema = $nodeSchema("callout", () => ({
   attrs: {
     open: { default: DEFAULT_OPEN, validate: "string" },
     close: { default: DEFAULT_CLOSE, validate: "string" },
-    padded: { default: false, validate: "boolean" },
+    padStart: { default: false, validate: "boolean" },
+    padEnd: { default: false, validate: "boolean" },
+    tightBefore: { default: false, validate: "boolean" },
+    tightAfter: { default: false, validate: "boolean" },
   },
   parseDOM: [
     {
@@ -28,7 +31,10 @@ const calloutSchema = $nodeSchema("callout", () => ({
       getAttrs: (dom: HTMLElement) => ({
         open: dom.dataset.open ?? DEFAULT_OPEN,
         close: dom.dataset.close ?? DEFAULT_CLOSE,
-        padded: dom.dataset.padded === "true",
+        padStart: dom.dataset.padStart === "true",
+        padEnd: dom.dataset.padEnd === "true",
+        tightBefore: dom.dataset.tightBefore === "true",
+        tightAfter: dom.dataset.tightAfter === "true",
       }),
     },
   ],
@@ -38,7 +44,10 @@ const calloutSchema = $nodeSchema("callout", () => ({
       "data-callout": "",
       "data-open": node.attrs.open,
       "data-close": node.attrs.close,
-      "data-padded": String(node.attrs.padded),
+      "data-pad-start": String(node.attrs.padStart),
+      "data-pad-end": String(node.attrs.padEnd),
+      "data-tight-before": String(node.attrs.tightBefore),
+      "data-tight-after": String(node.attrs.tightAfter),
     },
     0,
   ],
@@ -49,7 +58,10 @@ const calloutSchema = $nodeSchema("callout", () => ({
         .openNode(type, {
           open: node.open,
           close: node.close,
-          padded: node.padded,
+          padStart: node.padStart,
+          padEnd: node.padEnd,
+          tightBefore: node.tightBefore,
+          tightAfter: node.tightAfter,
         })
         .next(node.children)
         .closeNode();
@@ -62,7 +74,10 @@ const calloutSchema = $nodeSchema("callout", () => ({
         .openNode("callout", undefined, {
           open: node.attrs.open,
           close: node.attrs.close,
-          padded: node.attrs.padded,
+          padStart: node.attrs.padStart,
+          padEnd: node.attrs.padEnd,
+          tightBefore: node.attrs.tightBefore,
+          tightAfter: node.attrs.tightAfter,
         })
         .next(node.content)
         .closeNode();

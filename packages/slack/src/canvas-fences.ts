@@ -17,7 +17,10 @@ export type FencedSegment =
       readonly kind: "div";
       readonly open: string;
       readonly close: string;
-      readonly padded: boolean;
+      readonly padStart: boolean;
+      readonly padEnd: boolean;
+      readonly tightBefore: boolean;
+      readonly tightAfter: boolean;
       readonly body: string;
       readonly start: SourceStart;
     };
@@ -77,6 +80,29 @@ const startAt = (starts: readonly number[], line: number): SourceStart => ({
   offset: starts[line] ?? 0,
 });
 
+const divSegment = (
+  lines: readonly string[],
+  starts: readonly number[],
+  at: number,
+  close: number
+): FencedSegment => {
+  const lead = lines.slice(at + 1, close);
+  const padStart = lead[0] === "";
+  const rest = padStart ? lead.slice(1) : lead;
+  const padEnd = rest.length > 0 && rest.at(-1) === "";
+  return {
+    kind: "div",
+    open: lines[at] ?? "",
+    close: lines[close] ?? "",
+    padStart,
+    padEnd,
+    tightBefore: at > 0 && lines[at - 1] !== "",
+    tightAfter: close + 1 < lines.length && lines[close + 1] !== "",
+    body: (padEnd ? rest.slice(0, -1) : rest).join("\n"),
+    start: startAt(starts, at + (padStart ? 2 : 1)),
+  };
+};
+
 export const splitFencedDivs = (
   markdown: string
 ): { readonly segments: FencedSegment[]; readonly stray: boolean } => {
@@ -114,16 +140,7 @@ export const splitFencedDivs = (
       continue;
     }
     flush();
-    const body = lines.slice(at + 1, close);
-    const padded = body.length > 1 && body[0] === "" && body.at(-1) === "";
-    segments.push({
-      kind: "div",
-      open: line,
-      close: lines[close] ?? "",
-      padded,
-      body: (padded ? body.slice(1, -1) : body).join("\n"),
-      start: startAt(starts, at + (padded ? 2 : 1)),
-    });
+    segments.push(divSegment(lines, starts, at, close));
     at = close + 1;
   }
   flush();

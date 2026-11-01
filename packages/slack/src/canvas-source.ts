@@ -96,15 +96,11 @@ export const SlackCanvasSourceLive = Layer.effect(
         }
         const steps: CanvasStep[] = [];
         if (local.markdown !== base.markdown) {
-          const step = canvasBodyStep(input);
-          if (step === undefined) {
-            return {
-              _tag: "Unsupported",
-              reason:
-                "This edit needs explicit whole-document replacement or editing in Slack. Your draft is preserved.",
-            } as const;
+          const body = canvasBodyStep(input);
+          if (body._tag === "Refused") {
+            return { _tag: "Unsupported", reason: body.reason } as const;
           }
-          steps.push(step);
+          steps.push(body.step);
         }
         if (local.title !== base.title) {
           steps.push({ _tag: "Rename", title: local.title });

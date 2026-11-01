@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { SLACK_TOKEN } from "@avazal/slack/canvas-tokens";
 import {
   NO_LABELS,
   readSlackToken,
-  SLACK_TOKEN,
   type SlackTokenLabels,
   slackTokenText,
 } from "@/documents/slack-tokens";
