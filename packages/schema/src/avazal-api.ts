@@ -17,6 +17,7 @@ import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
 import { ContactsApi } from "./contacts-api";
 import { DocumentsApi } from "./documents-api";
 import { ImagesApi } from "./images-api";
+import { LinkTitlesApi } from "./link-titles-api";
 import {
   ComposeApi,
   DraftsApi,
@@ -41,6 +42,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(OutboxApi)
   .add(AttachmentsApi)
   .add(ImagesApi)
+  .add(LinkTitlesApi)
   .add(MailEventsApi)
   .add(MailSettingsApi)
   .add(SendingHealthApi)

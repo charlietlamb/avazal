@@ -125,6 +125,7 @@ import { listContacts } from "./contacts/list";
 import { searchContacts } from "./contacts/search";
 import { updateContact } from "./contacts/update";
 import { DocumentsApiLive } from "./documents";
+import { linkTitles } from "./links/titles";
 import {
   downloadAttachment,
   removeAttachment,
@@ -339,6 +340,10 @@ const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>
     .handle("selectCalendars", selectCalendars)
 );
 
+const LinkTitlesLive = HttpApiBuilder.group(AvazalApi, "links", (handlers) =>
+  handlers.handle("titles", linkTitles)
+);
+
 const RefsLive = HttpApiBuilder.group(AvazalApi, "refs", (handlers) =>
   handlers.handle("resolve", resolveRefs).handle("search", searchRefs)
 );
@@ -518,6 +523,7 @@ const ApiLive = Layer.mergeAll(
         ContactsLive,
         CalendarLive,
         RefsLive,
+        LinkTitlesLive,
         ChatWorkspacesLive,
         ChatReadLive,
         ChatPeopleLive,

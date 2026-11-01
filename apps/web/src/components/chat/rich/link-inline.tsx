@@ -2,8 +2,10 @@ import { Avatar } from "@avazal/ui/components/avatar";
 import { Pill } from "@avazal/ui/components/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { linkLabel } from "@/chat/link-label";
+import { linkLabel, needsTitle } from "@/chat/link-label";
+import { linkTitleQuery } from "@/chat/link-title-queries";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 import { useLinkTitle } from "@/components/chat/rich/link-titles";
 import { ObjectPill } from "@/objects/object-pill";
@@ -40,8 +42,16 @@ function LinkFavicon({ url }: { readonly url: string }) {
 export function LinkInline({ inline }: InlineProps<"Link">) {
   const { url } = inline;
   const text = inline.text ?? null;
-  const title = useLinkTitle(url);
+  const previewTitle = useLinkTitle(url);
   const ref = refOf(url);
+  const fetched = useQuery(
+    linkTitleQuery(
+      ref === null && previewTitle === null && needsTitle(url, text)
+        ? url
+        : null
+    )
+  );
+  const title = previewTitle ?? fetched.data ?? null;
   if (ref !== null) {
     return (
       <ObjectPill

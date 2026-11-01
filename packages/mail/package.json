@@ -12,6 +12,7 @@
     "./received-attachments": "./src/services/received-attachments.ts",
     "./image-links": "./src/services/image-links.ts",
     "./remote-images": "./src/services/remote-images.ts",
+    "./page-titles": "./src/services/page-titles.ts",
     "./remote-image": "./src/domain/remote-image.ts",
     "./s3-attachment-store": "./src/services/s3-attachment-store.ts",
     "./test-attachment-store": "./src/services/test-attachment-store.ts",

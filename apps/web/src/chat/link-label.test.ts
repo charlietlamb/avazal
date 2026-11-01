@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { linkLabel } from "@/chat/link-label";
+import { linkLabel, needsTitle } from "@/chat/link-label";
 
 describe("linkLabel", () => {
   test("shows the host and path for a bare url", () => {
@@ -52,5 +52,13 @@ describe("linkLabel", () => {
     expect(
       linkLabel("https://notion.so/pricing", "pricing brief", "Pricing")
     ).toEqual({ label: "pricing brief", detail: "notion.so" });
+  });
+  test("only links without a written label need a page title", () => {
+    expect([
+      needsTitle("https://app.devin.ai/sessions/abc", "[↗]"),
+      needsTitle("https://app.devin.ai/sessions/abc", null),
+      needsTitle("https://notion.so/pricing", "pricing brief"),
+      needsTitle("not a url", null),
+    ]).toEqual([true, true, false, false]);
   });
 });

@@ -32,6 +32,7 @@ import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfigLive } from "@avazal/mail/outbox-config";
 import { OutboxQueueLive } from "@avazal/mail/outbox-queue";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
+import { PageTitlesLive } from "@avazal/mail/page-titles";
 import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
 import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { AttachmentStoreLive } from "@avazal/mail/s3-attachment-store";
@@ -63,6 +64,7 @@ export const AiLive = Layer.mergeAll(
   ReceivedAttachmentsLive,
   ImageLinksLive,
   RemoteImagesLive,
+  PageTitlesLive,
   ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),

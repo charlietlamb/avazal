@@ -23,6 +23,14 @@ const meaningful = (text: string | null | undefined) => {
   return WORDLIKE.test(shown) ? shown : "";
 };
 
+export const needsTitle = (url: string, text: string | null) => {
+  const shown = meaningful(text);
+  return (
+    parse(url) !== null &&
+    (shown === "" || shown === url || parse(shown) !== null)
+  );
+};
+
 export const linkLabel = (
   url: string,
   text: string | null,

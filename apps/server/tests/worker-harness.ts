@@ -66,6 +66,7 @@ import { ImageLinksLive } from "@avazal/mail/image-links";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
+import { PageTitlesLive } from "@avazal/mail/page-titles";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
 import { RemoteImagesLive } from "@avazal/mail/remote-images";
@@ -265,6 +266,7 @@ const aiServices = (
     ReceivedAttachmentsLive,
     ImageLinksLive,
     RemoteImagesLive,
+    PageTitlesLive,
     ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
   ).pipe(
     Layer.provideMerge(ClassifierLive),
