@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import { mountReaderCodeCopies } from "@/documents/code-copy";
 import { renderDocument } from "@/documents/document-html";
 import { DOCUMENT_PROSE } from "@/documents/document-prose";
+import { openLinkAt } from "@/documents/editor-links";
 import { openSlackTokenOnClick } from "@/documents/slack-token-click";
 import { useDocumentFileHref } from "@/documents/use-document-file-href";
 import { useOpenSlackToken } from "@/documents/use-open-slack-token";
@@ -30,10 +32,17 @@ export function DocumentReader({ markdown }: { readonly markdown: string }) {
           return;
         }
         node.replaceChildren(html?.cloneNode(true) ?? "");
+        const unmountCodeCopies = mountReaderCodeCopies(node);
         const openLink = openObjectOnClick(openObject);
         const clickToken = openSlackTokenOnClick(openToken);
-        const click = (event: MouseEvent) =>
-          clickToken(event) || openLink(event);
+        const click = (event: MouseEvent) => {
+          if (clickToken(event) || openLink(event)) {
+            return;
+          }
+          if (openLinkAt(event)) {
+            event.preventDefault();
+          }
+        };
         const key = (event: KeyboardEvent) => {
           if (event.key === "Enter") {
             clickToken({
@@ -52,6 +61,7 @@ export function DocumentReader({ markdown }: { readonly markdown: string }) {
         return () => {
           node.removeEventListener("click", click);
           node.removeEventListener("keydown", key);
+          unmountCodeCopies();
         };
       }}
     />

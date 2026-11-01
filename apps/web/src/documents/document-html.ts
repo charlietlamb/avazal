@@ -8,10 +8,12 @@ import {
 import DOMPurify from "dompurify";
 import {
   Marked,
+  Renderer,
   type RendererObject,
   type TokenizerAndRendererExtension,
 } from "marked";
 import { fileLinkAttributes } from "@/chat/file-links";
+import { CODE_BLOCK_CLASS } from "@/documents/code-copy";
 import { slackTokenLinkData } from "@/documents/slack-token-click";
 import {
   readSlackToken,
@@ -80,7 +82,17 @@ const attributes = (values: Readonly<Record<string, string>>) =>
     .map(([name, value]) => ` ${name}="${escapeHtml(value)}"`)
     .join("");
 
-const slackImages = (fileHref: DocumentFileHref): RendererObject => ({
+const LANGUAGE = /^\S+/;
+
+const documentRenderer = (fileHref: DocumentFileHref): RendererObject => ({
+  code(token) {
+    const language = LANGUAGE.exec(token.lang ?? "")?.[0];
+    const host = attributes({
+      "data-code-copy": "",
+      ...(language === undefined ? {} : { "data-language": language }),
+    });
+    return `<div class="${CODE_BLOCK_CLASS}" data-code-block=""><div${host}></div>${Renderer.prototype.code.call(this, token)}</div>\n`;
+  },
   image({ href, text }) {
     const fileId = slackFileImageId(href);
     const full = fileId === undefined ? null : fileHref(fileId, "full");
@@ -118,7 +130,7 @@ export const documentMarkup = (
   const { masked, tokens } = maskSlackTokens(markdown);
   const parser = new Marked({
     extensions: [callout],
-    renderer: slackImages(fileHref),
+    renderer: documentRenderer(fileHref),
   });
   const html = parser.parse(masked, { async: false });
   if (tokens.length === 0) {

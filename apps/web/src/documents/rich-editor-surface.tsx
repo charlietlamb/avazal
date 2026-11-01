@@ -15,6 +15,7 @@ import { Plugin } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { Milkdown, useEditor } from "@milkdown/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { codeBlockView } from "@/documents/code-block-view";
 import {
   repaintSlackTokens,
   slackTokenView,
@@ -135,6 +136,7 @@ export function RichEditor({ value, onChange, onReady }: Props) {
             new Plugin({
               props: {
                 nodeViews: {
+                  code_block: codeBlockView,
                   list_item: taskListView,
                   slack_token: slackTokenView(() => labelsRef.current),
                   image: slackImageView(() => fileHrefRef.current),

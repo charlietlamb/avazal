@@ -181,6 +181,20 @@
   background: var(--color-raised);
   border-radius: var(--radius-control);
 }
+.document-prose [data-code-block] {
+  position: relative;
+  background: var(--color-raised);
+  border-radius: var(--radius-control);
+}
+.document-prose [data-code-block] > pre {
+  background: none;
+}
+.document-prose [data-code-copy][data-language] {
+  padding: 8px 8px 0 16px;
+}
+.document-prose [data-code-copy][data-language] + pre {
+  padding-top: 6px;
+}
 .document-prose pre code {
   padding: 0;
   color: inherit;
@@ -227,7 +241,8 @@
   white-space: nowrap;
 }
 .document-prose [data-member-link],
-.document-prose [data-channel-link] {
+.document-prose [data-channel-link],
+.document-prose [data-slack-file] {
   cursor: pointer;
 }
 .document-prose hr {
@@ -301,6 +316,11 @@
   flex: 1;
   padding-inline: max(24px, calc((100% - 660px) / 2));
   padding-bottom: 40px;
+  cursor: text;
+}
+.document-editor
+  .ProseMirror
+  a:not([href^="http:" i], [href^="https:" i], [href^="mailto:" i]) {
   cursor: text;
 }
 .document-edit-frame > .document-prose:not(.document-editor) {

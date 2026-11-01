@@ -15,7 +15,7 @@ export const slackImageView =
     if (node.attrs.title) {
       dom.title = String(node.attrs.title);
     }
-    if (fileId !== undefined) {
+    if (fileId !== undefined && fileHref()(fileId, "full") !== null) {
       dom.dataset.slackFile = fileId;
     }
     return { dom };

@@ -1,8 +1,16 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { SurfacesBackendContext } from "@/chat/surfaces-backend";
+import {
+  ChatDirectoryContext,
+  useChatDirectory,
+} from "@/components/chat/chat-context";
+import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
+import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
 import { CanvasOutline } from "@/documents/canvas-outline";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
+import { DocumentReader } from "@/documents/document-reader";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import {
   PILOT_MARKDOWN,
@@ -29,13 +37,16 @@ export const Route = createFileRoute("/dev/canvas-outline")({
   validateSearch: (search) => ({
     sample: sampleOf(search.sample),
     file: search.file === true || search.file === "true",
+    reader: search.reader === true || search.reader === "true",
   }),
   ssr: false,
   component: CanvasOutlinePreview,
 });
 
 function CanvasOutlinePreview() {
-  const { sample, file } = Route.useSearch();
+  const { sample, file, reader } = Route.useSearch();
+  const directory = useChatDirectory();
+  const [backend] = useState(() => fixtureSurfacesBackend());
   const scrollRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<DocumentMode>("edit");
   const form = useForm({
@@ -43,28 +54,43 @@ function CanvasOutlinePreview() {
   });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   return (
-    <main className="flex h-dvh bg-background p-4 text-ink">
-      <section className="canvas-document relative flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border border-border">
-        <CanvasOutline enabled={mode !== "markdown"} scrollRef={scrollRef} />
-        <div
-          className="min-h-0 flex-1 overflow-y-auto"
-          data-canvas-scroll
-          ref={scrollRef}
-        >
-          <div data-canvas-content>
-            <header className="mx-auto flex w-170 max-w-full items-center justify-between px-6 py-6">
-              <span className="text-ink-muted text-xs">Local preview</span>
-              <DocumentModeSwitch mode={mode} onMode={setMode} />
-            </header>
-            <DocumentView
-              layout={file ? "file" : "canvas"}
-              markdown={markdown}
-              mode={mode}
-              onChange={(value) => form.setFieldValue("markdown", value)}
+    <SurfacesBackendContext value={backend}>
+      <ChatDirectoryContext
+        value={{ ...directory, workspaceId: FIXTURE_WORKSPACE_ID }}
+      >
+        <main className="flex h-dvh bg-background p-4 text-ink">
+          <section className="canvas-document relative flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border border-border">
+            <CanvasOutline
+              enabled={mode !== "markdown"}
+              scrollRef={scrollRef}
             />
-          </div>
-        </div>
-      </section>
-    </main>
+            <div
+              className="min-h-0 flex-1 overflow-y-auto"
+              data-canvas-scroll
+              ref={scrollRef}
+            >
+              <div data-canvas-content>
+                <header className="mx-auto flex w-170 max-w-full items-center justify-between px-6 py-6">
+                  <span className="text-ink-muted text-xs">Local preview</span>
+                  <DocumentModeSwitch mode={mode} onMode={setMode} />
+                </header>
+                {reader && mode !== "markdown" ? (
+                  <div className="document-edit-frame flex w-full flex-col">
+                    <DocumentReader markdown={markdown} />
+                  </div>
+                ) : (
+                  <DocumentView
+                    layout={file ? "file" : "canvas"}
+                    markdown={markdown}
+                    mode={mode}
+                    onChange={(value) => form.setFieldValue("markdown", value)}
+                  />
+                )}
+              </div>
+            </div>
+          </section>
+        </main>
+      </ChatDirectoryContext>
+    </SurfacesBackendContext>
   );
 }
