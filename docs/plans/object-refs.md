@@ -206,6 +206,14 @@ There are two tools: `refs.resolve(urls)` and `refs.search(q, kinds)`. Agents wr
 - ⌘K: an "Email and events" group from the same search opens results in the side pane, skipping threads the inbox already lists. Files keep their own client source.
 - Not yet: recents in the picker before typing, multi-word `@` queries.
 
+## Built in Phase 3 (2026-11-01)
+
+- Outgoing mail is plain text (no HTML part), so `@` in the new-email textarea and in reply drafts inserts `Title <url>`, which mail clients auto-link. An HTML body is a separate change.
+- One picker (`objects/object-picker.tsx`, `useObjectPicker`) serves the email composer, reply drafts and the Milkdown editor: same search, rows, keys (↑↓ ↵ Tab Esc) and close-on-focus-leave. Chat keeps its own mixed menu, which already includes objects.
+- Documents: `@` opens the picker at the caret and inserts a link mark, saved as plain `[Title](url)`.
+- One click rule (`openObjectOnClick` + `useOpenObjectLink`) opens object links in the side pane (conversations go to chat) from HTML email bodies (same-origin frame listener), plain-text email, the document editor and the read-only document view. Modified clicks and other links behave as before.
+- Not built: `withRefs` on mail and document reads (links stay links there, they just open in the app), pills inside email bodies and documents.
+
 ## Phases
 
 0. **Contract.**

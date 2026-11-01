@@ -7,6 +7,10 @@ import {
   frameLayout,
   rememberFrameSize,
 } from "@/mail/frame-sizes";
+import {
+  openObjectOnClick,
+  useOpenObjectLink,
+} from "@/objects/use-open-object-link";
 
 export const PAPER_MIN_WIDTH = 640;
 export const PAPER_PADDING = 24;
@@ -80,6 +84,7 @@ export function useEmailFrame({
   version,
 }: FrameDocument) {
   const host = useRef<HTMLDivElement>(null);
+  const openObject = useOpenObjectLink();
   const frames = useRef(new Map<string, HTMLIFrameElement>());
   const latest = useRef(version);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -148,11 +153,14 @@ export function useEmailFrame({
     };
     const stopResize = observeResize([document.documentElement], resize);
     const stopKeys = forwardKeys(document);
+    const openLink = openObjectOnClick(openObject);
+    document.addEventListener("click", openLink);
     return () => {
       stopResize();
       stopKeys();
+      document.removeEventListener("click", openLink);
     };
-  }, [shownVersion]);
+  }, [shownVersion, openObject]);
 
   const documents =
     shown === null || shown.version === version

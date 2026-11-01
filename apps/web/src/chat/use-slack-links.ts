@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { validateChatSearch } from "@/chat/chat-view";
 import { desktop } from "@/lib/desktop";
 import { refOf, refQuery } from "@/objects/ref-queries";
+import { conversationSearchOf } from "@/objects/use-open-object-link";
 
 const conversationSearch = async (
   client: ReturnType<typeof useQueryClient>,
@@ -13,12 +13,7 @@ const conversationSearch = async (
   const summary =
     ref === null ? null : await client.fetchQuery(refQuery(url, ref));
   return summary?._tag === "Conversation"
-    ? validateChatSearch({
-        workspace: summary.workspaceId,
-        conversation: summary.id,
-        message: summary.message,
-        thread: summary.thread,
-      })
+    ? conversationSearchOf(summary)
     : null;
 };
 

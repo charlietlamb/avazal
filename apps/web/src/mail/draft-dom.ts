@@ -121,3 +121,44 @@ export const replaceText = (root: HTMLElement, text: string) => {
   root.focus();
   root.ownerDocument.getSelection()?.setPosition(paragraph, 1);
 };
+
+const caretRange = (root: HTMLElement) => {
+  const selection = root.ownerDocument.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  return range?.collapsed && root.contains(range.startContainer) ? range : null;
+};
+
+export const textBeforeCaret = (root: HTMLElement): string | null => {
+  const caret = caretRange(root);
+  if (caret === null) {
+    return null;
+  }
+  const start = caret.startContainer;
+  const paragraph =
+    (start instanceof Element ? start : start.parentElement)?.closest(
+      `[${PARAGRAPH_ATTRIBUTE}]`
+    ) ?? root;
+  const before = root.ownerDocument.createRange();
+  before.setStart(paragraph, 0);
+  before.setEnd(caret.startContainer, caret.startOffset);
+  return before.toString();
+};
+
+export const replaceBeforeCaret = (
+  root: HTMLElement,
+  length: number,
+  text: string
+) => {
+  const caret = caretRange(root);
+  const node = caret?.startContainer;
+  if (caret === null || !(node instanceof Text) || caret.startOffset < length) {
+    return;
+  }
+  const selection = root.ownerDocument.getSelection();
+  const target = root.ownerDocument.createRange();
+  target.setStart(node, caret.startOffset - length);
+  target.setEnd(node, caret.startOffset);
+  selection?.removeAllRanges();
+  selection?.addRange(target);
+  root.ownerDocument.execCommand("insertText", false, text);
+};

@@ -1,5 +1,6 @@
 import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
+import { ComposeBody } from "@/components/mail/compose-body";
 import { ComposeCopyToggles } from "@/components/mail/compose-copy-toggles";
 import { ComposeField, FIELD_LABEL } from "@/components/mail/compose-field";
 import { ComposeFooter } from "@/components/mail/compose-footer";
@@ -110,12 +111,9 @@ export function ComposeForm({
         </form.Field>
         <form.Field name="body">
           {(field) => (
-            <textarea
-              aria-label="Message"
-              className="field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle"
-              onChange={(event) => field.handleChange(event.target.value)}
-              placeholder="Write a message"
-              ref={compose.body}
+            <ComposeBody
+              bodyRef={compose.body}
+              onChange={field.handleChange}
               value={field.state.value}
             />
           )}

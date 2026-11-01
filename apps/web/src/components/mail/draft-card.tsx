@@ -63,6 +63,7 @@ export function DraftCard({
         className={cn("px-3.5 pt-3.5", compact ? "min-h-18 pb-2" : "pb-3.5")}
       >
         <DraftEditor {...composer.surface} stale={stale} />
+        {composer.objectMenu}
         <DraftSignature signature={draft.signature} />
         <TimesStrip
           className="mt-3.5"

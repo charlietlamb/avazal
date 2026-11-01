@@ -18,14 +18,25 @@ import {
 } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { Plugin } from "@milkdown/kit/prose/state";
+import type { EditorView } from "@milkdown/kit/prose/view";
 import { Milkdown, useEditor } from "@milkdown/react";
-import { useEffectEvent, useState } from "react";
+import { useEffectEvent, useRef, useState } from "react";
 import { editorInputRules } from "@/documents/editor-input-rules";
 import { editorKeyDown } from "@/documents/editor-keydown";
 import { openLinkAt } from "@/documents/editor-links";
+import {
+  caretAnchor,
+  insertObjectLink,
+  textBeforeCaret,
+} from "@/documents/editor-mentions";
 import { editorPaste } from "@/documents/editor-paste";
 import { readEditorSelection } from "@/documents/editor-selection";
 import { taskListView } from "@/documents/task-list-view";
+import { useObjectPicker } from "@/objects/object-picker";
+import {
+  openObjectOnClick,
+  useOpenObjectLink,
+} from "@/objects/use-open-object-link";
 import "@/documents/documents.css";
 import {
   type EditorSelection,
@@ -49,6 +60,23 @@ export function RichEditor({ value, onChange, onReady }: Props) {
   const change = useEffectEvent(onChange);
   const ready = useEffectEvent(() => onReady?.());
   const [selection, setSelection] = useState<EditorSelection | null>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  const [anchor] = useState(() => caretAnchor(() => viewRef.current));
+  const picker = useObjectPicker({
+    container: () => viewRef.current?.dom ?? null,
+    onPick: (picked) => {
+      if (viewRef.current !== null) {
+        insertObjectLink(viewRef.current, picked);
+      }
+    },
+  });
+  const pickerKey = useEffectEvent((event: KeyboardEvent) =>
+    picker.onKeyDown(event)
+  );
+  const openObjectLink = openObjectOnClick(useOpenObjectLink());
+  const clickLink = useEffectEvent(
+    (event: MouseEvent) => openObjectLink(event) || openLinkAt(event)
+  );
   const { get } = useEditor(
     (root) =>
       Editor.make()
@@ -66,7 +94,8 @@ export function RichEditor({ value, onChange, onReady }: Props) {
           });
           ctx.update(editorViewOptionsCtx, (options) => ({
             ...options,
-            handleKeyDown: editorKeyDown,
+            handleKeyDown: (view, event) =>
+              pickerKey(event) || editorKeyDown(view, event),
             attributes: {
               role: "textbox",
               "aria-label": "Document editor",
@@ -78,11 +107,13 @@ export function RichEditor({ value, onChange, onReady }: Props) {
             new Plugin({
               props: {
                 nodeViews: { list_item: taskListView },
-                handleClick: (_view, _pos, event) => openLinkAt(event),
+                handleClick: (_view, _pos, event) => clickLink(event),
               },
               view: () => ({
                 update: (view, previous) => {
+                  viewRef.current = view;
                   setSelection(readEditorSelection(view));
+                  picker.track(textBeforeCaret(view));
                   if (view.hasFocus() && !view.state.doc.eq(previous.doc)) {
                     change(ctx.get(serializerCtx)(view.state.doc));
                   }
@@ -106,6 +137,7 @@ export function RichEditor({ value, onChange, onReady }: Props) {
       {selection === null ? null : (
         <EditorSelectionToolbar getEditor={get} selection={selection} />
       )}
+      {picker.menu(anchor)}
     </div>
   );
 }

@@ -40,8 +40,10 @@ import {
   focusGap,
   gapsAfterCaret,
   readSegments,
+  replaceBeforeCaret,
   replaceText,
   setGapValue,
+  textBeforeCaret,
 } from "@/mail/draft-dom";
 import { heldSendNote } from "@/mail/held-send";
 import { useMailActions } from "@/mail/mail-actions";
@@ -52,6 +54,7 @@ import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
 import { useReplyRecipients } from "@/mail/use-reply-recipients";
 import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
+import { plainObjectText, useObjectPicker } from "@/objects/object-picker";
 
 const REPLY_ERRORS: ErrorMeta = {
   inlineErrors: [
@@ -205,6 +208,19 @@ export function useDraftComposer({
   const currentGap = () =>
     editorRef.current ? focusedGap(editorRef.current) : null;
 
+  const picker = useObjectPicker({
+    container: () => editorRef.current,
+    onPick: (picked) => {
+      if (editorRef.current) {
+        replaceBeforeCaret(
+          editorRef.current,
+          picked.match.query.length + 1,
+          `${plainObjectText(picked)} `
+        );
+      }
+    },
+  });
+
   const keyDown = useRef<(event: KeyboardEvent<HTMLElement>) => void>(
     () => undefined
   );
@@ -217,6 +233,7 @@ export function useDraftComposer({
         return;
       }
       latest.current = readSegments(editorRef.current, content.gaps);
+      picker.track(textBeforeCaret(editorRef.current));
       setSegments(latest.current);
       saveEdit();
     },
@@ -277,7 +294,11 @@ export function useDraftComposer({
     }
   };
 
-  keyDown.current = moveBetweenGaps;
+  keyDown.current = (event) => {
+    if (!picker.onKeyDown(event)) {
+      moveBetweenGaps(event);
+    }
+  };
 
   const discard = useMutation({
     mutationFn: () => drafts.discard(draft.id),
@@ -335,6 +356,7 @@ export function useDraftComposer({
   return {
     attachments,
     attemptSend,
+    objectMenu: picker.menu(editorRef),
     composing,
     recipients,
     focusWithin: {

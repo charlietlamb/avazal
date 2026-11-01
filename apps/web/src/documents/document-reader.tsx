@@ -2,9 +2,14 @@ import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useMemo } from "react";
 import { DOCUMENT_PROSE } from "@/documents/document-prose";
+import {
+  openObjectOnClick,
+  useOpenObjectLink,
+} from "@/objects/use-open-object-link";
 import "@/documents/documents.css";
 
 export function DocumentReader({ markdown }: { readonly markdown: string }) {
+  const openObject = useOpenObjectLink();
   const html = useMemo(() => {
     if (typeof window === "undefined") {
       return null;
@@ -19,7 +24,13 @@ export function DocumentReader({ markdown }: { readonly markdown: string }) {
     <div
       className={DOCUMENT_PROSE}
       ref={(node) => {
-        node?.replaceChildren(html?.cloneNode(true) ?? "");
+        if (node === null) {
+          return;
+        }
+        node.replaceChildren(html?.cloneNode(true) ?? "");
+        const openLink = openObjectOnClick(openObject);
+        node.addEventListener("click", openLink);
+        return () => node.removeEventListener("click", openLink);
       }}
     />
   );

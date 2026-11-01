@@ -1,0 +1,50 @@
+import type { RefObject } from "react";
+import { plainObjectText, useObjectPicker } from "@/objects/object-picker";
+
+const caretText = (textarea: HTMLTextAreaElement) =>
+  textarea.value.slice(0, textarea.selectionStart);
+
+export function ComposeBody({
+  bodyRef,
+  onChange,
+  value,
+}: {
+  readonly bodyRef: RefObject<HTMLTextAreaElement | null>;
+  readonly onChange: (value: string) => void;
+  readonly value: string;
+}) {
+  const picker = useObjectPicker({
+    container: () => bodyRef.current,
+    onPick: (picked) => {
+      const textarea = bodyRef.current;
+      if (textarea === null) {
+        return;
+      }
+      textarea.setRangeText(
+        `${plainObjectText(picked)} `,
+        picked.match.start,
+        textarea.selectionStart,
+        "end"
+      );
+      onChange(textarea.value);
+    },
+  });
+  return (
+    <>
+      <textarea
+        aria-label="Message"
+        className="field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle"
+        onChange={(event) => {
+          onChange(event.target.value);
+          picker.track(caretText(event.target));
+        }}
+        onKeyDown={picker.onKeyDown}
+        onSelect={(event) => picker.track(caretText(event.currentTarget))}
+        placeholder="Write a message"
+        ref={bodyRef}
+        value={value}
+      />
+      {picker.menu(bodyRef)}
+    </>
+  );
+}

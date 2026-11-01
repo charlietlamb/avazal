@@ -13,11 +13,11 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { validateChatSearch } from "@/chat/chat-view";
 import { ProviderMark } from "@/components/chat/provider-mark";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
 import { refQuery } from "@/objects/ref-queries";
+import { conversationSearchOf } from "@/objects/use-open-object-link";
 
 const PILL = pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]");
 
@@ -58,12 +58,7 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       <Link
         className={PILL}
         data-object={summary._tag}
-        search={validateChatSearch({
-          workspace: summary.workspaceId,
-          conversation: summary.id,
-          message: summary.message,
-          thread: summary.thread,
-        })}
+        search={conversationSearchOf(summary)}
         title={kind.label(summary)}
         to="/chat"
       >
