@@ -1,6 +1,6 @@
 import type { Rejected } from "@avazal/chat/errors";
 import type {
-  ChatWorkspaceId,
+  ChatAccountId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
@@ -20,14 +20,14 @@ const TITLE_CONCURRENCY = 4;
 class TitleKey implements Equal.Equal {
   readonly fetch: Effect.Effect<string | null, Rejected>;
   readonly fileId: ExternalId;
-  readonly workspaceId: ChatWorkspaceId;
+  readonly accountId: ChatAccountId;
 
   constructor(
-    workspaceId: ChatWorkspaceId,
+    accountId: ChatAccountId,
     fileId: ExternalId,
     fetch: Effect.Effect<string | null, Rejected>
   ) {
-    this.workspaceId = workspaceId;
+    this.accountId = accountId;
     this.fileId = fileId;
     this.fetch = fetch;
   }
@@ -35,13 +35,13 @@ class TitleKey implements Equal.Equal {
   [Equal.symbol](that: Equal.Equal): boolean {
     return (
       that instanceof TitleKey &&
-      that.workspaceId === this.workspaceId &&
+      that.accountId === this.accountId &&
       that.fileId === this.fileId
     );
   }
 
   [Hash.symbol](): number {
-    return Hash.string(`${this.workspaceId}:${this.fileId}`);
+    return Hash.string(`${this.accountId}:${this.fileId}`);
   }
 }
 
@@ -88,7 +88,7 @@ export const ChatTabTitlesLive = Layer.effect(
         [...new Set(fileIds)],
         (fileId) => {
           const key = new TitleKey(
-            writer.workspaceId,
+            writer.viewer.accountId,
             fileId,
             titleFetch(writer, fileId)
           );

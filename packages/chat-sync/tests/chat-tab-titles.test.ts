@@ -53,6 +53,7 @@ const writerFor = ({ capabilities, lookups }: Fake) =>
   ({
     capabilities,
     workspaceId: WORKSPACE,
+    viewer: { accountId: "chac_viewer" },
     run: <A>(use: (chat: ChatSession) => Effect.Effect<A, unknown>) =>
       use(session(lookups)).pipe(
         Effect.mapError(() => new Rejected({ reason: "Slack said no" }))

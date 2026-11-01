@@ -49,7 +49,7 @@ export function OutboxMessage({
         )}
         data-outbox={entry.status._tag}
       >
-        {grouped ? <span className="w-6 shrink-0" /> : <Message.Avatar />}
+        {grouped ? <span className="w-9 shrink-0" /> : <Message.Avatar />}
         <div className="flex min-w-0 flex-1 flex-col">
           {grouped ? null : (
             <Message.Header>
