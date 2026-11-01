@@ -3,6 +3,7 @@ import type { UploadedFile } from "@avazal/schema/chat-api";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { type KeyboardEvent, useReducer, useRef, useState } from "react";
+import { lapsedMention } from "@/chat/composer/autocomplete";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import { composerKey, type KeyIntent } from "@/chat/composer/composer-keys";
 import {
@@ -82,6 +83,9 @@ export function useComposerEngine({
   const fileInput = useRef<HTMLInputElement>(null);
   const uploads = useComposerUploads(conversation.workspaceId, dispatch);
   const suggestions = useComposerSuggestions(state.autocomplete, conversation);
+  const autocomplete = lapsedMention(state.autocomplete, suggestions.length)
+    ? null
+    : state.autocomplete;
   const editor = useComposerEditor({
     autocomplete: state.autocomplete,
     autoFocus: seed?.state.focused ?? false,
@@ -178,8 +182,8 @@ export function useComposerEngine({
       cancellable: onCancel !== undefined,
       attachable: attach,
       mac,
-      open: state.autocomplete !== null || state.menu !== "none",
-      suggesting: state.autocomplete !== null && suggestions.length > 0,
+      open: autocomplete !== null || state.menu !== "none",
+      suggesting: autocomplete !== null && suggestions.length > 0,
       withEditLast: onEditLast !== undefined,
     });
     if (intent !== null) {
@@ -192,7 +196,7 @@ export function useComposerEngine({
     state: {
       alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
       attachments: state.attachments,
-      autocomplete: state.autocomplete,
+      autocomplete,
       dialog: state.dialog,
       empty: state.empty,
       focused: state.focused,

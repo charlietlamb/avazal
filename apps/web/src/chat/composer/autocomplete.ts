@@ -16,6 +16,7 @@ export interface TriggerMatch {
 }
 
 const TRIGGER = /(?:^|[\s(])([@#:])([\w.'+-]*)$/;
+const SPACED_MENTION = /(?:^|[\s(])(@)((?:[\w.'+-]+ ){1,3}[\w.'+-]*)$/;
 const MIN_EMOJI_QUERY = 2;
 const LIMIT = 8;
 const GROUP_LIMIT = 3;
@@ -27,7 +28,8 @@ export const findTrigger = (
   textBeforeCaret: string,
   minEmojiQuery = MIN_EMOJI_QUERY
 ): TriggerMatch | null => {
-  const match = TRIGGER.exec(plainSpaces(textBeforeCaret));
+  const text = plainSpaces(textBeforeCaret);
+  const match = TRIGGER.exec(text) ?? SPACED_MENTION.exec(text);
   const trigger = match?.[1];
   const query = match?.[2] ?? "";
   if (!isTrigger(trigger)) {
@@ -42,6 +44,11 @@ export const findTrigger = (
     start: textBeforeCaret.length - query.length - 1,
   };
 };
+
+export const lapsedMention = (
+  match: { readonly query: string } | null,
+  suggestionCount: number
+) => match !== null && suggestionCount === 0 && match.query.includes(" ");
 
 export type Suggestion =
   | { readonly kind: "member"; readonly member: Member }

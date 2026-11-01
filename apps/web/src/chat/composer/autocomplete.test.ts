@@ -7,6 +7,7 @@ import {
   emojiSuggestions,
   findTrigger,
   groupSuggestions,
+  lapsedMention,
   memberSuggestions,
   type Suggestion,
   suggestionToken,
@@ -54,6 +55,8 @@ describe("findTrigger", () => {
     ["see #des", { trigger: "#", query: "des", start: 4 }],
     ["nice :ey", { trigger: ":", query: "ey", start: 5 }],
     ["(@priya.r", { trigger: "@", query: "priya.r", start: 1 }],
+    ["@maya chen", { trigger: "@", query: "maya chen", start: 0 }],
+    ["see @weekly sync ", { trigger: "@", query: "weekly sync ", start: 4 }],
   ])("%p opens", (text, expected) => {
     expect(findTrigger(text)).toEqual(expected);
   });
@@ -70,10 +73,19 @@ describe("findTrigger", () => {
     "mail@ex",
     "at 10:3",
     "nice :e",
-    "@maya chen",
     "#a b",
+    "@one two three four five",
+    "@maya  chen",
   ])("%p does not", (text) => {
     expect(findTrigger(text)).toBeNull();
+  });
+});
+
+describe("lapsedMention", () => {
+  test("closes a spaced mention once nothing matches", () => {
+    expect(lapsedMention({ query: "maya hello" }, 0)).toBe(true);
+    expect(lapsedMention({ query: "maya chen" }, 1)).toBe(false);
+    expect(lapsedMention({ query: "nobody" }, 0)).toBe(false);
   });
 });
 
