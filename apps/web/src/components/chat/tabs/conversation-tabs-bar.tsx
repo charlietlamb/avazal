@@ -97,7 +97,7 @@ export function ConversationTabsBar({
   const warmFor = (fileId: ExternalId) => () => warmCanvas(fileId);
   return (
     <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">
-      <div className="@container/tab-bar relative flex items-center gap-2 pr-3">
+      <div className="@container/tab-bar relative flex items-center gap-2 overflow-hidden pr-3">
         <Tabs
           aria-label="Conversation tabs"
           className={cn(
