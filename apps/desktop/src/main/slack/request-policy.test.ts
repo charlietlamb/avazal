@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  browserAgent,
   isSlackPage,
   readOnlyBlocks,
   signedInPage,
@@ -60,6 +61,16 @@ describe("slack request policy", () => {
       signInBlocks("https://acme.slack.com/api/users.setActive"),
       signInBlocks("not a url"),
     ]).toEqual([false, false, false, true, true, true, true]);
+  });
+
+  test("Slack pages see a plain Chrome user agent", () => {
+    expect(
+      browserAgent(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Avazal Dev/0.1.0 Chrome/140.0.7339.41 Electron/38.0.0 Safari/537.36"
+      )
+    ).toBe(
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.7339.41 Safari/537.36"
+    );
   });
 
   test("the sign-in window allows https pages only", () => {

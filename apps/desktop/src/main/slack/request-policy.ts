@@ -7,6 +7,11 @@ const PRESENCE_PATH =
   /^\/api\/(conversations\.mark|users\.setActive|users\.setPresence|subscriptions\.thread\.mark)(\/|$)/i;
 const SOCKET_PROTOCOLS: ReadonlySet<string> = new Set(["ws:", "wss:"]);
 
+const EMBEDDER_TOKEN = /\s(?:Electron|Avazal[^/]*)\/\S+/g;
+
+export const browserAgent = (agent: string) =>
+  agent.replace(EMBEDDER_TOKEN, "");
+
 const parseUrl = (url: string) => (URL.canParse(url) ? new URL(url) : null);
 
 const within = (host: string, domain: string) =>

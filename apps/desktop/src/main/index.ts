@@ -159,8 +159,11 @@ const start = async () => {
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
     signInSlack: async (request) => {
-      slack.turnOnFullSync(request.teamId);
-      await slackView.signIn(request).finally(() => slack.sync(true));
+      const signedIn = await slackView.signIn(request).catch(() => false);
+      if (signedIn) {
+        slack.turnOnFullSync(request.teamId);
+      }
+      slack.sync(true);
     },
     turnOffSlackFullSync: slack.turnOffFullSync,
     syncSlackThreads: () => slack.syncThreads(true),

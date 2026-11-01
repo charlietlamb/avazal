@@ -3,6 +3,7 @@ import type { SlackSignInRequest } from "@avazal/schema/desktop";
 import { BrowserWindow, net, type Session, session } from "electron";
 import { slackTeams, slackTokenFor } from "./local-config";
 import {
+  browserAgent,
   isSlackPage,
   readOnlyBlocks,
   signedInPage,
@@ -125,6 +126,7 @@ export const createSlackView = ({
     done(false)
   );
   slackSession.setPermissionCheckHandler(() => false);
+  slackSession.setUserAgent(browserAgent(slackSession.getUserAgent()));
   slackSession
     .clearStorageData({ storages: ["serviceworkers"] })
     .catch(() => undefined);

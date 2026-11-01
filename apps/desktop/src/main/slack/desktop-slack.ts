@@ -120,17 +120,9 @@ export const makeDesktopSlack = ({
     importThread: (request: SlackThreadRequest) =>
       withImport((slack) => slack.focus({ _tag: "Thread", ...request })),
     requestStatus: publish,
-    turnOffFullSync: async (ref: SlackWorkspaceRef) => {
+    turnOffFullSync: (ref: SlackWorkspaceRef) => {
       fullSync.turnOff(ref);
       publish();
-      const connections = await api
-        .then((ready) => ready.slackConnections())
-        .catch(() => []);
-      if (
-        connections.every((connection) => fullSync.offTeam(connection.teamId))
-      ) {
-        await view.clear();
-      }
     },
     turnOnFullSync: (teamId: string) => {
       fullSync.turnOn(teamId);
