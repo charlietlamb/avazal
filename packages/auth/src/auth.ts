@@ -1,3 +1,4 @@
+import { Billing } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
@@ -102,6 +103,7 @@ const makeAuth = Effect.gen(function* () {
   const accountHooks = yield* AccountHooks;
   const organizationBrand = yield* OrganizationBrand;
   const memberLifecycle = yield* MemberLifecycle;
+  const billing = yield* Billing;
   const runtime = yield* Effect.runtime<never>();
   const clock = yield* Effect.clock;
 
@@ -279,7 +281,22 @@ const makeAuth = Effect.gen(function* () {
           ),
         organizationHooks: {
           ...membershipHooks(memberLifecycle),
+          beforeCreateInvitation: async ({ organization: org }) => {
+            if (!(await Effect.runPromise(billing.hasAccess({ id: org.id })))) {
+              throw new APIError("FORBIDDEN", {
+                code: "ACCESS_PENDING",
+                message: "Invites open once your workspace is approved",
+              });
+            }
+          },
           afterCreateOrganization: async ({ organization: org, user }) => {
+            await Effect.runPromise(
+              billing.register({
+                id: org.id,
+                name: org.name,
+                email: user.email,
+              })
+            );
             await organizationSeeder.seed(org.id);
             Runtime.runFork(runtime)(brandWorkspace(org, user.email));
           },

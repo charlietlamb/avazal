@@ -14,28 +14,33 @@ const NoBudget = Layer.succeed(
     penalize: () => Effect.void,
   })
 );
-const Config = Layer.effect(
-  SlackConfig,
-  Effect.map(SlackFake, (fake) => ({
-    apiUrl: fake.apiUrl,
-    appId: Option.none(),
-    appListed: true,
-    appToken: Option.none(),
-    botToken: Option.none(),
-    signingSecret: Option.none(),
-    socketMode: false,
-  }))
-);
-export const CanvasTestLive = SlackCanvasSourceLive.pipe(
-  Layer.provideMerge(SlackWireLive),
-  Layer.provideMerge(Layer.mergeAll(Config, NoBudget)),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      Layer.scoped(SlackFake, makeSlackFake()),
-      FetchHttpClient.layer
+const config = (canvasRichWrites: boolean) =>
+  Layer.effect(
+    SlackConfig,
+    Effect.map(SlackFake, (fake) => ({
+      apiUrl: fake.apiUrl,
+      appId: Option.none(),
+      appListed: true,
+      canvasRichWrites,
+      appToken: Option.none(),
+      botToken: Option.none(),
+      signingSecret: Option.none(),
+      socketMode: false,
+    }))
+  );
+const canvasTestLayer = (canvasRichWrites: boolean) =>
+  SlackCanvasSourceLive.pipe(
+    Layer.provideMerge(SlackWireLive),
+    Layer.provideMerge(Layer.mergeAll(config(canvasRichWrites), NoBudget)),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Layer.scoped(SlackFake, makeSlackFake()),
+        FetchHttpClient.layer
+      )
     )
-  )
-);
+  );
+export const CanvasTestLive = canvasTestLayer(true);
+export const PlainCanvasTestLive = canvasTestLayer(false);
 export const canvasFixture = (
   markdown = "# Plan\n\nBefore",
   loseNextResponse = false,

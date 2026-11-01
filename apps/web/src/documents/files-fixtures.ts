@@ -105,3 +105,17 @@ await publish(release);
 
 Questions go in the launch channel. Keep this document current.
 `;
+
+export const SLACK_CANVAS_MARKDOWN = `# Renewals tracker
+
+::: {.callout}
+**Updated**: contracts aren't stored in the CRM yet, so <@U0123ABC> keeps this list current.
+:::
+
+As of <!date^1792929600^{date_short}|25 Oct>, of the 105 paid accounts, 12 renew this quarter.
+
+<!here> please review the list in <#C024BE91L|renewals> before Friday.
+
+- [ ] <@U0999XYZ> to confirm the Northwind terms
+- [x] <!subteam^S0614TZR7|@finance> to send invoices
+`;

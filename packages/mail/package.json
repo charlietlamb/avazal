@@ -79,6 +79,7 @@
     "pg": "catalog:"
   },
   "devDependencies": {
+    "@avazal/billing": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",

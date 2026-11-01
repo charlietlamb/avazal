@@ -1,7 +1,11 @@
 import { Schema } from "effect";
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmFromMarkdown } from "mdast-util-gfm";
-import { gfm } from "micromark-extension-gfm";
+import {
+  type CanvasWriteOptions,
+  canvasReadIssue,
+  canvasStructure,
+  canvasWriteIssue,
+  slackEditMarkdown,
+} from "./canvas-profile";
 
 export const CanvasSnapshot = Schema.Struct({
   title: Schema.String,
@@ -48,50 +52,66 @@ export const canvasBody = (content: string, title: string) => {
 export const sameCanvas = (left: CanvasSnapshot, right: CanvasSnapshot) =>
   left.title === right.title && left.markdown === right.markdown;
 
-const UNSUPPORTED = /<|\r|!\[|^(?![ \t]*>).*>/m;
-const RELATIVE_LINK = /\]\((?![a-z][a-z0-9+.-]*:)/i;
-const MAX_CONTENT = 1_048_576;
-const supported = (markdown: string) =>
-  markdown.length <= MAX_CONTENT &&
-  !UNSUPPORTED.test(markdown) &&
-  !RELATIVE_LINK.test(markdown);
-
-const markdownStructure = (markdown: string) =>
-  JSON.stringify(
-    fromMarkdown(markdown, {
-      extensions: [gfm()],
-      mdastExtensions: [gfmFromMarkdown()],
-    }),
-    (key, value) => (key === "position" ? undefined : value)
-  );
-
 export const verifiesCanvas = (
   remote: CanvasSnapshot,
   expected: CanvasSnapshot
-) =>
-  sameCanvas(remote, expected) ||
-  (remote.title === expected.title &&
-    supported(remote.markdown) &&
-    supported(expected.markdown) &&
-    markdownStructure(remote.markdown) ===
-      markdownStructure(expected.markdown));
+) => {
+  if (sameCanvas(remote, expected)) {
+    return true;
+  }
+  if (
+    remote.title !== expected.title ||
+    canvasReadIssue(remote.markdown) !== undefined ||
+    canvasReadIssue(expected.markdown) !== undefined
+  ) {
+    return false;
+  }
+  const structure = canvasStructure(remote.markdown);
+  return (
+    structure !== undefined && structure === canvasStructure(expected.markdown)
+  );
+};
 
-export const canvasBodyStep = ({
-  base,
-  local,
-  bodyWrite = "append-only",
-}: CanvasWriteRequest): CanvasStep | undefined => {
+export type CanvasBodyStep =
+  | { readonly _tag: "Step"; readonly step: CanvasStep }
+  | { readonly _tag: "Refused"; readonly reason: string };
+
+const NEEDS_REPLACEMENT =
+  "This edit needs explicit whole-document replacement or editing in Slack. Your draft is preserved.";
+
+const refused = (reason: string): CanvasBodyStep => ({
+  _tag: "Refused",
+  reason: `${reason}. Your draft is preserved.`,
+});
+
+const ready = (step: CanvasStep): CanvasBodyStep => ({ _tag: "Step", step });
+
+export const canvasBodyStep = (
+  { base, local, bodyWrite = "append-only" }: CanvasWriteRequest,
+  options: CanvasWriteOptions
+): CanvasBodyStep => {
   if (bodyWrite === "replace-document") {
-    return supported(base.markdown) && supported(local.markdown)
-      ? { _tag: "ReplaceDocument", markdown: local.markdown }
-      : undefined;
+    const issue =
+      canvasWriteIssue(base.markdown, options) ??
+      canvasWriteIssue(local.markdown, options);
+    return issue === undefined
+      ? ready({
+          _tag: "ReplaceDocument",
+          markdown: slackEditMarkdown(local.markdown),
+        })
+      : refused(issue);
   }
   const prefix = `${base.markdown}\n\n`;
   const appended = local.markdown.slice(prefix.length);
-  return base.markdown.length > 0 &&
-    local.markdown.startsWith(prefix) &&
-    appended.trim().length > 0 &&
-    supported(appended)
-    ? { _tag: "Append", markdown: appended }
-    : undefined;
+  if (
+    base.markdown.length === 0 ||
+    !local.markdown.startsWith(prefix) ||
+    appended.trim().length === 0
+  ) {
+    return { _tag: "Refused", reason: NEEDS_REPLACEMENT };
+  }
+  const issue = canvasWriteIssue(appended, options);
+  return issue === undefined
+    ? ready({ _tag: "Append", markdown: slackEditMarkdown(appended) })
+    : refused(issue);
 };
