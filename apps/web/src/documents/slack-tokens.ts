@@ -4,6 +4,8 @@ import { pillClass } from "@avazal/ui/lib/pill";
 import { slackDate } from "@/chat/slack-date";
 
 const EPOCH = /^\d+$/;
+const CALENDAR_DAY = /^slack_date:(\d{4})-(\d{2})-(\d{2})$/;
+const CALENDAR_DAY_FORMAT = "{date_pretty}";
 
 export type SlackToken =
   | {
@@ -39,8 +41,25 @@ const readDate = (target: string, label: string | undefined): SlackToken => {
   };
 };
 
+const readCalendarDay = (target: string): SlackToken => {
+  const [, year = "", month = "", day = ""] = CALENDAR_DAY.exec(target) ?? [];
+  const at = new Date(Number(year), Number(month) - 1, Number(day));
+  return {
+    kind: "date",
+    at:
+      at.getDate() === Number(day) && at.getMonth() === Number(month) - 1
+        ? at
+        : null,
+    format: CALENDAR_DAY_FORMAT,
+    fallback: target.slice("slack_date:".length),
+  };
+};
+
 export const readSlackToken = (raw: string): SlackToken => {
   const { target, label } = slackTokenParts(raw);
+  if (target.startsWith("slack_date:")) {
+    return readCalendarDay(target);
+  }
   if (target.startsWith("@")) {
     return { kind: "member", id: target.slice(1), label };
   }

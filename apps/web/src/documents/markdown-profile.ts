@@ -1,4 +1,4 @@
-import { hasStrayFence } from "@avazal/slack/canvas-fences";
+import { hasStrayFence, withoutCode } from "@avazal/slack/canvas-fences";
 import { SLACK_TOKEN } from "@avazal/slack/canvas-tokens";
 
 const FRONTMATTER = /^(?:\uFEFF)?(?:---|\+\+\+)\s*\r?\n/;
@@ -10,7 +10,7 @@ export const richEditingIssue = (markdown: string): string | null => {
   if (FRONTMATTER.test(markdown)) {
     return "This document has frontmatter. Use Markdown to preserve it.";
   }
-  const source = markdown.replace(SLACK_TOKEN, "");
+  const source = withoutCode(markdown).replace(SLACK_TOKEN, "");
   if (
     RAW_HTML.test(source) ||
     UNKNOWN_SLACK_TOKEN.test(source) ||

@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
+import realCanvases from "@avazal/slack/canvas-real";
 import shapes from "@avazal/slack/canvas-shapes";
 import { Window } from "happy-dom";
-import { documentMarkup } from "@/documents/document-html";
+import {
+  type DocumentFileHref,
+  documentMarkup,
+} from "@/documents/document-html";
 import type { SlackTokenLabels } from "@/documents/slack-tokens";
 
 const NOW = new Date("2026-10-20T12:00:00Z");
+const NO_FILES: DocumentFileHref = () => null;
+const FILES = (fileId: string, variant: "thumb" | "full") =>
+  `/v1/chat/workspaces/W1/files/${fileId}?variant=${variant}`;
 const LABELS: SlackTokenLabels = {
   channel: (id) => (id === "C024BE91L" ? "general" : undefined),
   member: (id) => (id === "U0123ABC" ? "Maya Chen" : undefined),
@@ -15,9 +22,13 @@ const TOKEN_SOURCE = /<[@#!]|!\[\]\(/;
 const CALLOUT_OPEN = /^::: \{\.callout\}$/gm;
 const TOKENS = /<[@#!][^>\n]*>|!\[\]\([@#][A-Z0-9]+\)/g;
 
-const render = (markdown: string) => {
+const render = (markdown: string, fileHref = NO_FILES) => {
   const host = page.createElement("div");
-  host.innerHTML = documentMarkup(markdown, LABELS, NOW);
+  host.innerHTML = documentMarkup(markdown, {
+    fileHref,
+    labels: LABELS,
+    now: NOW,
+  });
   return host as unknown as HTMLElement;
 };
 
@@ -44,7 +55,7 @@ describe("read-only document rendering", () => {
 
   test("renders padded, empty and nested callouts", () => {
     expect(render("::: {.callout}\n\nPadded\n\n:::").innerHTML).toBe(
-      '<div data-callout=""><p>Padded</p>\n</div>\n'
+      '<div data-callout="" data-kind="callout"><p>Padded</p>\n</div>\n'
     );
     expect(
       render("::: {.callout}\n:::").querySelector("[data-callout]")
@@ -134,6 +145,80 @@ describe("read-only rendering of Slack canvas shapes", () => {
     const tokens = markdown.match(TOKENS) ?? [];
     expect(host.querySelectorAll("[data-slack-token]")).toHaveLength(
       tokens.filter((token) => !code.includes(token)).length
+    );
+  });
+});
+
+describe("read-only rendering of real Slack canvases", () => {
+  const real = (name: string) =>
+    realCanvases.find((canvas) => canvas.name === name)?.markdown ?? "";
+
+  test.each(
+    realCanvases.map((canvas) => [canvas.name, canvas.markdown] as const)
+  )("%s renders without Slack source leaking", (_, markdown) => {
+    const host = render(markdown, FILES);
+    const prose = [...host.querySelectorAll("p, li, td, th")]
+      .map((node) => node.textContent ?? "")
+      .join("\n");
+    expect(prose).not.toContain(":::");
+    expect(prose).not.toContain("slack_date:");
+    expect(prose).not.toMatch(TOKEN_SOURCE);
+    expect(host.querySelectorAll("img:not([src^='/v1/'])")).toHaveLength(0);
+  });
+
+  test("renders Slack dates as chips and keeps the bold colon after them", () => {
+    const host = render(real("spec-callout-dates"));
+    const callout = host.querySelector("[data-callout][data-kind=callout]");
+    const date = callout?.querySelector("[data-slack-token]");
+    expect(date?.textContent).toBe("27 October 2026");
+    expect(
+      [...(callout?.querySelectorAll("strong") ?? [])].map(
+        (node) => node.textContent
+      )
+    ).toEqual(["Lantern", ":"]);
+    expect(host.querySelectorAll("table")).toHaveLength(4);
+  });
+
+  test("renders column layouts with Slack images through the file proxy", () => {
+    const host = render(real("roadmap-layout-images"), FILES);
+    const layouts = host.querySelectorAll("[data-kind=layout]");
+    expect(layouts).toHaveLength(2);
+    const column = layouts[0]?.querySelector(":scope > [data-kind=column]");
+    const link = column?.querySelector("a[data-slack-file]");
+    expect(link?.getAttribute("href")).toBe(
+      "/v1/chat/workspaces/W1/files/F0000000029?variant=full"
+    );
+    expect(link?.querySelector("img")?.getAttribute("src")).toBe(
+      "/v1/chat/workspaces/W1/files/F0000000029?variant=thumb"
+    );
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
+
+  test("leaves a Slack image as written without a workspace and keeps other images", () => {
+    const markdown =
+      "![a.png](https://example.slack.com/files/U1/F1/a.png) ![b](https://example.com/b.png)";
+    expect(
+      [...render(markdown).querySelectorAll("img")].map((node) =>
+        node.getAttribute("src")
+      )
+    ).toEqual([
+      "https://example.slack.com/files/U1/F1/a.png",
+      "https://example.com/b.png",
+    ]);
+    expect(
+      [...render(markdown, FILES).querySelectorAll("img")].map((node) =>
+        node.getAttribute("src")
+      )
+    ).toEqual([
+      "/v1/chat/workspaces/W1/files/F1?variant=thumb",
+      "https://example.com/b.png",
+    ]);
+  });
+
+  test("shows code spans with angle brackets literally", () => {
+    const host = render("Routes follow `/v1/<resource>.<verb>`");
+    expect(host.querySelector("code")?.textContent).toBe(
+      "/v1/<resource>.<verb>"
     );
   });
 });

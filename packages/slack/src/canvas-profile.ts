@@ -1,10 +1,17 @@
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
-import { type FencedSegment, splitFencedDivs } from "./canvas-fences";
+import {
+  type FencedSegment,
+  fencedDivClass,
+  splitFencedDivs,
+  withoutCode,
+} from "./canvas-fences";
+import { slackFileImageId } from "./canvas-images";
 import {
   compactMaskedTokens,
   isMentionToken,
+  isSlackDateToken,
   maskedTokenIndexes,
   maskSlackTokens,
   restoreSlackTokens,
@@ -15,16 +22,19 @@ import {
 const MAX_CANVAS_CONTENT = 1_048_576;
 const MAX_TABLE_CELLS = 300;
 const MAX_HEADING_DEPTH = 3;
-const CALLOUT_OPEN = /^:{3,}[ \t]*\{\.callout\}[ \t]*$/;
-const RAW_SYNTAX = /<|!\[|^(?![ \t]*>).*>/m;
+const MAX_COLUMNS = 3;
+const RAW_SYNTAX = /<|^(?![ \t]*>).*>/m;
 const RELATIVE_LINK = /\]\((?![a-z][a-z0-9+.-]*:)/i;
 
 interface Node {
   readonly children?: readonly Node[];
   readonly depth?: number;
   readonly type: string;
+  readonly url?: string;
   readonly value?: string;
 }
+
+type Container = "root" | "callout" | "layout" | "column";
 
 type Block =
   | { readonly kind: "markdown"; readonly root: Node }
@@ -122,6 +132,9 @@ const nodeIssue = (node: Node): string | undefined => {
     case "html":
       return "Slack drops raw HTML from canvases";
     case "image":
+      return slackFileImageId(node.url ?? "") === undefined
+        ? "Only images stored in Slack can be saved to a canvas"
+        : undefined;
     case "imageReference":
       return "Images and embeds round-trip only when edited in Slack";
     case "definition":
@@ -149,33 +162,82 @@ const nodeIssue = (node: Node): string | undefined => {
   }
 };
 
-const blockIssue = (block: Block, inCallout: boolean): string | undefined => {
-  if (block.kind === "markdown") {
-    for (const node of nodesOf(block.root)) {
-      const issue =
-        nodeIssue(node) ??
-        (inCallout && (node.type === "table" || node.type === "code")
-          ? "Slack refuses tables and code blocks inside callouts"
-          : undefined);
-      if (issue !== undefined) {
-        return issue;
-      }
-    }
-    return;
-  }
-  if (inCallout) {
-    return "Slack refuses callouts nested inside callouts";
-  }
-  if (!CALLOUT_OPEN.test(block.open)) {
-    return "Only callout blocks can be written to Slack";
-  }
-  for (const inner of block.blocks) {
-    const issue = blockIssue(inner, true);
+const CONTAINED: Readonly<Record<Container, string>> = {
+  root: "",
+  callout: "Slack refuses tables and code blocks inside callouts",
+  column: "Slack refuses tables and code blocks inside columns",
+  layout: "Column layouts can only hold columns",
+};
+
+const INNER: Readonly<Record<string, Container>> = {
+  callout: "callout",
+  column: "column",
+  layout: "layout",
+};
+
+const markdownIssue = (root: Node, container: Container) => {
+  for (const node of nodesOf(root)) {
+    const contained =
+      container !== "root" &&
+      (container === "layout"
+        ? node.type !== "root"
+        : node.type === "table" || node.type === "code");
+    const issue =
+      nodeIssue(node) ?? (contained ? CONTAINED[container] : undefined);
     if (issue !== undefined) {
       return issue;
     }
   }
   return;
+};
+
+const divIssue = (kind: string | undefined, container: Container) => {
+  if (kind === "callout") {
+    return container === "root"
+      ? undefined
+      : "Slack refuses callouts inside callouts and columns";
+  }
+  if (kind === "layout") {
+    return container === "root"
+      ? undefined
+      : "Slack refuses column layouts inside other blocks";
+  }
+  if (kind === "column") {
+    return container === "layout"
+      ? undefined
+      : "Slack keeps columns only inside a column layout";
+  }
+  return "Only callouts and column layouts can be written to Slack";
+};
+
+const blocksIssue = (
+  blocks: readonly Block[],
+  container: Container
+): string | undefined => {
+  if (
+    container === "layout" &&
+    blocks.filter((block) => block.kind === "div").length > MAX_COLUMNS
+  ) {
+    return "Slack allows at most three columns";
+  }
+  for (const block of blocks) {
+    const issue = blockIssue(block, container);
+    if (issue !== undefined) {
+      return issue;
+    }
+  }
+  return;
+};
+
+const blockIssue = (block: Block, container: Container): string | undefined => {
+  if (block.kind === "markdown") {
+    return markdownIssue(block.root, container);
+  }
+  const kind = fencedDivClass(block.open);
+  const kindIssue = divIssue(kind, container);
+  return kindIssue === undefined
+    ? blocksIssue(block.blocks, INNER[kind ?? ""] ?? "callout")
+    : kindIssue;
 };
 
 const sourceIssue = (markdown: string): string | undefined => {
@@ -185,9 +247,9 @@ const sourceIssue = (markdown: string): string | undefined => {
   if (markdown.includes("\r")) {
     return "Carriage returns are not preserved by Slack";
   }
-  const { masked } = maskSlackTokens(markdown);
+  const masked = withoutCode(maskSlackTokens(markdown).masked);
   if (RAW_SYNTAX.test(masked)) {
-    return "Raw HTML, autolinks, images and bare angle brackets do not round-trip through Slack";
+    return "Raw HTML, autolinks and bare angle brackets do not round-trip through Slack";
   }
   if (RELATIVE_LINK.test(masked)) {
     return "Slack needs absolute link URLs";
@@ -204,13 +266,7 @@ export const canvasReadIssue = (markdown: string): string | undefined => {
   if (analysis === undefined) {
     return "Unclosed callout fences do not round-trip through Slack";
   }
-  for (const block of analysis.blocks) {
-    const blockError = blockIssue(block, false);
-    if (blockError !== undefined) {
-      return blockError;
-    }
-  }
-  return;
+  return blocksIssue(analysis.blocks, "root");
 };
 
 export interface CanvasWriteOptions {
@@ -224,16 +280,46 @@ const writtenTokens = (markdown: string) => {
     : analysis.tokens.filter((_, index) => analysis.textTokens.has(index));
 };
 
+const divKinds = function* (blocks: readonly Block[]): Generator<string> {
+  for (const block of blocks) {
+    if (block.kind === "div") {
+      yield fencedDivClass(block.open) ?? "";
+      yield* divKinds(block.blocks);
+    }
+  }
+};
+
+const hasSlackImage = (blocks: readonly Block[]) =>
+  [...rootsOf(blocks)].some((root) =>
+    [...nodesOf(root)].some(
+      (node) =>
+        node.type === "image" && slackFileImageId(node.url ?? "") !== undefined
+    )
+  );
+
 const richIssue = (markdown: string): string | undefined => {
-  if (writtenTokens(markdown).length > 0) {
+  const tokens = writtenTokens(markdown);
+  if (tokens.some((token) => !isSlackDateToken(token))) {
     return "Mentions, dates and @here can't be saved to Slack from Avazal yet";
   }
-  return splitFencedDivs(markdown).segments.some(
-    (segment) => segment.kind === "div"
-  )
-    ? "Callouts can't be saved to Slack from Avazal yet"
+  if (tokens.length > 0) {
+    return "Dates can't be saved to Slack from Avazal yet";
+  }
+  const blocks = analyze(markdown)?.blocks ?? [];
+  const kinds = new Set(divKinds(blocks));
+  if (kinds.has("callout")) {
+    return "Callouts can't be saved to Slack from Avazal yet";
+  }
+  if (kinds.size > 0) {
+    return "Columns can't be saved to Slack from Avazal yet";
+  }
+  return hasSlackImage(blocks)
+    ? "Images can't be saved to Slack from Avazal yet"
     : undefined;
 };
+
+const writableToken = (token: string) =>
+  isMentionToken(token) || isSlackDateToken(token);
 
 export const canvasWriteIssue = (
   markdown: string,
@@ -241,7 +327,7 @@ export const canvasWriteIssue = (
 ): string | undefined =>
   canvasReadIssue(markdown) ??
   (richWrites ? undefined : richIssue(markdown)) ??
-  (writtenTokens(markdown).every(isMentionToken)
+  (writtenTokens(markdown).every(writableToken)
     ? undefined
     : "Slack has no verified write syntax for @here, user group and date tokens");
 

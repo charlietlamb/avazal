@@ -1,11 +1,17 @@
-import { splitFencedDivs } from "@avazal/slack/canvas-fences";
+import { fencedDivClass, splitFencedDivs } from "@avazal/slack/canvas-fences";
+import { slackFileImageId } from "@avazal/slack/canvas-images";
 import {
   MASKED_TOKEN,
   maskSlackTokens,
   restoreSlackTokens,
 } from "@avazal/slack/canvas-tokens";
 import DOMPurify from "dompurify";
-import { Marked, type TokenizerAndRendererExtension } from "marked";
+import {
+  Marked,
+  type RendererObject,
+  type TokenizerAndRendererExtension,
+} from "marked";
+import { fileLinkAttributes } from "@/chat/file-links";
 import { slackTokenLinkData } from "@/documents/slack-token-click";
 import {
   readSlackToken,
@@ -48,16 +54,49 @@ const callout: TokenizerAndRendererExtension = {
     const raw = lines.slice(0, used).join("\n");
     return {
       type: "callout",
+      kind: fencedDivClass(first.open) ?? "callout",
       raw: lines.length > used ? `${raw}\n` : raw,
       tokens: this.lexer.blockTokens(first.body, []),
     };
   },
   renderer(token) {
-    return `<div data-callout="">${this.parser.parse(token.tokens ?? [])}</div>\n`;
+    return `<div data-callout="" data-kind="${escapeHtml(String(token.kind))}">${this.parser.parse(token.tokens ?? [])}</div>\n`;
   },
 };
 
-const parser = new Marked({ extensions: [callout] });
+export type DocumentFileHref = (
+  fileId: string,
+  variant: "thumb" | "full"
+) => string | null;
+
+export interface DocumentMarkupOptions {
+  readonly fileHref: DocumentFileHref;
+  readonly labels: SlackTokenLabels;
+  readonly now: Date;
+}
+
+const attributes = (values: Readonly<Record<string, string>>) =>
+  Object.entries(values)
+    .map(([name, value]) => ` ${name}="${escapeHtml(value)}"`)
+    .join("");
+
+const slackImages = (fileHref: DocumentFileHref): RendererObject => ({
+  image({ href, text }) {
+    const fileId = slackFileImageId(href);
+    const full = fileId === undefined ? null : fileHref(fileId, "full");
+    const thumb = fileId === undefined ? null : fileHref(fileId, "thumb");
+    if (fileId === undefined || full === null || thumb === null) {
+      return false;
+    }
+    const link = attributes({
+      href: full,
+      "data-slack-file": fileId,
+      "aria-label": `Open ${text || "image"}`,
+      ...fileLinkAttributes("open", text || fileId),
+    });
+    return `<a${link}><img${attributes({ src: thumb, alt: text, loading: "lazy", decoding: "async" })}></a>`;
+  },
+});
 
 const tokenMarkup = (raw: string, labels: SlackTokenLabels, now: Date) => {
   const token = readSlackToken(raw);
@@ -74,10 +113,13 @@ const literalTokens = (html: string, tokens: readonly string[]) =>
 
 export const documentMarkup = (
   markdown: string,
-  labels: SlackTokenLabels,
-  now: Date
+  { fileHref, labels, now }: DocumentMarkupOptions
 ): string => {
   const { masked, tokens } = maskSlackTokens(markdown);
+  const parser = new Marked({
+    extensions: [callout],
+    renderer: slackImages(fileHref),
+  });
   const html = parser.parse(masked, { async: false });
   if (tokens.length === 0) {
     return html;
@@ -96,11 +138,11 @@ export const documentMarkup = (
 
 export const renderDocument = (
   markdown: string,
-  labels: SlackTokenLabels,
-  now: Date
+  options: DocumentMarkupOptions
 ): DocumentFragment =>
-  DOMPurify.sanitize(documentMarkup(markdown, labels, now), {
+  DOMPurify.sanitize(documentMarkup(markdown, options), {
     FORBID_TAGS: ["iframe", "style", "form", "script"],
     FORBID_ATTR: ["style"],
+    ADD_ATTR: ["target", "download"],
     RETURN_DOM_FRAGMENT: true,
   });

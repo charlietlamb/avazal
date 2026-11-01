@@ -1,3 +1,4 @@
+import { withoutCode } from "@avazal/slack/canvas-fences";
 import { remarkStringifyOptionsCtx } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
 import {
@@ -18,10 +19,17 @@ const markdownPreset = commonmark.filter(
 
 export const markdownPlugins = [markdownPreset, gfm, canvasMarkdown].flat();
 
-export const configureMarkdown = (ctx: Ctx) => {
+const BULLET = /^[ \t]*([*+-])[ \t]+\S/m;
+
+const bulletOf = (source: string): "*" | "+" | "-" => {
+  const bullet = BULLET.exec(withoutCode(source))?.[1];
+  return bullet === "*" || bullet === "+" ? bullet : "-";
+};
+
+export const configureMarkdown = (ctx: Ctx, source = "") => {
   ctx.update(remarkStringifyOptionsCtx, (options) => ({
     ...options,
-    bullet: "-" as const,
+    bullet: bulletOf(source),
     rule: "-" as const,
   }));
   ctx.set(remarkGFMPlugin.options.key, { tablePipeAlign: false });

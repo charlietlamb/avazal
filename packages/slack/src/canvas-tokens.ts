@@ -1,9 +1,9 @@
 export const SLACK_TOKEN =
-  /<(?:[@#][A-Z0-9]+|!(?:here|channel|everyone)|!(?:subteam|date)\^[^<>|\n]+)(?:\|[^<>\n]*)?>|!\[\]\([@#][A-Z0-9]+\)/g;
+  /<(?:[@#][A-Z0-9]+|!(?:here|channel|everyone)|!(?:subteam|date)\^[^<>|\n]+)(?:\|[^<>\n]*)?>|!\[\]\((?:[@#][A-Z0-9]+|slack_date:\d{4}-\d{2}-\d{2})\)/g;
 
-const MASK_START = String.fromCodePoint(0xe0_00);
+const MASK_START = String.fromCodePoint(0x29_fc);
 const MASK_FILL = String.fromCodePoint(0xe0_01);
-const MASK_END = String.fromCodePoint(0xe0_02);
+const MASK_END = String.fromCodePoint(0x29_fd);
 const MASK_SOURCE = `${MASK_START}(\\d+)${MASK_FILL}*${MASK_END}`;
 
 export const MASKED_TOKEN = new RegExp(MASK_SOURCE, "g");
@@ -69,6 +69,11 @@ export const slackTokenIdentity = (raw: string): string => {
 
 export const isMentionToken = (raw: string): boolean =>
   MENTION.test(slackTokenParts(raw).target);
+
+const SLACK_DATE = /^slack_date:/;
+
+export const isSlackDateToken = (raw: string): boolean =>
+  SLACK_DATE.test(slackTokenParts(raw).target);
 
 export const slackEditToken = (raw: string): string => {
   const { target } = slackTokenParts(raw);

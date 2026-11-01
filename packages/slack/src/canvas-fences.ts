@@ -1,6 +1,7 @@
 const CODE_FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const DIV_OPEN = /^:{3,}[ \t]*(?:\{[^{}\n]*\}|[A-Za-z][\w-]*)[ \t]*$/;
 const DIV_CLOSE = /^:{3,}[ \t]*$/;
+const DIV_CLASS = /^:{3,}[ \t]*(?:\{\.([\w-]+)\}|([A-Za-z][\w-]*))/;
 
 export interface SourceStart {
   readonly line: number;
@@ -23,6 +24,7 @@ export type FencedSegment =
       readonly tightAfter: boolean;
       readonly body: string;
       readonly start: SourceStart;
+      readonly outer: { readonly start: number; readonly end: number };
     };
 
 const codeFenceTracker = () => {
@@ -100,6 +102,10 @@ const divSegment = (
     tightAfter: close + 1 < lines.length && lines[close + 1] !== "",
     body: (padEnd ? rest.slice(0, -1) : rest).join("\n"),
     start: startAt(starts, at + (padStart ? 2 : 1)),
+    outer: {
+      start: starts[at] ?? 0,
+      end: (starts[close] ?? 0) + (lines[close] ?? "").length,
+    },
   };
 };
 
@@ -145,6 +151,21 @@ export const splitFencedDivs = (
   }
   flush();
   return { segments, stray };
+};
+
+const INLINE_CODE = /(`+)[^\n]*?\1/g;
+
+export const withoutCode = (markdown: string): string => {
+  const inCode = codeFenceTracker();
+  return markdown
+    .split("\n")
+    .map((line) => (inCode(line) ? "" : line.replace(INLINE_CODE, "")))
+    .join("\n");
+};
+
+export const fencedDivClass = (open: string): string | undefined => {
+  const match = DIV_CLASS.exec(open);
+  return match?.[1] ?? match?.[2];
 };
 
 export const hasStrayFence = (markdown: string): boolean => {

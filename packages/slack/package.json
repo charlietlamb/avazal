@@ -20,6 +20,8 @@
     "./canvas-source": "./src/canvas-source.ts",
     "./canvas-contract": "./src/canvas-contract.ts",
     "./canvas-fences": "./src/canvas-fences.ts",
+    "./canvas-images": "./src/canvas-images.ts",
+    "./canvas-real": "./tests/fixtures/canvas-real.json",
     "./canvas-shapes": "./tests/fixtures/canvas-shapes.json",
     "./canvas-tokens": "./src/canvas-tokens.ts",
     "./from-history": "./src/mapping/from-history.ts",

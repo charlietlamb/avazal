@@ -54,8 +54,8 @@ const SEEDED = [
   "Inside the callout with <@U0999XYZ>",
   ":::",
   "",
-  "- [ ] todo",
-  "- [x] done",
+  "* [ ] todo",
+  "* [x] done",
 ].join("\n");
 
 it.live(CanvasTestLive)("canvas sync with Slack elements", (it) => {
@@ -157,8 +157,8 @@ it.live(CanvasTestLive)("canvas sync with Slack elements", (it) => {
       const local = {
         title: "Plan",
         markdown: SEEDED.replace("Owner ", "Lead ").replace(
-          "- [ ] todo",
-          "- [x] todo"
+          "* [ ] todo",
+          "* [x] todo"
         ),
       };
       const result = yield* write(fixture, fixture.base, local);

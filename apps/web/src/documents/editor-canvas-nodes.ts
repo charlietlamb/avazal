@@ -1,3 +1,4 @@
+import { fencedDivClass } from "@avazal/slack/canvas-fences";
 import type { Node } from "@milkdown/kit/prose/model";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";
@@ -43,6 +44,7 @@ const calloutSchema = $nodeSchema("callout", () => ({
     "div",
     {
       "data-callout": "",
+      "data-kind": fencedDivClass(node.attrs.open) ?? "callout",
       "data-open": node.attrs.open,
       "data-close": node.attrs.close,
       "data-pad-start": String(node.attrs.padStart),

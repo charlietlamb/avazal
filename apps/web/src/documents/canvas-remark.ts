@@ -82,6 +82,10 @@ const parseBlocks = (
           padEnd: segment.padEnd,
           tightBefore: segment.tightBefore,
           tightAfter: segment.tightAfter,
+          position: {
+            start: { offset: base.offset + segment.outer.start },
+            end: { offset: base.offset + segment.outer.end },
+          } as MarkdownNode["position"],
           children: parseBlocks(parse, segment.body, start),
         },
       ];

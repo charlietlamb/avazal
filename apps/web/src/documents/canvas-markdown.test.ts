@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { verifiesCanvas } from "@avazal/slack/canvas-contract";
+import realCanvases from "@avazal/slack/canvas-real";
 import shapes from "@avazal/slack/canvas-shapes";
 import {
   defaultValueCtx,
@@ -8,6 +9,7 @@ import {
   rootCtx,
   serializerCtx,
 } from "@milkdown/kit/core";
+import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { EditorState } from "@milkdown/kit/prose/state";
 import { Window } from "happy-dom";
 import {
@@ -15,6 +17,7 @@ import {
   markdownPlugins,
   withSourceEnding,
 } from "@/documents/editor-markdown";
+import { preservingSerializer } from "@/documents/editor-preserve";
 import { richEditingIssue } from "@/documents/markdown-profile";
 
 const GLOBALS = [
@@ -172,5 +175,156 @@ describe("Slack canvas shapes in the rich editor", () => {
     expect(editor.action((ctx) => ctx.get(serializerCtx)(edited))).toBe(
       "New Intro\n::: {.callout}\nTight\n:::\nOutro\n"
     );
+  });
+});
+
+const real = (name: string) =>
+  realCanvases.find((canvas) => canvas.name === name)?.markdown ?? "";
+
+type Edit = (doc: ProseNode) => ProseNode;
+
+const preserved = (markdown: string, edit: Edit = (doc) => doc) =>
+  editor.action((ctx) =>
+    preservingSerializer(ctx, markdown)(edit(ctx.get(parserCtx)(markdown)))
+  );
+
+const textAt = (doc: ProseNode, needle: string) => {
+  let found = -1;
+  doc.descendants((node, pos) => {
+    const index = node.isText ? (node.text ?? "").indexOf(needle) : -1;
+    if (found === -1 && index !== -1) {
+      found = pos + index;
+    }
+    return found === -1;
+  });
+  if (found === -1) {
+    throw new Error(`missing ${needle}`);
+  }
+  return found;
+};
+
+const insertAt =
+  (needle: string, text: string): Edit =>
+  (doc) =>
+    EditorState.create({ doc }).tr.insertText(text, textAt(doc, needle)).doc;
+
+const toggleTaskWith =
+  (needle: string): Edit =>
+  (doc) => {
+    const at = doc.resolve(textAt(doc, needle));
+    for (let depth = at.depth; depth > 0; depth--) {
+      const node = at.node(depth);
+      if (node.type.name === "list_item") {
+        return EditorState.create({ doc }).tr.setNodeMarkup(
+          at.before(depth),
+          undefined,
+          { ...node.attrs, checked: node.attrs.checked !== true }
+        ).doc;
+      }
+    }
+    throw new Error(`no task around ${needle}`);
+  };
+
+const lineWith = (markdown: string, needle: string) =>
+  markdown.split("\n").find((line) => line.includes(needle)) ?? "";
+
+describe("real Slack canvases in the rich editor", () => {
+  test.each(
+    realCanvases.map((canvas) => [canvas.name, canvas.markdown] as const)
+  )("%s opens for rich editing and saves byte for byte", (_, markdown) => {
+    expect(richEditingIssue(markdown)).toBeNull();
+    expect(preserved(markdown)).toBe(markdown);
+  });
+
+  test("keeps emphasis next to a Slack date", () => {
+    const markdown =
+      "**Updated** ![](slack_date:2026-10-27)**:** contracts\n\nAs of ![](slack_date:2026-10-26), of the 105\n";
+    expect(roundTrip(markdown)).toBe(markdown);
+    expect(
+      nodeNames(markdown).filter((name) => name === "slack_token")
+    ).toHaveLength(2);
+  });
+
+  test("parses column layouts, Slack images and dates into editor nodes", () => {
+    const doc = parse(real("roadmap-layout-images"));
+    const opens: string[] = [];
+    const images: string[] = [];
+    doc.descendants((node) => {
+      if (node.type.name === "callout") {
+        opens.push(String(node.attrs.open));
+      }
+      if (node.type.name === "image") {
+        images.push(String(node.attrs.src));
+      }
+    });
+    expect(opens).toEqual([
+      "::: {.layout}",
+      "::: {.column}",
+      "::: {.layout}",
+      "::: {.column}",
+    ]);
+    expect(images).toEqual([
+      "https://example.slack.com/files/U0000000016/F0000000029/image.png",
+      "https://example.slack.com/files/U0000000016/F0000000030/image.png",
+    ]);
+  });
+
+  test("toggling one checklist item changes only its box", () => {
+    const markdown = real("planning-checklists");
+    const line = lineWith(markdown, "<@U0000000013> garnet rocketro");
+    expect(preserved(markdown, toggleTaskWith(" garnet rocketro"))).toBe(
+      markdown.replace(line, line.replace("[ ]", "[x]"))
+    );
+  });
+
+  test("toggling a nested item keeps Slack's four space indent", () => {
+    const markdown = real("planning-checklists");
+    const line = lineWith(markdown, "summit beta stone");
+    expect(line.startsWith("    * [ ]")).toBe(true);
+    expect(preserved(markdown, toggleTaskWith("summit beta stone"))).toBe(
+      markdown.replace(line, line.replace("[ ]", "[x]"))
+    );
+  });
+
+  test("editing text inside the callout keeps the date and every other byte", () => {
+    const markdown = real("spec-callout-dates");
+    expect(preserved(markdown, insertAt("orbitorbi beta'm", "Edited "))).toBe(
+      markdown.replace("orbitorbi beta'm", "Edited orbitorbi beta'm")
+    );
+  });
+
+  test("editing an item next to a column layout keeps the layout and image", () => {
+    const markdown = real("roadmap-layout-images");
+    expect(preserved(markdown, insertAt("forest field cedar", "new "))).toBe(
+      markdown.replace("forest field cedar", "new forest field cedar")
+    );
+  });
+
+  test("editing a table cell keeps Slack's compact table shape", () => {
+    const markdown = real("spec-callout-dates");
+    expect(preserved(markdown, insertAt("Velvetve: ", "New "))).toBe(
+      markdown.replace("|Velvetve: ", "|New Velvetve: ")
+    );
+  });
+
+  test("editing a list item keeps the rest of the spec", () => {
+    const markdown = real("spec-callout-dates");
+    expect(preserved(markdown, insertAt("Lanternla.", "x"))).toBe(
+      markdown.replace("Lanternla.", "xLanternla.")
+    );
+  });
+
+  test("appending a paragraph keeps the existing document", () => {
+    const markdown = real("notes-code-divider");
+    const output = preserved(markdown, (doc) => {
+      const paragraph = doc.type.schema.nodes.paragraph?.create(
+        null,
+        doc.type.schema.text("Appended")
+      );
+      return paragraph === undefined
+        ? doc
+        : doc.copy(doc.content.addToEnd(paragraph));
+    });
+    expect(output).toBe(`${markdown}\n\nAppended`);
   });
 });

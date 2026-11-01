@@ -32,6 +32,10 @@ describe("rich Markdown editing", () => {
     "::: {.callout}\nUpdated : contracts aren't stored\n:::",
     "::: {.callout}\n\n- one\n\n:::\n\n:::note\n<@U1>\n:::",
     "```md\n:::\n```",
+    "Routes follow `/v1/<resource>.<verb>`",
+    "```\n<div>literal</div>\n```",
+    "**Updated** ![](slack_date:2026-10-27)**:** text",
+    "::: {.layout}\n::: {.column}\n![image.png](https://example.slack.com/files/U1/F1/image.png)\n:::\n:::",
   ])("accepts the tested editable profile: %s", (markdown) => {
     expect(richEditingIssue(markdown)).toBeNull();
   });

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { renderDocument } from "@/documents/document-html";
 import { DOCUMENT_PROSE } from "@/documents/document-prose";
 import { openSlackTokenOnClick } from "@/documents/slack-token-click";
+import { useDocumentFileHref } from "@/documents/use-document-file-href";
 import { useOpenSlackToken } from "@/documents/use-open-slack-token";
 import { useSlackTokenLabels } from "@/documents/use-slack-token-labels";
 import {
@@ -14,12 +15,13 @@ export function DocumentReader({ markdown }: { readonly markdown: string }) {
   const openObject = useOpenObjectLink();
   const openToken = useOpenSlackToken();
   const labels = useSlackTokenLabels();
+  const fileHref = useDocumentFileHref();
   const html = useMemo(() => {
     if (typeof window === "undefined") {
       return null;
     }
-    return renderDocument(markdown, labels, new Date());
-  }, [markdown, labels]);
+    return renderDocument(markdown, { fileHref, labels, now: new Date() });
+  }, [markdown, labels, fileHref]);
   return (
     <div
       className={DOCUMENT_PROSE}

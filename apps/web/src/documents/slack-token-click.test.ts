@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { parseRef } from "@avazal/schema/refs/parse-ref";
 import { Window } from "happy-dom";
-import { documentMarkup } from "@/documents/document-html";
+import {
+  type DocumentFileHref,
+  documentMarkup,
+} from "@/documents/document-html";
 import {
   openSlackTokenOnClick,
   type SlackTokenTarget,
@@ -10,12 +13,17 @@ import { NO_LABELS } from "@/documents/slack-tokens";
 import { openObjectOnClick } from "@/objects/use-open-object-link";
 
 const NOW = new Date("2026-10-20T12:00:00Z");
+const NO_FILES: DocumentFileHref = () => null;
 const PERMALINK =
   "https://example.slack.com/archives/C024BE91L/p1792922400123456";
 
 const render = (markdown: string) => {
   const host = new Window().document.createElement("div");
-  host.innerHTML = documentMarkup(markdown, NO_LABELS, NOW);
+  host.innerHTML = documentMarkup(markdown, {
+    fileHref: NO_FILES,
+    labels: NO_LABELS,
+    now: NOW,
+  });
   return host as unknown as HTMLElement;
 };
 
