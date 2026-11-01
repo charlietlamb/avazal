@@ -6,7 +6,8 @@ import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
 import { Duration, Effect, Fiber, Layer, Option, Redacted, Ref } from "effect";
 import { SlackConfig } from "../src/config";
-import { AuthTest, MessagePage, PostedMessage } from "../src/schemas/responses";
+import { AuthTest } from "../src/schemas/auth-test";
+import { MessagePage, PostedMessage } from "../src/schemas/responses";
 import { runSocketMode } from "../src/socket-mode";
 import { SlackWire, SlackWireLive } from "../src/wire";
 

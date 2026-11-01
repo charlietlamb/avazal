@@ -1,6 +1,9 @@
 const TS = /^(\d+)(?:\.(\d+))?$/;
+const UNREAD_TS = /^0+\.0+$/;
 
 export const isTs = (value: string): boolean => TS.test(value);
+
+export const isUnreadTs = (value: string): boolean => UNREAD_TS.test(value);
 
 export const tsToDate = (ts: string): Date => {
   const match = TS.exec(ts);

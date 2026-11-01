@@ -28,8 +28,8 @@ import {
   recentQuery,
   searchGlimpse,
 } from "./mapping/search-glimpse";
+import type { AuthTest } from "./schemas/auth-test";
 import {
-  type AuthTest,
   ConversationInfo,
   ConversationOpen,
   ConversationsList,

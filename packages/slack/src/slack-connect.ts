@@ -7,12 +7,8 @@ import type {
 } from "@avazal/schema/chat-connect";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Clock, Effect, Schema } from "effect";
-import {
-  AuthTest,
-  ConversationInfo,
-  Empty,
-  UserInfo,
-} from "./schemas/responses";
+import { AuthTest } from "./schemas/auth-test";
+import { ConversationInfo, Empty, UserInfo } from "./schemas/responses";
 import { mapWriteError } from "./slack-writes";
 import type { Caller, SlackWireShape } from "./wire";
 

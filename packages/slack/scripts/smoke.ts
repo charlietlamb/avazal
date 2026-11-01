@@ -1,11 +1,8 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect } from "effect";
 import { historyChanges } from "../src/mapping/from-history";
-import {
-  AuthTest,
-  ConversationsList,
-  MessagePage,
-} from "../src/schemas/responses";
+import { AuthTest } from "../src/schemas/auth-test";
+import { ConversationsList, MessagePage } from "../src/schemas/responses";
 import { SlackWire } from "../src/wire";
 import { botCaller, SANDBOX_CHANNELS, SandboxWire } from "./sandbox";
 
