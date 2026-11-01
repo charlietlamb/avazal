@@ -73,11 +73,7 @@ export const ChatSidebarImportLive = Layer.effect(
         yield* store.storeSnapshot(owner, snapshot);
       }
       const plan = seedPlan(snapshot.sections, known);
-      const seeded = !(yield* store.hasSections(owner.accountId));
-      if (seeded) {
-        yield* store.saveSections(owner, draftsOf(plan));
-      }
-      return result(plan, seeded);
+      return result(plan, yield* store.seedSections(owner, draftsOf(plan)));
     });
 
     const reset = Effect.fn("ChatSidebarImport.reset")(function* (

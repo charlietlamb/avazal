@@ -17,11 +17,14 @@ import { lockSidebar, writeSidebar } from "./sidebar-writes";
 import type { Db, Tx } from "./tx";
 
 export interface ChatSidebarStoreShape {
-  readonly hasSections: (accountId: ChatAccountId) => Effect.Effect<boolean>;
   readonly saveSections: (
     owner: AccountScope,
     sections: readonly SectionDraft[]
   ) => Effect.Effect<readonly SidebarSection[]>;
+  readonly seedSections: (
+    owner: AccountScope,
+    drafts: readonly SectionDraft[]
+  ) => Effect.Effect<boolean>;
   readonly snapshot: (
     accountId: ChatAccountId
   ) => Effect.Effect<Option.Option<SlackSidebarSnapshot>>;
@@ -107,14 +110,17 @@ export const ChatSidebarStoreLive = Layer.effect(
         Effect.withSpan("ChatSidebarStore.updateSections")
       );
 
-    const hasSections = Effect.fn("ChatSidebarStore.hasSections")(function* (
-      accountId: ChatAccountId
-    ) {
-      const rows = yield* Effect.promise(() =>
-        storedIds(db, accountId).limit(1)
-      );
-      return rows.length > 0;
-    });
+    const seedSections = (
+      owner: AccountScope,
+      drafts: readonly SectionDraft[]
+    ) =>
+      locked(owner.accountId, async (tx, at) => {
+        if ((await storedIds(tx, owner.accountId).limit(1)).length > 0) {
+          return false;
+        }
+        await persist(tx, owner, drafts, at);
+        return true;
+      }).pipe(Effect.withSpan("ChatSidebarStore.seedSections"));
 
     const snapshot = Effect.fn("ChatSidebarStore.snapshot")(function* (
       accountId: ChatAccountId
@@ -153,8 +159,8 @@ export const ChatSidebarStoreLive = Layer.effect(
     );
 
     return ChatSidebarStore.of({
-      hasSections,
       saveSections,
+      seedSections,
       snapshot,
       storeSnapshot,
       updateSections,
