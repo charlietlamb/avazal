@@ -49,6 +49,7 @@ const keysFor = (base: QueryKey) =>
     "emoji.changed": () => [base],
     "file.changed": () => [base],
     "presence.changed": () => [],
+    "sidebar.changed": () => [[...base, "sidebar"]],
     "workspace.changed": () => [["chat", "workspaces"], base],
   });
 

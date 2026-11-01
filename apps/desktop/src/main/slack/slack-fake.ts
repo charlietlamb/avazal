@@ -4,6 +4,7 @@ import type {
   ImportPlanConversation,
   MessageImportBatch,
 } from "@avazal/schema/chat-message-import";
+import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
 import { Effect, Layer, Option } from "effect";
 import type { SlackConnection, SnapshotInput } from "./api";
 import { ImportApi, ImportRejected } from "./import-api";
@@ -41,6 +42,7 @@ export interface FakeSlackOptions {
   }[];
   readonly memberId?: string;
   readonly rateLimitFirst?: number;
+  readonly sections?: readonly Readonly<Record<string, unknown>>[];
   readonly signedOut?: boolean;
   readonly teamId?: string;
 }
@@ -142,6 +144,11 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return history(params);
       case "conversations.replies":
         return replies(params);
+      case "users.channelSections.list":
+        return ok({
+          channel_sections: options.sections ?? [],
+          last_updated: 1_800_000_000,
+        });
       case "subscriptions.thread.getTimestamps":
         return ok({
           subscriptions: (options.followed ?? []).map((thread) => ({
@@ -273,6 +280,7 @@ export const makeFakeServer = (options: {
   };
 
   const threadSnapshots: SnapshotInput[] = [];
+  const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
   const layer = Layer.succeed(
     ImportApi,
     ImportApi.of({
@@ -292,6 +300,15 @@ export const makeFakeServer = (options: {
         batches.push(batch);
         return Effect.succeed(store(channel, batch));
       },
+      importSidebar: (_workspaceId, snapshot) => {
+        sidebarSnapshots.push(snapshot);
+        return Effect.succeed({
+          seeded: true,
+          sections: snapshot.sections.length,
+          placed: 0,
+          skipped: 0,
+        });
+      },
       importThreads: (_workspaceId, snapshot) => {
         threadSnapshots.push(snapshot);
         return Effect.succeed({
@@ -308,6 +325,7 @@ export const makeFakeServer = (options: {
     connection,
     batches,
     threadSnapshots,
+    sidebarSnapshots,
     layer,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),
   };

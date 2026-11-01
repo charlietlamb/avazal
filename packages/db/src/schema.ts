@@ -37,6 +37,7 @@ import { chatPresence } from "./schema/chat/presence";
 import { chatRateBudget } from "./schema/chat/rate-budgets";
 import { chatReaction } from "./schema/chat/reactions";
 import {
+  chatSidebarImport,
   chatSidebarSection,
   chatSidebarSectionItem,
 } from "./schema/chat/sidebar-sections";
@@ -111,6 +112,7 @@ export { chatPresence } from "./schema/chat/presence";
 export { chatRateBudget } from "./schema/chat/rate-budgets";
 export { chatReaction } from "./schema/chat/reactions";
 export {
+  chatSidebarImport,
   chatSidebarSection,
   chatSidebarSectionItem,
 } from "./schema/chat/sidebar-sections";
@@ -217,6 +219,7 @@ export const schema = {
   chatPresence,
   chatRateBudget,
   chatReaction,
+  chatSidebarImport,
   chatSidebarSection,
   chatSidebarSectionItem,
   chatSyncState,

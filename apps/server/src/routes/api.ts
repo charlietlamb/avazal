@@ -81,6 +81,10 @@ import {
 } from "./chat/saved";
 import { chatSearch } from "./chat/search";
 import {
+  chatImportSidebarSections,
+  chatResetSidebarSections,
+} from "./chat/sidebar-import";
+import {
   chatAddBookmark,
   chatBookmarks,
   chatCanvas,
@@ -489,6 +493,8 @@ const ChatWriteLive = HttpApiBuilder.group(AvazalApi, "chatWrite", (handlers) =>
     .handle("unschedule", chatUnschedule)
     .handle("upload", chatUpload)
     .handle("importFollowedThreads", chatImportFollowedThreads)
+    .handle("importSidebarSections", chatImportSidebarSections)
+    .handle("resetSidebarSections", chatResetSidebarSections)
     .handle("importMessages", chatImportMessages)
     .handle("messageImportPlan", chatMessageImportPlan)
 );
