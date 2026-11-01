@@ -122,6 +122,40 @@ export const tabRow = (
   };
 };
 
+export interface TabFit {
+  readonly available: number;
+  readonly gap: number;
+  readonly more: number;
+  readonly widths: ReadonlyMap<string, number>;
+}
+
+const rowWidth = (row: TabRow, fit: TabFit) => {
+  const items = [
+    ...row.inline.map((entry) => fit.widths.get(entry.key) ?? 0),
+    ...(row.overflow.length === 0 ? [] : [fit.more]),
+  ];
+  return (
+    items.reduce((total, width) => total + width, 0) +
+    fit.gap * Math.max(items.length - 1, 0)
+  );
+};
+
+export const fitTabRow = (
+  entries: readonly TabEntry[],
+  activeKey: string,
+  fit: TabFit,
+  limit = INLINE_TAB_LIMIT
+): TabRow => {
+  const most = Math.min(entries.length, limit);
+  for (let count = most; count > 1; count -= 1) {
+    const row = tabRow(entries, activeKey, count);
+    if (rowWidth(row, fit) <= fit.available) {
+      return row;
+    }
+  }
+  return tabRow(entries, activeKey, 1);
+};
+
 export const panelKey = (panel: ConversationPanel) =>
   panel.kind === "canvas" || panel.kind === "list"
     ? `${panel.kind}:${panel.fileId}`
