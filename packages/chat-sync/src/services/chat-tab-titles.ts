@@ -1,3 +1,7 @@
+import type { ChatChange } from "@avazal/chat/changes";
+import { ChatReads } from "@avazal/chat/chat-reads";
+import { ChatStore } from "@avazal/chat/chat-store";
+import { ChatSurfaceReads } from "@avazal/chat/chat-surface-reads";
 import type { Rejected } from "@avazal/chat/errors";
 import type {
   ChatAccountId,
@@ -6,7 +10,16 @@ import type {
 } from "@avazal/schema/chat-ids";
 import type { TabTitles } from "@avazal/schema/chat-surfaces";
 import type { Session } from "@avazal/schema/principal";
-import { Cache, Context, Duration, Effect, Equal, Hash, Layer } from "effect";
+import {
+  Cache,
+  Context,
+  Duration,
+  Effect,
+  Equal,
+  Hash,
+  Layer,
+  Option,
+} from "effect";
 import {
   type ConversationWriter,
   WriteContext,
@@ -57,10 +70,15 @@ export class ChatTabTitles extends Context.Tag(
   "@avazal/chat-sync/ChatTabTitles"
 )<ChatTabTitles, ChatTabTitlesShape>() {}
 
-const titleFetch = (writer: ConversationWriter, fileId: ExternalId) =>
-  writer.run((chat) =>
-    chat.fileTitle === undefined ? Effect.succeed(null) : chat.fileTitle(fileId)
-  );
+const titleIn = (fileId: ExternalId, changes: readonly ChatChange[]) => {
+  for (const change of changes) {
+    if (change._tag === "FileUpserted" && change.file.id === fileId) {
+      const title = change.file.title?.trim() || change.file.name.trim();
+      return title === "" || title === fileId ? null : title;
+    }
+  }
+  return null;
+};
 
 const offersTitles = (writer: ConversationWriter) =>
   writer.capabilities.canvases || writer.capabilities.lists;
@@ -69,11 +87,36 @@ export const ChatTabTitlesLive = Layer.effect(
   ChatTabTitles,
   Effect.gen(function* () {
     const context = yield* WriteContext;
+    const reads = yield* ChatReads;
+    const surfaceReads = yield* ChatSurfaceReads;
+    const store = yield* ChatStore;
     const cache = yield* Cache.make({
       capacity: TITLE_CAPACITY,
       lookup: (key: TitleKey) => key.fetch,
       timeToLive: TITLE_TTL,
     });
+
+    const refresh = (writer: ConversationWriter, fileId: ExternalId) =>
+      Effect.gen(function* () {
+        const page = yield* writer.run((chat) => chat.fileInfo(fileId));
+        if (page.changes.length > 0) {
+          yield* store.apply(writer.workspaceId, page.changes);
+        }
+        return titleIn(fileId, page.changes);
+      });
+
+    const tabFileIds = (session: Session, conversationId: ConversationId) =>
+      Effect.map(reads.conversation(session, conversationId), (detail) =>
+        Option.match(detail, {
+          onNone: () => new Set<string>(),
+          onSome: ({ conversation }) =>
+            new Set(
+              conversation.tabs.flatMap((tab) =>
+                tab.fileId === null ? [] : [tab.fileId]
+              )
+            ),
+        })
+      );
 
     const titles = Effect.fn("ChatTabTitles.titles")(function* (
       session: Session,
@@ -84,16 +127,31 @@ export const ChatTabTitlesLive = Layer.effect(
       if (!offersTitles(writer)) {
         return {};
       }
+      const wanted = [...new Set(fileIds)];
+      const tabs = yield* tabFileIds(session, conversationId);
+      const stored = yield* surfaceReads.fileTitles(
+        writer.workspaceId,
+        wanted.filter((fileId) => tabs.has(fileId))
+      );
       const resolved = yield* Effect.forEach(
-        [...new Set(fileIds)],
+        wanted,
         (fileId) => {
           const key = new TitleKey(
             writer.viewer.accountId,
             fileId,
-            titleFetch(writer, fileId)
+            refresh(writer, fileId)
           );
-          return cache.get(key).pipe(
-            Effect.tapError(() => cache.invalidate(key)),
+          const fetched = cache
+            .get(key)
+            .pipe(Effect.tapError(() => cache.invalidate(key)));
+          const known = stored.get(fileId);
+          if (known !== undefined) {
+            return Effect.as(Effect.forkDaemon(Effect.ignore(fetched)), [
+              fileId,
+              known,
+            ] as const);
+          }
+          return fetched.pipe(
             Effect.orElseSucceed(() => null),
             Effect.map((title) => [fileId, title] as const)
           );

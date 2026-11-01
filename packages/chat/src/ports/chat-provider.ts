@@ -296,7 +296,6 @@ export interface ChatSession {
     variant: FileVariant,
     range?: string
   ) => Write<FileBody>;
-  readonly fileTitle?: (fileId: ExternalId) => Write<string | null>;
   readonly history: (
     conversationId: ExternalId,
     request: HistoryRequest

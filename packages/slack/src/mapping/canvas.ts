@@ -11,7 +11,7 @@ export const isCanvas = (file: SurfaceFile) =>
 export const isList = (file: SurfaceFile) =>
   LIST_TYPES.has(file.filetype ?? "") || LIST_TYPES.has(file.mode ?? "");
 
-export const knownTitle = (file: SurfaceFile) =>
+const knownTitle = (file: SurfaceFile) =>
   nonEmpty(file.title) ?? nonEmpty(file.name);
 
 export const surfaceTitle = (file: SurfaceFile) =>

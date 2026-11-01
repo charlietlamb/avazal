@@ -122,6 +122,7 @@ export const tabTitlesQuery = (
         ? skipToken
         : ({ signal }) =>
             backend.fetchTabTitles(conversationId, fileIds, signal),
+    placeholderData: (previous) => previous,
     staleTime: TAB_TITLES_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,
