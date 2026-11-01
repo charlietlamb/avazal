@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { isWorkspaceScopedKey, workspacesQuery } from "@/chat/chat-queries";
+import { unconfirmedWrite } from "@/chat/composer/send-failure";
 import { toAppError } from "@/errors/app-error";
 import {
   handledInline,
@@ -7,7 +8,7 @@ import {
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
-import { toastAppError } from "@/errors/show-error-toast";
+import { presentToast, toastAppError } from "@/errors/show-error-toast";
 import { isOffline, makeReconnectWatch } from "@/lib/reconnect-watch";
 
 const HEALTH_PATH = "/v1/health";
@@ -68,11 +69,23 @@ export const queryClient: QueryClient = new QueryClient({
   mutationCache: new MutationCache({
     onError: (error, variables, _result, mutation) => {
       const appError = toAppError(error);
-      if (!handledInline(mutation.meta, appError)) {
-        toastAppError(appError, () => {
-          mutation.execute(variables).catch(() => undefined);
-        });
+      if (handledInline(mutation.meta, appError)) {
+        return;
       }
+      const unconfirmed = unconfirmedWrite(error);
+      if (unconfirmed !== null) {
+        presentToast({
+          action: null,
+          description: null,
+          details: null,
+          id: `unconfirmed:${unconfirmed}`,
+          title: unconfirmed,
+        });
+        return;
+      }
+      toastAppError(appError, () => {
+        mutation.execute(variables).catch(() => undefined);
+      });
     },
   }),
 });

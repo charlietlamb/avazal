@@ -66,4 +66,14 @@ export const sendFailureStatus = (
   return { _tag: "Failed", reason: failureReason(error, service) };
 };
 
+export const unconfirmedWrite = (error: unknown): string | null => {
+  if (!(error instanceof MailRequestError)) {
+    return null;
+  }
+  const rejected = Option.getOrNull(decodeRejected(error.body));
+  return rejected?.outcome === "unknown" || rejected?.outcome === "delivered"
+    ? rejected.reason.replace(TRAILING_PERIOD, "")
+    : null;
+};
+
 export const notSentLine = (reason: string) => `Not sent. ${reason}.`;

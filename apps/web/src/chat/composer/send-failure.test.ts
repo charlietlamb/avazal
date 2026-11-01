@@ -4,6 +4,7 @@ import {
   notSentLine,
   type SendFailureStatus,
   sendFailureStatus,
+  unconfirmedWrite,
 } from "@/chat/composer/send-failure";
 import { MailRequestError } from "@/mail/mail-api";
 
@@ -94,5 +95,30 @@ describe("sendFailureStatus", () => {
         "Slack"
       )._tag
     ).toBe("Unconfirmed");
+  });
+});
+
+describe("unconfirmedWrite", () => {
+  test("a write Slack never confirmed is never offered a retry", () => {
+    expect([
+      unconfirmedWrite(
+        new MailRequestError(PATH, 422, {
+          _tag: "ChatRejected",
+          reason: "Slack did not confirm this. Check before trying again",
+          outcome: "unknown",
+        })
+      ),
+      unconfirmedWrite(
+        new MailRequestError(PATH, 422, {
+          _tag: "ChatRejected",
+          reason: "You can't post in #announcements.",
+        })
+      ),
+      unconfirmedWrite(new MailRequestError(PATH, 502, null)),
+    ]).toEqual([
+      "Slack did not confirm this. Check before trying again",
+      null,
+      null,
+    ]);
   });
 });
