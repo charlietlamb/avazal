@@ -5,27 +5,9 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { profileSearch } from "@/chat/chat-view";
-import {
-  type DirectoryBackend,
-  useDirectoryBackend,
-} from "@/chat/directory-backend";
-import { createMemberResolver } from "@/chat/member-resolver";
+import { useDirectoryBackend } from "@/chat/directory-backend";
+import { memberResolverFor } from "@/chat/member-resolver";
 import { useChatDirectory } from "@/components/chat/chat-context";
-
-const resolvers = new WeakMap<
-  DirectoryBackend,
-  ReturnType<typeof createMemberResolver>
->();
-
-const resolverFor = (backend: DirectoryBackend) => {
-  const existing = resolvers.get(backend);
-  if (existing !== undefined) {
-    return existing;
-  }
-  const created = createMemberResolver(backend.resolveMembers);
-  resolvers.set(backend, created);
-  return created;
-};
 
 function useMember(memberId: string): Member | undefined {
   const backend = useDirectoryBackend();
@@ -34,7 +16,7 @@ function useMember(memberId: string): Member | undefined {
   const missing = member === undefined;
   useEffect(() => {
     if (missing && workspaceId !== null) {
-      resolverFor(backend)(workspaceId, memberId);
+      memberResolverFor(backend)(workspaceId, memberId);
     }
   }, [backend, memberId, missing, workspaceId]);
   return member;
