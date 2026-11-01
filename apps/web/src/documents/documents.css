@@ -206,6 +206,10 @@
 .document-prose [data-slack-token] {
   white-space: nowrap;
 }
+.document-prose [data-member-link],
+.document-prose [data-channel-link] {
+  cursor: pointer;
+}
 .document-prose hr {
   margin-top: 24px;
   border: 0;

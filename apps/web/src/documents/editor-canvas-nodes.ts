@@ -2,6 +2,7 @@ import type { Node } from "@milkdown/kit/prose/model";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";
 import { remarkCanvas } from "@/documents/canvas-remark";
+import { slackTokenLinkData } from "@/documents/slack-token-click";
 import {
   NO_LABELS,
   readSlackToken,
@@ -92,6 +93,9 @@ const paintSlackToken = (
 ) => {
   const token = readSlackToken(raw);
   dom.className = slackTokenClass(token);
+  for (const [name, value] of Object.entries(slackTokenLinkData(token))) {
+    dom.setAttribute(name, value);
+  }
   dom.textContent = slackTokenText(token, labels, new Date());
 };
 
@@ -111,7 +115,11 @@ const slackTokenSchema = $nodeSchema("slack_token", () => ({
     const token = readSlackToken(node.attrs.raw);
     return [
       "span",
-      { "data-slack-token": node.attrs.raw, class: slackTokenClass(token) },
+      {
+        "data-slack-token": node.attrs.raw,
+        ...slackTokenLinkData(token),
+        class: slackTokenClass(token),
+      },
       slackTokenText(token, NO_LABELS, new Date()),
     ];
   },

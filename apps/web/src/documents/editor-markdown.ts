@@ -6,7 +6,7 @@ import {
   insertHrInputRule,
   remarkPreserveEmptyLinePlugin,
 } from "@milkdown/kit/preset/commonmark";
-import { gfm } from "@milkdown/kit/preset/gfm";
+import { gfm, remarkGFMPlugin } from "@milkdown/kit/preset/gfm";
 import { canvasMarkdown } from "@/documents/editor-canvas-nodes";
 
 const markdownPreset = commonmark.filter(
@@ -22,6 +22,13 @@ export const configureMarkdown = (ctx: Ctx) => {
   ctx.update(remarkStringifyOptionsCtx, (options) => ({
     ...options,
     bullet: "-" as const,
+    rule: "-" as const,
   }));
+  ctx.set(remarkGFMPlugin.options.key, { tablePipeAlign: false });
   ctx.update(blockContainerTypes.key, (types) => [...types, "callout"]);
 };
+
+const FINAL_NEWLINE = /\n$/;
+
+export const withSourceEnding = (source: string, serialized: string) =>
+  source.endsWith("\n") ? serialized : serialized.replace(FINAL_NEWLINE, "");

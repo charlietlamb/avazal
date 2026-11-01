@@ -24,6 +24,7 @@ import { openLinkAt } from "@/documents/editor-links";
 import {
   configureMarkdown,
   markdownPlugins,
+  withSourceEnding,
 } from "@/documents/editor-markdown";
 import {
   caretAnchor,
@@ -32,7 +33,9 @@ import {
 } from "@/documents/editor-mentions";
 import { editorPaste } from "@/documents/editor-paste";
 import { readEditorSelection } from "@/documents/editor-selection";
+import { openSlackTokenOnClick } from "@/documents/slack-token-click";
 import { taskListView } from "@/documents/task-list-view";
+import { useOpenSlackToken } from "@/documents/use-open-slack-token";
 import { useSlackTokenLabels } from "@/documents/use-slack-token-labels";
 import { useObjectPicker } from "@/objects/object-picker";
 import {
@@ -78,8 +81,10 @@ export function RichEditor({ value, onChange, onReady }: Props) {
     picker.onKeyDown(event)
   );
   const openObjectLink = openObjectOnClick(useOpenObjectLink());
+  const openSlackToken = openSlackTokenOnClick(useOpenSlackToken());
   const clickLink = useEffectEvent(
-    (event: MouseEvent) => openObjectLink(event) || openLinkAt(event)
+    (event: MouseEvent) =>
+      openSlackToken(event) || openObjectLink(event) || openLinkAt(event)
   );
   const { get } = useEditor(
     (root) =>
@@ -119,7 +124,12 @@ export function RichEditor({ value, onChange, onReady }: Props) {
                   setSelection(readEditorSelection(view));
                   picker.track(textBeforeCaret(view));
                   if (view.hasFocus() && !view.state.doc.eq(previous.doc)) {
-                    change(ctx.get(serializerCtx)(view.state.doc));
+                    change(
+                      withSourceEnding(
+                        value,
+                        ctx.get(serializerCtx)(view.state.doc)
+                      )
+                    );
                   }
                 },
               }),
