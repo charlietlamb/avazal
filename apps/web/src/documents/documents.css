@@ -194,6 +194,22 @@
 .document-prose blockquote > * + * {
   margin-top: 6px;
 }
+.document-prose [data-callout] {
+  padding: 12px 16px;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border-radius: var(--radius-control);
+}
+.document-prose [data-callout] > * + * {
+  margin-top: 6px;
+}
+.document-prose [data-slack-token] {
+  white-space: nowrap;
+}
+.document-prose [data-member-link],
+.document-prose [data-channel-link] {
+  cursor: pointer;
+}
 .document-prose hr {
   margin-top: 24px;
   border: 0;

@@ -151,8 +151,8 @@ const AppLive = Layer.mergeAll(
     Layer.provideMerge(
       GooglePostmasterLive.pipe(Layer.provide(PostmasterConfigLive))
     ),
-    Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive))),
-    Layer.provideMerge(MailProviderLive)
+    Layer.provideMerge(MailProviderLive),
+    Layer.provideMerge(AutumnBillingLive.pipe(Layer.provide(AutumnConfigLive)))
   )
 ).pipe(Layer.provideMerge(BrandedInfrastructureLive));
 

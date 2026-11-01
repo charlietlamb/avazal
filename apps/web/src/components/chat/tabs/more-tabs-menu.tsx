@@ -12,12 +12,20 @@ import { panelSearch } from "@/chat/chat-view";
 import type { TabEntry } from "@/chat/conversation-tabs";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
 
+export function MoreTabsFace() {
+  return (
+    <>
+      <Tabs.Label>More</Tabs.Label>
+      <CaretDownIcon aria-hidden="true" className="size-2.5" />
+    </>
+  );
+}
+
 export function MoreTabsMenu({ tabs }: { readonly tabs: readonly TabEntry[] }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger render={<Tabs.Tab active={false} />}>
-        <Tabs.Label>More</Tabs.Label>
-        <CaretDownIcon aria-hidden="true" className="size-2.5" />
+        <MoreTabsFace />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
         {tabs.map((tab) => (

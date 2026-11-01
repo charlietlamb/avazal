@@ -1,6 +1,7 @@
 import { Auth } from "@avazal/auth";
 import { Membership } from "@avazal/auth/membership";
-import { NoOrganization } from "@avazal/schema/errors";
+import { Billing } from "@avazal/billing/billing";
+import { AccessPending, NoOrganization } from "@avazal/schema/errors";
 import {
   Authentication,
   OrganizationId,
@@ -17,6 +18,7 @@ export const AuthenticationLive = Layer.effect(
   Effect.gen(function* () {
     const auth = yield* Auth;
     const membership = yield* Membership;
+    const billing = yield* Billing;
     return Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
       const headers = new Headers(request.headers);
@@ -51,6 +53,9 @@ export const AuthenticationLive = Layer.effect(
             previous: Option.getOrNull(active),
           })
         );
+      }
+      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
+        return yield* new AccessPending();
       }
       return member;
     });

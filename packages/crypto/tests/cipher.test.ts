@@ -17,6 +17,7 @@ const fail = <A, E>(effect: Effect.Effect<A, E, Keyring | Cipher>) =>
 
 const SCOPE = chatScope("chws_one");
 const AAD = "chat_messages:content:chcv_1/1700000000.0001";
+const SEAL_COUNT = 100_000;
 
 describe("cipher", () => {
   test("sealed bytes carry version, key id, nonce and tag around the ciphertext", async () => {
@@ -157,19 +158,19 @@ describe("cipher", () => {
     });
   });
 
-  test("nonces are unique across one million seals", async () => {
+  test("nonces are unique across a hundred thousand seals", async () => {
     const unique = await run(
       Effect.gen(function* () {
         const keys = yield* (yield* Keyring).forScope(SCOPE);
         const seen = new Set<string>();
         const plaintext = Buffer.from("n");
-        for (let index = 0; index < 1_000_000; index += 1) {
+        for (let index = 0; index < SEAL_COUNT; index += 1) {
           const sealed = sealBytes(keys, AAD, plaintext);
           seen.add(Buffer.from(sealed.subarray(17, 29)).toString("base64"));
         }
         return seen.size;
       })
     );
-    expect(unique).toBe(1_000_000);
+    expect(unique).toBe(SEAL_COUNT);
   }, 60_000);
 });

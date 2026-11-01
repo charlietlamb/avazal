@@ -6,12 +6,28 @@ import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import {
   PILOT_MARKDOWN,
+  SLACK_CANVAS_MARKDOWN,
   TYPOGRAPHY_MARKDOWN,
 } from "@/documents/files-fixtures";
 
+type Sample = "pilot" | "slack" | "typography";
+
+const SAMPLES: Readonly<Record<Sample, string>> = {
+  pilot: PILOT_MARKDOWN,
+  slack: SLACK_CANVAS_MARKDOWN,
+  typography: TYPOGRAPHY_MARKDOWN,
+};
+
+const sampleOf = (value: unknown): Sample => {
+  if (value === "slack") {
+    return "slack";
+  }
+  return value === true || value === "typography" ? "typography" : "pilot";
+};
+
 export const Route = createFileRoute("/dev/canvas-outline")({
   validateSearch: (search) => ({
-    sample: search.sample === true || search.sample === "typography",
+    sample: sampleOf(search.sample),
     file: search.file === true || search.file === "true",
   }),
   ssr: false,
@@ -23,7 +39,7 @@ function CanvasOutlinePreview() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<DocumentMode>("edit");
   const form = useForm({
-    defaultValues: { markdown: sample ? TYPOGRAPHY_MARKDOWN : PILOT_MARKDOWN },
+    defaultValues: { markdown: SAMPLES[sample] },
   });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   return (

@@ -9,6 +9,7 @@ import {
   sameCanvas,
   verifiesCanvas,
 } from "./canvas-contract";
+import { SlackConfig } from "./config";
 import { Empty } from "./schemas/responses";
 import { SurfaceFileInfo } from "./schemas/surfaces";
 import { type Caller, SlackApiError, SlackWire, type WireError } from "./wire";
@@ -44,6 +45,7 @@ export const SlackCanvasSourceLive = Layer.effect(
   SlackCanvasSource,
   Effect.gen(function* () {
     const wire = yield* SlackWire;
+    const { canvasRichWrites } = yield* SlackConfig;
     const read: CanvasSource["read"] = (caller, id) =>
       Effect.gen(function* () {
         const { file } = yield* wire.call(
@@ -96,15 +98,13 @@ export const SlackCanvasSourceLive = Layer.effect(
         }
         const steps: CanvasStep[] = [];
         if (local.markdown !== base.markdown) {
-          const step = canvasBodyStep(input);
-          if (step === undefined) {
-            return {
-              _tag: "Unsupported",
-              reason:
-                "This edit needs explicit whole-document replacement or editing in Slack. Your draft is preserved.",
-            } as const;
+          const body = canvasBodyStep(input, {
+            richWrites: canvasRichWrites,
+          });
+          if (body._tag === "Refused") {
+            return { _tag: "Unsupported", reason: body.reason } as const;
           }
-          steps.push(step);
+          steps.push(body.step);
         }
         if (local.title !== base.title) {
           steps.push({ _tag: "Rename", title: local.title });

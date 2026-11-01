@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import { verifiesCanvas } from "../src/canvas-contract";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
 
 const random = (initial: number) => {
@@ -123,6 +124,95 @@ it.live(CanvasTestLive)("canvas adversarial model", (it) => {
           expect(yield* source.read(caller, id)).toEqual(expected);
         }
         expect(modes.size).toBe(5);
+      })
+  );
+
+  it.effect(
+    "seed 0x5EED: 96 rewrites with tokens and callouts verify or refuse",
+    () =>
+      Effect.gen(function* () {
+        const next = random(0x5e_ed);
+        const pick = <A>(values: readonly A[]) =>
+          values[next() % values.length] as A;
+        const mention = () =>
+          pick([
+            "<@U0123ABC>",
+            "<@U0999XYZ|maya>",
+            "<#C024BE91L>",
+            "<#C024BE91L|general>",
+            "![](@U0123ABC)",
+            "![](#C024BE91L)",
+          ]);
+        const unverified = () =>
+          pick([
+            "<!here>",
+            "<!subteam^S0614TZR7|@design>",
+            "<!date^1792922400^{date_short}|26 Oct>",
+          ]);
+        const inline = (index: number) =>
+          `${pick(["Owner", "**Lead**", "_Note_", "Ping"])} ${mention()} ${index} 東京`;
+        const block = (index: number): string =>
+          pick([
+            () => inline(index),
+            () => `## Section ${index}`,
+            () => `- [${pick([" ", "x"])}] ${inline(index)}`,
+            () => `- ${inline(index)}\n- second ${index}`,
+            () => `> ${inline(index)}`,
+            () => `::: {.callout}\n${inline(index)}\n:::`,
+            () =>
+              `::: {.callout}\n\n${inline(index)}\n\n- one ${mention()}\n\n:::`,
+            () => `Intro ${index}\n::: {.callout}\n${inline(index)}\n:::`,
+            () => `${inline(index)} ${unverified()}`,
+          ])();
+        const fixture = yield* canvasFixture("Start");
+        const { source, caller, id, fake } = fixture;
+        let remote = fixture.base;
+        let written = 0;
+        let refused = 0;
+        for (let index = 0; index < 96; index++) {
+          const local = {
+            title: "Plan",
+            markdown: Array.from({ length: 1 + (next() % 4) }, (_, at) =>
+              block(index * 10 + at)
+            ).join("\n\n"),
+          };
+          const writable = !local.markdown.includes("<!");
+          const before = (yield* fake.requests()).length;
+          const plan = yield* source.plan(caller, id, {
+            base: remote,
+            local,
+            bodyWrite: "replace-document",
+          });
+          if (!writable) {
+            expect(plan._tag).toBe("Unsupported");
+            expect(
+              (yield* fake.requests())
+                .slice(before)
+                .filter((request) => request.method === "canvases.edit")
+            ).toHaveLength(0);
+            expect(yield* source.read(caller, id)).toEqual(remote);
+            refused++;
+            continue;
+          }
+          expect(plan._tag).toBe("Ready");
+          if (plan._tag === "Ready") {
+            yield* Effect.forEach(plan.steps, (step) =>
+              source.applyStep(caller, id, step)
+            );
+          }
+          const verified = yield* source.verify(caller, id, local);
+          expect(verified.matches).toBe(true);
+          expect(
+            verifiesCanvas(verified.snapshot, {
+              ...local,
+              markdown: `${local.markdown}\n\nExtra`,
+            })
+          ).toBe(false);
+          remote = verified.snapshot;
+          written++;
+        }
+        expect(written).toBeGreaterThan(20);
+        expect(refused).toBeGreaterThan(10);
       })
   );
 });

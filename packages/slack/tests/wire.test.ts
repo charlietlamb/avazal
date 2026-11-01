@@ -27,6 +27,7 @@ const Config = Layer.effect(
     apiUrl: fake.apiUrl,
     appId: Option.some("A0FAKEAPP"),
     appListed: true,
+    canvasRichWrites: true,
     appToken: Option.some(Redacted.make(APP_TOKEN)),
     botToken: Option.none(),
     signingSecret: Option.none(),

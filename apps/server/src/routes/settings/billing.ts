@@ -14,3 +14,6 @@ export const billingAccount = () =>
     ),
     Effect.withSpan("BillingApi.account")
   );
+
+export const billingAccess = () =>
+  Effect.void.pipe(Effect.withSpan("BillingApi.access"));

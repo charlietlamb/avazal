@@ -19,9 +19,11 @@ function GoogleMark() {
 
 export function GoogleSignInButton({
   className,
+  label = "Sign in with Google",
   onClick = startGoogleSignIn,
 }: {
   readonly className?: string;
+  readonly label?: string;
   readonly onClick?: () => void;
 }) {
   return (
@@ -31,7 +33,7 @@ export function GoogleSignInButton({
       type="button"
     >
       <GoogleMark />
-      Sign in with Google
+      {label}
     </button>
   );
 }
