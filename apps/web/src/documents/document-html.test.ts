@@ -221,4 +221,26 @@ describe("read-only rendering of real Slack canvases", () => {
       "/v1/<resource>.<verb>"
     );
   });
+
+  test("orphaned indented checklist items render as a list with mentions", () => {
+    const host = render(
+      [
+        "## Agent Refactor",
+        "",
+        "        * [ ] <@U0123ABC> Find all auth logic",
+        "        * [x] <@U0123ABC> auth qa",
+        "",
+        "```",
+        "    * [ ] stays code",
+        "```",
+        "",
+        "    plain indented text stays code",
+      ].join("\n")
+    );
+    expect(host.querySelectorAll("li")).toHaveLength(2);
+    expect(tokenTexts(host)).toEqual(["@Maya Chen", "@Maya Chen"]);
+    expect(
+      [...host.querySelectorAll("pre")].map((node) => node.textContent?.trim())
+    ).toEqual(["* [ ] stays code", "plain indented text stays code"]);
+  });
 });

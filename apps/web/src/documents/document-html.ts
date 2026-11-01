@@ -14,6 +14,7 @@ import {
 } from "marked";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { CODE_BLOCK_CLASS } from "@/documents/code-copy";
+import { dedentOrphanLists } from "@/documents/orphan-lists";
 import { slackTokenLinkData } from "@/documents/slack-token-click";
 import {
   readSlackToken,
@@ -127,7 +128,7 @@ export const documentMarkup = (
   markdown: string,
   { fileHref, labels, now }: DocumentMarkupOptions
 ): string => {
-  const { masked, tokens } = maskSlackTokens(markdown);
+  const { masked, tokens } = maskSlackTokens(dedentOrphanLists(markdown));
   const parser = new Marked({
     extensions: [callout],
     renderer: documentRenderer(fileHref),

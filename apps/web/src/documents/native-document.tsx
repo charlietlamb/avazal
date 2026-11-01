@@ -7,6 +7,7 @@ import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
+import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
 import { useDocumentForm } from "@/documents/use-document-form";
 
 export function NativeDocument({
@@ -96,12 +97,17 @@ export function NativeDocument({
           </Button>
         </div>
       ) : null}
-      <DocumentView
-        key={state.editorKey}
+      <SlackDocumentDirectory
         markdown={state.markdown}
-        mode={mode}
-        onChange={state.change}
-      />
+        workspaceId={document.source?.workspaceId}
+      >
+        <DocumentView
+          key={state.editorKey}
+          markdown={state.markdown}
+          mode={mode}
+          onChange={state.change}
+        />
+      </SlackDocumentDirectory>
     </section>
   );
 }

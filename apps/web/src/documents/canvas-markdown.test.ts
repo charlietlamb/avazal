@@ -327,4 +327,31 @@ describe("real Slack canvases in the rich editor", () => {
     });
     expect(output).toBe(`${markdown}\n\nAppended`);
   });
+
+  test("orphaned indented checklist items become a nested list", () => {
+    const markdown = [
+      "## Agent Refactor",
+      "",
+      "        * [ ] <@U0BLTEB82R4> Find all locations related to auth logic",
+      "        * [ ] <@U0BLTEB82R4> auth qa -- impersonate cleanly",
+      "",
+      "* [x] <@U0A4D5VEARG>  Stop responding",
+      "",
+      "```",
+      "    * [ ] stays code inside a fence",
+      "```",
+      "",
+    ].join("\n");
+    const names = nodeNames(markdown);
+    expect(names.filter((name) => name === "code_block")).toHaveLength(1);
+    expect(names.filter((name) => name === "list_item")).toHaveLength(3);
+    expect(preserved(markdown)).toBe(markdown);
+    expect(preserved(markdown, insertAt("Stop responding", "x"))).toBe(
+      markdown.replace("Stop responding", "xStop responding")
+    );
+    const toggled = preserved(markdown, toggleTaskWith("auth qa"));
+    expect(toggled).toContain("[x] <@U0BLTEB82R4> auth qa");
+    expect(toggled).toContain("* [x] <@U0A4D5VEARG>  Stop responding");
+    expect(toggled).toContain("    * [ ] stays code inside a fence");
+  });
 });

@@ -26,6 +26,7 @@ export const documentContent = Effect.gen(function* () {
                 ...permission,
                 provider: binding.provider,
                 remoteId: binding.remoteObjectId,
+                workspaceId: binding.workspaceId,
               }))
             )
           : Effect.succeed(null)

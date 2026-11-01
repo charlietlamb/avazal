@@ -5,6 +5,7 @@ import {
   restoreSlackTokens,
 } from "@avazal/slack/canvas-tokens";
 import type { MarkdownNode, RemarkPluginRaw } from "@milkdown/kit/transformer";
+import { dedentedListLines } from "@/documents/orphan-lists";
 
 type Parse = (markdown: string) => MarkdownNode;
 
@@ -65,6 +66,34 @@ const offsetBy = (base: SourceStart, start: SourceStart): SourceStart => ({
   offset: base.offset + start.offset,
 });
 
+const stripPositions = (node: MarkdownNode) => {
+  node.position = undefined;
+  for (const child of node.children ?? []) {
+    stripPositions(child);
+  }
+};
+
+const orphanList = (
+  parse: Parse,
+  node: MarkdownNode,
+  markdown: string
+): MarkdownNode => {
+  const start = node.position?.start?.offset;
+  const end = node.position?.end?.offset;
+  if (node.type !== "code" || start === undefined || end === undefined) {
+    return node;
+  }
+  const lines = dedentedListLines(markdown.slice(start, end).split("\n"));
+  const parsed = lines === null ? [] : (parse(lines.join("\n")).children ?? []);
+  const [list] = parsed;
+  if (parsed.length !== 1 || list?.type !== "list") {
+    return node;
+  }
+  stripPositions(list);
+  list.position = node.position;
+  return list;
+};
+
 const parseBlocks = (
   parse: Parse,
   markdown: string,
@@ -90,7 +119,9 @@ const parseBlocks = (
         },
       ];
     }
-    const children = parse(segment.markdown).children ?? [];
+    const children = (parse(segment.markdown).children ?? []).map((child) =>
+      orphanList(parse, child, segment.markdown)
+    );
     for (const child of children) {
       shift(child, start);
     }
