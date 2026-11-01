@@ -37,6 +37,7 @@ function DraftEditorSurface({
         stale ? "text-ink-faint" : "text-ink-body"
       )}
       contentEditable="plaintext-only"
+      data-primary-input=""
       onFocus={onFocus}
       onInput={onChange}
       onKeyDown={onKeyDown}

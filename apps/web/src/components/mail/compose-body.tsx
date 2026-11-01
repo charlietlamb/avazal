@@ -34,6 +34,7 @@ export function ComposeBody({
       <textarea
         aria-label="Message"
         className="field-sizing-content min-h-40 w-full resize-none border-0 bg-transparent p-3.5 text-ink-body text-sm leading-5.5 caret-caret outline-none placeholder:text-ink-subtle"
+        data-primary-input=""
         onChange={(event) => {
           onChange(event.target.value);
           picker.track(caretText(event.target));

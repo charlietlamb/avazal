@@ -53,6 +53,7 @@ export function ComposerInput({ className }: { readonly className?: string }) {
           className
         )}
         contentEditable
+        data-primary-input=""
         ref={ref}
         spellCheck
         suppressContentEditableWarning

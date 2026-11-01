@@ -8,6 +8,7 @@ import { desktop } from "@/lib/desktop";
 import { currentSession } from "@/lib/get-session";
 import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
+import { usePrimaryInputKey } from "@/lib/use-primary-input-key";
 import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
 import { validatePaneSearch } from "@/objects/object-pane-search";
 import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
@@ -26,6 +27,7 @@ function AuthedLayout() {
   useSlackLinks();
   useDesktopBadge();
   useDesktopTabKeys();
+  usePrimaryInputKey();
   useTabNavigation();
   useRefreshAfterLink();
   const endedHere = !(live.isPending || live.error || live.data);
