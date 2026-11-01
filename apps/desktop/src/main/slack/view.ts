@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SlackSignInRequest } from "@avazal/schema/desktop";
-import { BrowserWindow, net, type Session, session } from "electron";
+import { BrowserWindow, type Session, session } from "electron";
 import { slackTeams, slackTokenFor } from "./local-config";
 import {
   browserAgent,
@@ -10,6 +10,7 @@ import {
   signInAllows,
   signInBlocks,
 } from "./request-policy";
+import { slackRequest } from "./slack-http";
 import type { SlackResponse } from "./web-api";
 
 const SLACK_PARTITION = "persist:slack";
@@ -53,8 +54,8 @@ const FAILED: SlackResponse = {
   retryAfterMs: null,
 };
 
-const retryAfterMs = (header: string | string[] | undefined) => {
-  const value = Number(Array.isArray(header) ? header[0] : header);
+const retryAfterMs = (header: string | undefined) => {
+  const value = Number(header);
   return Number.isFinite(value) && value >= 0 ? value * 1000 : null;
 };
 
@@ -188,92 +189,48 @@ export const createSlackView = ({
     done({ requestHeaders });
   });
 
-  const bootToken = (domain: string | null) =>
-    new Promise<string | null>((resolve) => {
-      const url = workspaceUrl(domain);
-      if (url === null) {
-        resolve(null);
-        return;
-      }
-      let settled = false;
-      const settle = (found: string | null) => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        clearTimeout(timer);
-        resolve(found);
-      };
-      const request = net.request({
-        method: "GET",
-        url,
-        session: slackSession,
-        useSessionCookies: true,
-      });
-      const timer = setTimeout(() => {
-        request.abort();
-        settle(null);
-      }, BOOT_TIMEOUT_MS);
-      request.setHeader(DESKTOP_HEADER, marker);
-      let page = "";
-      request.on("response", (response) => {
-        response.on("data", (chunk) => {
-          page += chunk;
-        });
-        response.on("end", () => settle(BOOT_TOKEN.exec(page)?.[1] ?? null));
-        response.on("aborted", () => settle(null));
-        response.on("error", () => settle(null));
-      });
-      request.on("abort", () => settle(null));
-      request.on("error", () => settle(null));
-      request.end();
-    });
+  const ourHeaders = { [DESKTOP_HEADER]: marker };
 
-  const post = (method: string, body: URLSearchParams) =>
-    new Promise<SlackResponse>((resolve) => {
-      let settled = false;
-      const settle = (response: SlackResponse) => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        clearTimeout(timer);
-        resolve(response);
-      };
-      const request = net.request({
-        method: "POST",
-        url: SLACK_API + method,
-        session: slackSession,
-        useSessionCookies: true,
-      });
-      const timer = setTimeout(() => {
-        request.abort();
-        settle(FAILED);
-      }, REQUEST_TIMEOUT_MS);
-      request.setHeader("content-type", "application/x-www-form-urlencoded");
-      request.setHeader(DESKTOP_HEADER, marker);
-      let out = "";
-      request.on("response", (response) => {
-        response.on("data", (chunk) => {
-          out += chunk;
-        });
-        response.on("end", () => {
-          const status = response.statusCode ?? 0;
-          settle({
-            ok: status >= 200 && status < 300,
-            status,
-            json: parseJson(out),
-            retryAfterMs: retryAfterMs(response.headers["retry-after"]),
-          });
-        });
-        response.on("aborted", () => settle(FAILED));
-        response.on("error", () => settle(FAILED));
-      });
-      request.on("abort", () => settle(FAILED));
-      request.on("error", () => settle(FAILED));
-      request.write(body.toString());
-      request.end();
+  const bootToken = async (domain: string | null) => {
+    const url = workspaceUrl(domain);
+    if (url === null) {
+      return null;
+    }
+    const response = await slackRequest(slackSession, {
+      method: "GET",
+      url,
+      headers: ourHeaders,
+      timeoutMs: BOOT_TIMEOUT_MS,
     });
+    return response === null
+      ? null
+      : (BOOT_TOKEN.exec(response.body)?.[1] ?? null);
+  };
+
+  const post = async (
+    method: string,
+    body: URLSearchParams
+  ): Promise<SlackResponse> => {
+    const response = await slackRequest(slackSession, {
+      method: "POST",
+      url: SLACK_API + method,
+      headers: {
+        ...ourHeaders,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+      timeoutMs: REQUEST_TIMEOUT_MS,
+    });
+    if (response === null) {
+      return FAILED;
+    }
+    return {
+      ok: response.status >= 200 && response.status < 300,
+      status: response.status,
+      json: parseJson(response.body),
+      retryAfterMs: retryAfterMs(response.retryAfter),
+    };
+  };
 
   const makeWindow = (sheetOf: BrowserWindow | null) =>
     new BrowserWindow({

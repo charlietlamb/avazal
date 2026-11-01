@@ -139,6 +139,8 @@ const keyOf = (
 ) =>
   `${task.work}:${task.workspaceId}:${task.conversationId}:${task.rootId ?? ""}`;
 
+const claims = (task: Pick<Task, "rank">) => task.rank !== FOCUS;
+
 const priorityOf = (task: Task) =>
   task.background ? BACKGROUND_PRIORITY + task.rank : task.rank;
 
@@ -209,7 +211,7 @@ export const SlackImportLive = Layer.scoped(
 
     const enqueue = (input: TaskInput) =>
       Effect.gen(function* () {
-        if (input.rank !== FOCUS && !(yield* claim(keyOf(input)))) {
+        if (claims(input) && !(yield* claim(keyOf(input)))) {
           return;
         }
         const task: Task = {
@@ -301,10 +303,7 @@ export const SlackImportLive = Layer.scoped(
           rootId: null,
           rank: HOT,
         };
-        if (takeOver) {
-          yield* enqueue({ ...follow, background: false });
-        }
-        yield* enqueue({ ...follow, background: true });
+        yield* enqueue({ ...follow, background: !takeOver });
       });
 
     const forwardFill = (workspace: Workspace, task: Task, channel: Channel) =>
@@ -430,7 +429,7 @@ export const SlackImportLive = Layer.scoped(
       };
 
     const runTask = (task: Task) =>
-      release(keyOf(task)).pipe(
+      (claims(task) ? release(keyOf(task)) : Effect.void).pipe(
         Effect.zipRight(
           lockFor(`${task.workspaceId}:${task.conversationId}`).withPermits(1)(
             execute(task)
