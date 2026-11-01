@@ -73,6 +73,7 @@ export type SlackImportStatuses = typeof SlackImportStatuses.Type;
 export const DesktopInvoke = {
   cancelRead: Schema.String,
   openSlack: Schema.String,
+  prepareSlackSignIn: Schema.NullOr(Schema.String),
   signInSlack: SlackSignInRequest,
   syncSlackThreads: Schema.Null,
   refreshSlackImport: Schema.Null,

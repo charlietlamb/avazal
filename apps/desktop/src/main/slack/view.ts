@@ -25,6 +25,7 @@ const MINT_POLL_MS = 250;
 const BOOT_TIMEOUT_MS = 5000;
 const BOOT_TOKEN = /"api_token":"(xoxc-[^"]+)"/;
 const SIGN_IN_TIMEOUT_MS = 15 * 60 * 1000;
+const WARM_TTL_MS = 10 * 60 * 1000;
 const MISS_TTL_MS = 15 * 60 * 1000;
 const CONFIG_EXPR = `location.origin === ${JSON.stringify(SLACK_ORIGIN)} ? localStorage.getItem('localConfig_v2') : null`;
 
@@ -34,6 +35,7 @@ export interface SlackView {
     method: string,
     body: URLSearchParams
   ) => Promise<SlackResponse>;
+  readonly prepareSignIn: (domain: string | null) => void;
   readonly refresh: (teamId: string) => Promise<string | null>;
   readonly session: Session;
   readonly signIn: (request: SlackSignInRequest) => Promise<boolean>;
@@ -377,8 +379,58 @@ export const createSlackView = ({
     return found;
   };
 
+  interface Sheet {
+    readonly rendered: Promise<void>;
+    readonly window: BrowserWindow;
+  }
+
+  let warm: {
+    domain: string | null;
+    sheet: Sheet;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
+
+  const dropWarm = () => {
+    if (warm === null) {
+      return;
+    }
+    clearTimeout(warm.timer);
+    if (!warm.sheet.window.isDestroyed()) {
+      warm.sheet.window.destroy();
+    }
+    warm = null;
+  };
+
+  const openSheet = (domain: string | null): Sheet => {
+    const owner = parent();
+    const window = makeWindow(
+      owner === null || owner.isDestroyed() ? null : owner
+    );
+    guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
+    const rendered = new Promise<void>((resolve) =>
+      window.once("ready-to-show", () => resolve())
+    );
+    window.webContents.loadURL(signInUrl(domain)).catch(() => undefined);
+    return { rendered, window };
+  };
+
+  const warmFor = (domain: string | null) =>
+    warm !== null && warm.domain === domain && !warm.sheet.window.isDestroyed();
+
+  const takeSheet = (domain: string | null) => {
+    if (warm !== null && warmFor(domain)) {
+      const { sheet } = warm;
+      clearTimeout(warm.timer);
+      warm = null;
+      return sheet;
+    }
+    dropWarm();
+    return openSheet(domain);
+  };
+
   const clear = async () => {
     generation += 1;
+    dropWarm();
     tokens.clear();
     cooling.clear();
     for (const window of tokenWindows) {
@@ -401,17 +453,29 @@ export const createSlackView = ({
   let signingIn: { window: BrowserWindow; done: Promise<boolean> } | null =
     null;
 
+  const fillEmail = async (window: BrowserWindow, email: string | null) => {
+    for (let attempt = 0; attempt < PREPARE_TRIES; attempt++) {
+      if (window.isDestroyed()) {
+        return;
+      }
+      const ready = await window.webContents
+        .executeJavaScript(preparePage(email), true)
+        .then((filled: unknown) => filled === true)
+        .catch(() => false);
+      if (ready) {
+        return;
+      }
+      await delay(PREPARE_POLL_MS);
+    }
+  };
+
   const awaitSignIn = (
     { teamId, domain, email }: SlackSignInRequest,
     needed: Promise<boolean>
   ) => {
-    const owner = parent();
-    const window = makeWindow(
-      owner === null || owner.isDestroyed() ? null : owner
-    );
-    guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
-    window.once("ready-to-show", async () => {
-      if ((await needed) && !window.isDestroyed()) {
+    const { rendered, window } = takeSheet(domain);
+    Promise.all([rendered, needed]).then(([, show]) => {
+      if (show && !window.isDestroyed()) {
         window.show();
       }
     });
@@ -442,24 +506,22 @@ export const createSlackView = ({
       window.webContents.on("will-navigate", arrive);
       window.webContents.on("will-redirect", arrive);
       window.on("closed", () => finish(false));
-      window.webContents.on("dom-ready", async () => {
-        for (let attempt = 0; attempt < PREPARE_TRIES; attempt++) {
-          if (window.isDestroyed()) {
-            return;
-          }
-          const ready = await window.webContents
-            .executeJavaScript(preparePage(email), true)
-            .then((filled: unknown) => filled === true)
-            .catch(() => false);
-          if (ready) {
-            return;
-          }
-          await delay(PREPARE_POLL_MS);
-        }
-      });
+      window.webContents.on("dom-ready", () => fillEmail(window, email));
+      fillEmail(window, email);
     });
-    window.webContents.loadURL(signInUrl(domain)).catch(() => undefined);
     return { window, done };
+  };
+
+  const prepareSignIn = (domain: string | null) => {
+    if (signingIn !== null || warmFor(domain)) {
+      return;
+    }
+    dropWarm();
+    warm = {
+      domain,
+      sheet: openSheet(domain),
+      timer: setTimeout(dropWarm, WARM_TTL_MS),
+    };
   };
 
   const signIn = async (request: SlackSignInRequest) => {
@@ -496,5 +558,13 @@ export const createSlackView = ({
     return true;
   };
 
-  return { session: slackSession, clear, post, refresh, signIn, token };
+  return {
+    session: slackSession,
+    clear,
+    post,
+    prepareSignIn,
+    refresh,
+    signIn,
+    token,
+  };
 };

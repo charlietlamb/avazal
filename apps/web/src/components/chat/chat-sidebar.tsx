@@ -5,7 +5,7 @@ import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { type ReactNode, useEffect } from "react";
 import { conversationTitle, sidebarSections } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
-import { prefetchSlackEmail, signInToSlack } from "@/chat/slack-sign-in";
+import { prepareSlackSignIn, signInToSlack } from "@/chat/slack-sign-in";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useSlackSession } from "@/chat/use-slack-session";
 import {
@@ -141,10 +141,10 @@ function SidebarNotice({
   const needsSignIn =
     session === "signed_out" || session === "account_mismatch";
   useEffect(() => {
-    if (needsSignIn) {
-      prefetchSlackEmail(connection).catch(() => undefined);
+    if (session === "signed_out") {
+      prepareSlackSignIn(connection);
     }
-  }, [needsSignIn, connection]);
+  }, [session, connection]);
   if (state === "disconnected") {
     return <SidebarDisconnectedCard provider={connection.workspace.provider} />;
   }

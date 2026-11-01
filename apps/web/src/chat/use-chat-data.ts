@@ -39,7 +39,7 @@ const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
   data === undefined ? null : data.items.length;
 
 const NO_WORKSPACES = [] as const;
-const CONNECT_POLL_MS = 2000;
+const CONNECT_POLL_MS = 1000;
 
 export function useChatData(
   view: ChatView,

@@ -153,6 +153,7 @@ const start = async () => {
   auth = desktopAuth;
   handleInvokes({
     openSlack,
+    prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
     signInSlack: async (request) => {
       await slackView.signIn(request).finally(() => slack.sync(true));
     },

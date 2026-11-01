@@ -6,7 +6,7 @@ const EMAIL_WAIT_MS = 1500;
 
 const emails = new Map<string, Promise<string | null>>();
 
-export const prefetchSlackEmail = (connection: WorkspaceConnection) => {
+const prefetchSlackEmail = (connection: WorkspaceConnection) => {
   const key = `${connection.workspace.id}:${connection.account.memberId}`;
   const known = emails.get(key);
   if (known !== undefined) {
@@ -23,6 +23,16 @@ export const prefetchSlackEmail = (connection: WorkspaceConnection) => {
     });
   emails.set(key, lookup);
   return lookup;
+};
+
+export const prepareSlackSignIn = (connection: WorkspaceConnection) => {
+  if (desktop === null || connection.workspace.provider !== "slack") {
+    return;
+  }
+  prefetchSlackEmail(connection).catch(() => undefined);
+  desktop
+    .invoke("prepareSlackSignIn", connection.workspace.domain)
+    .catch(() => undefined);
 };
 
 const ownEmail = (connection: WorkspaceConnection) =>
