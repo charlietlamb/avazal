@@ -16,10 +16,11 @@ const LocalBudget = Layer.succeed(
   })
 );
 
-const SandboxConfig = Layer.succeed(SlackConfig, {
+export const SandboxConfig = Layer.succeed(SlackConfig, {
   apiUrl: "https://slack.com/api",
   appId: Option.none(),
   appListed: false,
+  canvasRichWrites: true,
   appToken: Option.none(),
   botToken: Option.none(),
   signingSecret: Option.none(),

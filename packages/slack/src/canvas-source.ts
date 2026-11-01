@@ -9,6 +9,7 @@ import {
   sameCanvas,
   verifiesCanvas,
 } from "./canvas-contract";
+import { SlackConfig } from "./config";
 import { Empty } from "./schemas/responses";
 import { SurfaceFileInfo } from "./schemas/surfaces";
 import { type Caller, SlackApiError, SlackWire, type WireError } from "./wire";
@@ -44,6 +45,7 @@ export const SlackCanvasSourceLive = Layer.effect(
   SlackCanvasSource,
   Effect.gen(function* () {
     const wire = yield* SlackWire;
+    const { canvasRichWrites } = yield* SlackConfig;
     const read: CanvasSource["read"] = (caller, id) =>
       Effect.gen(function* () {
         const { file } = yield* wire.call(
@@ -96,7 +98,9 @@ export const SlackCanvasSourceLive = Layer.effect(
         }
         const steps: CanvasStep[] = [];
         if (local.markdown !== base.markdown) {
-          const body = canvasBodyStep(input);
+          const body = canvasBodyStep(input, {
+            richWrites: canvasRichWrites,
+          });
           if (body._tag === "Refused") {
             return { _tag: "Unsupported", reason: body.reason } as const;
           }

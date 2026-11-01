@@ -123,6 +123,7 @@ const SlackConfigs = Layer.effect(
       apiUrl: fake.apiUrl,
       appId: Option.some(TEST_APP_ID),
       appListed: true,
+      canvasRichWrites: true,
       appToken: Option.none(),
       botToken: Option.some(Redacted.make(botToken)),
       signingSecret: Option.some(Redacted.make(TEST_SLACK_SIGNING_SECRET)),

@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import {
+  type CanvasWriteOptions,
   canvasReadIssue,
   canvasStructure,
   canvasWriteIssue,
@@ -85,14 +86,14 @@ const refused = (reason: string): CanvasBodyStep => ({
 
 const ready = (step: CanvasStep): CanvasBodyStep => ({ _tag: "Step", step });
 
-export const canvasBodyStep = ({
-  base,
-  local,
-  bodyWrite = "append-only",
-}: CanvasWriteRequest): CanvasBodyStep => {
+export const canvasBodyStep = (
+  { base, local, bodyWrite = "append-only" }: CanvasWriteRequest,
+  options: CanvasWriteOptions
+): CanvasBodyStep => {
   if (bodyWrite === "replace-document") {
     const issue =
-      canvasWriteIssue(base.markdown) ?? canvasWriteIssue(local.markdown);
+      canvasWriteIssue(base.markdown, options) ??
+      canvasWriteIssue(local.markdown, options);
     return issue === undefined
       ? ready({
           _tag: "ReplaceDocument",
@@ -109,7 +110,7 @@ export const canvasBodyStep = ({
   ) {
     return { _tag: "Refused", reason: NEEDS_REPLACEMENT };
   }
-  const issue = canvasWriteIssue(appended);
+  const issue = canvasWriteIssue(appended, options);
   return issue === undefined
     ? ready({ _tag: "Append", markdown: slackEditMarkdown(appended) })
     : refused(issue);

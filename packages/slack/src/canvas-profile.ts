@@ -213,16 +213,37 @@ export const canvasReadIssue = (markdown: string): string | undefined => {
   return;
 };
 
-export const canvasWriteIssue = (markdown: string): string | undefined => {
-  const issue = canvasReadIssue(markdown);
-  if (issue !== undefined) {
-    return issue;
-  }
-  const { tokens } = maskSlackTokens(markdown);
-  return tokens.every(isMentionToken)
-    ? undefined
-    : "Slack has no verified write syntax for @here, user group and date tokens";
+export interface CanvasWriteOptions {
+  readonly richWrites: boolean;
+}
+
+const writtenTokens = (markdown: string) => {
+  const analysis = analyze(markdown);
+  return analysis === undefined
+    ? []
+    : analysis.tokens.filter((_, index) => analysis.textTokens.has(index));
 };
+
+const richIssue = (markdown: string): string | undefined => {
+  if (writtenTokens(markdown).length > 0) {
+    return "Mentions, dates and @here can't be saved to Slack from Avazal yet";
+  }
+  return splitFencedDivs(markdown).segments.some(
+    (segment) => segment.kind === "div"
+  )
+    ? "Callouts can't be saved to Slack from Avazal yet"
+    : undefined;
+};
+
+export const canvasWriteIssue = (
+  markdown: string,
+  { richWrites }: CanvasWriteOptions
+): string | undefined =>
+  canvasReadIssue(markdown) ??
+  (richWrites ? undefined : richIssue(markdown)) ??
+  (writtenTokens(markdown).every(isMentionToken)
+    ? undefined
+    : "Slack has no verified write syntax for @here, user group and date tokens");
 
 const withoutPositions = (key: string, value: unknown) =>
   key === "position" ? undefined : value;

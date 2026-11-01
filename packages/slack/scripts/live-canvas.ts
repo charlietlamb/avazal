@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { Effect, Layer, Redacted } from "effect";
 import type { CanvasSnapshot } from "../src/canvas-contract";
 import { SlackCanvasSource, SlackCanvasSourceLive } from "../src/canvas-source";
-import { SandboxWire } from "./sandbox";
+import { SandboxConfig, SandboxWire } from "./sandbox";
 import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
 
 const PARITY = "C0CBU6N0XKK";
@@ -300,7 +300,11 @@ const sourceChecks = (canvas: string, title: string, user: string) =>
     yield* record(`conflict (${conflict._tag})`, conflict._tag === "Conflict");
     return results;
   }).pipe(
-    Effect.provide(SlackCanvasSourceLive.pipe(Layer.provide(SandboxWire)))
+    Effect.provide(
+      SlackCanvasSourceLive.pipe(
+        Layer.provide(Layer.merge(SandboxWire, SandboxConfig))
+      )
+    )
   );
 
 const createScratch = async (title: string) => {
