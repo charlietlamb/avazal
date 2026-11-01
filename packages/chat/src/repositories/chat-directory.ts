@@ -5,6 +5,7 @@ import {
   chatAccount,
   chatConversation,
   chatConversationMember,
+  chatMember,
   chatMembership,
   chatPresence,
   chatUsergroup,
@@ -267,7 +268,7 @@ export const ChatDirectoryLive = Layer.effect(
             leftAt: chatMembership.leftAt,
             accountId: chatMembership.accountId,
             preview: chatMembership.preview,
-            memberCount: sql<number>`(select count(*)::int from ${chatConversationMember} where ${chatConversationMember.conversationId} = ${chatConversation.id})`,
+            memberCount: sql<number>`(select count(*)::int from ${chatConversationMember} where ${chatConversationMember.conversationId} = ${chatConversation.id} and not exists (select 1 from ${chatMember} where ${chatMember.workspaceId} = ${chatConversationMember.workspaceId} and ${chatMember.externalId} = ${chatConversationMember.memberExternalId} and ${chatMember.kind} in ('bot', 'app', 'system')))`,
           })
           .from(chatConversation)
           .leftJoin(
