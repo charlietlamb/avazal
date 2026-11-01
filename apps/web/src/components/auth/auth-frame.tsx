@@ -12,7 +12,7 @@ export function AuthFrame({
   children,
 }: {
   readonly title: string;
-  readonly body: string;
+  readonly body?: string;
   readonly children?: ReactNode;
 }) {
   return (
@@ -25,7 +25,9 @@ export function AuthFrame({
           <h1 className="font-heading font-medium text-ink text-page">
             {title}
           </h1>
-          <p className="text-label text-muted-foreground">{body}</p>
+          {body === undefined ? null : (
+            <p className="text-label text-muted-foreground">{body}</p>
+          )}
         </div>
         {children}
       </section>
