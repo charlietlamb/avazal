@@ -91,6 +91,7 @@
   },
   "scripts": {
     "desktop:update": "bash apps/desktop/scripts/update-local.sh",
+    "desktop:release": "bash apps/desktop/scripts/release.sh",
     "dev:desktop": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev:desktop",
     "dev": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev",
     "build": "turbo run build",

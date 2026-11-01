@@ -1,23 +1,34 @@
 import { Button } from "@avazal/ui/components/button";
-import { ArrowClockwiseIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
+import { ArrowCircleUpIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useDesktopUpdate } from "@/lib/use-desktop-update";
 
 export function UpdateButton() {
   const { state, install } = useDesktopUpdate();
-  const ready = state.status === "ready";
-  const label = ready ? "Restart to update Avazal" : "Reload Avazal";
-  const Icon = ready ? DownloadSimpleIcon : ArrowClockwiseIcon;
+  if (state.status === "ready") {
+    return (
+      <Button
+        className="gap-1.5 px-2 text-brand-text text-sm hover:text-brand-text"
+        data-design="update"
+        onClick={install}
+        size="sm"
+        title={`Restart to update to Avazal ${state.version}`}
+        variant="titlebar"
+      >
+        <ArrowCircleUpIcon className="size-3.5" weight="bold" />
+        Update
+      </Button>
+    );
+  }
   return (
     <Button
-      aria-label={label}
-      className={ready ? "text-success hover:text-success" : undefined}
+      aria-label="Reload Avazal"
       data-design="update"
-      onClick={ready ? install : () => window.location.reload()}
+      onClick={() => window.location.reload()}
       size="icon-sm"
-      title={label}
+      title="Reload Avazal"
       variant="titlebar"
     >
-      <Icon className="size-4" />
+      <ArrowClockwiseIcon className="size-4" />
     </Button>
   );
 }
