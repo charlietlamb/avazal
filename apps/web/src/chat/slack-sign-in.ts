@@ -2,10 +2,34 @@ import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { fetchProfile } from "@/chat/directory-api";
 import { desktop } from "@/lib/desktop";
 
-const ownEmail = (connection: WorkspaceConnection) =>
-  fetchProfile(connection.workspace.id, connection.account.memberId)
+const EMAIL_WAIT_MS = 1500;
+
+const emails = new Map<string, Promise<string | null>>();
+
+export const prefetchSlackEmail = (connection: WorkspaceConnection) => {
+  const key = `${connection.workspace.id}:${connection.account.memberId}`;
+  const known = emails.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const lookup = fetchProfile(
+    connection.workspace.id,
+    connection.account.memberId
+  )
     .then((profile) => profile.member.email)
-    .catch(() => null);
+    .catch(() => {
+      emails.delete(key);
+      return null;
+    });
+  emails.set(key, lookup);
+  return lookup;
+};
+
+const ownEmail = (connection: WorkspaceConnection) =>
+  Promise.race([
+    prefetchSlackEmail(connection),
+    new Promise<null>((resolve) => setTimeout(resolve, EMAIL_WAIT_MS, null)),
+  ]);
 
 export const signInToSlack = async (
   connection: WorkspaceConnection,

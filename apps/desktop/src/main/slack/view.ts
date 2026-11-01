@@ -20,8 +20,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const LOAD_TIMEOUT_MS = 15_000;
 const TOKEN_TRIES = 20;
 const TOKEN_POLL_MS = 500;
-const MINT_TRIES = 25;
-const MINT_POLL_MS = 1000;
+const MINT_TRIES = 100;
+const MINT_POLL_MS = 250;
+const BOOT_TIMEOUT_MS = 5000;
+const BOOT_TOKEN = /"api_token":"(xoxc-[^"]+)"/;
 const SIGN_IN_TIMEOUT_MS = 15 * 60 * 1000;
 const MISS_TTL_MS = 15 * 60 * 1000;
 const CONFIG_EXPR = `location.origin === ${JSON.stringify(SLACK_ORIGIN)} ? localStorage.getItem('localConfig_v2') : null`;
@@ -147,6 +149,46 @@ export const createSlackView = ({
     delete requestHeaders[tagName];
     done({ requestHeaders });
   });
+
+  const bootToken = (domain: string | null) =>
+    new Promise<string | null>((resolve) => {
+      if (domain === null) {
+        resolve(null);
+        return;
+      }
+      let settled = false;
+      const settle = (found: string | null) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        resolve(found);
+      };
+      const request = net.request({
+        method: "GET",
+        url: signInUrl(domain),
+        session: slackSession,
+        useSessionCookies: true,
+      });
+      const timer = setTimeout(() => {
+        request.abort();
+        settle(null);
+      }, BOOT_TIMEOUT_MS);
+      request.setHeader(DESKTOP_HEADER, marker);
+      let page = "";
+      request.on("response", (response) => {
+        response.on("data", (chunk) => {
+          page += chunk;
+        });
+        response.on("end", () => settle(BOOT_TOKEN.exec(page)?.[1] ?? null));
+        response.on("aborted", () => settle(null));
+        response.on("error", () => settle(null));
+      });
+      request.on("abort", () => settle(null));
+      request.on("error", () => settle(null));
+      request.end();
+    });
 
   const post = (method: string, body: URLSearchParams) =>
     new Promise<SlackResponse>((resolve) => {
@@ -321,19 +363,19 @@ export const createSlackView = ({
     return fetchToken(teamId);
   };
 
-  const mintToken = (teamId: string) =>
-    withTokenWindow((window) =>
-      pollTeams(window, MINT_TRIES, MINT_POLL_MS, (teams) =>
-        slackTokenFor(teams, teamId)
-      )
-    )
-      .catch(() => null)
-      .then((found) => {
-        if (found !== null) {
-          tokens.set(teamId, found);
-        }
-        return found;
-      });
+  const mintToken = async (teamId: string, domain: string | null) => {
+    const found =
+      (await bootToken(domain)) ??
+      (await withTokenWindow((window) =>
+        pollTeams(window, MINT_TRIES, MINT_POLL_MS, (teams) =>
+          slackTokenFor(teams, teamId)
+        )
+      ).catch(() => null));
+    if (found !== null) {
+      tokens.set(teamId, found);
+    }
+    return found;
+  };
 
   const clear = async () => {
     generation += 1;
@@ -359,14 +401,17 @@ export const createSlackView = ({
   let signingIn: { window: BrowserWindow; done: Promise<boolean> } | null =
     null;
 
-  const awaitSignIn = ({ teamId, domain, email }: SlackSignInRequest) => {
+  const awaitSignIn = (
+    { teamId, domain, email }: SlackSignInRequest,
+    needed: Promise<boolean>
+  ) => {
     const owner = parent();
     const window = makeWindow(
       owner === null || owner.isDestroyed() ? null : owner
     );
     guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
-    window.once("ready-to-show", () => {
-      if (!window.isDestroyed()) {
+    window.once("ready-to-show", async () => {
+      if ((await needed) && !window.isDestroyed()) {
         window.show();
       }
     });
@@ -386,7 +431,7 @@ export const createSlackView = ({
           return;
         }
         cooling.clear();
-        resolve((await mintToken(teamId)) !== null);
+        resolve((await mintToken(teamId, domain)) !== null);
       };
       const timer = setTimeout(() => finish(false), SIGN_IN_TIMEOUT_MS);
       const arrive = (_event: Electron.Event, url: string) => {
@@ -424,22 +469,31 @@ export const createSlackView = ({
     }
     if (request.fresh) {
       await clear();
-    } else {
-      tokens.delete(request.teamId);
-      const stored = await storedToken(request.teamId);
-      if (stored !== null) {
-        tokens.set(request.teamId, stored);
-        cooling.delete(request.teamId);
-        return true;
-      }
     }
-    const current = awaitSignIn(request);
+    tokens.delete(request.teamId);
+    const stored = request.fresh
+      ? Promise.resolve(null)
+      : storedToken(request.teamId);
+    const current = awaitSignIn(
+      request,
+      stored.then((found) => found === null)
+    );
     signingIn = current;
-    return current.done.finally(() => {
+    const finished = current.done.finally(() => {
       if (signingIn === current) {
         signingIn = null;
       }
     });
+    const found = await stored;
+    if (found === null) {
+      return finished;
+    }
+    tokens.set(request.teamId, found);
+    cooling.delete(request.teamId);
+    if (!current.window.isDestroyed()) {
+      current.window.destroy();
+    }
+    return true;
   };
 
   return { session: slackSession, clear, post, refresh, signIn, token };

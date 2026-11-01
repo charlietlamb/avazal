@@ -2,10 +2,10 @@ import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Button } from "@avazal/ui/components/button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { conversationTitle, sidebarSections } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
-import { signInToSlack } from "@/chat/slack-sign-in";
+import { prefetchSlackEmail, signInToSlack } from "@/chat/slack-sign-in";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useSlackSession } from "@/chat/use-slack-session";
 import {
@@ -138,14 +138,22 @@ function SidebarNotice({
   readonly state: WorkspaceState;
 }) {
   const session = useSlackSession(connection.workspace.id);
+  const needsSignIn =
+    session === "signed_out" || session === "account_mismatch";
+  useEffect(() => {
+    if (needsSignIn) {
+      prefetchSlackEmail(connection).catch(() => undefined);
+    }
+  }, [needsSignIn, connection]);
   if (state === "disconnected") {
     return <SidebarDisconnectedCard provider={connection.workspace.provider} />;
   }
-  if (session === "signed_out" || session === "account_mismatch") {
+  if (needsSignIn) {
     return (
       <SidebarDisconnectedCard
         action={{
           label: "Sign in to Slack",
+          pendingLabel: "Signing in…",
           run: () => signInToSlack(connection, session === "account_mismatch"),
         }}
         provider={connection.workspace.provider}
