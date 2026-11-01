@@ -82,6 +82,23 @@ const signInUrl = (domain: string | null) =>
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null;
 
+const CLOSE_URL = "https://avazal.invalid/close-sign-in";
+
+const CLOSE_BUTTON = `(() => {
+  if (document.getElementById("avazal-close-sign-in")) {
+    return;
+  }
+  const button = document.createElement("button");
+  button.id = "avazal-close-sign-in";
+  button.type = "button";
+  button.textContent = "Cancel";
+  button.setAttribute("style", "position:fixed;top:14px;right:14px;z-index:2147483647;padding:6px 12px;border-radius:6px;border:1px solid rgba(0,0,0,0.15);background:#fff;color:#1d1c1d;font:500 13px/18px -apple-system,system-ui,sans-serif;cursor:pointer");
+  button.addEventListener("click", () => {
+    location.href = ${JSON.stringify(CLOSE_URL)};
+  });
+  document.documentElement.append(button);
+})()`;
+
 const PREPARE_TRIES = 40;
 const PREPARE_POLL_MS = 250;
 
@@ -460,6 +477,22 @@ export const createSlackView = ({
       owner === null || owner.isDestroyed() ? null : owner
     );
     guardNavigation(window, (url) => signInAllows(url) && !signedInPage(url));
+    const contents = window.webContents;
+    contents.on("will-navigate", (event, url) => {
+      if (url === CLOSE_URL) {
+        event.preventDefault();
+        window.close();
+      }
+    });
+    contents.on("before-input-event", (event, input) => {
+      if (input.type === "keyDown" && input.key === "Escape") {
+        event.preventDefault();
+        window.close();
+      }
+    });
+    contents.on("dom-ready", () => {
+      contents.executeJavaScript(CLOSE_BUTTON, true).catch(() => undefined);
+    });
     const contentsId = window.webContents.id;
     sheets.add(contentsId);
     window.once("closed", () => sheets.delete(contentsId));
