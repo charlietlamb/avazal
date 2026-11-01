@@ -22,6 +22,10 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { ChatSidebarNav } from "@/components/chat/chat-sidebar-nav";
 import { ChatSidebarRow } from "@/components/chat/chat-sidebar-row";
 import { SidebarDisconnectedCard } from "@/components/chat/sidebar-disconnected-card";
+import {
+  FullSyncCard,
+  FullSyncProgress,
+} from "@/components/chat/sidebar-full-sync";
 import { SidebarPlaceholder } from "@/components/chat/sidebar-placeholder";
 import { SidebarSyncStrip } from "@/components/chat/sidebar-sync-strip";
 import { WorkspaceTitle } from "@/components/chat/workspace-title";
@@ -117,17 +121,6 @@ const syncOfRows = (
   };
 };
 
-const SESSION_NOTICE = {
-  signed_out: {
-    title: "Sign in to Slack",
-    body: "Brings in your history and followed threads.",
-  },
-  account_mismatch: {
-    title: "Different Slack account",
-    body: "Sign in as the account you connected to keep importing.",
-  },
-} as const;
-
 function SidebarNotice({
   connection,
   rows,
@@ -150,14 +143,9 @@ function SidebarNotice({
   }
   if (needsSignIn) {
     return (
-      <SidebarDisconnectedCard
-        action={{
-          label: "Sign in to Slack",
-          pendingLabel: "Signing in…",
-          run: () => signInToSlack(connection, session === "account_mismatch"),
-        }}
-        provider={connection.workspace.provider}
-        {...SESSION_NOTICE[session]}
+      <FullSyncCard
+        reason={session}
+        signIn={() => signInToSlack(connection, session === "account_mismatch")}
       />
     );
   }
@@ -171,9 +159,9 @@ function SidebarNotice({
   }
   if (state === "importing") {
     return (
-      <SidebarSyncStrip
+      <FullSyncProgress
         count={historyCount(connection)}
-        label="Importing history"
+        fullSync={session === "ok"}
       />
     );
   }
