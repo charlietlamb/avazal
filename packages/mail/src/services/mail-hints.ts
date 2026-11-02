@@ -1,4 +1,4 @@
-import { DatabaseConfig } from "@avazal/db/config";
+import { DatabaseConfig, listenUrl } from "@avazal/db/config";
 import type { Session } from "@avazal/schema/principal";
 import {
   Context,
@@ -84,7 +84,7 @@ export const MailHintsLive = Layer.scoped(
     const listen = Effect.acquireRelease(
       Effect.promise(async () => {
         const client = new Client({
-          connectionString: Redacted.value(config.url),
+          connectionString: Redacted.value(listenUrl(config.url)),
         });
         await client.connect();
         client.on("notification", (message) => publish(message.payload));

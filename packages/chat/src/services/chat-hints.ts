@@ -1,4 +1,4 @@
-import { DatabaseConfig } from "@avazal/db/config";
+import { DatabaseConfig, listenUrl } from "@avazal/db/config";
 import type { ChatHint } from "@avazal/schema/chat";
 import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
@@ -104,7 +104,7 @@ export const ChatHintsLive = Layer.scoped(
     const listen = Effect.acquireRelease(
       Effect.promise(async () => {
         const client = new Client({
-          connectionString: Redacted.value(config.url),
+          connectionString: Redacted.value(listenUrl(config.url)),
         });
         await client.connect();
         client.on("notification", (message) =>
