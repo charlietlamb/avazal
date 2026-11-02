@@ -111,6 +111,8 @@ describe("sidebarGroups without imported sections", () => {
       layout(
         sidebarGroups(DEFAULT_SECTIONS, preferenceRows, null, {
           hideMuted: false,
+          now: 0,
+          show: "all",
           sort: "recent",
           title,
         })
@@ -122,7 +124,13 @@ describe("sidebarGroups without imported sections", () => {
   });
 
   test("hides muted channels unless one is open", () => {
-    const options = { hideMuted: true, sort: "alphabetical", title } as const;
+    const options = {
+      hideMuted: true,
+      now: 0,
+      show: "all",
+      sort: "alphabetical",
+      title,
+    } as const;
     expect(
       byLabel(
         sidebarGroups(DEFAULT_SECTIONS, preferenceRows, null, options),
@@ -239,6 +247,74 @@ describe("sidebarGroups with imported sections", () => {
     ).toEqual([
       ["Channels", ["general"]],
       ["Direct messages", ["bot"]],
+    ]);
+  });
+});
+
+describe("sidebarGroups show filter", () => {
+  const now = Date.parse("2026-11-02T12:00:00Z");
+  const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000);
+  const rows = [
+    row("fresh", { latestMessageAt: daysAgo(3) }),
+    row("stale", { latestMessageAt: daysAgo(90) }),
+    row("noisy", { latestMessageAt: daysAgo(90) }, { unread: 4 }),
+    row("hushed", { latestMessageAt: daysAgo(90) }, { unread: 4, muted: true }),
+    row(
+      "pinged",
+      { latestMessageAt: daysAgo(90) },
+      { mentions: 1, muted: true }
+    ),
+    row("fav", { latestMessageAt: daysAgo(90) }),
+  ];
+  const sections = [section("stars", ["fav"]), ...DEFAULT_SECTIONS];
+  const shown = (
+    show: "all" | "unreads" | "active",
+    activeId?: `chcv_${string}`
+  ) =>
+    sidebarGroups(
+      sections,
+      rows,
+      activeId === undefined ? null : ConversationId.make(activeId),
+      {
+        hideMuted: false,
+        now,
+        show,
+        sort: "alphabetical",
+        title: (conversation) => conversation.name ?? "",
+      }
+    );
+
+  test("all keeps every joined channel", () => {
+    expect(byLabel(shown("all"), "Channels")).toEqual([
+      "fresh",
+      "hushed",
+      "noisy",
+      "pinged",
+      "stale",
+    ]);
+  });
+
+  test("unreads keeps unmuted unreads, mentions and stars", () => {
+    expect(layout(shown("unreads"))).toEqual([
+      ["Starred", ["fav"]],
+      ["Channels", ["noisy", "pinged"]],
+      ["Direct messages", []],
+    ]);
+  });
+
+  test("active adds channels with a message in the last 30 days", () => {
+    expect(byLabel(shown("active"), "Channels")).toEqual([
+      "fresh",
+      "noisy",
+      "pinged",
+    ]);
+  });
+
+  test("the open conversation always shows", () => {
+    expect(byLabel(shown("unreads", "chcv_stale"), "Channels")).toEqual([
+      "noisy",
+      "pinged",
+      "stale",
     ]);
   });
 });

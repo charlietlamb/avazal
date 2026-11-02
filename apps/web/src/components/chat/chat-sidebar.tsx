@@ -217,6 +217,8 @@ export function ChatSidebar({
   const { preferences } = useChatPreferences();
   const groups = sidebarGroups(sections, rows ?? [], activeId, {
     hideMuted: preferences.hideMuted,
+    now: Date.now(),
+    show: preferences.sidebarShow,
     sort: preferences.sort,
     title: (conversation) => conversationTitle(conversation, members),
   }).filter(
