@@ -1,11 +1,10 @@
+import { localMidnight } from "@avazal/calendar/event-time";
 import type {
   Availability,
-  CalendarDate,
   EventKind,
   EventTime,
 } from "@avazal/schema/calendar";
 import type { HoldVisibility, Interval } from "@avazal/schema/scheduling";
-import { instantAt } from "./weekly-range";
 
 export type BusyWeight = "focus" | "hard" | "hold" | "soft";
 
@@ -26,11 +25,6 @@ const KIND_WEIGHTS: Partial<Record<EventKind, BusyWeight>> = {
   avazalHold: "hold",
   focusTime: "focus",
   outOfOffice: "hard",
-};
-
-export const localMidnight = (date: CalendarDate, timeZone: string) => {
-  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  return instantAt({ year, month, day }, 0, timeZone);
 };
 
 const intervalOf = (time: EventTime, timeZone: string): Interval =>
