@@ -19,6 +19,12 @@ const server: ReturnType<typeof Bun.serve> = Bun.serve({
         headers: { "content-type": "text/html" },
       });
     }
+    if (pathname === "/large") {
+      return new Response(
+        `<title>Large launch page</title>${"<p>filler</p>".repeat(60_000)}`,
+        { headers: { "content-type": "text/html" } }
+      );
+    }
     if (pathname === "/json") {
       return Response.json({ title: "not a page" });
     }
@@ -77,6 +83,10 @@ describe("PageTitles", () => {
 
   test("drops a title that is just the site's home page title", async () => {
     expect(await titleOf("/app/42")).toBeNull();
+  });
+
+  test("reads the title from the head of a page past the size cap", async () => {
+    expect(await titleOf("/large")).toBe("Large launch page");
   });
 
   test("ignores responses that are not html", async () => {

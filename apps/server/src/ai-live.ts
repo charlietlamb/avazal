@@ -28,6 +28,7 @@ import { GooglePeopleLive } from "@avazal/contacts/google-people";
 import { PeopleSyncLive } from "@avazal/contacts/people-sync";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { ImageLinksLive } from "@avazal/mail/image-links";
+import { LinkMediaLive } from "@avazal/mail/link-media";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfigLive } from "@avazal/mail/outbox-config";
 import { OutboxQueueLive } from "@avazal/mail/outbox-queue";
@@ -65,6 +66,7 @@ export const AiLive = Layer.mergeAll(
   ImageLinksLive,
   RemoteImagesLive,
   PageTitlesLive,
+  LinkMediaLive,
   ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
 ).pipe(
   Layer.provideMerge(DraftTriggerLive),

@@ -62,6 +62,7 @@ import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
 import { ImageLinksLive } from "@avazal/mail/image-links";
+import { LinkMediaLive } from "@avazal/mail/link-media";
 import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
@@ -268,6 +269,7 @@ const aiServices = (
     ImageLinksLive,
     RemoteImagesLive,
     PageTitlesLive,
+    LinkMediaLive,
     ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
   ).pipe(
     Layer.provideMerge(ClassifierLive),

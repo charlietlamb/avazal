@@ -12,10 +12,10 @@ import {
   type TaskRef,
   valueFits,
 } from "@avazal/schema/tasks";
-import { Option } from "effect";
-import type {
+import { Option, Schema } from "effect";
+import {
   SlackListColumn,
-  SlackListField,
+  type SlackListField,
   SlackListItem,
 } from "../schemas/surfaces";
 import { toIds } from "./ids";
@@ -487,3 +487,23 @@ export const slackCell = (
     cell: { column_id: column.id, [codec.key]: codec.encode(value) },
   };
 };
+
+const ListRecord = Schema.Struct({
+  record: Schema.Struct({
+    record_id: Schema.String,
+    fields: Schema.Array(Schema.Unknown),
+  }),
+  schema: Schema.Array(SlackListColumn),
+});
+const decodeListRecord = Schema.decodeUnknownOption(ListRecord);
+const decodeListItem = Schema.decodeUnknownOption(SlackListItem);
+
+export const listRecordTask = (raw: unknown) =>
+  Option.gen(function* () {
+    const { record, schema } = yield* decodeListRecord(raw);
+    const item = yield* decodeListItem({
+      id: record.record_id,
+      fields: record.fields,
+    });
+    return { fields: schema.map(toTaskField), task: toTask(schema, item) };
+  }).pipe(Option.getOrNull);

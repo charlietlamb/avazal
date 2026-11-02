@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { Member } from "./chat";
 import { ConversationId, ExternalId } from "./chat-ids";
 import { BroadcastRange, mentionTargets, RichText } from "./chat-rich-text";
-import { ProviderLink } from "./chat-surfaces";
+import { ProviderLink } from "./provider-link";
 
 export const TaskSourceRef = Schema.Union(
   Schema.TaggedStruct("SlackList", {

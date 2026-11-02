@@ -10,13 +10,16 @@ import {
   sharedMessageContent,
   sharedMessageUrl,
 } from "@/chat/shared-message-content";
+import { taskPreviewsOf } from "@/chat/task-preview";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chips";
 import { ImageAttachment } from "@/components/chat/image-attachment";
 import { ImageGrid } from "@/components/chat/image-grid";
+import { LinkScreenshots } from "@/components/chat/link-screenshots";
 import { EditedMark } from "@/components/chat/message/edited-mark";
 import { ReactionPills } from "@/components/chat/reaction-pills";
+import { LinkTasks } from "@/components/chat/rich/link-tasks";
 import { LinkTitles, linkTitlesOf } from "@/components/chat/rich/link-titles";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SnippetFile } from "@/components/chat/snippet-file";
@@ -101,18 +104,28 @@ export function MessagePayload({
       {showContent ? (
         <div className="flex items-baseline gap-1.5">
           <LinkTitles value={linkTitlesOf(attachments)}>
-            <RichTextView
-              className={cn(
-                tone === "quiet" && "text-ink-secondary",
-                me && "text-ink-secondary italic"
-              )}
-              content={me ? withActor(content, actor) : content}
-            />
+            <LinkTasks
+              value={{
+                conversation: message.conversationId,
+                previews: taskPreviewsOf(attachments),
+              }}
+            >
+              <RichTextView
+                className={cn(
+                  tone === "quiet" && "text-ink-secondary",
+                  me && "text-ink-secondary italic"
+                )}
+                content={me ? withActor(content, actor) : content}
+              />
+            </LinkTasks>
           </LinkTitles>
           {message.editedAt === null ? null : (
             <EditedMark at={message.editedAt} />
           )}
         </div>
+      ) : null}
+      {showContent ? (
+        <LinkScreenshots attachments={attachments} content={content} />
       ) : null}
       <MessageImages files={message.files.filter(isImageFile)} />
       {message.files.filter(isVideoFile).map((file) => (
@@ -125,6 +138,7 @@ export function MessagePayload({
       {attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}
+          conversation={message.conversationId}
           key={`${attachment._tag}:${index}`}
           sourceUrl={sharedMessageUrl(message, attachment)}
         />

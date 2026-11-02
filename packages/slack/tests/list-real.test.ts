@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { ExternalId } from "@avazal/schema/chat-ids";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { Schema } from "effect";
+import { legacyAttachments } from "../src/mapping/attachments";
 import { slackCell, toTask, toTaskField } from "../src/mapping/tasks";
+import { SlackAttachment } from "../src/schemas/attachments";
 import { ListItems, SlackListColumn } from "../src/schemas/surfaces";
 import real from "./fixtures/list-bug-tracker.json";
+import recordUnfurl from "./fixtures/list-record-unfurl.json";
 
 const columns = Schema.decodeUnknownSync(Schema.Array(SlackListColumn))(
   real.schema
@@ -116,6 +120,47 @@ describe("a real Slack bug tracker list", () => {
     const task = toTask(columns, item);
     expect(task.values[field("Status").id]).toEqual({ _tag: "Empty" });
     expect(task.values[field("Name").id]?._tag).toBe("Text");
+  });
+
+  test("maps a shared list record link to a task preview", () => {
+    const [preview] = legacyAttachments([
+      Schema.decodeUnknownSync(SlackAttachment)(recordUnfurl),
+    ]);
+    if (preview?._tag !== "TaskPreview") {
+      throw new Error(`expected a task preview, got ${preview?._tag}`);
+    }
+    const fieldNamed = (name: string) =>
+      preview.fields.find((entry) => entry.name === name)?.id ?? "";
+    const name = preview.task.values[fieldNamed("Name")];
+    expect({
+      url: preview.url,
+      sourceId: preview.sourceId as string,
+      sourceTitle: preview.sourceTitle,
+      id: preview.task.id as string,
+      title: name?._tag === "Text" ? plainText(name.rich) : null,
+      severity: preview.task.values[fieldNamed("Severity")],
+      submittedBy: preview.task.values[fieldNamed("Submitted by")],
+      assignee: preview.task.values[fieldNamed("Assignee")],
+    }).toEqual({
+      url: recordUnfurl.original_url,
+      sourceId: "F0CDU18FCTF",
+      sourceTitle: "Bug tracker",
+      id: "Rec0CETLVD188",
+      title: "App version 10.12 crashes",
+      severity: { _tag: "Choices", ids: ["OptT6D4G0LP"] },
+      submittedBy: { _tag: "People", ids: [ExternalId.make("U0CBNGCUAKY")] },
+      assignee: { _tag: "Empty" },
+    });
+  });
+
+  test("a list record that doesn't decode keeps the plain unfurl", () => {
+    const [fallback] = legacyAttachments([
+      Schema.decodeUnknownSync(SlackAttachment)({
+        ...recordUnfurl,
+        list_record: { record: {} },
+      }),
+    ]);
+    expect(fallback?._tag).toBe("Unfurl");
   });
 
   test("writes a status change in Slack's select shape", () => {

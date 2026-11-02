@@ -40,6 +40,8 @@ export const SlackAttachment = Schema.Struct({
   is_share: Schema.optional(Schema.Boolean),
   channel_id: Schema.optional(Schema.String),
   message_blocks: Schema.optional(Schema.Array(Schema.Unknown)),
+  file_id: Schema.optional(Schema.String),
+  list_record: Schema.optional(Schema.Unknown),
   actions: Schema.optional(Schema.Array(Schema.Unknown)),
 });
 export type SlackAttachment = typeof SlackAttachment.Type;

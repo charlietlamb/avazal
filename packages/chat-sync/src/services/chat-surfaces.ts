@@ -21,9 +21,9 @@ import type {
   FilesPage,
   HuddlesPage,
   MessageList,
-  ProviderLink,
 } from "@avazal/schema/chat-surfaces";
 import type { Session } from "@avazal/schema/principal";
+import type { ProviderLink } from "@avazal/schema/provider-link";
 import {
   type Task,
   type TaskCreate,

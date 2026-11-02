@@ -4,6 +4,7 @@ import type { SlackAttachment } from "../schemas/attachments";
 import { toId } from "./ids";
 import { mrkdwnToRichText, plainToRichText } from "./mrkdwn";
 import { decodeEntities } from "./mrkdwn-angle";
+import { listRecordTask } from "./tasks";
 import { epochSecondsToDate, optionalTsDate } from "./ts";
 
 const NAMED_COLORS: Readonly<Record<string, string>> = {
@@ -126,7 +127,26 @@ const share = (attachment: SlackAttachment): Attachment | null => {
   };
 };
 
+const taskPreview = (attachment: SlackAttachment): Attachment | null => {
+  const url = attachment.original_url ?? attachment.from_url;
+  const sourceId = toId(attachment.file_id);
+  const record = listRecordTask(attachment.list_record);
+  return url === undefined || sourceId === null || record === null
+    ? null
+    : {
+        _tag: "TaskPreview",
+        url,
+        sourceId,
+        sourceTitle: plain(attachment.author_name),
+        ...record,
+      };
+};
+
 const fromAttachment = (attachment: SlackAttachment): Attachment => {
+  const preview = taskPreview(attachment);
+  if (preview !== null) {
+    return preview;
+  }
   const isShare =
     attachment.is_msg_unfurl === true || attachment.is_share === true;
   const shared = isShare ? share(attachment) : null;

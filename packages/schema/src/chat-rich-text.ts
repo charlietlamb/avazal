@@ -174,3 +174,11 @@ export const mentionTargets = (content: RichText): readonly string[] => [
       .flatMap((inline) => inlineMentions(inline))
   ),
 ];
+
+export const linkUrls = (content: RichText): readonly string[] => [
+  ...new Set(
+    content.blocks
+      .flatMap(blockInlines)
+      .flatMap((inline) => (inline._tag === "Link" ? [inline.url] : []))
+  ),
+];

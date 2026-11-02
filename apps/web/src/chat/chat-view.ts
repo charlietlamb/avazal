@@ -7,6 +7,7 @@ import {
 import { LaterState } from "@avazal/schema/chat-saved";
 import { SearchType } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";
+import { taskItemOf, taskItemParam } from "@/chat/task-item";
 import { isPaneId, type PaneId } from "@/objects/object-pane-search";
 
 export const ACTIVITY_TABS = ["all", "dms", "mentions", "threads"] as const;
@@ -71,6 +72,7 @@ export interface ChatSearch {
   readonly details?: DetailsTab;
   readonly dir?: DirectoryTab;
   readonly error?: string;
+  readonly item?: string;
   readonly later?: LaterState;
   readonly message?: ExternalId;
   readonly pane?: PaneId;
@@ -91,6 +93,7 @@ export interface ChatSearchInput {
   readonly details?: unknown;
   readonly dir?: unknown;
   readonly error?: unknown;
+  readonly item?: unknown;
   readonly later?: unknown;
   readonly message?: unknown;
   readonly pane?: unknown;
@@ -171,12 +174,16 @@ const conversationParams = (
   conversation: ConversationId,
   search: ChatSearchInput
 ): ChatSearch => {
-  const thread = Option.getOrUndefined(decodeExternal(search.thread));
+  const item = taskItemOf(search);
+  const thread = item
+    ? undefined
+    : Option.getOrUndefined(decodeExternal(search.thread));
   const message = Option.getOrUndefined(decodeExternal(search.message));
   const details = Option.getOrUndefined(decodeDetailsTab(search.details));
   const panel = panelParam(conversationPanel({ panel: search.panel }));
   return {
     conversation,
+    ...(item ? { item: taskItemParam(item) } : {}),
     ...(thread ? { thread } : {}),
     ...(message ? { message } : {}),
     ...(details ? { details } : {}),
@@ -242,6 +249,7 @@ export const chatView = (search: ChatSearch): ChatView => {
 
 const CLEARED = {
   conversation: undefined,
+  item: undefined,
   message: undefined,
   thread: undefined,
   details: undefined,

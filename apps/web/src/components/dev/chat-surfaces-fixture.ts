@@ -8,8 +8,8 @@ import type {
   FileEntry,
   HuddlesPage,
   MessageList,
-  ProviderLink,
 } from "@avazal/schema/chat-surfaces";
+import type { ProviderLink } from "@avazal/schema/provider-link";
 import type { Task, TaskSource } from "@avazal/schema/tasks";
 import { launchTracker } from "@avazal/testing/chat-board-surfaces";
 import { chatBoard } from "@avazal/testing/chat-boards";
