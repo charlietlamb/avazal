@@ -2,7 +2,7 @@
 
 Status: built. Design: Paper "Charlie 2", boards CR1–CR3. Setup: `docs/runbooks/change-request-routine.md`.
 
-A pull-request icon in the tab bar (⌘J) opens a popover. A teammate describes a change and presses Send. The server fires a Claude Code routine once; Claude edits `avazal/core` on `claude/cr-<id>` and opens a PR. Avazal links to the Claude session; GitHub shows the PR.
+A pull-request icon in the tab bar (⌘J) opens a popover. A teammate describes a change and presses Send. The server fires a Claude Code routine once; Claude edits `charlietlamb/avazal` on `claude/cr-<id>` and opens a PR. Avazal links to the Claude session; GitHub shows the PR.
 
 ## Scope
 

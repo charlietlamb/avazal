@@ -62,7 +62,7 @@ export function ChangeRequestForm({
       <div className="flex items-center gap-2">
         <GitPullRequestIcon className="size-3.25 shrink-0 text-ink-faint" />
         <span className="min-w-0 flex-1 truncate text-ink-muted text-xs">
-          Opens a pull request on avazal/core
+          Opens a pull request on GitHub
         </span>
         <form.Subscribe selector={(state) => ready(state.values.prompt)}>
           {(filled) => (
