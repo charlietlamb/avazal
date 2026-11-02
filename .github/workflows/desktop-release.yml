@@ -48,4 +48,6 @@ jobs:
           aws-region: us-east-2
 
       - name: Build, sign and publish
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: bash apps/desktop/scripts/release.sh "${GITHUB_REF_NAME#desktop-v}"
