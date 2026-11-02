@@ -1,9 +1,11 @@
+import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { Attachment, ProviderBlocks } from "@avazal/schema/chat-message";
 import { APP_CONTENT } from "@/chat/app-content/decoders";
 import { AppBlocks } from "@/components/chat/app-blocks";
 import { AttachmentSource } from "@/components/chat/attachment-source";
 import { ColorBarCard, LegacyCard } from "@/components/chat/legacy-card";
 import { MessageShare } from "@/components/chat/message-share";
+import { TaskPreviewCard } from "@/components/chat/task-preview-card";
 import { UnfurlCard } from "@/components/chat/unfurl-card";
 
 function FramedBlocks({
@@ -30,12 +32,18 @@ function FramedBlocks({
 
 export function ChatAttachment({
   attachment,
+  conversation,
   sourceUrl,
 }: {
   readonly attachment: Attachment;
+  readonly conversation: ConversationId;
   readonly sourceUrl?: string;
 }) {
   switch (attachment._tag) {
+    case "TaskPreview":
+      return (
+        <TaskPreviewCard conversation={conversation} preview={attachment} />
+      );
     case "Unfurl":
       return <UnfurlCard unfurl={attachment} />;
     case "Card":

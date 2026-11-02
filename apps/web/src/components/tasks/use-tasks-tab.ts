@@ -7,10 +7,12 @@ import {
   type TaskSource,
 } from "@avazal/schema/tasks";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { memberName } from "@/chat/chat-directory";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { taskItemOf, taskItemSearch } from "@/chat/task-item";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import type {
   CellRef,
@@ -70,14 +72,12 @@ interface TabUi {
   readonly adding: boolean;
   readonly editing: CellRef | null;
   readonly search: string;
-  readonly selected: ExternalId | null;
 }
 
 const INITIAL_UI: TabUi = {
   adding: false,
   editing: null,
   search: "",
-  selected: null,
 };
 
 const mergePeople = (
@@ -118,6 +118,15 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
+  const navigate = useNavigate();
+  const shown = taskItemOf(useSearch({ strict: false }));
+  const selected = shown?.fileId === fileId ? shown.itemId : null;
+  const select = (itemId: ExternalId | null, replace = false) =>
+    navigate({
+      to: ".",
+      search: taskItemSearch(itemId === null ? null : { fileId, itemId }),
+      replace,
+    });
 
   const source = tasks.data ?? placeholder(conversation, fileId);
   const view = viewQuery.data ?? DEFAULT_TASK_VIEW;
@@ -126,8 +135,8 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
   const visible: readonly Task[] = applied.groups.flatMap((group) =>
     group.collapsed ? [] : group.tasks
   );
-  const selectedIndex = visible.findIndex((task) => task.id === ui.selected);
-  const selectedTask = source.tasks.find((task) => task.id === ui.selected);
+  const selectedIndex = visible.findIndex((task) => task.id === selected);
+  const selectedTask = source.tasks.find((task) => task.id === selected);
 
   const context: TasksContextValue = {
     adding: ui.adding,
@@ -136,7 +145,7 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
     edit: (change) => saveView(change(view)),
     editing: ui.editing,
     nameOf,
-    open: (itemId) => patchUi({ selected: itemId }),
+    open: (itemId) => select(itemId),
     people: mergePeople(listed, source.members),
     save: (itemId, fieldId, value) =>
       mutations.setValue({ itemId, fieldId, value }),
@@ -154,6 +163,7 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
       patchUi({ search: "" });
       context.edit(clearFilters);
     },
+    close: () => select(null),
     content: contentOf(applied, loading, ui.adding),
     context,
     enabled,
@@ -164,12 +174,15 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
         ? null
         : {
             task: selectedTask,
-            position: `Item ${selectedIndex + 1} of ${visible.length}`,
-            onClose: () => patchUi({ selected: null }),
+            position:
+              selectedIndex < 0
+                ? source.title
+                : `Item ${selectedIndex + 1} of ${visible.length}`,
+            onClose: () => select(null),
             onStep: (delta: number) => {
               const next = visible[selectedIndex + delta];
               if (next !== undefined) {
-                patchUi({ selected: next.id });
+                select(next.id, true);
               }
             },
           },

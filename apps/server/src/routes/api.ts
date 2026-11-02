@@ -136,6 +136,7 @@ import { listContacts } from "./contacts/list";
 import { searchContacts } from "./contacts/search";
 import { updateContact } from "./contacts/update";
 import { DocumentsApiLive } from "./documents";
+import { linkIcon, linkImage } from "./links/media";
 import { linkTitles } from "./links/titles";
 import {
   downloadAttachment,
@@ -352,7 +353,10 @@ const CalendarLive = HttpApiBuilder.group(AvazalApi, "calendar", (handlers) =>
 );
 
 const LinkTitlesLive = HttpApiBuilder.group(AvazalApi, "links", (handlers) =>
-  handlers.handle("titles", linkTitles)
+  handlers
+    .handle("titles", linkTitles)
+    .handle("icon", linkIcon)
+    .handle("image", linkImage)
 );
 
 const RefsLive = HttpApiBuilder.group(AvazalApi, "refs", (handlers) =>

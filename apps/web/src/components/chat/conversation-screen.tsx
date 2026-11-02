@@ -13,6 +13,7 @@ import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { isOwnMessage } from "@/chat/own-message";
 import { streamItems } from "@/chat/stream-items";
+import { sidePaneItem, taskItemOf, taskItemParam } from "@/chat/task-item";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChannelComposer } from "@/components/chat/composer/channel-composer";
@@ -32,6 +33,7 @@ import { ThreadPane } from "@/components/chat/thread-pane";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
 import { InlineError } from "@/components/errors/inline-error";
+import { TaskItemPane } from "@/components/tasks/task-item-pane";
 
 export interface ConversationContent {
   readonly backfilling: boolean;
@@ -104,6 +106,7 @@ export function ConversationScreen({
   const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
   const search = useSearch({ strict: false });
   const panel = conversationPanel(search);
+  const itemPane = sidePaneItem(taskItemOf(search), panel);
   const messageId = search.message;
   useAutoRead({
     conversationId: conversation.id,
@@ -140,16 +143,26 @@ export function ConversationScreen({
     messages: content.messages,
     threadOpen: thread !== null,
   });
+  const threadPane =
+    thread === null ? null : (
+      <ThreadPane
+        conversation={conversation}
+        failure={thread.failure}
+        importing={thread.importing ?? false}
+        loading={thread.loading}
+        thread={thread.page}
+      />
+    );
   return (
     <SidePane.Layout
       pane={
-        thread === null ? null : (
-          <ThreadPane
+        itemPane === null ? (
+          threadPane
+        ) : (
+          <TaskItemPane
             conversation={conversation}
-            failure={thread.failure}
-            importing={thread.importing ?? false}
-            loading={thread.loading}
-            thread={thread.page}
+            item={itemPane}
+            key={taskItemParam(itemPane)}
           />
         )
       }

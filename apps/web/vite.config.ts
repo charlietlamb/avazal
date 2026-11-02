@@ -30,6 +30,8 @@ export default defineConfig({
       ...(desktop ? { output: { dir: ".output-desktop" } } : {}),
       handlers: [
         { route: "/v1/mail/image/**", handler: "./src/server/image-proxy.ts" },
+        { route: "/v1/links/icon", handler: "./src/server/image-proxy.ts" },
+        { route: "/v1/links/image", handler: "./src/server/image-proxy.ts" },
         {
           route: "/v1/chat/workspaces/*/files/**",
           handler: "./src/server/image-proxy.ts",

@@ -1,4 +1,4 @@
-import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
+import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { Authentication } from "./principal";
 
@@ -18,10 +18,34 @@ export const LinkTitles = Schema.Record({
 });
 export type LinkTitles = typeof LinkTitles.Type;
 
+export const LINK_ICON_PATH = "/v1/links/icon";
+export const LINK_IMAGE_PATH = "/v1/links/image";
+
+const LinkUrl = Schema.String.pipe(Schema.maxLength(MAX_URL_LENGTH));
+
+export const LinkIconParams = Schema.Struct({
+  url: LinkUrl,
+  scheme: Schema.optionalWith(Schema.Literal("light", "dark"), {
+    default: () => "light",
+  }),
+});
+
+export const LinkImageParams = Schema.Struct({ url: LinkUrl });
+
 export class LinkTitlesApi extends HttpApiGroup.make("links")
   .add(
     HttpApiEndpoint.post("titles", "/v1/links/titles")
       .setPayload(LinkTitlesRequest)
       .addSuccess(LinkTitles)
+  )
+  .add(
+    HttpApiEndpoint.get("icon", LINK_ICON_PATH)
+      .setUrlParams(LinkIconParams)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("image", LINK_IMAGE_PATH)
+      .setUrlParams(LinkImageParams)
+      .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}

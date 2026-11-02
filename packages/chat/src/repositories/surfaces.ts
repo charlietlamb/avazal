@@ -23,8 +23,8 @@ import type {
   HuddleEntry,
   HuddlesPage,
   MessageList,
-  ProviderLink,
 } from "@avazal/schema/chat-surfaces";
+import type { ProviderLink } from "@avazal/schema/provider-link";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";

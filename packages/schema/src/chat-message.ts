@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { ChatProviderId, ConversationId, ExternalId } from "./chat-ids";
 import { RichText } from "./chat-rich-text";
+import { Task, TaskField } from "./tasks";
 
 export const ImageSize = Schema.Struct({
   width: Schema.Int,
@@ -66,11 +67,21 @@ export const ProviderBlocks = Schema.TaggedStruct("ProviderBlocks", {
   frame: Schema.optional(Schema.NullOr(BlockFrame)),
 });
 
+export const TaskPreview = Schema.TaggedStruct("TaskPreview", {
+  url: Schema.String,
+  sourceId: ExternalId,
+  sourceTitle: Schema.NullOr(Schema.String),
+  fields: Schema.Array(TaskField),
+  task: Task,
+});
+export type TaskPreview = typeof TaskPreview.Type;
+
 export const Attachment = Schema.Union(
   Unfurl,
   MessageShare,
   Card,
-  ProviderBlocks
+  ProviderBlocks,
+  TaskPreview
 );
 export type Attachment = typeof Attachment.Type;
 

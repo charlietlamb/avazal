@@ -2,12 +2,7 @@ import { Schema } from "effect";
 import { Member } from "./chat";
 import { ConversationId, ExternalId } from "./chat-ids";
 import { ChatFile, ChatMessage } from "./chat-message";
-
-export const ProviderLink = Schema.Struct({
-  appUrl: Schema.String,
-  webUrl: Schema.String,
-});
-export type ProviderLink = typeof ProviderLink.Type;
+import { ProviderLink } from "./provider-link";
 
 export const Bookmark = Schema.Struct({
   id: ExternalId,
