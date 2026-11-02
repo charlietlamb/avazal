@@ -33,6 +33,8 @@ const DESIGN_MESSAGE = "Northwind signed page is live";
 const CONVERSATION_URL = /conversation=/;
 const GENERAL = /^general( \d+)?$/;
 const DESIGN = /^design( \d+)?$/;
+const PILOT_PLAN = /Pilot plan/;
+const CANVAS_HEADING = "h1";
 
 export const LOADS: readonly Load[] = [
   { name: "inbox", path: "/", target: LIST },
@@ -169,6 +171,19 @@ export const INTERACTIONS: readonly Interaction[] = [
     target: { selector: "article", text: DESIGN_MESSAGE },
   },
   {
+    name: "canvas open",
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, DESIGN);
+    },
+    act: (page) =>
+      page
+        .getByRole("navigation", { name: "Conversation tabs" })
+        .getByRole("link", { name: PILOT_PLAN })
+        .click({ timeout: STEP_MS }),
+    target: { selector: CANVAS_HEADING, text: "Northwind pilot plan" },
+  },
+  {
     name: "Cmd K open → results",
     setup: (page) => open(page, "/?tab=needs_reply", LIST),
     act: (page) => page.keyboard.press("ControlOrMeta+k"),
@@ -234,10 +249,4 @@ export const CALENDAR_WEEK: Interaction = {
   target: { selector: WEEK },
 };
 
-export const UNSEEDED: readonly Unseeded[] = [
-  {
-    name: "canvas open",
-    reason:
-      "the e2e seed (test org + seed-chat canonical) writes no documents or canvases; /v1/documents is empty",
-  },
-];
+export const UNSEEDED: readonly Unseeded[] = [];
