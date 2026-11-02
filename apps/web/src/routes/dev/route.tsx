@@ -1,4 +1,5 @@
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import { useFixtureChangeRequests } from "@/components/dev/use-fixture-change-requests";
 import { useFixtureChatSidebar } from "@/components/dev/use-fixture-chat-sidebar";
 import { AppCommandMenu } from "@/components/shell/app-command-menu";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/dev")({
 
 function DevLayout() {
   useFixtureChatSidebar();
+  useFixtureChangeRequests();
   useDesktopTabKeys();
   useTabNavigation();
   return (

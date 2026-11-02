@@ -16,6 +16,11 @@ import {
 } from "./calendar/event-detail";
 import { listCalendarEvents } from "./calendar/events";
 import {
+  ChangeRequestsServiceLive,
+  changeRequestAccess,
+  startChangeRequest,
+} from "./change-requests";
+import {
   chatChannelDirectory,
   chatConversationAction,
   chatConversationMembers,
@@ -313,6 +318,15 @@ const BillingLive = HttpApiBuilder.group(AvazalApi, "billing", (handlers) =>
   handlers.handle("account", billingAccount).handle("access", billingAccess)
 );
 
+const ChangeRequestsApiLive = HttpApiBuilder.group(
+  AvazalApi,
+  "changeRequests",
+  (handlers) =>
+    handlers
+      .handle("access", changeRequestAccess)
+      .handle("start", startChangeRequest)
+).pipe(Layer.provide(ChangeRequestsServiceLive));
+
 const OrganizationLive = HttpApiBuilder.group(
   AvazalApi,
   "organization",
@@ -545,6 +559,7 @@ const ApiLive = Layer.mergeAll(
         SendingHealthLive,
         OrganizationLive,
         BillingLive,
+        ChangeRequestsApiLive,
         SchedulingLive,
         ContactsLive,
         CalendarLive,

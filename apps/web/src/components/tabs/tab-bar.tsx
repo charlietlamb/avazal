@@ -1,5 +1,6 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import type { ReactNode } from "react";
+import { ChangeRequestMenu } from "@/components/change-requests/change-request-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
 import { UpdateButton } from "@/components/shell/update-button";
@@ -42,6 +43,7 @@ export function TabBar({
       />
       <div className="flex flex-1 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">
         {end}
+        <ChangeRequestMenu />
         {more}
         {pane}
         <UpdateButton />

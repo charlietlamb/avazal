@@ -1,0 +1,35 @@
+@AGENTS.md
+
+# Working in this repo
+
+## Skills
+
+Read the matching skill in `.claude/skills` before writing code:
+
+- `effect` and `effect-composition` for anything Effect: services, layers, schemas, config, HTTP, tests.
+- `code-standards` for file structure, size and naming in every TypeScript file.
+- `charlie` for React and TypeScript in `apps/web` and `packages/ui`. It is the "opinionated" standard; follow it with `composition-patterns`, `tanstack-query-best-practices` and `design-system`.
+- `no-layout-shift` for loading and skeleton states.
+
+Before adding a pattern, find the existing one in `apps/server`, `apps/web` or `packages/*` and copy its shape. Don't invent new layers, helpers or folders when one already fits.
+
+## Rules
+
+- No `//` comments. Code explains itself through names and structure; a rare `/* */` may say why, never what.
+- No AI attribution anywhere: no `Co-Authored-By` trailers, no "Generated with" footers.
+- Design tokens only (`DESIGN.md`). One brand button per view. No coloured text, accent bars or tinted banners.
+- Keep diffs small and focused on the task. Don't refactor unrelated code.
+
+## Before you're done
+
+Run and pass, in order:
+
+```
+bun run fix
+bun run check
+bun run typecheck
+bun run knip
+bun run test
+```
+
+Integration tests (`*.integration.test.ts`) need Docker; skip them only when Docker isn't available, and say so in the PR.

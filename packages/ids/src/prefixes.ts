@@ -18,6 +18,7 @@ const ID_PREFIXES = [
   "ccal",
   "cevt",
   "hold",
+  "creq",
   "chws",
   "chac",
   "chcv",
