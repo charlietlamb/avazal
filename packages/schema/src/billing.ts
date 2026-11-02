@@ -11,6 +11,9 @@ export type UsageFeature = typeof UsageFeature.Type;
 
 export const USAGE_FEATURES = UsageFeature.literals;
 
+export const Entitlement = Schema.Literal("change_requests");
+export type Entitlement = typeof Entitlement.Type;
+
 export const FeatureUsage = Schema.Struct({
   feature: UsageFeature,
   used: Schema.Number,

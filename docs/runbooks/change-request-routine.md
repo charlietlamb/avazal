@@ -9,12 +9,15 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 3. Store the values in Infisical `prod` under `/change-requests`, and in AWS Secrets Manager as `avazal/server/core/<NAME>` attached to the App Runner service:
    - `CLAUDE_ROUTINE_TOKEN`: the token.
    - `CLAUDE_ROUTINE_ID`: the `trig_…` id from the trigger URL.
-   - `CHANGE_REQUESTS_ORGANIZATION_IDS`: org ids allowed to send requests, comma-separated.
 4. Branch protection on `main`: required CI and one review. Claude never merges.
 
 Dev leaves `CLAUDE_ROUTINE_TOKEN` unset so local runs never open PRs.
 
-Turning it off: remove the org from `CHANGE_REQUESTS_ORGANIZATION_IDS`, or regenerate the token.
+## Who can use it
+
+Workspaces with the boolean `change_requests` feature in Autumn see the icon. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load.
+
+Turning it off for everyone: regenerate the routine token, or unset `CLAUDE_ROUTINE_TOKEN`.
 
 ## Payload
 

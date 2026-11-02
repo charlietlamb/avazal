@@ -1,3 +1,4 @@
+import { Billing } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
 import { user } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
@@ -7,8 +8,7 @@ import {
 } from "@avazal/schema/change-requests";
 import type { Member } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
-import { Context, Data, Effect, Layer, Option } from "effect";
-import { ChangeRequestsConfig } from "./change-requests-config";
+import { Context, Data, Effect, Layer } from "effect";
 import {
   type RoutineBusy,
   RoutineClient,
@@ -38,13 +38,14 @@ export class ChangeRequests extends Context.Tag(
 export const ChangeRequestsLive = Layer.effect(
   ChangeRequests,
   Effect.gen(function* () {
-    const config = yield* ChangeRequestsConfig;
     const routine = yield* RoutineClient;
+    const billing = yield* Billing;
     const db = yield* Database;
 
     const allows = (member: Member) =>
-      Option.isSome(config.routine) &&
-      config.organizationIds.has(member.organizationId);
+      routine.configured
+        ? billing.entitled({ id: member.organizationId }, "change_requests")
+        : Effect.succeed(false);
 
     const requesterOf = (member: Member) =>
       Effect.promise(() =>
@@ -57,13 +58,11 @@ export const ChangeRequestsLive = Layer.effect(
       );
 
     const available = (member: Member) =>
-      Effect.succeed(allows(member)).pipe(
-        Effect.withSpan("ChangeRequests.available")
-      );
+      allows(member).pipe(Effect.withSpan("ChangeRequests.available"));
 
     const start = (member: Member, prompt: string) =>
       Effect.gen(function* () {
-        if (!allows(member)) {
+        if (!(yield* allows(member))) {
           return yield* new ChangeRequestsNotAllowed();
         }
         const id = yield* makeBrandedId(ChangeRequestId, "creq");

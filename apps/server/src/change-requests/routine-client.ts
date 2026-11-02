@@ -35,6 +35,7 @@ interface RoutineSession {
 }
 
 export interface RoutineClientShape {
+  readonly configured: boolean;
   readonly fire: (
     text: string
   ) => Effect.Effect<RoutineSession, RoutineBusy | RoutineUnavailable>;
@@ -58,6 +59,7 @@ const unavailable = (reason: string) =>
   Effect.fail(new RoutineUnavailable({ reason }));
 
 const notConfigured = RoutineClient.of({
+  configured: false,
   fire: () => unavailable("not configured"),
 });
 
@@ -67,6 +69,7 @@ const firing = (
   routine: RoutineCredentials
 ) =>
   RoutineClient.of({
+    configured: true,
     fire: (text) =>
       Effect.gen(function* () {
         const response = yield* http.execute(

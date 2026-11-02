@@ -1,4 +1,8 @@
-import type { BillingAccount, UsageFeature } from "@avazal/schema/billing";
+import type {
+  BillingAccount,
+  Entitlement,
+  UsageFeature,
+} from "@avazal/schema/billing";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export class BillingUnavailable extends Schema.TaggedError<BillingUnavailable>()(
@@ -16,6 +20,10 @@ export interface BillingShape {
   readonly account: (
     customer: BillingCustomer
   ) => Effect.Effect<BillingAccount, BillingUnavailable>;
+  readonly entitled: (
+    customer: BillingCustomer,
+    entitlement: Entitlement
+  ) => Effect.Effect<boolean>;
   readonly hasAccess: (customer: BillingCustomer) => Effect.Effect<boolean>;
   readonly register: (customer: BillingCustomer) => Effect.Effect<void>;
   readonly track: (
@@ -32,6 +40,7 @@ export class Billing extends Context.Tag("@avazal/billing/Billing")<
 export const BillingOff = Layer.succeed(
   Billing,
   Billing.of({
+    entitled: () => Effect.succeed(false),
     hasAccess: () => Effect.succeed(true),
     register: () => Effect.void,
     track: () => Effect.void,

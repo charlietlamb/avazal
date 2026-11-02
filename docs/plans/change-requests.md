@@ -12,8 +12,8 @@ Out: database table, PR status in the app, GitHub webhook, polling, our own rate
 
 ## Server
 
-- `GET /v1/change-requests/access` → `{ available }`: the routine is configured and the member's org is in `CHANGE_REQUESTS_ORGANIZATION_IDS`.
-- `POST /v1/change-requests { prompt }` (10–4,000 chars) → 201 `{ id, sessionUrl }`; 404 for other orgs; 429 `RateLimited` with `retryAfterSeconds` when the routine's hourly cap is hit; 503 when the routine fails or isn't configured.
+- `GET /v1/change-requests/access` → `{ available }`: the routine is configured and the workspace has the `change_requests` boolean feature in Autumn (`/v1/check`, cached for a minute, fails closed).
+- `POST /v1/change-requests { prompt }` (10–4,000 chars) → 201 `{ id, sessionUrl }`; 404 without the entitlement; 429 `RateLimited` with `retryAfterSeconds` when the routine's hourly cap is hit; 503 when the routine fails or isn't configured.
 - `apps/server/src/change-requests/`: `change-requests-config.ts` (Config), `routine-client.ts` (fires once, 10s timeout, never retried: there's no idempotency key), `routine-payload.ts` (the fire text), `change-requests.ts` (gate, id, requester, fire, ids-only logs).
 - The service is provided to its handler group in `routes/api.ts`, so tests set config per test with a `ConfigProvider` and a `Bun.serve` routine fake.
 
@@ -35,5 +35,4 @@ Out: database table, PR status in the app, GitHub webhook, polling, our own rate
 |---|---|---|
 | `CLAUDE_ROUTINE_TOKEN` | yes | routine API trigger token |
 | `CLAUDE_ROUTINE_ID` | no | `trig_…` |
-| `CHANGE_REQUESTS_ORGANIZATION_IDS` | no | comma-separated org ids; empty = off |
 | `CLAUDE_ROUTINE_API_URL` | no | defaults to `https://api.anthropic.com`; tests point it at the fake |

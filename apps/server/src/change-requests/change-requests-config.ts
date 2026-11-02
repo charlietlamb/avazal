@@ -7,7 +7,6 @@ export interface RoutineCredentials {
 
 export interface ChangeRequestsConfigShape {
   readonly apiUrl: string;
-  readonly organizationIds: ReadonlySet<string>;
   readonly routine: Option.Option<RoutineCredentials>;
 }
 
@@ -29,15 +28,10 @@ export const ChangeRequestsConfigLive = Layer.effect(
     token: Config.option(Config.redacted("CLAUDE_ROUTINE_TOKEN")).pipe(
       Config.map(Option.filter((token) => filled(Redacted.value(token))))
     ),
-    organizationIds: Config.array(
-      Config.string(),
-      "CHANGE_REQUESTS_ORGANIZATION_IDS"
-    ).pipe(Config.withDefault([])),
   }).pipe(
-    Config.map(({ apiUrl, id, token, organizationIds }) => ({
+    Config.map(({ apiUrl, id, token }) => ({
       apiUrl,
       routine: Option.all({ id, token }),
-      organizationIds: new Set(organizationIds.map((value) => value.trim())),
     }))
   )
 );

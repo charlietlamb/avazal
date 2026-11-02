@@ -4,6 +4,7 @@ import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { ConfigProvider, Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
+import { entitle } from "./test-billing";
 import { signUpAndOpen } from "./worker-harness";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
@@ -51,7 +52,7 @@ const started = () =>
     claude_code_session_url: SESSION_URL,
   });
 
-const member = (slug: string) =>
+const member = (slug: string, entitled: boolean) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
     const session = browserSession(
@@ -65,7 +66,10 @@ const member = (slug: string) =>
       onNone: () => "",
       onSome: (found) => found.organizationId,
     });
-    return { session, email, organizationId };
+    if (entitled) {
+      yield* entitle(organizationId, "change_requests");
+    }
+    return { session, email };
   });
 
 const configured = (entries: Readonly<Record<string, string>>) =>
@@ -75,11 +79,10 @@ const configured = (entries: Readonly<Record<string, string>>) =>
     )
   );
 
-const routineConfig = (apiUrl: string, organizationIds: string) => ({
+const routineConfig = (apiUrl: string) => ({
   CLAUDE_ROUTINE_API_URL: apiUrl,
   CLAUDE_ROUTINE_ID: ROUTINE_ID,
   CLAUDE_ROUTINE_TOKEN: ROUTINE_TOKEN,
-  CHANGE_REQUESTS_ORGANIZATION_IDS: organizationIds,
 });
 
 const start = (prompt: string) => ({
@@ -91,9 +94,9 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
   it.effect("starts the routine once with the request and requester", () =>
     Effect.gen(function* () {
       const fake = yield* routineFake(started);
-      const { session, email, organizationId } = yield* member("maya");
+      const { session, email } = yield* member("maya", true);
       const call = yield* apiClient(session).pipe(
-        configured(routineConfig(fake.url, organizationId))
+        configured(routineConfig(fake.url))
       );
 
       const access = yield* call("/v1/change-requests/access");
@@ -120,33 +123,32 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
     }).pipe(Effect.scoped)
   );
 
-  it.effect("is hidden from organizations that aren't allowed", () =>
-    Effect.gen(function* () {
-      const fake = yield* routineFake(started);
-      const { session } = yield* member("stranger");
-      const call = yield* apiClient(session).pipe(
-        configured(routineConfig(fake.url, "org_someone_else"))
-      );
+  it.effect(
+    "is hidden from workspaces without the change_requests entitlement",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* routineFake(started);
+        const { session } = yield* member("stranger", false);
+        const call = yield* apiClient(session).pipe(
+          configured(routineConfig(fake.url))
+        );
 
-      expect(yield* call("/v1/change-requests/access")).toEqual({
-        status: 200,
-        body: { available: false },
-      });
-      expect((yield* call("/v1/change-requests", start(PROMPT))).status).toBe(
-        404
-      );
-      expect(fake.fired).toHaveLength(0);
-    }).pipe(Effect.scoped)
+        expect(yield* call("/v1/change-requests/access")).toEqual({
+          status: 200,
+          body: { available: false },
+        });
+        expect((yield* call("/v1/change-requests", start(PROMPT))).status).toBe(
+          404
+        );
+        expect(fake.fired).toHaveLength(0);
+      }).pipe(Effect.scoped)
   );
 
   it.effect("is unavailable until the routine is configured", () =>
     Effect.gen(function* () {
-      const { session, organizationId } = yield* member("unset");
+      const { session } = yield* member("unset", true);
       const call = yield* apiClient(session).pipe(
-        configured({
-          CLAUDE_ROUTINE_TOKEN: "",
-          CHANGE_REQUESTS_ORGANIZATION_IDS: organizationId,
-        })
+        configured({ CLAUDE_ROUTINE_TOKEN: "" })
       );
 
       expect(yield* call("/v1/change-requests/access")).toEqual({
@@ -165,9 +167,9 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
             headers: { "retry-after": "120" },
           })
       );
-      const { session, organizationId } = yield* member("busy");
+      const { session } = yield* member("busy", true);
       const call = yield* apiClient(session).pipe(
-        configured(routineConfig(fake.url, organizationId))
+        configured(routineConfig(fake.url))
       );
 
       const response = yield* call("/v1/change-requests", start(PROMPT));
@@ -183,9 +185,9 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
       const fake = yield* routineFake(
         () => new Response("{}", { status: 500 })
       );
-      const { session, organizationId } = yield* member("broken");
+      const { session } = yield* member("broken", true);
       const call = yield* apiClient(session).pipe(
-        configured(routineConfig(fake.url, organizationId))
+        configured(routineConfig(fake.url))
       );
 
       const response = yield* call("/v1/change-requests", start(PROMPT));
@@ -198,9 +200,9 @@ it.live(apiWithoutWorker(), 60_000)("change requests api", (it) => {
   it.effect("rejects requests that are too short", () =>
     Effect.gen(function* () {
       const fake = yield* routineFake(started);
-      const { session, organizationId } = yield* member("terse");
+      const { session } = yield* member("terse", true);
       const call = yield* apiClient(session).pipe(
-        configured(routineConfig(fake.url, organizationId))
+        configured(routineConfig(fake.url))
       );
 
       const response = yield* call("/v1/change-requests", start("  fix  "));
