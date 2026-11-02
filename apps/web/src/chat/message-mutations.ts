@@ -17,7 +17,6 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
 import {
-  type QueryClient,
   type QueryKey,
   useMutation,
   useQueryClient,
@@ -55,6 +54,7 @@ import {
 } from "@/chat/message-cache";
 import { openExternal } from "@/chat/provider-links";
 import { pinsKey } from "@/chat/surfaces-queries";
+import { optimisticMutation } from "@/data/mutate";
 
 interface ReadTarget {
   readonly conversationId: ConversationId;
@@ -82,43 +82,6 @@ export interface MessageActions {
     action: MessageActionRequest
   ) => Promise<unknown>;
 }
-
-type Snapshot = readonly (readonly [QueryKey, unknown])[];
-
-const optimistic = <Vars>(
-  queryClient: QueryClient,
-  {
-    patch,
-    run,
-    scope,
-  }: {
-    readonly patch: (vars: Vars) => void;
-    readonly run: (vars: Vars) => Promise<unknown>;
-    readonly scope: (vars: Vars) => readonly QueryKey[];
-  }
-) => ({
-  mutationFn: run,
-  onMutate: async (vars: Vars): Promise<Snapshot> => {
-    const keys = scope(vars);
-    await Promise.all(
-      keys.map((queryKey) => queryClient.cancelQueries({ queryKey }))
-    );
-    const snapshot = keys.flatMap((queryKey) =>
-      queryClient.getQueriesData({ queryKey })
-    );
-    patch(vars);
-    return snapshot;
-  },
-  onError: (_error: unknown, _vars: Vars, snapshot: Snapshot | undefined) => {
-    for (const [queryKey, data] of snapshot ?? []) {
-      queryClient.setQueryData(queryKey, data);
-    }
-  },
-  onSettled: (_data: unknown, _error: unknown, vars: Vars) =>
-    Promise.all(
-      scope(vars).map((queryKey) => queryClient.invalidateQueries({ queryKey }))
-    ),
-});
 
 const isReply = (message: ChatMessage) =>
   message.thread !== null && message.thread.rootId !== message.id;
@@ -175,7 +138,7 @@ export function useMessageMutations(
     run: (vars: Vars) => Promise<unknown>,
     update: (vars: Vars) => MessageUpdate | null
   ) =>
-    optimistic<Vars>(queryClient, {
+    optimisticMutation<Vars>(queryClient, {
       run,
       scope: ({ message }) => messageScope(message),
       patch: (vars) => {
@@ -214,27 +177,27 @@ export function useMessageMutations(
     )
   );
   const pin = useMutation(
-    optimistic<{ readonly message: ChatMessage; readonly pinned: boolean }>(
-      queryClient,
-      {
-        run: ({ message, pinned }) =>
-          setPinned(message.conversationId, message.id, pinned),
-        scope: ({ message }) => [
-          ...messageScope(message),
+    optimisticMutation<{
+      readonly message: ChatMessage;
+      readonly pinned: boolean;
+    }>(queryClient, {
+      run: ({ message, pinned }) =>
+        setPinned(message.conversationId, message.id, pinned),
+      scope: ({ message }) => [
+        ...messageScope(message),
+        pinsKey(workspaceId, message.conversationId),
+      ],
+      patch: ({ message, pinned }) => {
+        patchMessage(refOf(message), pinnedAs(pinned));
+        queryClient.setQueryData<MessageList>(
           pinsKey(workspaceId, message.conversationId),
-        ],
-        patch: ({ message, pinned }) => {
-          patchMessage(refOf(message), pinnedAs(pinned));
-          queryClient.setQueryData<MessageList>(
-            pinsKey(workspaceId, message.conversationId),
-            (pins) => pins && withPin(pins, message, pinned)
-          );
-        },
-      }
-    )
+          (pins) => pins && withPin(pins, message, pinned)
+        );
+      },
+    })
   );
   const read = useMutation(
-    optimistic<ReadVars>(queryClient, {
+    optimisticMutation<ReadVars>(queryClient, {
       run: ({ body }) => markRead(body),
       scope: readScope,
       patch: ({ body, cursor, unread }) => {

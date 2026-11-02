@@ -11,8 +11,9 @@ import {
 import { workspaceKey } from "@/chat/chat-queries";
 import type { SearchInput } from "@/chat/directory-api";
 import type { DirectoryBackend } from "@/chat/directory-backend";
+import { polled, STREAMED } from "@/data/policy";
 
-const DIRECTORY_STALE_MS = 60_000;
+const SEARCH_STALE_MS = 60_000;
 
 export const channelDirectoryQuery = (
   backend: DirectoryBackend,
@@ -24,7 +25,7 @@ export const channelDirectoryQuery = (
     queryFn: workspaceId
       ? () => backend.fetchChannelDirectory(workspaceId, query)
       : skipToken,
-    staleTime: DIRECTORY_STALE_MS,
+    ...polled(SEARCH_STALE_MS),
     placeholderData: keepPreviousData,
   });
 
@@ -38,7 +39,7 @@ export const peopleDirectoryQuery = (
     queryFn: workspaceId
       ? () => backend.fetchDirectoryMembers(workspaceId, query)
       : skipToken,
-    staleTime: DIRECTORY_STALE_MS,
+    ...polled(SEARCH_STALE_MS),
     placeholderData: keepPreviousData,
   });
 
@@ -51,7 +52,7 @@ export const usergroupsQuery = (
     queryFn: workspaceId
       ? () => backend.fetchUsergroups(workspaceId)
       : skipToken,
-    staleTime: DIRECTORY_STALE_MS,
+    ...STREAMED,
   });
 
 export const conversationMembersQuery = (
@@ -68,7 +69,7 @@ export const conversationMembersQuery = (
     queryFn: conversationId
       ? () => backend.fetchConversationMembers(conversationId)
       : skipToken,
-    staleTime: DIRECTORY_STALE_MS,
+    ...STREAMED,
   });
 
 export const profileQuery = (
@@ -82,7 +83,7 @@ export const profileQuery = (
       workspaceId && memberId
         ? () => backend.fetchProfile(workspaceId, memberId)
         : skipToken,
-    staleTime: DIRECTORY_STALE_MS,
+    ...STREAMED,
   });
 
 export const chatSearchQuery = (
@@ -99,6 +100,6 @@ export const chatSearchQuery = (
       input && input.q.trim() !== ""
         ? () => backend.searchChat(input)
         : skipToken,
-    staleTime: DIRECTORY_STALE_MS,
+    ...polled(SEARCH_STALE_MS),
     placeholderData: keepPreviousData,
   });

@@ -9,6 +9,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { optimisticMutation } from "@/data/mutate";
 import { alreadyApplied, detailAfter, PAGE_EDITS } from "@/mail/inbox-edits";
 import { actOnThread } from "@/mail/mail-api";
 import {
@@ -28,9 +29,6 @@ interface Sighting {
   readonly row: ThreadRow;
   readonly updatedAt: number;
 }
-
-const inboxPages = (queryClient: QueryClient) =>
-  queryClient.getQueriesData<InboxPage>({ queryKey: INBOX_KEY });
 
 const sightings = (
   queryClient: QueryClient,
@@ -68,62 +66,29 @@ export const freshestRow = (
     null
   )?.row ?? null;
 
-const lastActionInFlight = (queryClient: QueryClient) =>
-  queryClient.isMutating({ mutationKey: THREAD_ACTION_KEY }) <= 1;
-
 export const threadActionMutation = (
   queryClient: QueryClient,
-  mutationFn: (input: ThreadActionInput) => Promise<unknown> = actOnThread
-) => ({
-  mutationKey: THREAD_ACTION_KEY,
-  mutationFn,
-  onMutate: async ({ threadId, action }: ThreadActionInput) => {
-    const detailKey = threadQuery(threadId).queryKey;
-    await Promise.all([
-      queryClient.cancelQueries({ queryKey: INBOX_KEY }),
-      queryClient.cancelQueries({ queryKey: detailKey, exact: true }),
-    ]);
-    const pages = inboxPages(queryClient);
-    const detail = queryClient.getQueryData(detailKey);
-    const row = freshestRow(queryClient, threadId);
-    if (row) {
-      queryClient.setQueriesData<InboxPage>(
-        { queryKey: INBOX_KEY },
-        (page) => page && PAGE_EDITS[action](page, row)
+  run: (input: ThreadActionInput) => Promise<unknown> = actOnThread
+) =>
+  optimisticMutation<ThreadActionInput>(queryClient, {
+    latestWins: THREAD_ACTION_KEY,
+    run,
+    scope: ({ threadId }) => [INBOX_KEY, threadQuery(threadId).queryKey],
+    patch: ({ threadId, action }) => {
+      const row = freshestRow(queryClient, threadId);
+      if (row) {
+        queryClient.setQueriesData<InboxPage>(
+          { queryKey: INBOX_KEY },
+          (page) => page && PAGE_EDITS[action](page, row)
+        );
+      }
+      queryClient.setQueryData<ThreadDetail>(
+        threadQuery(threadId).queryKey,
+        (detail) => detail && detailAfter(detail, action)
       );
-    }
-    if (detail) {
-      queryClient.setQueryData(detailKey, detailAfter(detail, action));
-    }
-    return { pages, detail, detailKey };
-  },
-  onError: (
-    _error: unknown,
-    _input: ThreadActionInput,
-    context:
-      | {
-          readonly pages: readonly [
-            readonly unknown[],
-            InboxPage | undefined,
-          ][];
-          readonly detail: ThreadDetail | undefined;
-          readonly detailKey: readonly unknown[];
-        }
-      | undefined
-  ) => {
-    if (!lastActionInFlight(queryClient)) {
-      return;
-    }
-    for (const [key, page] of context?.pages ?? []) {
-      queryClient.setQueryData(key, page);
-    }
-    if (context?.detail) {
-      queryClient.setQueryData(context.detailKey, context.detail);
-    }
-  },
-  onSettled: () =>
-    lastActionInFlight(queryClient) ? refreshMail(queryClient) : undefined,
-});
+    },
+    settle: () => refreshMail(queryClient),
+  });
 
 export function useThreadActions() {
   const queryClient = useQueryClient();

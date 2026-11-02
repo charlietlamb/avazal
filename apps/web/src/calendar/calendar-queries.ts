@@ -9,6 +9,7 @@ import {
   fetchEventDetail,
 } from "@/calendar/calendar-api";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
+import { STREAMED } from "@/data/policy";
 
 const CALENDAR_KEY = ["calendar"] as const;
 const EVENTS_KEY = [...CALENDAR_KEY, "events"] as const;
@@ -22,6 +23,7 @@ export const calendarEventsQuery = (window: CalendarWindow) =>
       window.timeZone,
     ],
     queryFn: ({ signal }) => fetchCalendarEvents(window, signal),
+    ...STREAMED,
     placeholderData: keepPreviousData,
   });
 
@@ -29,12 +31,14 @@ export const eventDetailQuery = (eventId: string) =>
   queryOptions({
     queryKey: [...CALENDAR_KEY, "event", eventId],
     queryFn: ({ signal }) => fetchEventDetail(eventId, signal),
+    ...STREAMED,
   });
 
 export const calendarsQuery = () =>
   queryOptions({
     queryKey: [...CALENDAR_KEY, "calendars"],
     queryFn: ({ signal }) => fetchCalendars(signal),
+    ...STREAMED,
   });
 
 export const refreshCalendar = (queryClient: QueryClient) =>
