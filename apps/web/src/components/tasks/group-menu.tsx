@@ -1,0 +1,48 @@
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/dropdown-menu";
+import { RowsIcon } from "@phosphor-icons/react";
+import { useTasks } from "@/components/tasks/tasks-context";
+import { TOOL } from "@/components/tasks/tool-class";
+import { groupBy, isGroupable } from "@/tasks/view-edits";
+
+export function GroupMenu() {
+  const { edit, source, view } = useTasks();
+  const grouped = source.fields.find((field) => field.id === view.groupBy);
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        className={TOOL}
+        data-active={grouped === undefined ? undefined : ""}
+      >
+        <RowsIcon />
+        {grouped?.name ?? "Group"}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-52">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Group by</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem
+            checked={grouped === undefined}
+            onCheckedChange={() => edit(groupBy(null))}
+          >
+            None
+          </DropdownMenuCheckboxItem>
+          {source.fields.filter(isGroupable).map((field) => (
+            <DropdownMenuCheckboxItem
+              checked={field.id === view.groupBy}
+              key={field.id}
+              onCheckedChange={() => edit(groupBy(field.id))}
+            >
+              {field.name}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

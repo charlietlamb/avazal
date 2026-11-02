@@ -22,6 +22,7 @@
     "./chat-links": "./src/services/chat-links.ts",
     "./chat-lookups": "./src/repositories/chat-lookups.ts",
     "./chat-preferences": "./src/repositories/chat-preferences.ts",
+    "./task-views": "./src/repositories/task-views.ts",
     "./chat-sidebar-store": "./src/repositories/chat-sidebar-store.ts",
     "./sidebar-seed": "./src/domain/sidebar-seed.ts",
     "./chat-provider": "./src/ports/chat-provider.ts",

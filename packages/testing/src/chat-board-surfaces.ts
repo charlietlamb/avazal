@@ -1,6 +1,6 @@
-import type { ListColumn, ListItem } from "@avazal/schema/chat-lists";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks";
 import {
   type BoardMessage,
   by,
@@ -73,131 +73,217 @@ const STATUS = {
   done: "OptDone",
 } as const;
 
-export const LAUNCH_TRACKER_COLUMNS: readonly ListColumn[] = [
+const PRIORITY = { high: "3", medium: "2", low: "1" } as const;
+
+export const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
   {
     id: "ColItem",
     name: "Item",
-    kind: "text",
-    primary: true,
+    type: { _tag: "Text" },
+    role: "title",
     editable: true,
-    options: [],
+    system: false,
+  },
+  {
+    id: "ColDone",
+    name: "Completed",
+    type: { _tag: "Checkbox" },
+    role: "done",
+    editable: true,
+    system: false,
   },
   {
     id: "ColStatus",
     name: "Status",
-    kind: "select",
-    primary: false,
+    type: {
+      _tag: "Choice",
+      variant: "select",
+      multi: false,
+      options: [
+        {
+          id: STATUS.notStarted,
+          label: "Not started",
+          color: null,
+          group: null,
+        },
+        {
+          id: STATUS.inProgress,
+          label: "In progress",
+          color: null,
+          group: null,
+        },
+        { id: STATUS.inReview, label: "In review", color: null, group: null },
+        { id: STATUS.done, label: "Done", color: null, group: null },
+      ],
+    },
+    role: null,
     editable: true,
-    options: [
-      { id: STATUS.notStarted, label: "Not started", color: null },
-      { id: STATUS.inProgress, label: "In progress", color: null },
-      { id: STATUS.inReview, label: "In review", color: null },
-      { id: STATUS.done, label: "Done", color: null },
-    ],
+    system: false,
   },
   {
     id: "ColAssignee",
     name: "Assignee",
-    kind: "person",
-    primary: false,
+    type: { _tag: "Person", multi: true },
+    role: "assignee",
     editable: true,
-    options: [],
+    system: false,
   },
   {
     id: "ColDue",
     name: "Due",
-    kind: "date",
-    primary: false,
+    type: { _tag: "Date" },
+    role: "due",
     editable: true,
-    options: [],
+    system: false,
   },
   {
-    id: "ColComments",
-    name: "Comments",
-    kind: "comments",
-    primary: false,
+    id: "ColPriority",
+    name: "Priority",
+    type: {
+      _tag: "Choice",
+      variant: "priority",
+      multi: false,
+      options: [
+        { id: PRIORITY.high, label: "High", color: null, group: null },
+        { id: PRIORITY.medium, label: "Medium", color: null, group: null },
+        { id: PRIORITY.low, label: "Low", color: null, group: null },
+      ],
+    },
+    role: "priority",
+    editable: true,
+    system: false,
+  },
+  {
+    id: "ColMessage",
+    name: "Message",
+    type: { _tag: "Ref" },
+    role: null,
     editable: false,
-    options: [],
+    system: false,
   },
 ];
 
-const item = (
-  itemId: string,
-  text: string,
-  status: string,
-  assignee: string,
-  due: string,
-  comments: number
-): ListItem => ({
-  id: id(itemId),
-  cells: {
-    ColItem: { _tag: "Text", text },
-    ColStatus: { _tag: "Select", optionIds: [status] },
-    ColAssignee: { _tag: "Person", memberIds: [id(assignee)] },
-    ColDue: { _tag: "Date", date: due },
-    ColComments:
-      comments === 0
-        ? { _tag: "Empty" }
-        : { _tag: "Comments", count: comments },
+const text = (value: string): FieldValue => ({
+  _tag: "Text",
+  rich: {
+    blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
   },
 });
 
-export const LAUNCH_TRACKER_ITEMS: readonly ListItem[] = [
-  item(
-    "Rec0CREDIT",
-    "Credit balance on pilot dashboard",
-    STATUS.inProgress,
-    "U0MAYA",
-    "2026-10-31",
-    2
-  ),
-  item(
-    "Rec0RATECARD",
-    "Rate card in billing settings",
-    STATUS.done,
-    "U0DANIEL",
-    "2026-10-14",
-    4
-  ),
-  item(
-    "Rec0INVOICE",
-    "Invoice layout v3 to production",
-    STATUS.inReview,
-    "U0CHARLIE",
-    "2026-10-28",
-    1
-  ),
-  item(
-    "Rec0FAQ",
-    "Usage-based pricing FAQ",
-    STATUS.notStarted,
-    "U0SARAH",
-    "2026-11-07",
-    0
-  ),
-  item(
-    "Rec0PRORATION",
-    "Proration lines on test invoices",
-    STATUS.done,
-    "U0DANIEL",
-    "2026-10-20",
-    0
-  ),
-  item(
-    "Rec0FIRSTRUN",
-    "First credit-based invoice run",
-    STATUS.notStarted,
-    "U0MAYA",
-    "2026-11-03",
-    0
-  ),
-];
+const message = (ts: string): FieldValue => ({
+  _tag: "Refs",
+  refs: [
+    {
+      kind: "message",
+      url: `https://app.slack.com/archives/C0LAUNCH/p${ts}`,
+      label: null,
+    },
+  ],
+});
+
+interface TrackerRow {
+  readonly assignee: string;
+  readonly comments: number;
+  readonly done: boolean;
+  readonly due: string;
+  readonly id: string;
+  readonly message: string | null;
+  readonly priority: string;
+  readonly status: string;
+  readonly title: string;
+}
+
+const task = (row: TrackerRow): Task => ({
+  id: id(row.id),
+  values: {
+    ColItem: text(row.title),
+    ColDone: { _tag: "Checkbox", checked: row.done },
+    ColStatus: { _tag: "Choices", ids: [row.status] },
+    ColAssignee: { _tag: "People", ids: [id(row.assignee)] },
+    ColDue: { _tag: "Date", date: row.due },
+    ColPriority: { _tag: "Choices", ids: [row.priority] },
+    ColMessage: row.message === null ? { _tag: "Empty" } : message(row.message),
+  },
+  createdAt: null,
+  createdBy: null,
+  updatedAt: null,
+  comments: row.comments,
+});
+
+export const LAUNCH_TRACKER_TASKS: readonly Task[] = [
+  {
+    id: "Rec0CREDIT",
+    title: "Credit balance on pilot dashboard",
+    done: false,
+    status: STATUS.inProgress,
+    assignee: "U0MAYA",
+    due: "2026-10-31",
+    priority: PRIORITY.high,
+    message: "1792900000000100",
+    comments: 2,
+  },
+  {
+    id: "Rec0RATECARD",
+    title: "Rate card in billing settings",
+    done: true,
+    status: STATUS.done,
+    assignee: "U0DANIEL",
+    due: "2026-10-14",
+    priority: PRIORITY.medium,
+    message: null,
+    comments: 4,
+  },
+  {
+    id: "Rec0INVOICE",
+    title: "Invoice layout v3 to production",
+    done: false,
+    status: STATUS.inReview,
+    assignee: "U0CHARLIE",
+    due: "2026-10-28",
+    priority: PRIORITY.high,
+    message: "1792900000000200",
+    comments: 1,
+  },
+  {
+    id: "Rec0FAQ",
+    title: "Usage-based pricing FAQ",
+    done: false,
+    status: STATUS.notStarted,
+    assignee: "U0SARAH",
+    due: "2026-11-07",
+    priority: PRIORITY.low,
+    message: null,
+    comments: 0,
+  },
+  {
+    id: "Rec0PRORATION",
+    title: "Proration lines on test invoices",
+    done: true,
+    status: STATUS.done,
+    assignee: "U0DANIEL",
+    due: "2026-10-20",
+    priority: PRIORITY.medium,
+    message: null,
+    comments: 0,
+  },
+  {
+    id: "Rec0FIRSTRUN",
+    title: "First credit-based invoice run",
+    done: false,
+    status: STATUS.notStarted,
+    assignee: "U0MAYA",
+    due: "2026-11-03",
+    priority: PRIORITY.low,
+    message: "1792900000000300",
+    comments: 0,
+  },
+].map(task);
 
 export const launchTracker = {
   fileId: LAUNCH_TRACKER_FILE.id,
   title: "Q4 launch tracker",
-  columns: LAUNCH_TRACKER_COLUMNS,
-  items: LAUNCH_TRACKER_ITEMS,
+  fields: LAUNCH_TRACKER_FIELDS,
+  tasks: LAUNCH_TRACKER_TASKS,
 };
 
 export const DESIGN_BOOKMARKS: readonly Bookmark[] = [

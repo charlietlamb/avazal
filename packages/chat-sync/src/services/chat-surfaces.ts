@@ -13,11 +13,6 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type {
-  ChatList,
-  ListCellUpdate,
-  ListItem,
-} from "@avazal/schema/chat-lists";
-import type {
   Bookmark,
   BookmarkList,
   BookmarkPatch,
@@ -29,6 +24,13 @@ import type {
   ProviderLink,
 } from "@avazal/schema/chat-surfaces";
 import type { Session } from "@avazal/schema/principal";
+import {
+  type Task,
+  type TaskCreate,
+  type TaskSource,
+  type TaskValueUpdate,
+  taskMemberIds,
+} from "@avazal/schema/tasks";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   type ConversationWriter,
@@ -67,6 +69,12 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     query: SurfaceFileQuery
   ) => Stored<FilesPage>;
+  readonly createTask: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId,
+    create: TaskCreate
+  ) => Surface<Task>;
   readonly editBookmark: (
     session: Session,
     conversationId: ConversationId,
@@ -89,11 +97,6 @@ export interface ChatSurfacesShape {
     session: Session,
     workspaceId: ChatWorkspaceId
   ) => Stored<HuddlesPage>;
-  readonly list: (
-    session: Session,
-    conversationId: ConversationId,
-    fileId: ExternalId
-  ) => Surface<ChatList>;
   readonly pins: (
     session: Session,
     conversationId: ConversationId
@@ -107,13 +110,18 @@ export interface ChatSurfacesShape {
     session: Session,
     workspaceId: ChatWorkspaceId
   ) => Stored<MessageList>;
-  readonly updateListItem: (
+  readonly tasks: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId
+  ) => Surface<TaskSource>;
+  readonly updateTask: (
     session: Session,
     conversationId: ConversationId,
     fileId: ExternalId,
     itemId: ExternalId,
-    update: ListCellUpdate
-  ) => Surface<ListItem>;
+    update: TaskValueUpdate
+  ) => Surface<Task>;
 }
 
 export class ChatSurfaces extends Context.Tag("@avazal/chat-sync/ChatSurfaces")<
@@ -167,13 +175,6 @@ const newlyPinned = (
     }
   });
 };
-
-const listMemberIds = (items: readonly ListItem[]) =>
-  items.flatMap((item) =>
-    Object.values(item.cells).flatMap((cell) =>
-      cell._tag === "Person" ? cell.memberIds : []
-    )
-  );
 
 export const ChatSurfacesLive = Layer.effect(
   ChatSurfaces,
@@ -305,22 +306,43 @@ export const ChatSurfacesLive = Layer.effect(
         };
       }).pipe(Effect.withSpan("ChatSurfaces.canvas"));
 
-    const list: ChatSurfacesShape["list"] = (session, conversationId, fileId) =>
+    const tasks: ChatSurfacesShape["tasks"] = (
+      session,
+      conversationId,
+      fileId
+    ) =>
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
-        const content = yield* writer.run((chat) => chat.list(fileId));
+        const content = yield* writer.run((chat) => chat.tasks(fileId));
         return {
-          fileId,
+          ref: { _tag: "SlackList" as const, conversationId, fileId },
           ...content,
           members: yield* reads.members(
             writer.viewer,
-            listMemberIds(content.items)
+            taskMemberIds(content.tasks)
           ),
           link: providerLink(writer, writer.conversationExternalId),
         };
-      }).pipe(Effect.withSpan("ChatSurfaces.list"));
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.tasks"),
+        Effect.annotateLogs({ conversationId, fileId })
+      );
 
-    const updateListItem: ChatSurfacesShape["updateListItem"] = (
+    const createTask: ChatSurfacesShape["createTask"] = (
+      session,
+      conversationId,
+      fileId,
+      create
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* gated(session, conversationId, "lists");
+        return yield* writer.run((chat) => chat.createTask(fileId, create));
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.createTask"),
+        Effect.annotateLogs({ conversationId, fileId })
+      );
+
+    const updateTask: ChatSurfacesShape["updateTask"] = (
       session,
       conversationId,
       fileId,
@@ -330,9 +352,12 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* gated(session, conversationId, "lists");
         return yield* writer.run((chat) =>
-          chat.updateListItem(fileId, itemId, update)
+          chat.updateTask(fileId, itemId, update)
         );
-      }).pipe(Effect.withSpan("ChatSurfaces.updateListItem"));
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.updateTask"),
+        Effect.annotateLogs({ conversationId, fileId, itemId })
+      );
 
     const fileBody: ChatSurfacesShape["fileBody"] = (
       session,
@@ -383,11 +408,12 @@ export const ChatSurfacesLive = Layer.effect(
       fileBody,
       files,
       huddles,
-      list,
+      tasks,
+      createTask,
       pins,
       removeBookmark,
       sent,
-      updateListItem,
+      updateTask,
     });
   })
 );

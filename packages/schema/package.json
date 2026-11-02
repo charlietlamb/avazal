@@ -48,7 +48,7 @@
     "./chat-sidebar-sections": "./src/chat-sidebar-sections.ts",
     "./chat-surfaces": "./src/chat-surfaces.ts",
     "./chat-surfaces-api": "./src/chat-surfaces-api.ts",
-    "./chat-lists": "./src/chat-lists.ts",
+    "./tasks": "./src/tasks.ts",
     "./chat-ids": "./src/chat-ids.ts",
     "./chat-message": "./src/chat-message.ts",
     "./chat-rich-text": "./src/chat-rich-text.ts",

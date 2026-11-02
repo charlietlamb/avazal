@@ -7,30 +7,38 @@ import {
   fetchConversationFiles,
   fetchFiles,
   fetchHuddles,
-  fetchList,
   fetchPins,
   fetchTabTitles,
   fileHref,
   removeBookmark,
-  updateListItem,
 } from "@/chat/surfaces-api";
 import { connectSlackCanvas } from "@/documents/document-sync-api";
+import {
+  createTask,
+  fetchTasks,
+  fetchTaskView,
+  saveTaskView,
+  updateTask,
+} from "@/tasks/tasks-api";
 
 export const API_SURFACES_BACKEND = {
   addBookmark,
   connectCanvas: connectSlackCanvas,
+  createTask,
   editBookmark,
   fetchBookmarks,
   fetchCanvas,
   fetchConversationFiles,
   fetchFiles,
   fetchHuddles,
-  fetchList,
   fetchPins,
   fetchTabTitles,
+  fetchTasks,
+  fetchTaskView,
   fileHref,
   removeBookmark,
-  updateListItem,
+  saveTaskView,
+  updateTask,
 };
 
 export type SurfacesBackend = typeof API_SURFACES_BACKEND;

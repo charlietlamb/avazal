@@ -8,11 +8,6 @@ import type {
   FeaturedWorkflowCommand,
 } from "@avazal/schema/chat-featured-workflows";
 import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
-import type {
-  ListCellUpdate,
-  ListColumn,
-  ListItem,
-} from "@avazal/schema/chat-lists";
 import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type {
@@ -24,6 +19,13 @@ import type {
   UsergroupCommand,
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
+import type {
+  Task,
+  TaskCapabilities,
+  TaskCreate,
+  TaskField,
+  TaskValueUpdate,
+} from "@avazal/schema/tasks";
 import {
   Context,
   Effect,
@@ -252,9 +254,10 @@ export interface CanvasContent {
   readonly title: string;
 }
 
-export interface ListContent {
-  readonly columns: readonly ListColumn[];
-  readonly items: readonly ListItem[];
+export interface TaskContent {
+  readonly capabilities: TaskCapabilities;
+  readonly fields: readonly TaskField[];
+  readonly tasks: readonly Task[];
   readonly title: string;
 }
 
@@ -277,6 +280,7 @@ export interface ChatSession {
   readonly createConversation: (
     request: CreateConversationRequest
   ) => Write<ChangePage>;
+  readonly createTask: (fileId: ExternalId, create: TaskCreate) => Write<Task>;
   readonly edit: (
     conversationId: ExternalId,
     messageId: ExternalId,
@@ -312,7 +316,6 @@ export interface ChatSession {
     conversationId: ExternalId,
     action: ConversationLifecycle
   ) => Write<readonly ChatChange[]>;
-  readonly list: (fileId: ExternalId) => Write<ListContent>;
   readonly listChannels: (cursor: Option.Option<string>) => Read<ChannelPage>;
   readonly listConversations: (
     cursor: Option.Option<string>
@@ -376,6 +379,7 @@ export interface ChatSession {
   readonly setPresence: (state: "auto" | "away") => Write<void>;
   readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (
     conversationId: ExternalId,
@@ -394,11 +398,11 @@ export interface ChatSession {
     conversationId: ExternalId,
     patch: ConversationPatch
   ) => Write<ChangePage>;
-  readonly updateListItem: (
+  readonly updateTask: (
     fileId: ExternalId,
     itemId: ExternalId,
-    update: ListCellUpdate
-  ) => Write<ListItem>;
+    update: TaskValueUpdate
+  ) => Write<Task>;
   readonly upload: (request: UploadRequest) => Write<ExternalId>;
 }
 

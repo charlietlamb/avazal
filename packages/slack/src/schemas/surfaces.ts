@@ -43,6 +43,7 @@ export const SlackListColumn = Schema.Struct({
   options: Schema.optional(
     Schema.Struct({
       choices: Schema.optional(Schema.Array(SlackListChoice)),
+      format: Schema.optional(Schema.String),
     })
   ),
 });
@@ -72,13 +73,26 @@ export const SlackListField = Schema.Struct({
   date: Schema.optional(Schema.Array(Schema.String)),
   number: Schema.optional(Schema.Array(Schema.Number)),
   checkbox: Schema.optional(Schema.Boolean),
+  rich_text: Schema.optional(Schema.Array(Schema.Unknown)),
+  rating: Schema.optional(Schema.Array(Schema.Number)),
+  link: Schema.optional(Schema.Array(Schema.Unknown)),
+  message: Schema.optional(Schema.Array(Schema.String)),
+  reference: Schema.optional(Schema.Array(Schema.Unknown)),
+  attachment: Schema.optional(Schema.Array(Schema.String)),
+  channel: Schema.optional(Schema.Array(Schema.String)),
+  canvas: Schema.optional(Schema.Array(Schema.String)),
 });
 export type SlackListField = typeof SlackListField.Type;
 
 export const SlackListItem = Schema.Struct({
   id: Schema.String,
   fields: Schema.Array(SlackListField),
+  date_created: Schema.optional(Schema.Unknown),
+  created_by: Schema.optional(Schema.String),
+  updated_timestamp: Schema.optional(Schema.Unknown),
 });
+
+export const ListItemResult = Schema.Struct({ item: SlackListItem });
 export type SlackListItem = typeof SlackListItem.Type;
 
 export const ListItems = Schema.Struct({

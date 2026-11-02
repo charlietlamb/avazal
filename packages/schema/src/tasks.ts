@@ -1,0 +1,243 @@
+import { Schema } from "effect";
+import { Member } from "./chat";
+import { ConversationId, ExternalId } from "./chat-ids";
+import { BroadcastRange, mentionTargets, RichText } from "./chat-rich-text";
+import { ProviderLink } from "./chat-surfaces";
+
+export const TaskSourceRef = Schema.Union(
+  Schema.TaggedStruct("SlackList", {
+    conversationId: ConversationId,
+    fileId: ExternalId,
+  })
+);
+export type TaskSourceRef = typeof TaskSourceRef.Type;
+
+export const taskSourceKey = (ref: TaskSourceRef) => `slack-list:${ref.fileId}`;
+
+export const FieldRole = Schema.Literal(
+  "title",
+  "done",
+  "assignee",
+  "due",
+  "priority",
+  "status"
+);
+export type FieldRole = typeof FieldRole.Type;
+
+export const ChoiceGroup = Schema.Literal(
+  "backlog",
+  "todo",
+  "doing",
+  "done",
+  "canceled"
+);
+export type ChoiceGroup = typeof ChoiceGroup.Type;
+
+export const ChoiceOption = Schema.Struct({
+  id: Schema.String,
+  label: Schema.String,
+  color: Schema.NullOr(Schema.String),
+  group: Schema.NullOr(ChoiceGroup),
+});
+export type ChoiceOption = typeof ChoiceOption.Type;
+
+export const ChoiceVariant = Schema.Literal("select", "status", "priority");
+export type ChoiceVariant = typeof ChoiceVariant.Type;
+
+export const FieldType = Schema.Union(
+  Schema.TaggedStruct("Text", {}),
+  Schema.TaggedStruct("Choice", {
+    variant: ChoiceVariant,
+    multi: Schema.Boolean,
+    options: Schema.Array(ChoiceOption),
+  }),
+  Schema.TaggedStruct("Person", { multi: Schema.Boolean }),
+  Schema.TaggedStruct("Date", {}),
+  Schema.TaggedStruct("Number", {}),
+  Schema.TaggedStruct("Checkbox", {}),
+  Schema.TaggedStruct("Rating", { max: Schema.Int }),
+  Schema.TaggedStruct("Vote", {}),
+  Schema.TaggedStruct("Link", {}),
+  Schema.TaggedStruct("Ref", {}),
+  Schema.TaggedStruct("Unknown", { label: Schema.String })
+);
+export type FieldType = typeof FieldType.Type;
+export type FieldKind = FieldType["_tag"];
+
+export const TaskField = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  type: FieldType,
+  role: Schema.NullOr(FieldRole),
+  editable: Schema.Boolean,
+  system: Schema.Boolean,
+});
+export type TaskField = typeof TaskField.Type;
+
+export const TaskRefKind = Schema.Literal(
+  "message",
+  "file",
+  "canvas",
+  "record",
+  "channel"
+);
+export type TaskRefKind = typeof TaskRefKind.Type;
+
+export const TaskRef = Schema.Struct({
+  kind: TaskRefKind,
+  url: Schema.String,
+  label: Schema.NullOr(Schema.String),
+});
+export type TaskRef = typeof TaskRef.Type;
+
+export const IsoDay = Schema.String.pipe(Schema.pattern(/^\d{4}-\d{2}-\d{2}$/));
+
+export const FieldValue = Schema.Union(
+  Schema.TaggedStruct("Text", { rich: RichText }),
+  Schema.TaggedStruct("Choices", { ids: Schema.Array(Schema.String) }),
+  Schema.TaggedStruct("People", { ids: Schema.Array(ExternalId) }),
+  Schema.TaggedStruct("Date", { date: IsoDay }),
+  Schema.TaggedStruct("Number", { value: Schema.Number }),
+  Schema.TaggedStruct("Checkbox", { checked: Schema.Boolean }),
+  Schema.TaggedStruct("Link", { url: Schema.String }),
+  Schema.TaggedStruct("Refs", { refs: Schema.Array(TaskRef) }),
+  Schema.TaggedStruct("Empty", {})
+);
+export type FieldValue = typeof FieldValue.Type;
+
+export const EMPTY_VALUE: FieldValue = { _tag: "Empty" };
+
+export const Task = Schema.Struct({
+  id: ExternalId,
+  values: Schema.Record({ key: Schema.String, value: FieldValue }),
+  createdAt: Schema.NullOr(Schema.Date),
+  createdBy: Schema.NullOr(ExternalId),
+  updatedAt: Schema.NullOr(Schema.Date),
+  comments: Schema.NullOr(Schema.NonNegativeInt),
+});
+export type Task = typeof Task.Type;
+
+export const CommentsAccess = Schema.Literal("native", "link", "none");
+export type CommentsAccess = typeof CommentsAccess.Type;
+
+export const TaskCapabilities = Schema.Struct({
+  create: Schema.Boolean,
+  comments: CommentsAccess,
+});
+export type TaskCapabilities = typeof TaskCapabilities.Type;
+
+export const TaskSource = Schema.Struct({
+  ref: TaskSourceRef,
+  title: Schema.String,
+  fields: Schema.Array(TaskField),
+  tasks: Schema.Array(Task),
+  members: Schema.Array(Member),
+  link: Schema.NullOr(ProviderLink),
+  capabilities: TaskCapabilities,
+});
+export type TaskSource = typeof TaskSource.Type;
+
+export const FilterOp = Schema.Union(
+  Schema.TaggedStruct("Is", { values: Schema.Array(Schema.String) }),
+  Schema.TaggedStruct("IsNot", { values: Schema.Array(Schema.String) }),
+  Schema.TaggedStruct("Contains", { text: Schema.String }),
+  Schema.TaggedStruct("Empty", {}),
+  Schema.TaggedStruct("NotEmpty", {}),
+  Schema.TaggedStruct("Before", { date: IsoDay }),
+  Schema.TaggedStruct("After", { date: IsoDay })
+);
+export type FilterOp = typeof FilterOp.Type;
+
+export const TaskFilter = Schema.Struct({
+  fieldId: Schema.String,
+  op: FilterOp,
+});
+export type TaskFilter = typeof TaskFilter.Type;
+
+export const SortDirection = Schema.Literal("asc", "desc");
+export type SortDirection = typeof SortDirection.Type;
+
+export const TaskSort = Schema.Struct({
+  fieldId: Schema.String,
+  direction: SortDirection,
+});
+export type TaskSort = typeof TaskSort.Type;
+
+export const TaskView = Schema.Struct({
+  filters: Schema.Array(TaskFilter),
+  sorts: Schema.Array(TaskSort),
+  groupBy: Schema.NullOr(Schema.String),
+  collapsed: Schema.Array(Schema.String),
+  hidden: Schema.Array(Schema.String),
+  frozen: Schema.NonNegativeInt,
+  widths: Schema.Record({ key: Schema.String, value: Schema.Int }),
+});
+export type TaskView = typeof TaskView.Type;
+
+export const DEFAULT_TASK_VIEW: TaskView = {
+  filters: [],
+  sorts: [],
+  groupBy: null,
+  collapsed: [],
+  hidden: [],
+  frozen: 1,
+  widths: {},
+};
+
+export const TaskValueUpdate = Schema.Struct({
+  fieldId: Schema.String,
+  value: FieldValue,
+});
+export type TaskValueUpdate = typeof TaskValueUpdate.Type;
+
+export const TaskCreate = Schema.Struct({
+  values: Schema.Record({ key: Schema.String, value: FieldValue }),
+});
+export type TaskCreate = typeof TaskCreate.Type;
+
+export const fieldWithRole = (
+  fields: readonly TaskField[],
+  role: FieldRole
+): TaskField | undefined => fields.find((field) => field.role === role);
+
+const VALUE_FOR: Readonly<Record<FieldKind, FieldValue["_tag"]>> = {
+  Text: "Text",
+  Choice: "Choices",
+  Person: "People",
+  Date: "Date",
+  Number: "Number",
+  Checkbox: "Checkbox",
+  Rating: "Number",
+  Vote: "Number",
+  Link: "Link",
+  Ref: "Refs",
+  Unknown: "Text",
+};
+
+export const valueFits = (type: FieldType, value: FieldValue) =>
+  value._tag === "Empty" || VALUE_FOR[type._tag] === value._tag;
+
+const NOT_MEMBERS: ReadonlySet<string> = new Set(BroadcastRange.literals);
+
+const valueMemberIds = (value: FieldValue): readonly string[] => {
+  switch (value._tag) {
+    case "People":
+      return value.ids;
+    case "Text":
+      return mentionTargets(value.rich).filter(
+        (target) => !(NOT_MEMBERS.has(target) || target.startsWith("group:"))
+      );
+    default:
+      return [];
+  }
+};
+
+export const taskMemberIds = (tasks: readonly Task[]): readonly ExternalId[] =>
+  [
+    ...new Set(
+      tasks.flatMap((task) => [
+        ...(task.createdBy === null ? [] : [task.createdBy]),
+        ...Object.values(task.values).flatMap(valueMemberIds),
+      ])
+    ),
+  ].map((memberId) => ExternalId.make(memberId));

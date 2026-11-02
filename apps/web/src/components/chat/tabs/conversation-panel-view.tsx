@@ -2,8 +2,8 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationPanel } from "@/chat/chat-view";
 import { CanvasTab } from "@/components/chat/tabs/canvas-tab";
 import { FilesPanel } from "@/components/chat/tabs/files-panel";
-import { ListTab } from "@/components/chat/tabs/list-tab";
 import { PinsPanel } from "@/components/chat/tabs/pins-panel";
+import { TasksTab } from "@/components/tasks/tasks-tab";
 
 export function ConversationPanelView({
   conversation,
@@ -27,7 +27,7 @@ export function ConversationPanelView({
       );
     default:
       return (
-        <ListTab
+        <TasksTab
           conversation={conversation}
           fileId={panel.fileId}
           key={panel.fileId}

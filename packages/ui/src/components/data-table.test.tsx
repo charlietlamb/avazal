@@ -32,4 +32,23 @@ describe("DataTable variants", () => {
     expect(classesOf(markup, "th")).toContain("px-3");
     expect(classesOf(markup, "td")).toContain("self-stretch");
   });
+
+  test("grid rules every cell, renders section headers and a footer row", () => {
+    const markup = renderToStaticMarkup(
+      <DataTable
+        columns={[{ id: "name", header: "Name", cell: (row: string) => row }]}
+        footer="New item"
+        frozen
+        label="Rows"
+        rowKey={(row) => row}
+        sections={[{ key: "high", header: "High", rows: ["Alpha"] }]}
+        variant="grid"
+      />
+    );
+    expect(classesOf(markup, "th")).toEqual(
+      expect.arrayContaining(["border-r", "sticky", "left-0"])
+    );
+    expect(markup.indexOf("High")).toBeLessThan(markup.indexOf("Alpha"));
+    expect(markup.indexOf("Alpha")).toBeLessThan(markup.indexOf("New item"));
+  });
 });
