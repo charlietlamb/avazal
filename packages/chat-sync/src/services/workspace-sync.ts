@@ -10,7 +10,9 @@ import {
   Effect,
   Layer,
   Option,
+  Ref,
 } from "effect";
+import { listedFor, unlistedMemberships } from "../domain/unlisted-memberships";
 import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
@@ -148,11 +150,34 @@ export const WorkspaceSyncLive = Layer.effect(
       workspace: SyncWorkspace,
       account: SyncAccount
     ) =>
-      access.asAccount(workspace, account.id, (session) =>
-        drain(session.listConversations, (page) =>
-          access.apply(workspace.id, page.changes)
-        )
-      );
+      Effect.gen(function* () {
+        const listed = yield* Ref.make<readonly string[]>([]);
+        yield* access.asAccount(workspace, account.id, (session) =>
+          drain(session.listConversations, (page) =>
+            Effect.zipRight(
+              Ref.update(listed, (ids) => [
+                ...ids,
+                ...listedFor(page.changes, account.memberId),
+              ]),
+              access.apply(workspace.id, page.changes)
+            )
+          )
+        );
+        const left = unlistedMemberships({
+          at: new Date(yield* Clock.currentTimeMillis),
+          joined: yield* store.joinedConversations(account.id),
+          listed: new Set(yield* Ref.get(listed)),
+          memberId: account.memberId,
+        });
+        if (left.length > 0) {
+          yield* access.apply(workspace.id, left);
+          yield* Effect.logInfo(
+            "chat memberships the provider no longer lists left"
+          ).pipe(
+            Effect.annotateLogs({ accountId: account.id, left: left.length })
+          );
+        }
+      });
 
     const refreshReads = (account: SyncAccount) =>
       Effect.gen(function* () {
