@@ -54,12 +54,14 @@ export const rankBy = <T>(
   labelOf: (item: T) => string,
   search: string
 ): readonly T[] =>
-  [...items]
-    .map((item) => ({ item, label: labelOf(item) }))
-    .map((entry) => ({ ...entry, rank: labelRank(entry.label, search) }))
-    .filter(({ rank }) => rank > 0)
-    .toSorted(
-      (left, right) =>
-        right.rank - left.rank || left.label.length - right.label.length
-    )
-    .map(({ item }) => item);
+  search.trim() === ""
+    ? [...items]
+    : [...items]
+        .map((item) => ({ item, label: labelOf(item) }))
+        .map((entry) => ({ ...entry, rank: labelRank(entry.label, search) }))
+        .filter(({ rank }) => rank > 0)
+        .toSorted(
+          (left, right) =>
+            right.rank - left.rank || left.label.length - right.label.length
+        )
+        .map(({ item }) => item);

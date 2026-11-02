@@ -59,4 +59,8 @@ describe("rankBy", () => {
       )
     ).toEqual(["design", "design review", "Team design", "Undesigned"]);
   });
+
+  test("keeps every item in order for an empty search", () => {
+    expect(rankBy(["b", "a"], (label) => label, " ")).toEqual(["b", "a"]);
+  });
 });
