@@ -251,7 +251,7 @@ Not done yet: canvas open, mail To keystroke and calendar week switch have no se
 
 - [x] Add `match.ts` (`packages/schema`), `search/object-index.ts` and `useObjectSearch`. The index is derived from the query cache (inbox pages, the calendar window, the document list), so no second copy is kept. The directory reuses the existing people, channel and usergroup endpoints as full lists under `STREAMED`, with no new endpoint.
   - [ ] `frecency.ts` and a shared `ResultRow`.
-- [x] Move Cmd K, composer `@`, editor and email `@`, new-message, mail To/Cc, the From filter, the directory tabs, the member picker and Browse channels onto local search. Cmd K no longer waits for the menu to open before loading its data.
+- [x] Move Cmd K, composer `@`, editor and email `@`, new-message, mail To/Cc, the From filter, the directory tabs, the member picker and Browse channels onto local search. Cmd K still fetches only once the menu is open, and renders whatever is already cached. Loading it in the background moves to the IN-5 warm queue, because loading it before the menu opens fired API calls (and error toasts) on dev preview routes that have no API.
 - [x] Delete the replaced matchers and queries: `menuScore`, `includesText`, the composer `rank`, `memberSearchQuery` and `fetchMembers`. The row components remain until `ResultRow` lands.
 - [ ] Improve server `refs/search` for calendar and documents.
 

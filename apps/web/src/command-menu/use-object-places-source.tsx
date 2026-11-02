@@ -26,7 +26,10 @@ export function useObjectPlacesSource() {
   const navigate = useNavigate();
   const found = useObjectSearch(text, OBJECT_LIMIT, wanted);
   const listed = useQueries({
-    queries: SEARCHED_VIEWS.map(inboxQuery),
+    queries: SEARCHED_VIEWS.map((view) => ({
+      ...inboxQuery(view),
+      enabled: wanted,
+    })),
     combine: (results) =>
       new Set(menuThreads(toViewThreads(results)).map(({ key }) => key)),
   });
