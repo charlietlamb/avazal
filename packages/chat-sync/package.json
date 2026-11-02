@@ -20,6 +20,7 @@
     "./chat-me": "./src/services/chat-me.ts",
     "./chat-search": "./src/services/chat-search.ts",
     "./chat-surfaces": "./src/services/chat-surfaces.ts",
+    "./task-comments": "./src/services/task-comments.ts",
     "./chat-tab-titles": "./src/services/chat-tab-titles.ts",
     "./chat-sync": "./src/services/chat-sync.ts",
     "./chat-writes": "./src/services/chat-writes.ts",

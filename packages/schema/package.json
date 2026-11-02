@@ -49,6 +49,7 @@
     "./chat-surfaces": "./src/chat-surfaces.ts",
     "./provider-link": "./src/provider-link.ts",
     "./chat-surfaces-api": "./src/chat-surfaces-api.ts",
+    "./task-comments": "./src/task-comments.ts",
     "./tasks": "./src/tasks.ts",
     "./chat-ids": "./src/chat-ids.ts",
     "./chat-message": "./src/chat-message.ts",

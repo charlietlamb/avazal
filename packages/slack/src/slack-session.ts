@@ -46,6 +46,7 @@ import {
 import { makeAdmin } from "./slack-admin";
 import { setProfilePhoto } from "./slack-profile-photo";
 import { makeSurfaces } from "./slack-surfaces";
+import { makeTaskComments } from "./slack-task-comments";
 import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
@@ -214,7 +215,7 @@ export const makeSession = (
         )
     );
 
-  return {
+  const session: ChatSession = {
     listConversations: (cursor) =>
       Effect.gen(function* () {
         const { result, self } = yield* read(
@@ -494,4 +495,5 @@ export const makeSession = (
       ),
     }),
   };
+  return { ...session, ...makeTaskComments(session) };
 };

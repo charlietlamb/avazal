@@ -1,4 +1,5 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
 import { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
@@ -22,6 +23,10 @@ import {
   fixturePins,
   SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
+import {
+  fixtureTaskComments,
+  taskComment,
+} from "@/components/dev/chat-task-comments-fixture";
 import {
   SNIPPET_FILE,
   SNIPPET_HREF,
@@ -69,6 +74,8 @@ const FIXTURE_CANVAS_DOCUMENT = {
 
 const byName = (left: string, right: string) => left.localeCompare(right);
 
+const FIXTURE_ME = "U0CHARLIE";
+
 export const fixtureSurfacesBackend = (
   options: { readonly brokenImages?: boolean; readonly listsOff: boolean } = {
     listsOff: false,
@@ -78,6 +85,11 @@ export const fixtureSurfacesBackend = (
   let tasks: TaskSource = FIXTURE_TASKS;
   let view: TaskView = DEFAULT_TASK_VIEW;
   let created = 0;
+  let comments = new Map<string, readonly ChatMessage[]>();
+  const commentsOn = (conversationId: ConversationId, itemId: string) =>
+    comments.get(itemId) ??
+    fixtureTaskComments(conversationId).get(itemId) ??
+    [];
   const replaceTask = (task: Task) => {
     tasks = {
       ...tasks,
@@ -181,6 +193,25 @@ export const fixtureSurfacesBackend = (
         return tasks;
       }),
     fetchTaskView: () => later(() => view),
+    fetchTaskComments: (conversationId, _fileId, itemId) =>
+      later(() => ({
+        messages: commentsOn(conversationId, itemId),
+        members: tasks.members,
+        more: false,
+      })),
+    commentOnTask: (conversationId, _fileId, itemId, content) =>
+      later(() => {
+        const thread = commentsOn(conversationId, itemId);
+        const message = taskComment(
+          conversationId,
+          `1793700000.${String(thread.length).padStart(6, "0")}`,
+          FIXTURE_ME,
+          new Date(),
+          content
+        );
+        comments = new Map(comments).set(itemId, [...thread, message]);
+        return message;
+      }),
     saveTaskView: (_conversationId, _fileId, next) =>
       later(() => {
         view = next;

@@ -94,6 +94,7 @@ import {
   chatAddBookmark,
   chatBookmarks,
   chatCanvas,
+  chatCommentOnTask,
   chatConversationFiles,
   chatCreateTask,
   chatEditBookmark,
@@ -103,6 +104,7 @@ import {
   chatSaveTaskView,
   chatSent,
   chatTabTitles,
+  chatTaskComments,
   chatTasks,
   chatTaskView,
   chatUpdateTask,
@@ -468,6 +470,8 @@ const ChatSurfacesLive = HttpApiBuilder.group(
       .handle("tasks", chatTasks)
       .handle("createTask", chatCreateTask)
       .handle("updateTask", chatUpdateTask)
+      .handle("taskComments", chatTaskComments)
+      .handle("commentOnTask", chatCommentOnTask)
       .handle("taskView", chatTaskView)
       .handle("saveTaskView", chatSaveTaskView)
 );

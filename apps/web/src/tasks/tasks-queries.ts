@@ -45,3 +45,22 @@ export const taskViewQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
     retry: false,
     meta: INLINE_ERRORS,
   });
+
+const COMMENTS_STALE_MS = 20_000;
+
+export const taskCommentsKey = (key: TaskSourceKey, itemId: ExternalId) =>
+  [...tasksKey(key), "comments", itemId] as const;
+
+export const taskCommentsQuery = (
+  backend: SurfacesBackend,
+  key: TaskSourceKey,
+  itemId: ExternalId
+) =>
+  queryOptions({
+    queryKey: taskCommentsKey(key, itemId),
+    queryFn: ({ signal }) =>
+      backend.fetchTaskComments(key.conversationId, key.fileId, itemId, signal),
+    staleTime: COMMENTS_STALE_MS,
+    retry: false,
+    meta: INLINE_ERRORS,
+  });

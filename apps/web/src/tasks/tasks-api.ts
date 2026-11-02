@@ -1,4 +1,7 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { ChatMessage } from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { TaskCommentCreate, TaskComments } from "@avazal/schema/task-comments";
 import {
   Task,
   TaskCreate,
@@ -15,12 +18,21 @@ const decodeView = Schema.decodeUnknownSync(TaskView);
 const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
 const encodeView = Schema.encodeSync(TaskView);
+const decodeComments = Schema.decodeUnknownSync(TaskComments);
+const decodeComment = Schema.decodeUnknownSync(ChatMessage);
+const encodeComment = Schema.encodeSync(TaskCommentCreate);
 
 const json = async (path: string, init?: RequestInit) =>
   (await request(path, init)).json();
 
 const listPath = (conversationId: ConversationId, fileId: ExternalId) =>
   `/v1/chat/conversations/${conversationId}/lists/${encodeURIComponent(fileId)}`;
+
+const itemPath = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId
+) => `${listPath(conversationId, fileId)}/items/${encodeURIComponent(itemId)}`;
 
 export const fetchTasks = async (
   conversationId: ConversationId,
@@ -48,7 +60,7 @@ export const updateTask = async (
 ) =>
   decodeTask(
     await json(
-      `${listPath(conversationId, fileId)}/items/${encodeURIComponent(itemId)}`,
+      itemPath(conversationId, fileId, itemId),
       jsonBody("PATCH", encodeUpdate(update))
     )
   );
@@ -71,5 +83,30 @@ export const saveTaskView = async (
     await json(
       `${listPath(conversationId, fileId)}/view`,
       jsonBody("PUT", encodeView(view))
+    )
+  );
+
+export const fetchTaskComments = async (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  signal?: AbortSignal
+) =>
+  decodeComments(
+    await json(`${itemPath(conversationId, fileId, itemId)}/comments`, {
+      signal,
+    })
+  );
+
+export const commentOnTask = async (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  content: RichText
+) =>
+  decodeComment(
+    await json(
+      `${itemPath(conversationId, fileId, itemId)}/comments`,
+      jsonBody("POST", encodeComment({ content }))
     )
   );

@@ -31,6 +31,7 @@ import { ChatUsergroupsLive } from "@avazal/chat-sync/chat-usergroups";
 import { ChatWritesLive } from "@avazal/chat-sync/chat-writes";
 import { HistoryNudgeLive } from "@avazal/chat-sync/history-nudge";
 import { ReadRefreshLive } from "@avazal/chat-sync/read-refresh";
+import { TaskCommentsLive } from "@avazal/chat-sync/task-comments";
 import { WriteContextLive } from "@avazal/chat-sync/write-context";
 import { Layer } from "effect";
 import { ChatEngineLive } from "./chat-sync-live";
@@ -49,7 +50,8 @@ const ChatWritesWithContextLive = Layer.mergeAll(
   ChatSidebarEditsLive,
   ChatSidebarImportLive,
   ChatSurfacesLive,
-  ChatTabTitlesLive
+  ChatTabTitlesLive,
+  TaskCommentsLive
 ).pipe(
   Layer.provideMerge(ChatScheduledMetadataLive),
   Layer.provideMerge(ChatSidebarStoreLive),

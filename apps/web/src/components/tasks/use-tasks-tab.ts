@@ -140,6 +140,7 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
 
   const context: TasksContextValue = {
     adding: ui.adding,
+    conversation,
     create: mutations.create,
     doneField: fieldWithRole(source.fields, "done"),
     edit: (change) => saveView(change(view)),
