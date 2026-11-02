@@ -144,7 +144,7 @@ describe("tasks", () => {
     expect(fields[1]?.type).toEqual({
       _tag: "Choice",
       variant: "select",
-      multi: true,
+      multi: false,
       options: [
         { id: "Opt1", label: "Done", color: "green", group: null },
         { id: "Opt2", label: "In progress", color: null, group: null },

@@ -43,6 +43,7 @@ export const SlackListColumn = Schema.Struct({
   options: Schema.optional(
     Schema.Struct({
       choices: Schema.optional(Schema.Array(SlackListChoice)),
+      format: Schema.optional(Schema.String),
     })
   ),
 });

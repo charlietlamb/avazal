@@ -205,6 +205,14 @@ const PRIORITY_OPTIONS: readonly ChoiceOption[] = [
   { id: "1", label: "Low", color: null, group: null },
 ];
 
+const MULTI_FORMATS: ReadonlySet<string> = new Set([
+  "multi_select",
+  "multi_entity",
+]);
+
+const isMulti = (column: SlackListColumn) =>
+  MULTI_FORMATS.has(column.options?.format ?? "");
+
 const isPriority = (column: SlackListColumn) =>
   column.type === "todo_priority" ||
   column.type === "priority" ||
@@ -235,20 +243,12 @@ const TEXT: Codec = {
 
 const SELECT: Codec = {
   ...base,
-  type: (column) =>
-    isPriority(column)
-      ? {
-          _tag: "Choice",
-          variant: "priority",
-          multi: false,
-          options: choiceOptions(column),
-        }
-      : {
-          _tag: "Choice",
-          variant: "select",
-          multi: true,
-          options: choiceOptions(column),
-        },
+  type: (column) => ({
+    _tag: "Choice",
+    variant: isPriority(column) ? "priority" : "select",
+    multi: !isPriority(column) && isMulti(column),
+    options: choiceOptions(column),
+  }),
   decode: decodeChoices,
   editable: true,
   key: "select",
@@ -257,7 +257,7 @@ const SELECT: Codec = {
 
 const PEOPLE: Codec = {
   ...base,
-  type: fixed({ _tag: "Person", multi: true }),
+  type: (column) => ({ _tag: "Person", multi: isMulti(column) }),
   decode: decodePeople,
   editable: true,
   key: "user",
