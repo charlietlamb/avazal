@@ -42,8 +42,7 @@ export function TaskTable({
     (field): DataColumn<Task> => ({
       id: field.id,
       header: <ColumnMenu edit={edit} field={field} view={view} />,
-      className:
-        field.role === "title" ? "min-w-100 flex-1" : WIDTH[field.type._tag],
+      className: field.role === "title" ? "w-100 grow" : WIDTH[field.type._tag],
       cell: (task) =>
         field.role === "title" ? (
           <TitleCell field={field} task={task} />
