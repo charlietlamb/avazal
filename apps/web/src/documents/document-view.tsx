@@ -2,7 +2,11 @@ import { cn } from "@avazal/ui/lib/utils";
 import { lazy, Suspense, useState } from "react";
 import { CanvasSkeleton } from "@/documents/canvas-skeleton";
 import { DocumentReader } from "@/documents/document-reader";
-import { loadRichEditor, loadSourceEditor } from "@/documents/editor-preload";
+import {
+  loadedRichEditor,
+  loadRichEditor,
+  loadSourceEditor,
+} from "@/documents/editor-preload";
 import { useAfter } from "@/documents/use-after";
 
 const MarkdownSourceEditor = lazy(() =>
@@ -10,11 +14,14 @@ const MarkdownSourceEditor = lazy(() =>
     default: module.MarkdownSourceEditor,
   }))
 );
-const RichDocumentEditor = lazy(() =>
+const LazyRichDocumentEditor = lazy(() =>
   loadRichEditor().then((module) => ({
     default: module.RichDocumentEditor,
   }))
 );
+const richDocumentEditor = () =>
+  loadedRichEditor()?.RichDocumentEditor ?? LazyRichDocumentEditor;
+
 export type DocumentMode = "edit" | "markdown";
 
 const EDITOR_PATIENCE_MS = 3000;
@@ -28,11 +35,12 @@ function CanvasEditor({
 }) {
   const [mounted, setReady] = useState(false);
   const ready = useAfter(EDITOR_PATIENCE_MS) || mounted;
+  const RichDocumentEditor = richDocumentEditor();
   return (
     <div className="document-edit-frame relative flex w-full min-w-0 max-w-full flex-col">
       <div
         className={cn(
-          "flex flex-1 flex-col transition-opacity duration-150",
+          "flex flex-1 flex-col",
           ready ? "opacity-100" : "pointer-events-none opacity-0"
         )}
       >
@@ -75,6 +83,7 @@ export function DocumentView({
       </div>
     );
   }
+  const RichDocumentEditor = richDocumentEditor();
   return (
     <div
       className={cn(

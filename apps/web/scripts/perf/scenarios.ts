@@ -34,7 +34,8 @@ const CONVERSATION_URL = /conversation=/;
 const GENERAL = /^general( \d+)?$/;
 const DESIGN = /^design( \d+)?$/;
 const PILOT_PLAN = /Pilot plan/;
-const CANVAS_HEADING = "h1";
+const MESSAGES = /^Messages$/;
+const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
 
 export const LOADS: readonly Load[] = [
   { name: "inbox", path: "/", target: LIST },
@@ -56,6 +57,11 @@ const open = async (page: Page, path: string, ready: string) => {
   await page.locator(ready).first().waitFor({ timeout: STEP_MS });
   await settle(page);
 };
+
+const conversationTab = (page: Page, name: RegExp) =>
+  page
+    .getByRole("navigation", { name: "Conversation tabs" })
+    .getByRole("link", { name });
 
 const rail = (page: Page, label: string) =>
   page
@@ -177,11 +183,25 @@ export const INTERACTIONS: readonly Interaction[] = [
       await openConversation(page, DESIGN);
     },
     act: (page) =>
-      page
-        .getByRole("navigation", { name: "Conversation tabs" })
-        .getByRole("link", { name: PILOT_PLAN })
-        .click({ timeout: STEP_MS }),
-    target: { selector: CANVAS_HEADING, text: "Northwind pilot plan" },
+      conversationTab(page, PILOT_PLAN).click({ timeout: STEP_MS }),
+    target: CANVAS,
+  },
+  {
+    name: "canvas reopen",
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, DESIGN);
+      await conversationTab(page, PILOT_PLAN).click({ timeout: STEP_MS });
+      await page
+        .locator(CANVAS.selector, { hasText: CANVAS.text })
+        .first()
+        .waitFor({ timeout: STEP_MS });
+      await conversationTab(page, MESSAGES).click({ timeout: STEP_MS });
+      await settle(page);
+    },
+    act: (page) =>
+      conversationTab(page, PILOT_PLAN).click({ timeout: STEP_MS }),
+    target: CANVAS,
   },
   {
     name: "Cmd K open → results",

@@ -9,22 +9,50 @@ import {
   sidebarQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
+import { canvasFileIds } from "@/chat/conversation-tabs";
 import { API_DIRECTORY_BACKEND } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
 import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
 import { selectConnection } from "@/chat/workspace-state";
+import { canvasDocumentQuery } from "@/documents/canvas-document-query";
 import { preloadRichEditor } from "@/documents/editor-preload";
 import { whenIdle } from "@/lib/when-idle";
 
 const WARM_LIMIT = 12;
 
+const warmCanvases = async (
+  queryClient: QueryClient,
+  workspaceId: Workspace["id"],
+  conversationId: ConversationId
+) => {
+  const { conversation } = await queryClient.ensureQueryData(
+    conversationQuery(workspaceId, conversationId)
+  );
+  for (const fileId of canvasFileIds(conversation.tabs)) {
+    await queryClient.prefetchQuery(
+      canvasDocumentQuery(
+        queryClient,
+        API_SURFACES_BACKEND,
+        workspaceId,
+        conversationId,
+        fileId
+      )
+    );
+  }
+};
+
 export const prefetchConversation = (
   queryClient: QueryClient,
   { id, capabilities }: Workspace,
   conversationId: ConversationId
-) =>
-  Promise.all([
+) => {
+  if (capabilities.canvases) {
+    whenIdle(() => {
+      warmCanvases(queryClient, id, conversationId).catch(() => undefined);
+    });
+  }
+  return Promise.all([
     queryClient.prefetchQuery(messagesQuery(id, conversationId)),
     queryClient.prefetchQuery(conversationQuery(id, conversationId)),
     queryClient.prefetchQuery(
@@ -42,6 +70,7 @@ export const prefetchConversation = (
       conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)
     ),
   ]);
+};
 
 const latest = ({ conversation }: SidebarRow) =>
   conversation.latestMessageAt?.getTime() ?? 0;

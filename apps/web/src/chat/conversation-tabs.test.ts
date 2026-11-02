@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { ConversationTab } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import {
+  canvasFileIds,
   conversationTabs,
   fitTabRow,
   panelKey,
@@ -202,5 +203,19 @@ describe("fitTabRow", () => {
     const row = fitTabRow(entries(5), "canvas:F3", fit(entries(5), 0));
     expect(keys(row.inline)).toEqual(["canvas:F3"]);
     expect(row.overflow).toHaveLength(4);
+  });
+});
+
+describe("canvasFileIds", () => {
+  test("keeps each canvas file once and skips lists and empty tabs", () => {
+    expect(
+      canvasFileIds([
+        tab("canvas", "Plan", "F1"),
+        tab("list", "Tracker", "F2"),
+        tab("canvas", "Plan again", "F1"),
+        tab("canvas", "Missing"),
+        tab("canvas", "Notes", "F3"),
+      ]) as readonly string[]
+    ).toEqual(["F1", "F3"]);
   });
 });

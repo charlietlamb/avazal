@@ -14,10 +14,14 @@ import {
   UNSEEDED,
   type Unseeded,
 } from "./scenarios";
+import { stubSlackCanvas } from "./slack-canvas-stub";
 
 const BASE = process.env.PERF_BASE_URL ?? "http://127.0.0.1:3075";
 const RUNS = Number(process.env.PERF_RUNS ?? 5);
 const OUT = process.env.PERF_OUT;
+const ONLY = process.env.PERF_ONLY ? new RegExp(process.env.PERF_ONLY) : null;
+const wanted = ({ name }: { readonly name: string }) =>
+  ONLY === null || ONLY.test(name);
 const SIGN_IN_MS = 180_000;
 const RUN_LIMIT_MS = STEP_MS * 6;
 const VIEWPORT = { width: 1440, height: 900 };
@@ -102,6 +106,7 @@ const newPage = async (browser: Browser, state: State) => {
     viewport: VIEWPORT,
   });
   await context.addInitScript(observe);
+  await stubSlackCanvas(context);
   return context.newPage();
 };
 
@@ -230,7 +235,7 @@ const runLoads = async (browser: Browser, state: State) => {
     "|---|---|---|---|---|---|---|---|---|",
   ];
   for (const warm of [false, true]) {
-    for (const load of LOADS) {
+    for (const load of LOADS.filter(wanted)) {
       const key = `${warm ? "warm" : "cold"} ${load.name}`;
       const runs: (Awaited<ReturnType<typeof measureLoad>> | Failed)[] = [];
       for (let run = 1; run <= RUNS; run++) {
@@ -326,10 +331,11 @@ const main = async () => {
   const browser = await chromium.launch();
   log("signing in");
   const state = await signIn(browser);
-  const { ready, skipped } = await partition(browser, state, [
-    ...INTERACTIONS,
-    CALENDAR_WEEK,
-  ]);
+  const { ready, skipped } = await partition(
+    browser,
+    state,
+    [...INTERACTIONS, CALENDAR_WEEK].filter(wanted)
+  );
   for (const skip of skipped) {
     log(`${skip.name}: not seeded (${skip.reason})`);
   }
