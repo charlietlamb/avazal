@@ -1,5 +1,5 @@
 import { DatabaseConfig } from "@avazal/db/config";
-import type { Session } from "@avazal/schema/mail";
+import type { Session } from "@avazal/schema/principal";
 import {
   Context,
   Deferred,
