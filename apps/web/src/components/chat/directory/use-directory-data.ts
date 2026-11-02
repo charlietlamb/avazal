@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue } from "react";
 import type { DirectoryTab } from "@/chat/chat-view";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import {
   channelDirectoryQuery,
+  channelsMatching,
   peopleDirectoryQuery,
+  peopleMatching,
   usergroupsQuery,
 } from "@/chat/directory-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -16,17 +17,19 @@ import {
 export const usePeople = (query: string) => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
-  return useQuery(
-    peopleDirectoryQuery(backend, workspaceId, useDeferredValue(query.trim()))
-  );
+  return useQuery({
+    ...peopleDirectoryQuery(backend, workspaceId),
+    select: peopleMatching(query),
+  });
 };
 
 export const useChannelDirectory = (query: string) => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
-  return useQuery(
-    channelDirectoryQuery(backend, workspaceId, useDeferredValue(query.trim()))
-  );
+  return useQuery({
+    ...channelDirectoryQuery(backend, workspaceId),
+    select: channelsMatching(query),
+  });
 };
 
 export const useUsergroups = () => {

@@ -8,6 +8,7 @@ import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import {
   peopleDirectoryQuery,
+  peopleMatching,
   usergroupsQuery,
 } from "@/chat/directory-queries";
 import {
@@ -118,7 +119,10 @@ export function MemberPicker({
   const [choice, setChoice] = useState({ query: "", active: 0 });
   const query = choice.query;
   const setQuery = (value: string) => setChoice({ query: value, active: 0 });
-  const people = useQuery(peopleDirectoryQuery(backend, workspaceId, query));
+  const people = useQuery({
+    ...peopleDirectoryQuery(backend, workspaceId),
+    select: peopleMatching(query),
+  });
   const groups = useQuery(usergroupsQuery(backend, workspaceId));
   const options = pickerOptions({
     existing,

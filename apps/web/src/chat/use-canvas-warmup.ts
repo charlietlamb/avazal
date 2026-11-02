@@ -5,21 +5,11 @@ import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
 import { preloadRichEditor } from "@/documents/editor-preload";
-
-const DWELL_MS = 1500;
-
-const whenIdle = (run: () => void) => {
-  if (typeof window.requestIdleCallback === "function") {
-    const handle = window.requestIdleCallback(run, { timeout: 2000 });
-    return () => window.cancelIdleCallback(handle);
-  }
-  const timer = window.setTimeout(run, 0);
-  return () => window.clearTimeout(timer);
-};
+import { whenIdle } from "@/lib/when-idle";
 
 export const useCanvasWarmup = (
   conversationId: ConversationId,
-  dwellOn: ExternalId | null
+  warmNow: ExternalId | null
 ) => {
   const queryClient = useQueryClient();
   const backend = useSurfacesBackend();
@@ -46,17 +36,10 @@ export const useCanvasWarmup = (
     [backend, conversationId, enabled, queryClient, workspaceId]
   );
   useEffect(() => {
-    if (dwellOn === null) {
+    if (warmNow === null) {
       return;
     }
-    let cancelIdle: () => void = () => undefined;
-    const timer = window.setTimeout(() => {
-      cancelIdle = whenIdle(() => warm(dwellOn));
-    }, DWELL_MS);
-    return () => {
-      window.clearTimeout(timer);
-      cancelIdle();
-    };
-  }, [dwellOn, warm]);
+    return whenIdle(() => warm(warmNow));
+  }, [warmNow, warm]);
   return warm;
 };

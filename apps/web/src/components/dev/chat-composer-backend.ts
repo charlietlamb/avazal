@@ -1,4 +1,3 @@
-import type { Member } from "@avazal/schema/chat";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
@@ -41,25 +40,15 @@ const createSentStore = (): SentStore => {
   };
 };
 
-const matches = (member: Member, query: string) =>
-  [member.name, member.displayName ?? ""].some((name) =>
-    name
-      .toLowerCase()
-      .split(" ")
-      .some((word) => word.startsWith(query))
-  );
-
 const MINUTE_MS = 60_000;
 
 export const fixtureBackend = ({
   me,
-  members,
   now,
   scheduled,
 }: {
   readonly me: ExternalId | null;
   readonly now: Date;
-  readonly members: readonly Member[];
   readonly scheduled: readonly ScheduledMessage[];
 }) => {
   const sent = createSentStore();
@@ -68,10 +57,6 @@ export const fixtureBackend = ({
   let queue = scheduled;
   const backend: ComposerBackend = {
     typing: async () => undefined,
-    members: async (_workspaceId, query) => {
-      await wait(DELAY_MS / 4);
-      return members.filter((member) => matches(member, query.toLowerCase()));
-    },
     send: async (conversationId: ConversationId, body) => {
       await wait(DELAY_MS);
       if (plainText(body.content).toLowerCase().includes(FAIL_WORD)) {

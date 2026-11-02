@@ -1,4 +1,4 @@
-import { ChatEmoji, Member } from "@avazal/schema/chat";
+import { ChatEmoji } from "@avazal/schema/chat";
 import {
   ActivityPage,
   type ActivityTab,
@@ -32,7 +32,6 @@ const decodeActivity = Schema.decodeUnknownSync(ActivityPage);
 const decodeThreads = Schema.decodeUnknownSync(ThreadsPage);
 const decodeEmoji = Schema.decodeUnknownSync(Schema.Array(ChatEmoji));
 const decodeEvents = Schema.decodeUnknownSync(ChatEventPage);
-const decodeMembers = Schema.decodeUnknownSync(Schema.Array(Member));
 
 const getJson = async (path: string, signal?: AbortSignal) =>
   (await request(path, { signal })).json();
@@ -135,18 +134,6 @@ export const fetchChatEvents = async (
   decodeEvents(
     await getJson(
       `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: String(after) })}`,
-      signal
-    )
-  );
-
-export const fetchMembers = async (
-  workspaceId: ChatWorkspaceId,
-  query: string,
-  signal?: AbortSignal
-) =>
-  decodeMembers(
-    await getJson(
-      `/v1/chat/workspaces/${workspaceId}/members?${new URLSearchParams({ query })}`,
       signal
     )
   );

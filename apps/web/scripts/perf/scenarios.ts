@@ -1,0 +1,252 @@
+import type { Page } from "@playwright/test";
+import type { Target } from "./probe";
+
+export const STEP_MS = Number(process.env.PERF_STEP_TIMEOUT_MS ?? 15_000);
+const QUIET_MS = 600;
+const IDLE_MS = 5000;
+
+export interface Load {
+  readonly name: string;
+  readonly path: string;
+  readonly target: string;
+}
+
+export interface Interaction {
+  readonly act: (page: Page) => Promise<void>;
+  readonly cleanup?: (page: Page) => Promise<void>;
+  readonly name: string;
+  readonly seeded?: (page: Page) => Promise<string | null>;
+  readonly setup: (page: Page) => Promise<void>;
+  readonly target: Target;
+}
+
+export interface Unseeded {
+  readonly name: string;
+  readonly reason: string;
+}
+
+const LIST = "ul[data-view]";
+const SIDEBAR = "[data-design=sidebar]";
+const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
+const WEEK = "[data-week-view]";
+const DESIGN_MESSAGE = "Northwind signed page is live";
+const CONVERSATION_URL = /conversation=/;
+const GENERAL = /^general( \d+)?$/;
+const DESIGN = /^design( \d+)?$/;
+const PILOT_PLAN = /Pilot plan/;
+const CANVAS_HEADING = "h1";
+
+export const LOADS: readonly Load[] = [
+  { name: "inbox", path: "/", target: LIST },
+  { name: "inbox waiting", path: "/?tab=waiting", target: LIST },
+  { name: "chat", path: "/chat", target: CHAT_SIDEBAR },
+  { name: "settings/profile", path: "/settings/profile", target: "main h1" },
+  { name: "settings/members", path: "/settings/members", target: "main h1" },
+];
+
+export const settle = async (page: Page) => {
+  await page
+    .waitForLoadState("networkidle", { timeout: IDLE_MS })
+    .catch(() => undefined);
+  await page.waitForTimeout(QUIET_MS);
+};
+
+const open = async (page: Page, path: string, ready: string) => {
+  await page.goto(path, { timeout: STEP_MS });
+  await page.locator(ready).first().waitFor({ timeout: STEP_MS });
+  await settle(page);
+};
+
+const rail = (page: Page, label: string) =>
+  page
+    .getByRole("navigation", { name: "Apps" })
+    .getByRole("link", { name: label });
+
+const filter = (page: Page, label: string) =>
+  page.locator("nav[aria-label=Filters] a").filter({ hasText: label });
+
+const chatLink = (page: Page, name: RegExp) =>
+  page.locator(CHAT_SIDEBAR).getByRole("link", { name });
+
+const openConversation = async (page: Page, name: RegExp) => {
+  await chatLink(page, name).click({ timeout: STEP_MS });
+  await page.waitForURL(CONVERSATION_URL, { timeout: STEP_MS });
+  await page.getByRole("article").first().waitFor({ timeout: STEP_MS });
+  await settle(page);
+};
+
+const generalComposer = (page: Page) =>
+  page.getByRole("textbox", { name: "Message #general", exact: true });
+
+const clearComposer = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await generalComposer(page).click({ timeout: STEP_MS });
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+};
+
+const closeMenu = async (page: Page) => {
+  await page.keyboard.press("Escape");
+};
+
+const count = (page: Page, path: string) =>
+  page.evaluate(async (path) => {
+    const body: unknown = await (await fetch(path)).json();
+    if (Array.isArray(body)) {
+      return body.length;
+    }
+    const nodes = (body as { nodes?: unknown[] }).nodes;
+    return nodes?.length ?? 0;
+  }, path);
+
+const openMenu = async (page: Page) => {
+  await open(page, "/?tab=needs_reply", LIST);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page
+    .locator("[role=dialog] [role=option]")
+    .first()
+    .waitFor({ timeout: STEP_MS });
+  await page.waitForTimeout(QUIET_MS);
+};
+
+export const INTERACTIONS: readonly Interaction[] = [
+  {
+    name: "inbox → waiting tab",
+    setup: (page) => open(page, "/?tab=needs_reply", LIST),
+    act: (page) => filter(page, "Waiting").click({ timeout: STEP_MS }),
+    target: { selector: "ul[data-view='tab:waiting']" },
+  },
+  {
+    name: "waiting → needs reply tab",
+    setup: (page) => open(page, "/?tab=waiting", LIST),
+    act: (page) => filter(page, "Needs reply").click({ timeout: STEP_MS }),
+    target: { selector: "ul[data-view='tab:needs_reply']" },
+  },
+  {
+    name: "inbox → open thread",
+    setup: (page) => open(page, "/?tab=needs_reply", "[data-thread]"),
+    act: (page) =>
+      page.locator("[data-thread]").first().click({ timeout: STEP_MS }),
+    target: { selector: "article h1" },
+  },
+  {
+    name: "settings profile → members",
+    setup: (page) => open(page, "/settings/profile", "main h1"),
+    act: (page) =>
+      page
+        .locator('a[href="/settings/members"]')
+        .first()
+        .click({ timeout: STEP_MS }),
+    target: { selector: "main h1", text: "Members" },
+  },
+  {
+    name: "settings → inbox (rail)",
+    setup: (page) => open(page, "/settings/profile", "main h1"),
+    act: (page) => rail(page, "Email").click({ timeout: STEP_MS }),
+    target: { selector: LIST },
+  },
+  {
+    name: "chat space switch (rail)",
+    setup: (page) => open(page, "/?tab=needs_reply", LIST),
+    act: (page) => rail(page, "Chat").click({ timeout: STEP_MS }),
+    target: { selector: CHAT_SIDEBAR },
+  },
+  {
+    name: "chat conversation switch (first visit)",
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, GENERAL);
+    },
+    act: (page) => chatLink(page, DESIGN).click({ timeout: STEP_MS }),
+    target: { selector: "article", text: DESIGN_MESSAGE },
+  },
+  {
+    name: "chat conversation switch (seen before)",
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, DESIGN);
+      await openConversation(page, GENERAL);
+    },
+    act: (page) => chatLink(page, DESIGN).click({ timeout: STEP_MS }),
+    target: { selector: "article", text: DESIGN_MESSAGE },
+  },
+  {
+    name: "canvas open",
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, DESIGN);
+    },
+    act: (page) =>
+      page
+        .getByRole("navigation", { name: "Conversation tabs" })
+        .getByRole("link", { name: PILOT_PLAN })
+        .click({ timeout: STEP_MS }),
+    target: { selector: CANVAS_HEADING, text: "Northwind pilot plan" },
+  },
+  {
+    name: "Cmd K open → results",
+    setup: (page) => open(page, "/?tab=needs_reply", LIST),
+    act: (page) => page.keyboard.press("ControlOrMeta+k"),
+    target: { selector: "[role=dialog] [role=option]" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "Cmd K keystroke → results",
+    setup: openMenu,
+    act: (page) => page.keyboard.press("d"),
+    target: { selector: "[role=dialog] [role=listbox]" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "composer @ keystroke → suggestions",
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, GENERAL);
+      await clearComposer(page);
+      await page.keyboard.type("@");
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.type("m"),
+    target: { selector: "#composer-suggestions [role=option]" },
+    cleanup: clearComposer,
+  },
+  {
+    name: "mail To keystroke → suggestions",
+    seeded: async (page) => {
+      await page.goto("/", { timeout: STEP_MS });
+      return (await count(page, "/v1/contacts")) > 0
+        ? null
+        : "the dev sign-in test org has no contacts, so To has nothing to suggest";
+    },
+    setup: async (page) => {
+      await open(page, "/?compose=new", SIDEBAR);
+      await page.getByLabel("To", { exact: true }).click({ timeout: STEP_MS });
+    },
+    act: (page) => page.keyboard.press("m"),
+    target: { selector: "[role=listbox] [role=option]" },
+    cleanup: closeMenu,
+  },
+];
+
+const CONNECT_CALENDAR = "Connect Google Calendar";
+
+const calendarConnected = async (page: Page) => {
+  await page.goto("/calendar", { timeout: STEP_MS });
+  const connect = page.getByRole("button", { name: CONNECT_CALENDAR });
+  await page.locator(WEEK).or(connect).first().waitFor({ timeout: STEP_MS });
+  await settle(page);
+  return (await connect.count()) === 0 && (await page.locator(WEEK).count()) > 0
+    ? null
+    : "the dev sign-in test org has no calendar grant, so /calendar shows Connect Google Calendar";
+};
+
+export const CALENDAR_WEEK: Interaction = {
+  name: "calendar week switch",
+  seeded: calendarConnected,
+  setup: (page) => open(page, "/calendar", WEEK),
+  act: (page) =>
+    page.getByRole("button", { name: "Next week" }).click({ timeout: STEP_MS }),
+  target: { selector: WEEK },
+};
+
+export const UNSEEDED: readonly Unseeded[] = [];

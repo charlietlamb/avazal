@@ -1,0 +1,49 @@
+import type { MutationKey, QueryClient, QueryKey } from "@tanstack/react-query";
+
+type Snapshot = readonly (readonly [QueryKey, unknown])[];
+
+interface Optimistic<Vars> {
+  readonly latestWins?: MutationKey;
+  readonly patch: (vars: Vars) => void;
+  readonly run: (vars: Vars) => Promise<unknown>;
+  readonly scope: (vars: Vars) => readonly QueryKey[];
+  readonly settle?: (vars: Vars) => Promise<unknown>;
+}
+
+export const optimisticMutation = <Vars>(
+  queryClient: QueryClient,
+  { latestWins, patch, run, scope, settle }: Optimistic<Vars>
+) => {
+  const isLatest = () =>
+    latestWins === undefined ||
+    queryClient.isMutating({ mutationKey: latestWins }) <= 1;
+  const invalidate = (vars: Vars) =>
+    Promise.all(
+      scope(vars).map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+    );
+  return {
+    ...(latestWins === undefined ? {} : { mutationKey: latestWins }),
+    mutationFn: run,
+    onMutate: async (vars: Vars): Promise<Snapshot> => {
+      const keys = scope(vars);
+      await Promise.all(
+        keys.map((queryKey) => queryClient.cancelQueries({ queryKey }))
+      );
+      const snapshot = keys.flatMap((queryKey) =>
+        queryClient.getQueriesData({ queryKey })
+      );
+      patch(vars);
+      return snapshot;
+    },
+    onError: (_error: unknown, _vars: Vars, snapshot: Snapshot | undefined) => {
+      if (!isLatest()) {
+        return;
+      }
+      for (const [queryKey, data] of snapshot ?? []) {
+        queryClient.setQueryData(queryKey, data);
+      }
+    },
+    onSettled: (_data: unknown, _error: unknown, vars: Vars) =>
+      isLatest() ? (settle ?? invalidate)(vars) : undefined,
+  };
+};

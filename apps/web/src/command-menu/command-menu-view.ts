@@ -1,3 +1,4 @@
+import { labelRank, matchesWords } from "@avazal/schema/match";
 import type {
   CommandMenuApp,
   CommandMenuContents,
@@ -6,7 +7,6 @@ import type {
   CommandMenuSection,
   CommandMenuView,
 } from "@/command-menu/command-menu-types";
-import { labelRank, menuScore } from "@/command-menu/menu-score";
 
 export const RECENT_HEADING = "Recent";
 
@@ -95,7 +95,7 @@ const rankedMatches = (
   return groups
     .filter((group) => (group.shown ?? "always") !== "browsing")
     .flatMap((group) => group.items.map((item) => ({ group, item })))
-    .filter(({ item }) => menuScore(item.keywords.join(" "), query) > 0)
+    .filter(({ item }) => matchesWords(query, ...item.keywords))
     .filter(({ item }) => {
       if (seen.has(item.key)) {
         return false;

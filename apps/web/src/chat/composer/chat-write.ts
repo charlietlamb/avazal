@@ -1,4 +1,3 @@
-import type { Member } from "@avazal/schema/chat";
 import type {
   ScheduledMessage,
   TypingRequest,
@@ -12,7 +11,6 @@ import type {
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { createContext, use, useSyncExternalStore } from "react";
-import { fetchMembers } from "@/chat/chat-api";
 import {
   cancelScheduled,
   fetchScheduled,
@@ -28,10 +26,6 @@ import { createOutbox, type Outbox } from "@/chat/composer/outbox";
 import { sendTyping } from "@/chat/realtime-api";
 
 export interface ComposerBackend {
-  readonly members: (
-    workspaceId: ChatWorkspaceId,
-    query: string
-  ) => Promise<readonly Member[]>;
   readonly schedule: (
     conversationId: ConversationId,
     body: ScheduleBody
@@ -70,7 +64,6 @@ export interface ChatWrite {
 }
 
 const API_BACKEND: ComposerBackend = {
-  members: fetchMembers,
   schedule: scheduleMessage,
   scheduled: fetchScheduled,
   send: sendMessage,

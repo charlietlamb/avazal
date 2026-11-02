@@ -1,5 +1,5 @@
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   useCommandMenuQuery,
@@ -16,16 +16,15 @@ import {
 import { inboxQuery } from "@/mail/mail-queries";
 import { objectKind } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
-import { refSearchQuery } from "@/objects/ref-queries";
+import { useObjectSearch } from "@/search/use-object-search";
+
+const OBJECT_LIMIT = 20;
 
 export function useObjectPlacesSource() {
   const wanted = useCommandMenuWanted();
   const text = useCommandMenuQuery();
   const navigate = useNavigate();
-  const found = useQuery({
-    ...refSearchQuery(text),
-    enabled: wanted,
-  }).data;
+  const found = useObjectSearch(text, OBJECT_LIMIT, wanted);
   const listed = useQueries({
     queries: SEARCHED_VIEWS.map((view) => ({
       ...inboxQuery(view),
@@ -41,7 +40,7 @@ export function useObjectPlacesSource() {
         heading: "Email and events",
         kind: "places",
         shown: "searching",
-        items: (found ?? []).flatMap((summary) => {
+        items: found.flatMap((summary) => {
           if (
             summary._tag === "Conversation" ||
             summary._tag === "Document" ||

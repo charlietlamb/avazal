@@ -26,7 +26,10 @@ import {
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
-import { channelDirectoryQuery } from "@/chat/directory-queries";
+import {
+  channelDirectoryQuery,
+  channelsMatching,
+} from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
@@ -91,9 +94,10 @@ export function BrowseChannelsDialog({
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
-  const directory = useQuery(
-    channelDirectoryQuery(backend, workspaceId, query)
-  );
+  const directory = useQuery({
+    ...channelDirectoryQuery(backend, workspaceId),
+    select: channelsMatching(query),
+  });
   const { act } = useChannelActions(workspaceId);
   const open = (conversationId: ConversationId) => {
     onClose();
