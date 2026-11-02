@@ -1,5 +1,6 @@
 import {
   type BillingAccount,
+  type Entitlement,
   USAGE_FEATURES,
   type UsageFeature,
 } from "@avazal/schema/billing";
@@ -10,6 +11,7 @@ import {
 } from "@effect/platform";
 import {
   Cache,
+  Data,
   Duration,
   Effect,
   Exit,
@@ -52,12 +54,20 @@ const AutumnTotals = Schema.Struct({
 });
 type AutumnTotals = typeof AutumnTotals.Type;
 
+const AutumnCheck = Schema.Struct({ allowed: Schema.Boolean });
+
+interface EntitlementKey {
+  readonly customerId: string;
+  readonly entitlement: Entitlement;
+}
+
 const USAGE_RANGE = "30d";
 
 const ACCESS_STATUSES: ReadonlySet<string> = new Set(["active", "trialing"]);
 const ACCESS_CACHE_CAPACITY = 10_000;
 const GRANTED_TTL = Duration.minutes(5);
 const PENDING_TTL = Duration.seconds(15);
+const ENTITLEMENT_TTL = Duration.minutes(1);
 
 const TRACK_RETRY = Schedule.exponential("200 millis").pipe(
   Schedule.compose(Schedule.recurs(2))
@@ -92,6 +102,7 @@ const accessTtl = (exit: Exit.Exit<boolean, unknown>) => {
 };
 
 const unconfigured = Billing.of({
+  entitled: () => Effect.succeed(false),
   hasAccess: () => Effect.succeed(true),
   register: () => Effect.void,
   track: () => Effect.void,
@@ -201,6 +212,37 @@ export const AutumnBillingLive = Layer.effect(
         Effect.annotateLogs({ organizationId: customer.id })
       );
 
+    const entitlements = yield* Cache.makeWith({
+      capacity: ACCESS_CACHE_CAPACITY,
+      lookup: ({ customerId, entitlement }: EntitlementKey) =>
+        HttpClientRequest.post("/v1/check").pipe(
+          HttpClientRequest.bodyJson({
+            customer_id: customerId,
+            feature_id: entitlement,
+          }),
+          Effect.flatMap(http.execute),
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(AutumnCheck)),
+          Effect.scoped,
+          Effect.map(({ allowed }) => allowed)
+        ),
+      timeToLive: (exit) =>
+        Exit.isFailure(exit) ? Duration.zero : ENTITLEMENT_TTL,
+    });
+
+    const entitled = (customer: BillingCustomer, entitlement: Entitlement) =>
+      entitlements
+        .get(Data.struct({ customerId: customer.id, entitlement }))
+        .pipe(
+          Effect.catchAll((error) =>
+            Effect.logWarning("entitlement check failed").pipe(
+              Effect.annotateLogs({ error: error._tag }),
+              Effect.as(false)
+            )
+          ),
+          Effect.withSpan("Billing.entitled"),
+          Effect.annotateLogs({ organizationId: customer.id, entitlement })
+        );
+
     const register = (customer: BillingCustomer) =>
       getOrCreate(customer).pipe(
         Effect.asVoid,
@@ -213,6 +255,6 @@ export const AutumnBillingLive = Layer.effect(
         Effect.annotateLogs({ organizationId: customer.id })
       );
 
-    return Billing.of({ track, account, hasAccess, register });
+    return Billing.of({ track, account, entitled, hasAccess, register });
   })
 );
