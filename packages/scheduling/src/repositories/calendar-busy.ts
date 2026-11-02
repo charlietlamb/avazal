@@ -1,3 +1,8 @@
+import {
+  storedEventKind,
+  storedEventTime,
+  storedEventTimeFields,
+} from "@avazal/calendar/event-time-columns";
 import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
@@ -7,12 +12,7 @@ import {
   calendarHold,
   mailAccount,
 } from "@avazal/db/schema";
-import {
-  type Attendee,
-  CalendarDate,
-  EventKind,
-  type EventTime,
-} from "@avazal/schema/calendar";
+import type { Attendee } from "@avazal/schema/calendar";
 import { hasCapability } from "@avazal/schema/deliverability";
 import { LiveHoldState } from "@avazal/schema/holds";
 import type { Interval } from "@avazal/schema/scheduling";
@@ -28,13 +28,12 @@ import {
   notExists,
   or,
 } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import type { CalendarBusySource } from "../domain/busy";
 import { DAY } from "../domain/interval";
 
 type Db = typeof Database.Service;
 
-const isEventKind = Schema.is(EventKind);
 const connected = ne(mailAccount.status, "Disconnected");
 const isoDate = (millis: number) => new Date(millis).toISOString().slice(0, 10);
 
@@ -60,31 +59,6 @@ export const calendarAccount = <
   accounts: readonly A[]
 ) => accounts.find(({ scope }) => hasCapability(scope, "calendar"));
 
-const eventTimeOf = (row: {
-  readonly endDate: string | null;
-  readonly endsAt: Date | null;
-  readonly startDate: string | null;
-  readonly startsAt: Date | null;
-  readonly timeZone: string | null;
-}): EventTime | undefined => {
-  if (row.startsAt && row.endsAt) {
-    return {
-      _tag: "Timed",
-      start: row.startsAt,
-      end: row.endsAt,
-      timeZone: row.timeZone ?? "UTC",
-    };
-  }
-  if (row.startDate && row.endDate) {
-    return {
-      _tag: "AllDay",
-      startDate: CalendarDate.make(row.startDate),
-      endDate: CalendarDate.make(row.endDate),
-    };
-  }
-  return;
-};
-
 const declinedBySelf = (attendees: readonly Attendee[]) =>
   attendees.some(
     (attendee) => attendee.self && attendee.responseStatus === "declined"
@@ -96,11 +70,7 @@ const readSyncedEvents = (db: Db, userId: string, window: Interval) =>
       organizationId: calendarEvent.organizationId,
       calendarId: calendarEvent.calendarId,
       googleId: calendarEvent.googleId,
-      startsAt: calendarEvent.startsAt,
-      endsAt: calendarEvent.endsAt,
-      timeZone: calendarEvent.timeZone,
-      startDate: calendarEvent.startDate,
-      endDate: calendarEvent.endDate,
+      ...storedEventTimeFields,
       kind: calendarEvent.kind,
       availability: calendarEvent.availability,
       attendees: calendarEvent.attendees,
@@ -131,20 +101,20 @@ const readSyncedEvents = (db: Db, userId: string, window: Interval) =>
     );
 
 const busyOfEvent = (
-  row: Parameters<typeof eventTimeOf>[0] & {
+  row: Parameters<typeof storedEventTime>[0] & {
     readonly attendees: readonly Attendee[];
     readonly availability: CalendarBusySource["availability"];
     readonly calendarTimeZone: string;
     readonly kind: string;
   }
 ): CalendarBusySource[] => {
-  const time = eventTimeOf(row);
+  const time = storedEventTime(row);
   return time
     ? [
         {
           availability: row.availability,
           declined: declinedBySelf(row.attendees),
-          kind: isEventKind(row.kind) ? row.kind : "default",
+          kind: storedEventKind(row.kind),
           time,
           timeZone: row.calendarTimeZone,
         },
