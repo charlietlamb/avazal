@@ -1,4 +1,5 @@
 import { DatabaseConfig } from "@avazal/db/config";
+import type { Session } from "@avazal/schema/mail";
 import {
   Context,
   Deferred,
@@ -22,6 +23,7 @@ const Notification = Schema.parseJson(
       kind: Schema.Literal("calendar"),
       accountId: Schema.String,
       organizationId: Schema.String,
+      userId: Schema.String,
     }),
     Schema.Struct({
       kind: Schema.Literal("contacts"),
@@ -31,6 +33,7 @@ const Notification = Schema.parseJson(
     Schema.Struct({
       accountId: Schema.String,
       organizationId: Schema.String,
+      userId: Schema.String,
       seq: Schema.Number,
     })
   )
@@ -44,7 +47,7 @@ export type MailHintSignal =
       readonly seq: number;
     }
   | { readonly _tag: "CalendarChanged"; readonly accountId: string }
-  | { readonly _tag: "ContactsChanged"; readonly userId: string }
+  | { readonly _tag: "ContactsChanged" }
   | { readonly _tag: "Resync" };
 
 type Published = Notification | { readonly _tag: "Resync" };
@@ -56,7 +59,7 @@ const HINT_BUFFER = 1024;
 
 export interface MailHintsShape {
   readonly subscribe: (
-    organizationId: string
+    viewer: Session
   ) => Effect.Effect<Stream.Stream<MailHintSignal>, never, Scope.Scope>;
 }
 
@@ -113,14 +116,17 @@ export const MailHintsLive = Layer.scoped(
     yield* Deferred.await(listening);
 
     return MailHints.of({
-      subscribe: (organizationId) =>
+      subscribe: (viewer) =>
         Effect.map(PubSub.subscribe(hub), (queue) =>
           Stream.fromQueue(queue).pipe(
             Stream.filterMap((hint): Option.Option<MailHintSignal> => {
               if (!("organizationId" in hint)) {
                 return Option.some(hint);
               }
-              if (hint.organizationId !== organizationId) {
+              if (
+                hint.organizationId !== viewer.organizationId ||
+                hint.userId !== viewer.userId
+              ) {
                 return Option.none();
               }
               if ("seq" in hint) {
@@ -132,7 +138,7 @@ export const MailHintsLive = Layer.scoped(
               }
               return Option.some(
                 hint.kind === "contacts"
-                  ? { _tag: "ContactsChanged", userId: hint.userId }
+                  ? { _tag: "ContactsChanged" }
                   : { _tag: "CalendarChanged", accountId: hint.accountId }
               );
             })
