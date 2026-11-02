@@ -167,26 +167,54 @@ const referenceRef = (value: unknown): TaskRef | null => {
   return null;
 };
 
-const permalinkRef = (url: string): TaskRef => ({
-  kind: "message",
-  url,
-  label: null,
-});
+const idOf = (entry: unknown, keys: readonly string[]): string | null => {
+  if (typeof entry === "string") {
+    return entry === "" ? null : entry;
+  }
+  const found = keys
+    .map((key) => record(entry)?.[key])
+    .find(
+      (value): value is string => typeof value === "string" && value !== ""
+    );
+  return found ?? null;
+};
 
-const channelRef = (channel: string): TaskRef => ({
-  kind: "channel",
-  url: slackConversationUrl("app", channel, null),
-  label: null,
-});
+const messageEntryRef = (entry: unknown): TaskRef | null => {
+  const url = idOf(entry, ["permalink", "value", "url"]);
+  return url?.startsWith("https://")
+    ? { kind: "message", url, label: null }
+    : messageRef(entry);
+};
+
+const channelRef = (entry: unknown): TaskRef | null => {
+  const channel = idOf(entry, ["channel_id", "id", "value"]);
+  return channel === null
+    ? null
+    : {
+        kind: "channel",
+        url: slackConversationUrl("app", channel, null),
+        label: null,
+      };
+};
+
+const fileEntryRef =
+  (kind: TaskRef["kind"]) =>
+  (entry: unknown): TaskRef | null =>
+    fileRef(idOf(entry, ["file_id", "canvas_id", "id", "value"]), kind);
+
+const refsOf = (
+  entries: readonly unknown[] | undefined,
+  toRef: (entry: unknown) => TaskRef | null
+): readonly TaskRef[] => (entries ?? []).flatMap((entry) => toRef(entry) ?? []);
 
 const decodeRefs = (field: SlackListField): FieldValue =>
   orEmpty(
     [
-      ...(field.reference ?? []).flatMap((entry) => referenceRef(entry) ?? []),
-      ...strings(field.message).map(permalinkRef),
-      ...(field.attachment ?? []).flatMap((id) => fileRef(id, "file") ?? []),
-      ...(field.canvas ?? []).flatMap((id) => fileRef(id, "canvas") ?? []),
-      ...(field.channel ?? []).map(channelRef),
+      ...refsOf(field.reference, referenceRef),
+      ...refsOf(field.message, messageEntryRef),
+      ...refsOf(field.attachment, fileEntryRef("file")),
+      ...refsOf(field.canvas, fileEntryRef("canvas")),
+      ...refsOf(field.channel, channelRef),
     ],
     (refs) => ({ _tag: "Refs", refs })
   );

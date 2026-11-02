@@ -62,6 +62,62 @@ describe("a real Slack bug tracker list", () => {
     expect(task.createdAt?.getTime()).toBe(1_793_577_470_000);
   });
 
+  test("decodes object-shaped message, file and channel cells", () => {
+    const refColumns = Schema.decodeUnknownSync(Schema.Array(SlackListColumn))([
+      { id: "ColMsg", name: "Message", type: "message" },
+    ]);
+    const { items: refItems } = Schema.decodeUnknownSync(ListItems)({
+      items: [
+        {
+          id: "Rec1",
+          fields: [
+            {
+              column_id: "ColMsg",
+              message: [
+                {
+                  value:
+                    "https://autumnpricing.slack.com/archives/C0AM2CY6BB8/p1793000000000100",
+                },
+                { channel_id: "C0AM2CY6BB8", ts: "1793000000.000200" },
+              ],
+              attachment: [{ file_id: "F0FILE" }],
+              channel: [{ channel_id: "C0OTHER" }],
+            },
+          ],
+        },
+      ],
+    });
+    const [item] = refItems;
+    if (item === undefined) {
+      throw new Error("no item");
+    }
+    const value = toTask(refColumns, item).values.ColMsg;
+    expect(value?._tag === "Refs" && value.refs.map((ref) => ref.kind)).toEqual(
+      ["message", "message", "file", "channel"]
+    );
+  });
+
+  test("a cell in an unexpected shape empties that cell, not the list", () => {
+    const { items: odd } = Schema.decodeUnknownSync(ListItems)({
+      items: [
+        {
+          id: "Rec1",
+          fields: [
+            { column_id: "Col0CDHU5Q0S3", select: [{ unexpected: true }] },
+            real.items[0]?.fields[1],
+          ],
+        },
+      ],
+    });
+    const [item] = odd;
+    if (item === undefined) {
+      throw new Error("no item");
+    }
+    const task = toTask(columns, item);
+    expect(task.values[field("Status").id]).toEqual({ _tag: "Empty" });
+    expect(task.values[field("Name").id]?._tag).toBe("Text");
+  });
+
   test("writes a status change in Slack's select shape", () => {
     expect(
       slackCell(

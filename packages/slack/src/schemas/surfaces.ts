@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { SlackFile } from "./file";
 import { SlackMessage } from "./message";
 
@@ -74,19 +74,35 @@ export const SlackListField = Schema.Struct({
   number: Schema.optional(Schema.Array(Schema.Number)),
   checkbox: Schema.optional(Schema.Boolean),
   rich_text: Schema.optional(Schema.Array(Schema.Unknown)),
-  rating: Schema.optional(Schema.Array(Schema.Number)),
+  rating: Schema.optional(Schema.Array(Schema.Unknown)),
   link: Schema.optional(Schema.Array(Schema.Unknown)),
-  message: Schema.optional(Schema.Array(Schema.String)),
+  message: Schema.optional(Schema.Array(Schema.Unknown)),
   reference: Schema.optional(Schema.Array(Schema.Unknown)),
-  attachment: Schema.optional(Schema.Array(Schema.String)),
-  channel: Schema.optional(Schema.Array(Schema.String)),
-  canvas: Schema.optional(Schema.Array(Schema.String)),
+  attachment: Schema.optional(Schema.Array(Schema.Unknown)),
+  channel: Schema.optional(Schema.Array(Schema.Unknown)),
+  canvas: Schema.optional(Schema.Array(Schema.Unknown)),
 });
 export type SlackListField = typeof SlackListField.Type;
 
+const ColumnRef = Schema.Struct({ column_id: Schema.String });
+const decodeField = Schema.decodeUnknownOption(SlackListField);
+const decodeColumnRef = Schema.decodeUnknownOption(ColumnRef);
+
+const LenientField = Schema.transform(Schema.Unknown, SlackListField, {
+  strict: true,
+  decode: (raw) =>
+    Option.getOrElse(decodeField(raw), () => ({
+      column_id: Option.match(decodeColumnRef(raw), {
+        onNone: () => "",
+        onSome: (ref) => ref.column_id,
+      }),
+    })),
+  encode: (field) => field,
+});
+
 export const SlackListItem = Schema.Struct({
   id: Schema.String,
-  fields: Schema.Array(SlackListField),
+  fields: Schema.Array(LenientField),
   date_created: Schema.optional(Schema.Unknown),
   created_by: Schema.optional(Schema.String),
   updated_timestamp: Schema.optional(Schema.Unknown),
