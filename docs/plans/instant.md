@@ -285,6 +285,11 @@ Not done yet: canvas open, mail To keystroke and calendar week switch have no se
 
 ### IN-5: Routes, preload and warm queue
 
+- [x] Chat slice (2026-11-02, `a55731ad`):
+  - The chat loader preloads the target conversation on hover and on every navigation: messages, detail, pins, bookmarks and members.
+  - The first chat visit warms the 12 likeliest conversations at idle, ordered by mentions, then unread, then most recent.
+  - The editor and highlighter chunks warm at idle, and the first canvas warms without the 1.5 s dwell.
+  - A first-visit conversation switch now makes 3 requests, all images or the Slack canvas check, against 9 before, and none are data. Medians across two runs: first visit 46 and 70 ms (baseline 63), seen before 26 and 34 ms (baseline 30). Localhost timings swing by about ±30 ms between runs; the request counts are deterministic.
 - [ ] Give every route a loader that declares its queries. Add `AppLink` and `preload()`, the keyboard look-ahead, Cmd K highlight preload and the warm queue.
 - [ ] Remove the canvas editor patience timer and the Files re-warm.
 - [ ] Every detail query gets a `placeholder`.
