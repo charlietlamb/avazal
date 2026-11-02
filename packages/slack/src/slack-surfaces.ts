@@ -133,7 +133,7 @@ export const makeSurfaces = ({
         title,
         fields: columns.map(toTaskField),
         tasks: items.map((item) => toTask(columns, item)),
-        capabilities: { create: true, comments: "link" },
+        capabilities: { create: true, comments: "native" },
       };
     });
 

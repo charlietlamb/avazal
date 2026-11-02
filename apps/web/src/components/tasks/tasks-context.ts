@@ -1,4 +1,4 @@
-import type { Member } from "@avazal/schema/chat";
+import type { Conversation, Member } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type {
   FieldValue,
@@ -18,6 +18,7 @@ export interface CellRef {
 
 export interface TasksContextValue {
   readonly adding: boolean;
+  readonly conversation: Conversation;
   readonly create: (values: Task["values"]) => void;
   readonly doneField: TaskField | undefined;
   readonly edit: (change: ViewEdit) => void;

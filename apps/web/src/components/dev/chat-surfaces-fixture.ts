@@ -338,7 +338,7 @@ export const FIXTURE_TASKS: TaskSource = {
   tasks: [...launchTracker.tasks, ...EDGE_TASKS],
   members: SURFACE_MEMBERS,
   link: link("lists/T0AUTUMN/F0Q4TRACKER"),
-  capabilities: { create: true, comments: "link" },
+  capabilities: { create: true, comments: "native" },
 };
 
 const bookmark = (

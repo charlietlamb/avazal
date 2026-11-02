@@ -7,6 +7,7 @@ import {
 import { Schema } from "effect";
 import { ChatRejected } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
+import { ChatMessage } from "./chat-message";
 import {
   ActivityDone,
   ActivityDoneKey,
@@ -37,6 +38,7 @@ import {
   TabTitlesQuery,
 } from "./chat-surfaces";
 import { Authentication } from "./principal";
+import { TaskCommentCreate, TaskComments } from "./task-comments";
 import {
   Task,
   TaskCreate,
@@ -258,6 +260,27 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       .setPath(ListItemPath)
       .setPayload(TaskValueUpdate)
       .addSuccess(Task)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "taskComments",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
+    )
+      .setPath(ListItemPath)
+      .addSuccess(TaskComments)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "commentOnTask",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
+    )
+      .setPath(ListItemPath)
+      .setPayload(TaskCommentCreate)
+      .addSuccess(ChatMessage)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

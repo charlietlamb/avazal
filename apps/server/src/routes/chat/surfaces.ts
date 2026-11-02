@@ -1,6 +1,7 @@
 import { TaskViewStore } from "@avazal/chat/task-views";
 import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { ChatTabTitles } from "@avazal/chat-sync/chat-tab-titles";
+import { TaskCommentsService } from "@avazal/chat-sync/task-comments";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -14,6 +15,7 @@ import type {
   TabTitlesQuery,
 } from "@avazal/schema/chat-surfaces";
 import { CurrentMember } from "@avazal/schema/principal";
+import type { TaskCommentCreate } from "@avazal/schema/task-comments";
 import {
   type TaskCreate,
   type TaskValueUpdate,
@@ -221,6 +223,38 @@ export const chatUpdateTask = ({
 
 const viewKey = (path: FilePath["path"]) =>
   taskSourceKey({ _tag: "SlackList", ...path });
+
+const comments = Effect.zip(TaskCommentsService, CurrentMember);
+
+type ItemPath = FilePath["path"] & { readonly itemId: ExternalId };
+
+export const chatTaskComments = ({ path }: { readonly path: ItemPath }) =>
+  answered(
+    "taskComments",
+    Effect.flatMap(comments, ([service, session]) =>
+      service.comments(session, path.conversationId, path.fileId, path.itemId)
+    )
+  );
+
+export const chatCommentOnTask = ({
+  path,
+  payload,
+}: {
+  readonly path: ItemPath;
+  readonly payload: TaskCommentCreate;
+}) =>
+  answered(
+    "commentOnTask",
+    Effect.flatMap(comments, ([service, session]) =>
+      service.comment(
+        session,
+        path.conversationId,
+        path.fileId,
+        path.itemId,
+        payload.content
+      )
+    )
+  );
 
 const views = Effect.zip(TaskViewStore, CurrentMember);
 

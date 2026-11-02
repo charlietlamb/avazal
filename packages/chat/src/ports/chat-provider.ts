@@ -261,6 +261,13 @@ export interface TaskContent {
   readonly title: string;
 }
 
+export interface TaskThread {
+  readonly changes: readonly ChatChange[];
+  readonly conversationId: ExternalId;
+  readonly more: boolean;
+  readonly rootId: ExternalId;
+}
+
 type Read<A> = Effect.Effect<A, ChatProviderError>;
 type Write<A> = Effect.Effect<A, ChatWriteError>;
 
@@ -273,6 +280,10 @@ export interface ChatSession {
     conversationId: ExternalId
   ) => Write<readonly Bookmark[]>;
   readonly canvas: (fileId: ExternalId) => Write<CanvasContent>;
+  readonly commentOnTask?: (
+    thread: TaskThread,
+    content: RichText
+  ) => Write<SentMessage>;
   readonly conversationInfo: (conversationId: ExternalId) => Read<ChangePage>;
   readonly conversationMembers: (
     conversationId: ExternalId
@@ -379,6 +390,10 @@ export interface ChatSession {
   readonly setPresence: (state: "auto" | "away") => Write<void>;
   readonly setProfile: (patch: ProfilePatch) => Write<void>;
   readonly setStatus: (status: MemberStatusRequest) => Write<void>;
+  readonly taskComments?: (
+    fileId: ExternalId,
+    itemId: ExternalId
+  ) => Write<TaskThread>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;
   readonly unpin: (
