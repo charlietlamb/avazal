@@ -1,4 +1,14 @@
-export const loadRichEditor = () => import("@/documents/rich-document-editor");
+type RichEditorModule = typeof import("@/documents/rich-document-editor");
+
+let richEditor: RichEditorModule | null = null;
+
+export const loadRichEditor = () =>
+  import("@/documents/rich-document-editor").then((module) => {
+    richEditor = module;
+    return module;
+  });
+
+export const loadedRichEditor = () => richEditor;
 
 export const loadSourceEditor = () =>
   import("@/documents/markdown-source-editor");
