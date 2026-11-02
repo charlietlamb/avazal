@@ -230,9 +230,10 @@ describe("canvas code blocks in the rich editor", () => {
       }
     });
     view.dispatch(view.state.tr.insertText("\nselect 2;", end));
-    await settle();
-    copyButtons(editorRoot)[0]?.click();
-    await settle();
+    await until(() => {
+      copyButtons(editorRoot)[0]?.click();
+      return copied.at(-1) === "select 1;\nselect 2;";
+    });
     expect(copied.at(-1)).toBe("select 1;\nselect 2;");
     expect(serialize()).toBe(
       SOURCE.replace("select 1;\n", "select 1;\nselect 2;\n")
