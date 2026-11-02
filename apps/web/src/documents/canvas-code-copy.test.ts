@@ -68,6 +68,15 @@ let unmountReader: () => void = () => undefined;
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
+const RENDER_TIMEOUT_MS = 2000;
+
+const until = async (ready: () => boolean) => {
+  const deadline = Date.now() + RENDER_TIMEOUT_MS;
+  while (!ready() && Date.now() < deadline) {
+    await settle();
+  }
+};
+
 const cursorOf = (element: Element | null) =>
   element === null ? null : page.getComputedStyle(element as never).cursor;
 
@@ -125,7 +134,11 @@ beforeAll(async () => {
     now: new Date("2026-10-20T12:00:00Z"),
   });
   unmountReader = mountReaderCodeCopies(readerRoot);
-  await settle();
+  await until(
+    () =>
+      copyButtons(readerRoot).length === 2 &&
+      copyButtons(editorRoot).length === 2
+  );
 });
 
 afterAll(async () => {
@@ -172,7 +185,9 @@ describe("canvas code blocks in the reader", () => {
 
   test("clicking copies the code without the trailing newline", async () => {
     copyButtons(readerRoot)[1]?.click();
-    await settle();
+    await until(
+      () => copyButtons(readerRoot)[1]?.getAttribute("aria-label") === "Copied"
+    );
     expect(copied.at(-1)).toBe("plain text\nsecond line");
     expect(copyButtons(readerRoot)[1]?.getAttribute("aria-label")).toBe(
       "Copied"
