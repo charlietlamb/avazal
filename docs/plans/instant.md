@@ -195,7 +195,41 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] Extend `apps/web/scripts/perf/pages.ts` with these scenarios: chat conversation switch, chat space switch, calendar week switch, canvas open, Cmd K open, Cmd K keystroke, composer `@` keystroke, and mail To keystroke. Measure input `event.timeStamp` to the next paint that contains the result, plus skeleton frames seen and requests fired per interaction.
 - [ ] Add `perf.yml`, which runs `perf:pages`, the desktop startup bench and `13-perf-budgets` nightly and on demand, and posts medians.
-- [ ] Record the baseline in this file.
+- [x] Record the baseline in this file.
+
+Not done yet: canvas open, mail To keystroke and calendar week switch have no seeded data in the e2e stack (no documents, no contacts, no calendar grant for the dev test org), so `pages.ts` reports them as "not seeded". `perf.yml` runs `perf:pages` and `13-perf-budgets`; the desktop startup bench needs a display and is left out.
+
+**Baseline** (2026-11-02, `84ff673030bc990002e6c36beaa629a721d531f4`, production build on the local e2e stack, Playwright Chromium, 1440×900, `PERF_RUNS=5` medians). Input to paint is the input event's `timeStamp` to the first paint whose frame contains the target. Skeleton frames count frames after the input that show `[data-skeleton], [aria-busy=true], .animate-pulse`.
+
+| Load | ready ms | TTFB | FCP | LCP | CLS (max) | JS kB | requests |
+|---|---|---|---|---|---|---|---|
+| cold inbox | 322.5 | 14.7 | 172 | 344 | 0 | 837.8 | 151 |
+| cold inbox waiting | 287.1 | 28.6 | 200 | 300 | 0 | 837.8 | 150 |
+| cold chat | 471.4 | 18.3 | 392 | 488 | 0 | 837.8 | 171 |
+| cold settings/profile | 201 | 28.9 | 200 | 208 | 0 | 845.9 | 150 |
+| cold settings/members | 338.3 | 25.4 | 196 | 196 | 0 | 846.7 | 150 |
+| warm inbox | 272 | 16.6 | 124 | 288 | 0 | 0 | 152 |
+| warm inbox waiting | 174.6 | 15.7 | 112 | 180 | 0 | 0 | 150 |
+| warm chat | 311.3 | 24 | 236 | 316 | 0 | 0 | 171 |
+| warm settings/profile | 113.4 | 20.3 | 116 | 120 | 0 | 0 | 150 |
+| warm settings/members | 190.7 | 14.6 | 100 | 100 | 0 | 0 | 150 |
+
+| Interaction | input→paint ms (median) | max | skeleton frames | requests | CLS (max) |
+|---|---|---|---|---|---|
+| inbox → waiting tab | 17.6 | 54.2 | 0 | 0 | 0 |
+| waiting → needs reply tab | 20.5 | 35.3 | 0 | 0 | 0 |
+| inbox → open thread | 17.5 | 68.2 | 0 | 1 | 0.0028 |
+| settings profile → members | 33.2 | 38.4 | 0 | 5 | 0 |
+| settings → inbox (rail) | 133.5 | 181.7 | 0 | 12 | 0 |
+| chat space switch (rail) | 54.7 | 76.4 | 0 | 31 | 0 |
+| chat conversation switch (first visit) | 63.3 | 226.6 | 0 | 9 | 0.0171 |
+| chat conversation switch (seen before) | 29.5 | 50.2 | 0 | 2 | 0.0166 |
+| Cmd K open → results | 24.7 | 27.4 | 0 | 0 | 0 |
+| Cmd K keystroke → results | 25.8 | 30.2 | 0 | 0 | 0 |
+| composer `@` keystroke → suggestions (`@` then `m`) | 31.5 | 42.6 | 0 | 2 | 0 |
+| canvas open | not seeded | | | | |
+| mail To keystroke | not seeded | | | | |
+| calendar week switch | not seeded | | | | |
 
 **Verify.**
 - Unit: none.
@@ -204,9 +238,9 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### IN-1: Data kernel
 
-- [ ] Add `policy.ts`, `define-query.ts`, `entities.ts` and `mutate.ts`.
-- [ ] Move chat and mail queries onto `defineQuery`, and chat and mail optimistic mutations onto `optimisticMutation`. Behaviour stays the same except for freshness policy.
-- [ ] A lint rule (biome `noRestrictedImports` or a grep test) bans `queryOptions(`, `staleTime` and `onMutate` outside `apps/web/src/data`.
+- [x] Add `policy.ts` and `mutate.ts`. As built, policies are constants spread into `queryOptions`, which keeps TanStack typing intact, so there is no `defineQuery` wrapper yet. The entity cache moves to IN-3, where events patch entities.
+- [x] Move chat, mail and calendar queries onto the policies, and chat and mail optimistic mutations onto `optimisticMutation`. Behaviour stays the same except for freshness policy.
+- [ ] A lint rule (biome `noRestrictedImports` or a grep test) bans `queryOptions(`, `staleTime` and `onMutate` outside `apps/web/src/data`. Blocked until settings, documents, tasks and the other domains move onto the policies (55 `staleTime` sites left).
 
 **Verify.**
 - Unit: patch and rollback, seeding, placeholder.
@@ -215,9 +249,10 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### IN-2: Cmd K and mentions
 
-- [ ] Add the directory endpoint and query, `object-index.ts`, `match.ts`, `frecency.ts`, `useSearch` and `ResultRow`.
-- [ ] Move Cmd K, composer `@`, editor and email `@`, new-message, mail To/Cc, the In and From filters, the member picker and Browse channels onto `useSearch`.
-- [ ] Delete the replaced matchers, queries and row components.
+- [x] Add `match.ts` (`packages/schema`), `search/object-index.ts` and `useObjectSearch`. The index is derived from the query cache (inbox pages, the calendar window, the document list), so no second copy is kept. The directory reuses the existing people, channel and usergroup endpoints as full lists under `STREAMED`, with no new endpoint.
+  - [ ] `frecency.ts` and a shared `ResultRow`.
+- [x] Move Cmd K, composer `@`, editor and email `@`, new-message, mail To/Cc, the From filter, the directory tabs, the member picker and Browse channels onto local search. Cmd K no longer waits for the menu to open before loading its data.
+- [x] Delete the replaced matchers and queries: `menuScore`, `includesText`, the composer `rank`, `memberSearchQuery` and `fetchMembers`. The row components remain until `ResultRow` lands.
 - [ ] Improve server `refs/search` for calendar and documents.
 
 **Verify.**
