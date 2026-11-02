@@ -87,13 +87,7 @@ export function ConversationTabsBar({
     measured.fit === null
       ? tabRow(tabs, active)
       : fitTabRow(tabs, active, measured.fit);
-  const firstCanvas = tabs.find((tab) => tab.panel.kind === "canvas")?.panel;
-  const warmCanvas = useCanvasWarmup(
-    conversation.id,
-    firstCanvas?.kind === "canvas" && panel.kind !== "canvas"
-      ? firstCanvas.fileId
-      : null
-  );
+  const warmCanvas = useCanvasWarmup(conversation.id);
   const warmFor = (fileId: ExternalId) => () => warmCanvas(fileId);
   return (
     <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">

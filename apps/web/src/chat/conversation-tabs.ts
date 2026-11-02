@@ -64,6 +64,16 @@ export const untitledFileIds = (
     ),
   ].slice(0, MAX_TAB_TITLES);
 
+export const canvasFileIds = (
+  tabs: readonly ConversationTab[]
+): readonly ExternalId[] => [
+  ...new Set(
+    tabs.flatMap((tab) =>
+      isFileTab(tab) && tab.kind === "canvas" ? [tab.fileId] : []
+    )
+  ),
+];
+
 export const conversationTabs = (
   tabs: readonly ConversationTab[],
   pins: { readonly count: number | null } | null,
