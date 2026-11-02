@@ -489,6 +489,12 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
           _tag: "Link",
           url: "https://docs.useautumn.com/pricing",
           text: "docs.useautumn.com/pricing",
+        },
+        t(", tracked in "),
+        {
+          _tag: "Link",
+          url: "https://github.com/useautumn/autumn/pull/5579",
+          text: "autumn#5579",
         }
       ),
       { attachments: ATTACHMENTS.links }
