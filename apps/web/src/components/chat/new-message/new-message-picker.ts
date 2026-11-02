@@ -1,6 +1,6 @@
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { includesText } from "@/chat/filter-option";
+import { matchesWords } from "@avazal/schema/match";
 import { isPerson } from "@/components/chat/directory/people-filters";
 
 export const MAX_RECIPIENTS = 8;
@@ -40,7 +40,7 @@ export const pickerItems = (
   const byId = new Map(available.map((member) => [member.externalId, member]));
   const personItems = available
     .filter((member) =>
-      includesText(query, member.name, member.displayName, member.email)
+      matchesWords(query, member.name, member.displayName, member.email)
     )
     .slice(0, SECTION_LIMIT)
     .map((member): PickerItem => ({ kind: "person", member }));
@@ -49,12 +49,12 @@ export const pickerItems = (
       (conversation) =>
         (conversation.kind === "channel" || conversation.kind === "private") &&
         !conversation.archived &&
-        includesText(query, conversation.name)
+        matchesWords(query, conversation.name)
     )
     .slice(0, SECTION_LIMIT)
     .map((conversation): PickerItem => ({ kind: "channel", conversation }));
   const groupItems = groups
-    .filter((group) => includesText(query, group.name, group.handle))
+    .filter((group) => matchesWords(query, group.name, group.handle))
     .map(
       (group): PickerItem => ({
         kind: "group",

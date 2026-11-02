@@ -12,7 +12,7 @@ import type { CalendarWindow } from "@/calendar/calendar-layout";
 import { STREAMED } from "@/data/policy";
 
 const CALENDAR_KEY = ["calendar"] as const;
-const EVENTS_KEY = [...CALENDAR_KEY, "events"] as const;
+export const EVENTS_KEY = [...CALENDAR_KEY, "events"] as const;
 
 export const calendarEventsQuery = (window: CalendarWindow) =>
   queryOptions({

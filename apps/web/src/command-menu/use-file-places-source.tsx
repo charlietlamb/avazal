@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { commandItem } from "@/command-menu/command-item";
-import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";
 import { recentPlaceKey } from "@/command-menu/recent-place-key";
 import { TabMarkIcon } from "@/components/shell/tab-mark-icon";
@@ -10,10 +9,9 @@ import type { DocumentTab } from "@/tabs/tab-model";
 import { useOpenTab } from "@/tabs/use-open-tab";
 
 export function useFilePlacesSource() {
-  const wanted = useCommandMenuWanted();
   const open = useOpenTab();
   const viewOf = useTabView();
-  const nodes = useQuery({ ...documentsQuery(), enabled: wanted }).data ?? [];
+  const nodes = useQuery(documentsQuery()).data ?? [];
   useCommandSource({
     app: "files",
     scope: "global",

@@ -19,7 +19,7 @@ export function FromFilter({
 }) {
   const backend = useDirectoryBackend();
   const { members, workspaceId } = useChatDirectory();
-  const people = useQuery(peopleDirectoryQuery(backend, workspaceId, "")).data;
+  const people = useQuery(peopleDirectoryQuery(backend, workspaceId)).data;
   const directory = people === undefined ? members : membersById(people);
   const options = [...directory.values()]
     .filter((member) => !member.deleted)

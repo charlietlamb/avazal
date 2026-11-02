@@ -9,9 +9,12 @@ export interface MatchSpan {
 const words = (search: string) =>
   search.toLowerCase().trim().split(WHITESPACE).filter(Boolean);
 
-export const menuScore = (text: string, search: string) => {
-  const haystack = text.toLowerCase();
-  return words(search).every((word) => haystack.includes(word)) ? 1 : 0;
+export const matchesWords = (
+  search: string,
+  ...fields: readonly (string | null | undefined)[]
+) => {
+  const haystack = fields.filter(Boolean).join(" ").toLowerCase();
+  return words(search).every((word) => haystack.includes(word));
 };
 
 const startsWord = (label: string, index: number) =>
@@ -45,3 +48,18 @@ export const labelRank = (label: string, search: string) => {
   }
   return startsWord(label, span.start) ? 2 : 1;
 };
+
+export const rankBy = <T>(
+  items: Iterable<T>,
+  labelOf: (item: T) => string,
+  search: string
+): readonly T[] =>
+  [...items]
+    .map((item) => ({ item, label: labelOf(item) }))
+    .map((entry) => ({ ...entry, rank: labelRank(entry.label, search) }))
+    .filter(({ rank }) => rank > 0)
+    .toSorted(
+      (left, right) =>
+        right.rank - left.rank || left.label.length - right.label.length
+    )
+    .map(({ item }) => item);

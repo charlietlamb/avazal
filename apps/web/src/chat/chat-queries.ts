@@ -1,4 +1,3 @@
-import type { Member } from "@avazal/schema/chat";
 import type {
   ActivityTab,
   MessagePage,
@@ -165,21 +164,6 @@ export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
       ? ({ signal }) => fetchEmoji(workspaceId, signal)
       : skipToken,
     ...STREAMED,
-  });
-
-export const memberSearchQuery = (
-  workspaceId: ChatWorkspaceId | null,
-  query: string,
-  search: (
-    workspaceId: ChatWorkspaceId,
-    query: string
-  ) => Promise<readonly Member[]>
-) =>
-  queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "members", query],
-    queryFn: workspaceId ? () => search(workspaceId, query) : skipToken,
-    ...STREAMED,
-    placeholderData: keepPreviousData,
   });
 
 export const scheduledQuery = (

@@ -1,5 +1,6 @@
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
+import { rankBy } from "@avazal/schema/match";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { plainSpaces } from "@/chat/composer/chars";
 import type { ComposerToken } from "@/chat/composer/composer-tokens";
@@ -58,31 +59,6 @@ export type Suggestion =
   | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string }
   | { readonly kind: "object"; readonly summary: ObjectSummary };
 
-const rank = (name: string, query: string) => {
-  const lower = name.toLowerCase();
-  if (lower.startsWith(query)) {
-    return 0;
-  }
-  return lower.includes(query) ? 1 : -1;
-};
-
-const ranked = <T>(
-  items: readonly T[],
-  nameOf: (item: T) => string,
-  query: string
-) => {
-  const needle = query.toLowerCase();
-  return items
-    .map((item) => ({ item, score: rank(nameOf(item), needle) }))
-    .filter(({ score }) => score >= 0)
-    .toSorted(
-      (left, right) =>
-        left.score - right.score ||
-        nameOf(left.item).length - nameOf(right.item).length
-    )
-    .map(({ item }) => item);
-};
-
 const BROADCASTS: readonly BroadcastRange[] = ["here", "channel", "everyone"];
 
 export const broadcastSuggestions = (
@@ -99,7 +75,7 @@ export const memberSuggestions = (
   members: readonly Member[],
   query: string
 ): readonly Suggestion[] =>
-  ranked(
+  rankBy(
     members.filter((member) => !member.deleted),
     (member) => member.displayName || member.name,
     query
@@ -111,7 +87,7 @@ export const groupSuggestions = (
   groups: readonly Usergroup[],
   query: string
 ): readonly Suggestion[] =>
-  ranked(
+  rankBy(
     groups.filter((group) => !group.disabled),
     (group) => group.handle,
     query
@@ -124,7 +100,7 @@ export const channelSuggestions = (
   query: string,
   limit = LIMIT
 ): readonly Suggestion[] =>
-  ranked(
+  rankBy(
     [...conversations].filter(
       (conversation) =>
         (conversation.kind === "channel" || conversation.kind === "private") &&
@@ -141,7 +117,7 @@ export const emojiSuggestions = (
   custom: EmojiSet
 ): readonly Suggestion[] => {
   const names = [...new Set([...standardEmojiNames(), ...custom.keys()])];
-  return ranked(names, (name) => name, query)
+  return rankBy(names, (name) => name, query)
     .slice(0, 25)
     .map((name) => ({ kind: "emoji", name, custom: custom.has(name) }));
 };

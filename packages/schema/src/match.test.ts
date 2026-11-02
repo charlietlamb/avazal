@@ -1,21 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { labelRank, matchSpan, menuScore } from "@/command-menu/menu-score";
+import { labelRank, matchesWords, matchSpan, rankBy } from "./match";
 
-describe("menuScore", () => {
+describe("matchesWords", () => {
   test("matches when every search word appears in any order", () => {
     expect([
-      menuScore("Data room access James Wu", "james data"),
-      menuScore("Data room access James Wu", "remind"),
-    ]).toEqual([1, 0]);
+      matchesWords("james data", "Data room access", "James Wu"),
+      matchesWords("remind", "Data room access James Wu"),
+      matchesWords("  ", "anything"),
+    ]).toEqual([true, false, true]);
   });
 
   test("matches a conversation by the start of its name or of any word", () => {
     expect([
-      menuScore("general", "gen"),
-      menuScore("Maya Chen", "chen"),
-      menuScore("design-review", "DESIGN"),
-      menuScore("general", "random"),
-    ]).toEqual([1, 1, 1, 0]);
+      matchesWords("gen", "general"),
+      matchesWords("chen", "Maya Chen"),
+      matchesWords("DESIGN", "design-review"),
+      matchesWords("random", "general", null),
+    ]).toEqual([true, true, true, false]);
   });
 });
 
@@ -45,5 +46,17 @@ describe("labelRank", () => {
       labelRank("Undesigned", "des"),
       labelRank("Activity", "des"),
     ]).toEqual([3, 2, 1, 0]);
+  });
+});
+
+describe("rankBy", () => {
+  test("keeps matches only, prefix first, then word start, then shorter", () => {
+    expect(
+      rankBy(
+        ["Undesigned", "Team design", "design review", "design", "Activity"],
+        (label) => label,
+        "des"
+      )
+    ).toEqual(["design", "design review", "Team design", "Undesigned"]);
   });
 });

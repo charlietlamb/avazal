@@ -1,6 +1,6 @@
+import { matchSpan } from "@avazal/schema/match";
 import { PALETTE_NAME, PALETTE_SELECTED_NAME } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { matchSpan } from "@/command-menu/menu-score";
 
 export function CommandMenuName({
   label,

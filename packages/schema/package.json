@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./api": "./src/api.ts",
+    "./match": "./src/match.ts",
     "./attachment": "./src/attachment.ts",
     "./attachments-api": "./src/attachments-api.ts",
     "./contacts-api": "./src/contacts-api.ts",

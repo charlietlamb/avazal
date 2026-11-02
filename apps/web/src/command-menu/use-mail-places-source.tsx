@@ -1,6 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
 import { commandItem } from "@/command-menu/command-item";
-import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";
 import { threadKey } from "@/command-menu/recent-place-key";
 import { MenuMailGlyph } from "@/components/shell/command-menu-glyphs";
@@ -14,13 +13,9 @@ import { inboxQuery } from "@/mail/mail-queries";
 import { useOpenTab } from "@/tabs/use-open-tab";
 
 export function useMailPlacesSource() {
-  const wanted = useCommandMenuWanted();
   const open = useOpenTab();
   const views = useQueries({
-    queries: SEARCHED_VIEWS.map((view) => ({
-      ...inboxQuery(view),
-      enabled: wanted,
-    })),
+    queries: SEARCHED_VIEWS.map(inboxQuery),
     combine: toViewThreads,
   });
   useCommandSource({
