@@ -102,9 +102,6 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {conversation.kind === "self" ? (
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
-        {conversation.preview === true ? (
-          <span className="font-normal text-ink-faint text-xs">not joined</span>
-        ) : null}
         {org === null ? null : (
           <OrgBadge
             className="max-w-14 shrink self-center"

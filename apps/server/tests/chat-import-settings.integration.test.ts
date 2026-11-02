@@ -217,11 +217,9 @@ it.live(ChatApiHarness, 180_000)("chat import settings", (it) => {
         const sidebarAfterJoin = yield* call(
           `/v1/chat/sidebar?workspaceId=${workspaceId}`
         );
-        const previewOf = (body: {
-          rows: readonly { conversation: { id: string; preview?: boolean } }[];
-        }) =>
-          body.rows.find((row) => row.conversation.id === roomId)?.conversation
-            .preview ?? false;
+        const inSidebar = (body: {
+          rows: readonly { conversation: { id: string } }[];
+        }) => body.rows.some((row) => row.conversation.id === roomId);
 
         expect({
           enabled: enabled.status,
@@ -235,19 +233,19 @@ it.live(ChatApiHarness, 180_000)("chat import settings", (it) => {
               joined: boolean;
             }[]
           ).find((row) => row.conversation.id === roomId)?.joined,
-          previewInSidebar: previewOf(sidebar.body),
+          inSidebarBeforeJoin: inSidebar(sidebar.body),
           memberAfterPreview,
           joined: joined.status,
-          previewAfterJoin: previewOf(sidebarAfterJoin.body),
+          inSidebarAfterJoin: inSidebar(sidebarAfterJoin.body),
         }).toEqual({
           enabled: 204,
           planned: true,
           post: 422,
           browsedJoined: false,
-          previewInSidebar: true,
+          inSidebarBeforeJoin: false,
           memberAfterPreview: false,
           joined: 204,
-          previewAfterJoin: false,
+          inSidebarAfterJoin: true,
         });
       }).pipe(Effect.scoped)
   );
