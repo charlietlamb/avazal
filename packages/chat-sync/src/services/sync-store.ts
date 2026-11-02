@@ -110,6 +110,9 @@ export interface SyncStoreShape {
     workspaceId: ChatWorkspaceId,
     externalId: ExternalId
   ) => Effect.Effect<boolean>;
+  readonly joinedConversations: (
+    accountId: ChatAccountId
+  ) => Effect.Effect<readonly SyncConversation[]>;
   readonly knownConversations: (
     workspaceId: ChatWorkspaceId,
     externalIds: readonly string[]
@@ -325,6 +328,20 @@ export const SyncStoreLive = Layer.effect(
             and(eq(chatMembership.accountId, accountId), activeMembership)
           )
         ).pipe(Effect.map((rows) => rows.map(toSyncConversation))),
+      joinedConversations: (accountId) =>
+        query(() =>
+          memberConversations().where(
+            and(
+              eq(chatMembership.accountId, accountId),
+              eq(chatMembership.preview, false),
+              activeMembership
+            )
+          )
+        ).pipe(
+          Effect.map((rows) => rows.map(toSyncConversation)),
+          Effect.withSpan("SyncStore.joinedConversations"),
+          Effect.annotateLogs({ accountId })
+        ),
       recordDelivery: (provider, deliveryId) =>
         Effect.gen(function* () {
           const receivedAt = new Date(yield* Clock.currentTimeMillis);
