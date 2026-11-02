@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarShow } from "@avazal/schema/chat-saved";
 import {
   missingDefaults,
   SHOWN_SECTION_TYPES,
@@ -10,6 +11,8 @@ import { isDirect } from "@/chat/chat-directory";
 
 export interface SidebarOptions {
   readonly hideMuted: boolean;
+  readonly now: number;
+  readonly show: SidebarShow;
   readonly sort: "alphabetical" | "recent";
   readonly title: (conversation: Conversation) => string;
 }
@@ -23,6 +26,8 @@ export interface SidebarGroup {
 
 const DEFAULT_OPTIONS: SidebarOptions = {
   hideMuted: false,
+  now: 0,
+  show: "all",
   sort: "alphabetical",
   title: (conversation) => conversation.name ?? "",
 };
@@ -52,6 +57,8 @@ const sorter =
       ? latestOf(right) - latestOf(left)
       : title(left.conversation).localeCompare(title(right.conversation));
 
+const ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
 const visible = (
   row: SidebarRow,
   activeId: string | null,
@@ -61,6 +68,29 @@ const visible = (
     ? !row.closed
     : row.conversation.id === activeId ||
       !(row.conversation.archived || (hideMuted && row.muted));
+
+const hasUnread = (row: SidebarRow) =>
+  row.mentions > 0 || (row.unread > 0 && !row.muted);
+
+const recentlyActive = (row: SidebarRow, now: number) =>
+  latestOf(row) > now - ACTIVE_WINDOW_MS;
+
+const passesShow = (
+  row: SidebarRow,
+  { now, show }: SidebarOptions,
+  pinned: ReadonlySet<string>
+) =>
+  show === "all" ||
+  pinned.has(row.conversation.id) ||
+  hasUnread(row) ||
+  (show === "active" && recentlyActive(row, now));
+
+const starredIn = (sections: readonly SidebarSection[]) =>
+  new Set<string>(
+    sections
+      .filter((section) => section.type === "stars")
+      .flatMap((section) => section.conversationIds)
+  );
 
 const withBuiltIns = (sections: readonly SidebarSection[]) => [
   ...sections.filter((section) => SHOWN_SECTION_TYPES.has(section.type)),
@@ -120,9 +150,17 @@ export const sidebarGroups = (
   options: SidebarOptions = DEFAULT_OPTIONS
 ): readonly SidebarGroup[] => {
   const shown = withBuiltIns(sections);
+  const pinned = starredIn(shown);
+  if (activeId !== null) {
+    pinned.add(activeId);
+  }
   const placed = placeRows(
     shown,
-    rows.filter((row) => visible(row, activeId, options.hideMuted))
+    rows.filter(
+      (row) =>
+        visible(row, activeId, options.hideMuted) &&
+        passesShow(row, options, pinned)
+    )
   );
   const order = sorter(options);
   return shown.flatMap((section) => {

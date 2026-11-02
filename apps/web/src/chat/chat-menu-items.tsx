@@ -69,6 +69,8 @@ export const conversationGroup = ({
     conversationTitle(row.conversation, members);
   const ordered = sidebarGroups(DEFAULT_SECTIONS, rows, null, {
     hideMuted: false,
+    now: 0,
+    show: "all",
     sort: "alphabetical",
     title: (conversation) => conversationTitle(conversation, members),
   }).flatMap((group) => group.rows);

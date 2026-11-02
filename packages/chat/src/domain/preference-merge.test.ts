@@ -17,6 +17,7 @@ const DEFAULTS: ChatPreferences = {
   dmsTab: false,
   dmAvatars: true,
   hideMuted: false,
+  sidebarShow: "all",
 };
 
 describe("resolvePreferences", () => {
