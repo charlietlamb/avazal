@@ -1,0 +1,118 @@
+import type { Workspace } from "@avazal/schema/chat";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
+import type { ConversationId } from "@avazal/schema/chat-ids";
+import { loadHighlighter } from "@avazal/ui/lib/code-highlight";
+import type { QueryClient } from "@tanstack/react-query";
+import {
+  conversationQuery,
+  messagesQuery,
+  sidebarQuery,
+  workspacesQuery,
+} from "@/chat/chat-queries";
+import { API_DIRECTORY_BACKEND } from "@/chat/directory-backend";
+import { conversationMembersQuery } from "@/chat/directory-queries";
+import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
+import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
+import { selectConnection } from "@/chat/workspace-state";
+import { preloadRichEditor } from "@/documents/editor-preload";
+import { whenIdle } from "@/lib/when-idle";
+
+const WARM_LIMIT = 12;
+
+export const prefetchConversation = (
+  queryClient: QueryClient,
+  { id, capabilities }: Workspace,
+  conversationId: ConversationId
+) =>
+  Promise.all([
+    queryClient.prefetchQuery(messagesQuery(id, conversationId)),
+    queryClient.prefetchQuery(conversationQuery(id, conversationId)),
+    queryClient.prefetchQuery(
+      bookmarksQuery(
+        API_SURFACES_BACKEND,
+        id,
+        conversationId,
+        capabilities.bookmarks
+      )
+    ),
+    queryClient.prefetchQuery(
+      pinsQuery(API_SURFACES_BACKEND, id, conversationId, capabilities.pins)
+    ),
+    queryClient.prefetchQuery(
+      conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)
+    ),
+  ]);
+
+const latest = ({ conversation }: SidebarRow) =>
+  conversation.latestMessageAt?.getTime() ?? 0;
+
+export const conversationsWorthWarming = (
+  sidebar: SidebarPage
+): readonly ConversationId[] =>
+  sidebar.rows
+    .filter((row) => !(row.closed || row.conversation.archived))
+    .toSorted(
+      (left, right) =>
+        right.mentions - left.mentions ||
+        Number(right.unread > 0) - Number(left.unread > 0) ||
+        latest(right) - latest(left)
+    )
+    .slice(0, WARM_LIMIT)
+    .map(({ conversation }) => conversation.id);
+
+const warmConversations = async (
+  queryClient: QueryClient,
+  workspace: Workspace,
+  sidebar: SidebarPage
+) => {
+  for (const conversationId of conversationsWorthWarming(sidebar)) {
+    await prefetchConversation(queryClient, workspace, conversationId).catch(
+      () => undefined
+    );
+  }
+};
+
+const warmed = new Set<string>();
+
+export const warmWorkspaceOnce = (
+  queryClient: QueryClient,
+  workspace: Workspace
+) => {
+  if (warmed.has(workspace.id)) {
+    return;
+  }
+  warmed.add(workspace.id);
+  whenIdle(() => {
+    if (workspace.capabilities.canvases) {
+      preloadRichEditor();
+    }
+    loadHighlighter().catch(() => undefined);
+    queryClient
+      .fetchQuery(sidebarQuery(workspace.id))
+      .then((sidebar) => warmConversations(queryClient, workspace, sidebar))
+      .catch(() => undefined);
+  });
+};
+
+export const preloadChat = async (
+  queryClient: QueryClient,
+  {
+    conversation,
+    workspace,
+  }: {
+    readonly conversation: ConversationId | undefined;
+    readonly workspace: string | undefined;
+  }
+) => {
+  const connection = selectConnection(
+    await queryClient.ensureQueryData(workspacesQuery),
+    workspace
+  );
+  if (connection === null) {
+    return;
+  }
+  warmWorkspaceOnce(queryClient, connection.workspace);
+  if (conversation !== undefined) {
+    await prefetchConversation(queryClient, connection.workspace, conversation);
+  }
+};
