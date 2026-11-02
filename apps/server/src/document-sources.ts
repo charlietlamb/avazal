@@ -18,16 +18,7 @@ import {
   SlackCanvasSourceLive,
 } from "@avazal/slack/canvas-source";
 import type { WireError } from "@avazal/slack/wire";
-import {
-  Cache,
-  Duration,
-  Effect,
-  Equal,
-  Exit,
-  Hash,
-  Layer,
-  Schema,
-} from "effect";
+import { Effect, Layer, Schema } from "effect";
 import {
   DocumentSourceIdentity,
   DocumentSourceIdentityLive,
@@ -155,51 +146,11 @@ const ProvidersLive = Layer.effect(
     });
   })
 );
-const ACCESS_TTL = Duration.minutes(2);
-const ACCESS_CAPACITY = 5000;
-
-type Access = Effect.Effect.Success<
-  ReturnType<typeof DocumentSourceAccess.Service.check>
->;
-
-class AccessKey implements Equal.Equal {
-  readonly memberId: string;
-  readonly documentId: string;
-  readonly check: Effect.Effect<Access, DocumentError>;
-
-  constructor(
-    memberId: string,
-    documentId: string,
-    check: Effect.Effect<Access, DocumentError>
-  ) {
-    this.memberId = memberId;
-    this.documentId = documentId;
-    this.check = check;
-  }
-
-  [Equal.symbol](that: Equal.Equal): boolean {
-    return (
-      that instanceof AccessKey &&
-      that.memberId === this.memberId &&
-      that.documentId === this.documentId
-    );
-  }
-
-  [Hash.symbol](): number {
-    return Hash.string(`${this.memberId}:${this.documentId}`);
-  }
-}
-
 const AccessLive = Layer.effect(
   DocumentSourceAccess,
   Effect.gen(function* () {
     const identity = yield* DocumentSourceIdentity;
     const slack = yield* SlackCanvasSource;
-    const cache = yield* Cache.makeWith({
-      capacity: ACCESS_CAPACITY,
-      lookup: (key: AccessKey) => key.check,
-      timeToLive: (exit) => (Exit.isFailure(exit) ? Duration.zero : ACCESS_TTL),
-    });
     return DocumentSourceAccess.of({
       check: (member, binding) =>
         Effect.gen(function* () {
@@ -214,13 +165,7 @@ const AccessLive = Layer.effect(
             canWrite,
             url: `https://app.slack.com/docs/${encodeURIComponent(binding.remoteWorkspaceId)}/${encodeURIComponent(binding.remoteObjectId)}`,
           };
-        }).pipe(
-          (check) =>
-            cache.get(
-              new AccessKey(member.memberId, binding.documentId, check)
-            ),
-          Effect.withSpan("DocumentSourceAccess.check")
-        ),
+        }).pipe(Effect.withSpan("DocumentSourceAccess.check")),
     });
   })
 );
