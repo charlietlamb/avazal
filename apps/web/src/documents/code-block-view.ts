@@ -1,6 +1,6 @@
 import type { Node } from "@milkdown/kit/prose/model";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
-import { CODE_BLOCK_CLASS, mountCodeCopy } from "@/documents/code-copy";
+import { mountCodeCopy } from "@/documents/code-copy";
 
 const languageOf = (node: Node): string | null => {
   const language = String(node.attrs.language ?? "");
@@ -9,7 +9,6 @@ const languageOf = (node: Node): string | null => {
 
 export const codeBlockView: NodeViewConstructor = (node) => {
   const dom = document.createElement("div");
-  dom.className = CODE_BLOCK_CLASS;
   dom.dataset.codeBlock = "";
   const host = document.createElement("div");
   host.contentEditable = "false";

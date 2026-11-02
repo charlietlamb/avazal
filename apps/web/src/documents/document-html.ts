@@ -13,7 +13,6 @@ import {
   type TokenizerAndRendererExtension,
 } from "marked";
 import { fileLinkAttributes } from "@/chat/file-links";
-import { CODE_BLOCK_CLASS } from "@/documents/code-copy";
 import { dedentOrphanLists } from "@/documents/orphan-lists";
 import { slackTokenLinkData } from "@/documents/slack-token-click";
 import {
@@ -92,7 +91,7 @@ const documentRenderer = (fileHref: DocumentFileHref): RendererObject => ({
       "data-code-copy": "",
       ...(language === undefined ? {} : { "data-language": language }),
     });
-    return `<div class="${CODE_BLOCK_CLASS}" data-code-block=""><div${host}></div>${Renderer.prototype.code.call(this, token)}</div>\n`;
+    return `<div data-code-block=""><div${host}></div>${Renderer.prototype.code.call(this, token)}</div>\n`;
   },
   image({ href, text }) {
     const fileId = slackFileImageId(href);

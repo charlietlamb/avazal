@@ -138,7 +138,7 @@ afterAll(async () => {
 });
 
 const copyButtons = (root: HTMLElement) => [
-  ...root.querySelectorAll<HTMLButtonElement>("[data-copy-code]"),
+  ...root.querySelectorAll<HTMLButtonElement>("[data-code-copy] button"),
 ];
 
 const serialize = () =>
@@ -151,7 +151,9 @@ describe("canvas code blocks in the reader", () => {
     const blocks = [...readerRoot.querySelectorAll("[data-code-block]")];
     expect(blocks).toHaveLength(2);
     expect(copyButtons(readerRoot)).toHaveLength(2);
-    expect(blocks[0]?.textContent).toStartWith("sqlCopy");
+    expect(blocks[0]?.querySelector("[data-code-header]")?.textContent).toBe(
+      "sql"
+    );
     expect(blocks[1]?.querySelector("[data-language]")).toBeNull();
     expect(readerRoot.querySelectorAll("pre")).toHaveLength(2);
   });
@@ -163,7 +165,7 @@ describe("canvas code blocks in the reader", () => {
       now: new Date(),
     });
     expect(html).toContain(
-      '<div class="group/code" data-code-block=""><div data-code-copy="" data-language="sql"></div><pre><code class="language-sql">select 1;\n</code></pre>\n</div>'
+      '<div data-code-block=""><div data-code-copy="" data-language="sql"></div><pre><code class="language-sql">select 1;\n</code></pre>\n</div>'
     );
     expect(html).not.toContain("Copy");
   });
@@ -172,7 +174,9 @@ describe("canvas code blocks in the reader", () => {
     copyButtons(readerRoot)[1]?.click();
     await settle();
     expect(copied.at(-1)).toBe("plain text\nsecond line");
-    expect(copyButtons(readerRoot)[1]?.textContent).toBe("Copied");
+    expect(copyButtons(readerRoot)[1]?.getAttribute("aria-label")).toBe(
+      "Copied"
+    );
   });
 });
 

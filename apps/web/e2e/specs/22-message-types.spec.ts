@@ -83,8 +83,10 @@ test("code blocks are highlighted and copyable", async ({ page }) => {
     "[data-code-block]"
   );
   await expect(block).toContainText("ts");
-  await expect(block.locator(".text-code-keyword").first()).toHaveText("const");
-  await expect(block.locator(".text-code-string").first()).toHaveText(
+  await expect(block.locator("[data-tone=keyword]").first()).toHaveText(
+    "const"
+  );
+  await expect(block.locator("[data-tone=string]").first()).toHaveText(
     '"200 millis"'
   );
   await expect(block.getByRole("button", { name: "Copy" })).toBeVisible();

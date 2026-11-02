@@ -1,4 +1,4 @@
-import { CodeBlock } from "@/components/chat/code-block";
+import { CodeBlock } from "@avazal/ui/components/code-block";
 import type { RichBlockProps } from "@/components/chat/rich/block-props";
 import { Inlines } from "@/components/chat/rich/inlines";
 
@@ -10,7 +10,7 @@ export function CodeRunBlock({ block }: RichBlockProps<"Code">) {
     .join("");
   const linked = block.inlines.some((inline) => inline._tag === "Link");
   return (
-    <CodeBlock code={code} language={block.language ?? null}>
+    <CodeBlock className="w-160" code={code} language={block.language ?? null}>
       {linked ? <Inlines inlines={block.inlines} /> : null}
     </CodeBlock>
   );

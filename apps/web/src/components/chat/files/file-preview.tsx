@@ -1,6 +1,7 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
+import { CodeText } from "@avazal/ui/components/code-text";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
@@ -18,7 +19,6 @@ import { fileLinkAttributes } from "@/chat/file-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { CodeText } from "@/components/chat/code-text";
 import { FileKindIcon } from "@/components/chat/files/file-kind-icon";
 import type { FileLabels } from "@/components/chat/files/use-file-labels";
 import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
@@ -26,7 +26,6 @@ import { useFileText } from "@/components/chat/use-file-text";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
 
 const TEXT_LIMIT = 512 * 1024;
-const PLAIN_TYPES: ReadonlySet<string> = new Set(["text", "post", "auto"]);
 
 const isTextFile = (entry: FileEntry) =>
   (entry.kind === "snippets" || entry.file.mimeType?.startsWith("text/")) &&
@@ -34,16 +33,12 @@ const isTextFile = (entry: FileEntry) =>
 
 function TextPreview({ entry }: { readonly entry: FileEntry }) {
   const { text } = useFileText(entry.file);
-  const language =
-    entry.file.fileType === null || PLAIN_TYPES.has(entry.file.fileType)
-      ? null
-      : entry.file.fileType;
   if (text.isError) {
     return <NoPreview entry={entry} failed />;
   }
   return (
     <div className="min-h-0 flex-1 overflow-auto px-10 py-8">
-      <CodeText code={text.data ?? ""} language={language} />
+      <CodeText code={text.data ?? ""} language={entry.file.fileType} />
     </div>
   );
 }

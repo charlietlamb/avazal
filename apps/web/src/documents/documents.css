@@ -1,3 +1,5 @@
+@reference "../styles/globals.css";
+
 .document-prose {
   font-size: 14px;
   line-height: 22px;
@@ -161,44 +163,31 @@
   max-width: 100%;
   height: auto;
 }
-.document-prose code,
 .document-prose [data-type="html"] {
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 18px;
 }
 .document-prose code {
-  padding: 1.25px 5px;
-  color: var(--color-ink-secondary);
-  background: var(--color-chip);
-  border-radius: 4px;
+  @apply code-inline;
 }
 .document-prose pre {
-  padding: 12px 16px;
-  overflow-x: auto;
-  line-height: 20px;
-  overflow-wrap: normal;
-  background: var(--color-raised);
-  border-radius: var(--radius-control);
+  @apply code-block;
 }
 .document-prose [data-code-block] {
   position: relative;
-  background: var(--color-raised);
-  border-radius: var(--radius-control);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  @apply code-block;
 }
 .document-prose [data-code-block] > pre {
+  padding: 0 24px 0 0;
   background: none;
+  box-shadow: none;
 }
-.document-prose [data-code-copy][data-language] {
-  padding: 8px 8px 0 16px;
-}
-.document-prose [data-code-copy][data-language] + pre {
-  padding-top: 6px;
-}
-.document-prose pre code {
-  padding: 0;
-  color: inherit;
-  background: none;
+.document-prose [data-code-copy] {
+  display: contents;
 }
 .document-prose blockquote {
   padding-left: 14px;

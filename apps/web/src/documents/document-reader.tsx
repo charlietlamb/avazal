@@ -1,3 +1,4 @@
+import { highlightCodeIn } from "@avazal/ui/lib/code-highlight";
 import { useMemo } from "react";
 import { mountReaderCodeCopies } from "@/documents/code-copy";
 import { renderDocument } from "@/documents/document-html";
@@ -33,6 +34,7 @@ export function DocumentReader({ markdown }: { readonly markdown: string }) {
         }
         node.replaceChildren(html?.cloneNode(true) ?? "");
         const unmountCodeCopies = mountReaderCodeCopies(node);
+        highlightCodeIn(node);
         const openLink = openObjectOnClick(openObject);
         const clickToken = openSlackTokenOnClick(openToken);
         const click = (event: MouseEvent) => {

@@ -20,6 +20,7 @@ import {
   repaintSlackTokens,
   slackTokenView,
 } from "@/documents/editor-canvas-nodes";
+import { codeHighlightPlugin } from "@/documents/editor-code-highlight";
 import { slackImageHrefAt, slackImageView } from "@/documents/editor-images";
 import { editorInputRules } from "@/documents/editor-input-rules";
 import { editorKeyDown } from "@/documents/editor-keydown";
@@ -133,6 +134,7 @@ export function RichEditor({ value, onChange, onReady }: Props) {
           }));
           ctx.update(prosePluginsCtx, (plugins) => [
             ...plugins,
+            codeHighlightPlugin(),
             new Plugin({
               props: {
                 nodeViews: {

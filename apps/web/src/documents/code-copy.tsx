@@ -1,7 +1,5 @@
+import { CodeBlockBar } from "@avazal/ui/components/code-block-bar";
 import { createRoot } from "react-dom/client";
-import { CodeCopyBar } from "@/components/chat/code-copy";
-
-export const CODE_BLOCK_CLASS = "group/code";
 
 const TRAILING_NEWLINE = /\n$/;
 
@@ -19,7 +17,7 @@ export const mountCodeCopy = (host: HTMLElement): CodeCopy => {
       } else {
         host.dataset.language = language;
       }
-      root.render(<CodeCopyBar code={code} language={language} />);
+      root.render(<CodeBlockBar code={code} language={language} />);
     },
     destroy: () => queueMicrotask(() => root.unmount()),
   };

@@ -62,6 +62,7 @@
     "electron-updater": "6.8.11",
     "electron-vite": "6.0.0",
     "happy-dom": "20.14.5",
+    "highlight.js": "11.12.0",
     "husky": "^9.1.7",
     "iconv-lite": "0.7.3",
     "jose": "6.2.12",

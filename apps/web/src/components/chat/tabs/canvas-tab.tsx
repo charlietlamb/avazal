@@ -3,6 +3,7 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import type { CanvasDocument } from "@avazal/schema/chat-surfaces";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { highlightCodeIn } from "@avazal/ui/lib/code-highlight";
 import { ago } from "@avazal/ui/lib/time-label";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -32,8 +33,7 @@ const PROSE = [
   "[&_li[data-check=done]_[data-checkbox]]:bg-brand [&_li[data-check=done]_[data-checkbox]]:inset-ring-0",
   "[&_[data-checkbox]_svg]:size-2.5 [&_[data-checkbox]_svg]:fill-none [&_[data-checkbox]_svg]:stroke-primary-foreground [&_[data-checkbox]_svg]:stroke-2",
   "[&_blockquote]:border-border [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-ink-muted",
-  "[&_code]:rounded-tile [&_code]:bg-chip [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs",
-  "[&_pre]:rounded-control [&_pre]:bg-raised [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-xs",
+  "[&_code]:code-inline [&_pre]:code-block",
   "[&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-md [&_table]:inset-ring [&_table]:inset-ring-border",
   "[&_th]:h-8.5 [&_th]:border-border [&_th]:border-b [&_th]:bg-alpha-4 [&_th]:px-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-ink-muted [&_th]:text-xs",
   "[&_td]:h-9 [&_td]:border-border-subtle [&_td]:border-b [&_td]:px-3 [&_td]:text-label [&_td]:leading-4.5",
@@ -84,7 +84,11 @@ function CanvasBody({ canvas }: { readonly canvas: CanvasDocument }) {
       <div
         className={PROSE}
         ref={(node) => {
-          node?.replaceChildren(fragment?.cloneNode(true) ?? "");
+          if (node === null) {
+            return;
+          }
+          node.replaceChildren(fragment?.cloneNode(true) ?? "");
+          highlightCodeIn(node);
         }}
       />
     </div>
