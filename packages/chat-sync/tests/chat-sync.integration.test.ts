@@ -10,7 +10,6 @@ import {
   chatMembership,
   chatMessage,
   chatOperation,
-  chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
@@ -177,7 +176,11 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         db
           .select({ id: chatMembership.conversationId })
           .from(chatMembership)
-          .where(eq(chatMembership.workspaceId, workspaceId))
+          .innerJoin(
+            chatConversation,
+            eq(chatConversation.id, chatMembership.conversationId)
+          )
+          .where(eq(chatConversation.workspaceId, workspaceId))
       );
       expect(memberships.length).toBe(3);
     })
@@ -476,14 +479,14 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         ]);
         yield* Effect.promise(() =>
           db
-            .update(chatSyncState)
+            .update(chatConversation)
             .set({
               backfillCompletedAt: null,
               backfillProgressAt: new Date(
                 now - Duration.toMillis("10 minutes")
               ),
             })
-            .where(eq(chatSyncState.workspaceId, workspaceId))
+            .where(eq(chatConversation.workspaceId, workspaceId))
         );
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatBackfill",

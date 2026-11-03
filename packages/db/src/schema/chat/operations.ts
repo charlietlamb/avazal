@@ -4,7 +4,7 @@ import { sealed } from "../crypto/columns";
 import { chatAccount } from "./accounts";
 
 export const chatOperation = pgTable(
-  "chat_operation",
+  "chat_operations",
   {
     accountId: text("account_id").notNull(),
     operationId: text("operation_id").notNull(),
@@ -14,13 +14,13 @@ export const chatOperation = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.accountId, table.operationId] }),
-    index("chat_operation_account_created_idx").on(
+    index("chat_operations_account_created_idx").on(
       table.accountId,
       table.createdAt
     ),
-    index("chat_operation_created_idx").on(table.createdAt),
+    index("chat_operations_created_idx").on(table.createdAt),
     sameTenant(
-      "chat_operation_account_fk",
+      "chat_operations_account_fk",
       [table.accountId, table.organizationId],
       [chatAccount.id, chatAccount.organizationId]
     ),

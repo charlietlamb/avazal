@@ -142,7 +142,6 @@ export const ChatSidebarStoreLive = Layer.effect(
           {
             ...owner,
             snapshot: latest,
-            slackUpdatedAt: new Date(latest.lastUpdated * 1000),
             receivedAt,
           },
         ]);

@@ -97,8 +97,6 @@ const seed = (slug: string) =>
         accountId: chatId,
         conversationId,
         organizationId: member.organizationId,
-        workspaceId,
-        joinedAt: now,
       });
     });
     connections.control.grant(providerAccountId, `test-token-${slug}`);

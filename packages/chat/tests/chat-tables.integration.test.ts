@@ -23,7 +23,7 @@ const CHAT_TABLES = [
   "chat_mentions",
   "chat_message_files",
   "chat_messages",
-  "chat_operation",
+  "chat_operations",
   "chat_orgs",
   "chat_preferences",
   "chat_presence",
@@ -33,7 +33,6 @@ const CHAT_TABLES = [
   "chat_sidebar_imports",
   "chat_sidebar_section_items",
   "chat_sidebar_sections",
-  "chat_sync_states",
   "chat_task_views",
   "chat_thread_states",
   "chat_usergroups",
@@ -58,7 +57,7 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
   chat_conversation_members: (org) =>
     `INSERT INTO chat_conversation_members (conversation_id, member_external_id, organization_id, workspace_id) VALUES ('chcv_a', 'U9', '${org}', 'chws_a')`,
   chat_memberships: (org) =>
-    `INSERT INTO chat_memberships (account_id, conversation_id, organization_id, workspace_id, joined_at) VALUES ('chac_a', 'chcv_a', '${org}', 'chws_a', now())`,
+    `INSERT INTO chat_memberships (account_id, conversation_id, organization_id) VALUES ('chac_a', 'chcv_a', '${org}')`,
   chat_thread_states: (org) =>
     `INSERT INTO chat_thread_states (account_id, conversation_id, root_message_id, organization_id, source) VALUES ('chac_a', 'chcv_a', '1.1', '${org}', 'avazal')`,
   chat_activity_done: (org) =>
@@ -81,8 +80,8 @@ const tenantRows: Record<string, (org: string, user: string) => string> = {
     `INSERT INTO chat_files (workspace_id, external_id, organization_id, name, mode) VALUES ('chws_a', 'F9', '${org}', 'a.pdf', 'hosted')`,
   chat_emoji: (org) =>
     `INSERT INTO chat_emoji (workspace_id, name, organization_id) VALUES ('chws_a', 'party', '${org}')`,
-  chat_sync_states: (org) =>
-    `INSERT INTO chat_sync_states (workspace_id, resource, organization_id, updated_at) VALUES ('chws_a', 'conversation:x', '${org}', now())`,
+  chat_operations: (org) =>
+    `INSERT INTO chat_operations (account_id, operation_id, organization_id, created_at, record) VALUES ('chac_a', 'op1', '${org}', now(), ${SEALED})`,
   chat_events: (org) =>
     `INSERT INTO chat_events (workspace_id, seq, organization_id, type, payload, created_at) VALUES ('chws_a', 99, '${org}', 'emoji.changed', '{"_tag":"emoji.changed"}', now())`,
 };
@@ -95,7 +94,6 @@ const BASE_ROWS = (org: string, user: string) => [
   `INSERT INTO chat_reactions (conversation_id, message_id, emoji, member_external_id, organization_id, workspace_id, created_at) VALUES ('chcv_a', '1.1', 'eyes', 'U1', '${org}', 'chws_a', now())`,
   `INSERT INTO chat_mentions (conversation_id, message_id, target, organization_id, workspace_id, sent_at) VALUES ('chcv_a', '1.1', 'U1', '${org}', 'chws_a', now())`,
   `INSERT INTO chat_message_files (conversation_id, message_id, file_external_id, organization_id, workspace_id, position) VALUES ('chcv_a', '1.1', 'F1', '${org}', 'chws_a', 0)`,
-  `INSERT INTO chat_sync_states (workspace_id, resource, organization_id, updated_at) VALUES ('chws_a', 'workspace', '${org}', now())`,
 ];
 
 const outcome = (statement: string) =>
@@ -198,18 +196,18 @@ it.layer(TestDatabase)("chat tables", (it) => {
   );
 
   it.effect(
-    "content columns are bytea with blind-index columns beside them",
+    "content columns are bytea with search-term columns beside them",
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
         const columns = yield* Effect.promise(() =>
           db.execute<{ column: string; type: string }>(
-            sql`SELECT table_name || '.' || column_name AS column, data_type AS type FROM information_schema.columns WHERE table_name IN ('chat_messages', 'chat_files', 'chat_members') AND column_name IN ('content', 'plain_text', 'search', 'search_terms', 'email', 'email_lookup', 'name') ORDER BY 1`
+            sql`SELECT table_name || '.' || column_name AS column, data_type AS type FROM information_schema.columns WHERE table_name IN ('chat_messages', 'chat_files', 'chat_members') AND column_name IN ('content', 'plain_text', 'search', 'search_terms', 'email', 'name') ORDER BY 1`
           )
         );
         const indexes = yield* Effect.promise(() =>
           db.execute<{ indexname: string }>(
-            sql`SELECT indexname FROM pg_indexes WHERE indexname IN ('chat_messages_search_terms_idx', 'chat_files_search_terms_idx', 'chat_members_email_lookup_idx', 'chat_messages_search_idx') ORDER BY 1`
+            sql`SELECT indexname FROM pg_indexes WHERE indexname IN ('chat_messages_search_terms_idx', 'chat_files_search_terms_idx', 'chat_messages_search_idx') ORDER BY 1`
           )
         );
         expect({
@@ -220,18 +218,29 @@ it.layer(TestDatabase)("chat tables", (it) => {
             { column: "chat_files.name", type: "bytea" },
             { column: "chat_files.search_terms", type: "ARRAY" },
             { column: "chat_members.email", type: "bytea" },
-            { column: "chat_members.email_lookup", type: "bytea" },
             { column: "chat_members.name", type: "bytea" },
             { column: "chat_messages.content", type: "bytea" },
             { column: "chat_messages.search_terms", type: "ARRAY" },
           ],
           indexes: [
             "chat_files_search_terms_idx",
-            "chat_members_email_lookup_idx",
             "chat_messages_search_terms_idx",
           ],
         });
       })
+  );
+
+  it.effect("a top-level draft is unique per account and conversation", () =>
+    Effect.gen(function* () {
+      const draft = (root: string) =>
+        `INSERT INTO chat_drafts (account_id, conversation_id, thread_root_id, organization_id, content, updated_at) SELECT 'chac_x', 'chcv_x', ${root}, organization_id, ${SEALED}, now() FROM chat_accounts WHERE id = 'chac_x'`;
+      expect([
+        yield* outcome(draft("NULL")),
+        yield* outcome(draft("NULL")),
+        yield* outcome(draft("'1.1'")),
+        yield* outcome(draft("'1.1'")),
+      ]).toEqual(["inserted", "23505", "inserted", "23505"]);
+    })
   );
 
   it.effect("deleting a workspace leaves no chat rows behind", () =>

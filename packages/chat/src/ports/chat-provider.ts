@@ -48,7 +48,6 @@ export interface ChangePage {
 
 export interface WorkspaceDescription {
   readonly domain: string | null;
-  readonly enterpriseExternalId: string | null;
   readonly externalId: ExternalId;
   readonly iconUrl: string | null;
   readonly memberId: ExternalId;

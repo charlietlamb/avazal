@@ -5,7 +5,8 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { instant, organizationId } from "../columns";
+import { instant, organizationId, sameTenant } from "../columns";
+import { chatConversation } from "./conversations";
 import { chatMessage } from "./messages";
 
 export const chatReaction = pgTable(
@@ -31,13 +32,14 @@ export const chatReaction = pgTable(
     }),
     foreignKey({
       name: "chat_reactions_message_fk",
-      columns: [table.conversationId, table.messageId, table.organizationId],
-      foreignColumns: [
-        chatMessage.conversationId,
-        chatMessage.externalId,
-        chatMessage.organizationId,
-      ],
+      columns: [table.conversationId, table.messageId],
+      foreignColumns: [chatMessage.conversationId, chatMessage.externalId],
     }).onDelete("cascade"),
+    sameTenant(
+      "chat_reactions_conversation_fk",
+      [table.conversationId, table.organizationId],
+      [chatConversation.id, chatConversation.organizationId]
+    ),
     index("chat_reactions_author_idx").on(
       table.workspaceId,
       table.messageAuthorExternalId

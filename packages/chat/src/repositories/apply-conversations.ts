@@ -183,8 +183,6 @@ export const setMembership = async (
         accountId,
         conversationId,
         organizationId: context.organizationId,
-        workspaceId: context.workspaceId,
-        joinedAt: change.at,
         leftAt,
         ...flags,
       })

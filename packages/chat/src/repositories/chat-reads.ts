@@ -335,7 +335,7 @@ export const ChatReadsLive = Layer.effect(
           const history =
             page.hasOlder || !importable
               ? { importing: false, cut: false }
-              : await historyState(db, viewer.conversation);
+              : historyState(viewer.conversation);
           const backfilling = history.importing;
           const hydrated = await hydrateMessages(
             db,

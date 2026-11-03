@@ -29,11 +29,15 @@
     {
       // The Drizzle schema barrel re-exports tables so drizzle-kit can discover
       // them from a single entry point — the barrel is intentional here.
-      "includes": ["packages/db/src/schema.ts"],
+      "includes": [
+        "packages/db/src/schema.ts",
+        "packages/db/src/schema/*/index.ts"
+      ],
       "linter": {
         "rules": {
           "performance": {
-            "noBarrelFile": "off"
+            "noBarrelFile": "off",
+            "noNamespaceImport": "off"
           }
         }
       }

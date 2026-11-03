@@ -130,14 +130,14 @@ export const SearchBackfillLive = Layer.effect(
               {
                 onNone: () => Effect.void,
                 onSome: (conversation) =>
-                  searches.record(workspace, conversation.id, {
+                  searches.record(conversation.id, {
                     exhausted: outcome.exhausted,
                   }),
               }
             ),
           { discard: true }
         );
-        yield* searches.markAccountSeeded(workspace, account.id);
+        yield* searches.markAccountSeeded(account.id);
         yield* Effect.logInfo("chat search seed finished").pipe(
           Effect.annotateLogs({
             accountId: account.id,
@@ -153,10 +153,8 @@ export const SearchBackfillLive = Layer.effect(
         yield* Effect.forEach(
           accounts,
           (account) =>
-            Effect.flatMap(
-              searches.isAccountSeeded(workspace.id, account.id),
-              (seeded) =>
-                seeded ? Effect.void : seedAccount(workspace, account)
+            Effect.flatMap(searches.isAccountSeeded(account.id), (seeded) =>
+              seeded ? Effect.void : seedAccount(workspace, account)
             ),
           { discard: true }
         );
@@ -199,7 +197,7 @@ export const SearchBackfillLive = Layer.effect(
 
     const window = (workspace: SyncWorkspace, target: SyncConversation) =>
       Effect.gen(function* () {
-        const progress = yield* searches.progress(workspace.id, target.id);
+        const progress = yield* searches.progress(target.id);
         if (Option.isSome(progress) && progress.value.exhausted) {
           return;
         }
@@ -215,7 +213,7 @@ export const SearchBackfillLive = Layer.effect(
         yield* Option.match(result, {
           onNone: () => Effect.void,
           onSome: (state) =>
-            searches.record(workspace, target.id, {
+            searches.record(target.id, {
               exhausted: state.exhausted,
             }),
         });

@@ -24,12 +24,10 @@ const sql = (statement: string) =>
 
 const markBackfill = (conversationId: string, pending: boolean) =>
   sql(
-    `insert into chat_sync_states (workspace_id, resource, organization_id, backfill_page_token, backfill_completed_at, updated_at)
-     select workspace_id, 'conversation:' || id, organization_id, ${pending ? "'1700000000.000100'" : "null"}, ${pending ? "null" : "now()"}, now()
-     from chat_conversations where id = '${conversationId}'
-     on conflict (workspace_id, resource) do update set
-       backfill_page_token = excluded.backfill_page_token,
-       backfill_completed_at = excluded.backfill_completed_at`
+    `update chat_conversations set
+       backfill_page_token = ${pending ? "'1700000000.000100'" : "null"},
+       backfill_completed_at = ${pending ? "null" : "now()"}
+     where id = '${conversationId}'`
   );
 
 const openChannel = async (page: Page) => {
@@ -73,7 +71,7 @@ test("opening a channel with history left to fetch asks for it and lands on the 
   });
   expect(
     sql(
-      `select backfill_completed_at is not null from chat_sync_states where resource = 'conversation:${conversationId}'`
+      `select backfill_completed_at is not null from chat_conversations where id = '${conversationId}'`
     )
   ).toBe("t");
 });

@@ -476,7 +476,7 @@ it.layer(Live)("chat store", (it) => {
       const cursor = Effect.flatMap(Database, (db) =>
         Effect.promise(() =>
           db.execute<{ last_read_message_id: string }>(
-            sql`SELECT last_read_message_id FROM chat_memberships WHERE workspace_id = ${workspaceId}`
+            sql`SELECT m.last_read_message_id FROM chat_memberships m JOIN chat_conversations c ON c.id = m.conversation_id WHERE c.workspace_id = ${workspaceId}`
           )
         )
       ).pipe(Effect.map((result) => result.rows[0]?.last_read_message_id));

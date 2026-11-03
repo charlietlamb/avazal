@@ -1,4 +1,4 @@
-import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatAccount } from "./accounts";
@@ -26,5 +26,6 @@ export const chatScheduledMetadata = pgTable(
       [table.conversationId, table.organizationId],
       [chatConversation.id, chatConversation.organizationId]
     ),
+    index("chat_scheduled_metadata_conversation_idx").on(table.conversationId),
   ]
 );

@@ -1,5 +1,12 @@
 import type { ChatFeedEvent } from "@avazal/schema/chat";
-import { bigint, jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  index,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 import { instant, organizationId, sameTenant } from "../columns";
 import { chatWorkspace } from "./workspaces";
 
@@ -21,5 +28,6 @@ export const chatEvent = pgTable(
       [table.workspaceId, table.organizationId],
       [chatWorkspace.id, chatWorkspace.organizationId]
     ),
+    index("chat_events_created_idx").on(table.createdAt),
   ]
 );

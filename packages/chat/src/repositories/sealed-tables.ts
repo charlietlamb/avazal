@@ -68,7 +68,6 @@ export const ChatMembers = sealedTable(chatMember, {
     fields: Schema.Array(ProfileField),
     status: Schema.NullOr(MemberStatus),
   },
-  lookups: { emailLookup: { from: "email", value: (cells) => cells.email } },
 });
 
 export const ChatUsergroups = sealedTable(chatUsergroup, {

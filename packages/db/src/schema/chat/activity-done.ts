@@ -26,6 +26,7 @@ export const chatActivityDone = pgTable(
       [table.conversationId, table.organizationId],
       [chatConversation.id, chatConversation.organizationId]
     ),
+    index("chat_activity_done_conversation_idx").on(table.conversationId),
     index("chat_activity_done_account_idx").on(
       table.accountId,
       table.doneAt.desc()

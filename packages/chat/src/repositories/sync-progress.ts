@@ -1,45 +1,26 @@
-import {
-  chatConversation,
-  chatMembership,
-  chatSyncState,
-} from "@avazal/db/schema";
+import { chatConversation, chatMembership } from "@avazal/db/schema";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "./tx";
 
 export const syncProgress = async (db: Db, accountIds: readonly string[]) => {
+  const reached = or(
+    isNotNull(chatConversation.backfillProgressAt),
+    isNotNull(chatConversation.latestMessageAt)
+  );
   const progress = await db
     .select({
       accountId: chatMembership.accountId,
       conversations: sql<number>`count(*)::int`,
-      backfilled: sql<number>`count(*) filter (where ${or(
-        isNotNull(chatSyncState.backfillProgressAt),
-        isNotNull(chatConversation.latestMessageAt)
-      )})::int`,
+      backfilled: sql<number>`count(*) filter (where ${reached})::int`,
       complete: sql<number>`count(*) filter (where ${or(
-        isNotNull(chatSyncState.backfillCompletedAt),
-        and(
-          isNull(chatSyncState.backfillPageToken),
-          or(
-            isNotNull(chatSyncState.backfillProgressAt),
-            isNotNull(chatConversation.latestMessageAt)
-          )
-        )
+        isNotNull(chatConversation.backfillCompletedAt),
+        and(isNull(chatConversation.backfillPageToken), reached)
       )})::int`,
     })
     .from(chatMembership)
     .innerJoin(
       chatConversation,
       eq(chatConversation.id, chatMembership.conversationId)
-    )
-    .leftJoin(
-      chatSyncState,
-      and(
-        eq(chatSyncState.workspaceId, chatConversation.workspaceId),
-        eq(
-          chatSyncState.resource,
-          sql`'conversation:' || ${chatConversation.id}`
-        )
-      )
     )
     .where(
       and(

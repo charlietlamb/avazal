@@ -9,13 +9,11 @@ export const chatMembership = pgTable(
     accountId: text("account_id").notNull(),
     conversationId: text("conversation_id").notNull(),
     organizationId: organizationId(),
-    workspaceId: text("workspace_id").notNull(),
     lastReadMessageId: text("last_read_message_id"),
     lastReadAt: instant("last_read_at"),
     muted: boolean("muted").notNull().default(false),
     closed: boolean("closed").notNull().default(false),
     preview: boolean("preview").notNull().default(false),
-    joinedAt: instant("joined_at").notNull(),
     leftAt: instant("left_at"),
   },
   (table) => [

@@ -1,13 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import {
-  account,
-  CHAT_WORKSPACE_RESOURCE,
-  chatAccount,
-  chatSyncState,
-  chatWorkspace,
-  member,
-} from "@avazal/db/schema";
+import { account, chatAccount, chatWorkspace, member } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
 import {
   type OrganizationRole,
@@ -139,43 +132,31 @@ export const ChatAccountsLive = Layer.effect(
         if (columns === undefined) {
           return Option.none<ChatWorkspaceId>();
         }
-        return yield* Effect.promise(() =>
-          db.transaction(async (tx) => {
-            const [row] = Option.isSome(existing)
-              ? await tx
-                  .update(chatWorkspace)
-                  .set(columns)
-                  .where(eq(chatWorkspace.id, id))
-                  .returning({ id: chatWorkspace.id })
-              : await tx
-                  .insert(chatWorkspace)
-                  .values({
-                    organizationId: input.organizationId,
-                    provider: input.provider,
-                    externalId: input.externalId,
-                    createdAt: now,
-                    ...(input.importMode === undefined
-                      ? {}
-                      : { importMode: input.importMode }),
-                    ...columns,
-                  })
-                  .onConflictDoNothing()
-                  .returning({ id: chatWorkspace.id });
-            if (row === undefined) {
-              return Option.none<ChatWorkspaceId>();
-            }
-            await tx
-              .insert(chatSyncState)
-              .values({
-                workspaceId: id,
-                resource: CHAT_WORKSPACE_RESOURCE,
-                organizationId: input.organizationId,
-                updatedAt: now,
-              })
-              .onConflictDoNothing();
-            return Option.some(id);
-          })
+        const [row] = yield* Effect.promise(() =>
+          Option.isSome(existing)
+            ? db
+                .update(chatWorkspace)
+                .set(columns)
+                .where(eq(chatWorkspace.id, id))
+                .returning({ id: chatWorkspace.id })
+            : db
+                .insert(chatWorkspace)
+                .values({
+                  organizationId: input.organizationId,
+                  provider: input.provider,
+                  externalId: input.externalId,
+                  createdAt: now,
+                  ...(input.importMode === undefined
+                    ? {}
+                    : { importMode: input.importMode }),
+                  ...columns,
+                })
+                .onConflictDoNothing()
+                .returning({ id: chatWorkspace.id })
         );
+        return row === undefined
+          ? Option.none<ChatWorkspaceId>()
+          : Option.some(id);
       });
 
     const attemptWorkspace = (input: WorkspaceInput) =>
