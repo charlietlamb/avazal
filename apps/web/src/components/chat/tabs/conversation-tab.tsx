@@ -2,6 +2,7 @@ import { Tabs } from "@avazal/ui/components/tabs";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
+import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 
 export function ConversationTabFace({
   children,
@@ -45,6 +46,7 @@ export function ConversationTab({
       active={active}
       render={
         <Link
+          {...PRESS_NAVIGATE}
           onFocus={onIntent}
           onPointerDown={onIntent}
           onPointerEnter={onIntent}

@@ -12,7 +12,9 @@ interface Shift {
 }
 
 interface InteractionRun {
+  actAt: number | null;
   busyFrames: number;
+  commitAt: number | null;
   frames: number;
   inputAt: number | null;
   paintAt: number | null;
@@ -87,7 +89,9 @@ export const observe = () => {
     const before = firstShown(target);
     const beforeText = before?.textContent ?? null;
     const run: InteractionRun = {
+      actAt: null,
       busyFrames: 0,
+      commitAt: null,
       frames: 0,
       inputAt: null,
       paintAt: null,
@@ -96,11 +100,20 @@ export const observe = () => {
     let stopped = false;
     let matched = false;
     const onInput = (event: Event) => {
-      if (event.isTrusted && run.inputAt === null) {
+      if (!event.isTrusted) {
+        return;
+      }
+      if (run.inputAt === null) {
         run.inputAt = event.timeStamp;
       }
+      if (
+        run.actAt === null &&
+        (event.type === "click" || event.type === "keydown")
+      ) {
+        run.actAt = event.timeStamp;
+      }
     };
-    const inputs = ["keydown", "pointerdown", "mousedown"] as const;
+    const inputs = ["keydown", "pointerdown", "mousedown", "click"] as const;
     for (const type of inputs) {
       window.addEventListener(type, onInput, { capture: true });
     }
@@ -118,6 +131,26 @@ export const observe = () => {
         (now !== before || (now.textContent ?? null) !== beforeText)
       );
     };
+    const present = () =>
+      [...document.querySelectorAll(target.selector)].some(
+        (element) =>
+          (element !== before || element.textContent !== beforeText) &&
+          !element.closest("[data-skeleton]") &&
+          (target.text === undefined ||
+            (element.textContent ?? "").includes(target.text))
+      );
+    const commits = new MutationObserver(() => {
+      if (run.inputAt !== null && run.commitAt === null && present()) {
+        run.commitAt = performance.now();
+        commits.disconnect();
+      }
+    });
+    commits.observe(document.documentElement, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
     const count = () => {
       run.frames += 1;
       if (busyShown(busy)) {
@@ -140,6 +173,7 @@ export const observe = () => {
     requestAnimationFrame(frame);
     window.__perfStop = () => {
       stopped = true;
+      commits.disconnect();
       for (const type of inputs) {
         window.removeEventListener(type, onInput, { capture: true });
       }

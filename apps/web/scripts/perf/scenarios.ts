@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { Target } from "./probe";
 
 export const STEP_MS = Number(process.env.PERF_STEP_TIMEOUT_MS ?? 15_000);
-const QUIET_MS = 600;
+export const QUIET_MS = 600;
 const IDLE_MS = 5000;
 
 export interface Load {
@@ -25,14 +25,14 @@ export interface Unseeded {
   readonly reason: string;
 }
 
-const LIST = "ul[data-view]";
-const SIDEBAR = "[data-design=sidebar]";
-const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
-const WEEK = "[data-week-view]";
+export const LIST = "ul[data-view]";
+export const SIDEBAR = "[data-design=sidebar]";
+export const CHAT_SIDEBAR = "[data-design=chat-sidebar]";
+export const WEEK = "[data-week-view]";
 const DESIGN_MESSAGE = "Northwind signed page is live";
 const CONVERSATION_URL = /conversation=/;
-const GENERAL = /^general( \d+)?$/;
-const DESIGN = /^design( \d+)?$/;
+export const GENERAL = /^general( \d+)?$/;
+export const DESIGN = /^design( \d+)?$/;
 const PILOT_PLAN = /Pilot plan/;
 const MESSAGES = /^Messages$/;
 const CANVAS = { selector: "h1", text: "Northwind pilot plan" } as const;
@@ -52,50 +52,50 @@ export const settle = async (page: Page) => {
   await page.waitForTimeout(QUIET_MS);
 };
 
-const open = async (page: Page, path: string, ready: string) => {
+export const open = async (page: Page, path: string, ready: string) => {
   await page.goto(path, { timeout: STEP_MS });
   await page.locator(ready).first().waitFor({ timeout: STEP_MS });
   await settle(page);
 };
 
-const conversationTab = (page: Page, name: RegExp) =>
+export const conversationTab = (page: Page, name: RegExp) =>
   page
     .getByRole("navigation", { name: "Conversation tabs" })
     .getByRole("link", { name });
 
-const rail = (page: Page, label: string) =>
+export const rail = (page: Page, label: string) =>
   page
     .getByRole("navigation", { name: "Apps" })
     .getByRole("link", { name: label });
 
-const filter = (page: Page, label: string) =>
+export const filter = (page: Page, label: string) =>
   page.locator("nav[aria-label=Filters] a").filter({ hasText: label });
 
-const chatLink = (page: Page, name: RegExp) =>
+export const chatLink = (page: Page, name: RegExp) =>
   page.locator(CHAT_SIDEBAR).getByRole("link", { name });
 
-const openConversation = async (page: Page, name: RegExp) => {
+export const openConversation = async (page: Page, name: RegExp) => {
   await chatLink(page, name).click({ timeout: STEP_MS });
   await page.waitForURL(CONVERSATION_URL, { timeout: STEP_MS });
   await page.getByRole("article").first().waitFor({ timeout: STEP_MS });
   await settle(page);
 };
 
-const generalComposer = (page: Page) =>
+export const generalComposer = (page: Page) =>
   page.getByRole("textbox", { name: "Message #general", exact: true });
 
-const clearComposer = async (page: Page) => {
+export const clearComposer = async (page: Page) => {
   await page.keyboard.press("Escape");
   await generalComposer(page).click({ timeout: STEP_MS });
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
 };
 
-const closeMenu = async (page: Page) => {
+export const closeMenu = async (page: Page) => {
   await page.keyboard.press("Escape");
 };
 
-const count = (page: Page, path: string) =>
+export const count = (page: Page, path: string) =>
   page.evaluate(async (path) => {
     const body: unknown = await (await fetch(path)).json();
     if (Array.isArray(body)) {
@@ -105,7 +105,7 @@ const count = (page: Page, path: string) =>
     return nodes?.length ?? 0;
   }, path);
 
-const openMenu = async (page: Page) => {
+export const openMenu = async (page: Page) => {
   await open(page, "/?tab=needs_reply", LIST);
   await page.keyboard.press("ControlOrMeta+k");
   await page
