@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { Divider } from "@avazal/ui/components/divider";
-import type { PendingEntries } from "@/chat/composer/use-pending-messages";
+import { memo } from "react";
+import type { OutboxEntry } from "@/chat/composer/outbox";
 import type { StreamItem } from "@/chat/stream-items";
 import { MembershipRow } from "@/components/chat/membership-row";
 import { DeletedMessage } from "@/components/chat/message/deleted-message";
@@ -10,19 +11,46 @@ import { StreamMessage } from "@/components/chat/message/stream-message";
 import { OutboxMessage } from "@/components/chat/outbox-message";
 import { SystemRow } from "@/components/chat/system-row";
 
-export function MessageStreamRow({
-  channel,
-  continued,
-  conversation,
-  item,
-  pending,
-}: {
+interface RowProps {
   readonly channel: string | null;
   readonly continued: boolean;
   readonly conversation: Conversation;
   readonly item: StreamItem;
-  readonly pending: PendingEntries;
-}) {
+  readonly outgoing: OutboxEntry | undefined;
+}
+
+const sameItem = (before: StreamItem, after: StreamItem) => {
+  if (before.kind === "message" && after.kind === "message") {
+    return before.message === after.message && before.grouped === after.grouped;
+  }
+  if (before.kind === "members" && after.kind === "members") {
+    return (
+      before.messages.length === after.messages.length &&
+      before.messages.every(
+        (message, index) => message === after.messages[index]
+      )
+    );
+  }
+  if (before.kind === "day" && after.kind === "day") {
+    return before.label === after.label;
+  }
+  return before.kind === after.kind;
+};
+
+const sameRow = (before: RowProps, after: RowProps) =>
+  before.channel === after.channel &&
+  before.continued === after.continued &&
+  before.conversation === after.conversation &&
+  before.outgoing === after.outgoing &&
+  sameItem(before.item, after.item);
+
+export const MessageStreamRow = memo(function MessageStreamRow({
+  channel,
+  continued,
+  conversation,
+  item,
+  outgoing,
+}: RowProps) {
   switch (item.kind) {
     case "day":
       return (
@@ -41,7 +69,6 @@ export function MessageStreamRow({
     case "members":
       return <MembershipRow messages={item.messages} />;
     default: {
-      const outgoing = pending.get(item.message.id);
       if (outgoing !== undefined) {
         return (
           <OutboxMessage
@@ -69,4 +96,4 @@ export function MessageStreamRow({
       );
     }
   }
-}
+}, sameRow);
