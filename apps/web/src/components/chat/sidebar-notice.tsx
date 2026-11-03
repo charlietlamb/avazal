@@ -1,0 +1,62 @@
+import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import { useEffect } from "react";
+import { prepareSlackSignIn, signInToSlack } from "@/chat/slack-sign-in";
+import { useSlackSession } from "@/chat/use-slack-session";
+import {
+  historyCount,
+  recentCount,
+  type WorkspaceState,
+} from "@/chat/workspace-state";
+import { SidebarDisconnectedCard } from "@/components/chat/sidebar-disconnected-card";
+import {
+  FullSyncCard,
+  FullSyncProgress,
+} from "@/components/chat/sidebar-full-sync";
+import { SidebarSyncStrip } from "@/components/chat/sidebar-sync-strip";
+
+export function SidebarNotice({
+  connection,
+  rows,
+  state,
+}: {
+  readonly connection: WorkspaceConnection;
+  readonly rows: readonly SidebarRow[];
+  readonly state: WorkspaceState;
+}) {
+  const session = useSlackSession(connection.workspace.id);
+  const needsSignIn =
+    session === "signed_out" || session === "account_mismatch";
+  useEffect(() => {
+    if (session === "signed_out") {
+      prepareSlackSignIn(connection);
+    }
+  }, [session, connection]);
+  if (state === "disconnected") {
+    return <SidebarDisconnectedCard provider={connection.workspace.provider} />;
+  }
+  if (needsSignIn) {
+    return (
+      <FullSyncCard
+        reason={session}
+        signIn={() => signInToSlack(connection, session === "account_mismatch")}
+      />
+    );
+  }
+  if (state === "connecting" || state === "syncing") {
+    return (
+      <SidebarSyncStrip
+        count={recentCount(connection, rows)}
+        label="Loading recent messages"
+      />
+    );
+  }
+  if (state === "importing") {
+    return (
+      <FullSyncProgress
+        count={historyCount(connection)}
+        fullSync={session === "ok"}
+      />
+    );
+  }
+  return null;
+}
