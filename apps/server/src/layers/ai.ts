@@ -39,18 +39,9 @@ import { RemoteImagesLive } from "@avazal/mail/remote-images";
 import { AttachmentStoreLive } from "@avazal/mail/s3-attachment-store";
 import { SendAsLive } from "@avazal/mail/send-as";
 import { Layer } from "effect";
-import { SchedulingLive } from "./scheduling-live";
+import { SchedulingLive } from "./scheduling";
 
-export const AiLive = Layer.mergeAll(
-  ContactReadyMessages.pipe(
-    Layer.provide(ReadyMessagesLive),
-    Layer.provideMerge(ContactProjectionLive),
-    Layer.provideMerge(ClassifierLive)
-  ),
-  PeopleSyncLive.pipe(
-    Layer.provide(GooglePeopleLive),
-    Layer.provide(ContactProjectionLive)
-  ),
+export const AiServicesLive = Layer.mergeAll(
   InboxLive,
   SmartLabelsLive,
   DraftReplyLive,
@@ -69,25 +60,37 @@ export const AiLive = Layer.mergeAll(
   LinkMediaLive,
   ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
 ).pipe(
+  Layer.provideMerge(ClassifierLive),
   Layer.provideMerge(DraftTriggerLive),
   Layer.provideMerge(OutboxLive),
   Layer.provideMerge(OutboxSourcesLive),
   Layer.provideMerge(
     Layer.mergeAll(
       OutboxRepositoryLive,
-      OutboxQueueLive,
-      OutboxConfigLive,
-      AttachmentStoreLive,
       AiStoreLive,
       LabelStoreLive,
       DraftStoreLive,
       ComposeStoreLive,
-      DraftModelLive,
       SendAsLive,
-      JevLive,
-      AiQueueLive,
-      ContactJobsLive,
-      SchedulingLive
+      SchedulingLive,
+      PeopleSyncLive.pipe(Layer.provide(GooglePeopleLive))
     )
   )
+);
+
+const AiAdaptersLive = Layer.mergeAll(
+  OutboxQueueLive,
+  OutboxConfigLive,
+  AttachmentStoreLive,
+  DraftModelLive,
+  JevLive,
+  AiQueueLive,
+  ContactJobsLive,
+  ContactProjectionLive
+);
+
+export const AiLive = ContactReadyMessages.pipe(
+  Layer.provide(ReadyMessagesLive),
+  Layer.provideMerge(AiServicesLive),
+  Layer.provideMerge(AiAdaptersLive)
 );

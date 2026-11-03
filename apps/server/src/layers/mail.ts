@@ -5,23 +5,8 @@ import {
   LateConnectionsLive,
 } from "@avazal/auth/late-connections";
 import { MemberLifecycleLive } from "@avazal/auth/member-lifecycle";
-import { CalendarEventsLive } from "@avazal/calendar/calendar-events";
-import { CalendarJobsLive } from "@avazal/calendar/calendar-jobs";
-import { CalendarReadsLive } from "@avazal/calendar/calendar-reads";
-import { CalendarSyncLive } from "@avazal/calendar/calendar-sync";
-import { CalendarsLive } from "@avazal/calendar/calendars";
-import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { ChatJobsLive } from "@avazal/chat-sync/chat-jobs";
 import { ChatConnectLive } from "@avazal/chat-sync/connect-chat";
-import { DeliveryFailuresLive } from "@avazal/deliverability/delivery-failures";
-import { DeliveryReportsLive } from "@avazal/deliverability/delivery-reports";
-import { PostmasterLive } from "@avazal/deliverability/postmaster";
-import { RampHistoriesLive } from "@avazal/deliverability/ramp-histories";
-import { RecipientSuppressionsLive } from "@avazal/deliverability/recipient-suppressions";
-import { SendGuardLive } from "@avazal/deliverability/send-guard";
-import { SendVerdictsLive } from "@avazal/deliverability/send-verdicts";
-import { SendingDomainsLive } from "@avazal/deliverability/sending-domains";
-import { SendingHealthLive } from "@avazal/deliverability/sending-health";
 import { makeGmailProvider } from "@avazal/gmail/gmail-provider";
 import { ConnectMailboxLive } from "@avazal/mail/connect-mailbox";
 import { DisconnectMailboxLive } from "@avazal/mail/disconnect-mailbox";
@@ -33,7 +18,6 @@ import { MailSyncLive } from "@avazal/mail/mail-sync";
 import { MailTokensLive } from "@avazal/mail/mail-tokens";
 import { MailboxReconnectsLive } from "@avazal/mail/mailbox-reconnects";
 import { NotifyMailboxLive } from "@avazal/mail/notify-mailbox";
-import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
 import { RoutedMailProvider } from "@avazal/mail/routed-mail-provider";
 import {
   makeSandboxProvider,
@@ -42,11 +26,13 @@ import {
 import { ThreadActionsLive } from "@avazal/mail/thread-actions";
 import { ThreadBodiesLive } from "@avazal/mail/thread-bodies";
 import { Effect, Layer } from "effect";
-import { AccountHooksLive } from "./account-hooks-live";
-import { ChatProvidersLive } from "./chat-providers-live";
-import { DevSandbox } from "./dev/dev-sandbox";
-import { MailboxReleasesLive } from "./mailbox-releases-live";
-import { MemberAccountsLive } from "./member-accounts-live";
+import { AccountHooksLive } from "../account-hooks-live";
+import { DevSandbox } from "../dev/dev-sandbox";
+import { MailboxReleasesLive } from "../mailbox-releases-live";
+import { MemberAccountsLive } from "../member-accounts-live";
+import { CalendarLive } from "./calendar";
+import { ChatProvidersLive } from "./chat-providers";
+import { DeliverabilityLive } from "./deliverability";
 
 const providers = Effect.gen(function* () {
   const gmail = { [GMAIL_PROVIDER_ID]: yield* makeGmailProvider };
@@ -85,34 +71,6 @@ export const MailProviderLive = BindConnectionsLive.pipe(
   Layer.provideMerge(MemberLifecycleLive),
   Layer.provideMerge(MemberAccountsLive),
   Layer.provideMerge(MailCoreLive)
-);
-
-export const SendChecksLive = SendGuardLive.pipe(
-  Layer.provideMerge(SendVerdictsLive),
-  Layer.provideMerge(RampHistoriesLive),
-  Layer.provideMerge(OutboxRepositoryLive),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      SendingDomainsLive,
-      DeliveryFailuresLive,
-      RecipientSuppressionsLive
-    )
-  )
-);
-
-const DeliverabilityLive = PostmasterLive.pipe(
-  Layer.provideMerge(Layer.mergeAll(SendingHealthLive, DeliveryReportsLive))
-);
-
-const CalendarLive = Layer.mergeAll(CalendarSyncLive, CalendarReadsLive).pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      GoogleCalendarLive,
-      CalendarsLive,
-      CalendarEventsLive,
-      CalendarJobsLive
-    )
-  )
 );
 
 export const MailLive = Layer.mergeAll(

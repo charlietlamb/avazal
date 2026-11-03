@@ -34,7 +34,7 @@ import { ReadRefreshLive } from "@avazal/chat-sync/read-refresh";
 import { TaskCommentsLive } from "@avazal/chat-sync/task-comments";
 import { WriteContextLive } from "@avazal/chat-sync/write-context";
 import { Layer } from "effect";
-import { ChatEngineLive } from "./chat-sync-live";
+import { ChatEngineLive } from "./chat-engine";
 
 const ChatWritesWithContextLive = Layer.mergeAll(
   ChatWritesLive,
