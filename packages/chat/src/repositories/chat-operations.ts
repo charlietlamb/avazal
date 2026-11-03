@@ -8,6 +8,7 @@ import {
   OPERATION_RETENTION_MS,
   OperationOutcome,
   type OperationReceipt,
+  operationStartedAt,
 } from "@avazal/schema/chat-operation-result";
 import { and, eq, lt } from "drizzle-orm";
 import {
@@ -281,7 +282,7 @@ const failedOutcome = (error: Rejected): OperationOutcome =>
       };
 
 const isCurrent = (id: string, now: number) => {
-  const initiatedAt = Number(id.split("_")[0]);
+  const initiatedAt = operationStartedAt(id);
   return (
     Number.isFinite(initiatedAt) &&
     initiatedAt >= now - OPERATION_RETENTION_MS &&
