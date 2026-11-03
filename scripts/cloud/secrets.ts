@@ -15,8 +15,9 @@ interface RawSecret {
 }
 
 const proxyAuth = process.env.INFISICAL_E2E_PROXY_AUTH === "1";
+const token = process.env.INFISICAL_E2E_TOKEN;
 
-if (!(projectId && (proxyAuth || (clientId && clientSecret)))) {
+if (!(projectId && (proxyAuth || token || (clientId && clientSecret)))) {
   process.stdout.write("no Infisical e2e identity; hermetic tiers only\n");
   process.exit(0);
 }
@@ -24,6 +25,9 @@ if (!(projectId && (proxyAuth || (clientId && clientSecret)))) {
 const authorization = async (): Promise<Record<string, string>> => {
   if (proxyAuth) {
     return {};
+  }
+  if (token) {
+    return { Authorization: `Bearer ${token}` };
   }
   const login = await fetch(`${API}/v1/auth/universal-auth/login`, {
     method: "POST",
