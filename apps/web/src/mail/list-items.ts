@@ -123,16 +123,17 @@ const waitingItems = (rows: readonly ListRow[], now: Date) => {
   ];
 };
 
-const dayItems = (rows: readonly ListRow[], now: Date, timeZone?: string) =>
-  rows.flatMap((row, index) => {
+const dayItems = (rows: readonly ListRow[], now: Date, timeZone?: string) => {
+  let previous: string | null = null;
+  return rows.flatMap((row) => {
     const key = dayKey(rowAt(row), timeZone);
-    const previous = rows[index - 1];
-    const startsDay =
-      previous === undefined || dayKey(rowAt(previous), timeZone) !== key;
+    const startsDay = key !== previous;
+    previous = key;
     return startsDay
       ? [heading(`day:${key}`, dayLabel(rowAt(row), now, timeZone)), row]
       : [row];
   });
+};
 
 export const listItems = (
   view: MailView,
@@ -155,3 +156,18 @@ export const itemHeight =
     }
     return hasPills(view) ? FIRST_HEADING_HEIGHT : FIRST_FOLDER_HEADING_HEIGHT;
   };
+
+export const listLayout = (
+  view: MailView,
+  rows: readonly ListRow[],
+  now: Date,
+  timeZone?: string
+) => {
+  const items = listItems(view, rows, now, timeZone);
+  const height = itemHeight(view);
+  return {
+    items,
+    ids: items.map((item) => item.id),
+    heights: items.map(height),
+  };
+};
