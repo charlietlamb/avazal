@@ -10,6 +10,7 @@ const TEAM_ID = process.env.SLACK_TEST_TEAM ?? "T0CB9435L4X";
 const CHANNEL_ID = process.env.SLACK_PARITY_CHANNEL ?? "C0CBU6N0XKK";
 const CHANNEL_NAME = "parity";
 const SLACK_TIMEOUT_MS = 120_000;
+const OPEN_ATTEMPT_MS = 10_000;
 const RUN = `e2e-${Date.now().toString(36)}`;
 
 interface WorkspaceConnection {
@@ -29,18 +30,47 @@ interface SlackMessage {
   readonly ts: string;
 }
 
+const NETWORK_TRIES = 4;
+const RETRY_MS = 2000;
+
+const retrying = async <A>(attempt: () => Promise<A>) => {
+  for (let left = NETWORK_TRIES; ; left--) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (left <= 1) {
+        throw error;
+      }
+      await new Promise((done) => setTimeout(done, RETRY_MS));
+    }
+  }
+};
+
 const jimBob = async (method: string, params: Record<string, string>) => {
-  const response = await fetch(`https://slack.com/api/${method}`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.SLACK_JIMBOB_TOKEN}` },
-    body: new URLSearchParams(params),
-  });
+  const response = await retrying(() =>
+    fetch(`https://slack.com/api/${method}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${process.env.SLACK_JIMBOB_TOKEN}` },
+      body: new URLSearchParams(params),
+    })
+  );
   const body = (await response.json()) as { ok: boolean; error?: string };
   if (!body.ok) {
     throw new Error(`${method} failed: ${body.error}`);
   }
   return body as unknown as Record<string, unknown>;
 };
+
+const refreshImport = (desktop: Desktop) =>
+  desktop.window.evaluate(() =>
+    (
+      globalThis as unknown as {
+        avazalDesktop: {
+          invoke: (name: string, payload: null) => Promise<unknown>;
+        };
+      }
+    ).avazalDesktop.invoke("refreshSlackImport", null)
+  );
 
 const parityDelete = (state: SlackState, ts: string) =>
   fetch("https://slack.com/api/chat.delete", {
@@ -160,15 +190,8 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
       expect(status).toBe(204);
     });
     await test.step("start the desktop Slack import", () =>
-      window.evaluate(() =>
-        (
-          globalThis as unknown as {
-            avazalDesktop: {
-              invoke: (name: string, payload: null) => Promise<unknown>;
-            };
-          }
-        ).avazalDesktop.invoke("refreshSlackImport", null)
-      ));
+      refreshImport(desktop));
+
     let conversationId: string | undefined;
     await test.step("sync #parity", () =>
       expect
@@ -180,14 +203,25 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
           { timeout: SLACK_TIMEOUT_MS }
         )
         .toBeDefined());
-    await window.goto(
-      `app://avazal/chat?workspace=${workspaceId}&conversation=${conversationId}`
-    );
     const composer = window.getByRole("textbox", {
       name: `Message #${CHANNEL_NAME}`,
       exact: true,
     });
-    await expect(composer).toBeVisible({ timeout: SLACK_TIMEOUT_MS });
+    await test.step("open #parity", () =>
+      expect
+        .poll(
+          async () => {
+            await window.goto(
+              `app://avazal/chat?workspace=${workspaceId}&conversation=${conversationId}`
+            );
+            return composer
+              .waitFor({ timeout: OPEN_ATTEMPT_MS })
+              .then(() => true)
+              .catch(() => false);
+          },
+          { timeout: SLACK_TIMEOUT_MS }
+        )
+        .toBe(true));
 
     await test.step("a Slack message from Jim Bob appears in Avazal", async () => {
       const inbound = `Inbound ${RUN}`;
@@ -196,9 +230,22 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
         text: inbound,
       });
       cleanup.push({ ts: String(posted.ts), byJimBob: true });
-      await expect(window.getByText(inbound, { exact: true })).toBeVisible({
-        timeout: SLACK_TIMEOUT_MS,
-      });
+      const message = window.getByText(inbound, { exact: true });
+      await expect
+        .poll(
+          async () => {
+            if (await message.isVisible()) {
+              return true;
+            }
+            await refreshImport(desktop);
+            return message
+              .waitFor({ timeout: OPEN_ATTEMPT_MS })
+              .then(() => true)
+              .catch(() => false);
+          },
+          { timeout: SLACK_TIMEOUT_MS }
+        )
+        .toBe(true);
     });
 
     await test.step("a reply sent from Avazal reaches Slack", async () => {

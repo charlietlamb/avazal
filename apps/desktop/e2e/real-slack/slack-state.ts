@@ -63,7 +63,7 @@ const slackPage = async (state: SlackState, url: string) => {
   return "";
 };
 
-export const bootToken = async (state: SlackState) =>
+const bootToken = async (state: SlackState) =>
   BOOT_TOKEN.exec(
     await slackPage(state, `https://${SLACK_DOMAIN}.slack.com/`)
   )?.[1] ?? null;
