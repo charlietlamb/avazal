@@ -1,6 +1,6 @@
 import { Schema } from "effect";
-import { useSyncExternalStore } from "react";
-import { storedSchema } from "@/lib/stored-schema";
+import { useStore } from "@/lib/external-store";
+import { storedStore } from "@/lib/stored-schema";
 import {
   ChatTab,
   DocumentTab,
@@ -23,18 +23,11 @@ export const RecentPlace = Schema.Union(
 export type RecentPlace = typeof RecentPlace.Type;
 
 const EMPTY: readonly RecentPlace[] = [];
-const stored = storedSchema(
+const recent = storedStore(
   "avazal:recent-places:v1",
   Schema.Array(RecentPlace),
   EMPTY
 );
-const listeners = new Set<() => void>();
-let cache: readonly RecentPlace[] | null = null;
-
-const snapshot = () => {
-  cache ??= stored.read();
-  return cache;
-};
 
 const samePlace = (a: RecentPlace, b: RecentPlace) =>
   a.id === b.id && JSON.stringify(a) === JSON.stringify(b);
@@ -53,24 +46,7 @@ export const withRecentPlace = (
   );
 };
 
-export const recordRecentPlace = (place: RecentPlace) => {
-  const next = withRecentPlace(snapshot(), place);
-  if (next === cache) {
-    return;
-  }
-  cache = next;
-  stored.write(next);
-  for (const listener of listeners) {
-    listener();
-  }
-};
+export const recordRecentPlace = (place: RecentPlace) =>
+  recent.set(withRecentPlace(recent.get(), place));
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-export const useRecentPlaces = () =>
-  useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+export const useRecentPlaces = () => useStore(recent);

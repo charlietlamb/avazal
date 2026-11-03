@@ -12,6 +12,7 @@ import type { Query, QueryCache, QueryKey } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { EVENTS_KEY } from "@/calendar/calendar-queries";
 import { DOCUMENTS_KEY } from "@/documents/documents-queries";
+import { createListeners } from "@/lib/external-store";
 import { INBOX_KEY } from "@/mail/mail-queries";
 
 type Summarize = (data: unknown) => readonly ObjectSummary[];
@@ -85,7 +86,7 @@ export interface ObjectIndex {
 export const makeObjectIndex = (cache: QueryCache): ObjectIndex => {
   const seen = new Map<string, unknown>();
   const byQuery = new Map<string, readonly ObjectSummary[]>();
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
   let objects: readonly ObjectSummary[] = [];
 
   const rebuild = () => {
@@ -96,9 +97,7 @@ export const makeObjectIndex = (cache: QueryCache): ObjectIndex => {
       }
     }
     objects = [...byId.values()];
-    for (const listener of listeners) {
-      listener();
-    }
+    notify();
   };
 
   const track = (query: Query) => {
@@ -130,11 +129,6 @@ export const makeObjectIndex = (cache: QueryCache): ObjectIndex => {
 
   return {
     objects: () => objects,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
   };
 };

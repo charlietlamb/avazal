@@ -1,16 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { createListeners } from "@/lib/external-store";
 
-const listeners = new Set<() => void>();
+const { notify, subscribe } = createListeners();
 const memory = new Map<string, string>();
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-export const readStoredValue = (key: string) => {
+const readStoredValue = (key: string) => {
   const remembered = memory.get(key);
   if (remembered !== undefined) {
     return remembered;
@@ -22,19 +16,14 @@ export const readStoredValue = (key: string) => {
   }
 };
 
-const write = (key: string, value: string) => {
-  memory.set(key, value);
+const storeValue = (key: string, next: string) => {
+  memory.set(key, next);
   try {
-    window.localStorage.setItem(key, value);
+    window.localStorage.setItem(key, next);
   } catch {
     return;
-  }
-};
-
-export const storeValue = (key: string, next: string) => {
-  write(key, next);
-  for (const listener of listeners) {
-    listener();
+  } finally {
+    notify();
   }
 };
 

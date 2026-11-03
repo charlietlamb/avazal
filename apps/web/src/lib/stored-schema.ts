@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect";
+import { createListeners, type ExternalStore } from "@/lib/external-store";
 
 export const storedSchema = <A, I>(
   key: string,
@@ -25,5 +26,36 @@ export const storedSchema = <A, I>(
         return;
       }
     },
+  };
+};
+
+export const storedStore = <A, I>(
+  key: string,
+  schema: Schema.Schema<A, I>,
+  fallback: A
+): ExternalStore<A> => {
+  const stored = storedSchema(key, schema, fallback);
+  const { notify, subscribe } = createListeners();
+  let loaded = false;
+  let value = fallback;
+  const get = () => {
+    if (!loaded) {
+      value = stored.read();
+      loaded = true;
+    }
+    return value;
+  };
+  return {
+    get,
+    serverValue: fallback,
+    set: (next) => {
+      if (Object.is(next, get())) {
+        return;
+      }
+      value = next;
+      stored.write(next);
+      notify();
+    },
+    subscribe,
   };
 };

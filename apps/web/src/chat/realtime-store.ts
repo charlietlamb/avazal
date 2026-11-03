@@ -1,7 +1,6 @@
 import type { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import type { TypingSignal } from "@/chat/chat-feed";
-import { createListeners } from "@/chat/listeners";
 import {
   EMPTY_REALTIME,
   MOST_WATCHED,
@@ -10,6 +9,7 @@ import {
   withPresences,
   withTyping,
 } from "@/chat/realtime-model";
+import { createListeners } from "@/lib/external-store";
 
 interface RealtimeSnapshot {
   readonly at: number;
