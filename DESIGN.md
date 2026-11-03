@@ -200,7 +200,7 @@ The top-right action always looks like the compose Send button: `Button size="ma
 
 `packages/ui/src/components/list.tsx` exports `List`, the root `ul`, with every part on it (`List.Row`, `List.Actions`…). Each part is one file in `packages/ui/src/components/list/` (`ListRow` in `list-row.tsx` and so on); class tables live in `packages/ui/src/lib/list-styles.ts`, the context in `lib/list-context.ts` and the cursor model in `lib/list-cursor.ts`. Every vertical list in the product composes these parts; feature folders hold only the row content.
 
-Data shape. A list is rows identified by a string `value`, grouped by optional labels, with at most one cursor row and any number of selected rows. The context is `{ state: { cursor, density }, actions: { setCursor, activate }, meta: { listRef } }`. `cursor` is a store (`get`, `subscribe`), so each row subscribes to "am I the cursor" and a cursor move re-renders two rows, not the list. `List` owns `density`; `List.Provider` injects the cursor from anywhere (the `useListCursor` hook, or a feature store such as mail's UI store). Without a provider the cursor never moves and `activate` does nothing.
+Data shape. A list is rows identified by a string `value`, grouped by optional labels, with at most one cursor row and any number of selected rows. The context is `{ state: { cursor, density }, actions: { setCursor, activate }, meta: { listRef } }`. `cursor` is a store (`get`, `subscribe`), so each row subscribes to "am I the cursor" and a cursor move re-renders two rows, not the list. `List` owns `density`; `List.Provider` injects the cursor from a feature store such as mail's UI store. Without a provider the cursor never moves and `activate` does nothing.
 
 | Part | Renders | Notes |
 | --- | --- | --- |
@@ -220,8 +220,6 @@ Data shape. A list is rows identified by a string `value`, grouped by optional l
 | `List.Skeleton` | `SkeletonScope` > `List` | `label`; `role="status"`. Children are the real rows with placeholder data, so the skeleton is geometry-true. |
 | `List.Empty` | `li` > `EmptyState variant="list"` | The list's empty state inside a list or group, composed from the `EmptyState` parts; screens that replace the whole list keep their own empty component. |
 | `List.Provider` | context | `state.cursor`, `actions`, `meta` from a controller. |
-
-`useListCursor({ ids, initial?, onActivate?, reveal? })` (`packages/ui/src/hooks/use-list-cursor.ts`) returns that controller for local roving focus: ArrowDown / ArrowUp step (clamped, from no cursor to the first row), Home / End jump, Enter on a row without its own link calls `onActivate`. Moving focuses the row's `List.RowLink` (or the row) and scrolls it into view; when the row is not mounted (virtualised) it first calls `reveal(id)` to mount it. Typing in a field and modified keys are ignored. Pass `meta.listRef` through `List.Provider` and the root wires the keys.
 
 `DataTable` (`packages/ui/src/components/data-table.tsx`) keeps its column definitions and renders each body row as `List.Row render={<tr />}` with its actions in `List.Actions`, so tables and lists share one row. `variant="list"` (default) pads the rows and header `px-3` with 16px gaps (channel Files); `variant="sheet"` drops the gaps, lets each cell own its `px-3` and stretch to the row height so cell buttons fill it, and rules the header with a `border-subtle` line (the channel List tab, `chat/tabs/list-table.tsx`).
 

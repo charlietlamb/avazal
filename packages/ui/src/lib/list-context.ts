@@ -1,6 +1,16 @@
-import { type CursorStore, STATIC_CURSOR } from "@avazal/ui/lib/list-cursor";
+import { NEVER_CHANGES } from "@avazal/ui/lib/external-store";
 import type { ListDensity } from "@avazal/ui/lib/list-styles";
 import { createContext, type Ref } from "react";
+
+export interface CursorStore {
+  readonly get: () => string | null;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
+const STATIC_CURSOR: CursorStore = {
+  get: () => null,
+  subscribe: NEVER_CHANGES,
+};
 
 export interface ListState {
   readonly cursor: CursorStore;
