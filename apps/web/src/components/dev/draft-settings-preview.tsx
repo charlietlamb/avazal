@@ -6,9 +6,9 @@ import {
 } from "@/components/dev/dev-states";
 import {
   fixtureDraftSettingsActions,
-  fixtureDraftSettingsState,
   initialDraftSettings,
 } from "@/components/dev/draft-settings-fixtures";
+import { fixtureQuery } from "@/components/dev/fixture-query";
 import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
 import { DraftSettings } from "@/components/drafts/draft-settings";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -24,7 +24,7 @@ export function DraftSettingsPreview({
       <SettingsPreviewFrame>
         <DraftSettings
           actions={fixtureDraftSettingsActions(state, setSettings)}
-          state={fixtureDraftSettingsState(state, settings)}
+          state={fixtureQuery(state, settings)}
         />
       </SettingsPreviewFrame>
       <nav

@@ -7,13 +7,11 @@ import {
 } from "@avazal/schema/mail-ai";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { settle } from "@/components/dev/settle";
 import type {
   LabelEditTarget,
   LabelSettingsActions,
 } from "@/labels/label-settings-state";
-
-const settle = <Value>(value: Value) =>
-  new Promise<Value>((resolve) => setTimeout(() => resolve(value), 400));
 
 const nameTaken = (
   labels: readonly SmartLabel[],
@@ -65,7 +63,6 @@ export function useFixtureLabelActions(initial: readonly SmartLabel[]): {
         setLabels((current) => current.filter((label) => label.id !== labelId));
         return settle(undefined);
       },
-      retry: () => undefined,
       save,
     },
   };

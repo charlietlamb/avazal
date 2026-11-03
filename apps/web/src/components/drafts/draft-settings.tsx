@@ -3,10 +3,8 @@ import { DraftSettingsCard } from "@/components/drafts/draft-settings-card";
 import { DraftSettingsEditor } from "@/components/drafts/draft-settings-editor";
 import { DraftSettingsFrame } from "@/components/drafts/draft-settings-frame";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
-import type {
-  DraftSettingsActions,
-  DraftSettingsState,
-} from "@/drafts/draft-settings-state";
+import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
+import type { SettingsQuery } from "@/settings/settings-query";
 
 const PLACEHOLDER: AiSettings = { draftsEnabled: false, instructions: "" };
 
@@ -17,11 +15,11 @@ export function DraftSettings({
   state,
 }: {
   readonly actions: DraftSettingsActions;
-  readonly state: DraftSettingsState;
+  readonly state: SettingsQuery<AiSettings>;
 }) {
-  if (state.status === "ready") {
+  if (state.data !== undefined) {
     return (
-      <DraftSettingsEditor settings={state.settings} update={actions.update} />
+      <DraftSettingsEditor settings={state.data} update={actions.update} />
     );
   }
   return (
@@ -38,11 +36,7 @@ export function DraftSettings({
             update={() => Promise.resolve(PLACEHOLDER)}
           />
         }
-        query={{
-          data: undefined,
-          error: state.status === "error" ? state.error : null,
-          refetch: actions.retry,
-        }}
+        query={state}
       >
         {ignore}
       </SettingsQueryState>

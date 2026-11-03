@@ -5,10 +5,7 @@ import {
   INVESTORS_ID,
   LIMIT_LABELS,
 } from "@/components/dev/label-fixtures";
-import type {
-  LabelEditTarget,
-  LabelsState,
-} from "@/labels/label-settings-state";
+import type { LabelEditTarget } from "@/labels/label-settings-state";
 
 export const initialLabels = (
   state: LabelSettingsState
@@ -17,19 +14,6 @@ export const initialLabels = (
     return [];
   }
   return state === "limit" ? LIMIT_LABELS : FIXTURE_LABELS;
-};
-
-export const fixtureLabelsState = (
-  state: LabelSettingsState,
-  labels: readonly SmartLabel[]
-): LabelsState => {
-  if (state === "loading") {
-    return { status: state };
-  }
-  if (state === "error") {
-    return { status: state, error: new TypeError("Failed to fetch") };
-  }
-  return { status: "ready", labels };
 };
 
 export const fixtureEditing = (
