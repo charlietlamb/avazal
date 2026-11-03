@@ -1,5 +1,6 @@
+import { LabelOverrideMode } from "@avazal/schema/mail-ai";
 import { foreignKey, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
 import { mailAccount } from "../mail/accounts";
 import { smartLabel } from "./smart-labels";
@@ -29,6 +30,11 @@ export const smartLabelOverride = pgTable(
       "smart_label_overrides_account_fk",
       [table.accountId, table.organizationId],
       [mailAccount.id, mailAccount.organizationId]
+    ),
+    oneOf(
+      "smart_label_overrides_mode_check",
+      table.mode,
+      LabelOverrideMode.literals
     ),
   ]
 );

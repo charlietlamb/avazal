@@ -1,6 +1,6 @@
 import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
-import { composeDraft, mailAccount, user } from "@avazal/db/schema";
+import { mailAccount, mailComposeDraft, user } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import {
@@ -35,20 +35,20 @@ const decodeDraft = Schema.decodeUnknownSync(
 const decodeSender = Schema.decodeUnknownSync(SenderMailbox);
 
 const draftColumns = {
-  id: composeDraft.id,
-  accountId: composeDraft.accountId,
-  fromAddress: composeDraft.fromAddress,
-  to: composeDraft.to,
-  cc: composeDraft.cc,
-  bcc: composeDraft.bcc,
-  subject: composeDraft.subject,
-  body: composeDraft.body,
-  attachments: composeDraft.attachments,
-  updatedAt: composeDraft.updatedAt,
+  id: mailComposeDraft.id,
+  accountId: mailComposeDraft.accountId,
+  fromAddress: mailComposeDraft.fromAddress,
+  to: mailComposeDraft.to,
+  cc: mailComposeDraft.cc,
+  bcc: mailComposeDraft.bcc,
+  subject: mailComposeDraft.subject,
+  body: mailComposeDraft.body,
+  attachments: mailComposeDraft.attachments,
+  updatedAt: mailComposeDraft.updatedAt,
 };
 
 type StoredCompose = Pick<
-  typeof composeDraft.$inferSelect,
+  typeof mailComposeDraft.$inferSelect,
   keyof typeof draftColumns | "accountId"
 >;
 
@@ -91,15 +91,15 @@ const sealFields = async (
 
 const ownedBy = (owner: Session) =>
   and(
-    eq(composeDraft.userId, owner.userId),
-    eq(composeDraft.organizationId, owner.organizationId)
+    eq(mailComposeDraft.userId, owner.userId),
+    eq(mailComposeDraft.organizationId, owner.organizationId)
   );
 
 export const ownedDraft = (owner: Session, id: ComposeDraftId) =>
-  and(ownedBy(owner), eq(composeDraft.id, id));
+  and(ownedBy(owner), eq(mailComposeDraft.id, id));
 
 const listed = (owner: Session) =>
-  and(ownedBy(owner), freeToSend(composeDraft.outboxId));
+  and(ownedBy(owner), freeToSend(mailComposeDraft.outboxId));
 
 export const listComposeDrafts = async (
   db: Db,
@@ -110,15 +110,15 @@ export const listComposeDrafts = async (
     sealed,
     await db
       .select(draftColumns)
-      .from(composeDraft)
+      .from(mailComposeDraft)
       .where(listed(owner))
-      .orderBy(desc(composeDraft.updatedAt), asc(composeDraft.id))
+      .orderBy(desc(mailComposeDraft.updatedAt), asc(mailComposeDraft.id))
   );
 
 export const countComposeDrafts = (db: Db, owner: Session) =>
   db
     .select({ total: count() })
-    .from(composeDraft)
+    .from(mailComposeDraft)
     .where(listed(owner))
     .then(([row]) => row?.total ?? 0);
 
@@ -132,7 +132,7 @@ export const findComposeDraft = async (
     sealed,
     await db
       .select(draftColumns)
-      .from(composeDraft)
+      .from(mailComposeDraft)
       .where(ownedDraft(owner, id))
   );
 
@@ -173,7 +173,7 @@ export const insertComposeDraft = async (
 ) => {
   const cells = await sealFields(sealed, draft, draft.fields);
   const rows = await db
-    .insert(composeDraft)
+    .insert(mailComposeDraft)
     .values({
       ...cells,
       organizationId: owner.organizationId,
@@ -198,8 +198,8 @@ export const saveComposeDraft = async (
   now: Date
 ) => {
   const [stored] = await db
-    .select({ accountId: composeDraft.accountId })
-    .from(composeDraft)
+    .select({ accountId: mailComposeDraft.accountId })
+    .from(mailComposeDraft)
     .where(ownedDraft(owner, id));
   if (stored === undefined) {
     return;
@@ -212,9 +212,11 @@ export const saveComposeDraft = async (
   return firstDraft(
     sealed,
     await db
-      .update(composeDraft)
+      .update(mailComposeDraft)
       .set({ ...cells, updatedAt: now })
-      .where(and(ownedDraft(owner, id), eq(composeDraft.accountId, accountId)))
+      .where(
+        and(ownedDraft(owner, id), eq(mailComposeDraft.accountId, accountId))
+      )
       .returning(draftColumns)
   );
 };
@@ -225,7 +227,7 @@ export const removeComposeDraft = (
   id: ComposeDraftId
 ) =>
   db
-    .delete(composeDraft)
+    .delete(mailComposeDraft)
     .where(ownedDraft(owner, id))
-    .returning({ id: composeDraft.id })
+    .returning({ id: mailComposeDraft.id })
     .then((rows) => rows.length > 0);

@@ -1,6 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
+import { mailAccount, mailComposeDraft, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import { count, eq } from "drizzle-orm";
@@ -54,18 +54,18 @@ export const composeRow = (id: string) =>
     Effect.promise(() =>
       db
         .select({
-          id: composeDraft.id,
-          accountId: composeDraft.accountId,
-          to: composeDraft.to,
-          cc: composeDraft.cc,
-          bcc: composeDraft.bcc,
-          subject: composeDraft.subject,
-          body: composeDraft.body,
-          fromAddress: composeDraft.fromAddress,
-          outboxId: composeDraft.outboxId,
+          id: mailComposeDraft.id,
+          accountId: mailComposeDraft.accountId,
+          to: mailComposeDraft.to,
+          cc: mailComposeDraft.cc,
+          bcc: mailComposeDraft.bcc,
+          subject: mailComposeDraft.subject,
+          body: mailComposeDraft.body,
+          fromAddress: mailComposeDraft.fromAddress,
+          outboxId: mailComposeDraft.outboxId,
         })
-        .from(composeDraft)
-        .where(eq(composeDraft.id, id))
+        .from(mailComposeDraft)
+        .where(eq(mailComposeDraft.id, id))
     )
   ).pipe(
     Effect.flatMap((rows) =>

@@ -3,7 +3,7 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import {
-  composeDraft,
+  mailComposeDraft,
   mailDraft,
   mailMessage,
   mailOutbox,
@@ -89,11 +89,11 @@ export const composeSubjects = (subject: string) =>
     Effect.promise(() =>
       db
         .select({
-          id: composeDraft.id,
-          accountId: composeDraft.accountId,
-          subject: composeDraft.subject,
+          id: mailComposeDraft.id,
+          accountId: mailComposeDraft.accountId,
+          subject: mailComposeDraft.subject,
         })
-        .from(composeDraft)
+        .from(mailComposeDraft)
     ).pipe(
       Effect.flatMap((rows) => sealed.open(ComposeDrafts, rows)),
       Effect.map((rows) =>

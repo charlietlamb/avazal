@@ -21,7 +21,7 @@ export const signedIn = Effect.gen(function* () {
 
 export type Call = Effect.Effect.Success<typeof signedIn>;
 
-export const composeDraft = (call: Call, subject: string) =>
+export const mailComposeDraft = (call: Call, subject: string) =>
   Effect.map(
     call("/v1/mail/compose", {
       method: "POST",

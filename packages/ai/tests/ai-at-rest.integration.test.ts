@@ -133,8 +133,6 @@ it.live(LabelHarness, 60_000)("ai rows at rest", (it) => {
           threadId,
           messageId,
           model: "test",
-          inputTokens: 1,
-          outputTokens: 1,
           now: NOW,
           requestedAt: undefined,
           status: {

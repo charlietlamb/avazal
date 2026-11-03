@@ -168,14 +168,13 @@ const sortedSubjects = (accountId: MailAccountId) =>
           subject: mailMessage.subject,
           tab: mailClassification.tab,
           source: mailClassification.source,
-          classifiedAt: mailClassification.classifiedAt,
         })
         .from(mailClassification)
         .innerJoin(
           mailMessage,
           eq(mailMessage.id, mailClassification.messageId)
         )
-        .where(eq(mailClassification.accountId, accountId))
+        .where(eq(mailMessage.accountId, accountId))
     )
   ).pipe(Effect.flatMap(withOpenedSubjects));
 

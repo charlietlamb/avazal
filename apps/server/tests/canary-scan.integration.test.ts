@@ -325,12 +325,10 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
         yield* (yield* DraftStore).writeGenerated({
           accountId,
           id: draftId,
-          inputTokens: 0,
           messageId: stored?.id ?? "",
           model: "scripted",
           now: new Date(),
           organizationId: stored?.organizationId ?? "",
-          outputTokens: 0,
           requestedAt: undefined,
           proposedSlots: {
             request: {

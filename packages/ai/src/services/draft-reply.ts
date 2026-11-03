@@ -267,8 +267,6 @@ export const DraftReplyLive = Layer.effect(
           status: statusOf(outcome),
           proposedSlots: Option.getOrNull(proposed),
           model: outcome.model,
-          inputTokens: outcome.usage.inputTokens,
-          outputTokens: outcome.usage.outputTokens,
           requestedAt:
             job.requestedAt === undefined
               ? undefined

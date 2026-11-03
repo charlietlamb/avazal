@@ -16,7 +16,6 @@ export interface ClassificationWrite {
   readonly model: string | null;
   readonly now: Date;
   readonly organizationId: string;
-  readonly threadId: string;
 }
 
 const storedColumns = {
@@ -61,15 +60,12 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
       needsReply: classification.needsReply,
       labels: classification.labels,
       model: write.model,
-      classifiedAt: write.now,
     };
     await tx
       .insert(mailClassification)
       .values({
         messageId: classification.messageId,
         organizationId: write.organizationId,
-        accountId: write.accountId,
-        threadId: write.threadId,
         ...values,
       })
       .onConflictDoUpdate({

@@ -277,8 +277,6 @@ const READABLE: Readonly<Record<string, string>> = {
   "mail_accounts.scope": "granted OAuth scopes",
   "mail_classifications.message_id": ID,
   "mail_classifications.organization_id": ID,
-  "mail_classifications.account_id": ID,
-  "mail_classifications.thread_id": ID,
   "mail_classifications.tab": ENUM,
   "mail_classifications.source": ENUM,
   "mail_classifications.labels": "smart label ids and probabilities",

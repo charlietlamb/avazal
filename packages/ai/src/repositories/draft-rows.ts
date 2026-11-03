@@ -33,12 +33,10 @@ export interface StoredDraft extends DraftRef {
 export interface GeneratedWrite {
   readonly accountId: MailAccountId;
   readonly id: DraftId;
-  readonly inputTokens: number;
   readonly messageId: string;
   readonly model: string;
   readonly now: Date;
   readonly organizationId: string;
-  readonly outputTokens: number;
   readonly proposedSlots?: ProposedSlots | null;
   readonly requestedAt: Date | undefined;
   readonly status: DraftStatus;
@@ -171,8 +169,6 @@ export const writeGenerated = (
       recipients: cells.recipients,
       proposedSlots: cells.proposedSlots,
       model: write.model,
-      inputTokens: write.inputTokens,
-      outputTokens: write.outputTokens,
       generatedAt: write.now,
       regenerationFailedAt: null,
       updatedAt: write.now,

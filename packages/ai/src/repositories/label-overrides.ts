@@ -109,7 +109,7 @@ export const writeSenderLabel = async (
         ? await tx
             .insert(smartLabelAssignment)
             .select(
-              sql`SELECT m.id, ${write.labelId}, ${write.organizationId}, ${ALWAYS_PROBABILITY}, ${write.now.toISOString()}::timestamptz
+              sql`SELECT m.id, ${write.labelId}, ${write.organizationId}, ${ALWAYS_PROBABILITY}
                 FROM (${senderMessages(fromSender, write)}) m`
             )
             .onConflictDoNothing()
