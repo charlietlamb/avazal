@@ -48,22 +48,31 @@ const retrying = async <A>(
   }
 };
 
+const shell = (box: Devbox, script: string) =>
+  retrying(() => box.shell(`${script}; echo ok`));
+
 const run = async (box: Devbox, script: string) => {
   runCount += 1;
-  const log = `${remoteRoot}-run-${runCount}.log`;
-  const execution = await box.executions.startShell(
-    `export PATH="${remotePath}"; { set -e; ${script}; } > ${log} 2>&1`
+  const base = `${remoteRoot}-run-${runCount}`;
+  const body = Buffer.from(
+    `export PATH="${remotePath}"\nset -e\n${script}\n`
+  ).toString("base64");
+  await shell(
+    box,
+    `echo ${body} | base64 -d > ${base}.sh && nohup bash -c 'bash ${base}.sh > ${base}.log 2>&1; echo $? > ${base}.exit' > /dev/null 2>&1 &`
   );
   for (;;) {
-    const status = await retrying(() => execution.status());
-    if (status.state !== "running") {
-      const tail = await retrying(() =>
-        box.shell(`tail -c ${LOG_TAIL_BYTES} ${log}`)
-      );
-      process.stdout.write(tail.stdout);
-      return status.state === "completed" ? status.exitCode : 1;
-    }
     await pause(POLL_MS);
+    const status = await shell(
+      box,
+      `if [ -f ${base}.exit ]; then echo "exit=$(cat ${base}.exit)"; else echo running; fi`
+    );
+    const exit = /exit=(\d+)/.exec(status.stdout)?.[1];
+    if (exit !== undefined) {
+      const tail = await shell(box, `tail -c ${LOG_TAIL_BYTES} ${base}.log`);
+      process.stdout.write(tail.stdout);
+      return Number(exit);
+    }
   }
 };
 
@@ -103,23 +112,32 @@ try {
   exitCode = await run(box, `cd ${remoteRoot} && ${testCommand()}`);
   const out = resolve(root, values.out);
   mkdirSync(out, { recursive: true });
-  const screenshot = await box.display.screenshot();
-  writeFileSync(join(out, "desktop.png"), screenshot.png);
+  await box.display
+    .screenshot()
+    .then((screenshot) =>
+      writeFileSync(join(out, "desktop.png"), screenshot.png)
+    )
+    .catch((error: unknown) =>
+      process.stderr.write(`desktop screenshot failed: ${String(error)}\n`)
+    );
   await run(
     box,
     `cd ${remoteRoot}/apps/desktop/e2e && tar -czf ${remoteResults} test-results 2>/dev/null || tar -czf ${remoteResults} --files-from /dev/null`
   );
   const archive = join(bundle.dir, "results.tgz");
-  await box.fs.download(remoteResults, archive);
-  execFileSync("tar", ["-xzf", archive, "-C", out]);
+  await box.fs
+    .download(remoteResults, archive)
+    .then(() => execFileSync("tar", ["-xzf", archive, "-C", out]))
+    .catch((error: unknown) =>
+      process.stderr.write(`results download failed: ${String(error)}\n`)
+    );
   process.stdout.write(`mac results in ${out} (exit ${exitCode})\n`);
 } finally {
   rmSync(bundle.dir, { recursive: true, force: true });
-  await box
-    .shell(
-      `rm -rf ${remoteRoot} ${remoteBundle} ${remoteResults} ${remoteRoot}-run-*.log`
-    )
-    .catch(() => undefined);
+  await shell(
+    box,
+    `rm -rf ${remoteRoot} ${remoteBundle} ${remoteResults} ${remoteRoot}-run-*`
+  ).catch(() => undefined);
   if (values.stop) {
     await box.stop().catch(() => undefined);
   }
