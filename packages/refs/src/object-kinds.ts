@@ -4,11 +4,12 @@ import {
   type ObjectPrefix,
   prefixOf,
 } from "@avazal/schema/refs/object-id";
-import type {
-  ObjectRef,
-  RefKey,
-  RefOf,
-  RefTag,
+import {
+  type ObjectRef,
+  type RefKey,
+  type RefOf,
+  type RefTag,
+  refKey,
 } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { Context, type Effect } from "effect";
@@ -42,6 +43,17 @@ export const objectKind = <Tag extends Exclude<RefTag, "Avazal">>(spec: {
     search: spec.search,
   };
 };
+
+export const summariesByRef = <Ref extends ObjectRef>(
+  refs: readonly Ref[],
+  summarize: (ref: Ref) => ObjectSummary | undefined
+): ReadonlyMap<RefKey, ObjectSummary> =>
+  new Map(
+    refs.flatMap((ref) => {
+      const summary = summarize(ref);
+      return summary === undefined ? [] : [[refKey(ref), summary] as const];
+    })
+  );
 
 export class ObjectKinds extends Context.Tag("@avazal/refs/ObjectKinds")<
   ObjectKinds,
