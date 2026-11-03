@@ -25,6 +25,7 @@ function CommandDialog({
   finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"]
   children: React.ReactNode
 }) {
+  const popup = React.useRef<HTMLDivElement>(null)
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
@@ -38,6 +39,10 @@ function CommandDialog({
         )}
         showCloseButton={showCloseButton}
         finalFocus={finalFocus}
+        initialFocus={() =>
+          popup.current?.querySelector<HTMLElement>("[cmdk-input]") ?? true
+        }
+        ref={popup}
       >
         {children}
       </DialogContent>

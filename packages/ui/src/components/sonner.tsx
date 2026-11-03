@@ -24,6 +24,7 @@ export function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       className="toaster group"
+      dir="ltr"
       gap={8}
       icons={{
         success: <CheckCircleIcon className={ICON} weight="fill" />,
@@ -66,6 +67,7 @@ export function PanelToaster() {
   return (
     <Sonner
       className="toaster group"
+      dir="ltr"
       expand={false}
       gap={8}
       id={PANEL_TOASTER}

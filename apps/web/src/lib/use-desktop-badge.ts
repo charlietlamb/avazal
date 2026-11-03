@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { desktop } from "@/lib/desktop";
 import {
+  affectsBadge,
   type BadgeParts,
   badgeTotal,
   NO_BADGE_PARTS,
@@ -27,7 +28,11 @@ export function useDesktopBadge() {
     };
     update();
     return queryClient.getQueryCache().subscribe((event) => {
-      if (event.type === "updated" && event.action.type === "success") {
+      if (
+        event.type === "updated" &&
+        event.action.type === "success" &&
+        affectsBadge(event.query.queryKey)
+      ) {
         update();
       }
     });
