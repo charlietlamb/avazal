@@ -2,7 +2,8 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Reaction } from "@avazal/schema/chat-message";
 import { Fragment } from "react";
 import { reactorParts } from "@/chat/who-reacted";
-import { MemberLink, MemberName } from "@/components/chat/member-link";
+import { MemberLink } from "@/components/chat/member-link";
+import { MemberName } from "@/components/chat/member-name";
 
 export function Reactors({
   me,

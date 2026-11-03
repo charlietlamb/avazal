@@ -11,7 +11,8 @@ import { memberSpeaker } from "@/chat/chat-directory";
 import { membershipSummary } from "@/chat/system-text";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { MemberLink, MemberName } from "@/components/chat/member-link";
+import { MemberLink } from "@/components/chat/member-link";
+import { MemberName } from "@/components/chat/member-name";
 import { PILL, SystemPill } from "@/components/chat/system-pill";
 
 const MAX_FACES = 3;

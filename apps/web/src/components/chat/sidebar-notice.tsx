@@ -7,11 +7,9 @@ import {
   recentCount,
   type WorkspaceState,
 } from "@/chat/workspace-state";
+import { FullSyncProgress } from "@/components/chat/full-sync-progress";
 import { SidebarDisconnectedCard } from "@/components/chat/sidebar-disconnected-card";
-import {
-  FullSyncCard,
-  FullSyncProgress,
-} from "@/components/chat/sidebar-full-sync";
+import { FullSyncCard } from "@/components/chat/sidebar-full-sync";
 import { SidebarSyncStrip } from "@/components/chat/sidebar-sync-strip";
 
 export function SidebarNotice({

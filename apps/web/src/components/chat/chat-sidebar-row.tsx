@@ -15,10 +15,8 @@ import { useChatDisplay } from "@/chat/chat-display";
 import type { RowSync } from "@/chat/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
-import {
-  SidebarChannelMenu,
-  SidebarDirectMenu,
-} from "@/components/chat/channels/sidebar-channel-menu";
+import { SidebarChannelMenu } from "@/components/chat/channels/sidebar-channel-menu";
+import { SidebarDirectMenu } from "@/components/chat/channels/sidebar-direct-menu";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
