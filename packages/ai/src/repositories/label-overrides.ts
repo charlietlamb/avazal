@@ -7,12 +7,12 @@ import {
 } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
+import { isInbound } from "@avazal/mail/provider-labels";
 import { LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { classifiedEvent } from "./label-assignments";
-import { isInbound } from "./provider-labels";
 import { SmartLabelOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;

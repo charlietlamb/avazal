@@ -5,8 +5,8 @@ import {
   mailMessage,
 } from "@avazal/db/schema";
 import { SYNCING_STATUSES } from "@avazal/mail/account";
-import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
-import { isInbound, outsideSpamAndTrash } from "./provider-labels";
+import { isInbound, outsideSpamAndTrash } from "@avazal/mail/provider-labels";
+import { and, desc, eq, gt, inArray, isNull, lt, not } from "drizzle-orm";
 
 type Db = typeof Database.Service;
 
@@ -44,7 +44,7 @@ export const unclassifiedReady = (db: Db, window: SweepWindow) =>
     .where(
       and(
         isNull(mailClassification.messageId),
-        eq(mailMessage.needsBody, false),
+        not(mailMessage.needsBody),
         inArray(mailAccount.status, [...SYNCING_STATUSES]),
         gt(mailMessage.internalDate, window.since),
         lt(mailMessage.syncedAt, window.syncedBefore),

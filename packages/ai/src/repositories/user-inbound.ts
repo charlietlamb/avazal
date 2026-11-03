@@ -1,7 +1,7 @@
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage } from "@avazal/db/schema";
+import { isInbound } from "@avazal/mail/provider-labels";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
-import { isInbound } from "./provider-labels";
 
 type Db = typeof Database.Service;
 

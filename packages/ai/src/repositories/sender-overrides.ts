@@ -1,10 +1,10 @@
 import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage, senderOverride } from "@avazal/db/schema";
+import { isInbound } from "@avazal/mail/provider-labels";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, type SQL, sql } from "drizzle-orm";
-import { isInbound } from "./provider-labels";
 import { SenderOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;

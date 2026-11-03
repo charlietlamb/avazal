@@ -26,6 +26,7 @@
     "./mail-tokens": "./src/services/mail-tokens.ts",
     "./mail-provider": "./src/ports/mail-provider.ts",
     "./mime": "./src/domain/mime.ts",
+    "./provider-labels": "./src/repositories/provider-labels.ts",
     "./outbox": "./src/services/outbox.ts",
     "./outbox-config": "./src/services/outbox-config.ts",
     "./outbox-domain": "./src/domain/outbox.ts",
