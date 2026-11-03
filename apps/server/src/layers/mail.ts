@@ -26,10 +26,10 @@ import {
 import { ThreadActionsLive } from "@avazal/mail/thread-actions";
 import { ThreadBodiesLive } from "@avazal/mail/thread-bodies";
 import { Effect, Layer } from "effect";
-import { AccountHooksLive } from "../account-hooks-live";
+import { AccountHooksLive } from "../adapters/account-hooks";
+import { MailboxReleasesLive } from "../adapters/mailbox-releases";
+import { MemberAccountsLive } from "../adapters/member-accounts";
 import { DevSandbox } from "../dev/dev-sandbox";
-import { MailboxReleasesLive } from "../mailbox-releases-live";
-import { MemberAccountsLive } from "../member-accounts-live";
 import { CalendarLive } from "./calendar";
 import { ChatProvidersLive } from "./chat-providers";
 import { DeliverabilityLive } from "./deliverability";

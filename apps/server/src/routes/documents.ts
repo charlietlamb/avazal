@@ -4,7 +4,7 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { DocumentSourceIdentity } from "../document-source-identity";
+import { DocumentSourceIdentity } from "../adapters/document-source-identity";
 
 const asMember =
   (name: string) =>

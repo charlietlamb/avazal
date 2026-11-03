@@ -3,7 +3,7 @@ import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Option } from "effect";
-import { decodeGmailNotification } from "../../gmail-notification";
+import { decodeGmailNotification } from "../../adapters/gmail-notification";
 import { PushVerifier } from "./push-verifier";
 
 export const WebhooksLive = HttpApiBuilder.group(

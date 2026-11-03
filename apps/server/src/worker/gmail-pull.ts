@@ -18,7 +18,7 @@ import {
   Schema,
 } from "effect";
 import { importPKCS8, SignJWT } from "jose";
-import { decodeGmailNotification } from "../gmail-notification";
+import { decodeGmailNotification } from "../adapters/gmail-notification";
 
 const PUBSUB_SCOPE = "https://www.googleapis.com/auth/pubsub";
 const TOKEN_MARGIN_MS = 60_000;
