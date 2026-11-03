@@ -1,18 +1,13 @@
 import {
+  LABEL_DESCRIPTION_MAX,
+  LABEL_NAME_MAX,
   type LabelColor,
   type SmartLabel,
   SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import { Schema } from "effect";
 
-const NAME_MAX = 32;
-export const DESCRIPTION_MAX = 500;
-
-export interface LabelFormValues {
-  readonly color: LabelColor;
-  readonly description: string;
-  readonly name: string;
-}
+type LabelFormValues = typeof SmartLabelInput.Encoded;
 
 const boundedText = (max: number, empty: string) =>
   Schema.standardSchemaV1(
@@ -24,10 +19,10 @@ const boundedText = (max: number, empty: string) =>
     )
   );
 
-export const nameValidator = boundedText(NAME_MAX, "Name the label");
+export const nameValidator = boundedText(LABEL_NAME_MAX, "Name the label");
 
 export const descriptionValidator = boundedText(
-  DESCRIPTION_MAX,
+  LABEL_DESCRIPTION_MAX,
   "Describe what belongs in this label"
 );
 

@@ -2,6 +2,7 @@ import { ComposeIcon } from "@/components/mail/nav-icons";
 import { StripTab } from "@/components/tabs/strip-tab";
 import { EnvelopeMark } from "@/components/tabs/tab-icons";
 import { useMailNavigate } from "@/mail/mail-navigation";
+import { displaySubject } from "@/mail/thread-row-text";
 
 export interface OpenSend {
   readonly ownerEmail: string;
@@ -27,7 +28,7 @@ export function DraftTabs({
             design: "thread-tab",
             indicator: null,
             markRead: null,
-            title: send.subject || "(no subject)",
+            title: displaySubject(send.subject),
             link: null,
             mark: <EnvelopeMark />,
           }}

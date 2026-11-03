@@ -23,6 +23,7 @@ import {
   INLINE_ERRORS,
 } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
+import { STILL_UPLOADING } from "@/mail/compose-attachments";
 import { isPlainEnter } from "@/mail/compose-recipients";
 import {
   type DraftSegment,
@@ -93,7 +94,6 @@ const draftNote = ({
   return reason;
 };
 
-const STILL_UPLOADING = "Wait for attachments to finish uploading.";
 const NOTHING_TO_SEND = "Write a reply to send.";
 
 export function useDraftComposer({

@@ -8,6 +8,8 @@ import {
 
 export type AttachmentInput = typeof Attachment.Encoded;
 
+export const STILL_UPLOADING = "Wait for attachments to finish uploading.";
+
 export interface PickedFile {
   readonly name: string;
   readonly size: number;

@@ -1,15 +1,12 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import type {
-  ThreadAction,
-  ThreadDetail,
-  ThreadRow,
-} from "@avazal/schema/mail-ai";
+import type { ThreadAction, ThreadDetail } from "@avazal/schema/mail-ai";
 import {
   type QueryClient,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 import { optimisticMutation } from "@/data/mutate";
+import { freshestRow } from "@/mail/cached-thread-row";
 import { alreadyApplied, detailAfter, PAGE_EDITS } from "@/mail/inbox-edits";
 import { actOnThread } from "@/mail/mail-api";
 import {
@@ -24,47 +21,6 @@ interface ThreadActionInput {
   readonly action: ThreadAction;
   readonly threadId: string;
 }
-
-interface Sighting {
-  readonly row: ThreadRow;
-  readonly updatedAt: number;
-}
-
-const sightings = (
-  queryClient: QueryClient,
-  threadId: string
-): readonly Sighting[] => {
-  const cache = queryClient.getQueryCache();
-  const pages = cache.findAll({ queryKey: INBOX_KEY }).flatMap((query) => {
-    const row = (query.state.data as InboxPage | undefined)?.threads.find(
-      (thread) => thread.id === threadId
-    );
-    return row ? [{ row, updatedAt: query.state.dataUpdatedAt }] : [];
-  });
-  const detail = cache.find<ThreadDetail>({
-    queryKey: threadQuery(threadId).queryKey,
-    exact: true,
-  });
-  return detail?.state.data
-    ? [
-        ...pages,
-        {
-          row: detail.state.data.thread,
-          updatedAt: detail.state.dataUpdatedAt,
-        },
-      ]
-    : pages;
-};
-
-export const freshestRow = (
-  queryClient: QueryClient,
-  threadId: string
-): ThreadRow | null =>
-  sightings(queryClient, threadId).reduce<Sighting | null>(
-    (best, sighting) =>
-      best === null || sighting.updatedAt >= best.updatedAt ? sighting : best,
-    null
-  )?.row ?? null;
 
 export const threadActionMutation = (
   queryClient: QueryClient,

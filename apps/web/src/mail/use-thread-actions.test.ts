@@ -8,9 +8,10 @@ import {
 } from "@tanstack/react-query";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
+import { freshestRow } from "@/mail/cached-thread-row";
 import { inboxQuery, threadQuery } from "@/mail/mail-queries";
 import type { MailView } from "@/mail/mail-view";
-import { freshestRow, threadActionMutation } from "@/mail/use-thread-actions";
+import { threadActionMutation } from "@/mail/use-thread-actions";
 
 const VIEW: MailView = { tab: "needs_reply" };
 
