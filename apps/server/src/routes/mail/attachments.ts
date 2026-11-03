@@ -1,125 +1,111 @@
 import { AttachmentStore } from "@avazal/mail/attachment-store";
 import { ReceivedAttachments } from "@avazal/mail/received-attachments";
-import {
-  type AttachmentId,
-  type AttachmentUploadRequest,
-  attachmentKey,
-} from "@avazal/schema/attachment";
+import { attachmentKey } from "@avazal/schema/attachment";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import {
+  HttpApiBuilder,
   HttpApiError,
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
-import { attachmentsTooLarge, foreignAttachment } from "./attachment-errors";
 import {
-  gmailRateLimited,
-  gmailRevoked,
-  gmailUnreachable,
-} from "./send-errors";
-
-const UNSAFE_FILENAME = /["\\\r\n]/g;
-const NON_ASCII = /[^\x20-\x7e]/g;
-
-const contentDisposition = (filename: string) =>
-  `attachment; filename="${filename.replace(UNSAFE_FILENAME, "_").replace(NON_ASCII, "_")}"; filename*=UTF-8''${encodeURIComponent(filename).replaceAll("'", "%27")}`;
-
-export const uploadAttachment = ({
-  payload,
-}: {
-  readonly payload: AttachmentUploadRequest;
-}) =>
-  Effect.gen(function* () {
-    const store = yield* AttachmentStore;
-    return yield* store.presignUpload(yield* CurrentMember, payload);
-  }).pipe(
-    Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
-    Effect.withSpan("AttachmentsApi.upload")
-  );
+  contentDisposition,
+  SANDBOXED_FILE_HEADERS,
+} from "../../http/content-disposition";
+import {
+  attachmentsTooLarge,
+  gmailFailures,
+  notFound,
+} from "./provider-errors";
 
 const OCTET_STREAM = "application/octet-stream";
 
-export const uploadAttachmentContent = ({
-  path,
-  urlParams,
-}: {
-  readonly path: { readonly attachmentId: AttachmentId };
-  readonly urlParams: { readonly grant: string };
-}) =>
-  Effect.gen(function* () {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const body = yield* request.arrayBuffer.pipe(Effect.orDie);
-    yield* (yield* AttachmentStore).upload(
-      yield* CurrentMember,
-      path.attachmentId,
-      urlParams.grant,
-      {
-        bytes: new Uint8Array(body),
-        contentType: request.headers["content-type"] ?? OCTET_STREAM,
-      }
-    );
-  }).pipe(
-    Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
-    Effect.catchTag("UploadRefused", (refused) =>
-      Effect.logWarning("attachment upload refused").pipe(
-        Effect.annotateLogs({ reason: refused.reason }),
-        Effect.zipRight(Effect.fail(new HttpApiError.Forbidden()))
-      )
-    ),
-    Effect.withSpan("AttachmentsApi.content"),
-    Effect.annotateLogs({ attachmentId: path.attachmentId })
-  );
+export const AttachmentsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "attachments",
+  (handlers) =>
+    Effect.gen(function* () {
+      const store = yield* AttachmentStore;
+      const received = yield* ReceivedAttachments;
 
-export const removeAttachment = ({
-  path,
-}: {
-  readonly path: { readonly attachmentId: AttachmentId };
-}) =>
-  Effect.gen(function* () {
-    const store = yield* AttachmentStore;
-    const actor = yield* CurrentMember;
-    yield* store.delete(
-      actor,
-      attachmentKey(actor.organizationId, path.attachmentId)
-    );
-  }).pipe(
-    Effect.catchTag("ForeignAttachment", foreignAttachment),
-    Effect.withSpan("AttachmentsApi.remove"),
-    Effect.annotateLogs({ attachmentId: path.attachmentId })
-  );
-
-export const downloadAttachment = ({
-  path,
-}: {
-  readonly path: { readonly messageId: string; readonly index: number };
-}) =>
-  Effect.gen(function* () {
-    const found = yield* (yield* ReceivedAttachments).download(
-      yield* CurrentMember,
-      path.messageId,
-      path.index
-    );
-    if (Option.isNone(found)) {
-      return yield* new HttpApiError.NotFound();
-    }
-    const { bytes, contentType, filename } = found.value;
-    return HttpServerResponse.uint8Array(bytes, {
-      contentType,
-      headers: {
-        "cache-control": "private, max-age=300",
-        "content-disposition": contentDisposition(filename),
-        "content-security-policy": "sandbox",
-        "x-content-type-options": "nosniff",
-      },
-    });
-  }).pipe(
-    Effect.catchTags({
-      AuthRevoked: gmailRevoked,
-      RateLimited: gmailRateLimited,
-      Transient: gmailUnreachable,
-      ProviderUnavailable: gmailUnreachable,
-    }),
-    Effect.withSpan("AttachmentsApi.download"),
-    Effect.annotateLogs({ messageId: path.messageId, index: path.index })
-  );
+      return handlers
+        .handle("upload", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            store.presignUpload(member, payload)
+          ).pipe(
+            Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
+            Effect.withSpan("AttachmentsApi.upload")
+          )
+        )
+        .handle("content", ({ path, urlParams }) =>
+          Effect.gen(function* () {
+            const request = yield* HttpServerRequest.HttpServerRequest;
+            const body = yield* request.arrayBuffer.pipe(Effect.orDie);
+            yield* store.upload(
+              yield* CurrentMember,
+              path.attachmentId,
+              urlParams.grant,
+              {
+                bytes: new Uint8Array(body),
+                contentType: request.headers["content-type"] ?? OCTET_STREAM,
+              }
+            );
+          }).pipe(
+            Effect.catchTag("AttachmentsOverLimit", attachmentsTooLarge),
+            Effect.catchTag("UploadRefused", (refused) =>
+              Effect.logWarning("attachment upload refused").pipe(
+                Effect.annotateLogs({ reason: refused.reason }),
+                Effect.zipRight(Effect.fail(new HttpApiError.Forbidden()))
+              )
+            ),
+            Effect.withSpan("AttachmentsApi.content"),
+            Effect.annotateLogs({ attachmentId: path.attachmentId })
+          )
+        )
+        .handle("remove", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            store.delete(
+              member,
+              attachmentKey(member.organizationId, path.attachmentId)
+            )
+          ).pipe(
+            Effect.catchTag("ForeignAttachment", notFound),
+            Effect.withSpan("AttachmentsApi.remove"),
+            Effect.annotateLogs({ attachmentId: path.attachmentId })
+          )
+        )
+        .handle("download", ({ path }) =>
+          Effect.gen(function* () {
+            const found = yield* received.download(
+              yield* CurrentMember,
+              path.messageId,
+              path.index
+            );
+            if (Option.isNone(found)) {
+              return yield* new HttpApiError.NotFound();
+            }
+            const { bytes, contentType, filename } = found.value;
+            return HttpServerResponse.uint8Array(bytes, {
+              contentType,
+              headers: {
+                "cache-control": "private, max-age=300",
+                "content-disposition": contentDisposition(
+                  "attachment",
+                  filename
+                ),
+                ...SANDBOXED_FILE_HEADERS,
+              },
+            });
+          }).pipe(
+            Effect.catchTags(gmailFailures),
+            Effect.withSpan("AttachmentsApi.download"),
+            Effect.annotateLogs({
+              messageId: path.messageId,
+              index: path.index,
+            })
+          )
+        );
+    })
+);

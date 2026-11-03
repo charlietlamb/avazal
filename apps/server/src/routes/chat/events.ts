@@ -1,12 +1,13 @@
 import { ChatEvents } from "@avazal/chat/chat-events";
 import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
 import { ChatRealtime } from "@avazal/chat/realtime";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { Presence } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Match, Schema, Stream } from "effect";
 import { hintStream, sessionCheck, sseResponse } from "../../http/hint-stream";
-import { found } from "./found";
+import { found } from "./chat-errors";
 
 const encodePresences = Schema.encodeSync(Schema.Array(Presence));
 
@@ -43,38 +44,40 @@ export const chatEventStream = (
   sessionValid: Effect.Effect<boolean>
 ) => hintStream(signals, { key, line, visible }, sessionValid);
 
-export const streamChatEvents = () =>
-  Effect.gen(function* () {
-    const session = yield* CurrentMember;
-    const hints = yield* ChatHints;
-    const realtime = yield* ChatRealtime;
-    const sessionValid = yield* sessionCheck(session);
-    const body = Stream.unwrapScoped(
-      Effect.map(hints.subscribe(session.organizationId), (signals) =>
-        chatEventStream(signals, realtime.audience(session), sessionValid)
-      )
-    );
-    return sseResponse(body);
-  }).pipe(Effect.withSpan("ChatEventsApi.stream"));
+export const ChatEventsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatEvents",
+  (handlers) =>
+    Effect.gen(function* () {
+      const hints = yield* ChatHints;
+      const realtime = yield* ChatRealtime;
+      const events = yield* ChatEvents;
 
-interface ListRequest {
-  readonly urlParams: {
-    readonly after: number;
-    readonly workspaceId: ChatWorkspaceId;
-  };
-}
-
-export const listChatEvents = ({ urlParams }: ListRequest) =>
-  Effect.gen(function* () {
-    const events = yield* found(
-      (yield* ChatEvents).list(
-        yield* CurrentMember,
-        urlParams.workspaceId,
-        urlParams.after
-      )
-    );
-    return { events };
-  }).pipe(
-    Effect.withSpan("ChatEventsApi.list"),
-    Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
-  );
+      return handlers
+        .handle("stream", () =>
+          Effect.gen(function* () {
+            const member = yield* CurrentMember;
+            const sessionValid = yield* sessionCheck(member);
+            const body = Stream.unwrapScoped(
+              Effect.map(hints.subscribe(member.organizationId), (signals) =>
+                chatEventStream(
+                  signals,
+                  realtime.audience(member),
+                  sessionValid
+                )
+              )
+            );
+            return sseResponse(body);
+          }).pipe(Effect.withSpan("ChatEventsApi.stream"))
+        )
+        .handle("list", ({ urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(events.list(member, urlParams.workspaceId, urlParams.after))
+          ).pipe(
+            Effect.map((list) => ({ events: list })),
+            Effect.withSpan("ChatEventsApi.list"),
+            Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
+          )
+        );
+    })
+);

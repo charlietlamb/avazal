@@ -1,54 +1,55 @@
 import { ChatRealtime } from "@avazal/chat/realtime";
 import { ChatWrites } from "@avazal/chat-sync/chat-writes";
 import { PresencePoll } from "@avazal/chat-sync/poll-presence";
-import type {
-  HeartbeatRequest,
-  ReadRequest,
-  TypingRequest,
-} from "@avazal/schema/chat-api";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiError } from "@effect/platform";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-import { found } from "./found";
+import { found } from "./chat-errors";
 
-export const realtimeHeartbeat = ({
-  payload,
-}: {
-  readonly payload: HeartbeatRequest;
-}) =>
-  Effect.gen(function* () {
-    const realtime = yield* ChatRealtime;
-    const beat = yield* realtime.heartbeat(yield* CurrentMember, payload);
-    yield* (yield* PresencePoll).request(beat.due);
-    return { workspaces: beat.workspaces };
-  }).pipe(Effect.withSpan("RealtimeApi.heartbeat"));
+export const RealtimeLive = HttpApiBuilder.group(
+  AvazalApi,
+  "realtime",
+  (handlers) =>
+    Effect.gen(function* () {
+      const realtime = yield* ChatRealtime;
+      const presence = yield* PresencePoll;
+      const writes = yield* ChatWrites;
 
-export const realtimeTyping = ({
-  payload,
-}: {
-  readonly payload: TypingRequest;
-}) =>
-  Effect.gen(function* () {
-    const realtime = yield* ChatRealtime;
-    yield* found(realtime.typing(yield* CurrentMember, payload));
-  }).pipe(
-    Effect.withSpan("RealtimeApi.typing"),
-    Effect.annotateLogs({ conversationId: payload.conversationId })
-  );
-
-export const realtimeRead = ({ payload }: { readonly payload: ReadRequest }) =>
-  Effect.gen(function* () {
-    const chat = yield* ChatWrites;
-    yield* chat.read(yield* CurrentMember, payload).pipe(
-      Effect.catchTags({
-        WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-        Rejected: (error) =>
-          Effect.logWarning("chat read not stored").pipe(
-            Effect.annotateLogs({ reason: error.reason })
-          ),
-      })
-    );
-  }).pipe(
-    Effect.withSpan("RealtimeApi.read"),
-    Effect.annotateLogs({ conversationId: payload.conversationId })
-  );
+      return handlers
+        .handle("heartbeat", ({ payload }) =>
+          Effect.gen(function* () {
+            const beat = yield* realtime.heartbeat(
+              yield* CurrentMember,
+              payload
+            );
+            yield* presence.request(beat.due);
+            return { workspaces: beat.workspaces };
+          }).pipe(Effect.withSpan("RealtimeApi.heartbeat"))
+        )
+        .handle("typing", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(realtime.typing(member, payload))
+          ).pipe(
+            Effect.asVoid,
+            Effect.withSpan("RealtimeApi.typing"),
+            Effect.annotateLogs({ conversationId: payload.conversationId })
+          )
+        )
+        .handle("read", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.read(member, payload)
+          ).pipe(
+            Effect.catchTags({
+              WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+              Rejected: (error) =>
+                Effect.logWarning("chat read not stored").pipe(
+                  Effect.annotateLogs({ reason: error.reason })
+                ),
+            }),
+            Effect.withSpan("RealtimeApi.read"),
+            Effect.annotateLogs({ conversationId: payload.conversationId })
+          )
+        );
+    })
+);

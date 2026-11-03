@@ -1,10 +1,17 @@
 import { DocumentSync } from "@avazal/documents/document-sync";
 import { Documents } from "@avazal/documents/documents";
 import { AvazalApi } from "@avazal/schema/avazal-api";
-import { CurrentMember } from "@avazal/schema/principal";
+import { CurrentMember, type Member } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { DocumentSourceIdentity } from "../document-source-identity";
+
+const asMember =
+  (name: string) =>
+  <A, E, R>(run: (member: Member) => Effect.Effect<A, E, R>) =>
+    Effect.flatMap(CurrentMember, run).pipe(
+      Effect.withSpan(`DocumentsApi.${name}`)
+    );
 
 export const DocumentsApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -14,87 +21,80 @@ export const DocumentsApiLive = HttpApiBuilder.group(
       const documents = yield* Documents;
       const sync = yield* DocumentSync;
       const identity = yield* DocumentSourceIdentity;
+
       return handlers
         .handle("revision", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("revision")((member) =>
             documents.revision(member, path.id, path.revisionId)
           )
         )
         .handle("restore", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("restore")((member) =>
             documents.restore(member, { ...payload, id: path.id })
           )
         )
         .handle("connectSlack", ({ payload }) =>
-          Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            const source = yield* identity.connect(
-              member,
-              payload.conversationId,
-              payload.fileId
-            );
-            return yield* sync.connect(member, source);
-          })
-        )
-        .handle("refresh", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            sync.refresh(member, path.id)
+          asMember("connectSlack")((member) =>
+            identity
+              .connect(member, payload.conversationId, payload.fileId)
+              .pipe(Effect.flatMap((source) => sync.connect(member, source)))
           )
         )
+        .handle("refresh", ({ path }) =>
+          asMember("refresh")((member) => sync.refresh(member, path.id))
+        )
         .handle("publish", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("publish")((member) =>
             sync.publish(member, { ...payload, id: path.id })
           )
         )
         .handle("operation", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("operation")((member) =>
             sync.operation(member, path.id, path.operationId)
           )
         )
         .handle("resolveDraft", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("resolveDraft")((member) =>
             documents.resolveDraft(member, { ...payload, id: path.id })
           )
         )
         .handle("list", () =>
-          Effect.flatMap(CurrentMember, documents.list).pipe(
-            Effect.map((nodes) => ({ nodes }))
+          asMember("list")((member) =>
+            Effect.map(documents.list(member), (nodes) => ({ nodes }))
           )
         )
         .handle("read", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            documents.read(member, path.id)
-          )
+          asMember("read")((member) => documents.read(member, path.id))
         )
         .handle("create", ({ payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            documents.create(member, payload)
-          )
+          asMember("create")((member) => documents.create(member, payload))
         )
         .handle("save", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("save")((member) =>
             documents.save(member, { ...payload, id: path.id })
           )
         )
         .handle("saveDraft", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("saveDraft")((member) =>
             documents.saveDraft(member, { ...payload, id: path.id })
           )
         )
         .handle("move", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("move")((member) =>
             documents.move(member, { ...payload, id: path.id })
           )
         )
         .handle("archive", ({ path, payload }) =>
-          Effect.flatMap(CurrentMember, (member) =>
+          asMember("archive")((member) =>
             documents.archive(member, { ...payload, id: path.id })
           )
         )
         .handle("history", ({ path }) =>
-          Effect.flatMap(CurrentMember, (member) =>
-            documents.history(member, path.id)
-          ).pipe(Effect.map((revisions) => ({ revisions })))
+          asMember("history")((member) =>
+            Effect.map(documents.history(member, path.id), (revisions) => ({
+              revisions,
+            }))
+          )
         );
     })
 );

@@ -1,7 +1,7 @@
 import type { Rejected } from "@avazal/chat/errors";
 import { ChatRejected } from "@avazal/schema/chat-api";
 import { HttpApiError } from "@effect/platform";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 export const chatRejected = (error: Rejected) =>
   new ChatRejected({
@@ -14,18 +14,34 @@ export const chatRejected = (error: Rejected) =>
     ...(error.reconnect === undefined ? {} : { reconnect: error.reconnect }),
   });
 
-export const answeredIn =
-  (api: string) =>
+export const found = <A, E, R>(lookup: Effect.Effect<Option.Option<A>, E, R>) =>
+  Effect.flatMap(
+    lookup,
+    Option.match({
+      onNone: () => Effect.fail(new HttpApiError.NotFound()),
+      onSome: Effect.succeed,
+    })
+  );
+
+export const answered =
+  (span: string) =>
   <A, R>(
-    name: string,
-    effect: Effect.Effect<A, { readonly _tag: "WriteNotFound" } | Rejected, R>,
-    logs: Readonly<Record<string, unknown>> = {}
+    effect: Effect.Effect<A, { readonly _tag: "WriteNotFound" } | Rejected, R>
   ) =>
     effect.pipe(
       Effect.catchTags({
         WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
         Rejected: (error) => Effect.fail(chatRejected(error)),
       }),
-      Effect.withSpan(`${api}.${name}`),
-      Effect.annotateLogs(logs)
+      Effect.withSpan(span)
+    );
+
+export const stored =
+  (span: string) =>
+  <A, R>(effect: Effect.Effect<A, { readonly _tag: "WriteNotFound" }, R>) =>
+    effect.pipe(
+      Effect.catchTag("WriteNotFound", () =>
+        Effect.fail(new HttpApiError.NotFound())
+      ),
+      Effect.withSpan(span)
     );
