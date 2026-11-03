@@ -4,7 +4,6 @@ import {
   chatConversation,
   chatMembership,
   chatMessage,
-  chatSyncState,
 } from "@avazal/db/schema";
 import {
   type ChatAccountId,
@@ -12,7 +11,7 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import {
   activeMembership,
@@ -20,9 +19,6 @@ import {
   type SyncConversation,
   toSyncConversation,
 } from "./sync-store";
-
-const conversationResource = (conversationId: ConversationId) =>
-  `conversation:${conversationId}`;
 
 export interface BackfillItem {
   readonly before: Option.Option<ExternalId>;
@@ -33,7 +29,6 @@ export interface BackfillPage {
   readonly conversation: SyncConversation;
   readonly cutoff: boolean;
   readonly next: Option.Option<string>;
-  readonly organizationId: string;
   readonly takeOver: boolean;
 }
 
@@ -82,20 +77,25 @@ const UNREAD_FIRST = sql`case when ${chatMembership.lastReadAt} is null or ${cha
 
 const CLAIM_LIFETIME = Duration.minutes(10);
 
-const movesBackward = sql`${chatSyncState.backfillCompletedAt} is null and (
-  ${chatSyncState.backfillPageToken} is null
-  or excluded.backfill_page_token is null
-  or excluded.backfill_page_token::numeric < ${chatSyncState.backfillPageToken}::numeric
-)`;
+const movesBackward = (pageToken: string | null) =>
+  and(
+    isNull(chatConversation.backfillCompletedAt),
+    pageToken === null
+      ? undefined
+      : or(
+          isNull(chatConversation.backfillPageToken),
+          sql`${pageToken}::numeric < ${chatConversation.backfillPageToken}::numeric`
+        )
+  );
 
 const claimLive = (aliveSince: Date) => sql<boolean>`exists (
   select 1 from ${chatAccount} claimer
-  where claimer.id = ${chatSyncState.backfillClaimedBy}
+  where claimer.id = ${chatConversation.backfillClaimedBy}
     and claimer.import_seen_at > ${aliveSince}
 )`;
 
 const claimedByOther = (accountId: string, aliveSince: Date) =>
-  sql`coalesce(${chatSyncState.backfillClaimedBy} <> ${accountId} and ${claimLive(aliveSince)}, false)`;
+  sql`coalesce(${chatConversation.backfillClaimedBy} <> ${accountId} and ${claimLive(aliveSince)}, false)`;
 
 const aliveSince = Effect.map(
   Clock.currentTimeMillis,
@@ -122,10 +122,10 @@ export const BackfillStoreLive = Layer.effect(
           kindRank: DIRECT_FIRST.as("kind_rank"),
           unreadRank: UNREAD_FIRST.as("unread_rank"),
           latestMessageAt: chatConversation.latestMessageAt,
-          pageToken: chatSyncState.backfillPageToken,
-          progressAt: chatSyncState.backfillProgressAt,
-          completedAt: chatSyncState.backfillCompletedAt,
-          claimedBy: chatSyncState.backfillClaimedBy,
+          pageToken: chatConversation.backfillPageToken,
+          progressAt: chatConversation.backfillProgressAt,
+          completedAt: chatConversation.backfillCompletedAt,
+          claimedBy: chatConversation.backfillClaimedBy,
           claimLive: claimLive(since).as("claim_live"),
         })
         .from(chatConversation)
@@ -134,16 +134,6 @@ export const BackfillStoreLive = Layer.effect(
           eq(chatMembership.conversationId, chatConversation.id)
         )
         .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
-        .leftJoin(
-          chatSyncState,
-          and(
-            eq(chatSyncState.workspaceId, chatConversation.workspaceId),
-            eq(
-              chatSyncState.resource,
-              sql`'conversation:' || ${chatConversation.id}`
-            )
-          )
-        )
         .where(
           and(
             eq(chatConversation.workspaceId, workspaceId),
@@ -281,56 +271,38 @@ export const BackfillStoreLive = Layer.effect(
         const since = yield* aliveSince;
         const { accountId } = page.conversation;
         const finished = Option.isNone(page.next) || page.cutoff;
-        const columns = {
-          backfillPageToken: Option.getOrNull(page.next),
-          backfillProgressAt: now,
-          backfillCompletedAt: finished ? now : null,
-          backfillClaimedBy: finished ? null : accountId,
-          updatedAt: now,
-        };
-        const resource = conversationResource(page.conversation.id);
+        const pageToken = Option.getOrNull(page.next);
+        const conversation = eq(chatConversation.id, page.conversation.id);
         const cursor = {
-          pageToken: chatSyncState.backfillPageToken,
-          completedAt: chatSyncState.backfillCompletedAt,
+          pageToken: chatConversation.backfillPageToken,
+          completedAt: chatConversation.backfillCompletedAt,
           claimedElsewhere: claimedByOther(accountId, since).mapWith(Boolean),
         };
         const written = yield* Effect.promise(() =>
           db
-            .insert(chatSyncState)
-            .values({
-              workspaceId: page.conversation.workspaceId,
-              resource,
-              organizationId: page.organizationId,
-              ...columns,
+            .update(chatConversation)
+            .set({
+              backfillPageToken: pageToken,
+              backfillProgressAt: now,
+              backfillCompletedAt: finished ? now : null,
+              backfillClaimedBy: finished ? null : accountId,
             })
-            .onConflictDoUpdate({
-              target: [chatSyncState.workspaceId, chatSyncState.resource],
-              set: columns,
-              setWhere: page.takeOver
-                ? movesBackward
-                : and(
-                    movesBackward,
-                    sql`not ${claimedByOther(accountId, since)}`
-                  ),
-            })
+            .where(
+              and(
+                conversation,
+                movesBackward(pageToken),
+                page.takeOver
+                  ? undefined
+                  : sql`not ${claimedByOther(accountId, since)}`
+              )
+            )
             .returning(cursor)
         );
         const [current] =
           written.length > 0
             ? written
             : yield* Effect.promise(() =>
-                db
-                  .select(cursor)
-                  .from(chatSyncState)
-                  .where(
-                    and(
-                      eq(
-                        chatSyncState.workspaceId,
-                        page.conversation.workspaceId
-                      ),
-                      eq(chatSyncState.resource, resource)
-                    )
-                  )
+                db.select(cursor).from(chatConversation).where(conversation)
               );
         return current === undefined ||
           current.completedAt !== null ||
@@ -340,21 +312,18 @@ export const BackfillStoreLive = Layer.effect(
       }).pipe(Effect.withSpan("BackfillStore.record"));
 
     const reopen = (workspaceId: ChatWorkspaceId) =>
-      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
-        Effect.promise(() =>
-          db
-            .update(chatSyncState)
-            .set({ backfillCompletedAt: null, updatedAt: new Date(millis) })
-            .where(
-              and(
-                eq(chatSyncState.workspaceId, workspaceId),
-                sql`${chatSyncState.resource} like 'conversation:%'`,
-                isNotNull(chatSyncState.backfillCompletedAt),
-                isNotNull(chatSyncState.backfillPageToken)
-              )
+      Effect.promise(() =>
+        db
+          .update(chatConversation)
+          .set({ backfillCompletedAt: null })
+          .where(
+            and(
+              eq(chatConversation.workspaceId, workspaceId),
+              isNotNull(chatConversation.backfillCompletedAt),
+              isNotNull(chatConversation.backfillPageToken)
             )
-            .returning({ resource: chatSyncState.resource })
-        )
+          )
+          .returning({ id: chatConversation.id })
       ).pipe(
         Effect.map((rows) => rows.length),
         Effect.withSpan("BackfillStore.reopen")
@@ -362,14 +331,24 @@ export const BackfillStoreLive = Layer.effect(
 
     const reset = (workspaceId: ChatWorkspaceId) =>
       Effect.promise(() =>
-        db
-          .delete(chatSyncState)
-          .where(
-            and(
-              eq(chatSyncState.workspaceId, workspaceId),
-              sql`(${chatSyncState.resource} like 'conversation:%' or ${chatSyncState.resource} like 'search:%')`
-            )
-          )
+        db.transaction(async (tx) => {
+          await tx
+            .update(chatConversation)
+            .set({
+              liveSince: null,
+              backfillPageToken: null,
+              backfillProgressAt: null,
+              backfillCompletedAt: null,
+              backfillClaimedBy: null,
+              searchProgressAt: null,
+              searchCompletedAt: null,
+            })
+            .where(eq(chatConversation.workspaceId, workspaceId));
+          await tx
+            .update(chatAccount)
+            .set({ searchSeededAt: null })
+            .where(eq(chatAccount.workspaceId, workspaceId));
+        })
       ).pipe(Effect.asVoid, Effect.withSpan("BackfillStore.reset"));
 
     const heartbeat = (accountId: ChatAccountId) =>

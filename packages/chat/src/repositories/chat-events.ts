@@ -1,10 +1,9 @@
 import { Database } from "@avazal/db/client";
 import {
-  CHAT_WORKSPACE_RESOURCE,
   chatAccount,
   chatEvent,
   chatMembership,
-  chatSyncState,
+  chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat";
 import {
@@ -60,22 +59,14 @@ export const appendChatEvents = async (
     return;
   }
   const [state] = await tx
-    .insert(chatSyncState)
-    .values({
-      workspaceId: scope.workspaceId,
-      resource: CHAT_WORKSPACE_RESOURCE,
-      organizationId: scope.organizationId,
-      lastEventSeq: unique.length,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: [chatSyncState.workspaceId, chatSyncState.resource],
-      set: {
-        lastEventSeq: sql`${chatSyncState.lastEventSeq} + ${unique.length}`,
-      },
-    })
-    .returning({ last: chatSyncState.lastEventSeq });
-  const last = state?.last ?? unique.length;
+    .update(chatWorkspace)
+    .set({ eventSeq: sql`${chatWorkspace.eventSeq} + ${unique.length}` })
+    .where(eq(chatWorkspace.id, scope.workspaceId))
+    .returning({ last: chatWorkspace.eventSeq });
+  if (state === undefined) {
+    return;
+  }
+  const { last } = state;
   const first = last - unique.length + 1;
   await tx.insert(chatEvent).values(
     unique.map((event, index) => ({

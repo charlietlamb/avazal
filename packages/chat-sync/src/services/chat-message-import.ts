@@ -83,7 +83,6 @@ export const ChatMessageImportLive = Layer.effect(
             workspaceId: writer.workspaceId,
             accountId: writer.viewer.accountId,
           },
-          organizationId: writer.viewer.workspace.organizationId,
           next: boundary,
           cutoff: Option.isSome(boundary) && pastCutoff(page.changes, cutoff),
           takeOver: backfill.takeOver === true,
@@ -128,10 +127,7 @@ export const ChatMessageImportLive = Layer.effect(
             notAfter(message, latestAllowed) ? [message] : [],
         })
       );
-      const liveSince = yield* lookups.liveSince(
-        writer.workspaceId,
-        conversationId
-      );
+      const liveSince = yield* lookups.liveSince(conversationId);
       const trusted = messages.filter((message) =>
         trustedImport(message, writer.viewer.memberId, liveSince)
       );

@@ -11,7 +11,7 @@ import type {
   ConversationId,
 } from "@avazal/schema/chat-ids";
 import { and, eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
 
 const PREVIEWABLE_KIND = "channel";
@@ -84,7 +84,6 @@ export const ChatImportSettingsLive = Layer.effect(
         enabled: boolean,
         accountId: ChatAccountId
       ) {
-        const now = new Date(yield* Clock.currentTimeMillis);
         const found = yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [conversation] = await tx
@@ -119,8 +118,6 @@ export const ChatImportSettingsLive = Layer.effect(
                   accountId,
                   conversationId,
                   organizationId: conversation.organizationId,
-                  workspaceId,
-                  joinedAt: now,
                   preview: true,
                 })
                 .onConflictDoNothing();

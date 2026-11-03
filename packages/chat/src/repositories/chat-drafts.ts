@@ -21,16 +21,8 @@ import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { isBlankRichText } from "../domain/blank-rich-text";
 import { viewerIn, viewerOf } from "./viewer";
 
-const TOP_LEVEL = "";
-
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toExternalId = Schema.decodeSync(ExternalId);
-
-const storedRoot = (threadRootId: ExternalId | null) =>
-  threadRootId ?? TOP_LEVEL;
-
-const rootOf = (stored: string) =>
-  stored === TOP_LEVEL ? null : toExternalId(stored);
+const toRootId = Schema.decodeSync(Schema.NullOr(ExternalId));
 
 export const Drafts = sealedTable(chatDraft, {
   scope: ["workspaceId", chatScope],
@@ -68,7 +60,9 @@ export const ChatDraftsLive = Layer.effect(
       and(
         eq(chatDraft.accountId, accountId),
         eq(chatDraft.conversationId, key.conversationId),
-        eq(chatDraft.threadRootId, storedRoot(key.threadRootId))
+        key.threadRootId === null
+          ? isNull(chatDraft.threadRootId)
+          : eq(chatDraft.threadRootId, key.threadRootId)
       );
 
     const list = (session: Session, workspaceId: ChatWorkspaceId) =>
@@ -102,7 +96,7 @@ export const ChatDraftsLive = Layer.effect(
           drafts: drafts.map(
             (row): ChatDraft => ({
               conversationId: toConversationId(row.conversationId),
-              threadRootId: rootOf(row.threadRootId),
+              threadRootId: toRootId(row.threadRootId),
               content: row.content,
               updatedAt: row.updatedAt,
             })
@@ -134,7 +128,7 @@ export const ChatDraftsLive = Layer.effect(
             workspaceId: viewer.workspace.id,
             accountId: viewer.accountId,
             conversationId: request.conversationId,
-            threadRootId: storedRoot(request.threadRootId),
+            threadRootId: request.threadRootId,
             organizationId: session.organizationId,
             content: request.content,
             updatedAt,

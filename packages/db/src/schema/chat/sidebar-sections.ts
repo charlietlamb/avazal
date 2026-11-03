@@ -77,6 +77,9 @@ export const chatSidebarSectionItem = pgTable(
       [chatConversation.id, chatConversation.organizationId]
     ),
     index("chat_sidebar_section_items_section_idx").on(table.sectionId),
+    index("chat_sidebar_section_items_conversation_idx").on(
+      table.conversationId
+    ),
   ]
 );
 
@@ -87,7 +90,6 @@ export const chatSidebarImport = pgTable(
     organizationId: organizationId(),
     workspaceId: text("workspace_id").notNull(),
     snapshot: sealed("snapshot").notNull(),
-    slackUpdatedAt: instant("slack_updated_at").notNull(),
     receivedAt: instant("received_at").notNull(),
   },
   (table) => [

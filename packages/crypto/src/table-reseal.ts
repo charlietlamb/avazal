@@ -1,5 +1,13 @@
 import type { Database } from "@avazal/db/client";
-import { and, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getTableColumns,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { type DataKeyId, keyIdBytes } from "./data-key-id";
 import type { KeyScope } from "./scope";
@@ -45,7 +53,13 @@ const rowsOnKey = (spec: AnySealedTable, scope: KeyScope, keyId: DataKeyId) =>
   and(inScope(spec, scope), onKey(spec, keyId));
 
 const byRowId = (spec: AnySealedTable, row: Row) =>
-  and(...spec.rowId.map((prop) => eq(columnOf(spec.table, prop), row[prop])));
+  and(
+    ...spec.rowId.map((prop) =>
+      row[prop] === null
+        ? isNull(columnOf(spec.table, prop))
+        : eq(columnOf(spec.table, prop), row[prop])
+    )
+  );
 
 const writtenProps = (spec: AnySealedTable) => [
   ...Object.keys(spec.cells),

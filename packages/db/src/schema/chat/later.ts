@@ -30,6 +30,7 @@ export const chatLater = pgTable(
       [table.conversationId, table.organizationId],
       [chatConversation.id, chatConversation.organizationId]
     ),
+    index("chat_later_conversation_idx").on(table.conversationId),
     oneOf("chat_later_state_check", table.state, LaterState.literals),
     index("chat_later_account_state_idx").on(
       table.accountId,

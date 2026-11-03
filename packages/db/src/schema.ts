@@ -13,35 +13,7 @@ import { user } from "./schema/auth/users";
 import { verification } from "./schema/auth/verifications";
 import { calendarCalendar } from "./schema/calendar/calendars";
 import { calendarEvent } from "./schema/calendar/events";
-import { chatAccount } from "./schema/chat/accounts";
-import { chatActivityDone } from "./schema/chat/activity-done";
-import { chatConversationMember } from "./schema/chat/conversation-members";
-import { chatConversation } from "./schema/chat/conversations";
-import { chatDelivery } from "./schema/chat/deliveries";
-import { chatDraft } from "./schema/chat/drafts";
-import { chatEmoji } from "./schema/chat/emoji";
-import { chatEvent } from "./schema/chat/events";
-import { chatFile } from "./schema/chat/files";
-import { chatLater } from "./schema/chat/later";
-import { chatMember } from "./schema/chat/members";
-import { chatMembership } from "./schema/chat/memberships";
-import { chatMention } from "./schema/chat/mentions";
-import { chatMessageFile } from "./schema/chat/message-files";
-import { chatMessage } from "./schema/chat/messages";
-import { chatOrg } from "./schema/chat/orgs";
-import { chatPresence } from "./schema/chat/presence";
-import { chatRateBudget } from "./schema/chat/rate-budgets";
-import { chatReaction } from "./schema/chat/reactions";
-import {
-  chatSidebarImport,
-  chatSidebarSection,
-  chatSidebarSectionItem,
-} from "./schema/chat/sidebar-sections";
-import { chatSyncState } from "./schema/chat/sync-states";
-import { chatTaskView } from "./schema/chat/task-views";
-import { chatThreadState } from "./schema/chat/thread-states";
-import { chatUsergroup } from "./schema/chat/usergroups";
-import { chatWorkspace } from "./schema/chat/workspaces";
+import * as chat from "./schema/chat";
 import { contactEmail } from "./schema/contacts/contact-emails";
 import { contactInteraction } from "./schema/contacts/contact-interactions";
 import { contact } from "./schema/contacts/contacts";
@@ -85,39 +57,7 @@ export { user } from "./schema/auth/users";
 export { verification } from "./schema/auth/verifications";
 export { calendarCalendar } from "./schema/calendar/calendars";
 export { calendarEvent } from "./schema/calendar/events";
-export { chatAccount } from "./schema/chat/accounts";
-export { chatActivityDone } from "./schema/chat/activity-done";
-export { chatConversationMember } from "./schema/chat/conversation-members";
-export { chatConversation } from "./schema/chat/conversations";
-export { chatDelivery } from "./schema/chat/deliveries";
-export { chatDraft } from "./schema/chat/drafts";
-export { chatEmoji } from "./schema/chat/emoji";
-export { chatEvent } from "./schema/chat/events";
-export { chatFile } from "./schema/chat/files";
-export { chatLater } from "./schema/chat/later";
-export { chatMember } from "./schema/chat/members";
-export { chatMembership } from "./schema/chat/memberships";
-export { chatMention } from "./schema/chat/mentions";
-export { chatMessageFile } from "./schema/chat/message-files";
-export { chatMessage } from "./schema/chat/messages";
-export { chatOrg } from "./schema/chat/orgs";
-export { chatPresence } from "./schema/chat/presence";
-export { chatRateBudget } from "./schema/chat/rate-budgets";
-export { chatReaction } from "./schema/chat/reactions";
-export {
-  chatSidebarImport,
-  chatSidebarSection,
-  chatSidebarSectionItem,
-} from "./schema/chat/sidebar-sections";
-export {
-  CHAT_WORKSPACE_RESOURCE,
-  chatSyncState,
-  chatWorkspaceSyncRow,
-} from "./schema/chat/sync-states";
-export { chatTaskView } from "./schema/chat/task-views";
-export { chatThreadState } from "./schema/chat/thread-states";
-export { chatUsergroup } from "./schema/chat/usergroups";
-export { chatWorkspace } from "./schema/chat/workspaces";
+export * from "./schema/chat";
 export { contactEmail } from "./schema/contacts/contact-emails";
 export { contactInteraction } from "./schema/contacts/contact-interactions";
 export { contact } from "./schema/contacts/contacts";
@@ -151,6 +91,7 @@ export { calendarHold } from "./schema/scheduling/holds";
 export { schedulingPreferences } from "./schema/scheduling/preferences";
 
 export const schema = {
+  ...chat,
   fileNode,
   documentRevision,
   documentDraft,
@@ -191,37 +132,5 @@ export const schema = {
   calendarEvent,
   schedulingPreferences,
   calendarHold,
-  chatAccount,
-  chatActivityDone,
-  chatConversationMember,
-  chatConversation,
-  chatDelivery,
-  chatDraft,
-  chatEmoji,
-  chatEvent,
-  chatFile,
-  chatLater,
-  chatMember,
-  chatMembership,
-  chatMention,
-  chatMessageFile,
-  chatMessage,
-  chatOrg,
-  chatTaskView,
-  chatPresence,
-  chatRateBudget,
-  chatReaction,
-  chatSidebarImport,
-  chatSidebarSection,
-  chatSidebarSectionItem,
-  chatSyncState,
-  chatThreadState,
-  chatUsergroup,
-  chatWorkspace,
   dataKey,
 };
-
-export { chatBotGrant } from "./schema/chat/bot-grants";
-
-export * from "./schema/chat/operations";
-export { chatScheduledMetadata } from "./schema/chat/scheduled-metadata";

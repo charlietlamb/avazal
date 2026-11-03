@@ -8,7 +8,6 @@ import {
   chatMessage,
   chatOperation,
   chatRateBudget,
-  chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
@@ -210,35 +209,22 @@ export const SweepLive = Layer.effect(
                 db
                   .select({ one: sql`1` })
                   .from(chatConversation)
-                  .leftJoin(
-                    chatSyncState,
-                    and(
-                      eq(
-                        chatSyncState.workspaceId,
-                        chatConversation.workspaceId
-                      ),
-                      eq(
-                        chatSyncState.resource,
-                        sql`'conversation:' || ${chatConversation.id}`
-                      )
-                    )
-                  )
                   .where(
                     and(
                       eq(chatConversation.workspaceId, chatWorkspace.id),
-                      isNull(chatSyncState.backfillCompletedAt)
+                      isNull(chatConversation.backfillCompletedAt)
                     )
                   )
               ),
               notExists(
                 db
                   .select({ one: sql`1` })
-                  .from(chatSyncState)
+                  .from(chatConversation)
                   .where(
                     and(
-                      eq(chatSyncState.workspaceId, chatWorkspace.id),
+                      eq(chatConversation.workspaceId, chatWorkspace.id),
                       gt(
-                        chatSyncState.backfillProgressAt,
+                        chatConversation.backfillProgressAt,
                         before(now, BACKFILL_STALE_AFTER)
                       )
                     )

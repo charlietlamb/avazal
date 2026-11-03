@@ -4,7 +4,6 @@ import {
   chatConversation,
   chatMembership,
   chatMessage,
-  chatSyncState,
   chatThreadState,
 } from "@avazal/db/schema";
 import {
@@ -17,7 +16,6 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
-import { conversationSyncResource } from "./apply-messages-live";
 import { hydrateMessages } from "./hydrate";
 import {
   type ConversationViewer,
@@ -45,7 +43,6 @@ export interface ChatLookupsShape {
     rootId: ExternalId
   ) => Effect.Effect<Option.Option<boolean>>;
   readonly liveSince: (
-    workspaceId: ChatWorkspaceId,
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<Date>>;
   readonly message: (
@@ -211,23 +208,12 @@ export const ChatLookupsLive = Layer.effect(
         return new Set<string>(rows.map((row) => row.externalId));
       }).pipe(Effect.withSpan("ChatLookups.storedMessageIds"));
 
-    const liveSince = (
-      workspaceId: ChatWorkspaceId,
-      conversationId: ConversationId
-    ) =>
+    const liveSince = (conversationId: ConversationId) =>
       Effect.promise(() =>
         db
-          .select({ liveSince: chatSyncState.liveSince })
-          .from(chatSyncState)
-          .where(
-            and(
-              eq(chatSyncState.workspaceId, workspaceId),
-              eq(
-                chatSyncState.resource,
-                conversationSyncResource(conversationId)
-              )
-            )
-          )
+          .select({ liveSince: chatConversation.liveSince })
+          .from(chatConversation)
+          .where(eq(chatConversation.id, conversationId))
       ).pipe(
         Effect.map(([row]) => Option.fromNullable(row?.liveSince)),
         Effect.withSpan("ChatLookups.liveSince")

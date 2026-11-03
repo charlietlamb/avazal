@@ -121,7 +121,6 @@ export const BackfillLive = Layer.effect(
         yield* members.afterApply(workspaceId, fetched.changes);
         yield* backfills.record({
           conversation,
-          organizationId: workspace.value.organizationId,
           next: fetched.next,
           cutoff:
             Option.isSome(fetched.next) && pastCutoff(fetched.changes, cutoff),

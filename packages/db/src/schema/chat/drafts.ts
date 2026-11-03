@@ -1,4 +1,4 @@
-import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { index, pgTable, text, unique } from "drizzle-orm/pg-core";
 import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { chatAccount } from "./accounts";
@@ -9,15 +9,15 @@ export const chatDraft = pgTable(
   {
     accountId: text("account_id").notNull(),
     conversationId: text("conversation_id").notNull(),
-    threadRootId: text("thread_root_id").notNull().default(""),
+    threadRootId: text("thread_root_id"),
     organizationId: organizationId(),
     content: sealed("content").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
-    primaryKey({
-      columns: [table.accountId, table.conversationId, table.threadRootId],
-    }),
+    unique("chat_drafts_key")
+      .on(table.accountId, table.conversationId, table.threadRootId)
+      .nullsNotDistinct(),
     sameTenant(
       "chat_drafts_account_fk",
       [table.accountId, table.organizationId],
@@ -28,5 +28,6 @@ export const chatDraft = pgTable(
       [table.conversationId, table.organizationId],
       [chatConversation.id, chatConversation.organizationId]
     ),
+    index("chat_drafts_conversation_idx").on(table.conversationId),
   ]
 );

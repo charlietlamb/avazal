@@ -1,16 +1,13 @@
 import { expect } from "bun:test";
-import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatMember } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ChatAccounts } from "../src/repositories/chat-accounts";
 import { ChatDrafts } from "../src/repositories/chat-drafts";
 import { ChatLookups } from "../src/repositories/chat-lookups";
 import { ChatPreferencesStore } from "../src/repositories/chat-preferences";
 import { ChatReads } from "../src/repositories/chat-reads";
-import { ChatMembers } from "../src/repositories/sealed-tables";
 import {
   ChatTestLive,
   conversation,
@@ -351,55 +348,5 @@ it.layer(ChatTestLive)("chat at rest", (it) => {
           keywords: [canary("keyword")],
         });
       })
-  );
-
-  it.effect("a member is found by email through the lookup column", () =>
-    Effect.gen(function* () {
-      const db = yield* Database;
-      const { workspaceId, apply } = yield* setUpWorkspace("lookup");
-      const person = (externalId: string, email: string | null) => ({
-        _tag: "MemberUpserted" as const,
-        member: {
-          externalId: x(externalId),
-          orgExternalId: null,
-          kind: "person" as const,
-          name: externalId,
-          displayName: null,
-          title: null,
-          email,
-          avatarUrl: null,
-          timeZone: null,
-          pronouns: null,
-          fields: [],
-          status: null,
-          deleted: false,
-          guest: false,
-          admin: false,
-        },
-      });
-      yield* apply([
-        person("U0MAYA", "maya@acme.test"),
-        person("U0BOB", "bob@acme.test"),
-        person("U0BOT", null),
-      ]);
-      const sealed = yield* SealedTables;
-      const found = (email: string) =>
-        sealed.lookup(ChatMembers, "emailLookup", workspaceId, email).pipe(
-          Effect.flatMap((lookup) =>
-            Effect.promise(() =>
-              db
-                .select({ id: chatMember.externalId })
-                .from(chatMember)
-                .where(and(eq(chatMember.workspaceId, workspaceId), lookup))
-            )
-          ),
-          Effect.map((rows) => rows.map((row) => row.id))
-        );
-      expect([
-        yield* found(" MAYA@Acme.test "),
-        yield* found("bob@acme.test"),
-        yield* found("nobody@acme.test"),
-      ]).toEqual([["U0MAYA"], ["U0BOB"], []]);
-    })
   );
 });

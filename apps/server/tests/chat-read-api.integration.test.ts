@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
-import { chatConversation, chatSyncState } from "@avazal/db/schema";
+import { chatConversation } from "@avazal/db/schema";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { id } from "@avazal/testing/chat-board-builders";
 import { BOARD_ME } from "@avazal/testing/chat-boards";
@@ -201,7 +201,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
     "history the provider still holds keeps the stream open until backfill completes",
     () =>
       Effect.gen(function* () {
-        const { call, owner, workspaceId } =
+        const { call, workspaceId } =
           yield* signedInWithBoard("chat-backfilling");
         const design = yield* conversationNamed(call, workspaceId, "design");
         const db = yield* Database;
@@ -209,24 +209,13 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         const state = (completed: Date | null) =>
           Effect.promise(() =>
             db
-              .insert(chatSyncState)
-              .values({
-                workspaceId,
-                resource: `conversation:${design}`,
-                organizationId: owner.organizationId,
+              .update(chatConversation)
+              .set({
                 backfillPageToken:
                   completed === null ? "1700000000.000100" : null,
                 backfillCompletedAt: completed,
-                updatedAt: new Date(),
               })
-              .onConflictDoUpdate({
-                target: [chatSyncState.workspaceId, chatSyncState.resource],
-                set: {
-                  backfillPageToken:
-                    completed === null ? "1700000000.000100" : null,
-                  backfillCompletedAt: completed,
-                },
-              })
+              .where(eq(chatConversation.id, design))
           );
         yield* state(null);
         const latest = yield* call(path);

@@ -99,10 +99,14 @@ const codecOf = (schema: Schema.Schema.AnyNoContext): CellCodec => {
       };
 };
 
-const idPart = (value: unknown) =>
-  value instanceof Uint8Array
+const idPart = (value: unknown) => {
+  if (value === null) {
+    return "";
+  }
+  return value instanceof Uint8Array
     ? Buffer.from(value).toString("hex")
     : String(value);
+};
 
 export const sealedTable = <
   T extends Table,

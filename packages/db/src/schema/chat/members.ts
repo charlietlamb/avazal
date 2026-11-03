@@ -1,7 +1,7 @@
 import { MemberKind } from "@avazal/schema/chat";
-import { boolean, index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
-import { lookup, sealed } from "../crypto/columns";
+import { sealed } from "../crypto/columns";
 import { chatWorkspace } from "./workspaces";
 
 export const chatMember = pgTable(
@@ -16,7 +16,6 @@ export const chatMember = pgTable(
     displayName: sealed("display_name"),
     title: sealed("title"),
     email: sealed("email"),
-    emailLookup: lookup("email_lookup"),
     avatarUrl: sealed("avatar_url"),
     timeZone: text("time_zone"),
     pronouns: sealed("pronouns"),
@@ -33,10 +32,6 @@ export const chatMember = pgTable(
       "chat_members_workspace_fk",
       [table.workspaceId, table.organizationId],
       [chatWorkspace.id, chatWorkspace.organizationId]
-    ),
-    index("chat_members_email_lookup_idx").on(
-      table.workspaceId,
-      table.emailLookup
     ),
     oneOf("chat_members_kind_check", table.kind, MemberKind.literals),
   ]

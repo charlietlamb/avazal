@@ -6,6 +6,7 @@ import {
 } from "@avazal/schema/chat";
 import { ChatProviderId } from "@avazal/schema/chat-ids";
 import {
+  bigint,
   index,
   integer,
   pgTable,
@@ -26,7 +27,6 @@ export const chatWorkspace = pgTable(
       .references(() => organization.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(),
     externalId: text("external_id").notNull(),
-    enterpriseExternalId: text("enterprise_external_id"),
     name: sealed("name").notNull(),
     domain: sealed("domain"),
     iconUrl: sealed("icon_url"),
@@ -39,6 +39,7 @@ export const chatWorkspace = pgTable(
       .notNull()
       .default(DEFAULT_HISTORY_DAYS),
     importMode: text("import_mode").notNull().default("all"),
+    eventSeq: bigint("event_seq", { mode: "number" }).notNull().default(0),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

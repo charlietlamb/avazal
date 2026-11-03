@@ -1,4 +1,4 @@
-import { chatMessage, chatSyncState } from "@avazal/db/schema";
+import { chatMessage } from "@avazal/db/schema";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { and, asc, desc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { messageKey } from "../domain/message-key";
@@ -141,36 +141,21 @@ export const streamPage = async (
   return { rows: older.rows, hasOlder: older.more, hasNewer: true };
 };
 
-export const historyState = async (
-  db: Db,
-  conversation: {
-    readonly id: string;
-    readonly workspaceId: string;
-    readonly latestMessageAt: Date | null;
+export const historyState = (conversation: {
+  readonly backfillCompletedAt: Date | null;
+  readonly backfillPageToken: string | null;
+  readonly backfillProgressAt: Date | null;
+  readonly latestMessageAt: Date | null;
+}) => {
+  if (conversation.backfillCompletedAt !== null) {
+    return { importing: false, cut: conversation.backfillPageToken !== null };
   }
-) => {
-  const [state] = await db
-    .select({
-      progressAt: chatSyncState.backfillProgressAt,
-      completedAt: chatSyncState.backfillCompletedAt,
-      pageToken: chatSyncState.backfillPageToken,
-    })
-    .from(chatSyncState)
-    .where(
-      and(
-        eq(chatSyncState.workspaceId, conversation.workspaceId),
-        eq(chatSyncState.resource, `conversation:${conversation.id}`)
-      )
-    )
-    .limit(1);
-  if (state?.completedAt) {
-    return { importing: false, cut: state.pageToken !== null };
-  }
-  if (state?.pageToken) {
+  if (conversation.backfillPageToken) {
     return { importing: true, cut: false };
   }
   const reached =
-    state?.progressAt != null || conversation.latestMessageAt !== null;
+    conversation.backfillProgressAt !== null ||
+    conversation.latestMessageAt !== null;
   return { importing: !reached, cut: false };
 };
 

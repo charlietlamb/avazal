@@ -3,7 +3,6 @@ import {
   chatConversation,
   chatMembership,
   chatMessage,
-  chatSyncState,
   chatWorkspace,
 } from "@avazal/db/schema";
 import { ImportMode } from "@avazal/schema/chat";
@@ -66,8 +65,8 @@ export const ChatImportSettingsStoreLive = Layer.effect(
               id: chatConversation.id,
               enabled: chatConversation.importEnabled,
               preview: chatMembership.preview,
-              progressAt: chatSyncState.backfillProgressAt,
-              completedAt: chatSyncState.backfillCompletedAt,
+              progressAt: chatConversation.backfillProgressAt,
+              completedAt: chatConversation.backfillCompletedAt,
               messages: sql<number>`(
                 select count(*)::int from ${chatMessage}
                 where ${chatMessage.conversationId} = ${chatConversation.id}
@@ -77,16 +76,6 @@ export const ChatImportSettingsStoreLive = Layer.effect(
             .innerJoin(
               chatMembership,
               eq(chatMembership.conversationId, chatConversation.id)
-            )
-            .leftJoin(
-              chatSyncState,
-              and(
-                eq(chatSyncState.workspaceId, chatConversation.workspaceId),
-                eq(
-                  chatSyncState.resource,
-                  sql`'conversation:' || ${chatConversation.id}`
-                )
-              )
             )
             .where(
               and(
