@@ -105,9 +105,9 @@ const UNLISTED_METHODS: ReadonlySet<SlackMethod> = new Set([
   "conversations.replies",
 ]);
 
-export const UNLISTED_PAGE_LIMIT = 15;
+const UNLISTED_PAGE_LIMIT = 15;
 
-export interface Budget {
+interface Budget {
   readonly bucket: string;
   readonly interval: Duration.Duration;
 }
