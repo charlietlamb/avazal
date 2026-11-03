@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { smartLabelOverride } from "@avazal/db/schema";
 import {
@@ -11,7 +10,7 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Runtime } from "effect";
 import { DraftStore } from "../src/repositories/draft-store";
 import { createLabel } from "../src/repositories/label-rows";
 import { SmartLabelOverrides } from "../src/repositories/sealed-tables";
@@ -662,21 +661,21 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
-        const sealed = yield* sealedTablesAsync;
+        const sealed = yield* SealedTables;
+        const run = Runtime.runPromise(yield* Effect.runtime<never>());
         const session = owner(yield* seedAccount("racing"));
         const create = (name: string, index: number) =>
-          Effect.promise(() =>
-            createLabel(
-              db,
-              sealed,
-              session,
-              {
-                ...hiring,
-                id: SmartLabelId.make(`slbl_racing-${name}-${index}`),
-                name,
-              },
-              new Date(index)
-            )
+          createLabel(
+            db,
+            sealed,
+            run,
+            session,
+            {
+              ...hiring,
+              id: SmartLabelId.make(`slbl_racing-${name}-${index}`),
+              name,
+            },
+            new Date(index)
           ).pipe(Effect.map((write) => write._tag));
 
         const sameName = yield* Effect.all(
