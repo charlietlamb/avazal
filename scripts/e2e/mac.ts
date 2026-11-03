@@ -25,21 +25,45 @@ const remoteResults = `${remoteRoot}-results.tgz`;
 const remotePath =
   "$HOME/.bun/bin:$HOME/.local/bin:$HOME/.local/node/bin:/opt/homebrew/bin:/opt/homebrew/opt/postgresql@14/bin:$PATH";
 
-const stream =
-  (target: NodeJS.WriteStream) =>
-  (data: Uint8Array): void => {
-    target.write(data);
-  };
+const POLL_MS = 10_000;
+const LOG_TAIL_BYTES = 40_000;
+let runCount = 0;
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const retrying = async <A>(
+  attempt: () => Promise<A>,
+  tries = 6
+): Promise<A> => {
+  for (let left = tries; ; left--) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (left <= 1) {
+        throw error;
+      }
+      await pause(POLL_MS);
+    }
+  }
+};
 
 const run = async (box: Devbox, script: string) => {
-  const result = await box.shell(
-    `export PATH="${remotePath}"; set -e; ${script}`,
-    {
-      onStdout: stream(process.stdout),
-      onStderr: stream(process.stderr),
-    }
+  runCount += 1;
+  const log = `${remoteRoot}-run-${runCount}.log`;
+  const execution = await box.executions.startShell(
+    `export PATH="${remotePath}"; { set -e; ${script}; } > ${log} 2>&1`
   );
-  return result.exitCode ?? 1;
+  for (;;) {
+    const status = await retrying(() => execution.status());
+    if (status.state !== "running") {
+      const tail = await retrying(() =>
+        box.shell(`tail -c ${LOG_TAIL_BYTES} ${log}`)
+      );
+      process.stdout.write(tail.stdout);
+      return status.state === "completed" ? status.exitCode : 1;
+    }
+    await pause(POLL_MS);
+  }
 };
 
 const bundleHead = () => {
