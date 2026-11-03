@@ -90,16 +90,6 @@ const providerLabels = (thread: SeedThread, written: WrittenMessage) => {
   ];
 };
 
-const folderOf = (thread: SeedThread, written: WrittenMessage) => {
-  if (written.fromOwner) {
-    return "sent" as const;
-  }
-  if (thread.spam === true) {
-    return "spam" as const;
-  }
-  return thread.archived === true ? ("archive" as const) : ("inbox" as const);
-};
-
 const toHeader = (
   thread: SeedThread,
   providerThreadId: string,
@@ -116,10 +106,7 @@ const toHeader = (
     cc: addresses(written.message.cc),
     subject: previous === undefined ? thread.subject : `Re: ${thread.subject}`,
     snippet: written.body.snippet,
-    folder: folderOf(thread, written),
     labelIds: providerLabels(thread, written),
-    unread: written.message.unread === true,
-    starred: false,
     internalDate: written.at,
     headers: {
       "message-id": messageIdHeader(written),

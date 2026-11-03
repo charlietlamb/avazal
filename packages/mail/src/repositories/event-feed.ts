@@ -3,7 +3,7 @@ import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailOutbox } from "@avazal/db/schema";
 import type { StoredMailEvent } from "@avazal/schema/mail";
 import { OutboxId, SendFailure } from "@avazal/schema/outbox";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { MailStoreShape } from "./mail-store";
 import { MailOutbox } from "./sealed-tables";
@@ -112,5 +112,9 @@ export const makeEventFeed = Effect.gen(function* () {
         Effect.withSpan("MailStore.eventsAfter"),
         Effect.annotateLogs({ accountId })
       ),
-  } satisfies Pick<MailStoreShape, "eventsAfter">;
+    pruneEvents: (createdBefore) =>
+      Effect.promise(() =>
+        db.delete(mailEvent).where(lt(mailEvent.createdAt, createdBefore))
+      ).pipe(Effect.asVoid, Effect.withSpan("MailStore.pruneEvents")),
+  } satisfies Pick<MailStoreShape, "eventsAfter" | "pruneEvents">;
 });

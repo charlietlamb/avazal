@@ -189,7 +189,7 @@ export const saveCursor = async (
   cursor: PeopleCursor,
   now: Date
 ) => {
-  const state = { cursor, lastSyncedAt: now, updatedAt: now };
+  const state = { cursor, updatedAt: now };
   await db
     .insert(googleSyncState)
     .values({

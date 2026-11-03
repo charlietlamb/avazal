@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgTable,
   text,
@@ -56,5 +57,7 @@ export const mailDraft = pgTable(
       [table.messageId, table.organizationId],
       [mailMessage.id, mailMessage.organizationId]
     ),
+    index("mail_drafts_message_idx").on(table.messageId),
+    index("mail_drafts_outbox_idx").on(table.outboxId),
   ]
 );

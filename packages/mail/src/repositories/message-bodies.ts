@@ -8,6 +8,7 @@ import { toMailMessageId } from "../domain/events";
 import { appendEvents, lockAccount } from "./events";
 import type { MailStoreShape } from "./mail-store";
 import { MailBodies } from "./sealed-tables";
+import { refreshThreadFacts } from "./thread-summaries";
 import { viewerAccountIds } from "./viewer";
 
 const BODY_FORMAT = 3;
@@ -32,7 +33,6 @@ export const makeMessageBodies = Effect.gen(function* () {
             attachments: body.attachments,
             organizationId: account.organizationId,
             format: BODY_FORMAT,
-            fetchedAt: now,
           }))
         )
         .pipe(
@@ -53,7 +53,6 @@ export const makeMessageBodies = Effect.gen(function* () {
                       sealedHtml: sql`excluded.sealed_html`,
                       attachments: sql`excluded.attachments`,
                       format: sql`excluded.format`,
-                      fetchedAt: sql`excluded.fetched_at`,
                     },
                   })
                   .returning({
@@ -74,7 +73,7 @@ export const makeMessageBodies = Effect.gen(function* () {
                   );
                 const reports = bodies.filter((body) => body.deliveryReport);
                 if (reports.length > 0) {
-                  await tx
+                  const reported = await tx
                     .update(mailMessage)
                     .set({ deliveryReport: true })
                     .where(
@@ -82,7 +81,11 @@ export const makeMessageBodies = Effect.gen(function* () {
                         mailMessage.id,
                         reports.map((body) => body.messageId)
                       )
-                    );
+                    )
+                    .returning({ threadId: mailMessage.threadId });
+                  await refreshThreadFacts(tx, [
+                    ...new Set(reported.map((row) => row.threadId)),
+                  ]);
                 }
                 await appendEvents(
                   tx,

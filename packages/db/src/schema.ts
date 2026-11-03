@@ -61,9 +61,7 @@ import {
 import { mailAccount } from "./schema/mail/accounts";
 import { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 import { mailEvent } from "./schema/mail/events";
-import { mailLabel } from "./schema/mail/labels";
 import { mailMessageBody } from "./schema/mail/message-bodies";
-import { mailMessageLabel } from "./schema/mail/message-labels";
 import { mailMessage } from "./schema/mail/messages";
 import { mailOutbox } from "./schema/mail/outbox";
 import { mailPendingChange } from "./schema/mail/pending-changes";
@@ -141,9 +139,7 @@ export {
 export { mailAccount } from "./schema/mail/accounts";
 export { mailDeliveryFailure } from "./schema/mail/delivery-failures";
 export { mailEvent } from "./schema/mail/events";
-export { mailLabel } from "./schema/mail/labels";
 export { mailMessageBody } from "./schema/mail/message-bodies";
-export { mailMessageLabel } from "./schema/mail/message-labels";
 export { mailMessage } from "./schema/mail/messages";
 export { mailOutbox } from "./schema/mail/outbox";
 export { mailPendingChange } from "./schema/mail/pending-changes";
@@ -174,10 +170,8 @@ export const schema = {
   verification,
   mailAccount,
   mailEvent,
-  mailLabel,
   mailMessage,
   mailMessageBody,
-  mailMessageLabel,
   mailPendingChange,
   mailOutbox,
   mailDeliveryFailure,

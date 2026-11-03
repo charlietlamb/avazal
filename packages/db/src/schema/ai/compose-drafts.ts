@@ -43,5 +43,7 @@ export const composeDraft = pgTable(
       table.organizationId,
       table.updatedAt.desc()
     ),
+    index("mail_compose_drafts_account_idx").on(table.accountId),
+    index("mail_compose_drafts_outbox_idx").on(table.outboxId),
   ]
 );

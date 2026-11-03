@@ -37,5 +37,6 @@ export const mailDeliveryFailure = pgTable(
       table.reportedAt
     ),
     index("mail_delivery_failures_sent_message_idx").on(table.sentMessageId),
+    index("mail_delivery_failures_outbox_idx").on(table.outboxId),
   ]
 );

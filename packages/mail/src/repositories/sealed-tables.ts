@@ -1,7 +1,6 @@
 import { mailScope } from "@avazal/crypto/scope";
 import { sealedTable } from "@avazal/crypto/sealed-table";
 import {
-  mailLabel,
   mailMessage,
   mailMessageBody,
   mailOutbox,
@@ -100,10 +99,4 @@ export const MailOutbox = sealedTable(mailOutbox, {
   scope: ["accountId", mailScope],
   rowId: ["id"],
   cells: { message: OutgoingEmail, lastError: Schema.NullOr(SendFailure) },
-});
-
-export const MailLabels = sealedTable(mailLabel, {
-  scope: ["accountId", mailScope],
-  rowId: ["accountId", "providerLabelId"],
-  cells: { name: Schema.String },
 });

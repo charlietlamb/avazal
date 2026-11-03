@@ -276,7 +276,6 @@ export const CalendarEventsLive = Layer.effect(
                       backfillCompletedAt: sql`COALESCE(${googleSyncState.backfillCompletedAt}, ${now})`,
                     }),
                   }),
-                  lastSyncedAt: now,
                   updatedAt: now,
                 })
                 .where(calendarSyncRow(calendar));
