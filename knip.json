@@ -41,10 +41,18 @@
       ]
     },
     ".": {
-      "entry": ["infra/slack/*.ts", "scripts/codemods/*.ts"],
+      "entry": [
+        "infra/slack/*.ts",
+        "scripts/codemods/*.ts",
+        "scripts/e2e/*.ts",
+        "scripts/cloud/*.ts"
+      ],
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/slack": {
+      "entry": ["scripts/*.ts"]
+    },
+    "packages/testing": {
       "entry": ["scripts/*.ts"]
     }
   },

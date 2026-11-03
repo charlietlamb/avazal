@@ -25,6 +25,7 @@ export default defineConfig({
     warmup: { clientFiles: HANDOFF_MODULES, ssrFiles: HANDOFF_MODULES },
     ...(desktop ? { hmr: { host: "localhost", port, clientPort: port } } : {}),
   },
+  preview: { host: "127.0.0.1" },
   ssr: { noExternal: [/^@avazal\//] },
   ...(readableBuild ? { build: { minify: false } } : {}),
   plugins: [
