@@ -7,6 +7,7 @@ import {
   MALFORMED_FEEDBACK,
   RULE_FEEDBACK,
 } from "../domain/check-draft";
+import type { DraftRequest } from "../domain/draft-request";
 import { withOfferedTimes } from "../domain/offered-times";
 import { type DraftPrompt, retryPrompt } from "../domain/prompt";
 import {
@@ -77,7 +78,7 @@ const totalUsage = (attempts: readonly Attempt[]): DraftUsage =>
 const modelOf = (each: Attempt) =>
   each._tag === "Malformed" ? each.model : each.generation.model;
 
-export const generateChecked = (prompt: DraftPrompt, sources: CheckSources) =>
+export const generateChecked = ({ prompt, sources }: DraftRequest) =>
   Effect.gen(function* () {
     const first = yield* attempt(prompt, sources);
     const final =

@@ -111,6 +111,11 @@ export const makeDocumentRepository = (db: DocumentDatabase) => ({
           )
         )
     )[0],
+  bindings: (org: string) =>
+    db
+      .select()
+      .from(documentBinding)
+      .where(eq(documentBinding.organizationId, org)),
   binding: async (org: string, id: string) =>
     (
       await db
