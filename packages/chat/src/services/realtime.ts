@@ -17,6 +17,7 @@ import {
   watchMembers,
 } from "../repositories/presence";
 import { capabilitiesOf } from "../repositories/rows";
+import { tracedQuery } from "../repositories/traced-query";
 import { viewerIn, viewerOf } from "../repositories/viewer";
 import type { ChatHintSignal } from "./chat-hints";
 
@@ -46,10 +47,7 @@ export class ChatRealtime extends Context.Tag("@avazal/chat/ChatRealtime")<
   ChatRealtimeShape
 >() {}
 
-const traced =
-  (name: string) =>
-  <A>(run: () => Promise<A>) =>
-    Effect.promise(run).pipe(Effect.withSpan(`ChatRealtime.${name}`));
+const traced = tracedQuery("ChatRealtime");
 
 export const ChatRealtimeLive = Layer.effect(
   ChatRealtime,

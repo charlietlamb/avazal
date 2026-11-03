@@ -32,6 +32,7 @@ import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
 import { ChatFiles, ChatMessages } from "./sealed-tables";
+import { tracedQuery } from "./traced-query";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -195,10 +196,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* sealedTablesAsync;
 
-    const traced =
-      (name: string) =>
-      <A>(run: () => Promise<A>) =>
-        Effect.promise(run).pipe(Effect.withSpan(`ChatSurfaceReads.${name}`));
+    const traced = tracedQuery("ChatSurfaceReads");
 
     const messageList = async (viewer: Viewer, rows: readonly MessageRow[]) => {
       const messages = await hydrateMessages(

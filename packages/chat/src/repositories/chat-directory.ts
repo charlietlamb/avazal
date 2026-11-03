@@ -43,6 +43,7 @@ import {
   searchFiles,
   searchPeople,
 } from "./search";
+import { tracedQuery } from "./traced-query";
 import { type Viewer, viewerIn } from "./viewer";
 
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
@@ -115,10 +116,7 @@ export class ChatDirectory extends Context.Tag("@avazal/chat/ChatDirectory")<
   ChatDirectoryShape
 >() {}
 
-const traced =
-  (name: string) =>
-  <A>(run: () => Promise<A>) =>
-    Effect.promise(run).pipe(Effect.withSpan(`ChatDirectory.${name}`));
+const traced = tracedQuery("ChatDirectory");
 
 const usergroupOf = (
   row: Opened<typeof ChatUsergroups.cells, typeof chatUsergroup.$inferSelect>

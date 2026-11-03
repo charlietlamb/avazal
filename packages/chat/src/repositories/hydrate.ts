@@ -25,6 +25,7 @@ import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
+import { messageKey } from "../domain/message-key";
 import {
   fileFromRow,
   type MessageRow,
@@ -37,9 +38,6 @@ import type { Db } from "./tx";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalIds = Schema.decodeSync(Schema.Array(ExternalId));
-
-const keyOf = (conversationId: string, messageId: string) =>
-  `${conversationId}\u0000${messageId}`;
 
 const keyed = (
   conversationColumn: AnyPgColumn,
@@ -75,7 +73,7 @@ const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
     )
     .orderBy(sql`min(${chatReaction.createdAt})`, chatReaction.emoji);
   for (const row of found) {
-    const key = keyOf(row.conversationId, row.messageId);
+    const key = messageKey(row.conversationId, row.messageId);
     const list = reactions.get(key) ?? [];
     const memberIds = toExternalIds(row.memberIds);
     list.push({ emoji: row.emoji, count: memberIds.length, memberIds });
@@ -112,7 +110,7 @@ const loadFiles = async (
     ChatFiles,
     found.map((row) => ({
       ...row.file,
-      messageKey: keyOf(row.conversationId, row.messageId),
+      messageKey: messageKey(row.conversationId, row.messageId),
     }))
   );
   for (const row of opened) {
@@ -155,7 +153,7 @@ const loadFollowing = async (
       )
     );
   return new Set(
-    found.map((row) => keyOf(row.conversationId, row.rootMessageId))
+    found.map((row) => messageKey(row.conversationId, row.rootMessageId))
   );
 };
 
@@ -199,7 +197,7 @@ const loadRootPreviews = async (
   const opened = await sealed.open(ChatMessages, found);
   return new Map(
     opened.map((row) => [
-      keyOf(row.conversationId, row.externalId),
+      messageKey(row.conversationId, row.externalId),
       previewText(row.content),
     ])
   );
@@ -306,7 +304,7 @@ export const hydrateMessages = async (
     ]);
   return opened.map((row) => {
     const fields = messageFieldsFromRow(row);
-    const key = keyOf(row.conversationId, row.externalId);
+    const key = messageKey(row.conversationId, row.externalId);
     const broadcastRoot = broadcastRootOf(row);
     return {
       conversationId: toConversationId(row.conversationId),
@@ -322,13 +320,13 @@ export const hydrateMessages = async (
           : {
               ...fields.thread,
               following: following.has(
-                keyOf(row.conversationId, fields.thread.rootId)
+                messageKey(row.conversationId, fields.thread.rootId)
               ),
               rootPreview:
                 broadcastRoot === null
                   ? null
                   : (rootPreviews.get(
-                      keyOf(row.conversationId, broadcastRoot)
+                      messageKey(row.conversationId, broadcastRoot)
                     ) ?? null),
             },
       files: files.get(key) ?? [],
@@ -339,7 +337,7 @@ export const hydrateMessages = async (
   });
 };
 
-const referencedMembers = (message: ChatMessage): readonly string[] => [
+export const referencedMembers = (message: ChatMessage): readonly string[] => [
   ...(message.author._tag === "Member" ? [message.author.memberId] : []),
   ...(message.author._tag === "App" && message.author.memberId !== null
     ? [message.author.memberId]
