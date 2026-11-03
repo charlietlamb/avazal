@@ -18,7 +18,12 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import { request } from "@/mail/mail-api";
+import {
+  conversationPath,
+  json,
+  messagePath,
+  workspacePath,
+} from "@/chat/chat-http";
 
 const decodeWorkspaces = Schema.decodeUnknownSync(
   Schema.Array(WorkspaceConnection)
@@ -33,8 +38,7 @@ const decodeThreads = Schema.decodeUnknownSync(ThreadsPage);
 const decodeEmoji = Schema.decodeUnknownSync(Schema.Array(ChatEmoji));
 const decodeEvents = Schema.decodeUnknownSync(ChatEventPage);
 
-const getJson = async (path: string, signal?: AbortSignal) =>
-  (await request(path, { signal })).json();
+const getJson = (path: string, signal?: AbortSignal) => json(path, { signal });
 
 export const fetchWorkspaces = async (signal?: AbortSignal) =>
   decodeWorkspaces(await getJson("/v1/chat/workspaces", signal));
@@ -57,10 +61,7 @@ export const fetchSidebar = async (
 export const fetchConversation = async (
   conversationId: ConversationId,
   signal?: AbortSignal
-) =>
-  decodeDetail(
-    await getJson(`/v1/chat/conversations/${conversationId}`, signal)
-  );
+) => decodeDetail(await getJson(conversationPath(conversationId), signal));
 
 export interface OlderCursor {
   readonly before: ExternalId;
@@ -74,7 +75,7 @@ export const fetchMessages = async (
 ) =>
   decodeMessages(
     await getJson(
-      `/v1/chat/conversations/${conversationId}/messages${
+      `${conversationPath(conversationId)}/messages${
         older === undefined
           ? ""
           : `?${new URLSearchParams("around" in older ? { around: older.around } : { before: older.before, limit: String(older.limit) })}`
@@ -89,10 +90,7 @@ export const fetchReplies = async (
   signal?: AbortSignal
 ) =>
   decodeThread(
-    await getJson(
-      `/v1/chat/conversations/${conversationId}/messages/${encodeURIComponent(rootId)}/replies`,
-      signal
-    )
+    await getJson(`${messagePath(conversationId, rootId)}/replies`, signal)
   );
 
 export const fetchActivity = async (
@@ -121,10 +119,7 @@ export const fetchThreads = async (
 export const fetchEmoji = async (
   workspaceId: ChatWorkspaceId,
   signal?: AbortSignal
-) =>
-  decodeEmoji(
-    await getJson(`/v1/chat/workspaces/${workspaceId}/emoji`, signal)
-  );
+) => decodeEmoji(await getJson(`${workspacePath(workspaceId)}/emoji`, signal));
 
 export const fetchChatEvents = async (
   workspaceId: ChatWorkspaceId,

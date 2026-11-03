@@ -17,6 +17,7 @@ import {
 } from "@avazal/schema/chat-saved";
 import { MessageList } from "@avazal/schema/chat-surfaces";
 import { Schema } from "effect";
+import { json, workspacePath } from "@/chat/chat-http";
 import { jsonBody, request } from "@/mail/mail-api";
 
 const decodeDrafts = Schema.decodeUnknownSync(DraftsPage);
@@ -33,9 +34,6 @@ const decodeSent = Schema.decodeUnknownSync(MessageList);
 const encodeDraft = Schema.encodeSync(SaveDraftRequest);
 const encodeLater = Schema.encodeSync(SaveLaterRequest);
 const encodePreferences = Schema.encodeSync(ChatPreferencesPatch);
-
-const json = async (path: string, init?: RequestInit) =>
-  (await request(path, init)).json();
 
 const draftParams = (key: DraftKey) =>
   new URLSearchParams({
@@ -118,4 +116,4 @@ export const setPreferences = async (patch: ChatPreferencesPatch) =>
   );
 
 export const fetchSent = async (workspaceId: ChatWorkspaceId) =>
-  decodeSent(await json(`/v1/chat/workspaces/${workspaceId}/sent`));
+  decodeSent(await json(`${workspacePath(workspaceId)}/sent`));
