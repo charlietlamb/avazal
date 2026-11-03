@@ -1,36 +1,38 @@
 import { OrganizationSettings } from "@avazal/auth/organization-settings";
-import type { AutoJoinRequest } from "@avazal/schema/organization";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiError } from "@effect/platform";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 
-export const organizationSettings = () =>
-  Effect.gen(function* () {
-    return yield* (yield* OrganizationSettings).get(yield* CurrentMember);
-  }).pipe(Effect.withSpan("OrganizationApi.settings"));
+const forbidden = () => new HttpApiError.Forbidden();
 
-export const setAutoJoin = ({
-  payload,
-}: {
-  readonly payload: AutoJoinRequest;
-}) =>
-  Effect.gen(function* () {
-    return yield* (yield* OrganizationSettings).setAutoJoin(
-      yield* CurrentMember,
-      payload.enabled
-    );
-  }).pipe(
-    Effect.catchTag("NotPermitted", () => new HttpApiError.Forbidden()),
-    Effect.withSpan("OrganizationApi.autoJoin"),
-    Effect.annotateLogs({ enabled: payload.enabled })
-  );
+export const OrganizationLive = HttpApiBuilder.group(
+  AvazalApi,
+  "organization",
+  (handlers) =>
+    Effect.gen(function* () {
+      const settings = yield* OrganizationSettings;
 
-export const refreshBrand = () =>
-  Effect.gen(function* () {
-    return yield* (yield* OrganizationSettings).refreshBrand(
-      yield* CurrentMember
-    );
-  }).pipe(
-    Effect.catchTag("NotPermitted", () => new HttpApiError.Forbidden()),
-    Effect.withSpan("OrganizationApi.refreshBrand")
-  );
+      return handlers
+        .handle("settings", () =>
+          Effect.flatMap(CurrentMember, settings.get).pipe(
+            Effect.withSpan("OrganizationApi.settings")
+          )
+        )
+        .handle("autoJoin", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            settings.setAutoJoin(member, payload.enabled)
+          ).pipe(
+            Effect.catchTag("NotPermitted", forbidden),
+            Effect.withSpan("OrganizationApi.autoJoin"),
+            Effect.annotateLogs({ enabled: payload.enabled })
+          )
+        )
+        .handle("refreshBrand", () =>
+          Effect.flatMap(CurrentMember, settings.refreshBrand).pipe(
+            Effect.catchTag("NotPermitted", forbidden),
+            Effect.withSpan("OrganizationApi.refreshBrand")
+          )
+        );
+    })
+);
