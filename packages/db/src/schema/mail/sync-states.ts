@@ -1,16 +1,15 @@
 import { and, eq, type SQLWrapper } from "drizzle-orm";
-import {
-  bigint,
-  integer,
-  jsonb,
-  pgTable,
-  primaryKey,
-  text,
-} from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { jsonb, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { mailAccount } from "./accounts";
 
 export const GMAIL_RESOURCE = "gmail";
+
+const GOOGLE_SYNC_RESOURCES = [
+  GMAIL_RESOURCE,
+  "people:otherContacts",
+  "people:connections",
+] as const;
 
 export const googleSyncState = pgTable(
   "google_sync_states",
@@ -23,12 +22,6 @@ export const googleSyncState = pgTable(
     backfillCompletedAt: instant("backfill_completed_at"),
     backfillProgressAt: instant("backfill_progress_at"),
     watchExpiresAt: instant("watch_expires_at"),
-    lastEventSeq: bigint("last_event_seq", { mode: "number" })
-      .notNull()
-      .default(0),
-    lastSyncedAt: instant("last_synced_at"),
-    tokenFailures: integer("token_failures").notNull().default(0),
-    tokenFailingSince: instant("token_failing_since"),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
@@ -38,10 +31,14 @@ export const googleSyncState = pgTable(
       [table.accountId, table.organizationId],
       [mailAccount.id, mailAccount.organizationId]
     ),
+    oneOf(
+      "google_sync_states_resource_check",
+      table.resource,
+      GOOGLE_SYNC_RESOURCES
+    ),
   ]
 );
 
-// The Gmail row also carries the account-wide token streak and event sequence.
 export const gmailSyncRow = (accountId: SQLWrapper | string) =>
   and(
     eq(googleSyncState.accountId, accountId),
