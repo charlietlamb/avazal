@@ -6,7 +6,7 @@ import {
   type SaveDocumentDraft,
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import { Clock, Effect, Layer } from "effect";
+import { DateTime, Effect, Layer } from "effect";
 import { documentContent } from "./document-content";
 import { documentHistory } from "./document-history";
 import { Documents } from "./documents";
@@ -14,6 +14,7 @@ import { databaseCall, documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
 import { DocumentSourceAccess } from "./source-access";
+import type { BindingRow } from "./sync-repository";
 
 export const DocumentsLive = Layer.effect(
   Documents,
@@ -25,11 +26,10 @@ export const DocumentsLive = Layer.effect(
     const writes = makeRevisionWrites(db);
     const history = yield* documentHistory;
     const { authorize, prepare, read } = yield* documentContent;
-    const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
     const create = (member: Member, input: CreateDocument) =>
       Effect.gen(function* () {
         const id = yield* makeBrandedId(DocumentId, "doc");
-        const time = yield* now;
+        const time = yield* DateTime.nowAsDate;
         const revision =
           input.kind === "file"
             ? yield* prepare(member, id, input.markdown ?? "", null, "native")
@@ -81,23 +81,37 @@ export const DocumentsLive = Layer.effect(
         );
         return yield* read(member, input.id);
       }).pipe(Effect.withSpan("Documents.saveDraft"));
-    const listNode = (member: Member, row: Parameters<typeof codec.node>[0]) =>
+    const visible = (member: Member, binding: BindingRow | undefined) =>
+      binding
+        ? sourceAccess
+            .check(member, binding)
+            .pipe(
+              Effect.match({ onFailure: () => false, onSuccess: () => true })
+            )
+        : Effect.succeed(true);
+    const list = (member: Member) =>
       Effect.gen(function* () {
-        const binding = yield* databaseCall(() =>
-          repo.binding(member.organizationId, row.id)
+        const [rows, bindings] = yield* databaseCall(() =>
+          Promise.all([
+            repo.list(member.organizationId),
+            repo.bindings(member.organizationId),
+          ])
         );
-        const available = binding
-          ? yield* sourceAccess
-              .check(member, binding)
-              .pipe(
-                Effect.match({ onFailure: () => false, onSuccess: () => true })
-              )
-          : true;
-        if (!available) {
-          return [];
-        }
-        return [yield* codec.node(row)];
-      });
+        const byDocument = new Map(
+          bindings.map((binding) => [binding.documentId, binding])
+        );
+        const nodes = yield* Effect.forEach(
+          rows,
+          (row) =>
+            Effect.flatMap(visible(member, byDocument.get(row.id)), (shown) =>
+              shown
+                ? Effect.map(codec.node(row), (node) => [node])
+                : Effect.succeed([])
+            ),
+          { concurrency: 8 }
+        );
+        return nodes.flat();
+      }).pipe(Effect.withSpan("Documents.list"));
     return Documents.of({
       read,
       create,
@@ -106,16 +120,7 @@ export const DocumentsLive = Layer.effect(
         saveDraft(member, input, true).pipe(
           Effect.withSpan("Documents.resolveDraft")
         ),
-      list: (member) =>
-        databaseCall(() => repo.list(member.organizationId)).pipe(
-          Effect.flatMap((rows) =>
-            Effect.forEach(rows, (row) => listNode(member, row), {
-              concurrency: 8,
-            })
-          ),
-          Effect.map((rows) => rows.flat()),
-          Effect.withSpan("Documents.list")
-        ),
+      list,
       save: (member, input) =>
         Effect.gen(function* () {
           yield* authorize(member, input.id);
@@ -140,7 +145,7 @@ export const DocumentsLive = Layer.effect(
             input.id,
             input.name
           );
-          const time = yield* now;
+          const time = yield* DateTime.nowAsDate;
           const row = yield* databaseCall(() =>
             repo.move(
               member.organizationId,
@@ -156,7 +161,7 @@ export const DocumentsLive = Layer.effect(
       archive: (member, input) =>
         Effect.gen(function* () {
           yield* authorize(member, input.id);
-          const time = yield* now;
+          const time = yield* DateTime.nowAsDate;
           yield* databaseCall(() =>
             repo.archive(
               member.organizationId,
