@@ -19,3 +19,7 @@ Use the shared dropdown/menu components for product choices. Do not use native `
 ## Desktop QA
 
 Do not launch visible Electron QA on Charlie's working desktop. AeroSpace workspace rules and `showInactive()` did not prevent focus disruption. Use headless browser and command-line checks here; run native Electron verification in a separate desktop session or VM. Do not restart the installed app while Charlie is working.
+
+## End-to-end validation
+
+Read `.agents/skills/cloud-e2e/SKILL.md` before running or fixing e2e tests. In a cloud session start with `bash scripts/cloud/setup.sh && bash scripts/cloud/session.sh`; the hermetic tiers (`bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration`) need no Docker and no secrets.

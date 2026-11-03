@@ -1,3 +1,4 @@
+import { highlightCodeIn } from "@avazal/ui/lib/code-highlight";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useMemo } from "react";
@@ -28,6 +29,7 @@ export function DocumentReader({ markdown }: { readonly markdown: string }) {
           return;
         }
         node.replaceChildren(html?.cloneNode(true) ?? "");
+        highlightCodeIn(node);
         const openLink = openObjectOnClick(openObject);
         node.addEventListener("click", openLink);
         return () => node.removeEventListener("click", openLink);

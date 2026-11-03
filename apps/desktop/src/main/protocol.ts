@@ -44,7 +44,7 @@ export const registerAppScheme = () =>
 export const contentSecurityPolicy = (devOrigin: string | undefined) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${devOrigin ? ` ${devOrigin}` : ""}`,
+    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${devOrigin ? ` ${devOrigin}` : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",

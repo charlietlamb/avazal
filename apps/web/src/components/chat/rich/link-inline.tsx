@@ -1,43 +1,16 @@
-import { Avatar } from "@avazal/ui/components/avatar";
 import { Pill } from "@avazal/ui/components/pill";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { GlobeSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { linkLabel, needsTitle } from "@/chat/link-label";
 import { linkTitleQuery } from "@/chat/link-title-queries";
+import { LinkFavicon } from "@/components/chat/link-favicon";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 import { useLinkTitle } from "@/components/chat/rich/link-titles";
 import { ObjectPill } from "@/objects/object-pill";
 import { refOf } from "@/objects/ref-queries";
 
-const FAVICON_SIZE = 64;
-
-const hostOf = (url: string): string | null => {
-  try {
-    return new URL(url).hostname || null;
-  } catch {
-    return null;
-  }
-};
-
-function LinkFavicon({ url }: { readonly url: string }) {
-  const [failed, setFailed] = useState(false);
-  const host = hostOf(url);
-  if (host === null || failed) {
-    return <Pill.Icon render={<GlobeSimpleIcon weight="bold" />} />;
-  }
-  return (
-    <Avatar className="size-3.5 rounded-xs after:hidden" size={16}>
-      <Avatar.Image
-        alt=""
-        className="object-contain"
-        onLoadingStatusChange={(status) => setFailed(status === "error")}
-        src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=${FAVICON_SIZE}`}
-      />
-    </Avatar>
-  );
-}
+const GLOBE = <Pill.Icon render={<GlobeSimpleIcon weight="bold" />} />;
 
 export function LinkInline({ inline }: InlineProps<"Link">) {
   const { url } = inline;
@@ -55,7 +28,7 @@ export function LinkInline({ inline }: InlineProps<"Link">) {
   if (ref !== null) {
     return (
       <ObjectPill
-        fallbackIcon={<LinkFavicon url={url} />}
+        fallbackIcon={<LinkFavicon fallback={GLOBE} url={url} />}
         objectRef={ref}
         text={text}
         url={url}
@@ -71,7 +44,7 @@ export function LinkInline({ inline }: InlineProps<"Link">) {
       target="_blank"
       title={url}
     >
-      <LinkFavicon url={url} />
+      <LinkFavicon fallback={GLOBE} url={url} />
       <Pill.Label>{label}</Pill.Label>
       {detail === null ? null : <Pill.Detail>{detail}</Pill.Detail>}
     </a>

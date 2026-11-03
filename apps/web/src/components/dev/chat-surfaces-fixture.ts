@@ -1,5 +1,4 @@
 import type { Member } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
 import type { ChatList, ListItem } from "@avazal/schema/chat-lists";
 import type { ChatFile } from "@avazal/schema/chat-message";
@@ -8,14 +7,12 @@ import type {
   CanvasDocument,
   FileEntry,
   HuddlesPage,
-  MessageList,
   ProviderLink,
 } from "@avazal/schema/chat-surfaces";
 import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   conversationIdOf,
   fixtureMembers,
-  fixtureMessage,
 } from "@/components/dev/chat-fixture-board";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
 import {
@@ -439,26 +436,4 @@ export const FIXTURE_BOOKMARKS: BookmarkList = {
       "Bk2"
     ),
   ],
-};
-
-const PIN_COUNT = 3;
-
-export const fixturePins = (conversationId: ConversationId): MessageList => {
-  const conversation = board.conversations.find(
-    (candidate) =>
-      conversationIdOf(candidate.fields.externalId) === conversationId
-  );
-  const messages = (conversation?.messages ?? [])
-    .filter(
-      (message) =>
-        message.thread === null || message.thread.rootId === message.id
-    )
-    .slice(0, PIN_COUNT);
-  return {
-    messages:
-      conversation === undefined
-        ? []
-        : messages.map((message) => fixtureMessage(conversation, message)),
-    members: SURFACE_MEMBERS,
-  };
 };

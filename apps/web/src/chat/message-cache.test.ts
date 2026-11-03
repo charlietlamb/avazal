@@ -11,7 +11,6 @@ import {
   unreadCount,
   unreadTarget,
   updateThreadPage,
-  withPin,
   withSidebarUnread,
 } from "@/chat/message-cache";
 
@@ -250,28 +249,5 @@ describe("read state", () => {
       [2, 1],
       [5, 2],
     ]);
-  });
-});
-
-describe("withPin", () => {
-  const older = { ...message("1", "2026-10-25T09:00:00Z"), pinned: true };
-  const target = message("2", "2026-10-25T09:05:00Z");
-
-  test("pinning puts the message first, marked pinned", () => {
-    const pins = withPin({ messages: [older], members: [] }, target, true);
-    expect(pins.messages.map((pin) => `${pin.id}:${pin.pinned}`)).toEqual([
-      "2:true",
-      "1:true",
-    ]);
-  });
-
-  test("unpinning drops only that message", () => {
-    const pinned = { ...target, pinned: true };
-    const pins = withPin(
-      { messages: [pinned, older], members: [] },
-      target,
-      false
-    );
-    expect(pins.messages.map((pin) => String(pin.id))).toEqual(["1"]);
   });
 });

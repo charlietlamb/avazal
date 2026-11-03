@@ -21,6 +21,7 @@ import { Plugin } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { Milkdown, useEditor } from "@milkdown/react";
 import { useEffectEvent, useRef, useState } from "react";
+import { codeHighlightPlugin } from "@/documents/editor-code-highlight";
 import { editorInputRules } from "@/documents/editor-input-rules";
 import { editorKeyDown } from "@/documents/editor-keydown";
 import { openLinkAt } from "@/documents/editor-links";
@@ -104,6 +105,7 @@ export function RichEditor({ value, onChange, onReady }: Props) {
           }));
           ctx.update(prosePluginsCtx, (plugins) => [
             ...plugins,
+            codeHighlightPlugin(),
             new Plugin({
               props: {
                 nodeViews: { list_item: taskListView },

@@ -1,3 +1,5 @@
+@reference "../styles/globals.css";
+
 .document-prose {
   font-size: 14px;
   line-height: 22px;
@@ -132,23 +134,7 @@
   text-decoration-color: currentColor;
 }
 .document-prose table {
-  width: 100%;
-  font-size: 13px;
-  line-height: 20px;
-  border-collapse: collapse;
-}
-.document-prose :is(th, td) {
-  padding: 8px 12px;
-  vertical-align: top;
-  text-align: left;
-  border: 1px solid var(--color-border);
-}
-.document-prose th {
-  font-weight: 600;
-  background: var(--color-chip);
-}
-.document-prose :is(th, td) p {
-  margin: 0;
+  @apply grid-table;
 }
 .document-prose .ProseMirror {
   min-height: 320px;
@@ -161,30 +147,16 @@
   max-width: 100%;
   height: auto;
 }
-.document-prose code,
 .document-prose [data-type="html"] {
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 18px;
 }
 .document-prose code {
-  padding: 1.25px 5px;
-  color: var(--color-ink-secondary);
-  background: var(--color-chip);
-  border-radius: 4px;
+  @apply code-inline;
 }
 .document-prose pre {
-  padding: 12px 16px;
-  overflow-x: auto;
-  line-height: 20px;
-  overflow-wrap: normal;
-  background: var(--color-raised);
-  border-radius: var(--radius-control);
-}
-.document-prose pre code {
-  padding: 0;
-  color: inherit;
-  background: none;
+  @apply code-block;
 }
 .document-prose blockquote {
   padding-left: 14px;

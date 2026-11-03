@@ -9,7 +9,6 @@ import type {
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage, Reaction } from "@avazal/schema/chat-message";
 import { EMPTY_RICH_TEXT, type RichText } from "@avazal/schema/chat-rich-text";
-import type { MessageList } from "@avazal/schema/chat-surfaces";
 import { isUnreadFor } from "@/chat/stream-items";
 
 export interface MessageRef {
@@ -79,18 +78,6 @@ export const tombstoned =
 export const pinnedAs =
   (pinned: boolean): MessageUpdate =>
   (message) => ({ ...message, pinned });
-
-export const withPin = (
-  pins: MessageList,
-  message: ChatMessage,
-  pinned: boolean
-): MessageList => {
-  const others = pins.messages.filter((pin) => pin.id !== message.id);
-  return {
-    ...pins,
-    messages: pinned ? [{ ...message, pinned }, ...others] : others,
-  };
-};
 
 export const edited =
   (content: RichText, at: Date): MessageUpdate =>

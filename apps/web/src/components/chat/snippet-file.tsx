@@ -1,9 +1,9 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
+import { CODE_LINE_PX, CodeText } from "@avazal/ui/components/code-text";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { useState } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
-import { CODE_LINE_PX, CodeText } from "@/components/chat/code-text";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { SentFileChip } from "@/components/chat/sent-file-chip";
 import { useFileText } from "@/components/chat/use-file-text";
@@ -11,15 +11,9 @@ import { fileExtension } from "@/mail/compose-attachments";
 
 const FOLD_LINES = 8;
 const BYTES_PER_LINE = 36;
-const PLAIN_TYPES: ReadonlySet<string> = new Set(["text", "post", "auto"]);
 
 const estimatedLines = (file: ChatFile) =>
   Math.max(1, Math.ceil((file.size ?? BYTES_PER_LINE) / BYTES_PER_LINE));
-
-const languageOf = (file: ChatFile) =>
-  file.fileType === null || PLAIN_TYPES.has(file.fileType)
-    ? null
-    : file.fileType;
 
 const bodyHeight = (lines: number, loaded: boolean, folded: boolean) => {
   if (folded) {
@@ -58,7 +52,7 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
   );
   return (
     <div
-      className="flex w-160 max-w-full flex-col overflow-hidden rounded-control bg-raised ring-1 ring-border ring-inset"
+      className="code-frame flex w-160 max-w-full flex-col overflow-hidden"
       data-snippet=""
     >
       <div className="flex h-8 shrink-0 items-center gap-1.5 border-border-subtle border-b pr-2 pl-3 text-xs">
@@ -82,7 +76,7 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
         <CodeText
           className="overflow-hidden"
           code={code ?? ""}
-          language={languageOf(file)}
+          language={file.fileType}
           style={{ height: bodyHeight(lines, code !== undefined, folded) }}
         />
         {folded ? (

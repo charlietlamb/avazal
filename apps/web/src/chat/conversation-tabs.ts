@@ -2,7 +2,6 @@ import type { ConversationTab } from "@avazal/schema/chat";
 import type { ConversationPanel } from "@/chat/chat-view";
 
 export interface TabEntry {
-  readonly count: number | null;
   readonly key: string;
   readonly label: string;
   readonly panel: ConversationPanel;
@@ -22,7 +21,6 @@ const fileTabs = (
       {
         key: `${kind}:${tab.fileId}`,
         label: tab.label.trim() || (kind === "canvas" ? "Canvas" : "List"),
-        count: null,
         panel: { kind, fileId: tab.fileId },
       },
     ];
@@ -30,26 +28,10 @@ const fileTabs = (
 };
 
 export const conversationTabs = (
-  tabs: readonly ConversationTab[],
-  pins: { readonly count: number | null } | null
+  tabs: readonly ConversationTab[]
 ): readonly TabEntry[] => [
-  {
-    key: "messages",
-    label: "Messages",
-    count: null,
-    panel: { kind: "messages" },
-  },
-  { key: "files", label: "Files", count: null, panel: { kind: "files" } },
-  ...(pins !== null && pins.count !== null && pins.count > 0
-    ? [
-        {
-          key: "pins",
-          label: "Pins",
-          count: pins.count,
-          panel: { kind: "pins" } as const,
-        },
-      ]
-    : []),
+  { key: "messages", label: "Messages", panel: { kind: "messages" } },
+  { key: "files", label: "Files", panel: { kind: "files" } },
   ...fileTabs(tabs, "canvas"),
   ...fileTabs(tabs, "list"),
 ];

@@ -1,11 +1,8 @@
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
-import type {
-  AppTable,
-  TableAlign,
-  TableColumn,
-} from "@/chat/app-content/app-content";
+import type { AppDataTable, DataCell } from "@/chat/app-content/app-content";
+import { columnAlign } from "@/chat/app-content/data-table-view";
 import { plainRich } from "@/chat/app-content/slack-text";
 
 const Cell = Schema.Union(
@@ -24,7 +21,6 @@ export const TableBlock = Schema.Struct({
       Schema.NullOr(
         Schema.Struct({
           align: Schema.optional(Schema.Literal("left", "center", "right")),
-          is_wrapped: Schema.optional(Schema.Boolean),
         })
       )
     )
@@ -33,6 +29,10 @@ export const TableBlock = Schema.Struct({
 type TableBlock = typeof TableBlock.Type;
 
 const decodeCell = Schema.decodeUnknownOption(Cell);
+
+const TABLE_PAGE_SIZE = 10;
+
+const NUMBER_NOISE = /[^\d.-]/g;
 
 const NUMERIC = /^[\s+\-−$€£¥]*\d[\d,.\s]*(?:%|[kKmMbB])?\s*$/;
 
@@ -45,6 +45,16 @@ const cell = (raw: unknown): RichText =>
         : Option.getOrElse(fromRichTextBlocks([decoded]), () => plainRich("")),
   });
 
+const dataCell = (text: RichText, numeric: boolean): DataCell => {
+  const plain = plainText(text).trim();
+  const value = Number(plain.replace(NUMBER_NOISE, ""));
+  return {
+    control: null,
+    sort: numeric && plain !== "" && Number.isFinite(value) ? value : plain,
+    text,
+  };
+};
+
 const isNumeric = (rows: readonly (readonly RichText[])[], index: number) => {
   const values = rows
     .map((row) => plainText(row[index] ?? { blocks: [] }).trim())
@@ -52,18 +62,25 @@ const isNumeric = (rows: readonly (readonly RichText[])[], index: number) => {
   return values.length > 0 && values.every((value) => NUMERIC.test(value));
 };
 
-export const table = (block: TableBlock): AppTable => {
+export const table = (block: TableBlock): AppDataTable => {
   const [header = [], ...body] = block.rows.map((row) => row.map(cell));
   const width = Math.max(header.length, ...body.map((row) => row.length));
-  const columns = Array.from({ length: width }, (_, index): TableColumn => {
-    const setting = block.column_settings?.[index] ?? null;
-    const numeric = isNumeric(body, index);
-    const fallback: TableAlign = numeric ? "right" : "left";
-    return {
-      align: setting?.align ?? fallback,
-      numeric,
-      wrapped: setting?.is_wrapped === true,
-    };
-  });
-  return { columns, header, rows: body };
+  const numeric = Array.from({ length: width }, (_, index) =>
+    isNumeric(body, index)
+  );
+  const rows = [header, ...body].map((row, at) =>
+    numeric.map((isNumber, index) =>
+      dataCell(row[index] ?? plainRich(""), at > 0 && isNumber)
+    )
+  );
+  const fallback = columnAlign(rows, width);
+  return {
+    align: fallback.map(
+      (align, index) => block.column_settings?.[index]?.align ?? align
+    ),
+    caption: null,
+    pageSize: TABLE_PAGE_SIZE,
+    rowHeader: null,
+    rows,
+  };
 };

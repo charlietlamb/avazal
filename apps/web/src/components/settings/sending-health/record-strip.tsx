@@ -14,12 +14,7 @@ export function RecordStrip({ record }: { readonly record: DnsRecord }) {
         {record.value}
       </code>
       <span className="flex size-7 shrink-0 items-center justify-center">
-        <CopyButton
-          className="text-ink-faint"
-          label="Copy value"
-          size="inline"
-          value={record.value}
-        />
+        <CopyButton label="Copy value" size="inline" value={record.value} />
       </span>
     </div>
   );

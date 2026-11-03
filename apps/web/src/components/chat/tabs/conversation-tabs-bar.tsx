@@ -6,7 +6,6 @@ import {
   ListChecksIcon,
   NoteIcon,
   PaperclipIcon,
-  PushPinIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -15,10 +14,9 @@ import type { ConversationPanel } from "@/chat/chat-view";
 import { conversationTabs, panelKey } from "@/chat/conversation-tabs";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useBookmarkMutations } from "@/chat/surfaces-mutations";
-import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
+import { bookmarksQuery } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { useCanvasWarmup } from "@/chat/use-canvas-warmup";
-import { usePinsSync } from "@/chat/use-pins-sync";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
@@ -29,7 +27,6 @@ import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
 const TAB_ICONS: Record<ConversationPanel["kind"], ReactNode> = {
   messages: <ChatCircleIcon aria-hidden="true" />,
   files: <PaperclipIcon aria-hidden="true" />,
-  pins: <PushPinIcon aria-hidden="true" />,
   canvas: <NoteIcon aria-hidden="true" />,
   list: <ListChecksIcon aria-hidden="true" />,
 };
@@ -46,21 +43,13 @@ export function ConversationTabsBar({
   const backend = useSurfacesBackend();
   const { capabilities, workspaceId } = useChatDirectory();
   const ui = useSurfacesUi();
-  const withPins = capabilities?.pins === true;
   const withBookmarks = capabilities?.bookmarks === true;
-  const pins = useQuery(
-    pinsQuery(backend, workspaceId, conversation.id, withPins)
-  );
   const bookmarks = useQuery(
     bookmarksQuery(backend, workspaceId, conversation.id, withBookmarks)
   );
-  usePinsSync(workspaceId, conversation.id, withPins);
   const service = capabilities?.linkOut?.label ?? "The chat service";
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
-  const tabs = conversationTabs(
-    conversation.tabs,
-    withPins ? { count: pins.data?.messages.length ?? null } : null
-  );
+  const tabs = conversationTabs(conversation.tabs);
   const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
   const active = panelKey(panel);
   const firstCanvas = tabs.find((tab) => tab.panel.kind === "canvas")?.panel;
@@ -83,7 +72,6 @@ export function ConversationTabsBar({
           {tabs.map((tab) => (
             <ConversationTab
               active={tab.key === active}
-              count={tab.count}
               icon={TAB_ICONS[tab.panel.kind]}
               key={tab.key}
               onIntent={

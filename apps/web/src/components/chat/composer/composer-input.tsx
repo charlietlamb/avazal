@@ -9,7 +9,7 @@ const TOKENS =
   "[&_[data-token]_img]:inline-block [&_[data-token]_img]:size-4 [&_[data-token]_img]:align-text-bottom";
 
 const BLOCKS =
-  "[&_a]:text-ink [&_a]:underline [&_a]:decoration-ink-faint [&_a]:underline-offset-2 [&_b]:font-semibold [&_b]:text-ink [&_blockquote]:border-edge [&_blockquote]:border-l-2 [&_blockquote]:pl-2.5 [&_blockquote]:text-ink-muted [&_code]:rounded-item [&_code]:bg-alpha-8 [&_code]:px-1.25 [&_code]:py-px [&_code]:font-mono [&_code]:text-ink-menu [&_code]:text-xs [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:my-0.5 [&_pre]:whitespace-pre-wrap [&_pre]:rounded-control [&_pre]:bg-panel [&_pre]:px-3 [&_pre]:py-2 [&_pre]:font-mono [&_pre]:text-ink-secondary [&_pre]:text-xs [&_pre]:leading-4.5 [&_pre]:ring-1 [&_pre]:ring-border [&_pre]:ring-inset [&_ul]:list-disc [&_ul]:pl-5";
+  "[&_a]:text-ink [&_a]:underline [&_a]:decoration-ink-faint [&_a]:underline-offset-2 [&_b]:font-semibold [&_b]:text-ink [&_blockquote]:border-edge [&_blockquote]:border-l-2 [&_blockquote]:pl-2.5 [&_blockquote]:text-ink-muted [&_code]:code-inline [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:my-0.5 [&_pre]:code-block [&_ul]:list-disc [&_ul]:pl-5";
 
 export function ComposerInput({ className }: { readonly className?: string }) {
   const { actions, meta, state } = useComposer();

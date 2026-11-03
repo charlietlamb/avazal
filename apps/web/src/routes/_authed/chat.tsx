@@ -9,7 +9,7 @@ import {
 } from "@/chat/chat-queries";
 import { chatView, validateChatSearch } from "@/chat/chat-view";
 import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
-import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
+import { bookmarksQuery } from "@/chat/surfaces-queries";
 import { useChatConnectResult } from "@/chat/use-chat-connect-result";
 import { selectConnection } from "@/chat/workspace-state";
 import { ChatPage } from "@/components/chat/chat-page";
@@ -56,14 +56,6 @@ export const Route = createFileRoute("/_authed/chat")({
                 id,
                 deps.conversation,
                 capabilities.bookmarks
-              )
-            ),
-            queryClient.prefetchQuery(
-              pinsQuery(
-                API_SURFACES_BACKEND,
-                id,
-                deps.conversation,
-                capabilities.pins
               )
             ),
           ]),

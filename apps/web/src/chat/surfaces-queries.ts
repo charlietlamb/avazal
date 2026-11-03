@@ -48,26 +48,6 @@ export const conversationFilesQuery = (
     meta: INLINE_ERRORS,
   });
 
-export const pinsKey = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId
-) => [...workspaceKey(workspaceId), "pins", conversationId] as const;
-
-export const pinsQuery = (
-  backend: SurfacesBackend,
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId,
-  enabled: boolean
-) =>
-  queryOptions({
-    queryKey: pinsKey(workspaceId, conversationId),
-    queryFn: enabled
-      ? ({ signal }) => backend.fetchPins(conversationId, signal)
-      : skipToken,
-    staleTime: SURFACES_STALE_MS,
-    meta: INLINE_ERRORS,
-  });
-
 export const bookmarksKey = (
   workspaceId: ChatWorkspaceId | null,
   conversationId: ConversationId

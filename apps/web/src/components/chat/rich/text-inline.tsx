@@ -8,8 +8,7 @@ const styleClass = (style: TextStyle | undefined) =>
     style?.italic && "italic",
     style?.underline && "underline underline-offset-3",
     style?.strike && "text-ink-faint line-through",
-    style?.code &&
-      "inline-block rounded-item bg-chip px-1.25 py-px font-mono text-ink-menu text-xs leading-4.5"
+    style?.code && "code-inline"
   );
 
 export function TextInline({ inline }: InlineProps<"Text">) {

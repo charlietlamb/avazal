@@ -40,7 +40,6 @@
     "@milkdown/kit": "7.23.0",
     "@milkdown/react": "7.23.0",
     "@phosphor-icons/react": "catalog:",
-    "@pierre/highlights": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",

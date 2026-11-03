@@ -13,56 +13,29 @@ const tab = (
   fileId: fileId === null ? null : ExternalId.make(fileId),
 });
 
-const labels = (
-  tabs: readonly ConversationTab[],
-  pins: boolean,
-  count: number | null = null
-) =>
-  conversationTabs(tabs, pins ? { count } : null).map((entry) =>
-    entry.count === null ? entry.label : `${entry.label} ${entry.count}`
-  );
+const labels = (tabs: readonly ConversationTab[]) =>
+  conversationTabs(tabs).map((entry) => entry.label);
 
 describe("conversationTabs", () => {
-  test("empty or unknown pin counts do not add a Pins tab", () => {
-    expect(labels([tab("pins", "Pins")], true, 0)).toEqual([
-      "Messages",
-      "Files",
-    ]);
-    expect(labels([], true, null)).toEqual(["Messages", "Files"]);
+  test("Avazal order: messages, files, canvases, lists; pins never show", () => {
+    expect(
+      labels([
+        tab("list", "Q4 launch tracker", "F0LIST"),
+        tab("pins", "Pins"),
+        tab("canvas", "Pilot plan", "F0CANVAS"),
+        tab("files", "Files"),
+      ])
+    ).toEqual(["Messages", "Files", "Pilot plan", "Q4 launch tracker"]);
   });
 
-  test("Avazal order: messages, files, pins, canvases, lists", () => {
+  test("duplicate file tabs collapse", () => {
     expect(
-      labels(
-        [
-          tab("list", "Q4 launch tracker", "F0LIST"),
-          tab("pins", "Pins"),
-          tab("canvas", "Pilot plan", "F0CANVAS"),
-          tab("files", "Files"),
-        ],
-        true,
-        3
-      )
-    ).toEqual([
-      "Messages",
-      "Files",
-      "Pins 3",
-      "Pilot plan",
-      "Q4 launch tracker",
-    ]);
-  });
-
-  test("pins hide without the capability and duplicates collapse", () => {
-    expect(
-      labels(
-        [tab("canvas", "Plan", "F1"), tab("canvas", "Plan again", "F1")],
-        false
-      )
+      labels([tab("canvas", "Plan", "F1"), tab("canvas", "Plan again", "F1")])
     ).toEqual(["Messages", "Files", "Plan"]);
   });
 
   test("file tabs carry their panel", () => {
-    const [, , canvas] = conversationTabs([tab("canvas", "Plan", "F1")], null);
+    const [, , canvas] = conversationTabs([tab("canvas", "Plan", "F1")]);
     expect(canvas?.panel).toEqual({
       kind: "canvas",
       fileId: ExternalId.make("F1"),

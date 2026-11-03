@@ -1,4 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { LinkFavicon } from "@/components/chat/link-favicon";
 
 export const ATTACHMENT_CARD = "flex w-170 max-w-full flex-col gap-0.5";
 
@@ -41,13 +42,20 @@ export function SourceIcon({
 export function AttachmentSource({
   iconUrl,
   label,
+  linkUrl,
 }: {
   readonly iconUrl: string | null;
   readonly label: string;
+  readonly linkUrl?: string;
 }) {
+  const icon = <SourceIcon className="size-3.5 rounded-xs" url={iconUrl} />;
   return (
     <span className="flex items-center gap-1.5 text-ink-faint text-xs">
-      <SourceIcon className="size-3.5 rounded-xs" url={iconUrl} />
+      {linkUrl === undefined ? (
+        icon
+      ) : (
+        <LinkFavicon fallback={icon} url={linkUrl} />
+      )}
       {label}
     </span>
   );
