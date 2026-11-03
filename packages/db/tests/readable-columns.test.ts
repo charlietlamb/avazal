@@ -31,6 +31,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "calendar_calendars.channel_id": "push channel id",
   "calendar_calendars.channel_resource_id": "push channel resource id",
   "calendar_calendars.channel_token_hash": "hash of the push channel token",
+  "calendar_calendars.sync_token": CURSOR,
   "calendar_events.id": ID,
   "calendar_events.organization_id": ID,
   "calendar_events.account_id": ID,
@@ -49,7 +50,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "calendar_holds.user_id": ID,
   "calendar_holds.account_id": ID,
   "calendar_holds.draft_id": ID,
-  "calendar_holds.calendar_id": "Google calendar id",
+  "calendar_holds.google_calendar_id": "Google calendar id",
   "calendar_holds.google_event_id": "Google event id",
   "calendar_holds.etag": "Google etag",
   "calendar_holds.state": ENUM,
@@ -223,8 +224,6 @@ const READABLE: Readonly<Record<string, string>> = {
   "document_revisions.parent_revision_id": "prior revision id for history",
   "document_revisions.actor_id": "author user id, not a display name",
   "document_revisions.origin": "native, draft or remote revision tag",
-  "document_revisions.object_key":
-    "server-generated org/document/revision ids and ciphertext filename; no title or body",
   "document_drafts.document_id": ID,
   "document_drafts.organization_id": ID,
   "document_drafts.author_id": "user id enforcing private draft ownership",
@@ -241,8 +240,6 @@ const READABLE: Readonly<Record<string, string>> = {
     "opaque provider workspace id for identity",
   "document_bindings.remote_object_id":
     "opaque provider document id for sync and deduplication",
-  "document_bindings.connection_id":
-    "connection record id, never an OAuth token",
   "document_bindings.actor_id": "user id for background membership rechecks",
   "document_bindings.base_revision_id": "last reconciled immutable revision id",
   "document_sync_operations.id": ID,

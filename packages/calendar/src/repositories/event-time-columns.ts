@@ -1,10 +1,5 @@
 import { calendarEvent } from "@avazal/db/schema";
-import {
-  CalendarDate,
-  EventKind,
-  type EventTime,
-} from "@avazal/schema/calendar";
-import { Schema } from "effect";
+import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
 
 export const storedEventTimeFields = {
   timeKind: calendarEvent.timeKind,
@@ -60,8 +55,3 @@ export const storedEventTime = (
       }
     : undefined;
 };
-
-const isEventKind = Schema.is(EventKind);
-
-export const storedEventKind = (kind: string): EventKind =>
-  isEventKind(kind) ? kind : "default";

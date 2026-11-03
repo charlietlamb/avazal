@@ -1,3 +1,5 @@
+import { Database } from "@avazal/db/client";
+import { chatWorkspace } from "@avazal/db/schema";
 import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestBucket } from "@avazal/testing/test-bucket";
 import { Effect, Layer } from "effect";
@@ -30,6 +32,21 @@ export const TestDocumentContentStore = Layer.scoped(
     return yield* makeDocumentContentStore(files);
   })
 );
+export const seedChatWorkspace = (organizationId: string, id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(chatWorkspace).values({
+        id,
+        organizationId,
+        provider: "slack",
+        externalId: `T${id}`,
+        name: new Uint8Array(),
+        status: "live",
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      })
+    )
+  );
 export const TestDocuments = DocumentsLive.pipe(
   Layer.provideMerge(TestDocumentContentStore),
   Layer.provide(DocumentSourceAccessDenied)

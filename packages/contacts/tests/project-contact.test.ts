@@ -53,7 +53,6 @@ test("a contact's derived fields fold from its interactions", () => {
       NOW
     )
   ).toEqual({
-    firstSeenAt: hoursAgo(100),
     lastEmailedAt: hoursAgo(10),
     lastMetAt: null,
     nextMeetingAt: null,

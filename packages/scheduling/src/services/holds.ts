@@ -7,19 +7,10 @@ import { makeId } from "@avazal/ids";
 import {
   type Hold,
   type HoldExpiry,
-  HoldStateTag,
   HoldsUnavailable,
 } from "@avazal/schema/holds";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
-import {
-  Context,
-  DateTime,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
 import { holdEventId, holdTitle } from "../domain/hold";
 import { Preferences } from "../preferences";
 import {
@@ -68,14 +59,12 @@ const EXPIRY: Readonly<Record<HoldExpiry, Duration.DurationInput>> = {
   "1w": "7 days",
 };
 
-const decodeState = Schema.decodeUnknownSync(HoldStateTag);
-
 const toHold = (row: HoldRow): Hold => ({
   id: row.id,
   start: row.slotStart,
   end: row.slotEnd,
   label: row.label,
-  state: decodeState(row.state),
+  state: row.state,
   expiresAt: row.expiresAt,
 });
 
@@ -108,13 +97,13 @@ export const HoldsLive = Layer.effect(
         if (account === undefined) {
           return yield* unavailable("NoCalendar");
         }
-        const calendarId =
+        const googleCalendarId =
           (yield* Effect.promise(() =>
             readPrimaryCalendarId(db, account.id)
           )) ?? account.email;
-        return calendarId === null
+        return googleCalendarId === null
           ? yield* unavailable("NoCalendar")
-          : { accountId: account.id, calendarId };
+          : { accountId: account.id, googleCalendarId };
       });
 
     const draftRows = (draftId: string) => holds.draft(draftId);
@@ -133,7 +122,7 @@ export const HoldsLive = Layer.effect(
       expiry: HoldExpiry
     ) =>
       Effect.gen(function* () {
-        const { accountId, calendarId } = yield* holdCalendar(userId);
+        const { accountId, googleCalendarId } = yield* holdCalendar(userId);
         const { holds: visibility } = yield* preferences.get(
           userId,
           Option.none()
@@ -152,7 +141,7 @@ export const HoldsLive = Layer.effect(
               userId,
               accountId,
               draftId,
-              calendarId,
+              googleCalendarId,
               slotStart: slot.start,
               slotEnd: slot.end,
               label: slot.label,
@@ -166,7 +155,7 @@ export const HoldsLive = Layer.effect(
               return;
             }
             yield* calendar
-              .insertEvent(row.accountId, row.calendarId, {
+              .insertEvent(row.accountId, row.googleCalendarId, {
                 id: row.googleEventId,
                 holdId: row.id,
                 summary: holdTitle(draft.subject),
@@ -219,7 +208,7 @@ export const HoldsLive = Layer.effect(
         }
         const event = { id: row.googleEventId, etag: row.etag };
         const etag = yield* calendar
-          .patchEvent(row.accountId, row.calendarId, event, {
+          .patchEvent(row.accountId, row.googleCalendarId, event, {
             ...meeting,
             transparency: "opaque",
             sendUpdates: "all",
@@ -229,7 +218,7 @@ export const HoldsLive = Layer.effect(
             // A retry after Google took the invite but we lost the reply.
             Effect.catchTag("EventChanged", () =>
               calendar
-                .event(row.accountId, row.calendarId, event.id)
+                .event(row.accountId, row.googleCalendarId, event.id)
                 .pipe(
                   Effect.flatMap((current) =>
                     Option.isSome(current) &&
@@ -293,7 +282,7 @@ export const HoldsLive = Layer.effect(
             unseen,
             (row) =>
               calendar
-                .event(row.accountId, row.calendarId, row.googleEventId)
+                .event(row.accountId, row.googleCalendarId, row.googleEventId)
                 .pipe(
                   Effect.flatMap((event) =>
                     Option.isNone(event) || event.value.status === "cancelled"

@@ -3,11 +3,15 @@ import { makeBrandedId } from "@avazal/ids";
 import {
   DocumentInvalid,
   DocumentRevisionId,
+  type DocumentRevisionOrigin,
   type DocumentId as Id,
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { DateTime, Effect, Schema } from "effect";
-import { DocumentContentStore } from "./repositories/content-store";
+import {
+  DocumentContentStore,
+  revisionObjectKey,
+} from "./repositories/content-store";
 import { databaseCall, documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
@@ -34,14 +38,14 @@ export const documentContent = Effect.gen(function* () {
     );
   const revisionMarkdown = (org: string, id: string, revisionId: string) =>
     databaseCall(() => repo.revision(org, id, revisionId)).pipe(
-      Effect.flatMap((row) => content.get(row.objectKey))
+      Effect.flatMap((row) => content.get(revisionObjectKey(row)))
     );
   const prepare = (
     member: Member,
     id: Id,
     markdown: string,
     parentRevisionId: string | null,
-    origin: "native" | "draft" | "remote"
+    origin: DocumentRevisionOrigin
   ) =>
     Effect.gen(function* () {
       const bytes = new TextEncoder().encode(markdown).length;
@@ -51,8 +55,15 @@ export const documentContent = Effect.gen(function* () {
         });
       }
       const revisionId = yield* makeBrandedId(DocumentRevisionId, "drev");
-      const objectKey = `org/${member.organizationId}/documents/${id}/revisions/${revisionId}/body.enc`;
-      yield* content.put(member.organizationId, objectKey, markdown);
+      yield* content.put(
+        member.organizationId,
+        revisionObjectKey({
+          id: revisionId,
+          documentId: id,
+          organizationId: member.organizationId,
+        }),
+        markdown
+      );
       return {
         id: revisionId,
         documentId: id,
@@ -60,7 +71,6 @@ export const documentContent = Effect.gen(function* () {
         parentRevisionId,
         actorId: member.userId,
         origin,
-        objectKey,
         bytes,
         createdAt: yield* DateTime.nowAsDate,
       };

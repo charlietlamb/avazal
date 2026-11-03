@@ -1,10 +1,13 @@
 import { Database } from "@avazal/db/client";
 import {
-  DocumentBodyWrite,
   DocumentSnapshot,
   DocumentSourceStep,
 } from "@avazal/schema/document-sync";
-import { DocumentId, DocumentStorageFailed } from "@avazal/schema/documents";
+import {
+  DocumentId,
+  type DocumentOperationState,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { DateTime, Effect, Schema } from "effect";
 import { documentContent } from "./document-content";
@@ -29,7 +32,7 @@ export const publishExecution = Effect.gen(function* () {
   const { prepare, revisionMarkdown } = yield* documentContent;
   const repo = makeDocumentRepository(db);
   const ops = makeOperationRepository(db);
-  const mark = (op: OperationRow, state: string) =>
+  const mark = (op: OperationRow, state: DocumentOperationState) =>
     Effect.flatMap(DateTime.nowAsDate, (time) =>
       databaseCall(() => ops.mark(op, state, time))
     );
@@ -124,7 +127,7 @@ export const publishExecution = Effect.gen(function* () {
       const plan = yield* providers.plan(actor, binding, {
         base: { title: remote.title, markdown: baseMarkdown },
         local: expected,
-        bodyWrite: Schema.decodeUnknownSync(DocumentBodyWrite)(op.bodyWrite),
+        bodyWrite: op.bodyWrite,
       });
       switch (plan._tag) {
         case "Conflict":

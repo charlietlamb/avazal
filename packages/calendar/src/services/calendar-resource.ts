@@ -20,7 +20,6 @@ import {
   type CalendarAccount,
   type CalendarCursor,
   Calendars,
-  calendarResource,
   type StoredCalendar,
 } from "../repositories/calendars";
 import { CalendarEvents } from "../repositories/events";
@@ -158,7 +157,7 @@ export const makeCalendarResources = Effect.gen(function* () {
           )
         : Option.none();
     return {
-      resource: calendarResource(calendar.googleId),
+      resource: `calendar:${calendar.googleId}`,
       state: Effect.succeed(state),
       full: (pageToken) =>
         Effect.gen(function* () {
@@ -193,7 +192,7 @@ export const makeCalendarResources = Effect.gen(function* () {
         ),
       apply: (batch) =>
         Effect.flatMap(DateTime.nowAsDate, (at) =>
-          events.apply(calendar, batch, at).pipe(
+          events.apply(calendar, batch).pipe(
             Effect.zipRight(
               // Every finished listing reprojects, so sweeps retry lost jobs.
               batch.changes.length > 0 ||

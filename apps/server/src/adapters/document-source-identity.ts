@@ -157,7 +157,6 @@ export const DocumentSourceIdentityLive = Layer.effect(
           workspaceId: viewer.value.workspace.id,
           remoteWorkspaceId: viewer.value.workspace.externalId,
           remoteObjectId: fileId,
-          connectionId: viewer.value.accountId,
           conversationId,
         };
       }).pipe(Effect.withSpan("DocumentSourceIdentity.connect"));

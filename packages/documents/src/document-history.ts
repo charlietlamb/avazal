@@ -10,7 +10,10 @@ import {
 import type { Member } from "@avazal/schema/principal";
 import { Effect, Schema } from "effect";
 import { documentContent } from "./document-content";
-import { DocumentContentStore } from "./repositories/content-store";
+import {
+  DocumentContentStore,
+  revisionObjectKey,
+} from "./repositories/content-store";
 import { databaseCall } from "./repositories/document-codec";
 import { makeDocumentRepository, type RevisionRow } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
@@ -42,7 +45,7 @@ export const documentHistory = Effect.gen(function* () {
       }
       return {
         revision: revisionView(row),
-        markdown: yield* content.get(row.objectKey),
+        markdown: yield* content.get(revisionObjectKey(row)),
       };
     }).pipe(Effect.withSpan("Documents.revision"));
   return {

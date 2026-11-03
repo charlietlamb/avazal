@@ -73,7 +73,7 @@ describe("changeOf", () => {
         organizer: "ben@example.com",
         recurringEventId: "series",
         meetingLink: "https://meet.google.com/abc-defg-hij",
-        updated: new Date("2026-04-01T12:00:00.000Z"),
+        remoteUpdatedAt: new Date("2026-04-01T12:00:00.000Z"),
         attendees: [
           {
             email: "ben@example.com",

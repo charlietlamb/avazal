@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import type { Strength } from "@avazal/schema/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
@@ -23,7 +24,7 @@ interface Seed {
   readonly id: string;
   readonly lastEmailedAt?: Date;
   readonly name: string | null;
-  readonly strength?: string;
+  readonly strength?: Strength;
 }
 
 const searchWith = (slug: string, seeds: readonly Seed[]) =>

@@ -4,7 +4,6 @@ import { typicalReplyHours } from "./reply-speed";
 import { strength } from "./strength";
 
 export interface ContactFacts {
-  readonly firstSeenAt: Date | null;
   readonly lastEmailedAt: Date | null;
   readonly lastMetAt: Date | null;
   readonly nextMeetingAt: Date | null;
@@ -61,7 +60,6 @@ export const projectContact = (
   const emails = past.flatMap((i) => (i._tag === "Met" ? [] : [i]));
   const met = of("Met");
   return {
-    firstSeenAt: earliest(sorted.map((i) => i.at)),
     lastEmailedAt: latest(emails.map((i) => i.at)),
     lastMetAt: latest(met.map((i) => i.at)),
     nextMeetingAt: earliest(

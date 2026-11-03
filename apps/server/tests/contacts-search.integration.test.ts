@@ -5,6 +5,7 @@ import {
 } from "@avazal/contacts/sealed-seed";
 import { Database } from "@avazal/db/client";
 import { member, user } from "@avazal/db/schema";
+import type { Strength } from "@avazal/schema/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -33,7 +34,7 @@ interface Seed {
   readonly hidden?: boolean;
   readonly id: string;
   readonly name: string | null;
-  readonly strength?: string;
+  readonly strength?: Strength;
 }
 
 const seedContacts = (

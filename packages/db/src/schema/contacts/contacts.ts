@@ -1,3 +1,4 @@
+import { Strength } from "@avazal/schema/contacts";
 import {
   boolean,
   index,
@@ -8,7 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
-import { instant, organizationId } from "../columns";
+import { instant, oneOf, organizationId } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const contact = pgTable(
@@ -26,13 +27,12 @@ export const contact = pgTable(
     title: sealed("title"),
     photoUrl: sealed("photo_url"),
     internal: boolean("internal").notNull().default(false),
-    firstSeenAt: instant("first_seen_at"),
     lastEmailedAt: instant("last_emailed_at"),
     lastMetAt: instant("last_met_at"),
     nextMeetingAt: instant("next_meeting_at"),
     threadCount: integer("thread_count").notNull().default(0),
     typicalReplyHours: real("typical_reply_hours"),
-    strength: text("strength").notNull().default("none"),
+    strength: text("strength").$type<Strength>().notNull().default("none"),
     pinned: boolean("pinned").notNull().default(false),
     hidden: boolean("hidden").notNull().default(false),
     nameOverride: sealed("name_override"),
@@ -41,5 +41,6 @@ export const contact = pgTable(
   },
   (table) => [
     index("contacts_owner_idx").on(table.organizationId, table.userId),
+    oneOf("contacts_strength_check", table.strength, Strength.literals),
   ]
 );

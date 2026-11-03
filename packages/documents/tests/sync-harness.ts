@@ -20,7 +20,7 @@ import type { Documents } from "../src/documents";
 import { DocumentsLive } from "../src/documents-live";
 import { DocumentContentStore } from "../src/repositories/content-store";
 import { DocumentSourceAccess } from "../src/source-access";
-import { TestDocumentContentStore } from "./testing";
+import { seedChatWorkspace, TestDocumentContentStore } from "./testing";
 
 type ProviderMode = "normal" | "lost" | "partial" | "delayed-append";
 interface Controls {
@@ -41,7 +41,6 @@ export const source = {
   workspaceId: "local",
   remoteWorkspaceId: "remote",
   remoteObjectId: "canvas",
-  connectionId: "connection",
   conversationId: null,
 };
 export const runSync = <A, E>(
@@ -53,6 +52,7 @@ export const runSync = <A, E>(
     Effect.scoped(
       Effect.gen(function* () {
         const member = yield* seedOrganization("sync");
+        yield* seedChatWorkspace(member.organizationId, source.workspaceId);
         const remote = yield* Ref.make<DocumentSnapshot>({
           title: "Canvas",
           markdown: "base",

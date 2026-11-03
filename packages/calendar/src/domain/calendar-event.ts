@@ -72,10 +72,10 @@ export interface CalendarEvent {
   readonly organizer: string | null;
   readonly private: boolean;
   readonly recurringEventId: string | null;
+  readonly remoteUpdatedAt: Date | null;
   readonly status: EventStatus;
   readonly time: EventTime;
   readonly title: string;
-  readonly updated: Date | null;
 }
 
 export type CalendarEventChange =
@@ -147,7 +147,6 @@ export const changeOf = (
     return removed;
   }
   const holdId = event.extendedProperties?.private?.avazalHoldId ?? null;
-  const updated = event.updated === undefined ? null : new Date(event.updated);
   return {
     _tag: "Upsert",
     event: {
@@ -164,7 +163,8 @@ export const changeOf = (
       private: PRIVATE.has(event.visibility ?? ""),
       recurringEventId: event.recurringEventId ?? null,
       meetingLink: meetingLinkOf(event),
-      updated,
+      remoteUpdatedAt:
+        event.updated === undefined ? null : new Date(event.updated),
       attendees: attendeesOf(event),
     },
   };
