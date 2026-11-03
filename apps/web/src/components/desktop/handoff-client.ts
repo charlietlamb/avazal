@@ -1,11 +1,14 @@
-import { scopesFor } from "@avazal/schema/deliverability";
 import type { SignInFlow } from "@avazal/schema/desktop";
 import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop-bridge";
 import { electronProxyClient } from "@better-auth/electron/proxy";
 import { createAuthClient } from "better-auth/react";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
-import { unwrap } from "@/lib/auth-client";
+import {
+  GMAIL_PROVIDER_ID,
+  GOOGLE_CAPABILITIES,
+  unwrap,
+} from "@/lib/auth-client";
 import { desktopScheme } from "@/lib/desktop-scheme";
 
 export interface DesktopHandoff {
@@ -27,9 +30,6 @@ export const handoffClient = createAuthClient({
 
 export const openApp = () => handoffClient.ensureElectronRedirect();
 
-const GMAIL_PROVIDER_ID = "gmail";
-const EVERY_CAPABILITY = scopesFor(["mail", "calendar", "contacts"]);
-
 export const connectGoogle = async () => {
   const accounts = await unwrap(handoffClient.listAccounts());
   if (accounts.some((account) => account.providerId === GMAIL_PROVIDER_ID)) {
@@ -41,7 +41,7 @@ export const connectGoogle = async () => {
       method: "POST",
       body: {
         providerId: GMAIL_PROVIDER_ID,
-        scopes: [...EVERY_CAPABILITY],
+        scopes: [...GOOGLE_CAPABILITIES],
         callbackURL: DESKTOP_RETURN_PATH,
         errorCallbackURL: DESKTOP_RETURN_PATH,
       },
