@@ -14,6 +14,7 @@ import {
   member,
   user,
 } from "@avazal/db/schema";
+import type { Strength } from "@avazal/schema/contacts";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -51,7 +52,7 @@ interface Seed {
   readonly lastEmailedHoursAgo: number;
   readonly name: string;
   readonly pinned?: boolean;
-  readonly strength: string;
+  readonly strength: Strength;
 }
 
 const seedContacts = (owner: Owner, seeds: readonly Seed[]) =>

@@ -121,6 +121,26 @@ describe("CalendarSync over the Google fake", () => {
   );
 
   test(
+    "an event marked with a hold Avazal no longer has keeps its kind but no hold link",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-gone-hold");
+      yield* TestClock.setTime(NOW);
+      const fake = yield* GmailFake;
+      yield* fake.calendar.addEvent(fake.emailAddress, {
+        summary: "Intro call",
+        start: { dateTime: "2026-04-16T14:00:00Z" },
+        end: { dateTime: "2026-04-16T14:30:00Z" },
+        extendedProperties: { private: { avazalHoldId: "hold_deleted" } },
+      });
+      yield* (yield* CalendarSync).backfill(accountId);
+      const stored = yield* rows(accountId);
+      expect(stored.map(({ kind, holdId }) => ({ kind, holdId }))).toEqual([
+        { kind: "avazalHold", holdId: null },
+      ]);
+    })
+  );
+
+  test(
     "a sync that stores events queues the meeting projection",
     Effect.gen(function* () {
       const { accountId } = yield* connectAccount("cal-meetings");

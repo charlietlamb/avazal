@@ -7,13 +7,13 @@ import { Database } from "@avazal/db/client";
 import {
   calendarCalendar,
   calendarEvent,
-  googleSyncState,
+  calendarHold,
 } from "@avazal/db/schema";
 import type { SyncBatch } from "@avazal/google-sync/sync-resource";
 import { makeId } from "@avazal/ids";
 import { notifyAccountChanged } from "@avazal/mail/event-log";
 import { viewerAccountIds } from "@avazal/mail/viewer";
-import type { Attendee, EventStatus } from "@avazal/schema/calendar";
+import type { Attendee } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/principal";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
@@ -21,15 +21,10 @@ import { Context, Effect, Layer, Option } from "effect";
 import type { CalendarEventChange } from "../domain/calendar-event";
 import {
   type CalendarCursor,
-  calendarSyncRow,
-  encodeCursor,
+  cursorColumns,
   type StoredCalendar,
 } from "./calendars";
-import {
-  storedEventKind,
-  storedEventTime,
-  storedEventTimeColumns,
-} from "./event-time-columns";
+import { storedEventTime, storedEventTimeColumns } from "./event-time-columns";
 
 export type EventBatch = SyncBatch<
   CalendarCursor,
@@ -66,8 +61,7 @@ export interface EventMatch {
 export interface CalendarEventsShape {
   readonly apply: (
     calendar: StoredCalendar,
-    batch: EventBatch,
-    now: Date
+    batch: EventBatch
   ) => Effect.Effect<void>;
   readonly between: (
     viewer: Session,
@@ -106,9 +100,9 @@ const toView = (row: EventRow): CalendarEventView[] => {
           calendarId: row.calendarId,
           title: row.title,
           time,
-          kind: storedEventKind(row.kind),
+          kind: row.kind,
           availability: row.availability,
-          status: row.status as EventStatus,
+          status: row.status,
           meetingLink: row.meetingLink,
         },
       ]
@@ -134,7 +128,7 @@ const UPDATED_COLUMNS = [
   "recurringEventId",
   "meetingLink",
   "description",
-  "updated",
+  "remoteUpdatedAt",
 ] as const;
 
 export const CalendarEventsLive = Layer.effect(
@@ -208,7 +202,7 @@ export const CalendarEventsLive = Layer.effect(
       }).pipe(Effect.withSpan("CalendarEvents.matching"));
 
     return CalendarEvents.of({
-      apply: (calendar, batch, now) =>
+      apply: (calendar, batch) =>
         Effect.gen(function* () {
           const upserts = batch.changes.flatMap((change) =>
             change._tag === "Upsert" ? [change.event] : []
@@ -238,8 +232,16 @@ export const CalendarEventsLive = Layer.effect(
               recurringEventId: event.recurringEventId,
               meetingLink: event.meetingLink,
               description: event.description,
-              updated: event.updated,
+              remoteUpdatedAt: event.remoteUpdatedAt,
             }))
+          );
+          const knownHolds = rows.map((row) =>
+            row.holdId === null || row.holdId === undefined
+              ? row
+              : {
+                  ...row,
+                  holdId: sql<string>`(select ${calendarHold.id} from ${calendarHold} where ${calendarHold.id} = ${row.holdId})`,
+                }
           );
           yield* Effect.promise(() =>
             db.transaction(async (tx) => {
@@ -255,7 +257,7 @@ export const CalendarEventsLive = Layer.effect(
               if (rows.length > 0) {
                 await tx
                   .insert(calendarEvent)
-                  .values(rows)
+                  .values(knownHolds)
                   .onConflictDoUpdate({
                     target: [calendarEvent.calendarId, calendarEvent.googleId],
                     set: Object.fromEntries(
@@ -266,20 +268,12 @@ export const CalendarEventsLive = Layer.effect(
                     ),
                   });
               }
-              await tx
-                .update(googleSyncState)
-                .set({
-                  ...Option.match(batch.cursor, {
-                    onNone: () => ({}),
-                    onSome: (cursor) => ({
-                      cursor: encodeCursor(cursor),
-                      backfillCompletedAt: sql`COALESCE(${googleSyncState.backfillCompletedAt}, ${now})`,
-                    }),
-                  }),
-                  lastSyncedAt: now,
-                  updatedAt: now,
-                })
-                .where(calendarSyncRow(calendar));
+              if (Option.isSome(batch.cursor)) {
+                await tx
+                  .update(calendarCalendar)
+                  .set(cursorColumns(batch.cursor.value))
+                  .where(eq(calendarCalendar.id, calendar.id));
+              }
               await notifyAccountChanged(tx, {
                 kind: "calendar",
                 accountId: calendar.accountId,

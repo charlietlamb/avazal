@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   pgTable,
   text,
   unique,
@@ -24,6 +26,10 @@ export const calendarCalendar = pgTable(
     channelId: text("channel_id"),
     channelResourceId: text("channel_resource_id"),
     channelTokenHash: text("channel_token_hash"),
+    watchExpiresAt: instant("watch_expires_at"),
+    syncToken: text("sync_token"),
+    syncWindowStart: instant("sync_window_start"),
+    syncWindowEnd: instant("sync_window_end"),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
@@ -36,6 +42,10 @@ export const calendarCalendar = pgTable(
     unique("calendar_calendars_account_google_key").on(
       table.accountId,
       table.googleId
+    ),
+    check(
+      "calendar_calendars_sync_cursor_check",
+      sql`num_nonnulls(${table.syncToken}, ${table.syncWindowStart}, ${table.syncWindowEnd}) in (0, 3)`
     ),
   ]
 );

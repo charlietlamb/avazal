@@ -1,4 +1,5 @@
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { Strength } from "@avazal/schema/contacts";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer } from "effect";
 import {
@@ -12,7 +13,7 @@ const CONTACTS = 10_000;
 const QUERIES = 500;
 const CHUNK = 1000;
 const BUDGET_MS = 30;
-const STRENGTHS = ["strong", "good", "weak", "none"];
+const STRENGTHS = Strength.literals;
 const FIRST = ["Maya", "Mark", "Lena", "Sam", "Priya", "Omar", "Ines", "Theo"];
 const LAST = ["Chen", "Marsh", "Ortiz", "Shah", "Malik", "Rossi", "Park"];
 

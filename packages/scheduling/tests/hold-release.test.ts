@@ -21,7 +21,7 @@ const holdIn = (state: HoldStateTag, etag: string | null = null): HoldRow => ({
   userId: "user_holds",
   accountId: ACCOUNT,
   draftId: "mdrf_holds",
-  calendarId: "primary",
+  googleCalendarId: "primary",
   slotStart: AT,
   slotEnd: AT,
   label: "Tue 9:00",

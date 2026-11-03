@@ -1,9 +1,7 @@
 import { contact, contactEmail } from "@avazal/db/schema";
 import type { ContactId } from "@avazal/schema/contacts";
-import { Strength } from "@avazal/schema/contacts";
 import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
 import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
 import { byAddressChunks, emailIsOneOf } from "./addresses";
@@ -193,11 +191,6 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
     await tx.delete(contact).where(owned);
     return true;
   });
-
-const isStrength = Schema.is(Strength);
-
-export const asStrength = (value: string): Strength =>
-  isStrength(value) ? value : "none";
 
 export const strengthRank = (column: AnyPgColumn) =>
   sql<number>`case ${column} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`;

@@ -21,7 +21,6 @@ import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { interactionIsWithOneOf } from "./addresses";
 import {
-  asStrength,
   displayName,
   emailColumns,
   lastInteractionAt,
@@ -106,7 +105,7 @@ const summaries = async (
         id: row.id as ContactId,
         name: displayName({ name, nameOverride }) ?? email,
         email,
-        strength: asStrength(row.strength),
+        strength: row.strength,
       },
       emails,
     };
