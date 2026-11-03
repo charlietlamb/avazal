@@ -53,6 +53,7 @@ const StoredMailEvent = Schema.Struct({
   payload: Schema.Unknown,
   createdAt: Schema.Date,
 });
+export type StoredMailEvent = typeof StoredMailEvent.Type;
 
 export const MailEventPage = Schema.Struct({
   events: Schema.Array(StoredMailEvent),

@@ -1,3 +1,4 @@
+import type { StoredMailEvent } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, type Option } from "effect";
@@ -26,13 +27,6 @@ export interface AccountSyncState {
 }
 
 export type SyncedEvents = "all" | "imported" | "none";
-
-export interface StoredEvent {
-  readonly createdAt: Date;
-  readonly payload: unknown;
-  readonly seq: number;
-  readonly type: string;
-}
 
 export interface ChangeBatch {
   readonly cursor: SyncCursor | undefined;
@@ -92,7 +86,7 @@ export interface MailStoreShape {
     accountId: string,
     after: number,
     limit: number
-  ) => Effect.Effect<readonly StoredEvent[] | undefined>;
+  ) => Effect.Effect<readonly StoredMailEvent[] | undefined>;
   readonly initCursor: (
     accountId: MailAccountId,
     cursor: SyncCursor,

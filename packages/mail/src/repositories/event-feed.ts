@@ -1,10 +1,11 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailOutbox } from "@avazal/db/schema";
+import type { StoredMailEvent } from "@avazal/schema/mail";
 import { OutboxId, SendFailure } from "@avazal/schema/outbox";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
-import type { MailStoreShape, StoredEvent } from "./mail-store";
+import type { MailStoreShape } from "./mail-store";
 import { MailOutbox } from "./sealed-tables";
 
 const FailedOutboxEvent = Schema.Struct(
@@ -44,7 +45,7 @@ export const makeEventFeed = Effect.gen(function* () {
 
   const withOutboxErrors = (
     accountId: string,
-    events: readonly StoredEvent[]
+    events: readonly StoredMailEvent[]
   ) =>
     Effect.gen(function* () {
       const failed = events.flatMap((event) =>
