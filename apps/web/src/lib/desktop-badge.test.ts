@@ -3,11 +3,12 @@ import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
 import type { InboxPage } from "@avazal/schema/mail";
 import { QueryClient } from "@tanstack/react-query";
 import { isDirect } from "@/chat/chat-directory";
-import { sidebarQuery } from "@/chat/chat-queries";
+import { messagesQuery, sidebarQuery } from "@/chat/chat-queries";
 import { chatFixtureData } from "@/components/dev/chat-fixtures";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
 import {
+  affectsBadge,
   badgeTotal,
   NO_BADGE_PARTS,
   readBadgeParts,
@@ -86,4 +87,10 @@ test("a surface whose queries left the cache keeps its last count", () => {
 
 test("nothing loaded yet shows no badge", () => {
   expect(badgeTotal(readBadgeParts(new QueryClient(), NO_BADGE_PARTS))).toBe(0);
+});
+
+test("only sidebar and inbox queries can change the badge", () => {
+  expect(affectsBadge(sidebarQuery(workspaceId).queryKey)).toBe(true);
+  expect(affectsBadge(inboxQuery({ tab: "needs_reply" }).queryKey)).toBe(true);
+  expect(affectsBadge(messagesQuery(workspaceId, null).queryKey)).toBe(false);
 });
