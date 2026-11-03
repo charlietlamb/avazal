@@ -1,4 +1,3 @@
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
@@ -15,8 +14,24 @@ import {
 import { GroupRow } from "@/components/chat/directory/group-row";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SortMenu } from "@/components/chat/home/sort-menu";
 import { TogglePill } from "@/components/chat/home/toggle-pill";
+
+const emptyCopy = (query: string, hidden: boolean) => {
+  if (hidden) {
+    return {
+      title: "No active user groups",
+      description: "Turn off Exclude deactivated to view and enable a group.",
+    };
+  }
+  return query === ""
+    ? {
+        title: "No user groups yet",
+        description: "User groups made in your workspace show up here.",
+      }
+    : { title: "No groups match", description: "Try another name." };
+};
 
 export function GroupsTab() {
   const [query, setQuery] = useState("");
@@ -32,16 +47,7 @@ export function GroupsTab() {
     excludeDeactivated &&
     (loaded?.length ?? 0) > 0 &&
     shown.length === 0;
-  let emptyTitle = query === "" ? "No user groups yet" : "No groups match";
-  let emptyDescription =
-    query === ""
-      ? "User groups made in your workspace show up here."
-      : "Try another name.";
-  if (hidden) {
-    emptyTitle = "No active user groups";
-    emptyDescription =
-      "Turn off Exclude deactivated to view and enable a group.";
-  }
+  const empty = emptyCopy(query, hidden);
   return (
     <>
       <Toolbar>
@@ -71,14 +77,7 @@ export function GroupsTab() {
       <HomeBody
         className="px-3 pt-0 pb-6"
         empty={
-          <EmptyState variant="list">
-            <EmptyState.Content>
-              <EmptyState.Title>{emptyTitle}</EmptyState.Title>
-              <EmptyState.Description>
-                {emptyDescription}
-              </EmptyState.Description>
-            </EmptyState.Content>
-          </EmptyState>
+          <ListEmpty description={empty.description} title={empty.title} />
         }
         failure={queryFailure(result)}
         isEmpty={shown.length === 0}

@@ -1,5 +1,4 @@
 import type { SearchType } from "@avazal/schema/chat-search-api";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { Notice } from "@avazal/ui/components/notice";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { cn } from "@avazal/ui/lib/utils";
@@ -7,6 +6,7 @@ import { queryTerms } from "@/chat/search-highlight";
 import { searchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeScreen } from "@/components/chat/home/home-screen";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchFilterRow } from "@/components/chat/search/search-filter-row";
 import { SearchHeader } from "@/components/chat/search/search-header";
 import { SearchResults } from "@/components/chat/search/search-results";
@@ -27,14 +27,10 @@ export function SearchScreen({
   const body = () => {
     if (!search.searched) {
       return (
-        <EmptyState variant="list">
-          <EmptyState.Content>
-            <EmptyState.Title>Search your workspace</EmptyState.Title>
-            <EmptyState.Description>
-              Find messages, files, people and channels. Esc closes search.
-            </EmptyState.Description>
-          </EmptyState.Content>
-        </EmptyState>
+        <ListEmpty
+          description="Find messages, files, people and channels. Esc closes search."
+          title="Search your workspace"
+        />
       );
     }
     if (search.failed) {

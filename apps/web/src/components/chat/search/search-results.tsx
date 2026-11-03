@@ -1,10 +1,10 @@
 import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
 import { SearchMessageRow } from "@/components/chat/search/search-message-row";
@@ -111,12 +111,7 @@ export function SearchResults({
   return (
     <HomeBody
       empty={
-        <EmptyState variant="list">
-          <EmptyState.Content>
-            <EmptyState.Title>{EMPTY_TITLE[type]}</EmptyState.Title>
-            <EmptyState.Description>{KIND_EMPTY_COPY}</EmptyState.Description>
-          </EmptyState.Content>
-        </EmptyState>
+        <ListEmpty description={KIND_EMPTY_COPY} title={EMPTY_TITLE[type]} />
       }
       footer={
         withSide ? (

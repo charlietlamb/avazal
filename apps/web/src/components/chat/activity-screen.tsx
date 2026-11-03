@@ -1,6 +1,5 @@
 import type { ActivityPage, SidebarRow } from "@avazal/schema/chat-api";
 import { isActivityDone } from "@avazal/schema/chat-saved";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { BellIcon } from "@phosphor-icons/react";
 import { type ActivityRowModel, activityDays } from "@/chat/activity-rows";
@@ -14,6 +13,7 @@ import { CheckIcon } from "@/components/chat/chat-icons";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 
 const EMPTY_COPY: Record<ShownActivityTab, string> = {
   all: "Mentions, replies, reactions and DMs show up here.",
@@ -68,15 +68,11 @@ export function ActivityScreen({
       />
       <HomeBody
         empty={
-          <EmptyState variant="list">
-            <EmptyState.Icon>
-              <CheckIcon />
-            </EmptyState.Icon>
-            <EmptyState.Content>
-              <EmptyState.Title>You're all caught up</EmptyState.Title>
-              <EmptyState.Description>{EMPTY_COPY[tab]}</EmptyState.Description>
-            </EmptyState.Content>
-          </EmptyState>
+          <ListEmpty
+            description={EMPTY_COPY[tab]}
+            icon={<CheckIcon />}
+            title="You're all caught up"
+          />
         }
         failure={failure}
         isEmpty={days.length === 0}
