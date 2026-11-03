@@ -1,15 +1,11 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import { LABEL_DESCRIPTION_MAX, type SmartLabel } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import type { KeyboardEvent } from "react";
 import { DeleteLabelButton } from "@/components/labels/delete-label-button";
 import { LabelColorMenu } from "@/components/labels/label-color-menu";
-import {
-  DESCRIPTION_MAX,
-  descriptionValidator,
-  nameValidator,
-} from "@/labels/label-form";
+import { descriptionValidator, nameValidator } from "@/labels/label-form";
 import type { LabelSaveError } from "@/labels/label-save-error";
 import type { LabelForm } from "@/labels/use-label-form";
 
@@ -95,7 +91,7 @@ export function LabelEditRow({
                   TEXT,
                   "field-sizing-content resize-none text-ink-secondary"
                 )}
-                maxLength={DESCRIPTION_MAX}
+                maxLength={LABEL_DESCRIPTION_MAX}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
                 onKeyDown={(event) => {

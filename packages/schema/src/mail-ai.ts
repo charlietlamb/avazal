@@ -53,13 +53,16 @@ export type LabelColor = typeof LabelColor.Type;
 
 export const MAX_SMART_LABELS = 10;
 
+export const LABEL_NAME_MAX = 32;
+export const LABEL_DESCRIPTION_MAX = 500;
+
 const LabelName = Schema.Trim.pipe(
   Schema.nonEmptyString(),
-  Schema.maxLength(32)
+  Schema.maxLength(LABEL_NAME_MAX)
 );
 const LabelDescription = Schema.Trim.pipe(
   Schema.nonEmptyString(),
-  Schema.maxLength(500)
+  Schema.maxLength(LABEL_DESCRIPTION_MAX)
 );
 
 export const SmartLabelInput = Schema.Struct({
@@ -283,9 +286,11 @@ export const ThreadDraft = Schema.Struct({
 });
 export type ThreadDraft = typeof ThreadDraft.Type;
 
+export const AI_INSTRUCTIONS_MAX = 2000;
+
 export const AiSettings = Schema.Struct({
   draftsEnabled: Schema.Boolean,
-  instructions: Schema.String.pipe(Schema.maxLength(2000)),
+  instructions: Schema.String.pipe(Schema.maxLength(AI_INSTRUCTIONS_MAX)),
 });
 export type AiSettings = typeof AiSettings.Type;
 
