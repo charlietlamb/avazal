@@ -7,6 +7,7 @@ import { defineConfig } from "vite";
 
 const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
+const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
@@ -15,6 +16,9 @@ const HANDOFF_MODULES = [
 ];
 
 export default defineConfig({
+  define: {
+    "import.meta.env.VITE_BUILD_ID": JSON.stringify(String(Date.now())),
+  },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port,
@@ -22,6 +26,7 @@ export default defineConfig({
     ...(desktop ? { hmr: { host: "localhost", port, clientPort: port } } : {}),
   },
   ssr: { noExternal: [/^@avazal\//] },
+  ...(readableBuild ? { build: { minify: false } } : {}),
   plugins: [
     tailwindcss(),
     tanstackStart(desktop ? { spa: { enabled: true } } : {}),

@@ -16,6 +16,8 @@ import {
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { Schema } from "effect";
+import { wipeDeviceCache } from "@/data/device-cache/persist";
+import { forgetUser } from "@/data/device-cache/remembered-user";
 import { desktop } from "@/lib/desktop";
 import { hasOtherAccount } from "@/lib/device-accounts";
 import { announceLinkStarted } from "@/lib/refresh-on-return";
@@ -131,8 +133,14 @@ export const linkCapability = (capability: Capability) => {
 export const listDeviceSessions = () =>
   unwrap(authClient.multiSession.listDeviceSessions());
 
+const forgetDevice = () => {
+  forgetUser();
+  return wipeDeviceCache();
+};
+
 export const switchAccount = async (sessionToken: string) => {
   await unwrap(authClient.multiSession.setActive({ sessionToken }));
+  forgetUser();
   window.location.assign("/");
 };
 
@@ -146,11 +154,13 @@ export const signOut = async (returnTo = "/") => {
         authClient.multiSession.revoke({ sessionToken: current.session.token })
       )
     : unwrap(authClient.signOut()));
+  await forgetDevice();
   window.location.assign(returnTo);
 };
 
 export const signOutAll = async () => {
   await unwrap(authClient.signOut());
+  await forgetDevice();
   window.location.assign("/");
 };
 

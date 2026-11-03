@@ -1,5 +1,9 @@
+import type { DesktopRead } from "@avazal/schema/desktop";
 import { DesktopInvoke } from "@avazal/schema/desktop";
-import { desktopChannel } from "@avazal/schema/desktop-bridge";
+import {
+  desktopChannel,
+  desktopReadChannel,
+} from "@avazal/schema/desktop-bridge";
 import { Schema } from "effect";
 import { ipcMain } from "electron";
 import { isAppUrl } from "./security";
@@ -24,6 +28,21 @@ export const handleInvokes = (handlers: Handlers) => {
         throw new Error("Blocked a desktop call from outside the app");
       }
       await handler(decode(input));
+    });
+  }
+};
+
+type Reads = {
+  readonly [K in keyof DesktopRead]: () => Promise<DesktopRead[K]>;
+};
+
+export const handleReads = (reads: Reads) => {
+  for (const channel of Object.keys(reads) as (keyof DesktopRead)[]) {
+    ipcMain.handle(desktopReadChannel(channel), (event) => {
+      if (!isAppUrl(event.senderFrame?.url ?? "")) {
+        throw new Error("Blocked a desktop read from outside the app");
+      }
+      return reads[channel]();
     });
   }
 };

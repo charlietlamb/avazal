@@ -11,6 +11,7 @@ import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { startAddAccount } from "@/errors/show-error-toast";
+import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 import { inboxUnread } from "@/mail/inbox-unread";
 import { sectionAtPath } from "@/settings/settings-sections";
 import { useSettingsGroups } from "@/settings/use-settings-groups";
@@ -65,7 +66,7 @@ export function SettingsSidebar({
                     <SidebarItem key={item.id}>
                       <SidebarItem.Button
                         active={item.id === current}
-                        render={<Link to={item.to} />}
+                        render={<Link {...PRESS_NAVIGATE} to={item.to} />}
                       >
                         <SidebarItem.Label>{item.label}</SidebarItem.Label>
                       </SidebarItem.Button>

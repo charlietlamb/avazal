@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
 import { ConversationTabFace } from "@/components/chat/tabs/conversation-tab-face";
+import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 
 export function ConversationTab({
   active,
@@ -24,6 +25,7 @@ export function ConversationTab({
       active={active}
       render={
         <Link
+          {...PRESS_NAVIGATE}
           onFocus={onIntent}
           onPointerDown={onIntent}
           onPointerEnter={onIntent}
