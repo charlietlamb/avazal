@@ -1,3 +1,4 @@
+import { tracedQuery } from "@avazal/chat/traced-query";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -152,7 +153,7 @@ export const SyncStoreLive = Layer.effect(
   SyncStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const query = <A>(run: () => Promise<A>) => Effect.promise(run);
+    const traced = tracedQuery("SyncStore");
     const memberConversations = () =>
       db
         .select(conversationColumns)
@@ -165,7 +166,7 @@ export const SyncStoreLive = Layer.effect(
 
     return SyncStore.of({
       setHistoryDays: (workspaceId, historyDays) =>
-        query(async () => {
+        traced("setHistoryDays")(async () => {
           const [before] = await db
             .select({ historyDays: chatWorkspace.historyDays })
             .from(chatWorkspace)
@@ -178,9 +179,9 @@ export const SyncStoreLive = Layer.effect(
             .set({ historyDays: encodeHistoryDays(historyDays) })
             .where(eq(chatWorkspace.id, workspaceId));
           return Option.some(decodeHistoryDays(before.historyDays));
-        }).pipe(Effect.withSpan("SyncStore.setHistoryDays")),
+        }),
       workspace: (workspaceId) =>
-        query(() =>
+        traced("workspace")(() =>
           db
             .select({
               id: chatWorkspace.id,
@@ -207,7 +208,7 @@ export const SyncStoreLive = Layer.effect(
           )
         ),
       workspacesFor: (provider, externalId) =>
-        query(() =>
+        traced("workspacesFor")(() =>
           db
             .select({ id: chatWorkspace.id })
             .from(chatWorkspace)
@@ -220,7 +221,7 @@ export const SyncStoreLive = Layer.effect(
             )
         ).pipe(Effect.map((rows) => rows.map((row) => toWorkspaceId(row.id)))),
       activeAccounts: (workspaceId) =>
-        query(() =>
+        traced("activeAccounts")(() =>
           db
             .select({
               id: chatAccount.id,
@@ -245,7 +246,7 @@ export const SyncStoreLive = Layer.effect(
       accountsForMembers: (workspaceId, memberIds) =>
         memberIds.length === 0
           ? Effect.succeed([])
-          : query(() =>
+          : traced("accountsForMembers")(() =>
               db
                 .select({ id: chatAccount.id })
                 .from(chatAccount)
@@ -260,7 +261,7 @@ export const SyncStoreLive = Layer.effect(
               Effect.map((rows) => rows.map((row) => toAccountId(row.id)))
             ),
       conversationIdOf: (workspaceId, externalId) =>
-        query(() =>
+        traced("conversationIdOf")(() =>
           db
             .select({ id: chatConversation.id })
             .from(chatConversation)
@@ -281,7 +282,7 @@ export const SyncStoreLive = Layer.effect(
       knownConversations: (workspaceId, externalIds) =>
         externalIds.length === 0
           ? Effect.succeed(new Set<string>())
-          : query(() =>
+          : traced("knownConversations")(() =>
               db
                 .select({ externalId: chatConversation.externalId })
                 .from(chatConversation)
@@ -295,7 +296,7 @@ export const SyncStoreLive = Layer.effect(
               Effect.map((rows) => new Set(rows.map((row) => row.externalId)))
             ),
       conversation: (conversationId) =>
-        query(() =>
+        traced("conversation")(() =>
           memberConversations()
             .where(
               and(eq(chatConversation.id, conversationId), activeMembership)
@@ -307,7 +308,7 @@ export const SyncStoreLive = Layer.effect(
           )
         ),
       importable: (workspaceId, externalId) =>
-        query(() =>
+        traced("importable")(() =>
           db
             .select({ importable })
             .from(chatConversation)
@@ -319,17 +320,16 @@ export const SyncStoreLive = Layer.effect(
             )
         ).pipe(
           Effect.map(([row]) => row?.importable === true),
-          Effect.withSpan("SyncStore.importable"),
           Effect.annotateLogs({ workspaceId, externalId })
         ),
       accountConversations: (accountId) =>
-        query(() =>
+        traced("accountConversations")(() =>
           memberConversations().where(
             and(eq(chatMembership.accountId, accountId), activeMembership)
           )
         ).pipe(Effect.map((rows) => rows.map(toSyncConversation))),
       joinedConversations: (accountId) =>
-        query(() =>
+        traced("joinedConversations")(() =>
           memberConversations().where(
             and(
               eq(chatMembership.accountId, accountId),
@@ -339,13 +339,12 @@ export const SyncStoreLive = Layer.effect(
           )
         ).pipe(
           Effect.map((rows) => rows.map(toSyncConversation)),
-          Effect.withSpan("SyncStore.joinedConversations"),
           Effect.annotateLogs({ accountId })
         ),
       recordDelivery: (provider, deliveryId) =>
         Effect.gen(function* () {
           const receivedAt = new Date(yield* Clock.currentTimeMillis);
-          const inserted = yield* query(() =>
+          const inserted = yield* traced("recordDelivery")(() =>
             db
               .insert(chatDelivery)
               .values({ provider, deliveryId, receivedAt })
@@ -355,7 +354,7 @@ export const SyncStoreLive = Layer.effect(
           return inserted.length > 0;
         }),
       forgetDelivery: (provider, deliveryId) =>
-        query(() =>
+        traced("forgetDelivery")(() =>
           db
             .delete(chatDelivery)
             .where(
@@ -364,13 +363,9 @@ export const SyncStoreLive = Layer.effect(
                 eq(chatDelivery.deliveryId, deliveryId)
               )
             )
-        ).pipe(
-          Effect.asVoid,
-          Effect.withSpan("SyncStore.forgetDelivery"),
-          Effect.annotateLogs({ deliveryId })
-        ),
+        ).pipe(Effect.asVoid, Effect.annotateLogs({ deliveryId })),
       recentConversations: (accountId, limit) =>
-        query(() =>
+        traced("recentConversations")(() =>
           memberConversations()
             .where(
               and(
@@ -386,13 +381,12 @@ export const SyncStoreLive = Layer.effect(
             .limit(limit)
         ).pipe(
           Effect.map((rows) => rows.map(toSyncConversation)),
-          Effect.withSpan("SyncStore.recentConversations"),
           Effect.annotateLogs({ accountId })
         ),
       setStatus: (workspaceId, status, reason) =>
         Effect.gen(function* () {
           const updatedAt = new Date(yield* Clock.currentTimeMillis);
-          yield* query(() =>
+          yield* traced("setStatus")(() =>
             db
               .update(chatWorkspace)
               .set({ status, statusReason: reason, updatedAt })

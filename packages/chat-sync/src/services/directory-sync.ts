@@ -13,6 +13,7 @@ import {
   and,
   asc,
   eq,
+  inArray,
   isNotNull,
   isNull,
   ne,
@@ -52,29 +53,45 @@ export const DirectorySyncLive = Layer.effect(
     const chatStore = yield* ChatStore;
 
     const conversationsOf = (
-      account: SyncAccount,
+      accounts: readonly SyncAccount[],
       kinds: "groups" | "channels"
     ) =>
-      Effect.promise(() =>
-        db
-          .select({ externalId: chatConversation.externalId })
-          .from(chatMembership)
-          .innerJoin(
-            chatConversation,
-            eq(chatConversation.id, chatMembership.conversationId)
-          )
-          .where(
-            and(
-              eq(chatMembership.accountId, account.id),
-              isNull(chatMembership.leftAt),
-              kinds === "groups"
-                ? eq(chatConversation.kind, "group")
-                : notInArray(chatConversation.kind, ["group", "dm", "self"])
-            )
-          )
-          .orderBy(asc(chatConversation.externalId))
+      Effect.promise(async () =>
+        accounts.length === 0
+          ? []
+          : await db
+              .select({
+                accountId: chatMembership.accountId,
+                externalId: chatConversation.externalId,
+              })
+              .from(chatMembership)
+              .innerJoin(
+                chatConversation,
+                eq(chatConversation.id, chatMembership.conversationId)
+              )
+              .where(
+                and(
+                  inArray(
+                    chatMembership.accountId,
+                    accounts.map((account) => account.id)
+                  ),
+                  isNull(chatMembership.leftAt),
+                  kinds === "groups"
+                    ? eq(chatConversation.kind, "group")
+                    : notInArray(chatConversation.kind, ["group", "dm", "self"])
+                )
+              )
+              .orderBy(asc(chatConversation.externalId))
       ).pipe(
-        Effect.map((rows) => rows.map((row) => toExternalId(row.externalId)))
+        Effect.map((rows) => Map.groupBy(rows, (row) => row.accountId)),
+        Effect.map((byAccount) =>
+          accounts.map((account) => ({
+            account,
+            conversationIds: (byAccount.get(account.id) ?? []).map((row) =>
+              toExternalId(row.externalId)
+            ),
+          }))
+        )
       );
 
     const unknownOrgs = (workspace: SyncWorkspace) =>
@@ -123,7 +140,8 @@ export const DirectorySyncLive = Layer.effect(
       Effect.gen(function* () {
         const apply = (page: ChangePage) =>
           chatStore.apply(workspace.id, page.changes);
-        const groups = yield* conversationsOf(account, "groups");
+        const [owned] = yield* conversationsOf([account], "groups");
+        const groups = owned?.conversationIds ?? [];
         const orgs = yield* unknownOrgs(workspace);
         yield* access.asAccount(workspace, account.id, (session) =>
           Effect.gen(function* () {
@@ -157,22 +175,17 @@ export const DirectorySyncLive = Layer.effect(
       );
 
     const rosterPairs = (accounts: readonly SyncAccount[]) =>
-      Effect.gen(function* () {
+      Effect.map(conversationsOf(accounts, "channels"), (owned) => {
         const covered = new Set<string>();
-        const pairs: { account: SyncAccount; conversationId: ExternalId }[] =
-          [];
-        for (const account of accounts) {
-          for (const conversationId of yield* conversationsOf(
-            account,
-            "channels"
-          )) {
-            if (!covered.has(conversationId)) {
-              covered.add(conversationId);
-              pairs.push({ account, conversationId });
+        return owned.flatMap(({ account, conversationIds }) =>
+          conversationIds.flatMap((conversationId) => {
+            if (covered.has(conversationId)) {
+              return [];
             }
-          }
-        }
-        return pairs;
+            covered.add(conversationId);
+            return [{ account, conversationId }];
+          })
+        );
       });
 
     const rosters = (

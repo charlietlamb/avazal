@@ -19,7 +19,8 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { changePages } from "../domain/change-pages";
 import { ChatImportSettings } from "./import-settings";
 import {
   type ConversationWriter,
@@ -150,18 +151,20 @@ export const ChatChannelsLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* context.inWorkspace(session, workspaceId);
         const counts = new Map<string, number>();
-        let cursor = Option.none<string>();
-        for (let page = 0; page < DIRECTORY_PAGES; page += 1) {
-          const result = yield* writer.run((chat) => chat.listChannels(cursor));
-          yield* store.apply(writer.workspaceId, result.changes);
-          for (const [id, total] of result.memberCounts) {
-            counts.set(id, total);
-          }
-          cursor = result.next;
-          if (Option.isNone(cursor)) {
-            break;
-          }
-        }
+        yield* changePages((cursor) =>
+          writer.run((chat) => chat.listChannels(cursor))
+        ).pipe(
+          Stream.take(DIRECTORY_PAGES),
+          Stream.runForEach((page) =>
+            Effect.sync(() => {
+              for (const [id, total] of page.memberCounts) {
+                counts.set(id, total);
+              }
+            }).pipe(
+              Effect.zipRight(store.apply(writer.workspaceId, page.changes))
+            )
+          )
+        );
         const keep = matchesQuery(query);
         const entries = yield* directoryReads.channels(writer.viewer);
         return {

@@ -12,7 +12,9 @@ import {
   Layer,
   Option,
   Ref,
+  Stream,
 } from "effect";
+import { changePages } from "../domain/change-pages";
 import { listedFor, unlistedMemberships } from "../domain/unlisted-memberships";
 import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
@@ -45,27 +47,6 @@ export interface WorkspaceSyncShape {
 export class WorkspaceSync extends Context.Tag(
   "@avazal/chat-sync/WorkspaceSync"
 )<WorkspaceSync, WorkspaceSyncShape>() {}
-
-const drain = (
-  fetch: (
-    cursor: Option.Option<string>
-  ) => Effect.Effect<ChangePage, ChatProviderError>,
-  apply: (page: ChangePage) => Effect.Effect<void>
-) => {
-  const step = (
-    cursor: Option.Option<string>
-  ): Effect.Effect<void, ChatProviderError> =>
-    fetch(cursor).pipe(
-      Effect.tap(apply),
-      Effect.flatMap((page) =>
-        Option.match(page.next, {
-          onNone: () => Effect.void,
-          onSome: (next) => step(Option.some(next)),
-        })
-      )
-    );
-  return step(Option.none());
-};
 
 export const drainUntil = (
   fetch: (
@@ -192,13 +173,15 @@ export const WorkspaceSyncLive = Layer.effect(
       Effect.gen(function* () {
         const listed = yield* Ref.make<readonly string[]>([]);
         yield* access.asAccount(workspace, account.id, (session) =>
-          drain(session.listConversations, (page) =>
-            Effect.zipRight(
-              Ref.update(listed, (ids) => [
-                ...ids,
-                ...listedFor(page.changes, account.memberId),
-              ]),
-              chatStore.apply(workspace.id, page.changes)
+          changePages(session.listConversations).pipe(
+            Stream.runForEach((page) =>
+              Effect.zipRight(
+                Ref.update(listed, (ids) => [
+                  ...ids,
+                  ...listedFor(page.changes, account.memberId),
+                ]),
+                chatStore.apply(workspace.id, page.changes)
+              )
             )
           )
         );
