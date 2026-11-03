@@ -13,13 +13,14 @@ const { values, positionals } = parseArgs({
       default: process.env.NSC_DEVBOX ?? "avazal-e2e-mac",
     },
     grep: { type: "string", default: "@macos" },
-    keep: { type: "boolean", default: false },
+    stop: { type: "boolean", default: false },
     out: { type: "string", default: "apps/desktop/e2e/test-results/mac" },
   },
 });
 
 const root = resolve(import.meta.dirname, "../..");
-const remoteRoot = "/Users/runner/workspaces/avazal-e2e";
+const runId = `${Date.now().toString(36)}-${process.pid}`;
+const remoteRoot = `/Users/runner/workspaces/avazal-e2e-${runId}`;
 const remoteBundle = `${remoteRoot}.bundle`;
 const remoteResults = `${remoteRoot}-results.tgz`;
 const remotePath =
@@ -92,11 +93,8 @@ try {
   await box.fs.upload(bundle.path, remoteBundle);
   const setup = await run(
     box,
-    `if [ ! -d ${remoteRoot}/.git ]; then git clone -q ${remoteBundle} ${remoteRoot}; fi
+    `git clone -q ${remoteBundle} ${remoteRoot}
      cd ${remoteRoot}
-     git fetch -q ${remoteBundle} HEAD
-     git checkout -q --force FETCH_HEAD
-     git clean -qfdx -e node_modules -e apps/desktop/.qa-app
      bash scripts/cloud/setup.sh`
   );
   if (setup !== 0) {
@@ -117,7 +115,12 @@ try {
   process.stdout.write(`mac results in ${out} (exit ${exitCode})\n`);
 } finally {
   rmSync(bundle.dir, { recursive: true, force: true });
-  if (!values.keep) {
+  await box
+    .shell(
+      `rm -rf ${remoteRoot} ${remoteBundle} ${remoteResults} ${remoteRoot}-run-*.log`
+    )
+    .catch(() => undefined);
+  if (values.stop) {
     await box.stop().catch(() => undefined);
   }
   client.close();
