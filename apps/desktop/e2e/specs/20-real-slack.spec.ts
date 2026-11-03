@@ -145,6 +145,20 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
     const workspaceId = await test.step("connect the workspace", () =>
       connectSlack(desktop, browser, parity));
 
+    await test.step("import every channel", async () => {
+      const status = await window.evaluate(
+        async (id) =>
+          (
+            await fetch(`/v1/chat/workspaces/${id}/import`, {
+              method: "PUT",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ mode: "all" }),
+            })
+          ).status,
+        workspaceId
+      );
+      expect(status).toBe(204);
+    });
     await test.step("start the desktop Slack import", () =>
       window.evaluate(() =>
         (
