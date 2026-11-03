@@ -6,7 +6,7 @@ import { useState } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
-import { SentFileChip } from "@/components/chat/sent-file-chip";
+import { SnippetFallback } from "@/components/chat/snippet-fallback";
 import { useFileText } from "@/components/chat/use-file-text";
 import { fileExtension } from "@/mail/compose-attachments";
 
@@ -25,17 +25,6 @@ const bodyHeight = (lines: number, loaded: boolean, folded: boolean) => {
 
 const showAll = (lines: number | null) =>
   lines === null ? "Show all lines" : `Show all ${lines} lines`;
-
-function SnippetFallback({ file }: { readonly file: ChatFile }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <SentFileChip file={file} />
-      <p className="text-ink-subtle text-xs">
-        Preview unavailable, the file still downloads.
-      </p>
-    </div>
-  );
-}
 
 export function SnippetFile({ file }: { readonly file: ChatFile }) {
   const { href, text } = useFileText(file);

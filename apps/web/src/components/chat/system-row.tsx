@@ -1,13 +1,8 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage, SystemEvent } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
-import { type ComponentType, Fragment, type SVGProps } from "react";
+import type { ComponentType, SVGProps } from "react";
 import { speakerOf } from "@/chat/chat-directory";
-import {
-  type SystemPart,
-  systemParts,
-  systemSubject,
-} from "@/chat/system-text";
+import { systemParts, systemSubject } from "@/chat/system-text";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   ArchiveIcon,
@@ -21,7 +16,7 @@ import {
   TopicIcon,
   TrashIcon,
 } from "@/components/chat/chat-icons";
-import { MemberLink, MemberName } from "@/components/chat/member-link";
+import { SystemLine } from "@/components/chat/system-line";
 import { PILL, SystemPill } from "@/components/chat/system-pill";
 
 const ICONS: Record<
@@ -43,32 +38,6 @@ const ICONS: Record<
   tombstone: TrashIcon,
   unknown: InfoIcon,
 };
-
-const EMPHASIS = "font-medium text-ink-body";
-
-function SystemLine({
-  parts,
-  subject,
-}: {
-  readonly parts: readonly SystemPart[];
-  readonly subject: ExternalId | null;
-}) {
-  return parts.map((part, index) => {
-    const key = `${part.kind}:${index}`;
-    if (part.kind === "text") {
-      return <Fragment key={key}>{part.text}</Fragment>;
-    }
-    return part.kind === "subject" && subject !== null ? (
-      <MemberLink className={EMPHASIS} key={key} memberId={subject}>
-        <MemberName memberId={subject} />
-      </MemberLink>
-    ) : (
-      <span className={EMPHASIS} key={key}>
-        {part.text}
-      </span>
-    );
-  });
-}
 
 export function SystemRow({
   channel,

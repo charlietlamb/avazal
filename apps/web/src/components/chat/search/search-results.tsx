@@ -5,10 +5,9 @@ import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { ListEmpty } from "@/components/chat/home/list-empty";
-import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
-import { SearchMessageRow } from "@/components/chat/search/search-message-row";
 import { SearchPersonRow } from "@/components/chat/search/search-person-row";
+import { Rows } from "@/components/chat/search/search-result-rows";
 
 const SIDE_ROWS = 3;
 
@@ -39,59 +38,6 @@ const resultCount = (page: SearchPage, type: SearchType) => {
 };
 
 const KIND_EMPTY_COPY = "Try different words, or remove a filter.";
-
-function Rows({
-  lookups,
-  page,
-  terms,
-  type,
-}: {
-  readonly lookups: SearchLookups;
-  readonly page: SearchPage;
-  readonly terms: readonly string[];
-  readonly type: SearchType;
-}) {
-  switch (type) {
-    case "messages":
-    case "dms":
-      return page.messages.map((hit) => (
-        <SearchMessageRow
-          conversation={lookups.conversations.get(hit.message.conversationId)}
-          key={`${hit.message.conversationId}:${hit.message.id}`}
-          members={lookups.members}
-          message={hit.message}
-          terms={terms}
-        />
-      ));
-    case "people":
-      return page.people.map((member) => (
-        <SearchPersonRow
-          key={member.externalId}
-          member={member}
-          members={lookups.members}
-          terms={terms}
-        />
-      ));
-    case "channels":
-      return page.channels.map((conversation) => (
-        <SearchChannelRow
-          conversation={conversation}
-          key={conversation.id}
-          members={lookups.members}
-          terms={terms}
-        />
-      ));
-    default:
-      return page.files.map((hit) => (
-        <SearchFileRow
-          hit={hit}
-          key={hit.file.id}
-          lookups={lookups}
-          terms={terms}
-        />
-      ));
-  }
-}
 
 export function SearchResults({
   lookups,

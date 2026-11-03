@@ -31,6 +31,7 @@ import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dia
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
 import { HistoryDepthItems } from "@/components/chat/history-depth-items";
+import { WorkspaceLogo } from "@/components/chat/workspace-logo";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
@@ -51,33 +52,6 @@ const connectLabel = (
   connectable.length === 1
     ? "Connect another workspace"
     : `Connect a ${PROVIDER_LABEL[provider]} workspace`;
-
-function WorkspaceLogo({
-  className,
-  workspace,
-}: {
-  readonly className?: string;
-  readonly workspace: Workspace;
-}) {
-  return workspace.iconUrl === null ? (
-    <span
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-md bg-ink font-semibold text-background",
-        className
-      )}
-    >
-      {workspace.name.slice(0, 1).toUpperCase()}
-    </span>
-  ) : (
-    <img
-      alt=""
-      className={cn("shrink-0 rounded-md object-cover", className)}
-      height={28}
-      src={workspace.iconUrl}
-      width={28}
-    />
-  );
-}
 
 const subtitleOf = (workspace: Workspace) =>
   [

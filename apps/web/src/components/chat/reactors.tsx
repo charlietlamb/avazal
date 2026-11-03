@@ -1,0 +1,23 @@
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Reaction } from "@avazal/schema/chat-message";
+import { Fragment } from "react";
+import { reactorParts } from "@/chat/who-reacted";
+import { MemberLink, MemberName } from "@/components/chat/member-link";
+
+export function Reactors({
+  me,
+  reaction,
+}: {
+  readonly me: ExternalId | null;
+  readonly reaction: Reaction;
+}) {
+  return reactorParts(reaction, me).map((part, index) =>
+    part.kind === "text" ? (
+      <Fragment key={`part:${index}`}>{part.text}</Fragment>
+    ) : (
+      <MemberLink key={`part:${index}`} memberId={part.memberId}>
+        <MemberName memberId={part.memberId} />
+      </MemberLink>
+    )
+  );
+}

@@ -1,0 +1,39 @@
+import type { ConversationId } from "@avazal/schema/chat-ids";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { ACTION_ROW } from "@/components/chat/details/action-row-class";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
+
+export function LinkOutRow({
+  children,
+  conversationId,
+  danger = false,
+  icon,
+}: {
+  readonly children: ReactNode;
+  readonly conversationId: ConversationId;
+  readonly danger?: boolean;
+  readonly icon: ReactNode;
+}) {
+  const { capabilities } = useChatDirectory();
+  if (!capabilities?.linkOut) {
+    return null;
+  }
+  return (
+    <div
+      className={cn(
+        ACTION_ROW,
+        danger ? "text-destructive" : "text-ink-body [&_svg]:text-icon"
+      )}
+    >
+      {icon}
+      <span className="flex-1">{children}</span>
+      <LinkOutLabel
+        className="font-medium text-ink-muted text-xs [&_svg]:size-2.5 [&_svg]:text-ink-faint"
+        prefix="Open in"
+        to={conversationId}
+      />
+    </div>
+  );
+}

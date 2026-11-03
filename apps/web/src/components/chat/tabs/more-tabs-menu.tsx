@@ -6,20 +6,11 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { Tabs } from "@avazal/ui/components/tabs";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { panelSearch } from "@/chat/chat-view";
 import type { TabEntry } from "@/chat/conversation-tabs";
+import { MoreTabsFace } from "@/components/chat/tabs/more-tabs-face";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
-
-export function MoreTabsFace() {
-  return (
-    <>
-      <Tabs.Label>More</Tabs.Label>
-      <CaretDownIcon aria-hidden="true" className="size-2.5" />
-    </>
-  );
-}
 
 export function MoreTabsMenu({ tabs }: { readonly tabs: readonly TabEntry[] }) {
   return (
