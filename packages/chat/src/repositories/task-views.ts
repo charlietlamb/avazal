@@ -8,7 +8,7 @@ import { DEFAULT_TASK_VIEW, TaskView } from "@avazal/schema/tasks";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
-const TaskViews = sealedTable(chatTaskView, {
+export const TaskViews = sealedTable(chatTaskView, {
   scope: ["organizationId", orgScope],
   rowId: ["userId", "sourceKey"],
   cells: { view: Schema.Unknown },
