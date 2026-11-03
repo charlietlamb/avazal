@@ -149,11 +149,11 @@ test(
               documentId: document.node.id,
               actorId: member.userId,
               idempotencyKey: `refresh-blocked-${index}`,
-              state: "unknown",
+              state: "unknown" as const,
               revisionId: revision(document.node.revisionId),
               baseRevisionId: revision(document.node.revisionId),
               draftGeneration: 1,
-              bodyWrite: "replace-document",
+              bodyWrite: "replace-document" as const,
               createdAt: now,
               updatedAt: now,
             }))

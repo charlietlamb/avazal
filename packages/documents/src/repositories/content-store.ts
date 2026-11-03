@@ -18,6 +18,12 @@ export class DocumentContentStore extends Context.Tag(
     readonly get: (key: string) => Effect.Effect<string, DocumentStorageFailed>;
   }
 >() {}
+export const revisionObjectKey = (revision: {
+  readonly documentId: string;
+  readonly id: string;
+  readonly organizationId: string;
+}) =>
+  `org/${revision.organizationId}/documents/${revision.documentId}/revisions/${revision.id}/body.enc`;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const failed = () =>

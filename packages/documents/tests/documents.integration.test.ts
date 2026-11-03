@@ -24,6 +24,7 @@ import {
   makeDocumentContentStore,
 } from "../src/repositories/content-store";
 import { DocumentSourceAccessDenied } from "../src/source-access";
+import { seedChatWorkspace } from "./testing";
 
 const infrastructure = CryptoMemoryKmsLive.pipe(
   Layer.provideMerge(TestDatabase)
@@ -269,6 +270,7 @@ test(
     run(
       Effect.gen(function* () {
         const member = yield* seedOrganization("linked");
+        yield* seedChatWorkspace(member.organizationId, "chws_local");
         const docs = yield* Documents;
         const db = yield* Database;
         const node = yield* docs.create(member, {
@@ -285,7 +287,6 @@ test(
             workspaceId: "chws_local",
             remoteWorkspaceId: "T1",
             remoteObjectId: "F1",
-            connectionId: "C1",
             actorId: member.userId,
             baseRevisionId: node.revisionId,
           })
@@ -419,6 +420,7 @@ test(
     run(
       Effect.gen(function* () {
         const member = yield* seedOrganization("references");
+        yield* seedChatWorkspace(member.organizationId, "local");
         const db = yield* Database;
         const docs = yield* Documents;
         const first = yield* docs.create(member, {
@@ -457,7 +459,6 @@ test(
             workspaceId: "local",
             remoteWorkspaceId: "remote",
             remoteObjectId: "wrong",
-            connectionId: "connection",
             actorId: member.userId,
             baseRevisionId: second.revisionId,
           })

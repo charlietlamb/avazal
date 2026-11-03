@@ -20,11 +20,19 @@ export const DocumentName = Schema.Trimmed.pipe(
   Schema.maxLength(255)
 );
 export const Markdown = Schema.String.pipe(Schema.maxLength(1_000_000));
+export const FileNodeKind = Schema.Literal("file", "folder");
+export type FileNodeKind = typeof FileNodeKind.Type;
+export const DocumentRevisionOrigin = Schema.Literal(
+  "native",
+  "draft",
+  "remote"
+);
+export type DocumentRevisionOrigin = typeof DocumentRevisionOrigin.Type;
 export const FileNode = Schema.Struct({
   id: DocumentId,
   parentId: Schema.NullOr(DocumentId),
   name: Schema.String,
-  kind: Schema.Literal("file", "folder"),
+  kind: FileNodeKind,
   revisionId: Schema.NullOr(DocumentRevisionId),
   version: Schema.Int,
   updatedAt: Schema.String,
@@ -55,14 +63,14 @@ export const DocumentRevision = Schema.Struct({
   id: DocumentRevisionId,
   parentRevisionId: Schema.NullOr(DocumentRevisionId),
   actorId: Schema.String,
-  origin: Schema.Literal("native", "draft", "remote"),
+  origin: DocumentRevisionOrigin,
   createdAt: Schema.String,
 });
 export type DocumentRevision = typeof DocumentRevision.Type;
 export const CreateDocument = Schema.Struct({
   parentId: Schema.NullOr(DocumentId),
   name: DocumentName,
-  kind: Schema.Literal("file", "folder"),
+  kind: FileNodeKind,
   markdown: Schema.optional(Markdown),
 });
 export type CreateDocument = typeof CreateDocument.Type;
