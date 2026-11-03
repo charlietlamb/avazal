@@ -1,5 +1,5 @@
 import type { ReceivedFile } from "@avazal/mail/mail-provider";
-import type { MessagePart } from "./wire";
+import { headerOf, type MessagePart } from "./wire";
 
 export interface AttachmentPart {
   readonly attachmentId: string | undefined;
@@ -11,9 +11,6 @@ export interface AttachmentPart {
 }
 
 const INLINE_DISPOSITION = /^\s*inline/i;
-
-const headerOf = (part: MessagePart, name: string) =>
-  part.headers?.find((header) => header.name.toLowerCase() === name)?.value;
 
 const isInlineImage = (part: MessagePart) =>
   headerOf(part, "content-id") !== undefined &&
