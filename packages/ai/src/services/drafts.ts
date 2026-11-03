@@ -5,7 +5,7 @@ import type {
   DraftId,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 import { DraftNotFound } from "../domain/draft-errors";
 import { DraftStore } from "../repositories/draft-store";
 
@@ -35,8 +35,6 @@ export class Drafts extends Context.Tag("@avazal/ai/Drafts")<
   DraftsShape
 >() {}
 
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
-
 export const DraftsLive = Layer.effect(
   Drafts,
   Effect.gen(function* () {
@@ -57,7 +55,9 @@ export const DraftsLive = Layer.effect(
       edit: (session, id, edit) =>
         Effect.gen(function* () {
           const draft = yield* owned(session, id);
-          yield* ensure(yield* store.saveEdit(draft, edit, yield* now));
+          yield* ensure(
+            yield* store.saveEdit(draft, edit, yield* DateTime.nowAsDate)
+          );
         }).pipe(
           Effect.withSpan("Drafts.edit"),
           Effect.annotateLogs({ draftId: id })
@@ -70,7 +70,7 @@ export const DraftsLive = Layer.effect(
               draft,
               from: ["Ready", "Stale", "Failed"],
               status: { _tag: "Discarded" },
-              now: yield* now,
+              now: yield* DateTime.nowAsDate,
             })
           );
           yield* holds.releaseDraft(id);
@@ -90,7 +90,7 @@ export const DraftsLive = Layer.effect(
               from: ["Stale"],
               status: { _tag: "Ready", draft: draft.status.draft },
               messageId: draft.status.before.messageId,
-              now: yield* now,
+              now: yield* DateTime.nowAsDate,
             })
           );
         }).pipe(
@@ -109,7 +109,7 @@ export const DraftsLive = Layer.effect(
           return yield* store.writeSettings(
             { organizationId: session.organizationId, userId: session.userId },
             settings,
-            yield* now
+            yield* DateTime.nowAsDate
           );
         }).pipe(
           Effect.withSpan("Drafts.updateSettings"),

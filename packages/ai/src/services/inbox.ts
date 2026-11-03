@@ -9,7 +9,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { sortProgress } from "../domain/sort-progress";
@@ -60,7 +60,6 @@ export const InboxLive = Layer.effect(
     const draftStore = yield* DraftStore;
     const threadDraft = yield* makeThreadDraft;
     const queue = Layer.succeed(AiQueue, yield* AiQueue);
-    const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
     const windows = yield* CostWindowsConfig;
     const sortSince = (at: Date) => windowStart(at.getTime(), windows.model);
 
@@ -84,7 +83,7 @@ export const InboxLive = Layer.effect(
     return Inbox.of({
       page: (session, view) =>
         Effect.gen(function* () {
-          const at = yield* now;
+          const at = yield* DateTime.nowAsDate;
           const mailboxes = yield* store.mailboxes(session, sortSince(at));
           const labels = yield* labelStore.list(session);
           const threads = yield* store.inboxThreads(session, {
@@ -136,7 +135,7 @@ export const InboxLive = Layer.effect(
         ),
       thread: (viewer, threadId) =>
         Effect.gen(function* () {
-          const at = yield* now;
+          const at = yield* DateTime.nowAsDate;
           const facts = yield* store.thread(viewer, threadId, sortSince(at));
           if (!facts) {
             return;
@@ -185,7 +184,7 @@ export const InboxLive = Layer.effect(
             accountId,
             senderEmail: email,
             action: request.override,
-            now: yield* now,
+            now: yield* DateTime.nowAsDate,
           });
           const messageIds = yield* store.latestInboundFromSender(
             accountId,
