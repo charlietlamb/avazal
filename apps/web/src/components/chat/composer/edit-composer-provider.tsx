@@ -1,7 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import { useComposerEngine } from "@/chat/composer/use-composer-engine";
@@ -29,7 +28,6 @@ export function EditComposerProvider({
   readonly onDone: () => void;
   readonly onSave: (content: RichText) => Promise<unknown>;
 }) {
-  const save = useMutation({ mutationFn: onSave, onSuccess: onDone });
   const composer = useComposerEngine({
     attach: false,
     conversation,
@@ -37,11 +35,11 @@ export function EditComposerProvider({
     mode: { kind: "edit", messageId, initial },
     onCancel: onDone,
     onSubmit: (submission) => {
-      save.mutate(submission.content);
+      onSave(submission.content).catch(() => undefined);
+      onDone();
       return "sent";
     },
     placeholder: "Message",
-    saving: save.isPending,
     seed: FOCUSED,
   });
   return (

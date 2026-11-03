@@ -4,20 +4,12 @@ import { useComposer } from "@/components/chat/composer/composer-context";
 
 const LOOK = {
   ready: "bg-brand text-primary-foreground",
-  saving: "bg-brand/60 text-primary-foreground",
   empty: "bg-disabled text-disabled-foreground",
 } as const;
 
-const lookOf = (saving: boolean, ready: boolean): keyof typeof LOOK => {
-  if (saving) {
-    return "saving";
-  }
-  return ready ? "ready" : "empty";
-};
-
 export function ComposerSave() {
   const { actions, state } = useComposer();
-  const look = lookOf(state.saving, state.ready);
+  const look = state.ready ? "ready" : "empty";
   return (
     <button
       aria-keyshortcuts="Enter"
@@ -30,7 +22,7 @@ export function ComposerSave() {
       onMouseDown={(event) => event.preventDefault()}
       type="button"
     >
-      {state.saving ? "Saving…" : "Save"}
+      Save
     </button>
   );
 }

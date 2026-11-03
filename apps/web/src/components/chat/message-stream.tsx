@@ -133,7 +133,11 @@ export function MessageStream({
               conversation={conversation}
               item={item}
               key={item.key}
-              pending={pending}
+              outgoing={
+                item.kind === "message"
+                  ? pending.get(item.message.id)
+                  : undefined
+              }
             />
           ))}
           {footer ? (
