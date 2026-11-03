@@ -6,7 +6,7 @@ const ENTRY = / › (.*)/s;
 const quarantineOnly = process.env.E2E_QUARANTINE === "only";
 const realSlack = Boolean(process.env.E2E_REAL_SLACK);
 
-const escape = (value: string) => value.replace(SPECIAL, "\\$&");
+const escapeRegex = (value: string) => value.replace(SPECIAL, "\\$&");
 
 const listed = (file: string | undefined) =>
   file === undefined || !existsSync(file)
@@ -17,7 +17,7 @@ const listed = (file: string | undefined) =>
         .filter((line) => line !== "" && !line.startsWith("#"))
         .map((line) => {
           const [spec = "", title = ""] = line.split(ENTRY);
-          return `${escape(spec)}.* ${escape(title.replace(SEPARATOR, " "))}`;
+          return `${escapeRegex(spec)}.* ${escapeRegex(title.replace(SEPARATOR, " "))}`;
         });
 
 export const tagFilter = (
