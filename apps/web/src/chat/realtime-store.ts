@@ -1,6 +1,7 @@
 import type { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import type { TypingSignal } from "@/chat/chat-feed";
+import { createListeners } from "@/chat/listeners";
 import {
   EMPTY_REALTIME,
   MOST_WATCHED,
@@ -17,22 +18,9 @@ interface RealtimeSnapshot {
 
 let snapshot: RealtimeSnapshot = { at: 0, state: EMPTY_REALTIME };
 let expiry: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 const watched = new Map<ExternalId, number>();
-const watchListeners = new Set<() => void>();
-
-const notify = (targets: ReadonlySet<() => void>) => {
-  for (const listener of targets) {
-    listener();
-  }
-};
-
-const listen = (targets: Set<() => void>) => (listener: () => void) => {
-  targets.add(listener);
-  return () => {
-    targets.delete(listener);
-  };
-};
+const watchChanges = createListeners();
 
 const commit = (state: RealtimeState) => {
   const at = Date.now();
@@ -45,7 +33,7 @@ const commit = (state: RealtimeState) => {
   if (next !== null) {
     expiry = setTimeout(() => commit(snapshot.state), next - at);
   }
-  notify(listeners);
+  changes.notify();
 };
 
 const watch = (memberIds: readonly ExternalId[]) => {
@@ -54,7 +42,7 @@ const watch = (memberIds: readonly ExternalId[]) => {
     watched.set(memberId, (watched.get(memberId) ?? 0) + 1);
   }
   if (added.length > 0) {
-    notify(watchListeners);
+    watchChanges.notify();
   }
   return () => {
     for (const memberId of memberIds) {
@@ -70,7 +58,7 @@ const watch = (memberIds: readonly ExternalId[]) => {
 
 export const realtimeStore = {
   snapshot: () => snapshot,
-  subscribe: listen(listeners),
+  subscribe: changes.subscribe,
   presences: (workspaceId: ChatWorkspaceId, presences: readonly Presence[]) =>
     commit(withPresences(snapshot.state, workspaceId, presences)),
   typing: (signal: TypingSignal) =>
@@ -78,5 +66,5 @@ export const realtimeStore = {
   watch,
   watched: (): readonly ExternalId[] =>
     [...watched.keys()].slice(0, MOST_WATCHED),
-  onWatchChange: listen(watchListeners),
+  onWatchChange: watchChanges.subscribe,
 };

@@ -36,6 +36,10 @@ import { seedRefs } from "@/objects/ref-queries";
 const SCHEDULED_STALE_MS = 30_000;
 const SYNC_POLL_MS = 2000;
 const IMPORT_POLL_MS = 15_000;
+const sortedBySendAt = (list: readonly ScheduledMessage[]) =>
+  list.toSorted(
+    (left, right) => left.sendAt.getTime() - right.sendAt.getTime()
+  );
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
 export const workspacesQuery = queryOptions({
@@ -161,6 +165,7 @@ export const scheduledQuery = (
   queryOptions({
     queryKey: chatKeys.scheduled(workspaceId),
     queryFn: workspaceId ? () => list(workspaceId) : skipToken,
+    select: sortedBySendAt,
     ...polled(SCHEDULED_STALE_MS),
   });
 

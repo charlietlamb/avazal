@@ -13,9 +13,6 @@ import { queryFailure } from "@/chat/query-failure";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved-queries";
 
-const bySendAt = (left: ScheduledMessage, right: ScheduledMessage) =>
-  left.sendAt.getTime() - right.sendAt.getTime();
-
 export function useSavedLists(
   workspaceId: ChatWorkspaceId | null,
   scheduleEnabled: boolean
@@ -114,7 +111,7 @@ export function useSavedLists(
       sent: queryFailure(sent),
     },
     drafts: drafts.data?.drafts ?? null,
-    scheduled: scheduled.data?.toSorted(bySendAt) ?? null,
+    scheduled: scheduled.data ?? null,
     sent: sent.data ?? null,
     busy: cancel.isPending || edit.isPending || sendNow.isPending,
     removeDraft: (key: DraftKey) => removeDraft.mutate(key),

@@ -10,6 +10,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import { createListeners } from "@/chat/listeners";
 
 export type OutboxStatus =
   | { readonly _tag: "Sending" }
@@ -65,19 +66,14 @@ export const rowKey = (messageId: ExternalId): string =>
 
 export const createOutbox = (seed: readonly OutboxEntry[] = []): Outbox => {
   let current = seed;
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
   const commit = (next: readonly OutboxEntry[]) => {
     current = next;
-    for (const listener of listeners) {
-      listener();
-    }
+    notify();
   };
   return {
     entries: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     add: (entry) => commit([...current, entry]),
     remove: (id) => commit(current.filter((entry) => entry.id !== id)),
     setStatus: (id, status) =>
