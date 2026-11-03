@@ -4,14 +4,13 @@ import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import {
   type MailAccountId,
-  MailAccountStatus,
   SYNCING_STATUSES,
   toMailAccountId,
 } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
+import { statusOf } from "./events";
 import type { MailStoreShape } from "./mail-store";
 
-const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
 export const encodeCursor = Schema.encodeSync(SyncCursor);
 
@@ -73,10 +72,7 @@ export const makeSyncState = Effect.gen(function* () {
             ? {
                 accountId,
                 organizationId: row.organizationId,
-                status: decodeStatus({
-                  _tag: row.status,
-                  reason: row.statusReason,
-                }),
+                status: statusOf(row),
                 cursor:
                   row.cursor === null ? undefined : decodeCursor(row.cursor),
                 backfillCompleted: row.backfillCompletedAt !== null,

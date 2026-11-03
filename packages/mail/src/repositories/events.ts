@@ -24,6 +24,11 @@ export const MAIL_EVENTS_CHANNEL = "mail_events";
 const encodeEvent = Schema.encodeSync(MailEvent);
 const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
 
+export const statusOf = (row: {
+  readonly status: string;
+  readonly statusReason: string | null;
+}) => decodeStatus({ _tag: row.status, reason: row.statusReason });
+
 export const statusColumns = (status: MailAccountStatus) => ({
   status: status._tag,
   statusReason: status._tag === "Degraded" ? status.reason : null,
@@ -103,7 +108,7 @@ export const applySignalInTx = async (
   if (!row) {
     return;
   }
-  const current = decodeStatus({ _tag: row.status, reason: row.statusReason });
+  const current = statusOf(row);
   const next = transition(current, signal as SignalFor<MailAccountStatus>);
   if (!next) {
     return;

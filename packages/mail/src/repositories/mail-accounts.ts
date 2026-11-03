@@ -9,14 +9,14 @@ import {
 } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import {
   type AccountSignal,
   type MailAccountId,
-  MailAccountStatus,
+  type MailAccountStatus,
   toMailAccountId,
 } from "../domain/account";
-import { applySignalInTx, statusColumns } from "./events";
+import { applySignalInTx, statusColumns, statusOf } from "./events";
 
 export interface NewMailbox {
   readonly authAccountId: string | null;
@@ -106,8 +106,6 @@ export class MailAccounts extends Context.Tag("@avazal/mail/MailAccounts")<
   MailAccountsShape
 >() {}
 
-const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
-
 export const MailAccountsLive = Layer.effect(
   MailAccounts,
   Effect.gen(function* () {
@@ -166,10 +164,7 @@ export const MailAccountsLive = Layer.effect(
             row
               ? {
                   id: toMailAccountId(row.id),
-                  status: decodeStatus({
-                    _tag: row.status,
-                    reason: row.statusReason,
-                  }),
+                  status: statusOf(row),
                 }
               : undefined
           ),
@@ -299,11 +294,7 @@ export const MailAccountsLive = Layer.effect(
             .from(mailAccount)
             .where(eq(mailAccount.id, accountId))
         ).pipe(
-          Effect.map(([row]) =>
-            row
-              ? decodeStatus({ _tag: row.status, reason: row.statusReason })
-              : undefined
-          ),
+          Effect.map(([row]) => (row ? statusOf(row) : undefined)),
           Effect.withSpan("MailAccounts.status"),
           Effect.annotateLogs({ accountId })
         ),
@@ -331,10 +322,7 @@ export const MailAccountsLive = Layer.effect(
                   userId: row.userId,
                   providerId: row.providerId,
                   providerAccountId: row.providerAccountId,
-                  status: decodeStatus({
-                    _tag: row.status,
-                    reason: row.statusReason,
-                  }),
+                  status: statusOf(row),
                   tokenFailures: row.tokenFailures,
                   tokenFailingSince: row.tokenFailingSince,
                 }
