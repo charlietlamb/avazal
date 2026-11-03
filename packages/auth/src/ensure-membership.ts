@@ -23,7 +23,7 @@ export interface MemberRow {
   readonly role: string;
 }
 
-export interface MembershipApi {
+interface MembershipApi {
   readonly addMember: (input: {
     readonly body: {
       readonly organizationId: string;

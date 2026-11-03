@@ -92,7 +92,7 @@ export class SealedTables extends Context.Tag("@avazal/crypto/SealedTables")<
 
 const NOTHING = sql`false`;
 
-export const makeSealedTables = Effect.gen(function* () {
+const makeSealedTables = Effect.gen(function* () {
   const keyring = yield* Keyring;
 
   const keysFor = (scopes: Iterable<KeyScope>) =>

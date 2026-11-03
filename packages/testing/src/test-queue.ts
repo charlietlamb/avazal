@@ -8,7 +8,7 @@ import { Context, Effect, Layer } from "effect";
 import { localstackSqs, localstackUrl, randomSuffix } from "./localstack";
 
 export const TEST_QUEUE_PREFIX = "test-";
-export const MAX_RECEIVES = 5;
+const MAX_RECEIVES = 5;
 
 export interface TestQueueShape {
   readonly client: SQSClient;
@@ -21,7 +21,7 @@ export class TestQueue extends Context.Tag("@avazal/testing/TestQueue")<
   TestQueueShape
 >() {}
 
-export type TestQueueKind = "fifo" | "standard";
+type TestQueueKind = "fifo" | "standard";
 
 const createQueue = (
   client: SQSClient,
