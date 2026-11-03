@@ -31,7 +31,10 @@ export interface Desktop {
 export const launchDesktop = async (
   userData = mkdtempSync(join(tmpdir(), "avazal-desktop-"))
 ): Promise<Desktop> => {
-  if (process.env.E2E_DESKTOP_VISIBLE && !process.env.NSC_INSTANCE_ID) {
+  const isolatedDisplay =
+    Boolean(process.env.NSC_INSTANCE_ID) ||
+    process.env.E2E_DESKTOP_DISPLAY === "xvfb";
+  if (process.env.E2E_DESKTOP_VISIBLE && !isolatedDisplay) {
     throw new Error(
       "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead."
     );
@@ -54,6 +57,10 @@ export const launchDesktop = async (
       : {}),
     args: [
       "--use-mock-keychain",
+      ...(process.platform === "linux" ? ["--password-store=basic"] : []),
+      ...(process.platform === "linux" && process.getuid?.() === 0
+        ? ["--no-sandbox"]
+        : []),
       ...(process.env.E2E_GPU_MEMORY_MB
         ? [`--force-gpu-mem-available-mb=${process.env.E2E_GPU_MEMORY_MB}`]
         : []),
@@ -91,7 +98,9 @@ export const launchDesktop = async (
   const window = await app.firstWindow();
   if (process.env.E2E_DESKTOP_VISIBLE) {
     await app.evaluate(({ app: electronApp, BrowserWindow }) => {
-      electronApp.setActivationPolicy("regular");
+      if (process.platform === "darwin") {
+        electronApp.setActivationPolicy("regular");
+      }
       electronApp.focus({ steal: true });
       for (const window of BrowserWindow.getAllWindows()) {
         window.setFocusable(true);
