@@ -3,7 +3,7 @@ import { SYNCING_STATUSES } from "@avazal/mail/account";
 import { parseSearchQuery } from "@avazal/schema/search-query";
 import { and, eq, inArray, like, notExists, or } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Array as Arr, Schema } from "effect";
+import { Array as Arr, Effect, Schema } from "effect";
 import type { PeopleProfile, PersonChange } from "../domain/people-merge";
 import { byAddressChunks } from "./addresses";
 import { insertContactEmails } from "./contacts";
@@ -121,64 +121,66 @@ export interface PeopleBatch {
 
 /* Stores one page of People changes; returns every address whose profile
    changed and the address groups each upserted profile links together. */
-export const applyPeople = async (
+export const applyPeople = (
   db: Db,
   sealed: Sealed,
   account: PeopleAccount,
   source: PeopleSource,
   batch: PeopleBatch,
   now: Date
-) => {
-  const upserted = [
-    ...new Map(
-      batch.changes.flatMap((change) =>
-        change._tag === "Upserted" ? [[change.resourceName, change]] : []
-      )
-    ).values(),
-  ];
-  const rows = await sealed.seal(
-    PeopleProfiles,
-    upserted.map(({ resourceName, profile }) => ({
-      accountId: account.accountId,
-      organizationId: account.organizationId,
-      userId: account.userId,
-      resourceName,
-      ...profile,
-      updatedAt: now,
-    }))
-  );
-  const previous = await db.transaction(async (tx) => {
-    const ofAccount = eq(peopleProfile.accountId, account.accountId);
-    const names = batch.changes.map((change) => change.resourceName);
-    const removed = await tx
-      .delete(peopleProfile)
-      .where(
-        and(
-          ofAccount,
-          batch.reset
-            ? like(peopleProfile.resourceName, `${RESOURCE_PREFIX[source]}%`)
-            : inArray(peopleProfile.resourceName, names)
+) =>
+  Effect.gen(function* () {
+    const upserted = [
+      ...new Map(
+        batch.changes.flatMap((change) =>
+          change._tag === "Upserted" ? [[change.resourceName, change]] : []
         )
-      )
-      .returning(profileColumns);
-    for (const chunk of Arr.chunksOf(rows, CHUNK)) {
-      await tx.insert(peopleProfile).values(chunk);
-    }
-    return removed;
+      ).values(),
+    ];
+    const rows = yield* sealed.seal(
+      PeopleProfiles,
+      upserted.map(({ resourceName, profile }) => ({
+        accountId: account.accountId,
+        organizationId: account.organizationId,
+        userId: account.userId,
+        resourceName,
+        ...profile,
+        updatedAt: now,
+      }))
+    );
+    const previous = yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        const ofAccount = eq(peopleProfile.accountId, account.accountId);
+        const names = batch.changes.map((change) => change.resourceName);
+        const removed = await tx
+          .delete(peopleProfile)
+          .where(
+            and(
+              ofAccount,
+              batch.reset
+                ? like(
+                    peopleProfile.resourceName,
+                    `${RESOURCE_PREFIX[source]}%`
+                  )
+                : inArray(peopleProfile.resourceName, names)
+            )
+          )
+          .returning(profileColumns);
+        for (const chunk of Arr.chunksOf(rows, CHUNK)) {
+          await tx.insert(peopleProfile).values(chunk);
+        }
+        return removed;
+      })
+    );
+    const linked = upserted.map(({ profile }) => profile.emails);
+    const opened = yield* sealed.open(PeopleProfiles, previous);
+    return {
+      addresses: [
+        ...new Set([...opened.flatMap((row) => row.emails), ...linked.flat()]),
+      ],
+      linked,
+    };
   });
-  const linked = upserted.map(({ profile }) => profile.emails);
-  return {
-    addresses: [
-      ...new Set([
-        ...(await sealed.open(PeopleProfiles, previous)).flatMap(
-          (row) => row.emails
-        ),
-        ...linked.flat(),
-      ]),
-    ],
-    linked,
-  };
-};
 
 /* Saved only after the page's contacts are re-enriched, so a failed
    enrichment replays the page on the next sync. */
@@ -205,106 +207,111 @@ export const saveCursor = async (
 };
 
 /* Forgets every People profile and cursor of the account. */
-export const dropPeople = async (db: Db, sealed: Sealed, accountId: string) => {
-  const removed = await db.transaction(async (tx) => {
-    const rows = await tx
-      .delete(peopleProfile)
-      .where(eq(peopleProfile.accountId, accountId))
-      .returning(profileColumns);
-    await tx.delete(googleSyncState).where(peopleSyncRows(accountId));
-    return rows;
-  });
-  return [
-    ...new Set(
-      (await sealed.open(PeopleProfiles, removed)).flatMap((row) => row.emails)
-    ),
-  ];
-};
-
-const profilesWith = async (
-  db: Db,
-  sealed: Sealed,
-  owner: Pick<Owner, "organizationId" | "userId">,
-  addresses: readonly string[]
-) => {
-  const matches = await Promise.all(
-    addresses.map((address) =>
-      sealed.match(PeopleProfiles, owner.organizationId, ANY_TEXT, [
-        emailTag(address),
-      ])
-    )
-  );
-  return sealed.open(
-    PeopleProfiles,
-    await db
-      .select({
-        ...profileColumns,
-        name: peopleProfile.name,
-        photoUrl: peopleProfile.photoUrl,
-        company: peopleProfile.company,
-        title: peopleProfile.title,
+export const dropPeople = (db: Db, sealed: Sealed, accountId: string) =>
+  Effect.gen(function* () {
+    const removed = yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        const rows = await tx
+          .delete(peopleProfile)
+          .where(eq(peopleProfile.accountId, accountId))
+          .returning(profileColumns);
+        await tx.delete(googleSyncState).where(peopleSyncRows(accountId));
+        return rows;
       })
-      .from(peopleProfile)
-      .where(
-        and(
-          eq(peopleProfile.organizationId, owner.organizationId),
-          eq(peopleProfile.userId, owner.userId),
-          or(...matches)
-        )
-      )
-  );
-};
+    );
+    const opened = yield* sealed.open(PeopleProfiles, removed);
+    return [...new Set(opened.flatMap((row) => row.emails))];
+  });
 
-export const profilesFor = async (
+const profilesWith = (
   db: Db,
   sealed: Sealed,
   owner: Pick<Owner, "organizationId" | "userId">,
   addresses: readonly string[]
-): Promise<ReadonlyMap<string, readonly PeopleProfile[]>> => {
-  if (addresses.length === 0) {
-    return new Map();
-  }
-  const rows = [
-    ...new Map(
-      (
-        await byAddressChunks(addresses, (chunk) =>
-          profilesWith(db, sealed, owner, chunk)
+) =>
+  Effect.gen(function* () {
+    const matches = yield* Effect.forEach(
+      addresses,
+      (address) =>
+        sealed.match(PeopleProfiles, owner.organizationId, ANY_TEXT, [
+          emailTag(address),
+        ]),
+      { concurrency: "unbounded" }
+    );
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({
+          ...profileColumns,
+          name: peopleProfile.name,
+          photoUrl: peopleProfile.photoUrl,
+          company: peopleProfile.company,
+          title: peopleProfile.title,
+        })
+        .from(peopleProfile)
+        .where(
+          and(
+            eq(peopleProfile.organizationId, owner.organizationId),
+            eq(peopleProfile.userId, owner.userId),
+            or(...matches)
+          )
         )
-      ).map((row) => [`${row.accountId}/${row.resourceName}`, row])
-    ).values(),
-  ].toSorted((a, b) => compareText(a.resourceName, b.resourceName));
-  const wanted = new Set(addresses);
-  const byAddress = new Map<string, PeopleProfile[]>();
-  for (const { accountId, resourceName, organizationId, ...row } of rows) {
-    for (const email of row.emails) {
-      if (wanted.has(email)) {
-        byAddress.set(email, [...(byAddress.get(email) ?? []), row]);
+    );
+    return yield* sealed.open(PeopleProfiles, rows);
+  });
+
+export const profilesFor = (
+  db: Db,
+  sealed: Sealed,
+  owner: Pick<Owner, "organizationId" | "userId">,
+  addresses: readonly string[]
+): Effect.Effect<ReadonlyMap<string, readonly PeopleProfile[]>> =>
+  Effect.gen(function* () {
+    if (addresses.length === 0) {
+      return new Map();
+    }
+    const found = yield* byAddressChunks(addresses, (chunk) =>
+      profilesWith(db, sealed, owner, chunk)
+    );
+    const rows = [
+      ...new Map(
+        found.map((row) => [`${row.accountId}/${row.resourceName}`, row])
+      ).values(),
+    ].toSorted((a, b) => compareText(a.resourceName, b.resourceName));
+    const wanted = new Set(addresses);
+    const byAddress = new Map<string, PeopleProfile[]>();
+    for (const { accountId, resourceName, organizationId, ...row } of rows) {
+      for (const email of row.emails) {
+        if (wanted.has(email)) {
+          byAddress.set(email, [...(byAddress.get(email) ?? []), row]);
+        }
       }
     }
-  }
-  return byAddress;
-};
+    return byAddress;
+  });
 
 /* Adds the unowned addresses of each group to the contact that owns another
    address in it. Never creates a contact. */
-export const attachAddresses = async (
+export const attachAddresses = (
   db: Db,
   sealed: Sealed,
   owner: Pick<Owner, "organizationId" | "userId">,
   known: ReadonlyMap<string, string>,
   groups: readonly (readonly string[])[]
-) => {
-  const attached = groups.flatMap((group) => {
-    const contactId = group.map((address) => known.get(address)).find(Boolean);
-    return contactId === undefined
-      ? []
-      : group
-          .filter((address) => !known.has(address))
-          .map((address) => ({ address, contactId }));
+) =>
+  Effect.gen(function* () {
+    const attached = groups.flatMap((group) => {
+      const contactId = group
+        .map((address) => known.get(address))
+        .find(Boolean);
+      return contactId === undefined
+        ? []
+        : group
+            .filter((address) => !known.has(address))
+            .map((address) => ({ address, contactId }));
+    });
+    const unique = [
+      ...new Map(attached.map((row) => [row.address, row])).values(),
+    ];
+    yield* insertContactEmails(db, sealed, owner, unique);
+    return unique.map((row) => row.contactId);
   });
-  const unique = [
-    ...new Map(attached.map((row) => [row.address, row])).values(),
-  ];
-  await insertContactEmails(db, sealed, owner, unique);
-  return unique.map((row) => row.contactId);
-};

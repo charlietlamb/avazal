@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
@@ -79,7 +79,7 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW.getTime());
         const db = yield* Database;
-        const sealed = yield* sealedTablesAsync;
+        const sealed = yield* SealedTables;
         const box = yield* seedMailbox("rest", OWNER);
         const owner = {
           organizationId: box.organizationId,
@@ -142,30 +142,28 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
         if (account === undefined) {
           return yield* Effect.dieMessage("no people account");
         }
-        yield* Effect.promise(() =>
-          applyPeople(
-            db,
-            sealed,
-            account,
-            "connections",
-            {
-              reset: false,
-              changes: [
-                {
-                  _tag: "Upserted",
-                  resourceName: "people/c1",
-                  profile: {
-                    emails: [ADDRESS],
-                    name: NAME,
-                    photoUrl: `https://photos.example/${canary("photo")}.png`,
-                    company: canary("company"),
-                    title: canary("jobtitle"),
-                  },
+        yield* applyPeople(
+          db,
+          sealed,
+          account,
+          "connections",
+          {
+            reset: false,
+            changes: [
+              {
+                _tag: "Upserted",
+                resourceName: "people/c1",
+                profile: {
+                  emails: [ADDRESS],
+                  name: NAME,
+                  photoUrl: `https://photos.example/${canary("photo")}.png`,
+                  company: canary("company"),
+                  title: canary("jobtitle"),
                 },
-              ],
-            },
-            NOW
-          )
+              },
+            ],
+          },
+          NOW
         );
         const projection = yield* ContactProjection;
         yield* projection.recordFromMessages(box.accountId, ids);
@@ -229,15 +227,14 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
           ],
           guest: canary("guestname"),
         });
-        const known = yield* Effect.promise(() =>
-          contactsByAddress(db, sealed, owner, [
-            ` ${ADDRESS.toUpperCase()} `,
-            "nobody@fund.example",
-          ])
-        );
-        const profiles = yield* Effect.promise(() =>
-          profilesFor(db, sealed, owner, [ADDRESS, "nobody@fund.example"])
-        );
+        const known = yield* contactsByAddress(db, sealed, owner, [
+          ` ${ADDRESS.toUpperCase()} `,
+          "nobody@fund.example",
+        ]);
+        const profiles = yield* profilesFor(db, sealed, owner, [
+          ADDRESS,
+          "nobody@fund.example",
+        ]);
         expect({
           known: [...known.values()],
           profiles: [...profiles.entries()].map(([address, found]) => [

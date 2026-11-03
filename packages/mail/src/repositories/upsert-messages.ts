@@ -1,10 +1,9 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { mailMessage, mailMessageBody, mailThread } from "@avazal/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { MailAccountId } from "../domain/account";
 import { type MailMessageId, toMailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
-import type { Tx } from "./events";
+import type { Sealing, Tx } from "./events";
 import { isAutoSubmitted, MailMessages, MailThreads } from "./sealed-tables";
 
 interface Account {
@@ -27,7 +26,7 @@ const sameLabels = (left: readonly string[], right: readonly string[]) => {
 
 const storedState = async (
   tx: Tx,
-  sealed: SealedTablesAsync,
+  { run, sealed }: Sealing,
   accountId: MailAccountId,
   providerMessageIds: readonly string[]
 ) => {
@@ -45,7 +44,7 @@ const storedState = async (
         inArray(mailMessage.providerMessageId, [...providerMessageIds])
       )
     );
-  const opened = await sealed.open(MailMessages, rows);
+  const opened = await run(sealed.open(MailMessages, rows));
   return new Map(opened.map((row) => [row.providerMessageId, row]));
 };
 
@@ -84,7 +83,7 @@ const storedThreads = async (
 
 const upsertThreads = async (
   tx: Tx,
-  sealed: SealedTablesAsync,
+  { run, sealed }: Sealing,
   account: Account,
   rows: readonly { header: ProviderMessage; ids: NewIds }[]
 ) => {
@@ -105,17 +104,19 @@ const upsertThreads = async (
   if (missing.length === 0) {
     return known;
   }
-  const threads = await sealed.seal(
-    MailThreads,
-    missing.map(({ header, ids }) => ({
-      id: ids.threadId,
-      organizationId: account.organizationId,
-      accountId: account.accountId,
-      providerThreadId: header.providerThreadId,
-      subject: header.subject,
-      snippet: header.snippet,
-      lastMessageAt: header.internalDate,
-    }))
+  const threads = await run(
+    sealed.seal(
+      MailThreads,
+      missing.map(({ header, ids }) => ({
+        id: ids.threadId,
+        organizationId: account.organizationId,
+        accountId: account.accountId,
+        providerThreadId: header.providerThreadId,
+        subject: header.subject,
+        snippet: header.snippet,
+        lastMessageAt: header.internalDate,
+      }))
+    )
   );
   const inserted = await tx
     .insert(mailThread)
@@ -135,7 +136,7 @@ interface Upsert {
   readonly account: Account;
   readonly needsBody: boolean;
   readonly now: Date;
-  readonly sealed: SealedTablesAsync;
+  readonly sealing: Sealing;
   readonly threadIds: ReadonlyMap<string, string>;
   readonly tx: Tx;
 }
@@ -156,26 +157,29 @@ const writeMessages = async (
   upsert: Upsert,
   rows: readonly { header: ProviderMessage; ids: NewIds }[]
 ) => {
-  const messages = await upsert.sealed.seal(
-    MailMessages,
-    rows.map(({ header, ids }) => ({
-      id: ids.messageId,
-      organizationId: upsert.account.organizationId,
-      accountId: upsert.account.accountId,
-      threadId: upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
-      providerMessageId: header.providerMessageId,
-      fromAddress: header.from,
-      toAddress: header.to,
-      ccAddress: header.cc,
-      headers: { ...header.headers },
-      subject: header.subject,
-      snippet: header.snippet,
-      autoSubmitted: isAutoSubmitted(header.headers),
-      providerLabels: [...header.labelIds],
-      internalDate: header.internalDate,
-      syncedAt: upsert.now,
-      needsBody: upsert.needsBody,
-    }))
+  const { run, sealed } = upsert.sealing;
+  const messages = await run(
+    sealed.seal(
+      MailMessages,
+      rows.map(({ header, ids }) => ({
+        id: ids.messageId,
+        organizationId: upsert.account.organizationId,
+        accountId: upsert.account.accountId,
+        threadId: upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
+        providerMessageId: header.providerMessageId,
+        fromAddress: header.from,
+        toAddress: header.to,
+        ccAddress: header.cc,
+        headers: { ...header.headers },
+        subject: header.subject,
+        snippet: header.snippet,
+        autoSubmitted: isAutoSubmitted(header.headers),
+        providerLabels: [...header.labelIds],
+        internalDate: header.internalDate,
+        syncedAt: upsert.now,
+        needsBody: upsert.needsBody,
+      }))
+    )
   );
   return upsert.tx
     .insert(mailMessage)
@@ -245,7 +249,7 @@ const touchMessages = async (
 
 export const upsertMessages = async (
   tx: Tx,
-  sealed: SealedTablesAsync,
+  sealing: Sealing,
   account: Account,
   headers: readonly ProviderMessage[],
   newIds: readonly NewIds[],
@@ -265,7 +269,7 @@ export const upsertMessages = async (
   }
   const stored = await storedState(
     tx,
-    sealed,
+    sealing,
     account.accountId,
     rows.map(({ header }) => header.providerMessageId)
   );
@@ -279,10 +283,10 @@ export const upsertMessages = async (
       !sameLabels(before.providerLabels, header.labelIds)
     );
   };
-  const threads = await upsertThreads(tx, sealed, account, rows);
+  const threads = await upsertThreads(tx, sealing, account, rows);
   const upsert: Upsert = {
     tx,
-    sealed,
+    sealing,
     account,
     now,
     needsBody,

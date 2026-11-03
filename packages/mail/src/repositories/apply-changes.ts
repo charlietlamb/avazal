@@ -1,18 +1,15 @@
-import {
-  type SealedTablesAsync,
-  sealedTablesAsync,
-} from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState, mailMessage } from "@avazal/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Effect, Runtime } from "effect";
 import type { MailAccountId } from "../domain/account";
 import {
   type MailEvent,
   type MailMessageId,
   toMailMessageId,
 } from "../domain/events";
-import { appendEvents, lockAccount, type Tx } from "./events";
+import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
 import type { MailStoreShape, SyncedEvents } from "./mail-store";
 import { withLocalIntent } from "./pending-changes";
 import { encodeCursor, laterCursor } from "./sync-state";
@@ -80,7 +77,10 @@ type Upserted = Awaited<ReturnType<typeof upsertMessages>>[number];
 
 export const makeApplyChanges = Effect.gen(function* () {
   const db = yield* Database;
-  const sealed: SealedTablesAsync = yield* sealedTablesAsync;
+  const sealing: Sealing = {
+    sealed: yield* SealedTables,
+    run: Runtime.runPromise(yield* Effect.runtime<never>()),
+  };
 
   const applyChanges: MailStoreShape["applyChanges"] = (
     account,
@@ -107,7 +107,7 @@ export const makeApplyChanges = Effect.gen(function* () {
           upserted.push(
             ...(await upsertMessages(
               tx,
-              sealed,
+              sealing,
               account,
               headers.slice(start, start + CHUNK),
               newIds.slice(start, start + CHUNK),
@@ -121,7 +121,7 @@ export const makeApplyChanges = Effect.gen(function* () {
           account.accountId,
           batch.deleted
         );
-        await refreshThreads(tx, sealed, [
+        await refreshThreads(tx, sealing, [
           ...new Set([...upserted, ...deleted].map((row) => row.threadId)),
         ]);
         await appendEvents(

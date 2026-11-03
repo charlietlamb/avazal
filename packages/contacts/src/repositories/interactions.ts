@@ -1,8 +1,4 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
-import {
-  type SealedTablesAsync,
-  sealedTablesAsync,
-} from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import {
   contactInteraction,
@@ -19,9 +15,7 @@ import { ContactInteractions } from "./sealed-tables";
 
 export type Db = typeof Database.Service;
 
-export type Sealed = SealedTablesAsync;
-
-export const sealedRows = sealedTablesAsync;
+export type Sealed = typeof SealedTables.Service;
 
 export interface Owner {
   readonly addresses: readonly string[];
@@ -171,47 +165,55 @@ export const threadMail: Effect.Effect<
         );
 });
 
-export const insertInteractions = async (
+export const insertInteractions = (
   db: Db,
   sealed: Sealed,
   owner: Owner,
   rows: readonly ObservedInteraction[]
-) => {
-  for (const chunk of Arr.chunksOf(rows, CHUNK)) {
-    const values = await sealed.seal(
-      ContactInteractions,
-      chunk.map(({ interaction, bulk, displayName }) => ({
-        organizationId: owner.organizationId,
-        userId: owner.userId,
-        address: interaction.address,
-        kind: interaction._tag,
-        sourceId: interaction.sourceId,
-        threadId: "threadId" in interaction ? interaction.threadId : null,
-        at: interaction.at,
-        latencyMinutes:
-          interaction._tag === "Replied" ? interaction.latencyMinutes : null,
-        displayName,
-        bulk,
-      }))
-    );
-    await db
-      .insert(contactInteraction)
-      .values(values)
-      .onConflictDoUpdate({
-        target: [
-          contactInteraction.organizationId,
-          contactInteraction.userId,
-          contactInteraction.sourceId,
-          contactInteraction.kind,
-          contactInteraction.addressLookup,
-        ],
-        set: {
-          threadId: sql`excluded.thread_id`,
-          at: sql`excluded.at`,
-          latencyMinutes: sql`excluded.latency_minutes`,
-          displayName: sql`excluded.display_name`,
-          bulk: sql`excluded.bulk`,
-        },
-      });
-  }
-};
+) =>
+  Effect.forEach(
+    Arr.chunksOf(rows, CHUNK),
+    (chunk) =>
+      Effect.gen(function* () {
+        const values = yield* sealed.seal(
+          ContactInteractions,
+          chunk.map(({ interaction, bulk, displayName }) => ({
+            organizationId: owner.organizationId,
+            userId: owner.userId,
+            address: interaction.address,
+            kind: interaction._tag,
+            sourceId: interaction.sourceId,
+            threadId: "threadId" in interaction ? interaction.threadId : null,
+            at: interaction.at,
+            latencyMinutes:
+              interaction._tag === "Replied"
+                ? interaction.latencyMinutes
+                : null,
+            displayName,
+            bulk,
+          }))
+        );
+        yield* Effect.promise(() =>
+          db
+            .insert(contactInteraction)
+            .values(values)
+            .onConflictDoUpdate({
+              target: [
+                contactInteraction.organizationId,
+                contactInteraction.userId,
+                contactInteraction.sourceId,
+                contactInteraction.kind,
+                contactInteraction.addressLookup,
+              ],
+              set: {
+                threadId: sql`excluded.thread_id`,
+                at: sql`excluded.at`,
+                latencyMinutes: sql`excluded.latency_minutes`,
+                displayName: sql`excluded.display_name`,
+                bulk: sql`excluded.bulk`,
+              },
+            })
+        );
+      }),
+    { discard: true }
+  );

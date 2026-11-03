@@ -1,7 +1,8 @@
+import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent } from "@avazal/db/schema";
 import { eq, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { type Effect, Schema } from "effect";
 import {
   type AccountSignal,
   type MailAccountId,
@@ -13,6 +14,11 @@ import { MailEvent } from "../domain/events";
 
 type Db = typeof Database.Service;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+export interface Sealing {
+  readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;
+  readonly sealed: typeof SealedTables.Service;
+}
 
 export const MAIL_EVENTS_CHANNEL = "mail_events";
 

@@ -1,5 +1,4 @@
-import type { SealedTables } from "@avazal/crypto/sealed-tables";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   calendarEvent,
@@ -52,25 +51,24 @@ const summaryColumns = {
   lastInteractionAt: lastInteractionAt(),
 };
 
-const addressesOf = async (
-  db: Db,
-  sealed: Sealed,
-  contactIds: readonly string[]
-) => {
-  const rows =
-    contactIds.length === 0
-      ? []
-      : await sealed.open(
-          ContactEmails,
-          await db
-            .select(emailColumns)
-            .from(contactEmail)
-            .where(inArray(contactEmail.contactId, [...contactIds]))
-        );
-  const byContact = Map.groupBy(rows, (row) => row.contactId);
-  return (contactId: string) =>
-    (byContact.get(contactId) ?? []).map((row) => row.address).toSorted();
-};
+const addressesOf = (db: Db, sealed: Sealed, contactIds: readonly string[]) =>
+  Effect.gen(function* () {
+    const rows =
+      contactIds.length === 0
+        ? []
+        : yield* sealed.open(
+            ContactEmails,
+            yield* Effect.promise(() =>
+              db
+                .select(emailColumns)
+                .from(contactEmail)
+                .where(inArray(contactEmail.contactId, [...contactIds]))
+            )
+          );
+    const byContact = Map.groupBy(rows, (row) => row.contactId);
+    return (contactId: string) =>
+      (byContact.get(contactId) ?? []).map((row) => row.address).toSorted();
+  });
 
 type StoredSummary = Pick<
   typeof contact.$inferSelect,
@@ -85,94 +83,72 @@ type StoredSummary = Pick<
   | "title"
 > & { readonly lastInteractionAt: Date | null };
 
-const summaries = async (
-  db: Db,
-  sealed: Sealed,
-  stored: readonly StoredSummary[]
-) => {
-  const opened = await sealed.open(Contacts, stored);
-  const emailsOf = await addressesOf(
-    db,
-    sealed,
-    opened.map((row) => row.id)
-  );
-  return opened.map(({ nameOverride, organizationId, name, ...row }) => {
-    const emails = emailsOf(row.id);
-    const email = emails[0] ?? "";
-    return {
-      summary: {
-        ...row,
-        id: row.id as ContactId,
-        name: displayName({ name, nameOverride }) ?? email,
-        email,
-        strength: row.strength,
-      },
-      emails,
-    };
+const summaries = (db: Db, sealed: Sealed, stored: readonly StoredSummary[]) =>
+  Effect.gen(function* () {
+    const opened = yield* sealed.open(Contacts, stored);
+    const emailsOf = yield* addressesOf(
+      db,
+      sealed,
+      opened.map((row) => row.id)
+    );
+    return opened.map(({ nameOverride, organizationId, name, ...row }) => {
+      const emails = emailsOf(row.id);
+      const email = emails[0] ?? "";
+      return {
+        summary: {
+          ...row,
+          id: row.id as ContactId,
+          name: displayName({ name, nameOverride }) ?? email,
+          email,
+          strength: row.strength,
+        },
+        emails,
+      };
+    });
   });
-};
 
-const listContacts = async (
+const listContacts = (
   db: Db,
   sealed: Sealed,
   owner: Session,
   limit: number
-): Promise<readonly ContactSummary[]> => {
-  const rows = await db
-    .select(summaryColumns)
-    .from(contact)
-    .where(and(ownedBy(owner), eq(contact.hidden, false)))
-    .orderBy(
-      desc(contact.pinned),
-      strengthRank(contact.strength),
-      sql`${lastInteractionAt()} desc nulls last`,
-      contact.id
-    )
-    .limit(limit);
-  return (await summaries(db, sealed, rows)).map(({ summary }) => summary);
-};
+): Effect.Effect<readonly ContactSummary[]> =>
+  Effect.gen(function* () {
+    const rows = yield* Effect.promise(() =>
+      db
+        .select(summaryColumns)
+        .from(contact)
+        .where(and(ownedBy(owner), eq(contact.hidden, false)))
+        .orderBy(
+          desc(contact.pinned),
+          strengthRank(contact.strength),
+          sql`${lastInteractionAt()} desc nulls last`,
+          contact.id
+        )
+        .limit(limit)
+    );
+    return (yield* summaries(db, sealed, rows)).map(({ summary }) => summary);
+  });
 
-const recentThreads = async (
+const recentThreads = (
   db: Db,
   sealed: Sealed,
   owner: Session,
   emails: readonly string[]
 ) =>
-  db
-    .selectDistinct({
-      id: mailThread.id,
-      accountId: mailThread.accountId,
-      providerThreadId: mailThread.providerThreadId,
-      subject: mailThread.subject,
-      lastMessageAt: mailThread.lastMessageAt,
-    })
-    .from(contactInteraction)
-    .innerJoin(mailThread, eq(mailThread.id, contactInteraction.threadId))
-    .where(
-      and(
-        eq(contactInteraction.organizationId, owner.organizationId),
-        eq(contactInteraction.userId, owner.userId),
-        await interactionIsWithOneOf(sealed, owner.organizationId, emails)
-      )
-    )
-    .orderBy(desc(mailThread.lastMessageAt))
-    .limit(RECENT);
-
-export const latestThreads = Effect.gen(function* () {
-  const db = yield* Database;
-  const sealed = yield* sealedTablesAsync;
-  return (owner: Session, emails: readonly string[]) =>
-    Effect.promise(async () => {
-      if (emails.length === 0) {
-        return Option.none();
-      }
-      const rows = await db
+  Effect.gen(function* () {
+    const withOneOf = yield* interactionIsWithOneOf(
+      sealed,
+      owner.organizationId,
+      emails
+    );
+    return yield* Effect.promise(() =>
+      db
         .selectDistinct({
           id: mailThread.id,
           accountId: mailThread.accountId,
           providerThreadId: mailThread.providerThreadId,
           subject: mailThread.subject,
-          snippet: mailThread.snippet,
           lastMessageAt: mailThread.lastMessageAt,
         })
         .from(contactInteraction)
@@ -181,12 +157,50 @@ export const latestThreads = Effect.gen(function* () {
           and(
             eq(contactInteraction.organizationId, owner.organizationId),
             eq(contactInteraction.userId, owner.userId),
-            await interactionIsWithOneOf(sealed, owner.organizationId, emails)
+            withOneOf
           )
         )
         .orderBy(desc(mailThread.lastMessageAt))
-        .limit(1);
-      const [thread] = await sealed.open(MailThreads, rows);
+        .limit(RECENT)
+    );
+  });
+
+export const latestThreads = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (owner: Session, emails: readonly string[]) =>
+    Effect.gen(function* () {
+      if (emails.length === 0) {
+        return Option.none();
+      }
+      const withOneOf = yield* interactionIsWithOneOf(
+        sealed,
+        owner.organizationId,
+        emails
+      );
+      const rows = yield* Effect.promise(() =>
+        db
+          .selectDistinct({
+            id: mailThread.id,
+            accountId: mailThread.accountId,
+            providerThreadId: mailThread.providerThreadId,
+            subject: mailThread.subject,
+            snippet: mailThread.snippet,
+            lastMessageAt: mailThread.lastMessageAt,
+          })
+          .from(contactInteraction)
+          .innerJoin(mailThread, eq(mailThread.id, contactInteraction.threadId))
+          .where(
+            and(
+              eq(contactInteraction.organizationId, owner.organizationId),
+              eq(contactInteraction.userId, owner.userId),
+              withOneOf
+            )
+          )
+          .orderBy(desc(mailThread.lastMessageAt))
+          .limit(1)
+      );
+      const [thread] = yield* sealed.open(MailThreads, rows);
       return Option.fromNullable(thread).pipe(
         Option.map(({ id, lastMessageAt, snippet, subject }) => ({
           id,
@@ -198,95 +212,114 @@ export const latestThreads = Effect.gen(function* () {
     });
 });
 
-const recentMeetings = async (
+const recentMeetings = (
   db: Db,
   sealed: Sealed,
   owner: Session,
   emails: readonly string[],
   now: Date
-) => {
-  const rows = await db
-    .select({
-      sourceId: contactInteraction.sourceId,
-      at: contactInteraction.at,
-      event: {
-        organizationId: calendarEvent.organizationId,
-        calendarId: calendarEvent.calendarId,
-        googleId: calendarEvent.googleId,
-        title: calendarEvent.title,
-      },
-    })
-    .from(contactInteraction)
-    .leftJoin(calendarEvent, eq(contactInteraction.sourceId, meetingSourceId))
-    .where(
-      and(
-        eq(contactInteraction.organizationId, owner.organizationId),
-        eq(contactInteraction.userId, owner.userId),
-        eq(contactInteraction.kind, "Met"),
-        await interactionIsWithOneOf(sealed, owner.organizationId, emails),
-        lte(contactInteraction.at, now)
-      )
-    )
-    .orderBy(desc(contactInteraction.at))
-    .limit(RECENT * 4);
-  const meetings = [
-    ...new Map(rows.map((row) => [row.sourceId, row])).values(),
-  ].slice(0, RECENT);
-  const titles = new Map(
-    (
-      await sealed.open(
-        CalendarEventsTable,
-        meetings.flatMap(({ event }) => (event === null ? [] : [event]))
-      )
-    ).map((event) => [`${event.calendarId}/${event.googleId}`, event.title])
-  );
-  return meetings.map(({ at, event }) => ({
-    at,
-    title:
-      event === null
-        ? null
-        : (titles.get(`${event.calendarId}/${event.googleId}`) ?? null),
-  }));
-};
+) =>
+  Effect.gen(function* () {
+    const withOneOf = yield* interactionIsWithOneOf(
+      sealed,
+      owner.organizationId,
+      emails
+    );
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({
+          sourceId: contactInteraction.sourceId,
+          at: contactInteraction.at,
+          event: {
+            organizationId: calendarEvent.organizationId,
+            calendarId: calendarEvent.calendarId,
+            googleId: calendarEvent.googleId,
+            title: calendarEvent.title,
+          },
+        })
+        .from(contactInteraction)
+        .leftJoin(
+          calendarEvent,
+          eq(contactInteraction.sourceId, meetingSourceId)
+        )
+        .where(
+          and(
+            eq(contactInteraction.organizationId, owner.organizationId),
+            eq(contactInteraction.userId, owner.userId),
+            eq(contactInteraction.kind, "Met"),
+            withOneOf,
+            lte(contactInteraction.at, now)
+          )
+        )
+        .orderBy(desc(contactInteraction.at))
+        .limit(RECENT * 4)
+    );
+    const meetings = [
+      ...new Map(rows.map((row) => [row.sourceId, row])).values(),
+    ].slice(0, RECENT);
+    const events = yield* sealed.open(
+      CalendarEventsTable,
+      meetings.flatMap(({ event }) => (event === null ? [] : [event]))
+    );
+    const titles = new Map(
+      events.map((event) => [
+        `${event.calendarId}/${event.googleId}`,
+        event.title,
+      ])
+    );
+    return meetings.map(({ at, event }) => ({
+      at,
+      title:
+        event === null
+          ? null
+          : (titles.get(`${event.calendarId}/${event.googleId}`) ?? null),
+    }));
+  });
 
-const storedContactDetail = async (
+const storedContactDetail = (
   db: Db,
   sealed: Sealed,
   owner: Session,
   contactId: string,
   now: Date
-) => {
-  const stored = await db
-    .select({
-      ...summaryColumns,
-      typicalReplyHours: contact.typicalReplyHours,
-      lastEmailedAt: contact.lastEmailedAt,
-      lastMetAt: contact.lastMetAt,
-      nextMeetingAt: contact.nextMeetingAt,
-    })
-    .from(contact)
-    .where(and(ownedBy(owner), eq(contact.id, contactId)));
-  const [opened] = await summaries(db, sealed, stored);
-  const [row] = stored;
-  if (opened === undefined || row === undefined) {
-    return;
-  }
-  const { emails, summary } = opened;
-  const [threads, meetings] = await Promise.all([
-    recentThreads(db, sealed, owner, emails),
-    recentMeetings(db, sealed, owner, emails, now),
-  ]);
-  return {
-    ...summary,
-    typicalReplyHours: row.typicalReplyHours,
-    lastEmailedAt: row.lastEmailedAt,
-    lastMetAt: row.lastMetAt,
-    nextMeetingAt: row.nextMeetingAt,
-    emails,
-    threads,
-    meetings,
-  };
-};
+) =>
+  Effect.gen(function* () {
+    const stored = yield* Effect.promise(() =>
+      db
+        .select({
+          ...summaryColumns,
+          typicalReplyHours: contact.typicalReplyHours,
+          lastEmailedAt: contact.lastEmailedAt,
+          lastMetAt: contact.lastMetAt,
+          nextMeetingAt: contact.nextMeetingAt,
+        })
+        .from(contact)
+        .where(and(ownedBy(owner), eq(contact.id, contactId)))
+    );
+    const [opened] = yield* summaries(db, sealed, stored);
+    const [row] = stored;
+    if (opened === undefined || row === undefined) {
+      return;
+    }
+    const { emails, summary } = opened;
+    const [threads, meetings] = yield* Effect.all(
+      [
+        recentThreads(db, sealed, owner, emails),
+        recentMeetings(db, sealed, owner, emails, now),
+      ],
+      { concurrency: "unbounded" }
+    );
+    return {
+      ...summary,
+      typicalReplyHours: row.typicalReplyHours,
+      lastEmailedAt: row.lastEmailedAt,
+      lastMetAt: row.lastMetAt,
+      nextMeetingAt: row.nextMeetingAt,
+      emails,
+      threads,
+      meetings,
+    };
+  });
 
 export type ContactDetails = (
   owner: Session,
@@ -300,10 +333,10 @@ export const contactDetails: Effect.Effect<
   Database | SealedTables
 > = Effect.gen(function* () {
   const db = yield* Database;
-  const sealed = yield* sealedTablesAsync;
+  const sealed = yield* SealedTables;
   return (owner, contactId, now) =>
-    Effect.promise(async () => {
-      const stored = await storedContactDetail(
+    Effect.gen(function* () {
+      const stored = yield* storedContactDetail(
         db,
         sealed,
         owner,
@@ -313,7 +346,7 @@ export const contactDetails: Effect.Effect<
       if (stored === undefined) {
         return Option.none();
       }
-      const threads = await sealed.open(MailThreads, stored.threads);
+      const threads = yield* sealed.open(MailThreads, stored.threads);
       return Option.some({
         ...stored,
         threads: threads.map(({ id, lastMessageAt, subject }) => ({
@@ -327,40 +360,41 @@ export const contactDetails: Effect.Effect<
 
 export const contactList = Effect.gen(function* () {
   const db = yield* Database;
-  const sealed = yield* sealedTablesAsync;
+  const sealed = yield* SealedTables;
   return (owner: Session, limit: number) =>
-    Effect.promise(() => listContacts(db, sealed, owner, limit));
+    listContacts(db, sealed, owner, limit);
 });
 
-const updateContact = async (
+const updateContact = (
   db: Db,
   sealed: Sealed,
   owner: Session,
   contactId: string,
   patch: ContactPatch,
   now: Date
-) => {
-  const [values] = await sealed.seal(Contacts, [
-    { id: contactId, organizationId: owner.organizationId, ...patch },
-  ]);
-  if (values === undefined) {
-    return false;
-  }
-  const rows = await db
-    .update(contact)
-    .set({ ...values, updatedAt: now })
-    .where(and(ownedBy(owner), eq(contact.id, contactId)))
-    .returning({ id: contact.id });
-  return rows.length > 0;
-};
+) =>
+  Effect.gen(function* () {
+    const [values] = yield* sealed.seal(Contacts, [
+      { id: contactId, organizationId: owner.organizationId, ...patch },
+    ]);
+    if (values === undefined) {
+      return false;
+    }
+    const rows = yield* Effect.promise(() =>
+      db
+        .update(contact)
+        .set({ ...values, updatedAt: now })
+        .where(and(ownedBy(owner), eq(contact.id, contactId)))
+        .returning({ id: contact.id })
+    );
+    return rows.length > 0;
+  });
 
 export const contactUpdates = Effect.gen(function* () {
   const db = yield* Database;
-  const sealed = yield* sealedTablesAsync;
+  const sealed = yield* SealedTables;
   return (owner: Session, contactId: string, patch: ContactPatch, now: Date) =>
-    Effect.promise(() =>
-      updateContact(db, sealed, owner, contactId, patch, now)
-    );
+    updateContact(db, sealed, owner, contactId, patch, now);
 });
 
 export const notifyContactsChanged = (

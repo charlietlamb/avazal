@@ -1,7 +1,7 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { mailMessage, mailThread } from "@avazal/db/schema";
 import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
-import type { Tx } from "./events";
+import { Effect } from "effect";
+import type { Sealing, Tx } from "./events";
 import { isInbound, notDraft } from "./provider-labels";
 import { MailMessages, MailThreads } from "./sealed-tables";
 
@@ -37,47 +37,44 @@ const latestOfThreads = (tx: Tx, threadIds: readonly string[]) =>
       desc(mailMessage.internalDate)
     );
 
-const changedSummaries = async (
-  tx: Tx,
-  sealed: SealedTablesAsync,
-  threadIds: readonly string[]
-) => {
-  const rows = await latestOfThreads(tx, threadIds);
-  const threads = new Map(
-    (
-      await sealed.open(
+const changedSummaries = (
+  sealed: Sealing["sealed"],
+  rows: Awaited<ReturnType<typeof latestOfThreads>>
+) =>
+  Effect.gen(function* () {
+    const threads = new Map(
+      (yield* sealed.open(
         MailThreads,
         rows.map((row) => row.thread)
-      )
-    ).map((thread) => [thread.id, thread])
-  );
-  const latest = await sealed.open(
-    MailMessages,
-    rows.map((row) => row.latest)
-  );
-  return sealed.seal(
-    MailThreads,
-    latest.flatMap((message) => {
-      const thread = threads.get(message.threadId);
-      if (
-        thread === undefined ||
-        (message.subject === thread.subject &&
-          message.snippet === thread.snippet &&
-          message.internalDate.getTime() === thread.lastMessageAt.getTime())
-      ) {
-        return [];
-      }
-      return [
-        {
-          ...thread,
-          subject: message.subject,
-          snippet: message.snippet,
-          lastMessageAt: message.internalDate,
-        },
-      ];
-    })
-  );
-};
+      )).map((thread) => [thread.id, thread])
+    );
+    const latest = yield* sealed.open(
+      MailMessages,
+      rows.map((row) => row.latest)
+    );
+    return yield* sealed.seal(
+      MailThreads,
+      latest.flatMap((message) => {
+        const thread = threads.get(message.threadId);
+        if (
+          thread === undefined ||
+          (message.subject === thread.subject &&
+            message.snippet === thread.snippet &&
+            message.internalDate.getTime() === thread.lastMessageAt.getTime())
+        ) {
+          return [];
+        }
+        return [
+          {
+            ...thread,
+            subject: message.subject,
+            snippet: message.snippet,
+            lastMessageAt: message.internalDate,
+          },
+        ];
+      })
+    );
+  });
 
 const m = sql.raw("m");
 const labels = sql.raw("m.provider_labels");
@@ -108,13 +105,14 @@ export const refreshThreadFacts = async (
 
 export const refreshThreads = async (
   tx: Tx,
-  sealed: SealedTablesAsync,
+  { run, sealed }: Sealing,
   threadIds: readonly string[]
 ) => {
   if (threadIds.length === 0) {
     return;
   }
-  const updates = await changedSummaries(tx, sealed, threadIds);
+  const rows = await latestOfThreads(tx, threadIds);
+  const updates = await run(changedSummaries(sealed, rows));
   if (updates.length > 0) {
     await tx.execute(sql`
       UPDATE ${mailThread} SET

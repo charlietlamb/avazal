@@ -1,3 +1,4 @@
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { type RateLimited, Transient } from "@avazal/google-sync/errors";
 import {
@@ -11,7 +12,6 @@ import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { hasCapability, scopesFor } from "@avazal/schema/deliverability";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { type PersonChange, personChange } from "../domain/people-merge";
-import { sealedRows } from "../repositories/interactions";
 import {
   applyPeople,
   dropPeople,
@@ -72,7 +72,7 @@ export const PeopleSyncLive = Layer.effect(
   PeopleSync,
   Effect.gen(function* () {
     const db = yield* Database;
-    const sealed = yield* sealedRows;
+    const sealed = yield* SealedTables;
     const provider = yield* PeopleProvider;
     const runner = yield* SyncRunner;
     const projection = yield* ContactProjection;
@@ -130,8 +130,13 @@ export const PeopleSyncLive = Layer.effect(
         apply: ({ changes, cursor, reset }) =>
           Effect.gen(function* () {
             const at = yield* DateTime.nowAsDate;
-            const stored = yield* Effect.promise(() =>
-              applyPeople(db, sealed, account, source, { changes, reset }, at)
+            const stored = yield* applyPeople(
+              db,
+              sealed,
+              account,
+              source,
+              { changes, reset },
+              at
             );
             yield* projection.enrichFromPeople(
               account.accountId,
@@ -161,9 +166,7 @@ export const PeopleSyncLive = Layer.effect(
           .filter((scope) => scope !== "" && !CONTACT_SCOPES.has(scope))
           .join(" ");
         yield* mailboxes.recordGrant(account.accountId as MailAccountId, kept);
-        const addresses = yield* Effect.promise(() =>
-          dropPeople(db, sealed, account.accountId)
-        );
+        const addresses = yield* dropPeople(db, sealed, account.accountId);
         yield* projection.enrichFromPeople(account.accountId, addresses, []);
         yield* Effect.logInfo("contacts grant revoked");
       });

@@ -1,27 +1,34 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { or, type SQL, sql } from "drizzle-orm";
-import { Array as Arr } from "effect";
+import { Array as Arr, Effect } from "effect";
+import type { Sealed } from "./interactions";
 import { ContactEmails, ContactInteractions } from "./sealed-tables";
 
 const ADDRESSES_PER_QUERY = 500;
 
-const anyOf = async (
+const anyOf = (
   addresses: readonly string[],
-  lookup: (address: string) => Promise<SQL>
-) => or(...(await Promise.all(addresses.map(lookup)))) ?? sql`false`;
-
-export const byAddressChunks = async <A>(
-  addresses: readonly string[],
-  run: (chunk: readonly string[]) => Promise<readonly A[]>
+  lookup: (address: string) => Effect.Effect<SQL>
 ) =>
-  (
-    await Promise.all(
-      Arr.chunksOf([...new Set(addresses)], ADDRESSES_PER_QUERY).map(run)
-    )
-  ).flat();
+  Effect.map(
+    Effect.forEach(addresses, lookup, { concurrency: "unbounded" }),
+    (lookups) => or(...lookups) ?? sql`false`
+  );
+
+export const byAddressChunks = <A>(
+  addresses: readonly string[],
+  run: (chunk: readonly string[]) => Effect.Effect<readonly A[]>
+) =>
+  Effect.map(
+    Effect.forEach(
+      Arr.chunksOf([...new Set(addresses)], ADDRESSES_PER_QUERY),
+      run,
+      { concurrency: "unbounded" }
+    ),
+    (chunks) => chunks.flat()
+  );
 
 export const emailIsOneOf = (
-  sealed: SealedTablesAsync,
+  sealed: Sealed,
   organizationId: string,
   addresses: readonly string[]
 ) =>
@@ -30,7 +37,7 @@ export const emailIsOneOf = (
   );
 
 export const interactionIsWithOneOf = (
-  sealed: SealedTablesAsync,
+  sealed: Sealed,
   organizationId: string,
   addresses: readonly string[]
 ) =>
