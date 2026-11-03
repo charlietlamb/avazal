@@ -1,7 +1,7 @@
 import { ChatRejected } from "@avazal/schema/chat-api";
 import { Option, Schema } from "effect";
 import type { OutboxStatus } from "@/chat/composer/outbox";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const SERVER_ERROR = 500;
@@ -21,7 +21,7 @@ export const failureReason = (error: unknown, service: string) => {
   if (error instanceof TypeError && NETWORK_FAILURE.test(error.message)) {
     return UNREACHABLE;
   }
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return "Something went wrong";
   }
   const rejected = Option.getOrNull(decodeRejected(error.body));
@@ -53,7 +53,7 @@ export const sendFailureStatus = (
   error: unknown,
   service: string
 ): SendFailureStatus => {
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return UNCONFIRMED;
   }
   const rejected = Option.getOrNull(decodeRejected(error.body));
@@ -67,7 +67,7 @@ export const sendFailureStatus = (
 };
 
 export const unconfirmedWrite = (error: unknown): string | null => {
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return null;
   }
   const rejected = Option.getOrNull(decodeRejected(error.body));

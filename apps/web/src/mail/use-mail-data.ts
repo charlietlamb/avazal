@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { isNotFound } from "@/mail/mail-api";
+import { isNotFound } from "@/lib/api";
 import {
   INBOX_KEY,
   inboxQuery,

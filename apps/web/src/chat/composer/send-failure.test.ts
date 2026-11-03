@@ -6,22 +6,22 @@ import {
   sendFailureStatus,
   unconfirmedWrite,
 } from "@/chat/composer/send-failure";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const PATH = "/v1/chat/conversations/chcv_a/messages";
 
 describe("failureReason", () => {
   test.each([
     [
-      new MailRequestError(PATH, 422, {
+      new ApiError(PATH, 422, {
         _tag: "ChatRejected",
         reason: "You can't post in #announcements.",
       }),
       "You can't post in #announcements",
     ],
-    [new MailRequestError(PATH, 502, null), "Slack didn't respond"],
-    [new MailRequestError(PATH, 0), "Couldn't reach Avazal"],
-    [new MailRequestError(PATH, 404, null), "Something went wrong"],
+    [new ApiError(PATH, 502, null), "Slack didn't respond"],
+    [new ApiError(PATH, 0), "Couldn't reach Avazal"],
+    [new ApiError(PATH, 404, null), "Something went wrong"],
     [new TypeError("boom"), "Something went wrong"],
     [new TypeError("Failed to fetch"), "Couldn't reach Avazal"],
     [new TypeError("Load failed"), "Couldn't reach Avazal"],
@@ -43,15 +43,14 @@ describe("failureReason", () => {
 const rejected = (
   reason: string,
   extra: { readonly outcome?: string; readonly reconnect?: boolean } = {}
-) =>
-  new MailRequestError(PATH, 422, { _tag: "ChatRejected", reason, ...extra });
+) => new ApiError(PATH, 422, { _tag: "ChatRejected", reason, ...extra });
 
 describe("sendFailureStatus", () => {
   test.each<readonly [unknown, SendFailureStatus["_tag"]]>([
     [rejected("You can't post in #announcements."), "Failed"],
     [rejected("Slack did not respond"), "Failed"],
-    [new MailRequestError(PATH, 404, null), "Failed"],
-    [new MailRequestError(PATH, 401, null), "Failed"],
+    [new ApiError(PATH, 404, null), "Failed"],
+    [new ApiError(PATH, 401, null), "Failed"],
     [rejected("Stored later", { outcome: "delivered" }), "Unsynced"],
     [
       rejected("Slack did not confirm this", { outcome: "unknown" }),
@@ -61,9 +60,9 @@ describe("sendFailureStatus", () => {
       rejected("Reconnect Slack to keep going", { reconnect: true }),
       "Reconnect",
     ],
-    [new MailRequestError(PATH, 502, null), "Unconfirmed"],
-    [new MailRequestError(PATH, 500, null), "Unconfirmed"],
-    [new MailRequestError(PATH, 0), "Unconfirmed"],
+    [new ApiError(PATH, 502, null), "Unconfirmed"],
+    [new ApiError(PATH, 500, null), "Unconfirmed"],
+    [new ApiError(PATH, 0), "Unconfirmed"],
     [new TypeError("Failed to fetch"), "Unconfirmed"],
     [new SyntaxError("Unexpected end of JSON input"), "Unconfirmed"],
   ])("%o is %p", (error, expected) => {
@@ -102,19 +101,19 @@ describe("unconfirmedWrite", () => {
   test("a write Slack never confirmed is never offered a retry", () => {
     expect([
       unconfirmedWrite(
-        new MailRequestError(PATH, 422, {
+        new ApiError(PATH, 422, {
           _tag: "ChatRejected",
           reason: "Slack did not confirm this. Check before trying again",
           outcome: "unknown",
         })
       ),
       unconfirmedWrite(
-        new MailRequestError(PATH, 422, {
+        new ApiError(PATH, 422, {
           _tag: "ChatRejected",
           reason: "You can't post in #announcements.",
         })
       ),
-      unconfirmedWrite(new MailRequestError(PATH, 502, null)),
+      unconfirmedWrite(new ApiError(PATH, 502, null)),
     ]).toEqual([
       "Slack did not confirm this. Check before trying again",
       null,

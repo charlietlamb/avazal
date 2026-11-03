@@ -26,7 +26,7 @@ import {
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
 const decodeDirectory = Schema.decodeUnknownSync(ChannelDirectory);

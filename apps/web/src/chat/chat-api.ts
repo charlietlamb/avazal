@@ -18,7 +18,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import { request } from "@/mail/mail-api";
+import { request } from "@/lib/api";
 
 const decodeWorkspaces = Schema.decodeUnknownSync(
   Schema.Array(WorkspaceConnection)

@@ -7,13 +7,13 @@ import type {
   ComposerAction,
   ComposerAttachment,
 } from "@/chat/composer/composer-state";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const PASTED_NAME = "Pasted image.png";
 
 const uploadReason = (error: unknown) =>
-  error instanceof MailRequestError
+  error instanceof ApiError
     ? Option.match(decodeRejected(error.body), {
         onNone: () => "Upload failed",
         onSome: (rejected) => rejected.reason,

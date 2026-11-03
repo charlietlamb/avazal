@@ -11,7 +11,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const decodeHeartbeat = Schema.decodeUnknownSync(HeartbeatResponse);
 const decodeLink = Schema.decodeUnknownSync(ChatLink);

@@ -27,14 +27,14 @@ import { signInToSlack } from "@/chat/slack-sign-in";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
+import { ApiError } from "@/lib/api";
 import { desktop } from "@/lib/desktop";
-import { MailRequestError } from "@/mail/mail-api";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
 
 const NOT_FOUND = 404;
 
 const isMissing = (error: unknown) =>
-  error instanceof MailRequestError && error.status === NOT_FOUND;
+  error instanceof ApiError && error.status === NOT_FOUND;
 
 const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
   data === undefined ? null : data.items.length;

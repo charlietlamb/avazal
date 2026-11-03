@@ -5,8 +5,8 @@ import {
 } from "@avazal/schema/chat-connect";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
+import { request } from "@/lib/api";
 import { linkAcrossOrigins } from "@/lib/auth-client";
-import { request } from "@/mail/mail-api";
 import { operationRequest } from "./operation-request";
 
 const path = (id: ChatWorkspaceId) =>

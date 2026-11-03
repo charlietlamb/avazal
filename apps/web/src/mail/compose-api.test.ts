@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { ApiError } from "@/lib/api";
 import { composeProblem } from "@/mail/compose-api";
-import { MailRequestError } from "@/mail/mail-api";
 
 const failed = (status: number, body: unknown) =>
-  new MailRequestError("/v1/mail/compose/mcmp_1/send", status, body);
+  new ApiError("/v1/mail/compose/mcmp_1/send", status, body);
 
 describe("composeProblem", () => {
   test("explains each compose error the API can return", () => {

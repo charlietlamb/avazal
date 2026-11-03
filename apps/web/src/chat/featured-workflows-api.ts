@@ -4,7 +4,7 @@ import {
 } from "@avazal/schema/chat-featured-workflows";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import { request } from "@/mail/mail-api";
+import { request } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
 const decode = Schema.decodeUnknownSync(FeaturedWorkflowList);

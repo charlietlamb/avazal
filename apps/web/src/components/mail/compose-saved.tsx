@@ -6,7 +6,7 @@ import { ComposeMissing } from "@/components/mail/compose-missing";
 import { ReaderNotice } from "@/components/mail/reader-notice";
 import { ReaderSkeleton } from "@/components/mail/reader-skeleton";
 import { RetryMessage } from "@/components/mail/retry-message";
-import { isNotFound } from "@/mail/mail-api";
+import { isNotFound } from "@/lib/api";
 import { composeQuery } from "@/mail/mail-queries";
 
 export function ComposeSaved({
