@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  type DesktopHandoff,
-  DesktopSignIn,
-} from "@/components/desktop/desktop-handoff";
+import type { DesktopHandoff } from "@/components/desktop/handoff-client";
+import { HandoffSignIn } from "@/components/desktop/handoff-sign-in";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
@@ -19,5 +17,5 @@ export const Route = createFileRoute("/desktop/sign-in")({
 });
 
 function SignInRoute() {
-  return <DesktopSignIn handoff={Route.useSearch()} />;
+  return <HandoffSignIn handoff={Route.useSearch()} />;
 }
