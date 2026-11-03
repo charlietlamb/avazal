@@ -12,10 +12,7 @@ import { isInFolder, isScheduledView, type MailView } from "@/mail/mail-view";
 import { TAB_ORDER } from "@/mail/tabs";
 
 const isView = (target: MailTarget): target is MailView =>
-  "tab" in target ||
-  "label" in target ||
-  "folder" in target ||
-  "scheduled" in target;
+  ["tab", "label", "folder", "scheduled"].some((key) => key in target);
 
 const prefetchView = (queryClient: QueryClient, view: MailView) => {
   if (isScheduledView(view)) {

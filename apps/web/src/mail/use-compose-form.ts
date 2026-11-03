@@ -20,7 +20,10 @@ import {
   saveComposeDraft,
   sendComposeDraft,
 } from "@/mail/compose-api";
-import type { AttachmentInput } from "@/mail/compose-attachments";
+import {
+  type AttachmentInput,
+  STILL_UPLOADING,
+} from "@/mail/compose-attachments";
 import {
   type ComposeInput,
   composeInput,
@@ -251,7 +254,7 @@ export function useComposeForm(
       return;
     }
     if (attachments.uploading) {
-      setNotice("Wait for attachments to finish uploading.");
+      setNotice(STILL_UPLOADING);
       return;
     }
     const plan = planSend(
