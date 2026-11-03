@@ -34,7 +34,7 @@ const codeOf = (status: string, diagnostic: string | undefined) => {
   return ENHANCED_CODE.exec(status)?.[1] ?? fromDiagnostic ?? status;
 };
 
-export const classOf = (code: string): FailureClass => {
+const classOf = (code: string): FailureClass => {
   const [klass, subject] = code.split(".");
   if (subject === "7") {
     return "policy";

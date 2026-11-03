@@ -56,7 +56,7 @@ export const draftOfEmail = (email: OutgoingEmail): VerdictDraft => ({
 const stateOf = (checks: DomainChecks, id: "spf" | "dkim" | "dmarc") =>
   checks.find((item) => item.id === id);
 
-export const authFailing = (checks: DomainChecks) =>
+const authFailing = (checks: DomainChecks) =>
   stateOf(checks, "spf")?.state === "action" &&
   stateOf(checks, "dkim")?.state === "action" &&
   ENFORCING_DMARC.test(stateOf(checks, "dmarc")?.evidence ?? "");

@@ -359,7 +359,7 @@ export const ThreadMessage = Schema.Struct({
 });
 export type ThreadMessage = typeof ThreadMessage.Type;
 
-export const ThreadSender = Schema.Struct({
+const ThreadSender = Schema.Struct({
   email: Schema.String,
   override: Schema.NullOr(SenderOverride),
   labelOverrides: Schema.Array(SenderLabelOverride),

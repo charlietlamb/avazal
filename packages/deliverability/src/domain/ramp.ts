@@ -47,7 +47,7 @@ const dateOf = (at: Date, timeZone: string): LocalDate => {
 const at = (date: LocalDate, hour: number, timeZone: string) =>
   zonedInstant({ ...date, hour, minute: 0 }, timeZone);
 
-export const weekOf = (history: RampHistory, date: LocalDate) =>
+const weekOf = (history: RampHistory, date: LocalDate) =>
   Math.floor(
     (civilDays(date) - civilDays(dateOf(history.rampStart, history.timeZone))) /
       7
@@ -68,7 +68,7 @@ const heldWeek = (history: RampHistory, date: LocalDate) => {
     : week;
 };
 
-export const budgetOn = (history: RampHistory, date: LocalDate) =>
+const budgetOn = (history: RampHistory, date: LocalDate) =>
   budgetForWeek(history.settings, heldWeek(history, date));
 
 const sendsOn = (history: RampHistory, date: LocalDate) =>
@@ -76,7 +76,7 @@ const sendsOn = (history: RampHistory, date: LocalDate) =>
     sameDay(dateOf(send, history.timeZone), date)
   );
 
-export const rampDone = (history: RampHistory, now: Date) =>
+const rampDone = (history: RampHistory, now: Date) =>
   weekOf(history, dateOf(now, history.timeZone)) >= history.settings.weeks;
 
 export const rampPlan = (history: RampHistory, now: Date): RampPlan => {
