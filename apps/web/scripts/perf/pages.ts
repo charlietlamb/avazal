@@ -20,6 +20,7 @@ import { stubSlackCanvas } from "./slack-canvas-stub";
 const BASE = process.env.PERF_BASE_URL ?? "http://127.0.0.1:3075";
 const RUNS = Number(process.env.PERF_RUNS ?? 5);
 const OUT = process.env.PERF_OUT;
+const DEVICE_CACHE_SAVE_MS = 3000;
 const PROFILE = process.env.PERF_PROFILE === "1";
 const PROFILE_TOP = 20;
 const CALLERS_FOR_TOP = 5;
@@ -128,6 +129,7 @@ const measureLoad = async (
       await page.goto(load.path, { timeout: STEP_MS });
       await waitReady(page, load.target);
       await settle(page);
+      await page.waitForTimeout(DEVICE_CACHE_SAVE_MS);
     }
     await page.goto(load.path, { waitUntil: "commit", timeout: STEP_MS });
     const ready = await waitReady(page, load.target);
