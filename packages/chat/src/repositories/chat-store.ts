@@ -1,11 +1,11 @@
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
 import type { ChatFeedEvent } from "@avazal/schema/chat";
 import { type ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer, Runtime } from "effect";
 import type { ChatChange, ChatChangeOf } from "../domain/changes";
 import {
   type ApplyContext,
@@ -148,7 +148,8 @@ export const ChatStoreLive = Layer.effect(
   ChatStore,
   Effect.gen(function* () {
     const db = yield* Database;
-    const sealed = yield* sealedTablesAsync;
+    const sealed = yield* SealedTables;
+    const run = Runtime.runPromise(yield* Effect.runtime<never>());
     const memberNames = yield* MemberNames;
 
     const apply = (
@@ -181,6 +182,7 @@ export const ChatStoreLive = Layer.effect(
               workspaceId,
               organizationId: workspace.organizationId,
               now,
+              run,
               sealed,
               conversations: await loadConversations(tx, workspaceId, changes),
               accountsByMember: await loadAccountsByMember(tx, workspaceId),

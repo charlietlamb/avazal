@@ -1,4 +1,4 @@
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -74,7 +74,7 @@ export const ChatLookupsLive = Layer.effect(
   ChatLookups,
   Effect.gen(function* () {
     const db = yield* Database;
-    const sealed = yield* sealedTablesAsync;
+    const sealed = yield* SealedTables;
 
     const conversationViewer = (
       session: Session,
@@ -112,9 +112,7 @@ export const ChatLookupsLive = Layer.effect(
         if (row === undefined) {
           return Option.none<ChatMessage>();
         }
-        const [hydrated] = yield* Effect.promise(() =>
-          hydrateMessages(db, sealed, accountId, [row])
-        );
+        const [hydrated] = yield* hydrateMessages(db, sealed, accountId, [row]);
         return Option.fromNullable(hydrated);
       }).pipe(Effect.withSpan("ChatLookups.message"));
 

@@ -166,7 +166,9 @@ const openContent = async (
   context: ApplyContext,
   stored: ReadonlyMap<string, StoredMessage>
 ) => {
-  const opened = await context.sealed.open(ChatMessages, [...stored.values()]);
+  const opened = await context.run(
+    context.sealed.open(ChatMessages, [...stored.values()])
+  );
   return new Map(
     opened.map((row) => [messageKey(row.conversationId, row.externalId), row])
   );
@@ -237,9 +239,11 @@ const writeBatch = async (
   pin: { readonly isPinned?: SQL }
 ) => {
   for (const chunk of chunks(rows, CHUNK)) {
-    const sealed = await context.sealed.seal(
-      ChatMessages,
-      chunk.map((row) => fullRow(context, row))
+    const sealed = await context.run(
+      context.sealed.seal(
+        ChatMessages,
+        chunk.map((row) => fullRow(context, row))
+      )
     );
     await context.tx
       .insert(chatMessage)
@@ -334,9 +338,11 @@ const forwardThreadUpdate = (row: Located) => {
 };
 
 const updateMetadata = async (context: ApplyContext, row: Located) => {
-  const [sealed] = await context.sealed.seal(ChatMessages, [
-    { ...keyColumns(context, row), appProfile: appProfileOf(row.message) },
-  ]);
+  const [sealed] = await context.run(
+    context.sealed.seal(ChatMessages, [
+      { ...keyColumns(context, row), appProfile: appProfileOf(row.message) },
+    ])
+  );
   if (sealed === undefined) {
     return;
   }
@@ -447,9 +453,11 @@ const insertMissing = async (
 ) => {
   const inserted: Located[] = [];
   for (const chunk of chunks(rows, CHUNK)) {
-    const sealed = await context.sealed.seal(
-      ChatMessages,
-      chunk.map((row) => fullRow(context, row))
+    const sealed = await context.run(
+      context.sealed.seal(
+        ChatMessages,
+        chunk.map((row) => fullRow(context, row))
+      )
     );
     const written = await context.tx
       .insert(chatMessage)
@@ -571,23 +579,25 @@ export const deleteMessage = async (
   if (conversationId === undefined) {
     return;
   }
-  const [emptied] = await context.sealed.seal(ChatMessages, [
-    {
-      conversationId,
-      externalId: change.messageId,
-      organizationId: context.organizationId,
-      workspaceId: context.workspaceId,
-      sentAt: change.deletedAt,
-      kind: "message",
-      content: EMPTY_RICH_TEXT,
-      attachments: [],
-      appProfile: null,
-      system: null,
-      systemKind: null,
-      deletedAt: change.deletedAt,
-      syncedAt: context.now,
-    },
-  ]);
+  const [emptied] = await context.run(
+    context.sealed.seal(ChatMessages, [
+      {
+        conversationId,
+        externalId: change.messageId,
+        organizationId: context.organizationId,
+        workspaceId: context.workspaceId,
+        sentAt: change.deletedAt,
+        kind: "message",
+        content: EMPTY_RICH_TEXT,
+        attachments: [],
+        appProfile: null,
+        system: null,
+        systemKind: null,
+        deletedAt: change.deletedAt,
+        syncedAt: context.now,
+      },
+    ])
+  );
   if (emptied === undefined) {
     return;
   }

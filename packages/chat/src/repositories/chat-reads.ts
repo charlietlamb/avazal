@@ -1,4 +1,4 @@
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -79,7 +79,13 @@ import { sidebarSectionsOf } from "./sidebar-sections";
 import { mentionedIn, unreadOf } from "./sidebar-unread";
 import { syncProgress } from "./sync-progress";
 import { tracedQuery } from "./traced-query";
-import { mentionTargetsFor, type Viewer, viewerIn, viewerOf } from "./viewer";
+import {
+  type ConversationViewer,
+  mentionTargetsFor,
+  type Viewer,
+  viewerIn,
+  viewerOf,
+} from "./viewer";
 
 const THREADS = 20;
 const THREAD_PREVIEW = 3;
@@ -87,6 +93,18 @@ const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeSync(ExternalId);
 const toAccountStatus = Schema.decodeUnknownSync(ChatAccountStatus);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+
+const readCursorOf = (
+  viewer: ConversationViewer,
+  conversationId: ConversationId
+): MessagePage["readCursor"] =>
+  viewer.lastReadMessageId === null || viewer.lastReadAt === null
+    ? null
+    : {
+        conversationId,
+        messageId: toExternalId(viewer.lastReadMessageId),
+        at: viewer.lastReadAt,
+      };
 
 export interface ChatReadsShape {
   readonly activity: (
@@ -153,22 +171,24 @@ export const ChatReadsLive = Layer.effect(
   ChatReads,
   Effect.gen(function* () {
     const db = yield* Database;
-    const sealed = yield* sealedTablesAsync;
+    const sealed = yield* SealedTables;
     const memberNames = yield* MemberNames;
 
     const forViewer =
       (name: string) =>
       <V extends Viewer, A>(
         find: () => Promise<V | undefined>,
-        run: (viewer: V) => Promise<Option.Option<A>>
+        run: (viewer: V) => Effect.Effect<Option.Option<A>>
       ) =>
-        traced(name)(async () => {
-          const viewer = await find();
-          return viewer === undefined ? Option.none<A>() : run(viewer);
-        });
+        Effect.gen(function* () {
+          const viewer = yield* Effect.promise(find);
+          return viewer === undefined ? Option.none<A>() : yield* run(viewer);
+        }).pipe(Effect.withSpan(`ChatReads.${name}`));
 
-    const conversationsOf = async (rows: readonly ConversationRow[]) =>
-      (await sealed.open(ChatConversations, rows)).map(conversationFromRow);
+    const conversationsOf = (rows: readonly ConversationRow[]) =>
+      Effect.map(sealed.open(ChatConversations, rows), (opened) =>
+        opened.map(conversationFromRow)
+      );
 
     const workspaces = (session: Session) =>
       Effect.gen(function* () {
@@ -190,11 +210,9 @@ export const ChatReadsLive = Layer.effect(
         if (rows.length === 0) {
           return [];
         }
-        const opened = yield* Effect.promise(() =>
-          sealed.open(
-            ChatWorkspaces,
-            rows.map((row) => ({ ...row.workspace, account: row.account }))
-          )
+        const opened = yield* sealed.open(
+          ChatWorkspaces,
+          rows.map((row) => ({ ...row.workspace, account: row.account }))
         );
         const progress = yield* Effect.promise(() =>
           syncProgress(
@@ -236,84 +254,93 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("sidebar")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer) => {
-          const [workspace] = await sealed.open(ChatWorkspaces, [
-            viewer.workspace,
-          ]);
-          if (workspace === undefined) {
-            return Option.none<SidebarPage>();
-          }
-          const targets = await mentionTargetsFor(db, viewer);
-          const rows = await db
-            .select({
-              conversation: chatConversation,
-              muted: chatMembership.muted,
-              closed: chatMembership.closed,
-              unread: unreadOf(viewer),
-              mentioned: unreadOf(viewer, mentionedIn(targets)),
-            })
-            .from(chatMembership)
-            .innerJoin(
-              chatConversation,
-              eq(chatConversation.id, chatMembership.conversationId)
-            )
-            .where(
-              and(
-                eq(chatMembership.accountId, viewer.accountId),
-                isNull(chatMembership.leftAt),
-                eq(chatMembership.preview, false),
-                scope === "imported" &&
-                  viewer.workspace.importMode === "selected"
-                  ? eq(chatConversation.importEnabled, true)
-                  : undefined
+        (viewer) =>
+          Effect.gen(function* () {
+            const [workspace] = yield* sealed.open(ChatWorkspaces, [
+              viewer.workspace,
+            ]);
+            if (workspace === undefined) {
+              return Option.none<SidebarPage>();
+            }
+            const targets = yield* Effect.promise(() =>
+              mentionTargetsFor(db, viewer)
+            );
+            const rows = yield* Effect.promise(() =>
+              db
+                .select({
+                  conversation: chatConversation,
+                  muted: chatMembership.muted,
+                  closed: chatMembership.closed,
+                  unread: unreadOf(viewer),
+                  mentioned: unreadOf(viewer, mentionedIn(targets)),
+                })
+                .from(chatMembership)
+                .innerJoin(
+                  chatConversation,
+                  eq(chatConversation.id, chatMembership.conversationId)
+                )
+                .where(
+                  and(
+                    eq(chatMembership.accountId, viewer.accountId),
+                    isNull(chatMembership.leftAt),
+                    eq(chatMembership.preview, false),
+                    scope === "imported" &&
+                      viewer.workspace.importMode === "selected"
+                      ? eq(chatConversation.importEnabled, true)
+                      : undefined
+                  )
+                )
+                .orderBy(
+                  sql`${chatConversation.latestMessageAt} desc nulls last`
+                )
+            );
+            const opened = yield* sealed.open(
+              ChatConversations,
+              rows.map(({ conversation, ...membership }) => ({
+                ...conversation,
+                membership,
+              }))
+            );
+            const conversations = yield* titleGroups(
+              db,
+              sealed,
+              viewer.memberId,
+              opened.map(conversationFromRow)
+            );
+            const members = yield* loadMembers(
+              db,
+              sealed,
+              workspaceId,
+              conversations.flatMap((conversation) =>
+                conversation.dmMemberId === null
+                  ? []
+                  : [conversation.dmMemberId]
               )
-            )
-            .orderBy(sql`${chatConversation.latestMessageAt} desc nulls last`);
-          const opened = await sealed.open(
-            ChatConversations,
-            rows.map(({ conversation, ...membership }) => ({
-              ...conversation,
-              membership,
-            }))
-          );
-          const conversations = await titleGroups(
-            db,
-            sealed,
-            viewer.memberId,
-            opened.map(conversationFromRow)
-          );
-          const members = await loadMembers(
-            db,
-            sealed,
-            workspaceId,
-            conversations.flatMap((conversation) =>
-              conversation.dmMemberId === null ? [] : [conversation.dmMemberId]
-            )
-          );
-          return Option.some<SidebarPage>({
-            workspace: workspaceFromRow(workspace),
-            rows: opened.flatMap(({ membership }, index) => {
-              const conversation = conversations[index];
-              if (conversation === undefined) {
-                return [];
-              }
-              const direct =
-                conversation.kind === "dm" || conversation.kind === "group";
-              return [
-                {
-                  conversation,
-                  unread: membership.unread,
-                  mentions: direct ? membership.unread : membership.mentioned,
-                  muted: membership.muted,
-                  closed: membership.closed,
-                },
-              ];
-            }),
-            sections: await sidebarSectionsOf(db, sealed, viewer.accountId),
-            members,
-            orgs: await workspaceOrgs(db, sealed, workspaceId),
-          });
-        }
+            );
+            return Option.some<SidebarPage>({
+              workspace: workspaceFromRow(workspace),
+              rows: opened.flatMap(({ membership }, index) => {
+                const conversation = conversations[index];
+                if (conversation === undefined) {
+                  return [];
+                }
+                const direct =
+                  conversation.kind === "dm" || conversation.kind === "group";
+                return [
+                  {
+                    conversation,
+                    unread: membership.unread,
+                    mentions: direct ? membership.unread : membership.mentioned,
+                    muted: membership.muted,
+                    closed: membership.closed,
+                  },
+                ];
+              }),
+              sections: yield* sidebarSectionsOf(db, sealed, viewer.accountId),
+              members,
+              orgs: yield* workspaceOrgs(db, sealed, workspaceId),
+            });
+          })
       );
 
     const messages = (
@@ -323,86 +350,88 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("messages")(
         () => viewerOf(db, session, conversationId),
-        async (viewer) => {
-          const [opened] = await conversationsOf([viewer.conversation]);
-          if (opened === undefined) {
-            return Option.none<MessagePage>();
-          }
-          const page = await streamPage(db, viewer, cursor);
-          const importable =
-            viewer.workspace.importMode === "all" ||
-            viewer.conversation.importEnabled;
-          const history =
-            page.hasOlder || !importable
-              ? { importing: false, cut: false }
-              : historyState(viewer.conversation);
-          const backfilling = history.importing;
-          const hydrated = await hydrateMessages(
-            db,
-            sealed,
-            viewer.accountId,
-            page.rows
-          );
-          const titled = await titleGroup(db, sealed, viewer.memberId, opened);
-          const conversation = viewer.preview
-            ? { ...titled, preview: true }
-            : titled;
-          return Option.some<MessagePage>({
-            conversation,
-            messages: hydrated,
-            members: await membersOf(
+        (viewer) =>
+          Effect.gen(function* () {
+            const [opened] = yield* conversationsOf([viewer.conversation]);
+            if (opened === undefined) {
+              return Option.none<MessagePage>();
+            }
+            const page = yield* Effect.promise(() =>
+              streamPage(db, viewer, cursor)
+            );
+            const importable =
+              viewer.workspace.importMode === "all" ||
+              viewer.conversation.importEnabled;
+            const history =
+              page.hasOlder || !importable
+                ? { importing: false, cut: false }
+                : historyState(viewer.conversation);
+            const backfilling = history.importing;
+            const hydrated = yield* hydrateMessages(
               db,
               sealed,
-              conversation.workspaceId,
-              hydrated,
-              [
-                ...(conversation.dmMemberId === null
-                  ? []
-                  : [conversation.dmMemberId]),
-              ]
-            ),
-            readCursor:
-              viewer.lastReadMessageId === null || viewer.lastReadAt === null
-                ? null
-                : {
-                    conversationId: conversation.id,
-                    messageId: toExternalId(viewer.lastReadMessageId),
-                    at: viewer.lastReadAt,
-                  },
-            hasOlder: page.hasOlder || backfilling,
-            hasNewer: page.hasNewer,
-            backfilling,
-            historyCut: history.cut,
-          });
-        }
+              viewer.accountId,
+              page.rows
+            );
+            const titled = yield* titleGroup(
+              db,
+              sealed,
+              viewer.memberId,
+              opened
+            );
+            const conversation = viewer.preview
+              ? { ...titled, preview: true }
+              : titled;
+            return Option.some<MessagePage>({
+              conversation,
+              messages: hydrated,
+              members: yield* membersOf(
+                db,
+                sealed,
+                conversation.workspaceId,
+                hydrated,
+                [
+                  ...(conversation.dmMemberId === null
+                    ? []
+                    : [conversation.dmMemberId]),
+                ]
+              ),
+              readCursor: readCursorOf(viewer, conversation.id),
+              hasOlder: page.hasOlder || backfilling,
+              hasNewer: page.hasNewer,
+              backfilling,
+              historyCut: history.cut,
+            });
+          })
       );
 
-    const threadPage = async (
+    const threadPage = (
       accountId: ChatAccountId,
       workspaceId: ChatWorkspaceId,
       root: MessageRow,
       replyRows: readonly MessageRow[]
-    ) => {
-      const [hydratedRoot, ...hydratedReplies] = await hydrateMessages(
-        db,
-        sealed,
-        accountId,
-        [root, ...replyRows]
-      );
-      if (hydratedRoot?.id !== root.externalId) {
-        return;
-      }
-      return {
-        root: hydratedRoot,
-        replies: hydratedReplies,
-        members: await membersOf(db, sealed, workspaceId, [
-          hydratedRoot,
-          ...hydratedReplies,
-        ]),
-        missingReplies:
-          (hydratedRoot.thread?.replyCount ?? 0) > hydratedReplies.length,
-      } satisfies ThreadPage;
-    };
+    ) =>
+      Effect.gen(function* () {
+        const [hydratedRoot, ...hydratedReplies] = yield* hydrateMessages(
+          db,
+          sealed,
+          accountId,
+          [root, ...replyRows]
+        );
+        if (hydratedRoot?.id !== root.externalId) {
+          return;
+        }
+        return {
+          root: hydratedRoot,
+          replies: hydratedReplies,
+          members: yield* membersOf(db, sealed, workspaceId, [
+            hydratedRoot,
+            ...hydratedReplies,
+          ]),
+          missingReplies:
+            (hydratedRoot.thread?.replyCount ?? 0) > hydratedReplies.length,
+        } satisfies ThreadPage;
+      });
 
     const replies = (
       session: Session,
@@ -411,19 +440,24 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("replies")(
         () => viewerOf(db, session, conversationId),
-        async (viewer) => {
-          const root = await anchorRow(db, conversationId, rootId);
-          if (root === undefined) {
-            return Option.none<ThreadPage>();
-          }
-          const page = await threadPage(
-            viewer.accountId,
-            toWorkspaceId(viewer.workspace.id),
-            root,
-            await threadRows(db, conversationId, rootId)
-          );
-          return Option.fromNullable(page);
-        }
+        (viewer) =>
+          Effect.gen(function* () {
+            const root = yield* Effect.promise(() =>
+              anchorRow(db, conversationId, rootId)
+            );
+            if (root === undefined) {
+              return Option.none<ThreadPage>();
+            }
+            const page = yield* threadPage(
+              viewer.accountId,
+              toWorkspaceId(viewer.workspace.id),
+              root,
+              yield* Effect.promise(() =>
+                threadRows(db, conversationId, rootId)
+              )
+            );
+            return Option.fromNullable(page);
+          })
       );
 
     const activity = (
@@ -433,192 +467,199 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("activity")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer) => {
-          const hits = await activityHits(
-            db,
-            viewer,
-            await mentionTargetsFor(db, viewer),
-            tab
-          );
-          const hydrated = await hydrateMessages(
-            db,
-            sealed,
-            viewer.accountId,
-            hits.map((entry) => entry.row)
-          );
-          const byKey = new Map(
-            hydrated.map((item) => [
-              messageKey(item.conversationId, item.id),
-              item,
-            ])
-          );
-          const conversationIds = [
-            ...new Set(hits.map((entry) => entry.row.conversationId)),
-          ];
-          const conversations =
-            conversationIds.length === 0
-              ? []
-              : await db
-                  .select()
-                  .from(chatConversation)
-                  .where(inArray(chatConversation.id, conversationIds));
-          return Option.some<ActivityPage>({
-            items: hits.flatMap((entry) => {
-              const message = byKey.get(
-                messageKey(entry.row.conversationId, entry.row.externalId)
-              );
-              return message === undefined
+        (viewer) =>
+          Effect.gen(function* () {
+            const hits = yield* Effect.promise(async () =>
+              activityHits(db, viewer, await mentionTargetsFor(db, viewer), tab)
+            );
+            const hydrated = yield* hydrateMessages(
+              db,
+              sealed,
+              viewer.accountId,
+              hits.map((entry) => entry.row)
+            );
+            const byKey = new Map(
+              hydrated.map((item) => [
+                messageKey(item.conversationId, item.id),
+                item,
+              ])
+            );
+            const conversationIds = [
+              ...new Set(hits.map((entry) => entry.row.conversationId)),
+            ];
+            const conversations =
+              conversationIds.length === 0
                 ? []
-                : [
-                    {
-                      kind: entry.kind,
-                      at: entry.at,
-                      message,
-                      actorId: entry.actorId,
-                      emoji: entry.emoji,
-                    },
-                  ];
-            }),
-            conversations: await titleGroups(
-              db,
-              sealed,
-              viewer.memberId,
-              await conversationsOf(conversations)
-            ),
-            members: await membersOf(
-              db,
-              sealed,
-              workspaceId,
-              hydrated,
-              hits.flatMap((entry) =>
-                entry.actorId === null ? [] : [entry.actorId]
-              )
-            ),
-          });
-        }
+                : yield* Effect.promise(() =>
+                    db
+                      .select()
+                      .from(chatConversation)
+                      .where(inArray(chatConversation.id, conversationIds))
+                  );
+            return Option.some<ActivityPage>({
+              items: hits.flatMap((entry) => {
+                const message = byKey.get(
+                  messageKey(entry.row.conversationId, entry.row.externalId)
+                );
+                return message === undefined
+                  ? []
+                  : [
+                      {
+                        kind: entry.kind,
+                        at: entry.at,
+                        message,
+                        actorId: entry.actorId,
+                        emoji: entry.emoji,
+                      },
+                    ];
+              }),
+              conversations: yield* titleGroups(
+                db,
+                sealed,
+                viewer.memberId,
+                yield* conversationsOf(conversations)
+              ),
+              members: yield* membersOf(
+                db,
+                sealed,
+                workspaceId,
+                hydrated,
+                hits.flatMap((entry) =>
+                  entry.actorId === null ? [] : [entry.actorId]
+                )
+              ),
+            });
+          })
       );
 
     const threads = (session: Session, workspaceId: ChatWorkspaceId) =>
       forViewer("threads")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer) => {
-          const roots = await db
-            .select({
-              message: chatMessage,
-              conversation: chatConversation,
-              lastReadId: chatThreadState.lastReadMessageId,
-            })
-            .from(chatThreadState)
-            .innerJoin(
-              chatMessage,
-              and(
-                eq(chatMessage.conversationId, chatThreadState.conversationId),
-                eq(chatMessage.externalId, chatThreadState.rootMessageId)
+        (viewer) =>
+          Effect.gen(function* () {
+            const roots = yield* Effect.promise(() =>
+              db
+                .select({
+                  message: chatMessage,
+                  conversation: chatConversation,
+                  lastReadId: chatThreadState.lastReadMessageId,
+                })
+                .from(chatThreadState)
+                .innerJoin(
+                  chatMessage,
+                  and(
+                    eq(
+                      chatMessage.conversationId,
+                      chatThreadState.conversationId
+                    ),
+                    eq(chatMessage.externalId, chatThreadState.rootMessageId)
+                  )
+                )
+                .innerJoin(
+                  chatConversation,
+                  eq(chatConversation.id, chatThreadState.conversationId)
+                )
+                .innerJoin(
+                  chatMembership,
+                  and(
+                    eq(
+                      chatMembership.conversationId,
+                      chatThreadState.conversationId
+                    ),
+                    eq(chatMembership.accountId, chatThreadState.accountId),
+                    isNull(chatMembership.leftAt)
+                  )
+                )
+                .where(
+                  and(
+                    eq(chatThreadState.accountId, viewer.accountId),
+                    eq(chatThreadState.following, true),
+                    gt(chatMessage.replyCount, 0),
+                    isNotNull(chatMessage.latestReplyAt)
+                  )
+                )
+                .orderBy(desc(chatMessage.latestReplyAt))
+                .limit(THREADS)
+            );
+            const replies = yield* Effect.promise(() =>
+              threadRepliesOf(
+                db,
+                roots.map((root) => root.message)
               )
-            )
-            .innerJoin(
-              chatConversation,
-              eq(chatConversation.id, chatThreadState.conversationId)
-            )
-            .innerJoin(
-              chatMembership,
-              and(
-                eq(
-                  chatMembership.conversationId,
-                  chatThreadState.conversationId
-                ),
-                eq(chatMembership.accountId, chatThreadState.accountId),
-                isNull(chatMembership.leftAt)
-              )
-            )
-            .where(
-              and(
-                eq(chatThreadState.accountId, viewer.accountId),
-                eq(chatThreadState.following, true),
-                gt(chatMessage.replyCount, 0),
-                isNotNull(chatMessage.latestReplyAt)
-              )
-            )
-            .orderBy(desc(chatMessage.latestReplyAt))
-            .limit(THREADS);
-          const replies = await threadRepliesOf(
-            db,
-            roots.map((root) => root.message)
-          );
-          const previews = roots.map((root) => {
-            const all =
-              replies.get(
-                messageKey(root.message.conversationId, root.message.externalId)
-              ) ?? [];
-            return { root, all, shown: all.slice(-THREAD_PREVIEW) };
-          });
-          const hydrated = new Map(
-            (
-              await hydrateMessages(
+            );
+            const previews = roots.map((root) => {
+              const all =
+                replies.get(
+                  messageKey(
+                    root.message.conversationId,
+                    root.message.externalId
+                  )
+                ) ?? [];
+              return { root, all, shown: all.slice(-THREAD_PREVIEW) };
+            });
+            const hydrated = new Map(
+              (yield* hydrateMessages(
                 db,
                 sealed,
                 viewer.accountId,
                 previews.flatMap(({ root, shown }) => [root.message, ...shown])
-              )
-            ).map((message) => [
-              messageKey(message.conversationId, message.id),
-              message,
-            ])
-          );
-          const hydratedOf = (row: MessageRow) =>
-            hydrated.get(messageKey(row.conversationId, row.externalId));
-          const memberById = new Map(
-            (
-              await loadMembers(
+              )).map((message) => [
+                messageKey(message.conversationId, message.id),
+                message,
+              ])
+            );
+            const hydratedOf = (row: MessageRow) =>
+              hydrated.get(messageKey(row.conversationId, row.externalId));
+            const memberById = new Map(
+              (yield* loadMembers(
                 db,
                 sealed,
                 workspaceId,
                 [...hydrated.values()].flatMap(referencedMembers)
-              )
-            ).map((found) => [found.externalId, found])
-          );
-          const pages = previews.flatMap(({ root, all, shown }) => {
-            const hydratedRoot = hydratedOf(root.message);
-            if (hydratedRoot === undefined) {
-              return [];
-            }
-            const hydratedReplies = shown.flatMap(
-              (row) => hydratedOf(row) ?? []
+              )).map((found) => [found.externalId, found])
             );
-            const referenced = new Set(
-              [hydratedRoot, ...hydratedReplies].flatMap(referencedMembers)
+            const pages = previews.flatMap(({ root, all, shown }) => {
+              const hydratedRoot = hydratedOf(root.message);
+              if (hydratedRoot === undefined) {
+                return [];
+              }
+              const hydratedReplies = shown.flatMap(
+                (row) => hydratedOf(row) ?? []
+              );
+              const referenced = new Set(
+                [hydratedRoot, ...hydratedReplies].flatMap(referencedMembers)
+              );
+              return [
+                {
+                  root: hydratedRoot,
+                  replies: hydratedReplies,
+                  members: [...memberById.values()].filter((found) =>
+                    referenced.has(found.externalId)
+                  ),
+                  missingReplies:
+                    (hydratedRoot.thread?.replyCount ?? 0) >
+                    hydratedReplies.length,
+                  newReplies: newRepliesAfter(
+                    all,
+                    root.message.externalId,
+                    root.lastReadId,
+                    viewer.memberId
+                  ),
+                },
+              ];
+            });
+            const conversations = new Map(
+              (yield* conversationsOf(
+                roots.map((root) => root.conversation)
+              )).map((conversation) => [conversation.id, conversation])
             );
-            return [
-              {
-                root: hydratedRoot,
-                replies: hydratedReplies,
-                members: [...memberById.values()].filter((found) =>
-                  referenced.has(found.externalId)
-                ),
-                missingReplies:
-                  (hydratedRoot.thread?.replyCount ?? 0) >
-                  hydratedReplies.length,
-                newReplies: newRepliesAfter(
-                  all,
-                  root.message.externalId,
-                  root.lastReadId,
-                  viewer.memberId
-                ),
-              },
-            ];
-          });
-          const conversations = new Map(
-            (await conversationsOf(roots.map((root) => root.conversation))).map(
-              (conversation) => [conversation.id, conversation]
-            )
-          );
-          return Option.some<ThreadsPage>({
-            threads: pages,
-            conversations: await titleGroups(db, sealed, viewer.memberId, [
-              ...conversations.values(),
-            ]),
-          });
-        }
+            return Option.some<ThreadsPage>({
+              threads: pages,
+              conversations: yield* titleGroups(db, sealed, viewer.memberId, [
+                ...conversations.values(),
+              ]),
+            });
+          })
       );
 
     const emoji = (session: Session, workspaceId: ChatWorkspaceId) =>
@@ -642,8 +683,11 @@ export const ChatReadsLive = Layer.effect(
     const conversation = (session: Session, conversationId: ConversationId) =>
       forViewer("conversation")(
         () => viewerOf(db, session, conversationId),
-        async (viewer) =>
-          Option.fromNullable(await conversationDetail(db, sealed, viewer))
+        (viewer) =>
+          Effect.map(
+            conversationDetail(db, sealed, viewer),
+            Option.fromNullable
+          )
       );
 
     const member = (
@@ -653,13 +697,16 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("member")(
         () => viewerIn(db, session, workspaceId),
-        async () => {
-          const found = await findMember(db, sealed, workspaceId, memberId);
-          return Option.map(
-            Option.fromNullable(found),
-            (profile): MemberProfile => ({ member: profile, presence: null })
-          );
-        }
+        () =>
+          Effect.map(findMember(db, sealed, workspaceId, memberId), (found) =>
+            Option.map(
+              Option.fromNullable(found),
+              (profile): MemberProfile => ({
+                member: profile,
+                presence: null,
+              })
+            )
+          )
       );
 
     const members = (
@@ -677,9 +724,7 @@ export const ChatReadsLive = Layer.effect(
         }
         const names = yield* memberNames.of(workspaceId);
         return Option.some(
-          yield* Effect.promise(() =>
-            searchMembers(db, sealed, workspaceId, names, query, limit)
-          )
+          yield* searchMembers(db, sealed, workspaceId, names, query, limit)
         );
       }).pipe(Effect.withSpan("ChatReads.members"));
 
@@ -690,8 +735,11 @@ export const ChatReadsLive = Layer.effect(
     ) =>
       forViewer("file")(
         () => viewerIn(db, session, workspaceId),
-        async (viewer) =>
-          Option.fromNullable(await visibleFile(db, sealed, viewer, fileId))
+        (viewer) =>
+          Effect.map(
+            visibleFile(db, sealed, viewer, fileId),
+            Option.fromNullable
+          )
       );
 
     return {

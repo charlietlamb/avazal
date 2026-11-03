@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import {
   chatConversation,
   chatFile,
@@ -24,7 +24,7 @@ import type {
 import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { messageKey } from "../domain/message-key";
 import {
   fileFromRow,
@@ -82,45 +82,48 @@ const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
   return reactions;
 };
 
-const loadFiles = async (
+const loadFiles = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   rows: readonly MessageRow[]
-) => {
-  const files = new Map<string, ChatFile[]>();
-  const found = await db
-    .select({
-      conversationId: chatMessageFile.conversationId,
-      messageId: chatMessageFile.messageId,
-      file: chatFile,
-    })
-    .from(chatMessageFile)
-    .innerJoin(
-      chatFile,
-      and(
-        eq(chatFile.workspaceId, chatMessageFile.workspaceId),
-        eq(chatFile.externalId, chatMessageFile.fileExternalId)
-      )
-    )
-    .where(
-      keyed(chatMessageFile.conversationId, chatMessageFile.messageId, rows)
-    )
-    .orderBy(asc(chatMessageFile.position));
-  const opened = await sealed.open(
-    ChatFiles,
-    found.map((row) => ({
-      ...row.file,
-      messageKey: messageKey(row.conversationId, row.messageId),
-    }))
-  );
-  for (const row of opened) {
-    files.set(row.messageKey, [
-      ...(files.get(row.messageKey) ?? []),
-      fileFromRow(row),
-    ]);
-  }
-  return files;
-};
+) =>
+  Effect.gen(function* () {
+    const files = new Map<string, ChatFile[]>();
+    const found = yield* Effect.promise(() =>
+      db
+        .select({
+          conversationId: chatMessageFile.conversationId,
+          messageId: chatMessageFile.messageId,
+          file: chatFile,
+        })
+        .from(chatMessageFile)
+        .innerJoin(
+          chatFile,
+          and(
+            eq(chatFile.workspaceId, chatMessageFile.workspaceId),
+            eq(chatFile.externalId, chatMessageFile.fileExternalId)
+          )
+        )
+        .where(
+          keyed(chatMessageFile.conversationId, chatMessageFile.messageId, rows)
+        )
+        .orderBy(asc(chatMessageFile.position))
+    );
+    const opened = yield* sealed.open(
+      ChatFiles,
+      found.map((row) => ({
+        ...row.file,
+        messageKey: messageKey(row.conversationId, row.messageId),
+      }))
+    );
+    for (const row of opened) {
+      files.set(row.messageKey, [
+        ...(files.get(row.messageKey) ?? []),
+        fileFromRow(row),
+      ]);
+    }
+    return files;
+  });
 
 const loadFollowing = async (
   db: Db,
@@ -166,42 +169,45 @@ const broadcastRootOf = (
     ? row.threadRootId
     : null;
 
-const loadRootPreviews = async (
+const loadRootPreviews = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   rows: readonly MessageRow[]
-) => {
-  const roots = rows.flatMap((row) => {
-    const rootId = broadcastRootOf(row);
-    return rootId === null
-      ? []
-      : [{ conversationId: row.conversationId, externalId: rootId }];
-  });
-  if (roots.length === 0) {
-    return new Map<string, string | null>();
-  }
-  const found = await db
-    .select({
-      workspaceId: chatMessage.workspaceId,
-      conversationId: chatMessage.conversationId,
-      externalId: chatMessage.externalId,
-      content: chatMessage.content,
-    })
-    .from(chatMessage)
-    .where(
-      and(
-        keyed(chatMessage.conversationId, chatMessage.externalId, roots),
-        isNull(chatMessage.deletedAt)
-      )
+) =>
+  Effect.gen(function* () {
+    const roots = rows.flatMap((row) => {
+      const rootId = broadcastRootOf(row);
+      return rootId === null
+        ? []
+        : [{ conversationId: row.conversationId, externalId: rootId }];
+    });
+    if (roots.length === 0) {
+      return new Map<string, string | null>();
+    }
+    const found = yield* Effect.promise(() =>
+      db
+        .select({
+          workspaceId: chatMessage.workspaceId,
+          conversationId: chatMessage.conversationId,
+          externalId: chatMessage.externalId,
+          content: chatMessage.content,
+        })
+        .from(chatMessage)
+        .where(
+          and(
+            keyed(chatMessage.conversationId, chatMessage.externalId, roots),
+            isNull(chatMessage.deletedAt)
+          )
+        )
     );
-  const opened = await sealed.open(ChatMessages, found);
-  return new Map(
-    opened.map((row) => [
-      messageKey(row.conversationId, row.externalId),
-      previewText(row.content),
-    ])
-  );
-};
+    const opened = yield* sealed.open(ChatMessages, found);
+    return new Map<string, string | null>(
+      opened.map((row) => [
+        messageKey(row.conversationId, row.externalId),
+        previewText(row.content),
+      ])
+    );
+  });
 
 const shareKeyOf = (
   workspaceId: string,
@@ -276,66 +282,76 @@ const withShareReplyCounts = (
       : attachment
   );
 
-const openWithShareReplyCounts = async (
+const openWithShareReplyCounts = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   rows: readonly MessageRow[]
-) => {
-  const opened = await sealed.open(ChatMessages, rows);
-  return { opened, replyCounts: await loadShareReplyCounts(db, opened) };
-};
-
-export const hydrateMessages = async (
-  db: Db,
-  sealed: SealedTablesAsync,
-  accountId: ChatAccountId,
-  rows: readonly MessageRow[]
-): Promise<readonly ChatMessage[]> => {
-  if (rows.length === 0) {
-    return [];
-  }
-  const [{ opened, replyCounts }, reactions, files, following, rootPreviews] =
-    await Promise.all([
-      openWithShareReplyCounts(db, sealed, rows),
-      loadReactions(db, rows),
-      loadFiles(db, sealed, rows),
-      loadFollowing(db, accountId, rows),
-      loadRootPreviews(db, sealed, rows),
-    ]);
-  return opened.map((row) => {
-    const fields = messageFieldsFromRow(row);
-    const key = messageKey(row.conversationId, row.externalId);
-    const broadcastRoot = broadcastRootOf(row);
+) =>
+  Effect.gen(function* () {
+    const opened = yield* sealed.open(ChatMessages, rows);
     return {
-      conversationId: toConversationId(row.conversationId),
-      ...fields,
-      attachments: withShareReplyCounts(
-        row.workspaceId,
-        fields.attachments,
-        replyCounts
+      opened,
+      replyCounts: yield* Effect.promise(() =>
+        loadShareReplyCounts(db, opened)
       ),
-      thread:
-        fields.thread === null
-          ? null
-          : {
-              ...fields.thread,
-              following: following.has(
-                messageKey(row.conversationId, fields.thread.rootId)
-              ),
-              rootPreview:
-                broadcastRoot === null
-                  ? null
-                  : (rootPreviews.get(
-                      messageKey(row.conversationId, broadcastRoot)
-                    ) ?? null),
-            },
-      files: files.get(key) ?? [],
-      reactions: reactions.get(key) ?? [],
-      pinned: row.isPinned,
-      deletedAt: row.deletedAt,
     };
   });
-};
+
+export const hydrateMessages = (
+  db: Db,
+  sealed: typeof SealedTables.Service,
+  accountId: ChatAccountId,
+  rows: readonly MessageRow[]
+): Effect.Effect<readonly ChatMessage[]> =>
+  Effect.gen(function* () {
+    if (rows.length === 0) {
+      return [];
+    }
+    const [{ opened, replyCounts }, reactions, files, following, rootPreviews] =
+      yield* Effect.all(
+        [
+          openWithShareReplyCounts(db, sealed, rows),
+          Effect.promise(() => loadReactions(db, rows)),
+          loadFiles(db, sealed, rows),
+          Effect.promise(() => loadFollowing(db, accountId, rows)),
+          loadRootPreviews(db, sealed, rows),
+        ],
+        { concurrency: "unbounded" }
+      );
+    return opened.map((row): ChatMessage => {
+      const fields = messageFieldsFromRow(row);
+      const key = messageKey(row.conversationId, row.externalId);
+      const broadcastRoot = broadcastRootOf(row);
+      return {
+        conversationId: toConversationId(row.conversationId),
+        ...fields,
+        attachments: withShareReplyCounts(
+          row.workspaceId,
+          fields.attachments,
+          replyCounts
+        ),
+        thread:
+          fields.thread === null
+            ? null
+            : {
+                ...fields.thread,
+                following: following.has(
+                  messageKey(row.conversationId, fields.thread.rootId)
+                ),
+                rootPreview:
+                  broadcastRoot === null
+                    ? null
+                    : (rootPreviews.get(
+                        messageKey(row.conversationId, broadcastRoot)
+                      ) ?? null),
+              },
+        files: files.get(key) ?? [],
+        reactions: reactions.get(key) ?? [],
+        pinned: row.isPinned,
+        deletedAt: row.deletedAt,
+      };
+    });
+  });
 
 export const referencedMembers = (message: ChatMessage): readonly string[] => [
   ...(message.author._tag === "Member" ? [message.author.memberId] : []),
@@ -350,32 +366,35 @@ export const referencedMembers = (message: ChatMessage): readonly string[] => [
     : []),
 ];
 
-export const loadMembers = async (
+export const loadMembers = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   workspaceId: ChatWorkspaceId,
   memberIds: Iterable<string>
-): Promise<readonly Member[]> => {
-  const ids = [...new Set(memberIds)];
-  if (ids.length === 0) {
-    return [];
-  }
-  const rows = await db
-    .select()
-    .from(chatMember)
-    .where(
-      and(
-        eq(chatMember.workspaceId, workspaceId),
-        inArray(chatMember.externalId, ids)
-      )
+): Effect.Effect<readonly Member[]> =>
+  Effect.gen(function* () {
+    const ids = [...new Set(memberIds)];
+    if (ids.length === 0) {
+      return [];
+    }
+    const rows = yield* Effect.promise(() =>
+      db
+        .select()
+        .from(chatMember)
+        .where(
+          and(
+            eq(chatMember.workspaceId, workspaceId),
+            inArray(chatMember.externalId, ids)
+          )
+        )
     );
-  const opened = await sealed.open(ChatMembers, rows);
-  return opened.map(memberFromRow);
-};
+    const opened = yield* sealed.open(ChatMembers, rows);
+    return opened.map(memberFromRow);
+  });
 
 export const membersOf = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   workspaceId: ChatWorkspaceId,
   messages: readonly ChatMessage[],
   extra: readonly string[] = []
