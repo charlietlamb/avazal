@@ -37,6 +37,20 @@ const submenu = (template: MenuItemConstructorOptions[], label: string) =>
     []) as MenuItemConstructorOptions[];
 
 describe("native menu", () => {
+  test("view menu zooms like a browser with cmd plus, minus and zero", () => {
+    const view = submenu(
+      menuTemplate(COMMANDS, () => undefined, false),
+      "View"
+    );
+    expect(
+      view.filter((item) => item.role?.toLowerCase().includes("zoom"))
+    ).toEqual([
+      { role: "resetZoom" },
+      { role: "zoomIn" },
+      { role: "zoomIn", accelerator: "CmdOrCtrl+=", visible: false },
+      { role: "zoomOut" },
+    ]);
+  });
   test("single-letter shortcuts stay in the renderer so typing cannot trigger menus", () => {
     const template = menuTemplate(COMMANDS, () => undefined, false);
     const theme = submenu(template, "View").find(

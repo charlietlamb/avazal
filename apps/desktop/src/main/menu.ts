@@ -64,6 +64,11 @@ export const menuTemplate = (
             ] satisfies MenuItemConstructorOptions[])
           : []),
         { type: "separator" },
+        { role: "resetZoom" },
+        { role: "zoomIn" },
+        { role: "zoomIn", accelerator: "CmdOrCtrl+=", visible: false },
+        { role: "zoomOut" },
+        { type: "separator" },
         { role: "togglefullscreen" },
       ],
     },
