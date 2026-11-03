@@ -71,8 +71,13 @@ Devboxes are private to their creator unless created with workspace access, and 
 - From an empty `HOME` with only the three Infisical variables: session bootstrap, Namespace federation, then `mac.ts` on the new `avazal-e2e-mac`. Fresh macOS setup, stack and visible Electron ran end to end and returned screenshots and traces.
 - Linux Electron needed two product fixes: `app.setActivationPolicy` is now called only on macOS, and the web build's preview server binds `127.0.0.1` so the desktop SPA prerender works where `localhost` resolves to IPv6.
 
+- Devin (3 November 2026, blueprint runs `setup.sh` and `session.sh`, `INFISICAL_E2E_TOKEN` secret): setup, secrets, Namespace login, web subset (8 passed), integration (18 passed, no leaks), contract tier (Gmail, Calendar, Slack) and the macOS tier (3 passed on `avazal-e2e-mac`) all pass; desktop under xvfb 43 passed, 2 failed. No Docker.
+- Claude Code cloud (environment `avazal-e2e`: Full network, setup script, Infisical bearer token injected by the network-secret proxy): setup, secrets, Namespace login and contract tier pass. The full web suite is slow there (about 2 tests a minute).
+- Cloud egress proxies drop long-lived and silent Devbox exec streams, so `mac.ts` drives the Devbox only with short `box.shell` calls that print output, runs each step under `nohup` and polls for an exit file. Never stop the shared Devbox from a run.
+
 ## Known failures (not caused by this work)
 
+- `15-navigation-cancellation` is intermittent on Linux (the stalled read sometimes never starts before the patch is installed).
 - Fixed: desktop sign-in and web `26-desktop-handoff` failed because the specs sent `com.avazal.desktop://` links while source builds and the Vite dev web app use `com.avazal.desktop.dev` (since c2867cae). Specs now build links with the scheme the stack runs with.
 - Hidden desktop suite after that fix: 40 passed, 3 failed, 3 skipped. Failing: `13-tab-navigation` (closing the last tabs leaves 1 to 2 tabs) and `15-navigation-cancellation` (leaving a stalled conversation does not cancel the native API request).
 - 66 pre-existing web failures (tab overflow 28, visual snapshots 14, picker alignment 4, chat fuzz/load/history, message types, comparison, perf budgets, landing) are listed in `apps/web/e2e/quarantine.txt` and excluded from default runs; `E2E_QUARANTINE=only bun run test:e2e` runs them. Fix one, delete its line.
