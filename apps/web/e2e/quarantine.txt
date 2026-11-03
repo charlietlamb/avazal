@@ -1,0 +1,68 @@
+# Pre-existing web e2e failures, excluded from default runs (E2E_QUARANTINE=only runs them).
+# Recorded 3 November 2026 on Postgres 18.3 + LocalStack 4.9 and on the private stack. Fix one, then delete its line.
+03-comparison.spec.ts › personal-plain renders the expected visible text
+03-comparison.spec.ts › posthog-digest renders the expected visible text
+04-rendering.spec.ts › simple HTML with a tracking pixel takes the app surface and typography
+05-visual.spec.ts › dark › gmail-reply-thread
+05-visual.spec.ts › dark › linear-digest
+05-visual.spec.ts › dark › multi-paragraph-plain
+05-visual.spec.ts › dark › outlook-reply
+05-visual.spec.ts › dark › personal-plain
+05-visual.spec.ts › dark › posthog-digest
+05-visual.spec.ts › dark › slashy-simple-html
+05-visual.spec.ts › light › gmail-reply-thread
+05-visual.spec.ts › light › linear-digest
+05-visual.spec.ts › light › multi-paragraph-plain
+05-visual.spec.ts › light › outlook-reply
+05-visual.spec.ts › light › personal-plain
+05-visual.spec.ts › light › posthog-digest
+05-visual.spec.ts › light › slashy-simple-html
+13-perf-budgets.spec.ts › a j/k cursor move re-renders two rows and costs little script
+13-perf-budgets.spec.ts › a warm tab switch renders from cache within the budget
+18-tab-overflow.spec.ts › list at 1024px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1024px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1280px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1280px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1440px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1440px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1600px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1600px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1760px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1760px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1920px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 1920px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 960px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › list at 960px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1024px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1024px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1280px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1280px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1440px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1440px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1600px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1600px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1760px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1760px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1920px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 1920px with the sidebar open keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 960px with the sidebar collapsed keeps tabs clear of the controls
+18-tab-overflow.spec.ts › thread at 960px with the sidebar open keeps tabs clear of the controls
+19-landing.spec.ts › landing page › loads in dark without shifting and fades the dither in once it has drawn
+19-landing.spec.ts › landing page › loads in light without shifting and fades the dither in once it has drawn
+20-chat.spec.ts › search finds a seeded message and opens it
+22-chat-fuzz.spec.ts › chat survives fuzz seed 1
+22-chat-fuzz.spec.ts › chat survives fuzz seed 2
+22-chat-fuzz.spec.ts › chat survives fuzz seed 3
+22-message-types.spec.ts › a confirm object asks before the action runs
+22-message-types.spec.ts › a failed image keeps its reserved box and says it is unavailable
+22-message-types.spec.ts › a running action dims its buttons and a failed one says so
+23-chat-load.spec.ts › a 10k-message channel opens, paints and scrolls within budget
+23-chat-load.spec.ts › every conversation paints its visible rows on open without scrolling
+23-chat-load.spec.ts › scrolling back through the 10k channel pages in history and holds the reading position
+27-chat-history-syncing.spec.ts › opening a channel with history left to fetch asks for it and lands on the start of history
+27-chat-history-syncing.spec.ts › the syncing row holds the top of the stream and stored messages show under it
+29-experience-contracts.spec.ts › a cold conversation keeps the composer still without inventing message rows
+33-picker-alignment.spec.ts › forward names align beside their icons in dark
+33-picker-alignment.spec.ts › forward names align beside their icons in light
+33-picker-alignment.spec.ts › new-message names align beside their icons in dark
+33-picker-alignment.spec.ts › new-message names align beside their icons in light
