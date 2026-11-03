@@ -7,8 +7,7 @@ import {
 import { ProviderUnavailable } from "@avazal/mail/errors";
 import { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
 import { Duration, Effect } from "effect";
-import { composeSendFailure } from "../src/routes/mail/compose-errors";
-import { replyFailure } from "../src/routes/mail/draft-errors";
+import { composeSendFailure, replyFailure } from "../src/routes/mail/errors";
 
 const failureOf = (effect: Effect.Effect<never, { readonly _tag: string }>) =>
   Effect.runSync(
