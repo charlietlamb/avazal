@@ -138,12 +138,6 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
   const desktop = await launchDesktop();
   const cleanup: { readonly ts: string; readonly byJimBob: boolean }[] = [];
   try {
-    desktop.app
-      .process()
-      .stdout?.on("data", (d) => process.stdout.write(`MAIN ${d}`));
-    desktop.app
-      .process()
-      .stderr?.on("data", (d) => process.stdout.write(`MAINERR ${d}`));
     await signInDesktop(desktop, browser);
     await loadSlackStateIntoElectron(desktop.app, parity);
     const { window } = desktop;
