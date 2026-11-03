@@ -1,6 +1,6 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
+import { storedSchema } from "@/lib/stored-schema";
 import {
   blankTab,
   closeTab,
@@ -16,9 +16,8 @@ import {
   ThreadTabs,
 } from "@/tabs/tab-model";
 
-const STORAGE_KEY = "avazal:tabs:v1";
 const EMPTY: readonly OpenTab[] = [];
-const decodeTabs = Schema.decodeUnknownOption(Schema.parseJson(ThreadTabs));
+const stored = storedSchema("avazal:tabs:v1", ThreadTabs, EMPTY);
 const listeners = new Set<() => void>();
 let cache: readonly OpenTab[] | null = null;
 let persisting = true;
@@ -29,29 +28,9 @@ let current: string | null = null;
 let dismissed: string | null = null;
 const pageListeners = new Set<() => void>();
 
-const readStored = (): readonly OpenTab[] => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === null
-      ? EMPTY
-      : Option.getOrElse(decodeTabs(stored), () => EMPTY);
-  } catch {
-    return EMPTY;
-  }
-};
-
 const snapshot = () => {
-  cache ??= readStored();
+  cache ??= stored.read();
   return cache;
-};
-
-const persist = (tabs: readonly OpenTab[]) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs));
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 const write = (tabs: readonly OpenTab[]) => {
@@ -60,7 +39,7 @@ const write = (tabs: readonly OpenTab[]) => {
   }
   cache = tabs;
   if (persisting) {
-    persist(tabs);
+    stored.write(tabs);
   }
   if (shownBlank !== null && !tabs.some((tab) => tab.id === shownBlank)) {
     showBlank(null);
