@@ -11,7 +11,7 @@ import { drawPhoto } from "@/components/chat/profile/photo-crop";
 import { PhotoCropSliders } from "@/components/chat/profile/photo-crop-sliders";
 import { usePhotoImage } from "@/components/chat/profile/use-photo-image";
 import { usePhotoSave } from "@/components/chat/profile/use-photo-save";
-import { startChatConnect } from "@/errors/show-error-toast";
+import { SlackPermissionNotice } from "@/components/chat/slack-permission-notice";
 import { MemberPhoto } from "./member-photo";
 
 export function PhotoDialog({
@@ -107,19 +107,7 @@ export function PhotoDialog({
           />
         ) : null}
         {allowed ? null : (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-ink-subtle text-xs">
-              Reconnect Slack with permission to update your profile.
-            </p>
-            <Button
-              onClick={() => startChatConnect("slack")}
-              size="mail"
-              type="button"
-              variant="line"
-            >
-              Reconnect Slack
-            </Button>
-          </div>
+          <SlackPermissionNotice purpose="update your profile" />
         )}
         {save.isError ? (
           <OperationFailure
