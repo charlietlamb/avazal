@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { validateChatSearch } from "@/chat/chat-view";
+import { isPlainClick } from "@/lib/plain-click";
 import { withPane } from "@/objects/object-pane-search";
 import { refOf, refQuery } from "@/objects/ref-queries";
 
@@ -62,9 +63,7 @@ export const openObjectOnClick =
       typeof target?.closest === "function"
         ? target.closest<HTMLAnchorElement>("a[href]")
         : null;
-    const plain =
-      event.button === 0 &&
-      !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+    const plain = isPlainClick(event);
     if (link !== null && plain && open(link.href)) {
       event.preventDefault();
       return true;
