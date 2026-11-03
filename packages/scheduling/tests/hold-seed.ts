@@ -106,6 +106,7 @@ export const seedHoldDraft = ({
           computedAt: at,
         },
         model: "test",
+        generatedAt: at,
         createdAt: at,
         updatedAt: at,
       },

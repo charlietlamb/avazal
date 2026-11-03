@@ -19,8 +19,8 @@ import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
-import { readSettings } from "./draft-settings";
 import { heldSend, liveSend } from "./live-send";
+import { readSettings } from "./member-settings";
 import {
   knownContactThreads,
   type StoredMessage,

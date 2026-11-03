@@ -46,14 +46,13 @@ const SEEDED_TABLES = [
   "chat_conversations",
   "chat_usergroups",
   "chat_drafts",
-  "chat_preferences",
   "mail_messages",
   "mail_threads",
   "mail_message_bodies",
   "mail_outbox",
   "mail_delivery_failures",
   "mail_recipient_suppressions",
-  "ai_settings",
+  "member_settings",
   "mail_drafts",
   "mail_compose_drafts",
   "sender_overrides",
@@ -325,12 +324,10 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
         yield* (yield* DraftStore).writeGenerated({
           accountId,
           id: draftId,
-          inputTokens: 0,
           messageId: stored?.id ?? "",
           model: "scripted",
           now: new Date(),
           organizationId: stored?.organizationId ?? "",
-          outputTokens: 0,
           requestedAt: undefined,
           proposedSlots: {
             request: {

@@ -4,11 +4,11 @@ import { DraftStore } from "@avazal/ai/draft-store";
 import { LabelStore } from "@avazal/ai/label-store";
 import { Database } from "@avazal/db/client";
 import {
-  aiSettings,
   mailAccount,
   mailMessage,
   mailMessageBody,
   member,
+  memberSettings,
   organization,
   smartLabel,
   user,
@@ -104,7 +104,14 @@ const resetMail = (owner: Session) =>
           .delete(mailAccount)
           .where(sandboxMailboxes(owner.organizationId));
         await tx.delete(smartLabel).where(eq(smartLabel.userId, owner.userId));
-        await tx.delete(aiSettings).where(eq(aiSettings.userId, owner.userId));
+        await tx
+          .update(memberSettings)
+          .set({
+            aiDraftsEnabled: false,
+            aiInstructions: null,
+            aiLabelsSeededAt: null,
+          })
+          .where(eq(memberSettings.userId, owner.userId));
       })
     );
   });

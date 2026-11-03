@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import {
-  composeDraft,
+  mailComposeDraft,
   mailMessage,
   mailMessageBody,
   mailThread,
@@ -274,7 +274,7 @@ it.live(Harness, 60_000)("received attachments", (it) => {
           bytes: "%PDF-1.7 signed",
         });
         const storedDrafts = yield* Effect.promise(() =>
-          db.select({ id: composeDraft.id }).from(composeDraft)
+          db.select({ id: mailComposeDraft.id }).from(mailComposeDraft)
         );
         expect([missing.status, foreign.status]).toEqual([404, 404]);
         expect(storedDrafts).toEqual([]);

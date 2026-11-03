@@ -1,21 +1,19 @@
-import { index, jsonb, pgTable, real, text } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
-import { mailMessage } from "../mail/messages";
+import { ClassificationSource, StoredTab } from "@avazal/schema/mail-ai";
+import { jsonb, pgTable, real, text } from "drizzle-orm/pg-core";
+import { oneOf, organizationId, sameTenant } from "../columns";
+import { mailMessage } from "./messages";
 
 export const mailClassification = pgTable(
   "mail_classifications",
   {
     messageId: text("message_id").primaryKey(),
     organizationId: organizationId(),
-    accountId: text("account_id").notNull(),
-    threadId: text("thread_id").notNull(),
     tab: text("tab").notNull(),
     source: text("source").notNull(),
     fromPerson: real("from_person"),
     needsReply: real("needs_reply"),
     labels: jsonb("labels").notNull().default([]),
     model: text("model"),
-    classifiedAt: instant("classified_at").notNull(),
   },
   (table) => [
     sameTenant(
@@ -23,6 +21,11 @@ export const mailClassification = pgTable(
       [table.messageId, table.organizationId],
       [mailMessage.id, mailMessage.organizationId]
     ),
-    index("mail_classifications_thread_idx").on(table.threadId),
+    oneOf("mail_classifications_tab_check", table.tab, StoredTab.literals),
+    oneOf(
+      "mail_classifications_source_check",
+      table.source,
+      ClassificationSource.literals
+    ),
   ]
 );

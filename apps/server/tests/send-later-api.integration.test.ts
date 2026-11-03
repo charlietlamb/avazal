@@ -6,7 +6,7 @@ import { composeRow, outboxRow } from "./outbox-rows";
 import {
   type Call,
   cancel,
-  composeDraft,
+  mailComposeDraft,
   sendCompose,
   signedIn,
 } from "./send-api-calls";
@@ -36,7 +36,7 @@ it.live(Harness, 60_000)("send later API", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
-        const id = yield* composeDraft(call, "Board deck");
+        const id = yield* mailComposeDraft(call, "Board deck");
         const sendAt = hoursFromNow(3);
         const accepted = yield* sendCompose(call, id, sendAt);
         const { outboxId } = accepted.body;
@@ -115,7 +115,7 @@ it.live(Harness, 60_000)("send later API", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
-        const id = yield* composeDraft(call, "Leaving soon");
+        const id = yield* mailComposeDraft(call, "Leaving soon");
         const sendAt = new Date(Date.now() + 1500).toISOString();
         const accepted = yield* sendCompose(call, id, sendAt);
         const { outboxId } = accepted.body;
@@ -148,7 +148,7 @@ it.live(Harness, 60_000)("send later API", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
-        const id = yield* composeDraft(call, "Wrong time");
+        const id = yield* mailComposeDraft(call, "Wrong time");
         const past = yield* sendCompose(call, id, hoursFromNow(-1));
         const accepted = yield* sendCompose(call, id, hoursFromNow(2));
         const tooFar = yield* reschedule(

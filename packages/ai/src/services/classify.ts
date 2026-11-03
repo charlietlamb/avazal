@@ -159,7 +159,6 @@ export const ClassifierLive = Layer.effect(
         const written = yield* store.writeClassification({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
-          threadId: loaded.threadId,
           classification: outcome.classification,
           assignments: outcome.assignments,
           model: outcome.model,
@@ -223,7 +222,6 @@ export const ClassifierLive = Layer.effect(
         yield* store.writeClassification({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
-          threadId: loaded.threadId,
           classification: new Classification({
             messageId: job.messageId,
             tab: "other",

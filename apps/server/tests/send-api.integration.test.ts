@@ -6,7 +6,12 @@ import { Duration, Effect } from "effect";
 import { apiHarness } from "./api-client";
 import { outboxRow } from "./outbox-rows";
 import { messagesWithSubject } from "./sealed-mail";
-import { cancel, composeDraft, sendCompose, signedIn } from "./send-api-calls";
+import {
+  cancel,
+  mailComposeDraft,
+  sendCompose,
+  signedIn,
+} from "./send-api-calls";
 import { eventually, TEST_OUTBOX_CONFIG } from "./worker-harness";
 
 const UNDO_SECONDS = 2;
@@ -29,7 +34,7 @@ it.live(Harness, 60_000)("send API", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
-        const id = yield* composeDraft(call, "Launch plan");
+        const id = yield* mailComposeDraft(call, "Launch plan");
         const before = Date.now();
         const accepted = yield* sendCompose(call, id);
         const scheduled = yield* call("/v1/mail/outbox?status=scheduled");
@@ -99,7 +104,7 @@ it.live(Harness, 60_000)("send API", (it) => {
   it.effect("cancel after the send left the outbox answers 409", () =>
     Effect.gen(function* () {
       const call = yield* signedIn;
-      const id = yield* composeDraft(call, "Too late");
+      const id = yield* mailComposeDraft(call, "Too late");
       const accepted = yield* sendCompose(call, id);
       yield* eventually(
         call(`/v1/mail/compose/${id}`),
@@ -217,7 +222,7 @@ it.live(Harness, 60_000)("send API", (it) => {
     () =>
       Effect.gen(function* () {
         const call = yield* signedIn;
-        const id = yield* composeDraft(call, "Blocked");
+        const id = yield* mailComposeDraft(call, "Blocked");
         yield* setAccountStatus("ReauthRequired");
         const refused = yield* sendCompose(call, id);
         const scheduled = yield* call("/v1/mail/outbox?status=scheduled");

@@ -37,7 +37,6 @@ export const replaceAssignments = async (tx: Tx, write: AssignmentWrite) => {
         labelId,
         probability,
         organizationId: write.organizationId,
-        assignedAt: write.now,
       }))
     );
   }

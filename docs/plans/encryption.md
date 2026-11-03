@@ -102,7 +102,7 @@ Ids, foreign keys, timestamps, enums, counts, sync cursors, rate buckets and emo
 | chat_usergroups | handle, name, description | in memory |
 | chat_files | name, title, url_private, thumb_url | `search_terms` on name and title |
 | chat_orgs, chat_workspaces | name, domain, icon_url | none |
-| chat_preferences | preferences | none |
+| member_settings | chat_preferences | none |
 | mail_messages | from_address, to_address, cc_address, headers, subject, snippet | `search_terms` on subject, snippet and addresses; lookup on from_address |
 | mail_threads | subject, snippet | none |
 | mail_message_bodies | sealed_text, sealed_html, attachments. Moved from `SecretBox` to the keyring and the new format | none |
@@ -111,7 +111,7 @@ Ids, foreign keys, timestamps, enums, counts, sync cursors, rate buckets and emo
 | mail_labels | name | in memory |
 | mail_delivery_failures, mail_recipient_suppressions | recipient or address, diagnostic, reason | lookup on address |
 | ai_drafts, ai_compose_drafts | edited_body, subject, body, from_address, attachments, proposed_slots | none |
-| ai_settings | instructions | none |
+| member_settings | ai_instructions | none |
 | ai_smart_labels | name, description | in memory |
 | ai_sender_overrides, ai_smart_label_overrides | sender_email | lookup |
 | contacts, contact_emails, contact_interactions, people_profiles | name, company, title, photo_url, address, display_name, emails, name_override | lookup on address; autocomplete in memory, per org |
@@ -358,7 +358,7 @@ Declarations, scopes and associated-data row ids:
 |---|---|---|---|---|---|
 | `MailDrafts` (`mail_drafts`) | `@avazal/mail/sealed-drafts` | `mail:<accountId>` | `id` | status (it holds the generated body), edited_body, attachments, proposed_slots, acceptance | none |
 | `ComposeDrafts` (`mail_compose_drafts`) | `@avazal/mail/sealed-drafts` | `mail:<accountId>` | `id` | to, cc, bcc, subject, body, from_address, attachments | none |
-| `AiSettingsTable` (`ai_settings`) | `@avazal/ai/sealed-tables` | `org:<organizationId>` | `user_id` | instructions | none |
+| `AiMemberSettings` (`member_settings`) | `@avazal/ai/sealed-tables` | `org:<organizationId>` | `organization_id/user_id` | ai_instructions | none |
 | `SmartLabels` | `@avazal/ai/sealed-tables` | `org:` | `id` | name, description | in memory |
 | `SenderOverrides`, `SmartLabelOverrides` | `@avazal/ai/sealed-tables` | `mail:<accountId>` | `account_id/hex(sender_lookup)`, `label_id/account_id/hex(sender_lookup)` | sender_email | `sender_lookup` (primary key) |
 | `Contacts` | `@avazal/contacts/sealed-tables` | `org:` | `id` | name, company, title, photo_url, name_override | in memory |

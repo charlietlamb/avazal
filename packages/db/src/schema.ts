@@ -1,7 +1,3 @@
-import { aiSettings } from "./schema/ai/ai-settings";
-import { mailClassification } from "./schema/ai/classifications";
-import { composeDraft } from "./schema/ai/compose-drafts";
-import { mailDraft } from "./schema/ai/drafts";
 import { senderOverride } from "./schema/ai/sender-overrides";
 import { smartLabelAssignment } from "./schema/ai/smart-label-assignments";
 import { smartLabelOverride } from "./schema/ai/smart-label-overrides";
@@ -9,6 +5,7 @@ import { smartLabel } from "./schema/ai/smart-labels";
 import { account } from "./schema/auth/accounts";
 import { invitation } from "./schema/auth/invitations";
 import { memberDeparture } from "./schema/auth/member-departures";
+import { memberSettings } from "./schema/auth/member-settings";
 import { member } from "./schema/auth/members";
 import { organization } from "./schema/auth/organizations";
 import { session } from "./schema/auth/sessions";
@@ -32,7 +29,6 @@ import { chatMention } from "./schema/chat/mentions";
 import { chatMessageFile } from "./schema/chat/message-files";
 import { chatMessage } from "./schema/chat/messages";
 import { chatOrg } from "./schema/chat/orgs";
-import { chatPreferences } from "./schema/chat/preferences";
 import { chatPresence } from "./schema/chat/presence";
 import { chatRateBudget } from "./schema/chat/rate-budgets";
 import { chatReaction } from "./schema/chat/reactions";
@@ -59,7 +55,9 @@ import {
   fileNode,
 } from "./schema/documents/documents";
 import { mailAccount } from "./schema/mail/accounts";
+import { mailClassification } from "./schema/mail/classifications";
 import { mailDeliveryFailure } from "./schema/mail/delivery-failures";
+import { mailComposeDraft, mailDraft } from "./schema/mail/drafts";
 import { mailEvent } from "./schema/mail/events";
 import { mailLabel } from "./schema/mail/labels";
 import { mailMessageBody } from "./schema/mail/message-bodies";
@@ -74,10 +72,6 @@ import { mailThread } from "./schema/mail/threads";
 import { calendarHold } from "./schema/scheduling/holds";
 import { schedulingPreferences } from "./schema/scheduling/preferences";
 
-export { aiSettings } from "./schema/ai/ai-settings";
-export { mailClassification } from "./schema/ai/classifications";
-export { composeDraft } from "./schema/ai/compose-drafts";
-export { mailDraft } from "./schema/ai/drafts";
 export { senderOverride } from "./schema/ai/sender-overrides";
 export { smartLabelAssignment } from "./schema/ai/smart-label-assignments";
 export { smartLabelOverride } from "./schema/ai/smart-label-overrides";
@@ -85,6 +79,7 @@ export { smartLabel } from "./schema/ai/smart-labels";
 export { account } from "./schema/auth/accounts";
 export { invitation } from "./schema/auth/invitations";
 export { memberDeparture } from "./schema/auth/member-departures";
+export { memberSettings } from "./schema/auth/member-settings";
 export { member } from "./schema/auth/members";
 export { organization } from "./schema/auth/organizations";
 export { session } from "./schema/auth/sessions";
@@ -108,7 +103,6 @@ export { chatMention } from "./schema/chat/mentions";
 export { chatMessageFile } from "./schema/chat/message-files";
 export { chatMessage } from "./schema/chat/messages";
 export { chatOrg } from "./schema/chat/orgs";
-export { chatPreferences } from "./schema/chat/preferences";
 export { chatPresence } from "./schema/chat/presence";
 export { chatRateBudget } from "./schema/chat/rate-budgets";
 export { chatReaction } from "./schema/chat/reactions";
@@ -139,7 +133,9 @@ export {
   fileNode,
 } from "./schema/documents/documents";
 export { mailAccount } from "./schema/mail/accounts";
+export { mailClassification } from "./schema/mail/classifications";
 export { mailDeliveryFailure } from "./schema/mail/delivery-failures";
+export { mailComposeDraft, mailDraft } from "./schema/mail/drafts";
 export { mailEvent } from "./schema/mail/events";
 export { mailLabel } from "./schema/mail/labels";
 export { mailMessageBody } from "./schema/mail/message-bodies";
@@ -168,6 +164,7 @@ export const schema = {
   invitation,
   member,
   memberDeparture,
+  memberSettings,
   organization,
   session,
   user,
@@ -190,9 +187,8 @@ export const schema = {
   smartLabel,
   smartLabelAssignment,
   smartLabelOverride,
-  aiSettings,
   mailDraft,
-  composeDraft,
+  mailComposeDraft,
   contact,
   contactEmail,
   peopleProfile,
@@ -217,7 +213,6 @@ export const schema = {
   chatMessageFile,
   chatMessage,
   chatOrg,
-  chatPreferences,
   chatTaskView,
   chatPresence,
   chatRateBudget,

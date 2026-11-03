@@ -1,6 +1,6 @@
 import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
-import { aiSettings, smartLabel } from "@avazal/db/schema";
+import { memberSettings, smartLabel } from "@avazal/db/schema";
 import type { Tx } from "@avazal/mail/event-log";
 import {
   MAX_SMART_LABELS,
@@ -11,6 +11,7 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { ownSettings, settingsTarget } from "./member-settings";
 import { SmartLabels } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -62,14 +63,9 @@ export const seedLabels = async (
   now: Date
 ) => {
   const [settings] = await db
-    .select({ seededAt: aiSettings.labelsSeededAt })
-    .from(aiSettings)
-    .where(
-      and(
-        eq(aiSettings.userId, owner.userId),
-        eq(aiSettings.organizationId, owner.organizationId)
-      )
-    );
+    .select({ seededAt: memberSettings.aiLabelsSeededAt })
+    .from(memberSettings)
+    .where(ownSettings(owner));
   if (settings?.seededAt) {
     return;
   }
@@ -81,20 +77,20 @@ export const seedLabels = async (
   );
   await db.transaction(async (tx) => {
     const [marked] = await tx
-      .insert(aiSettings)
+      .insert(memberSettings)
       .values({
         userId: owner.userId,
         organizationId: owner.organizationId,
-        labelsSeededAt: now,
+        aiLabelsSeededAt: now,
         createdAt: now,
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: [aiSettings.userId, aiSettings.organizationId],
-        set: { labelsSeededAt: now, updatedAt: now },
-        setWhere: isNull(aiSettings.labelsSeededAt),
+        target: settingsTarget,
+        set: { aiLabelsSeededAt: now, updatedAt: now },
+        setWhere: isNull(memberSettings.aiLabelsSeededAt),
       })
-      .returning({ userId: aiSettings.userId });
+      .returning({ userId: memberSettings.userId });
     if (!marked) {
       return;
     }

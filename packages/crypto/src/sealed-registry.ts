@@ -24,7 +24,9 @@ export const sealedRegistry = (
   blobs: readonly SealedBlobs[] = []
 ): SealedRegistry => {
   const names = [
-    ...tables.map((table) => table.name),
+    ...tables.flatMap((table) =>
+      Object.keys(table.cells).map((cell) => `${table.name}.${cell}`)
+    ),
     ...blobs.map((blob) => blob.name),
   ];
   const repeated = names.find((name, index) => names.indexOf(name) !== index);
