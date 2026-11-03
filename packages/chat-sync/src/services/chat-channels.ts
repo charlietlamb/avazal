@@ -19,7 +19,8 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { changePages } from "../domain/change-pages";
 import { ChatImportSettings } from "./import-settings";
 import {
   type ConversationWriter,
@@ -115,11 +116,6 @@ export const ChatChannelsLive = Layer.effect(
     const reads = yield* ChatReads;
     const store = yield* ChatStore;
 
-    const apply = (writer: Writer, changes: readonly ChatChange[]) =>
-      changes.length === 0
-        ? Effect.void
-        : Effect.asVoid(store.apply(writer.workspaceId, changes));
-
     const doneNotStored = () =>
       new Rejected({
         reason: "Done, but not stored yet",
@@ -139,7 +135,7 @@ export const ChatChannelsLive = Layer.effect(
 
     const storedFrom = (writer: Writer, page: ChangePage) =>
       Effect.gen(function* () {
-        yield* apply(writer, page.changes);
+        yield* store.apply(writer.workspaceId, page.changes);
         const externalId = upsertedId(page.changes);
         if (Option.isNone(externalId)) {
           return yield* doneNotStored();
@@ -155,18 +151,20 @@ export const ChatChannelsLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* context.inWorkspace(session, workspaceId);
         const counts = new Map<string, number>();
-        let cursor = Option.none<string>();
-        for (let page = 0; page < DIRECTORY_PAGES; page += 1) {
-          const result = yield* writer.run((chat) => chat.listChannels(cursor));
-          yield* apply(writer, result.changes);
-          for (const [id, total] of result.memberCounts) {
-            counts.set(id, total);
-          }
-          cursor = result.next;
-          if (Option.isNone(cursor)) {
-            break;
-          }
-        }
+        yield* changePages((cursor) =>
+          writer.run((chat) => chat.listChannels(cursor))
+        ).pipe(
+          Stream.take(DIRECTORY_PAGES),
+          Stream.runForEach((page) =>
+            Effect.sync(() => {
+              for (const [id, total] of page.memberCounts) {
+                counts.set(id, total);
+              }
+            }).pipe(
+              Effect.zipRight(store.apply(writer.workspaceId, page.changes))
+            )
+          )
+        );
         const keep = matchesQuery(query);
         const entries = yield* directoryReads.channels(writer.viewer);
         return {
@@ -218,7 +216,7 @@ export const ChatChannelsLive = Layer.effect(
         const page = yield* writer.run((chat) =>
           chat.updateConversation(writer.conversationExternalId, patch)
         );
-        yield* apply(writer, page.changes);
+        yield* store.apply(writer.workspaceId, page.changes);
         return yield* reads.conversation(session, conversationId).pipe(
           Effect.flatMap(
             Option.match({
@@ -251,7 +249,7 @@ export const ChatChannelsLive = Layer.effect(
             "join"
           )
         );
-        yield* apply(writer, changes);
+        yield* store.apply(writer.workspaceId, changes);
         yield* importSettings
           .setChannel(
             toWorkspaceId(reachable.conversation.workspaceId),
@@ -288,7 +286,7 @@ export const ChatChannelsLive = Layer.effect(
             const changes = yield* writer.run((chat) =>
               chat.lifecycle(writer.conversationExternalId, action)
             );
-            yield* apply(writer, changes);
+            yield* store.apply(writer.workspaceId, changes);
           })
       ).pipe(
         Effect.withSpan("ChatChannels.act"),
@@ -300,7 +298,7 @@ export const ChatChannelsLive = Layer.effect(
         const page = yield* writer.run((chat) =>
           chat.conversationMembers(writer.conversationExternalId)
         );
-        yield* apply(writer, page.changes);
+        yield* store.apply(writer.workspaceId, page.changes);
         return {
           members: yield* directoryReads.conversationMembers(
             writer.viewer,
@@ -405,7 +403,7 @@ export const ChatChannelsLive = Layer.effect(
         const members = yield* writer.run((chat) =>
           chat.conversationMembers(opened.externalId)
         );
-        yield* apply(writer, members.changes);
+        yield* store.apply(writer.workspaceId, members.changes);
         return yield* conversationOf(writer, opened.externalId);
       }).pipe(Effect.withSpan("ChatChannels.openDm"));
 

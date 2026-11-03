@@ -4,7 +4,8 @@ import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FieldValue } from "@avazal/schema/tasks";
-import { Effect, Option, Schema } from "effect";
+import { Chunk, Effect, Option, Schema, Stream } from "effect";
+import { cursorPages } from "./cursor-pages";
 import {
   addBookmarkParams,
   editBookmarkParams,
@@ -31,7 +32,7 @@ import {
   SurfaceFileInfo,
 } from "./schemas/surfaces";
 import type { SlackMethod } from "./tiers";
-import { nextCursor, type Params } from "./wire";
+import type { Params } from "./wire";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
@@ -92,28 +93,22 @@ export const makeSurfaces = ({
       ({ result }) => result.file
     );
 
-  const listItems = (fileId: ExternalId) => {
-    const step = (
-      cursor: string | undefined,
-      collected: readonly SlackListItem[],
-      pages: number
-    ): Surface<readonly SlackListItem[]> =>
-      Effect.flatMap(
+  const listItems = (fileId: ExternalId): Surface<readonly SlackListItem[]> =>
+    cursorPages((cursor) =>
+      Effect.map(
         call(
           "slackLists.items.list",
           { list_id: fileId, limit: ITEM_PAGE, cursor },
           ListItems
         ),
-        ({ result }) => {
-          const all = [...collected, ...result.items];
-          const next = nextCursor(result);
-          return Option.isSome(next) && pages + 1 < ITEM_PAGES
-            ? step(next.value, all, pages + 1)
-            : Effect.succeed(all);
-        }
-      );
-    return step(undefined, [], 0);
-  };
+        ({ result }) => result
+      )
+    ).pipe(
+      Stream.take(ITEM_PAGES),
+      Stream.mapConcat((page) => page.items),
+      Stream.runCollect,
+      Effect.map(Chunk.toReadonlyArray)
+    );
 
   const listColumns = (fileId: ExternalId) =>
     Effect.flatMap(fileInfo(fileId), (file) =>

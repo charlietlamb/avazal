@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FullSyncCard, FullSyncProgress } from "./sidebar-full-sync";
+import { FullSyncProgress } from "@/components/chat/full-sync-progress";
+import { FullSyncCard } from "./sidebar-full-sync";
 
 const render = (node: ReactNode) =>
   renderToStaticMarkup(

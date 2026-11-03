@@ -5,19 +5,14 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 
+import type { TypingSignal } from "@/chat/chat-feed";
+
 const TYPING_TTL_MS = 6000;
 export const TYPING_SEND_EVERY_MS = 3000;
 export const HEARTBEAT_EVERY_MS = 30_000;
 export const MOST_WATCHED = 50;
 
 const MINUTE_MS = 60_000;
-
-export interface TypingSignal {
-  readonly conversationId: ConversationId;
-  readonly memberId: ExternalId;
-  readonly threadRootId: ExternalId | null;
-  readonly workspaceId: ChatWorkspaceId;
-}
 
 interface TypingEntry extends TypingSignal {
   readonly expiresAt: number;

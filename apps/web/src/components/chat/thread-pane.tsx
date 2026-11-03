@@ -1,10 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ThreadPage } from "@avazal/schema/chat-api";
-import { Divider } from "@avazal/ui/components/divider";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";
-import { plural } from "@avazal/ui/lib/plural";
 import { useSearch } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { LoadFailure } from "@/chat/chat-data";
@@ -13,7 +11,6 @@ import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
-import { ThreadSourceMark } from "@/components/chat/chat-source-mark";
 import { ThreadComposer } from "@/components/chat/composer/thread-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
@@ -26,34 +23,13 @@ import { ThreadReplyMessage } from "@/components/chat/message/thread-reply-messa
 import { ThreadRootMessage } from "@/components/chat/message/thread-root-message";
 import { MessageLoading } from "@/components/chat/message-loading";
 import { OutboxMessage } from "@/components/chat/outbox-message";
-import { RingSpinner } from "@/components/chat/ring-spinner";
+import { RepliesImporting } from "@/components/chat/replies-importing";
+import { RepliesRule } from "@/components/chat/replies-rule";
+import { ThreadSourceMark } from "@/components/chat/thread-source-mark";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/mail/nav-icons";
-
-function RepliesRule({ count }: { readonly count: number }) {
-  return (
-    <Divider className="h-7.5 px-5 pt-2.5 pb-1">
-      <Divider.Label className="shrink">
-        {plural(count, "reply", "replies")}
-      </Divider.Label>
-      <Divider.Rule className="bg-border-subtle" />
-    </Divider>
-  );
-}
-
-function RepliesImporting() {
-  return (
-    <output
-      aria-live="polite"
-      className="flex h-9 items-center gap-2 px-5 text-ink-muted text-xs"
-    >
-      <RingSpinner size={12} strokeWidth={2} />
-      Loading replies from Slack…
-    </output>
-  );
-}
 
 export function ThreadPane({
   conversation,

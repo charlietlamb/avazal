@@ -82,19 +82,6 @@
         "typescript": "catalog:",
       },
     },
-    "apps/slack-bridge": {
-      "name": "@avazal/slack-bridge",
-      "version": "0.0.1",
-      "dependencies": {
-        "@avazal/schema": "workspace:*",
-        "@avazal/slack": "workspace:*",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-      },
-    },
     "apps/web": {
       "name": "@avazal/web",
       "version": "0.0.0",
@@ -849,8 +836,6 @@
     "@avazal/server": ["@avazal/server@workspace:apps/server"],
 
     "@avazal/slack": ["@avazal/slack@workspace:packages/slack"],
-
-    "@avazal/slack-bridge": ["@avazal/slack-bridge@workspace:apps/slack-bridge"],
 
     "@avazal/slack-fake": ["@avazal/slack-fake@workspace:packages/slack-fake"],
 

@@ -16,6 +16,7 @@ import {
 } from "@avazal/schema/chat-saved";
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { messageKey } from "../domain/message-key";
 import type { MessageRow } from "./rows";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
@@ -96,7 +97,10 @@ const mentions = async (db: Db, viewer: Viewer, targets: readonly string[]) => {
   const seen = new Set<string>();
   return rows
     .filter((row) => {
-      const key = `${row.message.conversationId}\u0000${row.message.externalId}`;
+      const key = messageKey(
+        row.message.conversationId,
+        row.message.externalId
+      );
       const fresh = !seen.has(key);
       seen.add(key);
       return fresh;

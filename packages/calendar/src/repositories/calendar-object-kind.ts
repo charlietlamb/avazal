@@ -1,6 +1,5 @@
-import { objectKind } from "@avazal/refs/object-kinds";
+import { objectKind, summariesByRef } from "@avazal/refs/object-kinds";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
-import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { googleEventUrl } from "@avazal/schema/refs/parsers/google-calendar";
 import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";
@@ -68,24 +67,20 @@ export const makeCalendarObjectKind = Effect.map(CalendarEvents, (events) =>
           ),
         })
         .pipe(
-          Effect.map((found) => {
-            const pick = (ref: (typeof refs)[number]) =>
-              ref._tag === "Avazal"
-                ? found.find((event) => event.view.id === ref.id)
-                : (found.find(
-                    (event) =>
-                      event.googleId === ref.eventId &&
-                      event.calendar.googleId === ref.calendarId
-                  ) ?? found.find((event) => event.googleId === ref.eventId));
-            return new Map<RefKey, ObjectSummary>(
-              refs.flatMap((ref) => {
-                const event = pick(ref);
-                return event === undefined
-                  ? []
-                  : [[refKey(ref), summaryOf(event)]];
-              })
-            );
-          }),
+          Effect.map((found) =>
+            summariesByRef(refs, (ref) => {
+              const event =
+                ref._tag === "Avazal"
+                  ? found.find(({ view }) => view.id === ref.id)
+                  : (found.find(
+                      ({ googleId, calendar }) =>
+                        googleId === ref.eventId &&
+                        calendar.googleId === ref.calendarId
+                    ) ??
+                    found.find(({ googleId }) => googleId === ref.eventId));
+              return event && summaryOf(event);
+            })
+          ),
           Effect.withSpan("CalendarObjectKind.resolve")
         ),
   })

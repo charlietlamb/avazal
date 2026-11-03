@@ -5,7 +5,7 @@ import {
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import { Option, Schema } from "effect";
-import { jsonBody, MailRequestError, request } from "@/mail/mail-api";
+import { ApiError, jsonBody, request } from "@/lib/api";
 
 const LABELS_PATH = "/v1/mail/labels";
 
@@ -25,7 +25,7 @@ const decodeConflict = Schema.decodeUnknownOption(
 );
 
 const labelConflict = (error: unknown) =>
-  error instanceof MailRequestError
+  error instanceof ApiError
     ? Option.getOrElse(decodeConflict(error.body), () => error)
     : error;
 

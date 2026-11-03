@@ -1,16 +1,12 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { SidebarRow } from "@avazal/schema/chat-api";
-import { ExternalId } from "@avazal/schema/chat-ids";
 import { EmptyState } from "@avazal/ui/components/empty-state";
-import type { ReactNode } from "react";
 import type { ChatData } from "@/chat/chat-data";
-import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
-import { placeholderActivity, placeholderThread } from "@/chat/placeholders";
+import type { ChatView } from "@/chat/chat-view";
 import { workspaceState } from "@/chat/workspace-state";
-import { ActivityScreen } from "@/components/chat/activity-screen";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { ActivityScreenFor } from "@/components/chat/activity-screen-for";
+import { Centered } from "@/components/chat/centered";
 import { ConversationHeaderSkeleton } from "@/components/chat/conversation-header-skeleton";
-import { ConversationScreen } from "@/components/chat/conversation-screen";
+import { ConversationView } from "@/components/chat/conversation-view";
 import { DirectoryScreen } from "@/components/chat/directory/directory-screen";
 import { DisconnectedCard } from "@/components/chat/disconnected-card";
 import { DraftsSentScreen } from "@/components/chat/drafts/drafts-sent-screen";
@@ -21,56 +17,6 @@ import { SyncCard } from "@/components/chat/sync-card";
 import { ThreadsScreen } from "@/components/chat/threads-screen";
 
 const EMPTY_THREADS = { threads: [], conversations: [] } as const;
-
-function Centered({ children }: { readonly children: ReactNode }) {
-  return (
-    <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-6 pt-12">
-      {children}
-    </div>
-  );
-}
-
-function ConversationView({
-  conversation,
-  data,
-  threadId,
-}: {
-  readonly conversation: Conversation;
-  readonly data: ChatData;
-  readonly threadId: string | null;
-}) {
-  const { now } = useChatDirectory();
-  const page = data.messages.data;
-  const loading = page === null;
-  return (
-    <ConversationScreen
-      content={{
-        backfilling: page?.backfilling ?? false,
-        historyCut: page?.historyCut ?? false,
-        hasOlder: page?.hasOlder ?? false,
-        loading: loading && data.messages.loading,
-        failure: data.messages.failure ?? null,
-        memberCount: data.detail?.memberCount ?? null,
-        messages: page?.messages ?? [],
-        older: data.older,
-        readCursor: page?.readCursor ?? null,
-      }}
-      conversation={page?.conversation ?? conversation}
-      thread={
-        threadId === null
-          ? null
-          : {
-              loading: data.thread.loading,
-              importing: data.threadImporting,
-              failure: data.thread.failure ?? null,
-              page:
-                data.thread.data ??
-                placeholderThread(conversation, now, ExternalId.make(threadId)),
-            }
-      }
-    />
-  );
-}
 
 export function ChatMain({
   conversation,
@@ -138,26 +84,4 @@ export function ChatMain({
       return <ActivityScreenFor data={data} rows={rows} tab={view.tab} />;
     }
   }
-}
-
-function ActivityScreenFor({
-  data,
-  rows,
-  tab,
-}: {
-  readonly data: ChatData;
-  readonly rows: readonly SidebarRow[];
-  readonly tab: ShownActivityTab;
-}) {
-  const { now } = useChatDirectory();
-  return (
-    <ActivityScreen
-      counts={data.activityCounts}
-      failure={data.activity.failure}
-      loading={data.activity.data === null}
-      page={data.activity.data ?? placeholderActivity(now)}
-      rows={rows}
-      tab={tab}
-    />
-  );
 }

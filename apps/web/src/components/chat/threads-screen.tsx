@@ -1,5 +1,4 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import { ArrowElbowDownRightIcon, ChatsIcon } from "@phosphor-icons/react";
@@ -15,6 +14,7 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { ThreadRow } from "@/components/chat/thread-row";
 
 export function ThreadsScreen({
@@ -53,15 +53,10 @@ export function ThreadsScreen({
       />
       <HomeBody
         empty={
-          <EmptyState variant="list">
-            <EmptyState.Content>
-              <EmptyState.Title>No threads yet</EmptyState.Title>
-              <EmptyState.Description>
-                Threads you followed elsewhere show up here after their next
-                reply.
-              </EmptyState.Description>
-            </EmptyState.Content>
-          </EmptyState>
+          <ListEmpty
+            description="Threads you followed elsewhere show up here after their next reply."
+            title="No threads yet"
+          />
         }
         failure={failure}
         isEmpty={days.length === 0}

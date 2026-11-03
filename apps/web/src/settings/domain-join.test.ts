@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 import { domainJoinError, domainJoinView } from "@/settings/domain-join";
 
 describe("domainJoinView", () => {
@@ -48,7 +48,7 @@ describe("domainJoinError", () => {
   test("names the domain another workspace already claimed", () => {
     expect(
       domainJoinError(
-        new MailRequestError("/v1/org/settings/auto-join", 409, {
+        new ApiError("/v1/org/settings/auto-join", 409, {
           _tag: "DomainTaken",
         }),
         "acme.com"

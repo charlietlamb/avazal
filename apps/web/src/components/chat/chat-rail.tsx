@@ -1,52 +1,16 @@
-import type { ChatProviderId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@avazal/ui/components/dropdown-menu";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
-import { cn } from "@avazal/ui/lib/utils";
-import { PROVIDER_LABEL } from "@/chat/provider-display";
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { presenceLook } from "@/chat/realtime-model";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { RailPlus } from "@/components/chat/rail-plus";
 import { RailPresence } from "@/components/chat/rail-presence";
+import { SignedInMenu } from "@/components/chat/rail-signed-in-menu";
 import { AccountMenu } from "@/components/chat/status/account-menu";
 import { isPaused } from "@/components/chat/status/dnd-durations";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
-import {
-  AccountMenuItems,
-  type SidebarUserInfo,
-} from "@/components/shell/account-menu-items";
+import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AppRail, type RailUnread } from "@/components/shell/app-rail";
 import { RailAvatar } from "@/components/shell/rail-avatar";
-import { RailPlusButton } from "@/components/shell/rail-plus-button";
-import { UserMenuHeader } from "@/components/shell/user-menu-header";
-import { startChatConnect } from "@/errors/show-error-toast";
-
-function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
-  return (
-    <MailUiProvider>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label="Account"
-          className={`rounded-md outline-none ${FOCUS_RING}`}
-        >
-          <RailAvatar user={user} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="w-70"
-          side="right"
-          sideOffset={8}
-        >
-          <UserMenuHeader user={user} />
-          <AccountMenuItems user={user} />
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </MailUiProvider>
-  );
-}
 
 export function ChatRail({
   loading,
@@ -99,31 +63,6 @@ export function ChatRail({
       }
       provider={provider}
       unread={unread}
-    />
-  );
-}
-
-function RailPlus({
-  connectable,
-  loading,
-  provider,
-  workspaceId,
-}: {
-  readonly connectable: boolean;
-  readonly loading: boolean;
-  readonly provider: ChatProviderId;
-  readonly workspaceId: ChatWorkspaceId | null;
-}) {
-  if (!connectable) {
-    return null;
-  }
-  if (workspaceId === null) {
-    return <span aria-hidden className={cn("size-7", !loading && "hidden")} />;
-  }
-  return (
-    <RailPlusButton
-      label={`Connect another ${PROVIDER_LABEL[provider]} workspace`}
-      onClick={() => startChatConnect(provider)}
     />
   );
 }

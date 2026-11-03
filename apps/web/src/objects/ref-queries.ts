@@ -11,12 +11,10 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, requestJson } from "@/lib/api";
 
 const REF_STALE_MS = 60_000;
 const MIN_SEARCH_LENGTH = 2;
-const decodeResolved = Schema.decodeUnknownSync(ResolvedRefs);
-const decodeFound = Schema.decodeUnknownSync(Schema.Array(ObjectSummary));
 
 const ownHost = () => globalThis.location?.host ?? null;
 
@@ -39,13 +37,13 @@ const flush = async () => {
     const chunk = keys.slice(start, start + MAX_RESOLVE_URLS);
     const waiting = chunk.flatMap((key) => batch.get(key) ?? []);
     try {
-      const response = await request(
+      const resolved = await requestJson(
+        ResolvedRefs,
         "/v1/refs/resolve",
         jsonBody("POST", {
           urls: chunk.map((key) => batch.get(key)?.[0]?.url ?? ""),
         })
       );
-      const resolved = decodeResolved(await response.json());
       for (const key of chunk) {
         for (const pending of batch.get(key) ?? []) {
           pending.resolve(resolved[key] ?? null);
@@ -112,11 +110,12 @@ export const refSearchQuery = (text: string | null) => {
       q.length < MIN_SEARCH_LENGTH
         ? skipToken
         : async ({ client, signal }) => {
-            const response = await request(
+            const found = await requestJson(
+              Schema.Array(ObjectSummary),
               `/v1/refs/search?${new URLSearchParams({ q })}`,
               { signal }
             );
-            return seedFound(client, decodeFound(await response.json()));
+            return seedFound(client, found);
           },
     placeholderData: keepPreviousData,
     staleTime: REF_STALE_MS,

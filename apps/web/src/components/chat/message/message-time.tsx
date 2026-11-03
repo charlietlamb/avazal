@@ -1,5 +1,6 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { clock12 } from "@avazal/ui/lib/time-label";
+import { cn } from "@avazal/ui/lib/utils";
 import { useMessage } from "@/components/chat/message/message-context";
 
 export function MessageTime() {
@@ -15,7 +16,10 @@ export function MessageTime() {
   }
   return (
     <button
-      className={`shrink-0 rounded-xs text-ink-faint text-xs underline-offset-2 outline-none hover:text-ink-muted hover:underline ${FOCUS_RING}`}
+      className={cn(
+        "shrink-0 rounded-xs text-ink-faint text-xs underline-offset-2 outline-none hover:text-ink-muted hover:underline",
+        FOCUS_RING
+      )}
       onClick={() => actions.api.copyLink(message)}
       title="Copy link to message"
       type="button"

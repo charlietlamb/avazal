@@ -2,21 +2,10 @@ import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { ConfirmRequest, Hold, HoldRequest, HoldsUnavailable } from "./holds";
 import { Authentication } from "./principal";
-
-const isTimeZone = (zone: string) => {
-  if (zone !== "UTC" && !zone.includes("/")) {
-    return false;
-  }
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: zone });
-    return true;
-  } catch {
-    return false;
-  }
-};
+import { isIanaTimeZone } from "./time-zone";
 
 export const TimeZone = Schema.String.pipe(
-  Schema.filter(isTimeZone, {
+  Schema.filter(isIanaTimeZone, {
     message: () => "Use an IANA time zone such as Europe/London",
   }),
   Schema.brand("TimeZone")

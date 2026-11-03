@@ -1,15 +1,19 @@
 import { ChatRejected } from "@avazal/schema/chat-api";
 import { Option, Schema } from "effect";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const TRAILING_PERIOD = /\.$/;
 
-export const rejectionReason = (error: unknown): string | null =>
-  error instanceof MailRequestError
-    ? Option.getOrNull(
-        Option.map(decodeRejected(error.body), (rejected) =>
-          rejected.reason.replace(TRAILING_PERIOD, "")
-        )
-      )
+export const rejectionOf = (error: unknown): ChatRejected | null =>
+  error instanceof ApiError
+    ? Option.getOrNull(decodeRejected(error.body))
     : null;
+
+export const reasonOf = (rejected: ChatRejected) =>
+  rejected.reason.replace(TRAILING_PERIOD, "");
+
+export const rejectionReason = (error: unknown): string | null => {
+  const rejected = rejectionOf(error);
+  return rejected === null ? null : reasonOf(rejected);
+};

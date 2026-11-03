@@ -8,7 +8,7 @@ import {
 } from "@/documents/document-sync-api";
 import { documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const IGNORE = () => undefined;
 
@@ -21,7 +21,7 @@ export function useDocumentPublish(
   const publish = useMutation({
     mutationFn: publishDocument,
     retry: (attempt, error) =>
-      attempt < 2 && !(error instanceof MailRequestError && error.status < 500),
+      attempt < 2 && !(error instanceof ApiError && error.status < 500),
     retryDelay: (attempt) => 1000 * 2 ** attempt,
     meta: INLINE_ERRORS,
   });

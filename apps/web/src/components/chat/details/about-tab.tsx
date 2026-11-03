@@ -8,6 +8,8 @@ import { isChannel } from "@/chat/chat-directory";
 import { CaretDownIcon } from "@/components/chat/channels/channel-icons";
 import { copyConversationLink } from "@/components/chat/channels/conversation-commands";
 import { LinkIcon } from "@/components/chat/chat-icons";
+import { EditButton } from "@/components/chat/details/edit-button";
+import { NameRow } from "@/components/chat/details/name-row";
 
 const EDITABLE: readonly {
   readonly empty: string;
@@ -18,42 +20,6 @@ const EDITABLE: readonly {
   { field: "topic", title: "Topic", empty: "Add a topic" },
   { field: "purpose", title: "Description", empty: "Add a description" },
 ];
-
-function EditButton({
-  conversation,
-  field,
-}: {
-  readonly conversation: Conversation;
-  readonly field: EditField;
-}) {
-  return (
-    <Button
-      className="font-medium text-ink"
-      disabled={conversation.archived}
-      onClick={() => openChannelDialog({ kind: "edit", conversation, field })}
-      size="mail-sm"
-      variant="line"
-    >
-      Edit
-    </Button>
-  );
-}
-
-export function NameRow({
-  conversation,
-}: {
-  readonly conversation: Conversation;
-}) {
-  return (
-    <List.Row>
-      <List.Content>
-        <List.Title>Channel name</List.Title>
-        <List.Description># {conversation.name}</List.Description>
-      </List.Content>
-      <EditButton conversation={conversation} field="name" />
-    </List.Row>
-  );
-}
 
 export function AboutTab({
   conversation,

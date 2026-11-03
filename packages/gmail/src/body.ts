@@ -2,7 +2,7 @@ import type { ProviderBody } from "@avazal/mail/mail-provider";
 import iconv from "iconv-lite";
 import { deliveryReport } from "./delivery-report";
 import { htmlText, plainText } from "./mail-text";
-import type { Message, MessagePart } from "./wire";
+import { headerOf, type Message, type MessagePart } from "./wire";
 
 interface Rendered {
   readonly html: string | undefined;
@@ -22,9 +22,6 @@ const CID_REFERENCE = /cid:([^"'\s)>]+)/gi;
 const ANGLE_BRACKETS = /^<|>$/g;
 const ATTACHMENT_DISPOSITION = /^\s*attachment/i;
 const IMAGE_TAG = /<img\b/i;
-
-const headerOf = (part: MessagePart, name: string) =>
-  part.headers?.find((header) => header.name.toLowerCase() === name)?.value;
 
 const parameterOf = (value: string, name: string) =>
   new RegExp(`(?:^|;)\\s*${name}\\s*=\\s*"?([^";]+)"?`, "i")

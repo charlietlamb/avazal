@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { fetchMessages } from "@/chat/chat-api";
+import { chatKeys } from "@/chat/chat-keys";
 import { messagesQuery } from "@/chat/chat-queries";
 import { OLDER_PAGE, withOlder } from "@/chat/message-window";
 import type { SlackImporter } from "@/chat/slack-importer";
@@ -36,7 +37,7 @@ export function useOlderMessages(
 ): OlderMessages {
   const queryClient = useQueryClient();
   const queryKey = messagesQuery(workspaceId, conversationId, around).queryKey;
-  const mutationKey = ["chat", "older-messages", conversationId];
+  const mutationKey = chatKeys.olderMessages(conversationId);
   const older = useMutation({
     mutationKey,
     mutationFn: async (request: OlderRequest) => {

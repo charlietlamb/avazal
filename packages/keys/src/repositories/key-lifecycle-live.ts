@@ -19,7 +19,7 @@ const STALE_AFTER = Duration.hours(1);
 
 const decodeTicket = Schema.decodeUnknown(RotationTicket);
 
-export const KeyLifecycleImplLive = Layer.effect(
+const KeyLifecycleImplLive = Layer.effect(
   KeyLifecycle,
   Effect.gen(function* () {
     const rotation = yield* KeyRotation;

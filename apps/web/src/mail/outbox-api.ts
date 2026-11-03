@@ -1,7 +1,7 @@
 import { type OutboxId, RescheduleRequest } from "@avazal/schema/outbox";
 import { RestoredDraft, ScheduledSend } from "@avazal/schema/outbox-api";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const decodeRestored = Schema.decodeUnknownSync(RestoredDraft);
 const decodeScheduled = Schema.decodeUnknownSync(ScheduledSend);

@@ -50,6 +50,9 @@ export const Message = Schema.Struct({
 export type Message = typeof Message.Type;
 export type MessagePart = typeof MessagePart.Type;
 
+export const headerOf = (part: MessagePart, name: string) =>
+  part.headers?.find((header) => header.name.toLowerCase() === name)?.value;
+
 export const AttachmentBody = Schema.Struct({ data: Schema.String });
 
 const MessageRef = Schema.Struct({ id: Schema.String });

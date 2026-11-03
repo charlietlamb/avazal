@@ -8,10 +8,8 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { detailsSearch } from "@/chat/chat-view";
-import {
-  ChannelLinkItem,
-  ChannelMenuItem,
-} from "@/components/chat/channels/channel-menu-item";
+import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
+import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { copyConversationLink } from "@/components/chat/channels/conversation-commands";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {

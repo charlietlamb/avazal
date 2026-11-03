@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import {
-  localstackClient,
-  localstackUrl,
-  makeTestQueue,
-} from "@avazal/testing/test-queue";
+import { localstackSqs, localstackUrl } from "@avazal/testing/localstack";
+import { makeTestQueue } from "@avazal/testing/test-queue";
 import { Effect, Layer } from "effect";
 import {
   type Delivery,
@@ -116,7 +113,7 @@ it.live(StandardQueue)("JobQueue on a standard queue", (it) => {
   it.effect("names the SQS error when the queue does not exist", () =>
     Effect.gen(function* () {
       const endpoint = yield* localstackUrl;
-      const missing = yield* makeJobQueue(localstackClient(endpoint), {
+      const missing = yield* makeJobQueue(localstackSqs(endpoint), {
         queueUrl: `${endpoint}/000000000000/missing-queue`,
         waitTimeSeconds: 0,
         visibilityTimeoutSeconds: 2,

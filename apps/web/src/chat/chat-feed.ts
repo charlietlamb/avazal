@@ -1,70 +1,98 @@
-import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import {
+  type ChatFeedEvent,
+  Presence,
+  type StoredChatEvent,
+} from "@avazal/schema/chat";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { QueryKey } from "@tanstack/react-query";
 import { Match, Schema } from "effect";
+import { chatKeys } from "@/chat/chat-keys";
 
-const ChangedHint = Schema.parseJson(
-  Schema.Struct({ workspaceId: Schema.String, seq: Schema.Number })
-);
-export const parseHint = Schema.decodeUnknownOption(ChangedHint);
+const ChangedHint = Schema.Struct({
+  workspaceId: Schema.String,
+  seq: Schema.Number,
+});
 
-type QueryKey = readonly unknown[];
+const PresenceEvent = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  presences: Schema.Array(Presence),
+});
 
-const conversationKeys = (
-  base: QueryKey,
-  conversationId: string
-): readonly QueryKey[] => [
-  [...base, "messages", conversationId],
-  [...base, "sidebar"],
-  [...base, "activity"],
-];
+const TypingEvent = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId,
+  threadRootId: Schema.NullOr(ExternalId),
+  memberId: ExternalId,
+});
+export type TypingSignal = typeof TypingEvent.Type;
 
-const keysFor = (base: QueryKey) =>
-  Match.typeTags<ChatFeedEvent, readonly QueryKey[]>()({
-    "message.upserted": ({ conversationId }) =>
-      conversationKeys(base, conversationId),
-    "message.deleted": ({ conversationId }) =>
-      conversationKeys(base, conversationId),
+const parseEvent = <A, I>(schema: Schema.Schema<A, I>) =>
+  Schema.decodeUnknownOption(Schema.parseJson(schema));
+
+export const parseHint = parseEvent(ChangedHint);
+export const parsePresenceEvent = parseEvent(PresenceEvent);
+export const parseTypingEvent = parseEvent(TypingEvent);
+
+const keysFor = (workspaceId: ChatWorkspaceId) => {
+  const sidebar = chatKeys.sidebar(workspaceId);
+  const activity = chatKeys.activity(workspaceId);
+  const workspace = chatKeys.workspace(workspaceId);
+  const messages = (conversationId: ConversationId) => [
+    chatKeys.messages(workspaceId, conversationId),
+    chatKeys.pins(workspaceId, conversationId),
+  ];
+  const messageChanged = ({
+    conversationId,
+  }: {
+    readonly conversationId: ConversationId;
+  }) => [...messages(conversationId), sidebar, activity];
+  return Match.typeTags<ChatFeedEvent, readonly QueryKey[]>()({
+    "message.upserted": messageChanged,
+    "message.deleted": messageChanged,
     "reactions.changed": ({ conversationId }) => [
-      [...base, "messages", conversationId],
-      [...base, "activity"],
+      ...messages(conversationId),
+      activity,
     ],
     "thread.changed": ({ conversationId, rootId }) => [
-      [...base, "replies", conversationId, rootId],
-      [...base, "messages", conversationId],
-      [...base, "threads"],
-      [...base, "activity"],
+      chatKeys.replies(workspaceId, conversationId, rootId),
+      ...messages(conversationId),
+      chatKeys.threads(workspaceId),
+      activity,
     ],
     "conversation.changed": ({ conversationId }) => [
-      [...base, "messages", conversationId],
-      [...base, "sidebar"],
+      ...messages(conversationId),
+      sidebar,
     ],
-    "conversation.removed": () => [[...base, "sidebar"]],
-    "membership.changed": () => [[...base, "sidebar"]],
+    "conversation.removed": () => [sidebar],
+    "membership.changed": () => [sidebar],
     "read.changed": ({ conversationId }) => [
-      [...base, "sidebar"],
-      [...base, "messages", conversationId],
+      sidebar,
+      ...messages(conversationId),
     ],
-    "member.changed": () => [base],
-    "org.changed": () => [base],
-    "emoji.changed": () => [base],
-    "file.changed": () => [base],
+    "member.changed": () => [workspace],
+    "org.changed": () => [workspace],
+    "emoji.changed": () => [workspace],
+    "file.changed": () => [workspace],
     "presence.changed": () => [],
-    "sidebar.changed": () => [[...base, "sidebar"]],
-    "workspace.changed": () => [["chat", "workspaces"], base],
+    "sidebar.changed": () => [sidebar],
+    "workspace.changed": () => [chatKeys.workspaces, workspace],
   });
-
-const keyOf = (key: QueryKey) => JSON.stringify(key);
+};
 
 export const staleKeys = (
   workspaceId: ChatWorkspaceId,
   events: readonly StoredChatEvent[]
 ): readonly QueryKey[] => {
-  const forEvent = keysFor(["chat", workspaceId]);
-  return [
-    ...new Map(
-      events
-        .flatMap((stored) => forEvent(stored.event))
-        .map((key) => [keyOf(key), key] as const)
-    ).values(),
-  ];
+  const forEvent = keysFor(workspaceId);
+  const unique = new Map<string, QueryKey>();
+  for (const stored of events) {
+    for (const key of forEvent(stored.event)) {
+      unique.set(JSON.stringify(key), key);
+    }
+  }
+  return [...unique.values()];
 };

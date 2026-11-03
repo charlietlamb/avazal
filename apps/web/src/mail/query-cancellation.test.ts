@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { request } from "@/mail/mail-api";
+import { request } from "@/lib/api";
 import { threadQuery } from "@/mail/mail-queries";
 
 const fetchSpy = spyOn(globalThis, "fetch");

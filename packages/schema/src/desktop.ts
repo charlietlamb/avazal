@@ -83,7 +83,6 @@ export const DesktopInvoke = {
   prepareSlackSignIn: Schema.NullOr(Schema.String),
   signInSlack: SlackSignInRequest,
   turnOffSlackFullSync: SlackWorkspaceRef,
-  syncSlackThreads: Schema.Null,
   refreshSlackImport: Schema.Null,
   importSlackHistory: SlackHistoryRequest,
   importSlackThread: SlackThreadRequest,
@@ -110,7 +109,6 @@ export type DesktopRead = {
 export const DesktopEvent = {
   slackLink: Schema.String,
   command: Schema.String,
-  navigate: Schema.String,
   signInFailed: Schema.String,
   update: UpdateState,
   slackImport: SlackImportStatuses,

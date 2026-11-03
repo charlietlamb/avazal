@@ -1,8 +1,5 @@
-import type {
-  Inline,
-  RichText,
-  RichTextBlock,
-} from "@avazal/schema/chat-rich-text";
+import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
+import { blockInlines } from "@avazal/schema/chat-rich-text";
 import type {
   ChatDraft,
   DraftKey,
@@ -18,14 +15,11 @@ export type DraftDecision =
 
 const SKIP: DraftDecision = { kind: "skip" };
 
-const inlinesOf = (block: RichTextBlock): readonly Inline[] =>
-  block._tag === "List" ? block.items.flat() : block.inlines;
-
 const blankInline = (inline: Inline) =>
   inline._tag === "Text" && inline.text.trim() === "";
 
 export const isBlankContent = (content: RichText) =>
-  content.blocks.every((block) => inlinesOf(block).every(blankInline));
+  content.blocks.every((block) => blockInlines(block).every(blankInline));
 
 const sameContent = (left: RichText, right: RichText) =>
   JSON.stringify(left) === JSON.stringify(right);

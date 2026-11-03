@@ -1,258 +1,171 @@
 import { ChatLinks } from "@avazal/chat/chat-links";
-import type { FileVariant } from "@avazal/chat/chat-provider";
 import { ChatReads } from "@avazal/chat/chat-reads";
+import { ChatFeaturedWorkflows } from "@avazal/chat-sync/chat-featured-workflows";
 import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { HistoryNudge } from "@avazal/chat-sync/history-nudge";
 import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
-import type { ActivityTab, SidebarScope } from "@avazal/schema/chat-api";
-import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import {
+  HttpApiBuilder,
   HttpApiError,
   HttpServerRequest,
-  HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { messageUrls, withRefs } from "../../refs/with-refs";
-import { chatRejected } from "./answered";
-import { found } from "./found";
+import { answered, chatRejected, found } from "./chat-errors";
+import { fileRange, fileResponse, messageCursor } from "./file-response";
 
-interface WorkspaceQuery {
-  readonly urlParams: {
-    readonly workspaceId: ChatWorkspaceId;
-    readonly scope?: SidebarScope;
-  };
-}
+export const ChatReadLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatRead",
+  (handlers) =>
+    Effect.gen(function* () {
+      const reads = yield* ChatReads;
+      const links = yield* ChatLinks;
+      const refresh = yield* ReadRefresh;
+      const nudge = yield* HistoryNudge;
+      const surfaces = yield* ChatSurfaces;
+      const featured = yield* ChatFeaturedWorkflows;
 
-interface ConversationRequest {
-  readonly path: { readonly conversationId: ConversationId };
-}
-
-export const chatSidebar = ({ urlParams }: WorkspaceQuery) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    const session = yield* CurrentMember;
-    const page = yield* found(
-      reads.sidebar(session, urlParams.workspaceId, urlParams.scope)
-    );
-    yield* Effect.forkDaemon((yield* ReadRefresh).lookUnread(session, page));
-    return page;
-  }).pipe(
-    Effect.withSpan("ChatReadApi.sidebar"),
-    Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
-  );
-
-export const chatConversation = ({ path }: ConversationRequest) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    return yield* found(
-      reads.conversation(yield* CurrentMember, path.conversationId)
-    );
-  }).pipe(
-    Effect.withSpan("ChatReadApi.conversation"),
-    Effect.annotateLogs({ conversationId: path.conversationId })
-  );
-
-interface MessagesRequest extends ConversationRequest {
-  readonly urlParams: {
-    readonly after?: ExternalId | undefined;
-    readonly around?: ExternalId | undefined;
-    readonly before?: ExternalId | undefined;
-    readonly limit?: number | undefined;
-  };
-}
-
-export const chatMessages = ({ path, urlParams }: MessagesRequest) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    const nudge = yield* HistoryNudge;
-    const page = yield* found(
-      reads.messages(yield* CurrentMember, path.conversationId, {
-        ...(urlParams.before === undefined ? {} : { before: urlParams.before }),
-        ...(urlParams.after === undefined ? {} : { after: urlParams.after }),
-        ...(urlParams.around === undefined ? {} : { around: urlParams.around }),
-        ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
-      })
-    );
-    if (urlParams.after === undefined && urlParams.around === undefined) {
-      yield* nudge.afterRead(page);
-    }
-    return page;
-  }).pipe(
-    withRefs((page) => messageUrls(page.messages)),
-    Effect.withSpan("ChatReadApi.messages"),
-    Effect.annotateLogs({ conversationId: path.conversationId })
-  );
-
-interface RepliesRequest {
-  readonly path: {
-    readonly conversationId: ConversationId;
-    readonly messageId: ExternalId;
-  };
-}
-
-export const chatReplies = ({ path }: RepliesRequest) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    return yield* found(
-      reads.replies(yield* CurrentMember, path.conversationId, path.messageId)
-    );
-  }).pipe(
-    withRefs((page) => messageUrls([page.root, ...page.replies])),
-    Effect.withSpan("ChatReadApi.replies"),
-    Effect.annotateLogs({
-      conversationId: path.conversationId,
-      messageId: path.messageId,
-    })
-  );
-
-interface ActivityRequest {
-  readonly urlParams: {
-    readonly tab: ActivityTab;
-    readonly workspaceId: ChatWorkspaceId;
-  };
-}
-
-export const chatActivity = ({ urlParams }: ActivityRequest) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    return yield* found(
-      reads.activity(yield* CurrentMember, urlParams.workspaceId, urlParams.tab)
-    );
-  }).pipe(
-    Effect.withSpan("ChatReadApi.activity"),
-    Effect.annotateLogs({
-      workspaceId: urlParams.workspaceId,
-      tab: urlParams.tab,
-    })
-  );
-
-export const chatThreads = ({ urlParams }: WorkspaceQuery) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    return yield* found(
-      reads.threads(yield* CurrentMember, urlParams.workspaceId)
-    );
-  }).pipe(
-    Effect.withSpan("ChatReadApi.threads"),
-    Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
-  );
-
-interface WorkspaceRequest {
-  readonly path: { readonly workspaceId: ChatWorkspaceId };
-}
-
-export const chatEmoji = ({ path }: WorkspaceRequest) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    return yield* found(reads.emoji(yield* CurrentMember, path.workspaceId));
-  }).pipe(
-    Effect.withSpan("ChatReadApi.emoji"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId })
-  );
-
-interface FileRequest {
-  readonly path: {
-    readonly fileId: ExternalId;
-    readonly workspaceId: ChatWorkspaceId;
-  };
-  readonly urlParams: {
-    readonly download?: "1" | undefined;
-    readonly variant: FileVariant;
-  };
-}
-
-const UNSAFE_FILENAME = /["\\\r\n]/g;
-const NON_ASCII = /[^\x20-\x7e]/g;
-const FILE_CACHE = "private, max-age=300";
-const BYTE_RANGE = /^bytes=\d*-\d*$/;
-
-const byteRange = (header: string | undefined) =>
-  header !== undefined && header !== "bytes=-" && BYTE_RANGE.test(header)
-    ? header
-    : undefined;
-
-const contentDisposition = (disposition: string, filename: string) =>
-  `${disposition}; filename="${filename.replace(UNSAFE_FILENAME, "_").replace(NON_ASCII, "_")}"; filename*=UTF-8''${encodeURIComponent(filename).replaceAll("'", "%27")}`;
-
-export const chatFile = ({ path, urlParams }: FileRequest) =>
-  Effect.gen(function* () {
-    const reads = yield* ChatReads;
-    const session = yield* CurrentMember;
-    const file = Option.getOrNull(
-      yield* reads.file(session, path.workspaceId, path.fileId)
-    );
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const body = yield* (yield* ChatSurfaces)
-      .fileBody(
-        session,
-        path.workspaceId,
-        path.fileId,
-        urlParams.variant,
-        urlParams.variant === "full"
-          ? byteRange(request.headers.range)
-          : undefined
-      )
-      .pipe(
-        Effect.catchTag("Rejected", (error) =>
-          Effect.fail(file === null ? new HttpApiError.NotFound() : error)
+      return handlers
+        .handle("sidebar", ({ urlParams }) =>
+          Effect.gen(function* () {
+            const member = yield* CurrentMember;
+            const page = yield* found(
+              reads.sidebar(member, urlParams.workspaceId, urlParams.scope)
+            );
+            yield* Effect.forkDaemon(refresh.lookUnread(member, page));
+            return page;
+          }).pipe(
+            Effect.withSpan("ChatReadApi.sidebar"),
+            Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
+          )
         )
-      );
-    const thumb = urlParams.variant === "thumb";
-    return HttpServerResponse.stream(body.bytes, {
-      status: body.contentRange === null ? 200 : 206,
-      contentType:
-        (thumb ? body.contentType : file?.mimeType) ??
-        body.contentType ??
-        "application/octet-stream",
-      headers: {
-        "cache-control": FILE_CACHE,
-        "content-disposition": contentDisposition(
-          urlParams.download === "1" ? "attachment" : "inline",
-          file?.name ?? path.fileId
-        ),
-        "content-security-policy": "sandbox",
-        "x-content-type-options": "nosniff",
-        ...(thumb ? {} : { "accept-ranges": "bytes" }),
-        ...(body.contentRange === null
-          ? {}
-          : { "content-range": body.contentRange }),
-        ...(body.contentLength === null
-          ? {}
-          : { "content-length": String(body.contentLength) }),
-      },
-    });
-  }).pipe(
-    Effect.catchTags({
-      WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-      Rejected: (error) => Effect.fail(chatRejected(error)),
-    }),
-    Effect.withSpan("ChatReadApi.file"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId, fileId: path.fileId })
-  );
-
-export const chatConversationLink = ({ path }: ConversationRequest) =>
-  Effect.gen(function* () {
-    const links = yield* ChatLinks;
-    return yield* found(
-      links.conversation(yield* CurrentMember, path.conversationId)
-    );
-  }).pipe(
-    Effect.withSpan("ChatReadApi.conversationLink"),
-    Effect.annotateLogs({ conversationId: path.conversationId })
-  );
-
-export const chatWorkspaceLink = ({ path }: WorkspaceRequest) =>
-  Effect.gen(function* () {
-    const links = yield* ChatLinks;
-    return yield* found(
-      links.workspace(yield* CurrentMember, path.workspaceId)
-    );
-  }).pipe(
-    Effect.withSpan("ChatReadApi.workspaceLink"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId })
-  );
+        .handle("conversation", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(reads.conversation(member, path.conversationId))
+          ).pipe(
+            Effect.withSpan("ChatReadApi.conversation"),
+            Effect.annotateLogs({ conversationId: path.conversationId })
+          )
+        )
+        .handle("messages", ({ path, urlParams }) =>
+          Effect.gen(function* () {
+            const page = yield* found(
+              reads.messages(
+                yield* CurrentMember,
+                path.conversationId,
+                messageCursor(urlParams)
+              )
+            );
+            if (
+              urlParams.after === undefined &&
+              urlParams.around === undefined
+            ) {
+              yield* nudge.afterRead(page);
+            }
+            return page;
+          }).pipe(
+            withRefs((page) => messageUrls(page.messages)),
+            Effect.withSpan("ChatReadApi.messages"),
+            Effect.annotateLogs({ conversationId: path.conversationId })
+          )
+        )
+        .handle("replies", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(reads.replies(member, path.conversationId, path.messageId))
+          ).pipe(
+            withRefs((page) => messageUrls([page.root, ...page.replies])),
+            Effect.withSpan("ChatReadApi.replies"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("featuredWorkflows", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            featured.list(member, path.conversationId)
+          ).pipe(answered("ChatReadApi.featuredWorkflows"))
+        )
+        .handle("activity", ({ urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(reads.activity(member, urlParams.workspaceId, urlParams.tab))
+          ).pipe(
+            Effect.withSpan("ChatReadApi.activity"),
+            Effect.annotateLogs(urlParams)
+          )
+        )
+        .handle("threads", ({ urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(reads.threads(member, urlParams.workspaceId))
+          ).pipe(
+            Effect.withSpan("ChatReadApi.threads"),
+            Effect.annotateLogs({ workspaceId: urlParams.workspaceId })
+          )
+        )
+        .handle("emoji", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(reads.emoji(member, path.workspaceId))
+          ).pipe(
+            Effect.withSpan("ChatReadApi.emoji"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("file", ({ path, urlParams }) =>
+          Effect.gen(function* () {
+            const member = yield* CurrentMember;
+            const request = yield* HttpServerRequest.HttpServerRequest;
+            const [file, body] = yield* Effect.all(
+              [
+                reads.file(member, path.workspaceId, path.fileId),
+                surfaces
+                  .fileBody(
+                    member,
+                    path.workspaceId,
+                    path.fileId,
+                    urlParams.variant,
+                    fileRange(urlParams.variant, request.headers.range)
+                  )
+                  .pipe(Effect.either),
+              ],
+              { concurrency: "unbounded" }
+            );
+            const meta = Option.getOrNull(file);
+            if (body._tag === "Right") {
+              return fileResponse({
+                body: body.right,
+                download: urlParams.download === "1",
+                fileId: path.fileId,
+                meta,
+                variant: urlParams.variant,
+              });
+            }
+            return yield* body.left._tag === "Rejected" && meta === null
+              ? Effect.fail(new HttpApiError.NotFound())
+              : Effect.fail(body.left);
+          }).pipe(
+            Effect.catchTags({
+              WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+              Rejected: (error) => Effect.fail(chatRejected(error)),
+            }),
+            Effect.withSpan("ChatReadApi.file"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("conversationLink", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(links.conversation(member, path.conversationId))
+          ).pipe(
+            Effect.withSpan("ChatReadApi.conversationLink"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("workspaceLink", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(links.workspace(member, path.workspaceId))
+          ).pipe(
+            Effect.withSpan("ChatReadApi.workspaceLink"),
+            Effect.annotateLogs(path)
+          )
+        );
+    })
+);

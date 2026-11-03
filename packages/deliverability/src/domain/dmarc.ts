@@ -1,33 +1,15 @@
 import type { HealthItem } from "@avazal/schema/deliverability";
 import { Either } from "effect";
 import type { DnsAnswer } from "./dns";
+import { parseTags } from "./record-tags";
 
 const DMARC_PREFIX = /^v=DMARC1(\s*;|\s*$)/i;
-const TAG_SEPARATOR = /;\s*/;
 const POLICIES = new Set(["none", "quarantine", "reject"]);
 const STRENGTH: Record<string, number> = { none: 0, quarantine: 1, reject: 2 };
 const TRAILING_SEPARATOR = /;?\s*$/;
 const SUBDOMAIN_POLICY = /;\s*sp=[^;]*/i;
 
 export const dmarcHost = (domain: string) => `_dmarc.${domain}`;
-
-const parseTags = (record: string) =>
-  new Map(
-    record
-      .split(TAG_SEPARATOR)
-      .map((pair) => pair.trim())
-      .filter(Boolean)
-      .map((pair) => {
-        const at = pair.indexOf("=");
-        return [
-          pair
-            .slice(0, at === -1 ? pair.length : at)
-            .trim()
-            .toLowerCase(),
-          at === -1 ? "" : pair.slice(at + 1).trim(),
-        ] as const;
-      })
-  );
 
 const TITLE = "DMARC";
 

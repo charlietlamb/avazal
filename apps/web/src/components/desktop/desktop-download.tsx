@@ -1,7 +1,7 @@
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import {
   ARCH_LABEL,
@@ -14,10 +14,11 @@ import { FADE_LINK } from "@/lib/link-classes";
 const other = (arch: MacArch): MacArch => (arch === "arm64" ? "x64" : "arm64");
 
 export function DesktopDownload() {
-  const [arch, setArch] = useState<MacArch>("arm64");
-  useEffect(() => {
-    detectMacArch(navigator).then(setArch);
-  }, []);
+  const { data: arch = "arm64" } = useQuery({
+    queryKey: ["mac-arch"],
+    queryFn: () => detectMacArch(navigator),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
   return (
     <AuthFrame title="Avazal for Mac">
       <div className="flex flex-col items-center gap-2.5">

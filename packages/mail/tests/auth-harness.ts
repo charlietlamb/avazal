@@ -11,7 +11,6 @@ import {
 } from "@avazal/auth/member-lifecycle";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
-import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { BillingOff } from "@avazal/billing/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { EmailLive } from "@avazal/email";
@@ -67,7 +66,6 @@ const AuthTest = AuthLive.pipe(
         from: "Avazal <test@example.com>",
       }),
       BillingOff,
-      Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
       Layer.succeed(OrganizationDeletion, {
         beforeDelete: async () => undefined,
       }),

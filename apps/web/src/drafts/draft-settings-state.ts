@@ -1,7 +1,5 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
 
-export const INSTRUCTIONS_MAX = 2000;
-
 export type DraftSettingsState =
   | { readonly status: "loading" }
   | { readonly status: "error"; readonly error: unknown }

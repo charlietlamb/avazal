@@ -1,4 +1,5 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { CARD_TITLE } from "@/components/chat/attachment-source";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { MediaPreview } from "@/components/chat/media-preview";
@@ -7,7 +8,10 @@ export function VideoBlock({ block: { video } }: BlockProps<"video">) {
   const caption = [video.provider, video.caption].filter(Boolean).join(" · ");
   return (
     <a
-      className={`flex w-120 max-w-full flex-col gap-1.5 rounded-md outline-none ${FOCUS_RING}`}
+      className={cn(
+        "flex w-120 max-w-full flex-col gap-1.5 rounded-md outline-none",
+        FOCUS_RING
+      )}
       href={video.url}
       rel="noreferrer"
       target="_blank"

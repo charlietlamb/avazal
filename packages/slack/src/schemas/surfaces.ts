@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import { SlackFile } from "./file";
 import { SlackMessage } from "./message";
+import { paged } from "./responses";
 
 export const SlackBookmark = Schema.Struct({
   id: Schema.String,
@@ -113,7 +114,5 @@ export type SlackListItem = typeof SlackListItem.Type;
 
 export const ListItems = Schema.Struct({
   items: Schema.Array(SlackListItem),
-  response_metadata: Schema.optional(
-    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
-  ),
+  ...paged,
 });

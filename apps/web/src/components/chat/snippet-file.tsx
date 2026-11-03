@@ -1,11 +1,12 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { CODE_LINE_PX, CodeText } from "@avazal/ui/components/code-text";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
-import { SentFileChip } from "@/components/chat/sent-file-chip";
+import { SnippetFallback } from "@/components/chat/snippet-fallback";
 import { useFileText } from "@/components/chat/use-file-text";
 import { fileExtension } from "@/mail/compose-attachments";
 
@@ -24,17 +25,6 @@ const bodyHeight = (lines: number, loaded: boolean, folded: boolean) => {
 
 const showAll = (lines: number | null) =>
   lines === null ? "Show all lines" : `Show all ${lines} lines`;
-
-function SnippetFallback({ file }: { readonly file: ChatFile }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <SentFileChip file={file} />
-      <p className="text-ink-subtle text-xs">
-        Preview unavailable, the file still downloads.
-      </p>
-    </div>
-  );
-}
 
 export function SnippetFile({ file }: { readonly file: ChatFile }) {
   const { href, text } = useFileText(file);
@@ -65,7 +55,11 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
         </span>
         <a
           aria-label={`Download ${file.name}`}
-          className={`flex size-5.5 shrink-0 items-center justify-center rounded-item text-ink-faint outline-none hover:bg-alpha-8 hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-3.25`}
+          className={cn(
+            "flex size-5.5 shrink-0 items-center justify-center rounded-item text-ink-faint outline-none hover:bg-alpha-8 hover:text-ink-secondary",
+            FOCUS_RING,
+            "[&_svg]:size-3.25"
+          )}
           href={href}
           {...fileLinkAttributes("download", file.name)}
         >

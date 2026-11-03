@@ -126,7 +126,6 @@ const RepositoriesLive = Layer.mergeAll(
 
 const ServicesLive = Layer.mergeAll(
   ChatIngestLive,
-  WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive)),
   BackfillLive,
   SearchBackfillLive,
   ReconcileLive,
@@ -136,6 +135,7 @@ const ServicesLive = Layer.mergeAll(
   ChatImportSettingsStoreLive,
   PresencePollLive
 ).pipe(
+  Layer.provideMerge(WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive))),
   Layer.provideMerge(MemberResolveLive),
   Layer.provideMerge(ProviderAccessLive),
   Layer.provideMerge(ChatTokensLive),

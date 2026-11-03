@@ -3,9 +3,8 @@ import type { Transient } from "@avazal/google-sync/errors";
 import { SendAs } from "@avazal/mail/send-as";
 import { Classification, type SenderOverride } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@avazal/schema/recipient";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, DateTime, Effect, Either, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
-import type { MessageFacts } from "../domain/facts";
 import { type ClassifyJob, laneOf } from "../domain/jobs";
 import { inSpamOrTrash, isFromOwner } from "../domain/stored-facts";
 import { standsWithoutOverride } from "../domain/supersedes";
@@ -50,8 +49,6 @@ export class Classifier extends Context.Tag("@avazal/ai/Classifier")<
   ClassifierShape
 >() {}
 
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
-
 export const ClassifierLive = Layer.effect(
   Classifier,
   Effect.gen(function* () {
@@ -64,25 +61,39 @@ export const ClassifierLive = Layer.effect(
     const windows = yield* CostWindowsConfig;
 
     const modelGate = (
+      job: ClassifyJob,
       loaded: LoadedFacts,
-      facts: MessageFacts,
       options: ClassifyOptions,
       use: ModelUse,
       mode: ClassifyMode
     ) =>
       Effect.gen(function* () {
+        const facts = readFacts(
+          loaded,
+          yield* ownerAliases(sendAs, job.accountId)
+        );
         if (!needsModel(facts, options, use)) {
-          return;
+          return Either.right(facts);
         }
         const since = windowStart(
           yield* Clock.currentTimeMillis,
           windows.model
         );
         if (loaded.message.internalDate < since) {
-          return "skipped" as const;
+          return Either.left("skipped" as const);
         }
-        return mode === "without_model" ? ("deferred" as const) : undefined;
+        return mode === "without_model"
+          ? Either.left("deferred" as const)
+          : Either.right(facts);
       });
+
+    const billed = (loaded: LoadedFacts, written: boolean) =>
+      Effect.as(
+        written
+          ? billing.track({ id: loaded.organizationId }, "classifications")
+          : Effect.void,
+        written ? ("classified" as const) : ("unchanged" as const)
+      );
 
     const optionsFor = (
       job: ClassifyJob,
@@ -102,11 +113,6 @@ export const ClassifierLive = Layer.effect(
         )
       );
 
-    const factsOf = (job: ClassifyJob, loaded: LoadedFacts) =>
-      Effect.map(ownerAliases(sendAs, job.accountId), (aliases) =>
-        readFacts(loaded, aliases)
-      );
-
     const relabel = (
       job: ClassifyJob,
       loaded: LoadedFacts,
@@ -114,27 +120,20 @@ export const ClassifierLive = Layer.effect(
       mode: ClassifyMode
     ) =>
       Effect.gen(function* () {
-        const facts = yield* factsOf(job, loaded);
-        const gated = yield* modelGate(loaded, facts, options, "labels", mode);
-        if (gated !== undefined) {
-          return gated;
+        const gated = yield* modelGate(job, loaded, options, "labels", mode);
+        if (Either.isLeft(gated)) {
+          return gated.left;
         }
-        const outcome = yield* classifyLabels(facts, options);
+        const outcome = yield* classifyLabels(gated.right, options);
         const written = yield* labelStore.writeLabels({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
           messageId: job.messageId,
           labels: outcome.labels,
           assignments: outcome.assignments,
-          now: yield* now,
+          now: yield* DateTime.nowAsDate,
         });
-        if (written) {
-          yield* billing.track(
-            { id: loaded.organizationId },
-            "classifications"
-          );
-        }
-        return written ? ("classified" as const) : ("unchanged" as const);
+        return yield* billed(loaded, written);
       });
 
     const afterClassified = (job: ClassifyJob, loaded: LoadedFacts) =>
@@ -152,18 +151,11 @@ export const ClassifierLive = Layer.effect(
       mode: ClassifyMode
     ) =>
       Effect.gen(function* () {
-        const facts = yield* factsOf(job, loaded);
-        const gated = yield* modelGate(
-          loaded,
-          facts,
-          options,
-          "classify",
-          mode
-        );
-        if (gated !== undefined) {
-          return gated;
+        const gated = yield* modelGate(job, loaded, options, "classify", mode);
+        if (Either.isLeft(gated)) {
+          return gated.left;
         }
-        const outcome = yield* classifyFacts(facts, options);
+        const outcome = yield* classifyFacts(gated.right, options);
         const written = yield* store.writeClassification({
           accountId: job.accountId,
           organizationId: loaded.organizationId,
@@ -171,7 +163,7 @@ export const ClassifierLive = Layer.effect(
           classification: outcome.classification,
           assignments: outcome.assignments,
           model: outcome.model,
-          now: yield* now,
+          now: yield* DateTime.nowAsDate,
         });
         yield* Effect.logInfo("message classified").pipe(
           Effect.annotateLogs({
@@ -183,13 +175,7 @@ export const ClassifierLive = Layer.effect(
           })
         );
         yield* afterClassified(job, loaded);
-        if (written) {
-          yield* billing.track(
-            { id: loaded.organizationId },
-            "classifications"
-          );
-        }
-        return written ? ("classified" as const) : ("unchanged" as const);
+        return yield* billed(loaded, written);
       });
 
     const classify = (job: ClassifyJob, mode: ClassifyMode = "with_model") =>
@@ -248,7 +234,7 @@ export const ClassifierLive = Layer.effect(
           }),
           assignments: [],
           model: null,
-          now: yield* now,
+          now: yield* DateTime.nowAsDate,
         });
         yield* Effect.logWarning("model kept failing, stored fallback");
         return "fallback" as const;

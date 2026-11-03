@@ -15,7 +15,7 @@ import { ReaderFooter } from "@/components/mail/reader-footer";
 import { ReaderFrame } from "@/components/mail/reader-frame";
 import { RecipientRow } from "@/components/mail/recipient-row";
 import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
-import type { RecipientRow as Row } from "@/mail/compose-send";
+import { RECIPIENT_ROWS, type RecipientRow as Row } from "@/mail/compose-send";
 import { footerHints } from "@/mail/reader-hints";
 import { showsFromPicker } from "@/mail/send-as";
 import { hasRecipient, useComposeForm } from "@/mail/use-compose-form";
@@ -37,9 +37,7 @@ export function ComposeForm({
 }) {
   const compose = useComposeForm(draft, prefill);
   const { aliases, form, shown } = compose;
-  const visible = (["to", "cc", "bcc"] as const).filter(
-    (row) => row === "to" || shown[row]
-  );
+  const visible = RECIPIENT_ROWS.filter((row) => row === "to" || shown[row]);
   return (
     <ReaderFrame
       footer={

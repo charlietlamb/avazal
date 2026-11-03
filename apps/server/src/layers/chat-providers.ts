@@ -1,0 +1,18 @@
+import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
+import { RateBudgetsLive } from "@avazal/chat/rate-budgets";
+import { makeSlackProvider } from "@avazal/slack/slack-provider";
+import { SlackWireLive } from "@avazal/slack/wire";
+import { Effect, Layer } from "effect";
+import { makeChatSandboxProvider } from "../dev/chat-sandbox-provider";
+import { DevSandbox } from "../dev/dev-sandbox";
+
+export const ChatProvidersLive = Layer.effect(
+  ChatProviders,
+  Effect.gen(function* () {
+    const slack = yield* makeSlackProvider;
+    if (!(yield* DevSandbox).enabled) {
+      return makeChatProviders([slack]);
+    }
+    return makeChatProviders([slack, yield* makeChatSandboxProvider]);
+  })
+).pipe(Layer.provideMerge(SlackWireLive), Layer.provideMerge(RateBudgetsLive));

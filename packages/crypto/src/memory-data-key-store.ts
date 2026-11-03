@@ -3,12 +3,10 @@ import { DataKeyId } from "./data-key-id";
 import {
   type DataKeyRow,
   DataKeyStore,
+  isCurrentKey,
   type NewDataKey,
 } from "./data-key-store";
 import type { KeyScope } from "./scope";
-
-const isCurrent = (row: DataKeyRow) =>
-  row.retiredAt === null && row.destroyedAt === null;
 
 export const MemoryDataKeyStoreLive = Layer.sync(DataKeyStore, () => {
   const rows = new Map<string, DataKeyRow>();
@@ -18,7 +16,7 @@ export const MemoryDataKeyStoreLive = Layer.sync(DataKeyStore, () => {
       .toSorted((left, right) => left.version - right.version);
   const insert = (key: NewDataKey) => {
     const existing = ofScope(key.scope);
-    if (existing.some(isCurrent)) {
+    if (existing.some(isCurrentKey)) {
       return false;
     }
     rows.set(key.id, {
@@ -41,7 +39,7 @@ export const MemoryDataKeyStoreLive = Layer.sync(DataKeyStore, () => {
     insertCurrent: (key) => Effect.sync(() => insert(key)),
     rotate: (scope, retiredAt, next) =>
       Effect.sync(() => {
-        for (const row of ofScope(scope).filter(isCurrent)) {
+        for (const row of ofScope(scope).filter(isCurrentKey)) {
           update(row.id, { retiredAt });
         }
         return insert(next);

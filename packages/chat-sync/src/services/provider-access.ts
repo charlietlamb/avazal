@@ -1,31 +1,20 @@
-import type { ChatChange } from "@avazal/chat/changes";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import {
   type ChatProviderShape,
   ChatProviders,
   type ChatSession,
 } from "@avazal/chat/chat-provider";
-import { type ApplyOptions, ChatStore } from "@avazal/chat/chat-store";
 import type {
   ChatProviderError,
   ProviderUnavailable,
 } from "@avazal/chat/errors";
 import type { AuthRevoked } from "@avazal/google-sync/errors";
-import type {
-  ChatAccountId,
-  ChatProviderId,
-  ChatWorkspaceId,
-} from "@avazal/schema/chat-ids";
+import type { ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { ChatTokens } from "./chat-tokens";
 import type { SyncWorkspace } from "./sync-store";
 
 export interface ProviderAccessShape {
-  readonly apply: (
-    workspaceId: ChatWorkspaceId,
-    changes: readonly ChatChange[],
-    options?: ApplyOptions
-  ) => Effect.Effect<void>;
   readonly asAccount: <A>(
     workspace: SyncWorkspace,
     accountId: ChatAccountId,
@@ -51,7 +40,6 @@ export const ProviderAccessLive = Layer.effect(
   Effect.gen(function* () {
     const providers = yield* ChatProviders;
     const tokens = yield* ChatTokens;
-    const store = yield* ChatStore;
     const accounts = yield* ChatAccounts;
 
     const provider = (id: ChatProviderId) => providers.forProvider(id);
@@ -80,15 +68,6 @@ export const ProviderAccessLive = Layer.effect(
         Effect.annotateLogs({ workspaceId: workspace.id, accountId })
       );
 
-    const apply = (
-      workspaceId: ChatWorkspaceId,
-      changes: readonly ChatChange[],
-      options?: ApplyOptions
-    ) =>
-      changes.length === 0
-        ? Effect.void
-        : Effect.asVoid(store.apply(workspaceId, changes, options));
-
-    return ProviderAccess.of({ apply, asAccount, provider });
+    return ProviderAccess.of({ asAccount, provider });
   })
 );

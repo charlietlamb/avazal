@@ -10,8 +10,8 @@ import { FetchHttpClient } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Clock, Config, Effect, Layer } from "effect";
 import { displayName } from "../src/domain/address";
+import { draftRequest } from "../src/domain/draft-request";
 import { pickExamples } from "../src/domain/examples";
-import { draftPrompt } from "../src/domain/prompt";
 import type { PromptMessage } from "../src/domain/prompt-thread";
 import { generateChecked } from "../src/services/draft-attempts";
 import { DraftModelLive } from "../src/services/draft-model";
@@ -159,26 +159,18 @@ const program = Effect.gen(function* () {
       }));
       const sender = parseAddress(latestInbound?.from_address ?? "");
       const examples = pickExamples(candidates, sender.email, null);
-      const prompt = draftPrompt({
-        examples,
-        instructions: "",
-        owner: { email: owner, name: ownerName },
-        thread,
-        timeZone: "UTC",
-        today,
-      });
-      const outcome = yield* generateChecked(prompt, {
-        offeredTimes: [],
-        ownerName,
-        ownerStatements: thread
-          .filter((message) => message.fromOwner)
-          .map((message) => message.text),
-        signature: null,
-        texts: [
-          ...thread.map((message) => message.text),
-          ...examples.map((example) => example.text),
-        ],
-      });
+      const outcome = yield* generateChecked(
+        draftRequest({
+          examples,
+          instructions: "",
+          owner: { email: owner, name: ownerName },
+          thread,
+          timeZone: "UTC",
+          today,
+          signature: null,
+          subject: reply.subject,
+        })
+      );
       const sent = reply.text;
       const drafted =
         outcome._tag === "Accepted"

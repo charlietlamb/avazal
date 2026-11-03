@@ -8,10 +8,10 @@ import { URL_SHORTENER_HOSTS } from "@avazal/schema/deliverability";
 import { domainOf, isManagedByGoogle } from "./domain-checks";
 import { hasHiddenText, hostOf, linksIn, linkTextMismatches } from "./links";
 
-export const WORKSPACE_DAILY_MESSAGES = 2000;
-export const PERSONAL_DAILY_MESSAGES = 500;
-export const WORKSPACE_DAILY_EXTERNAL_RECIPIENTS = 3000;
-export const API_RECIPIENTS_PER_MESSAGE = 100;
+const WORKSPACE_DAILY_MESSAGES = 2000;
+const PERSONAL_DAILY_MESSAGES = 500;
+const WORKSPACE_DAILY_EXTERNAL_RECIPIENTS = 3000;
+const API_RECIPIENTS_PER_MESSAGE = 100;
 const PERSONAL_MANY_RECIPIENTS = 20;
 const FAKE_THREAD_PREFIX = /^\s*(re|fwd?|fw)\s*:/i;
 

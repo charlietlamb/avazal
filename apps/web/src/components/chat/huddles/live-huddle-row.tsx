@@ -2,6 +2,7 @@ import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { durationLabel, liveLine } from "@/chat/huddle-text";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -39,7 +40,10 @@ export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
         </ChatLink>
         {entry.join === null ? null : (
           <a
-            className={`flex h-6 shrink-0 items-center rounded-sm bg-brand px-2 font-medium text-primary-foreground text-xs leading-4 outline-none hover:bg-brand/90 ${FOCUS_RING}`}
+            className={cn(
+              "flex h-6 shrink-0 items-center rounded-sm bg-brand px-2 font-medium text-primary-foreground text-xs leading-4 outline-none hover:bg-brand/90",
+              FOCUS_RING
+            )}
             href={entry.join.webUrl}
             rel="noreferrer"
             target="_blank"

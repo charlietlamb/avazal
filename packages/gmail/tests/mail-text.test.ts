@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  decodeEntities,
-  htmlText,
-  plainText,
-  snippetText,
-} from "../src/mail-text";
+import { decodeEntities } from "@avazal/mail/html-entities";
+import { htmlText, plainText, snippetText } from "../src/mail-text";
 
 describe("snippetText", () => {
   test.each([

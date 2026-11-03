@@ -1,7 +1,7 @@
 import { AiSettings, type DraftId, ReplyRequest } from "@avazal/schema/mail-ai";
 import { SendAccepted } from "@avazal/schema/outbox";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 import type { DraftEdit } from "@/mail/mail-state";
 
 const SETTINGS_PATH = "/v1/mail/settings/ai";

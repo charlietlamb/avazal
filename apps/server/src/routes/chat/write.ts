@@ -1,249 +1,202 @@
-import { ChatWrites, type UploadInput } from "@avazal/chat-sync/chat-writes";
+import { ChatFeaturedWorkflows } from "@avazal/chat-sync/chat-featured-workflows";
+import { ChatFollowedThreads } from "@avazal/chat-sync/chat-followed-threads";
+import { ChatMessageImport } from "@avazal/chat-sync/chat-message-import";
+import { ChatMessageImportPlan } from "@avazal/chat-sync/chat-message-import-plan";
+import { ChatSidebarEdits } from "@avazal/chat-sync/chat-sidebar-edits";
+import { ChatSidebarImport } from "@avazal/chat-sync/chat-sidebar-import";
+import { ChatWrites } from "@avazal/chat-sync/chat-writes";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
-  ChatRejected,
-  type ForwardRequest,
-  type MessageActionRequest,
   ScheduledMessage,
   ScheduleMessageRequest,
-  type SendMessageRequest,
 } from "@avazal/schema/chat-api";
-import type {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
-import type { OperationHeaders } from "@avazal/schema/chat-operation-result";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { FeaturedWorkflowList } from "@avazal/schema/chat-featured-workflows";
 import { CurrentMember } from "@avazal/schema/principal";
-import type { Multipart } from "@effect/platform";
-import { Effect, Schema, Stream } from "effect";
-import { answeredIn } from "./answered";
+import { HttpApiBuilder } from "@effect/platform";
+import { Effect, Schema } from "effect";
+import { answered, stored } from "./chat-errors";
 import { journaled } from "./operation";
+import { readUpload } from "./upload-parts";
 
-interface MessagePath {
-  readonly path: {
-    readonly conversationId: ConversationId;
-    readonly messageId: ExternalId;
-  };
-}
+export const ChatWriteLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatWrite",
+  (handlers) =>
+    Effect.gen(function* () {
+      const writes = yield* ChatWrites;
+      const featured = yield* ChatFeaturedWorkflows;
+      const followed = yield* ChatFollowedThreads;
+      const sidebarImport = yield* ChatSidebarImport;
+      const sidebarEdits = yield* ChatSidebarEdits;
+      const messageImport = yield* ChatMessageImport;
+      const importPlan = yield* ChatMessageImportPlan;
 
-interface ConversationPath {
-  readonly path: { readonly conversationId: ConversationId };
-}
-
-interface WorkspacePath {
-  readonly path: { readonly workspaceId: ChatWorkspaceId };
-}
-
-const answered = answeredIn("ChatWriteApi");
-
-const writes = Effect.zip(ChatWrites, CurrentMember);
-
-export const chatSend = ({
-  path,
-  payload,
-}: ConversationPath & { readonly payload: SendMessageRequest }) =>
-  answered(
-    "send",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.send(session, path.conversationId, payload)
-    )
-  ).pipe(Effect.annotateLogs({ conversationId: path.conversationId }));
-
-export const chatEdit = ({
-  path,
-  payload,
-}: MessagePath & { readonly payload: { readonly content: RichText } }) =>
-  answered(
-    "edit",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.edit(session, path, payload.content)
-    )
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatRemove = ({ path }: MessagePath) =>
-  answered(
-    "remove",
-    Effect.flatMap(writes, ([chat, session]) => chat.remove(session, path))
-  ).pipe(Effect.annotateLogs(path));
-
-interface ReactionPath {
-  readonly path: MessagePath["path"] & { readonly emoji: string };
-}
-
-export const chatReact = ({ path }: ReactionPath) =>
-  answered(
-    "react",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.react(session, path, path.emoji, true)
-    )
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatUnreact = ({ path }: ReactionPath) =>
-  answered(
-    "unreact",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.react(session, path, path.emoji, false)
-    )
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatPin = ({ path }: MessagePath) =>
-  answered(
-    "pin",
-    Effect.flatMap(writes, ([chat, session]) => chat.pin(session, path, true))
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatUnpin = ({ path }: MessagePath) =>
-  answered(
-    "unpin",
-    Effect.flatMap(writes, ([chat, session]) => chat.pin(session, path, false))
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatLink = ({ path }: MessagePath) =>
-  answered(
-    "link",
-    Effect.flatMap(writes, ([chat, session]) =>
-      Effect.map(chat.link(session, path), (url) => ({ url }))
-    )
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatForward = ({
-  path,
-  payload,
-}: MessagePath & { readonly payload: typeof ForwardRequest.Type }) =>
-  answered(
-    "forward",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.forward(session, path, payload)
-    )
-  ).pipe(Effect.annotateLogs(path));
-
-export const chatAction = ({
-  path,
-  payload,
-}: MessagePath & { readonly payload: MessageActionRequest }) =>
-  answered(
-    "action",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.act(session, path, payload)
-    )
-  ).pipe(Effect.annotateLogs({ ...path, actionId: payload.actionId }));
-
-export const chatSchedule = ({
-  path,
-  payload,
-  headers,
-}: ConversationPath & {
-  readonly payload: ScheduleMessageRequest;
-  readonly headers?: OperationHeaders;
-}) =>
-  answered(
-    "schedule",
-    Effect.flatMap(writes, ([chat, session]) =>
-      journaled(
-        session,
-        path,
-        headers,
-        "schedule",
-        Schema.encodeSync(ScheduleMessageRequest)(payload),
-        ScheduledMessage,
-        chat.schedule(session, path.conversationId, payload)
-      )
-    )
-  ).pipe(Effect.annotateLogs({ conversationId: path.conversationId }));
-
-export const chatScheduled = ({ path }: WorkspacePath) =>
-  answered(
-    "scheduled",
-    Effect.flatMap(writes, ([chat, session]) =>
-      chat.scheduled(session, path.workspaceId)
-    )
-  ).pipe(Effect.annotateLogs({ workspaceId: path.workspaceId }));
-
-export const chatUnschedule = ({
-  path,
-  headers,
-}: {
-  readonly headers?: OperationHeaders;
-  readonly path: ConversationPath["path"] & {
-    readonly scheduledId: ExternalId;
-  };
-}) =>
-  answered(
-    "unschedule",
-    Effect.flatMap(writes, ([chat, session]) =>
-      journaled(
-        session,
-        path,
-        headers,
-        "unschedule",
-        { scheduledId: path.scheduledId },
-        Schema.Struct({}),
-        chat
-          .unschedule(session, path.conversationId, path.scheduledId)
-          .pipe(Effect.as({}))
-      ).pipe(Effect.asVoid)
-    )
-  ).pipe(Effect.annotateLogs(path));
-
-interface UploadParts {
-  readonly file?: Omit<UploadInput, "title" | "snippetType">;
-  readonly snippetType?: string;
-  readonly title?: string;
-}
-
-const FIELDS = new Set(["title", "snippetType"]);
-const NO_PARTS: UploadParts = {};
-
-const collectUpload = (
-  parts: Stream.Stream<Multipart.Part, Multipart.MultipartError>
-) =>
-  Stream.runFoldEffect(
-    parts,
-    NO_PARTS,
-    (collected, part): Effect.Effect<UploadParts, Multipart.MultipartError> => {
-      if (part._tag === "File" && part.key === "file") {
-        return Effect.map(part.contentEffect, (bytes) => ({
-          ...collected,
-          file: {
-            bytes,
-            name: part.name,
-            mimeType: part.contentType || "application/octet-stream",
-          },
-        }));
-      }
-      if (part._tag === "Field" && FIELDS.has(part.key) && part.value !== "") {
-        return Effect.succeed({ ...collected, [part.key]: part.value });
-      }
-      return Effect.succeed(collected);
-    }
-  );
-
-export const chatUpload = ({
-  path,
-  payload,
-}: WorkspacePath & {
-  readonly payload: Stream.Stream<Multipart.Part, Multipart.MultipartError>;
-}) =>
-  Effect.gen(function* () {
-    const parts = yield* collectUpload(payload).pipe(
-      Effect.mapError(
-        () => new ChatRejected({ reason: "The upload could not be read" })
-      )
-    );
-    if (parts.file === undefined || parts.file.bytes.byteLength === 0) {
-      return yield* new ChatRejected({ reason: "Choose a file to upload" });
-    }
-    const input: UploadInput = {
-      ...parts.file,
-      ...(parts.title === undefined ? {} : { title: parts.title }),
-      ...(parts.snippetType === undefined
-        ? {}
-        : { snippetType: parts.snippetType }),
-    };
-    const [chat, session] = yield* writes;
-    return yield* answered(
-      "upload",
-      chat.upload(session, path.workspaceId, input)
-    );
-  }).pipe(Effect.annotateLogs({ workspaceId: path.workspaceId }));
+      return handlers
+        .handle("mutateFeaturedWorkflows", ({ path, payload, headers }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            journaled(
+              member,
+              path,
+              headers,
+              "featuredWorkflows",
+              payload,
+              FeaturedWorkflowList,
+              featured.write(member, path.conversationId, payload)
+            )
+          ).pipe(
+            answered("ChatWriteApi.mutateFeaturedWorkflows"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("send", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.send(member, path.conversationId, payload)
+          ).pipe(answered("ChatWriteApi.send"), Effect.annotateLogs(path))
+        )
+        .handle("edit", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.edit(member, path, payload.content)
+          ).pipe(answered("ChatWriteApi.edit"), Effect.annotateLogs(path))
+        )
+        .handle("remove", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.remove(member, path)
+          ).pipe(answered("ChatWriteApi.remove"), Effect.annotateLogs(path))
+        )
+        .handle("react", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.react(member, path, path.emoji, true)
+          ).pipe(answered("ChatWriteApi.react"), Effect.annotateLogs(path))
+        )
+        .handle("unreact", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.react(member, path, path.emoji, false)
+          ).pipe(answered("ChatWriteApi.unreact"), Effect.annotateLogs(path))
+        )
+        .handle("pin", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.pin(member, path, true)
+          ).pipe(answered("ChatWriteApi.pin"), Effect.annotateLogs(path))
+        )
+        .handle("unpin", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.pin(member, path, false)
+          ).pipe(answered("ChatWriteApi.unpin"), Effect.annotateLogs(path))
+        )
+        .handle("link", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.link(member, path)
+          ).pipe(
+            Effect.map((url) => ({ url })),
+            answered("ChatWriteApi.link"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("forward", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.forward(member, path, payload)
+          ).pipe(answered("ChatWriteApi.forward"), Effect.annotateLogs(path))
+        )
+        .handle("action", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.act(member, path, payload)
+          ).pipe(
+            answered("ChatWriteApi.action"),
+            Effect.annotateLogs({ ...path, actionId: payload.actionId })
+          )
+        )
+        .handle("schedule", ({ path, payload, headers }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            journaled(
+              member,
+              path,
+              headers,
+              "schedule",
+              Schema.encodeSync(ScheduleMessageRequest)(payload),
+              ScheduledMessage,
+              writes.schedule(member, path.conversationId, payload)
+            )
+          ).pipe(answered("ChatWriteApi.schedule"), Effect.annotateLogs(path))
+        )
+        .handle("scheduled", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.scheduled(member, path.workspaceId)
+          ).pipe(answered("ChatWriteApi.scheduled"), Effect.annotateLogs(path))
+        )
+        .handle("unschedule", ({ path, headers }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            journaled(
+              member,
+              path,
+              headers,
+              "unschedule",
+              { scheduledId: path.scheduledId },
+              Schema.Struct({}),
+              writes
+                .unschedule(member, path.conversationId, path.scheduledId)
+                .pipe(Effect.as({}))
+            )
+          ).pipe(
+            Effect.asVoid,
+            answered("ChatWriteApi.unschedule"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("upload", ({ path, payload }) =>
+          Effect.gen(function* () {
+            const input = yield* readUpload(payload);
+            return yield* writes
+              .upload(yield* CurrentMember, path.workspaceId, input)
+              .pipe(answered("ChatWriteApi.upload"));
+          }).pipe(Effect.annotateLogs(path))
+        )
+        .handle("importFollowedThreads", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            followed.importSnapshot(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importFollowedThreads"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("importSidebarSections", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            sidebarImport.receive(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importSidebarSections"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("resetSidebarSections", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            sidebarImport.reset(member, path.workspaceId)
+          ).pipe(
+            answered("ChatWriteApi.resetSidebarSections"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("editSidebarSections", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            sidebarEdits.edit(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.editSidebarSections"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("importMessages", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            messageImport.importBatch(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importMessages"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("messageImportPlan", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            importPlan.plan(member, path.workspaceId)
+          ).pipe(
+            stored("ChatWriteApi.messageImportPlan"),
+            Effect.annotateLogs(path)
+          )
+        );
+    })
+);

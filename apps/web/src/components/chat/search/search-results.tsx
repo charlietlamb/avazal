@@ -1,14 +1,13 @@
 import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
-import { SearchChannelRow } from "@/components/chat/search/search-channel-row";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
-import { SearchMessageRow } from "@/components/chat/search/search-message-row";
 import { SearchPersonRow } from "@/components/chat/search/search-person-row";
+import { Rows } from "@/components/chat/search/search-result-rows";
 
 const SIDE_ROWS = 3;
 
@@ -40,59 +39,6 @@ const resultCount = (page: SearchPage, type: SearchType) => {
 
 const KIND_EMPTY_COPY = "Try different words, or remove a filter.";
 
-function Rows({
-  lookups,
-  page,
-  terms,
-  type,
-}: {
-  readonly lookups: SearchLookups;
-  readonly page: SearchPage;
-  readonly terms: readonly string[];
-  readonly type: SearchType;
-}) {
-  switch (type) {
-    case "messages":
-    case "dms":
-      return page.messages.map((hit) => (
-        <SearchMessageRow
-          conversation={lookups.conversations.get(hit.message.conversationId)}
-          key={`${hit.message.conversationId}:${hit.message.id}`}
-          members={lookups.members}
-          message={hit.message}
-          terms={terms}
-        />
-      ));
-    case "people":
-      return page.people.map((member) => (
-        <SearchPersonRow
-          key={member.externalId}
-          member={member}
-          members={lookups.members}
-          terms={terms}
-        />
-      ));
-    case "channels":
-      return page.channels.map((conversation) => (
-        <SearchChannelRow
-          conversation={conversation}
-          key={conversation.id}
-          members={lookups.members}
-          terms={terms}
-        />
-      ));
-    default:
-      return page.files.map((hit) => (
-        <SearchFileRow
-          hit={hit}
-          key={hit.file.id}
-          lookups={lookups}
-          terms={terms}
-        />
-      ));
-  }
-}
-
 export function SearchResults({
   lookups,
   page,
@@ -111,12 +57,7 @@ export function SearchResults({
   return (
     <HomeBody
       empty={
-        <EmptyState variant="list">
-          <EmptyState.Content>
-            <EmptyState.Title>{EMPTY_TITLE[type]}</EmptyState.Title>
-            <EmptyState.Description>{KIND_EMPTY_COPY}</EmptyState.Description>
-          </EmptyState.Content>
-        </EmptyState>
+        <ListEmpty description={KIND_EMPTY_COPY} title={EMPTY_TITLE[type]} />
       }
       footer={
         withSide ? (

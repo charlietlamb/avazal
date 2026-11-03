@@ -1,10 +1,9 @@
-import type { RichText } from "@avazal/schema/chat-rich-text";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import type { TableAlign, TableColumn } from "@/chat/app-content/app-content";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
-import { RichTextView } from "@/components/chat/rich-text";
+import { TableCell } from "@/components/chat/blocks/table-cell";
 
 const TABLE_ROWS_SHOWN = 6;
 
@@ -29,54 +28,6 @@ const cellClass = (
       : "whitespace-nowrap"
   );
 
-const TONE = {
-  header: "font-medium text-ink-muted text-xs leading-4",
-  first: "text-ink-secondary text-label leading-5",
-  body: "text-ink-body text-label leading-4.5",
-} as const;
-
-const plainCell = (value: RichText | undefined): string | null => {
-  const [first, ...rest] = value?.blocks ?? [];
-  if (first === undefined) {
-    return "";
-  }
-  if (first._tag !== "Section" || rest.length > 0) {
-    return null;
-  }
-  return first.inlines.every(
-    (inline) => inline._tag === "Text" && inline.style === undefined
-  )
-    ? first.inlines
-        .map((inline) => (inline._tag === "Text" ? inline.text : ""))
-        .join("")
-    : null;
-};
-
-function Cell({
-  column,
-  tone,
-  value,
-}: {
-  readonly column: TableColumn | undefined;
-  readonly tone: keyof typeof TONE;
-  readonly value: RichText | undefined;
-}) {
-  const className = cn(
-    TONE[tone],
-    tone === "body" && column?.numeric === true && "text-ink tabular-nums"
-  );
-  const text = plainCell(value);
-  if (text !== null) {
-    return <span className={className}>{text}</span>;
-  }
-  return (
-    <RichTextView
-      className={cn("gap-0", className)}
-      content={value ?? { blocks: [] }}
-    />
-  );
-}
-
 export function TableBlock({ block: { table } }: BlockProps<"table">) {
   const [expanded, setExpanded] = useState(false);
   const total = table.rows.length;
@@ -100,7 +51,7 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
                 key={`head:${index}`}
                 scope="col"
               >
-                <Cell
+                <TableCell
                   column={column}
                   tone="header"
                   value={table.header[index]}
@@ -122,7 +73,7 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
                   className={cellClass(column, index, index === width - 1)}
                   key={`cell:${index}`}
                 >
-                  <Cell
+                  <TableCell
                     column={column}
                     tone={index === 0 ? "first" : "body"}
                     value={row[index]}
@@ -137,7 +88,10 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
         <div className="flex h-8.5 items-center px-3.5">
           <button
             aria-expanded={expanded}
-            className={`grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink ${FOCUS_RING}`}
+            className={cn(
+              "grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink",
+              FOCUS_RING
+            )}
             onClick={() => setExpanded(!expanded)}
             type="button"
           >

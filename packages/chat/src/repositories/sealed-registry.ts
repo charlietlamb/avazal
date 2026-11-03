@@ -14,6 +14,7 @@ import {
   ChatUsergroups,
   ChatWorkspaces,
 } from "./sealed-tables";
+import { TaskViews } from "./task-views";
 
 export const ChatSealedTables: readonly AnySealedTable[] = [
   ChatMessages,
@@ -29,4 +30,5 @@ export const ChatSealedTables: readonly AnySealedTable[] = [
   Preferences,
   ScheduledMetadata,
   Operations,
+  TaskViews,
 ];

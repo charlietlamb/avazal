@@ -26,10 +26,7 @@ import {
 } from "./params";
 import type { SocketData } from "./socket";
 
-type ControlRoutes = ReadonlyMap<string, (body: unknown) => Promise<unknown>>;
-
 export interface RouteDeps {
-  readonly controls: ControlRoutes;
   readonly emit: (emitted: FakeEvent, now: number) => void;
   readonly now: () => number;
   readonly server: Server<SocketData>;
@@ -154,16 +151,6 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
   return run(method, context, token);
 };
 
-const callControl = async (deps: RouteDeps, request: Request, url: URL) => {
-  const control = deps.controls.get(url.pathname.slice("/control/".length));
-  if (control === undefined || request.method !== "POST") {
-    return Response.json({ error: "unknown_control" }, { status: 404 });
-  }
-  const text = await request.text();
-  const body: unknown = text === "" ? {} : JSON.parse(text);
-  return Response.json((await control(body)) ?? { ok: true });
-};
-
 const upgradeSocket = (deps: RouteDeps, request: Request, url: URL) => {
   const ticket = url.searchParams.get("ticket") ?? "";
   if (!deps.state.hub.tickets.delete(ticket)) {
@@ -181,9 +168,6 @@ export const handle = (
   const url = new URL(request.url);
   if (url.pathname.startsWith("/api/")) {
     return callMethod(deps, request, url);
-  }
-  if (url.pathname.startsWith("/control/")) {
-    return callControl(deps, request, url);
   }
   if (url.pathname.startsWith("/upload/")) {
     return receiveUpload(

@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { isWorkspaceScopedKey, workspacesQuery } from "@/chat/chat-queries";
+import { isWorkspaceScopedKey } from "@/chat/chat-keys";
+import { workspacesQuery } from "@/chat/chat-queries";
 import { unconfirmedWrite } from "@/chat/composer/send-failure";
 import { toAppError } from "@/errors/app-error";
 import {

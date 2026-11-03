@@ -1,17 +1,15 @@
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import type { Interval } from "@avazal/schema/scheduling";
-
-const coveredBy = (slot: ProposedSlot, free: readonly Interval[]) =>
-  free.some(
-    (interval) =>
-      interval.start <= slot.start.getTime() &&
-      slot.end.getTime() <= interval.end
-  );
+import { covers } from "./interval";
 
 export const takenSlots = (
   slots: readonly ProposedSlot[],
   free: readonly Interval[]
-) => slots.filter((slot) => !coveredBy(slot, free));
+) =>
+  slots.filter(
+    (slot) =>
+      !covers(free, { start: slot.start.getTime(), end: slot.end.getTime() })
+  );
 
 const joined = (labels: readonly string[]) =>
   labels.length <= 1

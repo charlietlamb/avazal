@@ -1,5 +1,5 @@
+import { AI_INSTRUCTIONS_MAX } from "@avazal/schema/mail-ai";
 import { Textarea } from "@avazal/ui/components/textarea";
-import { INSTRUCTIONS_MAX } from "@/drafts/draft-settings-state";
 
 const FIELD_ID = "draft-instructions";
 
@@ -40,14 +40,14 @@ export function InstructionsForm({
             </span>
           </div>
           <span className="shrink-0 self-start whitespace-nowrap text-ink-subtle text-xs tabular-nums leading-4">
-            {`${value.length} / ${INSTRUCTIONS_MAX}`}
+            {`${value.length} / ${AI_INSTRUCTIONS_MAX}`}
           </span>
         </div>
         <Textarea
           aria-invalid={failed}
           className="rounded-control border-border bg-fill-fold px-2.5 text-ink-body text-label shadow-none placeholder:text-ink-subtle"
           id={FIELD_ID}
-          maxLength={INSTRUCTIONS_MAX}
+          maxLength={AI_INSTRUCTIONS_MAX}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Short and warm. First names only. Never promise a date without checking with me first."
           value={value}

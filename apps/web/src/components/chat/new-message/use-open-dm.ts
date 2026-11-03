@@ -1,7 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
@@ -25,7 +25,7 @@ export const useOpenDirectMessage = () => {
     onSuccess: (conversation) => {
       client
         .invalidateQueries({
-          queryKey: [...workspaceKey(workspaceId), "sidebar"],
+          queryKey: chatKeys.sidebar(workspaceId),
         })
         .catch(() => undefined);
       navigate({

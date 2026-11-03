@@ -1,51 +1,15 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationId } from "@avazal/schema/chat-ids";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
 import { postingLines } from "@/chat/channel-admin";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { isChannel } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/chat/chat-icons";
-import { NameRow } from "@/components/chat/details/about-tab";
+import { ACTION_ROW } from "@/components/chat/details/action-row-class";
+import { LinkOutRow } from "@/components/chat/details/link-out-row";
+import { NameRow } from "@/components/chat/details/name-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
-
-const ACTION_ROW =
-  "flex h-9 w-full shrink-0 items-center gap-2.5 rounded-lg text-left text-label leading-5 [&_svg]:size-3.5 [&_svg]:shrink-0";
-
-function LinkOutRow({
-  children,
-  conversationId,
-  danger = false,
-  icon,
-}: {
-  readonly children: ReactNode;
-  readonly conversationId: ConversationId;
-  readonly danger?: boolean;
-  readonly icon: ReactNode;
-}) {
-  const { capabilities } = useChatDirectory();
-  if (!capabilities?.linkOut) {
-    return null;
-  }
-  return (
-    <div
-      className={cn(
-        ACTION_ROW,
-        danger ? "text-destructive" : "text-ink-body [&_svg]:text-icon"
-      )}
-    >
-      {icon}
-      <span className="flex-1">{children}</span>
-      <LinkOutLabel
-        className="font-medium text-ink-muted text-xs [&_svg]:size-2.5 [&_svg]:text-ink-faint"
-        prefix="Open in"
-        to={conversationId}
-      />
-    </div>
-  );
-}
 
 export function SettingsTab({
   conversation,

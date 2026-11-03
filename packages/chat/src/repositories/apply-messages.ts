@@ -11,6 +11,7 @@ import { EMPTY_RICH_TEXT, mentionTargets } from "@avazal/schema/chat-rich-text";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
+import { messageKey } from "../domain/message-key";
 import {
   type MessageMerge,
   mergeMessage,
@@ -27,9 +28,6 @@ interface Located {
   readonly conversationId: ConversationId;
   readonly message: IncomingMessage;
 }
-
-const keyOf = (conversationId: string, messageId: string) =>
-  `${conversationId}\u0000${messageId}`;
 
 const chunks = <A>(items: readonly A[], size: number) =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
@@ -158,7 +156,7 @@ const loadStored = async (context: ApplyContext, rows: readonly Located[]) => {
         )
       );
     for (const row of found) {
-      stored.set(keyOf(conversationId, row.externalId), row);
+      stored.set(messageKey(conversationId, row.externalId), row);
     }
   }
   return stored;
@@ -170,7 +168,7 @@ const openContent = async (
 ) => {
   const opened = await context.sealed.open(ChatMessages, [...stored.values()]);
   return new Map(
-    opened.map((row) => [keyOf(row.conversationId, row.externalId), row])
+    opened.map((row) => [messageKey(row.conversationId, row.externalId), row])
   );
 };
 
@@ -207,7 +205,7 @@ const mergeOf = (
   opened: Awaited<ReturnType<typeof openContent>>,
   row: Located
 ) => {
-  const content = opened.get(keyOf(row.conversationId, row.message.id));
+  const content = opened.get(messageKey(row.conversationId, row.message.id));
   return mergeMessage(
     stored,
     row.message,
@@ -391,7 +389,7 @@ const bumpLatest = async (context: ApplyContext, rows: readonly Located[]) => {
 const newestPerKey = (rows: readonly Located[]) => {
   const newest = new Map<string, Located>();
   for (const row of rows) {
-    const key = keyOf(row.conversationId, row.message.id);
+    const key = messageKey(row.conversationId, row.message.id);
     const current = newest.get(key);
     if (
       current === undefined ||
@@ -464,11 +462,11 @@ const insertMissing = async (
         externalId: chatMessage.externalId,
       });
     const keys = new Set(
-      written.map((row) => keyOf(row.conversationId, row.externalId))
+      written.map((row) => messageKey(row.conversationId, row.externalId))
     );
     inserted.push(
       ...chunk.filter((row) =>
-        keys.has(keyOf(row.conversationId, row.message.id))
+        keys.has(messageKey(row.conversationId, row.message.id))
       )
     );
   }
@@ -484,7 +482,7 @@ export const glimpseMessages = async (
   const inserted = await insertMissing(
     context,
     located.filter(
-      (row) => !stored.has(keyOf(row.conversationId, row.message.id))
+      (row) => !stored.has(messageKey(row.conversationId, row.message.id))
     )
   );
   await replaceDerived(context, inserted);
@@ -511,7 +509,7 @@ export const upsertMessages = async (
   for (const row of located) {
     byMerge[
       mergeOf(
-        stored.get(keyOf(row.conversationId, row.message.id)),
+        stored.get(messageKey(row.conversationId, row.message.id)),
         opened,
         row
       )
@@ -524,7 +522,7 @@ export const upsertMessages = async (
     byMerge.write.filter(
       (row) =>
         rootOf(row.message) !== null &&
-        !stored.has(keyOf(row.conversationId, row.message.id))
+        !stored.has(messageKey(row.conversationId, row.message.id))
     )
   );
   for (const row of byMerge.metadata) {

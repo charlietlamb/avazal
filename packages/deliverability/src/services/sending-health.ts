@@ -279,14 +279,10 @@ export const SendingHealthLive = Layer.effect(
 
     const mailboxesOn = (organizationId: string, domain: string) =>
       mailboxes
-        .sendingMailboxes()
+        .sendingMailboxes({ organizationId })
         .pipe(
           Effect.map((all) =>
-            all.filter(
-              (mailbox) =>
-                mailbox.organizationId === organizationId &&
-                domainOf(mailbox.email) === domain
-            )
+            all.filter((mailbox) => domainOf(mailbox.email) === domain)
           )
         );
 

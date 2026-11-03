@@ -87,26 +87,9 @@ export interface ChatSearch {
   readonly workspace?: ChatWorkspaceId;
 }
 
-export interface ChatSearchInput {
-  readonly box?: unknown;
-  readonly conversation?: unknown;
-  readonly details?: unknown;
-  readonly dir?: unknown;
-  readonly error?: unknown;
-  readonly item?: unknown;
-  readonly later?: unknown;
-  readonly message?: unknown;
-  readonly pane?: unknown;
-  readonly panel?: unknown;
-  readonly prefs?: unknown;
-  readonly profile?: unknown;
-  readonly q?: unknown;
-  readonly tab?: unknown;
-  readonly thread?: unknown;
-  readonly type?: unknown;
-  readonly view?: unknown;
-  readonly workspace?: unknown;
-}
+export type ChatSearchInput = {
+  readonly [Key in keyof ChatSearch]?: unknown;
+};
 
 const decodeWorkspace = Schema.decodeUnknownOption(ChatWorkspaceId);
 const decodeConversation = Schema.decodeUnknownOption(ConversationId);

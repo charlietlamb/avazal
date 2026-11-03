@@ -1,15 +1,15 @@
 import { Duration } from "effect";
 
-export type Tier = "tier1" | "tier2" | "tier3" | "tier4" | "special" | "none";
+type Tier = "tier1" | "tier2" | "tier3" | "tier4" | "special" | "none";
 
-export type RetryPolicy = "safe" | "never";
+type RetryPolicy = "safe" | "never";
 
-export interface MethodSpec {
+interface MethodSpec {
   readonly retry: RetryPolicy;
   readonly tier: Tier;
 }
 
-export const SLACK_METHODS = {
+const SLACK_METHODS = {
   "apps.connections.open": { tier: "tier1", retry: "safe" },
   "auth.revoke": { tier: "tier3", retry: "safe" },
   "conversations.listConnectInvites": { tier: "tier1", retry: "safe" },
@@ -27,7 +27,6 @@ export const SLACK_METHODS = {
   "bookmarks.list": { tier: "tier3", retry: "safe" },
   "bookmarks.remove": { tier: "tier2", retry: "never" },
   "canvases.getContent": { tier: "tier3", retry: "safe" },
-  "canvases.sections.lookup": { tier: "tier3", retry: "safe" },
   "canvases.edit": { tier: "tier3", retry: "never" },
   "chat.delete": { tier: "tier3", retry: "never" },
   "chat.deleteScheduledMessage": { tier: "tier3", retry: "never" },
@@ -106,9 +105,9 @@ const UNLISTED_METHODS: ReadonlySet<SlackMethod> = new Set([
   "conversations.replies",
 ]);
 
-export const UNLISTED_PAGE_LIMIT = 15;
+const UNLISTED_PAGE_LIMIT = 15;
 
-export interface Budget {
+interface Budget {
   readonly bucket: string;
   readonly interval: Duration.Duration;
 }

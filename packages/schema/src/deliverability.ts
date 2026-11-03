@@ -119,7 +119,7 @@ export const BlockId = Schema.Literal(
 );
 export type BlockId = typeof BlockId.Type;
 
-export const WarningId = Schema.Literal(
+const WarningId = Schema.Literal(
   "recent_policy_rejections",
   "url_shortener",
   "mismatched_link",

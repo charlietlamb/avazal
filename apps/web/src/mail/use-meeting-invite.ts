@@ -2,8 +2,8 @@ import type { MeetingAcceptance } from "@avazal/schema/mail-ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { useState } from "react";
+import { ApiError } from "@/lib/api";
 import { confirmMeeting } from "@/mail/holds-api";
-import { MailRequestError } from "@/mail/mail-api";
 import { draftHoldsQuery } from "@/mail/mail-queries";
 
 const isConflictBody = Schema.is(
@@ -11,7 +11,7 @@ const isConflictBody = Schema.is(
 );
 
 const isConflict = (error: unknown) =>
-  error instanceof MailRequestError && isConflictBody(error.body);
+  error instanceof ApiError && isConflictBody(error.body);
 
 export function useMeetingInvite(
   draftId: string,

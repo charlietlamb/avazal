@@ -8,22 +8,19 @@ import { mailboxesQuery } from "@/settings/settings-queries";
 
 export function useMailboxActions() {
   const queryClient = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: mailboxesQuery.queryKey }),
+      refreshMail(queryClient),
+    ]);
   const disconnect = useMutation({
     mutationFn: (connection: MailboxConnection) =>
       unwrap(authClient.unlinkAccount(connection)),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: mailboxesQuery.queryKey }),
-        refreshMail(queryClient),
-      ]),
+    onSuccess: refresh,
   });
   const reimport = useMutation({
     mutationFn: postReimport,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: mailboxesQuery.queryKey }),
-        refreshMail(queryClient),
-      ]),
+    onSuccess: refresh,
   });
   return {
     connect: startGmailConnect,

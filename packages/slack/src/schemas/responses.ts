@@ -18,7 +18,7 @@ export const Envelope = Schema.Struct({
   response_metadata: Schema.optional(ResponseMetadata),
 });
 
-const paged = {
+export const paged = {
   response_metadata: Schema.optional(ResponseMetadata),
 };
 
@@ -142,34 +142,22 @@ export const Usergroups = Schema.Struct({
   ),
 });
 
-export const SearchPage = Schema.Struct({
-  messages: Schema.Struct({
-    matches: Schema.optionalWith(Schema.Array(Schema.Unknown), {
-      default: () => [],
-    }),
-    paging: Schema.optional(
-      Schema.Struct({
-        page: Schema.optional(Schema.Number),
-        pages: Schema.optional(Schema.Number),
-      })
-    ),
-  }),
+export const SearchHit = Schema.Struct({
+  channel: Schema.Struct({ id: Schema.String }),
+  permalink: Schema.optional(Schema.String),
+  ts: Schema.String,
+  text: Schema.optionalWith(Schema.String, { default: () => "" }),
+  user: Schema.optional(Schema.String),
 });
 
 export const SearchMessages = Schema.Struct({
   messages: Schema.Struct({
     total: Schema.optionalWith(Schema.Number, { default: () => 0 }),
-    matches: Schema.optionalWith(
-      Schema.Array(
-        Schema.Struct({
-          ts: Schema.String,
-          text: Schema.optionalWith(Schema.String, { default: () => "" }),
-          user: Schema.optional(Schema.String),
-          channel: Schema.Struct({ id: Schema.String }),
-          permalink: Schema.optional(Schema.String),
-        })
-      ),
-      { default: () => [] }
+    matches: Schema.optionalWith(Schema.Array(Schema.Unknown), {
+      default: () => [],
+    }),
+    paging: Schema.optional(
+      Schema.Struct({ pages: Schema.optional(Schema.Number) })
     ),
   }),
 });

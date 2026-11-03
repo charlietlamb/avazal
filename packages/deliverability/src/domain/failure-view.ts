@@ -3,7 +3,7 @@ import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { summaryOf } from "./bounce";
 import type { DeliveryFailure } from "./records";
 
-export const failureView = (failure: DeliveryFailure): DeliveryFailureView => ({
+const failureView = (failure: DeliveryFailure): DeliveryFailureView => ({
   recipient: failure.recipient,
   statusCode: failure.statusCode,
   class: failure.class,

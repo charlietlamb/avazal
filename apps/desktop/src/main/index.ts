@@ -1,4 +1,5 @@
 import { join, resolve } from "node:path";
+import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop";
 import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
 import {
   app,
@@ -48,8 +49,13 @@ let window: BrowserWindow | null = null;
 let auth: Promise<DesktopAuth> | null = null;
 const queuedLinks: string[] = [];
 
-const send = (channel: string, payload: unknown) =>
-  window?.webContents.send(desktopChannel(channel), payload);
+const send = <K extends keyof DesktopEvent>(
+  channel: K,
+  payload: DesktopEvent[K]
+) => window?.webContents.send(desktopChannel(channel), payload);
+
+const setMenu = (commands: readonly MenuCommand[]) =>
+  setAppMenu(commands, (id) => send("command", id), config.fromSource);
 
 const focusWindow = () => {
   if (window?.isMinimized()) {
@@ -117,7 +123,7 @@ const SLACK_SYNC_START_MS = 8000;
 
 const start = async () => {
   mark("ready");
-  setAppMenu([], (id) => send("command", id), config.fromSource);
+  setMenu([]);
   const slackView = createSlackView({ parent: () => window });
   harden(
     session.defaultSession,
@@ -164,7 +170,6 @@ const start = async () => {
       slack.sync(true);
     },
     turnOffSlackFullSync: slack.turnOffFullSync,
-    syncSlackThreads: () => slack.syncSnapshots(),
     refreshSlackImport: () => slack.sync(true),
     importSlackHistory: slack.importHistory,
     importSlackThread: slack.importThread,
@@ -172,8 +177,7 @@ const start = async () => {
     cancelRead,
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
-    setMenu: (commands) =>
-      setAppMenu(commands, (id) => send("command", id), config.fromSource),
+    setMenu,
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),

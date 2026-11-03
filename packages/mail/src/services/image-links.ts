@@ -6,6 +6,7 @@ import {
   mapSrcsetUrls,
 } from "@avazal/schema/email-images";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
+import { decodeEntities } from "../domain/html-entities";
 
 const SIGNATURE_LENGTH = 22;
 const SINGLE_URL_ATTRIBUTES = IMAGE_URL_ATTRIBUTES.filter(
@@ -19,31 +20,11 @@ const SRCSET = /(\ssrcset\s*=\s*)(?:(["'])([^"']*)\2|([^\s"'>]+))/gi;
 const REMOTE = /^(?:https?:)?\/\//i;
 const CSS_URL =
   /url\(\s*(?:&quot;|&#39;|['"])?\s*((?:https?:)?\/\/[^)'"\s]+?)\s*(?:&quot;|&#39;|['"])?\s*\)/gi;
-const ENTITY = /&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi;
-const NAMED: Record<string, string> = {
-  amp: "&",
-  quot: '"',
-  apos: "'",
-  lt: "<",
-  gt: ">",
-};
 const TRACKERS = [
   /\/wf\/open\b/i,
   /\/track\/open\b/i,
   /\/open\.(?:gif|php)\b/i,
 ];
-
-const decodeEntities = (value: string) =>
-  value.replace(ENTITY, (whole, entity: string) => {
-    const lower = entity.toLowerCase();
-    if (lower.startsWith("#x")) {
-      return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
-    }
-    if (lower.startsWith("#")) {
-      return String.fromCodePoint(Number(lower.slice(1)));
-    }
-    return NAMED[lower] ?? whole;
-  });
 
 const absolute = (url: string) => (url.startsWith("//") ? `https:${url}` : url);
 

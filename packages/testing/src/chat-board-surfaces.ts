@@ -75,7 +75,7 @@ const STATUS = {
 
 const PRIORITY = { high: "3", medium: "2", low: "1" } as const;
 
-export const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
+const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
   {
     id: "ColItem",
     name: "Item",
@@ -210,7 +210,7 @@ const task = (row: TrackerRow): Task => ({
   comments: row.comments,
 });
 
-export const LAUNCH_TRACKER_TASKS: readonly Task[] = [
+const LAUNCH_TRACKER_TASKS: readonly Task[] = [
   {
     id: "Rec0CREDIT",
     title: "Credit balance on pilot dashboard",

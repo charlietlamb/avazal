@@ -12,10 +12,8 @@ import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { BellOffIcon } from "@/components/chat/channels/channel-icons";
-import {
-  ChannelLinkItem,
-  ChannelMenuItem,
-} from "@/components/chat/channels/channel-menu-item";
+import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
+import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import {
   copyConversationLink,
   detailsOf,
@@ -92,29 +90,6 @@ export function SidebarChannelMenu({
           label="Leave channel"
           onClick={() => openChannelDialog({ kind: "leave", conversation })}
         />
-      </DropdownMenuContent>
-    </ContextMenu>
-  );
-}
-
-export function SidebarDirectMenu({
-  children,
-  conversation,
-}: {
-  readonly children: ReactNode;
-  readonly conversation: Conversation;
-}) {
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-      <DropdownMenuContent className="w-65" data-design="sidebar-direct-menu">
-        <ChannelMenuItem
-          icon={<LinkIcon />}
-          label="Copy link"
-          onClick={() => copyConversationLink(conversation)}
-        />
-        <DropdownMenuSeparator />
-        <SidebarPlaceItems conversation={conversation} />
       </DropdownMenuContent>
     </ContextMenu>
   );

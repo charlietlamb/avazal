@@ -47,12 +47,13 @@ export const MailHint = Schema.Struct({
 });
 export type MailHint = typeof MailHint.Type;
 
-export const StoredMailEvent = Schema.Struct({
+const StoredMailEvent = Schema.Struct({
   seq: Schema.Number,
   type: Schema.String,
   payload: Schema.Unknown,
   createdAt: Schema.Date,
 });
+export type StoredMailEvent = typeof StoredMailEvent.Type;
 
 export const MailEventPage = Schema.Struct({
   events: Schema.Array(StoredMailEvent),

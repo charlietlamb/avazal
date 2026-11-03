@@ -25,7 +25,7 @@ import {
 import type { SendAccepted, SendOptions } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
 import type { ComposeSenders } from "@avazal/schema/send-as";
-import { Array as Arr, Clock, Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, DateTime, Effect, Layer, Option } from "effect";
 import {
   ComposeNotFound,
   ComposeSending,
@@ -100,7 +100,6 @@ export class Compose extends Context.Tag("@avazal/ai/Compose")<
   ComposeShape
 >() {}
 
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 const newComposeId = makeBrandedId(ComposeDraftId, "mcmp");
 
 const found = <A>(value: A | undefined) =>
@@ -146,7 +145,7 @@ const make = Effect.gen(function* () {
       id: yield* newComposeId,
       accountId: sender.id,
       fields,
-      now: yield* now,
+      now: yield* DateTime.nowAsDate,
     });
   }, byOrganization);
 
@@ -161,7 +160,9 @@ const make = Effect.gen(function* () {
     id: ComposeDraftId,
     fields: ComposeFields
   ) {
-    return yield* found(yield* store.save(actor, id, fields, yield* now));
+    return yield* found(
+      yield* store.save(actor, id, fields, yield* DateTime.nowAsDate)
+    );
   }, byCompose);
 
   const build = (actor: Session, id: ComposeDraftId) =>

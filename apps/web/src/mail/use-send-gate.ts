@@ -12,6 +12,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { SEND_CHECK_KEY } from "@/mail/mail-queries";
 import {
   acknowledgementsOf,
@@ -56,7 +57,7 @@ const checkQuery = (source: SendCheckSource) =>
     queryFn: () => check(source),
     staleTime: CHECK_FRESH_MS,
     retry: false,
-    meta: { inlineErrors: true },
+    meta: INLINE_ERRORS,
   });
 
 export function useSendGate(initial: () => SendCheckSource | null) {

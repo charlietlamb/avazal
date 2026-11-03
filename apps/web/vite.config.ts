@@ -12,7 +12,7 @@ const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
   "./src/routes/desktop/*.tsx",
-  "./src/components/desktop/desktop-handoff.tsx",
+  "./src/components/desktop/*.{ts,tsx}",
 ];
 
 export default defineConfig({

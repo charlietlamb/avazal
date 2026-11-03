@@ -1,10 +1,8 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { conversationWithId } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import {
-  ForwardComposerProvider,
-  type ForwardMessage,
-} from "@/components/chat/composer/forward-composer-provider";
+import { ForwardComposerProvider } from "@/components/chat/composer/forward-composer-provider";
+import type { ForwardMessage } from "@/components/chat/composer/use-forward-composer";
 import { ForwardDialog } from "@/components/chat/forward/forward-dialog";
 
 export function ForwardBody({

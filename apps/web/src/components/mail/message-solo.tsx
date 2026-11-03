@@ -1,17 +1,9 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { DeliveryFailureNotes } from "@/components/mail/delivery-failure-notes";
-import { MessageAttachments } from "@/components/mail/message-attachments";
-import { MessageBody } from "@/components/mail/message-body";
+import { MessageAvatar } from "@/components/mail/message-avatar";
+import { MessageContent } from "@/components/mail/message-content";
 import { MessageStamp } from "@/components/mail/message-stamp";
 import { OriginalToggle } from "@/components/mail/original-toggle";
-import { ContactAvatar } from "@/contacts/contact-avatar";
-import { useContactPhoto } from "@/contacts/use-contact-photo";
-import {
-  messageSender,
-  type Owner,
-  recipientsLine,
-  senderLabel,
-} from "@/mail/people";
+import { type Owner, recipientsLine, senderLabel } from "@/mail/people";
 import { useEmailDocument } from "@/mail/use-email-document";
 
 export function MessageSolo({
@@ -25,7 +17,6 @@ export function MessageSolo({
   readonly owner: Owner;
   readonly sending: boolean;
 }) {
-  const image = useContactPhoto(message.fromEmail);
   const body = useEmailDocument(message.html);
   return (
     <section
@@ -38,14 +29,7 @@ export function MessageSolo({
         className="flex h-4 items-center gap-2.5"
         title={recipientsLine(message, owner)}
       >
-        <ContactAvatar
-          className="rounded-xs"
-          email={message.fromEmail}
-          image={image}
-          name={messageSender(message)}
-          owner={message.fromOwner}
-          size={16}
-        />
+        <MessageAvatar message={message} />
         <span
           className="min-w-0 flex-1 truncate font-medium text-ink text-label leading-4"
           dir="auto"
@@ -55,14 +39,12 @@ export function MessageSolo({
         <OriginalToggle body={body} />
         <MessageStamp message={message} now={now} sending={sending} />
       </header>
-      <div className="flex flex-col gap-2.5 pl-6.5">
-        <MessageBody body={body} message={message} reserve="estimate" />
-        <MessageAttachments
-          attachments={message.attachments}
-          messageId={sending ? null : message.id}
-        />
-        <DeliveryFailureNotes failures={message.deliveryFailures} />
-      </div>
+      <MessageContent
+        body={body}
+        message={message}
+        reserve="estimate"
+        sending={sending}
+      />
     </section>
   );
 }

@@ -1,4 +1,3 @@
-import type { ChatChange } from "@avazal/chat/changes";
 import type {
   ChangePage,
   ChannelPage,
@@ -9,10 +8,12 @@ import type {
 } from "@avazal/chat/chat-provider";
 import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { Effect, Option, type Schema } from "effect";
-import { conversationChanges } from "./mapping/conversation";
+import { Chunk, Effect, Option, type Schema, Stream } from "effect";
+import { cursorPages, nextCursor } from "./cursor-pages";
+import { conversationChanges, membershipSet } from "./mapping/conversation";
 import { toId } from "./mapping/ids";
 import { searchMatch, slackSearchQuery } from "./mapping/search";
+import { teamIconUrl } from "./mapping/team";
 import {
   ConversationInfo,
   ConversationMembers,
@@ -23,7 +24,7 @@ import {
 } from "./schemas/responses";
 import { makeUsergroupWrites } from "./slack-usergroups";
 import type { SlackMethod } from "./tiers";
-import { nextCursor, type Params } from "./wire";
+import type { Params } from "./wire";
 
 type Call<E> = <A, I>(
   method: SlackMethod,
@@ -84,11 +85,6 @@ const LIFECYCLE_METHODS: Readonly<
   close: { method: "conversations.close", settled: new Set() },
 };
 
-const iconOf = (icon: Readonly<Record<string, unknown>> | undefined) => {
-  const value = icon?.image_132 ?? icon?.image_88 ?? icon?.image_68;
-  return typeof value === "string" ? value : null;
-};
-
 const profileJson = (patch: ProfilePatch) =>
   JSON.stringify({
     ...(patch.name === undefined ? {} : { real_name: patch.name }),
@@ -102,30 +98,21 @@ const profileJson = (patch: ProfilePatch) =>
 export const makeAdmin = (deps: AdminDeps): AdminMethods => {
   const { read, write, writeVoid, conversationInfo, now, self } = deps;
 
-  const memberIds = (conversationId: ExternalId) => {
-    const step = (
-      cursor: string | undefined,
-      collected: readonly ExternalId[]
-    ): Effect.Effect<readonly ExternalId[], ChatProviderError> =>
-      Effect.flatMap(
+  const memberIds = (conversationId: ExternalId) =>
+    cursorPages((cursor) =>
+      Effect.map(
         read(
           "conversations.members",
           { channel: conversationId, limit: MEMBER_PAGE, cursor },
           ConversationMembers
         ),
-        ({ result }) => {
-          const all = [
-            ...collected,
-            ...result.members.flatMap((id) => toId(id) ?? []),
-          ];
-          return Option.match(nextCursor(result), {
-            onNone: () => Effect.succeed(all),
-            onSome: (next) => step(next, all),
-          });
-        }
-      );
-    return step(undefined, []);
-  };
+        ({ result }) => result
+      )
+    ).pipe(
+      Stream.mapConcat((page) => page.members.flatMap((id) => toId(id) ?? [])),
+      Stream.runCollect,
+      Effect.map(Chunk.toReadonlyArray)
+    );
 
   const membership = (
     conversationId: ExternalId,
@@ -135,15 +122,7 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
     Effect.gen(function* () {
       const at = yield* now;
       const memberId = yield* self;
-      const change: ChatChange = {
-        _tag: "MembershipSet",
-        conversationId,
-        memberId,
-        state,
-        ...(closed === undefined ? {} : { closed }),
-        at,
-      };
-      return [change];
+      return [membershipSet(conversationId, memberId, state, at, closed)];
     });
 
   return {
@@ -322,7 +301,7 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
                 externalId: ExternalId.make(result.team.id),
                 name: result.team.name,
                 domain: result.team.domain ?? null,
-                iconUrl: iconOf(result.team.icon),
+                iconUrl: teamIconUrl(result.team.icon),
                 isHome: false,
               },
             },
