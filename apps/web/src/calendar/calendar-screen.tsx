@@ -2,7 +2,7 @@ import type { InboxPage } from "@avazal/schema/mail";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarBody } from "@/calendar/calendar-body";
 import { CalendarHeader, type CalendarPlace } from "@/calendar/calendar-header";
 import { localToday } from "@/calendar/calendar-layout";
@@ -10,6 +10,8 @@ import { calendarMenuItems } from "@/calendar/calendar-menu-items";
 import {
   calendarEventsQuery,
   calendarsQuery,
+  coveringEvents,
+  eventDetailQuery,
 } from "@/calendar/calendar-queries";
 import { daysWindow, rangeDays } from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
@@ -79,7 +81,12 @@ export function CalendarScreen({
         ? SETTLING_POLL_MS
         : false,
   });
-  const events = useQuery(calendarEventsQuery(window));
+  const queryClient = useQueryClient();
+  const events = useQuery({
+    ...calendarEventsQuery(window),
+    placeholderData: (previous) =>
+      coveringEvents(queryClient, window) ?? previous,
+  });
   const chatUnread = useChatRailUnread();
   useEnsureTab(CALENDAR_TAB);
   useDesktopAttention(page?.counts.needs_reply);
@@ -140,7 +147,15 @@ export function CalendarScreen({
                 }
               >
                 <EventSelectionContext
-                  value={{ selected: eventId, select: onSelectEvent }}
+                  value={{
+                    selected: eventId,
+                    select: onSelectEvent,
+                    warm: (id) => {
+                      queryClient
+                        .prefetchQuery(eventDetailQuery(id))
+                        .catch(() => undefined);
+                    },
+                  }}
                 >
                   <main className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <CalendarHeader

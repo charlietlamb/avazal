@@ -2,15 +2,26 @@ import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { createFileRoute } from "@tanstack/react-router";
 import { localToday } from "@/calendar/calendar-layout";
 import { CalendarPage } from "@/calendar/calendar-page";
+import { prefetchAroundPlace } from "@/calendar/calendar-queries";
 import {
   calendarPlace,
   placeSearch,
   validateCalendarSearch,
 } from "@/calendar/calendar-search";
+import { queryClient } from "@/lib/query-client";
 
 export const Route = createFileRoute("/_authed/calendar")({
   ssr: false,
   validateSearch: validateCalendarSearch,
+  loaderDeps: ({ search }) => ({ date: search.date, view: search.view }),
+  loader: ({ context, deps }) => {
+    if (context.session !== "signedIn") {
+      return;
+    }
+    const timeZone = browserTimeZone();
+    const place = calendarPlace(deps, localToday(new Date(), timeZone));
+    prefetchAroundPlace(queryClient, place, timeZone).catch(() => undefined);
+  },
   component: CalendarRoute,
 });
 

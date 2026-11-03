@@ -36,6 +36,7 @@ export function EventBlock({
       )}
       {...data}
       onClick={() => selection.select(eventId)}
+      onPointerEnter={() => selection.warm(eventId)}
       style={style}
       type="button"
     >
