@@ -88,6 +88,9 @@ export const EmailLive = Layer.effect(
             catch: (cause) => cause,
             try: () => resend.emails.send({ from: config.from, ...message }),
           }).pipe(
+            Effect.flatMap(({ error }) =>
+              error === null ? Effect.void : Effect.fail(error)
+            ),
             Effect.timeout("10 seconds"),
             Effect.asVoid,
             Effect.tapError((cause) =>

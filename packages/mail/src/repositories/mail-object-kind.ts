@@ -20,10 +20,9 @@ const SEARCH_OVERFETCH = 4;
 export const makeMailObjectKind = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
-  const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
   const accountsOf = (viewer: Session) =>
-    query(() => viewerAccountIds(db, viewer)).pipe(
+    Effect.promise(() => viewerAccountIds(db, viewer)).pipe(
       Effect.map((rows) => rows.map(({ id }) => id))
     );
 
@@ -32,7 +31,7 @@ export const makeMailObjectKind = Effect.gen(function* () {
       sealed.lookup(MailMessages, "rfc822Lookup", accountId, rfc822Id)
     ).pipe(
       Effect.flatMap((matches) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({ threadId: mailMessage.threadId })
             .from(mailMessage)
@@ -47,7 +46,7 @@ export const makeMailObjectKind = Effect.gen(function* () {
     );
 
   const threads = (accounts: readonly string[], match: SQL) =>
-    query(() =>
+    Effect.promise(() =>
       db
         .select({
           id: mailThread.id,
@@ -61,7 +60,7 @@ export const makeMailObjectKind = Effect.gen(function* () {
     ).pipe(Effect.flatMap((rows) => sealed.open(MailThreads, rows)));
 
   const firstMessageIds = (threadIds: readonly string[]) =>
-    query(() =>
+    Effect.promise(() =>
       db
         .selectDistinctOn([mailMessage.threadId], {
           threadId: mailMessage.threadId,
@@ -101,7 +100,7 @@ export const makeMailObjectKind = Effect.gen(function* () {
       const rows =
         matches.length === 0
           ? []
-          : yield* query(() =>
+          : yield* Effect.promise(() =>
               db
                 .select({ threadId: mailMessage.threadId })
                 .from(mailMessage)

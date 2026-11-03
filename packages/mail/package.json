@@ -14,7 +14,6 @@
     "./remote-images": "./src/services/remote-images.ts",
     "./link-media": "./src/services/link-media.ts",
     "./page-titles": "./src/services/page-titles.ts",
-    "./remote-image": "./src/domain/remote-image.ts",
     "./s3-attachment-store": "./src/services/s3-attachment-store.ts",
     "./test-attachment-store": "./src/services/test-attachment-store.ts",
     "./cursor": "./src/domain/cursor.ts",
@@ -58,7 +57,8 @@
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-drafts": "./src/repositories/sealed-drafts.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts",
-    "./mail-object-kind": "./src/repositories/mail-object-kind.ts"
+    "./mail-object-kind": "./src/repositories/mail-object-kind.ts",
+    "./html-entities": "./src/domain/html-entities.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

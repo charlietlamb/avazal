@@ -9,14 +9,14 @@ import {
 } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import {
   type AccountSignal,
   type MailAccountId,
-  MailAccountStatus,
+  type MailAccountStatus,
   toMailAccountId,
 } from "../domain/account";
-import { applySignalInTx, statusColumns } from "./events";
+import { applySignalInTx, statusColumns, statusOf } from "./events";
 
 export interface NewMailbox {
   readonly authAccountId: string | null;
@@ -47,6 +47,11 @@ export interface SendingMailbox {
   readonly provider: string;
   readonly scope: string | null;
   readonly userId: string;
+}
+
+export interface MailboxScope {
+  readonly organizationId: string;
+  readonly userId?: string;
 }
 
 export interface MailAccountsShape {
@@ -86,7 +91,7 @@ export interface MailAccountsShape {
     now: Date
   ) => Effect.Effect<boolean>;
   readonly sendingMailboxes: (
-    owner?: Session
+    scope?: MailboxScope
   ) => Effect.Effect<readonly SendingMailbox[]>;
   readonly status: (
     accountId: MailAccountId
@@ -101,18 +106,15 @@ export class MailAccounts extends Context.Tag("@avazal/mail/MailAccounts")<
   MailAccountsShape
 >() {}
 
-const decodeStatus = Schema.decodeUnknownSync(MailAccountStatus);
-
 export const MailAccountsLive = Layer.effect(
   MailAccounts,
   Effect.gen(function* () {
     const db = yield* Database;
     const keyring = yield* Keyring;
-    const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
     return MailAccounts.of({
       create: (mailbox) =>
-        query(() =>
+        Effect.promise(() =>
           db.transaction(async (tx) => {
             const [inserted] = await tx
               .insert(mailAccount)
@@ -148,7 +150,7 @@ export const MailAccountsLive = Layer.effect(
           })
         ),
       findByAuthAccount: (authAccountId) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({
               id: mailAccount.id,
@@ -162,10 +164,7 @@ export const MailAccountsLive = Layer.effect(
             row
               ? {
                   id: toMailAccountId(row.id),
-                  status: decodeStatus({
-                    _tag: row.status,
-                    reason: row.statusReason,
-                  }),
+                  status: statusOf(row),
                 }
               : undefined
           ),
@@ -173,7 +172,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ authAccountId })
         ),
       remove: (accountId, now) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .update(mailAccount)
             .set({ authAccountId: null, updatedAt: now })
@@ -185,7 +184,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       requestPermission: (owner, accountId, now) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .update(mailAccount)
             .set({ permissionRequestedAt: now })
@@ -206,7 +205,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       pendingPermission: (userId, since) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({ id: mailAccount.id })
             .from(mailAccount)
@@ -224,7 +223,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ userId })
         ),
       recordGrant: (accountId, scope) =>
-        query(() =>
+        Effect.promise(() =>
           db.transaction(async (tx) => {
             const [granted] =
               scope === null
@@ -249,8 +248,8 @@ export const MailAccountsLive = Layer.effect(
           Effect.withSpan("MailAccounts.recordGrant"),
           Effect.annotateLogs({ accountId })
         ),
-      sendingMailboxes: (owner) =>
-        query(() =>
+      sendingMailboxes: (scope) =>
+        Effect.promise(() =>
           db
             .select({
               id: mailAccount.id,
@@ -266,12 +265,12 @@ export const MailAccountsLive = Layer.effect(
               and(
                 isNotNull(mailAccount.email),
                 ne(mailAccount.status, "Disconnected"),
-                owner
-                  ? and(
-                      eq(mailAccount.organizationId, owner.organizationId),
-                      eq(mailAccount.userId, owner.userId)
-                    )
-                  : undefined
+                scope
+                  ? eq(mailAccount.organizationId, scope.organizationId)
+                  : undefined,
+                scope?.userId === undefined
+                  ? undefined
+                  : eq(mailAccount.userId, scope.userId)
               )
             )
             .orderBy(asc(mailAccount.createdAt), asc(mailAccount.id))
@@ -286,7 +285,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.withSpan("MailAccounts.sendingMailboxes")
         ),
       status: (accountId) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({
               status: mailAccount.status,
@@ -295,16 +294,12 @@ export const MailAccountsLive = Layer.effect(
             .from(mailAccount)
             .where(eq(mailAccount.id, accountId))
         ).pipe(
-          Effect.map(([row]) =>
-            row
-              ? decodeStatus({ _tag: row.status, reason: row.statusReason })
-              : undefined
-          ),
+          Effect.map(([row]) => (row ? statusOf(row) : undefined)),
           Effect.withSpan("MailAccounts.status"),
           Effect.annotateLogs({ accountId })
         ),
       tokenSubject: (accountId) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .select({
               userId: mailAccount.userId,
@@ -327,10 +322,7 @@ export const MailAccountsLive = Layer.effect(
                   userId: row.userId,
                   providerId: row.providerId,
                   providerAccountId: row.providerAccountId,
-                  status: decodeStatus({
-                    _tag: row.status,
-                    reason: row.statusReason,
-                  }),
+                  status: statusOf(row),
                   tokenFailures: row.tokenFailures,
                   tokenFailingSince: row.tokenFailingSince,
                 }
@@ -340,7 +332,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       recordTokenFailure: (accountId, now) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .update(googleSyncState)
             .set({
@@ -362,7 +354,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       clearTokenFailures: (accountId) =>
-        query(() =>
+        Effect.promise(() =>
           db
             .update(googleSyncState)
             .set({ tokenFailures: 0, tokenFailingSince: null })
@@ -373,7 +365,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       applySignal: (accountId, signal, now) =>
-        query(() =>
+        Effect.promise(() =>
           db.transaction((tx) => applySignalInTx(tx, accountId, signal, now))
         ).pipe(
           Effect.withSpan("MailAccounts.applySignal"),

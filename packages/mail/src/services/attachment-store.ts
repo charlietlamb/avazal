@@ -95,7 +95,7 @@ export class AttachmentStore extends Context.Tag(
 
 const newAttachmentId = makeBrandedId(AttachmentId, "att");
 
-export const uploadPath = (id: AttachmentId, grant: string) =>
+const uploadPath = (id: AttachmentId, grant: string) =>
   `/v1/mail/attachments/${id}/content?grant=${grant}`;
 
 const byOrganization = <A, E, R>(

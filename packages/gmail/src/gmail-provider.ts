@@ -75,6 +75,16 @@ const decodeJson = <A, I>(schema: Schema.Schema<A, I>, body: string) =>
     )
   );
 
+const notFoundAsTransient =
+  (what: string) =>
+  <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.catchIf(
+      effect,
+      (error): error is Extract<E, { readonly _tag: "NotFound" }> =>
+        error._tag === "NotFound",
+      () => Effect.fail(new Transient({ reason: `gmail ${what} 404` }))
+    );
+
 const gmailCursor = (historyId: string): SyncCursor => ({
   _tag: "Gmail",
   historyId: BigInt(historyId),
@@ -94,14 +104,13 @@ export const makeGmailProvider = Effect.gen(function* () {
   const tokens = yield* MailTokens;
   const quota = yield* GmailQuota;
   const revoke = revokeAccess(http, config, tokens);
+  const client = authorizedClient(http, tokens, "gmail");
+  const api = `${config.gmailApiUrl}${API_PATH}`;
 
   const mailbox = (
     accountId: MailAccountId,
     priority: Priority
   ): ProviderMailbox => {
-    const api = `${config.gmailApiUrl}${API_PATH}`;
-
-    const client = authorizedClient(http, tokens, "gmail");
     const authorized = (request: HttpClientRequest.HttpClientRequest) =>
       client(accountId, request).pipe(
         Effect.timeoutFail({
@@ -263,9 +272,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           providerMessageIds: page.messages.map((message) => message.id),
           nextPageToken: page.nextPageToken,
         })),
-        Effect.catchTag("NotFound", () =>
-          Effect.fail(new Transient({ reason: "gmail list 404" }))
-        ),
+        notFoundAsTransient("list"),
         Effect.withSpan("GmailProvider.listPage")
       );
     };
@@ -313,11 +320,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           HttpClientRequest.bodyUnsafeJson(body)
         ),
         schema
-      ).pipe(
-        Effect.catchTag("NotFound", () =>
-          Effect.fail(new Transient({ reason: `gmail ${path} 404` }))
-        )
-      );
+      ).pipe(notFoundAsTransient(path));
 
     const sendRequest = (email: ResolvedEmail, raw: string) => {
       const threadId = email.threading?.providerThreadId;
@@ -418,9 +421,7 @@ export const makeGmailProvider = Effect.gen(function* () {
             providerThreadId: message.threadId,
           }))
         ),
-        Effect.catchTag("NotFound", () =>
-          Effect.fail(new Transient({ reason: "gmail list 404" }))
-        ),
+        notFoundAsTransient("list"),
         Effect.withSpan("GmailProvider.findByMessageId"),
         Effect.annotateLogs({ messageId })
       );
@@ -436,9 +437,7 @@ export const makeGmailProvider = Effect.gen(function* () {
             email: profile.emailAddress,
             cursor: gmailCursor(profile.historyId),
           })),
-          Effect.catchTag("NotFound", () =>
-            Effect.fail(new Transient({ reason: "gmail profile 404" }))
-          ),
+          notFoundAsTransient("profile"),
           Effect.withSpan("GmailProvider.profile")
         ),
       listPage,
@@ -499,9 +498,7 @@ export const makeGmailProvider = Effect.gen(function* () {
         Effect.flatMap(rawMessage(email), (raw) =>
           callOnce("messages.send", sendRequest(email, raw), Sent)
         ).pipe(
-          Effect.catchTag("NotFound", () =>
-            Effect.fail(new Transient({ reason: "gmail send 404" }))
-          ),
+          notFoundAsTransient("send"),
           Effect.map((sent) => ({
             providerMessageId: sent.id,
             providerThreadId: sent.threadId,
@@ -515,9 +512,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           HttpClientRequest.get(`${api}/settings/sendAs`),
           SendAsList
         ).pipe(
-          Effect.catchTag("NotFound", () =>
-            Effect.fail(new Transient({ reason: "gmail sendAs 404" }))
-          ),
+          notFoundAsTransient("sendAs"),
           Effect.flatMap(({ sendAs }) => {
             const aliases = verifiedAliases(sendAs);
             return Arr.isNonEmptyReadonlyArray(aliases)
