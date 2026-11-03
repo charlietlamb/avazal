@@ -1,7 +1,8 @@
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
-import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
+import { JobQueueLive } from "@avazal/jobs";
+import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
 import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { BunRuntime } from "@effect/platform-bun";
@@ -15,9 +16,7 @@ const RotateLive = KeyLifecycleLive.pipe(
       CryptoLive.pipe(
         Layer.provideMerge(DatabaseLive.pipe(Layer.provide(DatabaseConfigLive)))
       ),
-      JobQueueSqs.pipe(
-        Layer.provide(Layer.merge(JobQueueConfigLive, SqsClientLive))
-      )
+      JobQueueLive.pipe(Layer.provide(SqsClientLive))
     )
   )
 );

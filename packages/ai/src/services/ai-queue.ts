@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { Transient } from "@avazal/google-sync/errors";
+import { type JobQueueShape, makeJobQueue } from "@avazal/jobs";
 import {
   type JobQueueConfigShape,
-  type JobQueueShape,
-  makeJobQueue,
-  SqsClient,
-} from "@avazal/jobs";
+  jobQueueConfig,
+} from "@avazal/jobs/job-queue-config";
+import { SqsClient } from "@avazal/jobs/sqs-client";
 import { Array as Arr, Config, Context, Effect, Layer } from "effect";
 import { type AiJob, type AiLane, encodeAiJob, laneOf } from "../domain/jobs";
 
@@ -19,33 +19,20 @@ export class AiQueue extends Context.Tag("@avazal/ai/AiQueue")<
 const realtimeUrl = Config.string("AI_QUEUE_URL");
 
 export const AiQueueConfig = Config.all({
-  realtime: Config.all({
+  realtime: jobQueueConfig({
+    queue: "AI",
     queueUrl: realtimeUrl,
-    waitTimeSeconds: Config.integer("AI_QUEUE_WAIT_SECONDS").pipe(
-      Config.withDefault(20)
-    ),
-    visibilityTimeoutSeconds: Config.integer(
-      "AI_QUEUE_VISIBILITY_SECONDS"
-    ).pipe(Config.withDefault(60)),
-    batchSize: Config.succeed(10),
-    concurrency: Config.integer("AI_WORKER_CONCURRENCY").pipe(
-      Config.withDefault(10)
-    ),
+    batchSize: 10,
+    concurrency: 10,
   }),
-  backfill: Config.all({
+  backfill: jobQueueConfig({
+    queue: "AI",
+    workers: "AI_BACKFILL",
     queueUrl: Config.string("AI_BACKFILL_QUEUE_URL").pipe(
       Config.orElse(() => Config.map(realtimeUrl, (url) => `${url}-backfill`))
     ),
-    waitTimeSeconds: Config.integer("AI_QUEUE_WAIT_SECONDS").pipe(
-      Config.withDefault(20)
-    ),
-    visibilityTimeoutSeconds: Config.integer(
-      "AI_QUEUE_VISIBILITY_SECONDS"
-    ).pipe(Config.withDefault(60)),
-    batchSize: Config.succeed(10),
-    concurrency: Config.integer("AI_BACKFILL_WORKER_CONCURRENCY").pipe(
-      Config.withDefault(1)
-    ),
+    batchSize: 10,
+    concurrency: 1,
   }),
 });
 

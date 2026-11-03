@@ -23,7 +23,8 @@ import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
-import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
+import { JobQueueLive } from "@avazal/jobs";
+import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { SlackConfigLive } from "@avazal/slack/config";
@@ -114,7 +115,7 @@ const InfrastructureLive = Layer.mergeAll(
   PeopleConfigLive,
   GmailQuotaLive,
   FetchHttpClient.layer,
-  JobQueueSqs.pipe(Layer.provide(JobQueueConfigLive)),
+  JobQueueLive,
   Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
   PushVerifierLive,
   DevSandboxLive,
