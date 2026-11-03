@@ -30,7 +30,7 @@ const REDACTED = "[redacted]";
 
 const RELATIVE_BASE = "http://relative.invalid";
 
-export const redactAnnotations = (
+const redactAnnotations = (
   annotations: HashMap.HashMap<string, unknown>
 ): HashMap.HashMap<string, unknown> =>
   HashMap.map(annotations, (value, key) =>

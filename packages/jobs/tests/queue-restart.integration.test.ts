@@ -1,16 +1,17 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import {
-  localstackClient,
+  localstackSqs,
   localstackUrl,
-  TEST_QUEUE_PREFIX,
-} from "@avazal/testing/test-queue";
+  randomSuffix,
+} from "@avazal/testing/localstack";
+import { TEST_QUEUE_PREFIX } from "@avazal/testing/test-queue";
 import {
   CreateQueueCommand,
   DeleteQueueCommand,
   type SQSClient,
 } from "@aws-sdk/client-sqs";
-import { Effect, Layer, Random } from "effect";
+import { Effect, Layer } from "effect";
 import { makeJobQueue, Outcome } from "../src/job-queue";
 
 const wait = (millis: number) =>
@@ -35,10 +36,10 @@ it.live(Layer.empty, 90_000)("JobQueue across a LocalStack restart", (it) => {
     () =>
       Effect.gen(function* () {
         const client = yield* Effect.acquireRelease(
-          Effect.map(localstackUrl, localstackClient),
+          Effect.map(localstackUrl, localstackSqs),
           (sqs) => Effect.sync(() => sqs.destroy())
         );
-        const name = `${TEST_QUEUE_PREFIX}restart-${(yield* Random.nextIntBetween(0, 2 ** 31)).toString(36)}`;
+        const name = `${TEST_QUEUE_PREFIX}restart-${yield* randomSuffix}`;
         const queueUrl = yield* Effect.acquireRelease(
           createQueue(client, name),
           (url) => deleteQueue(client, url)

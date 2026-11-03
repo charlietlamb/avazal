@@ -24,7 +24,6 @@ import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { Membership, MembershipLive } from "@avazal/auth/membership";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
-import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarConfig } from "@avazal/calendar/google-calendar";
@@ -189,7 +188,6 @@ const Infrastructure = Layer.mergeAll(
       })
     )
   ),
-  Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
   Layer.succeed(OrganizationBrand, {
     lookup: (domain) =>
       domain === BRANDED_DOMAIN

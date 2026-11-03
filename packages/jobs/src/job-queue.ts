@@ -5,7 +5,7 @@ import {
   type Message,
   ReceiveMessageCommand,
   SendMessageCommand,
-  SQSClient,
+  type SQSClient,
 } from "@aws-sdk/client-sqs";
 import {
   Array as Arr,
@@ -21,6 +21,8 @@ import {
   Schedule,
   Schema,
 } from "effect";
+import { type JobQueueConfigShape, jobQueueConfig } from "./job-queue-config";
+import { SqsClient } from "./sqs-client";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
 const DEFAULT_JOB_TIMEOUT_SECONDS = 600;
@@ -70,66 +72,6 @@ export class JobQueue extends Context.Tag("@avazal/jobs/JobQueue")<
   JobQueue,
   JobQueueShape
 >() {}
-
-export interface JobQueueConfigShape {
-  readonly batchSize: number;
-  readonly concurrency: number;
-  readonly queueUrl: string;
-  readonly visibilityTimeoutSeconds: number;
-  readonly waitTimeSeconds: number;
-}
-
-export class JobQueueConfig extends Context.Tag("@avazal/jobs/JobQueueConfig")<
-  JobQueueConfig,
-  JobQueueConfigShape
->() {}
-
-export class SqsClient extends Context.Tag("@avazal/jobs/SqsClient")<
-  SqsClient,
-  SQSClient
->() {}
-
-export const JobQueueConfigLive = Layer.effect(
-  JobQueueConfig,
-  Config.all({
-    queueUrl: Config.string("MAIL_QUEUE_URL"),
-    waitTimeSeconds: Config.integer("MAIL_QUEUE_WAIT_SECONDS").pipe(
-      Config.withDefault(20)
-    ),
-    visibilityTimeoutSeconds: Config.integer(
-      "MAIL_QUEUE_VISIBILITY_SECONDS"
-    ).pipe(Config.withDefault(60)),
-    batchSize: Config.succeed(1),
-    concurrency: Config.integer("MAIL_WORKER_CONCURRENCY").pipe(
-      Config.withDefault(10)
-    ),
-  })
-);
-
-export const SqsClientLive = Layer.scoped(
-  SqsClient,
-  Effect.gen(function* () {
-    const region = yield* Config.string("AWS_REGION").pipe(
-      Config.withDefault("us-east-2")
-    );
-    const endpoint = yield* Config.option(
-      Config.string("AWS_ENDPOINT_URL_SQS")
-    );
-    return yield* Effect.acquireRelease(
-      Effect.sync(
-        () =>
-          new SQSClient({
-            region,
-            ...Option.match(endpoint, {
-              onNone: () => ({}),
-              onSome: (url) => ({ endpoint: url }),
-            }),
-          })
-      ),
-      (client) => Effect.sync(() => client.destroy())
-    );
-  })
-);
 
 const sqs = <A>(reason: string, run: (signal: AbortSignal) => Promise<A>) =>
   Effect.tryPromise({
@@ -373,19 +315,18 @@ export const makeJobQueue = (
     });
   });
 
-export const JobQueueSqs = Layer.effect(
-  JobQueue,
-  Effect.gen(function* () {
-    return yield* makeJobQueue(yield* SqsClient, yield* JobQueueConfig);
-  })
-);
+const MainQueueConfig = jobQueueConfig({
+  queue: "MAIL",
+  batchSize: 1,
+  concurrency: 10,
+});
 
-export const JobQueueWith = (client: SQSClient, config: JobQueueConfigShape) =>
-  JobQueueSqs.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        Layer.succeed(SqsClient, client),
-        Layer.succeed(JobQueueConfig, config)
-      )
-    )
+export const JobQueueWith = (config: JobQueueConfigShape) =>
+  Layer.effect(
+    JobQueue,
+    Effect.flatMap(SqsClient, (client) => makeJobQueue(client, config))
   );
+
+export const JobQueueLive = Layer.unwrapEffect(
+  Effect.map(MainQueueConfig, JobQueueWith)
+);

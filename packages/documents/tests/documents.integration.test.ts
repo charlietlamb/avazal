@@ -10,9 +10,9 @@ import {
   DocumentStorageFailed,
 } from "@avazal/schema/documents";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
+import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestBucket } from "@avazal/testing/test-bucket";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { localstackUrl } from "@avazal/testing/test-queue";
 import { eq } from "drizzle-orm";
 import { Effect, Either, Layer, Schema } from "effect";
 import { Files } from "files-sdk";
@@ -45,10 +45,7 @@ const run = <A, E>(
               new Files({
                 adapter: s3({
                   bucket: bucket.bucket,
-                  region: "us-east-2",
-                  endpoint,
-                  forcePathStyle: true,
-                  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+                  ...localstackS3Options(endpoint),
                 }),
                 retries: 0,
               })

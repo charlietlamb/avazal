@@ -2,8 +2,9 @@ import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
 import { migrationsFolder } from "@avazal/db/migrations";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Config, Effect, Layer, Random, Redacted } from "effect";
+import { Config, Effect, Layer, Redacted } from "effect";
 import { Client } from "pg";
+import { randomSuffix } from "./localstack";
 
 export const TEST_DATABASE_PREFIX = "test_";
 
@@ -32,8 +33,7 @@ const TestDatabaseConfig = Layer.scoped(
   DatabaseConfig,
   Effect.gen(function* () {
     const adminUrl = yield* adminDatabaseUrl;
-    const suffix = yield* Random.nextIntBetween(0, 2 ** 31);
-    const name = `${TEST_DATABASE_PREFIX}${suffix.toString(36)}`;
+    const name = `${TEST_DATABASE_PREFIX}${yield* randomSuffix}`;
     yield* Effect.acquireRelease(
       adminQuery(adminUrl, `CREATE DATABASE "${name}"`),
       () =>

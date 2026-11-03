@@ -1,17 +1,14 @@
 import { ListBucketsCommand } from "@aws-sdk/client-s3";
 import { ListQueuesCommand } from "@aws-sdk/client-sqs";
 import { Console, Effect } from "effect";
-import { localstackS3, TEST_BUCKET_PREFIX } from "./test-bucket";
+import { localstackS3, localstackSqs, localstackUrl } from "./localstack";
+import { TEST_BUCKET_PREFIX } from "./test-bucket";
 import {
   adminDatabaseUrl,
   adminQuery,
   TEST_DATABASE_PREFIX,
 } from "./test-database";
-import {
-  localstackClient,
-  localstackUrl,
-  TEST_QUEUE_PREFIX,
-} from "./test-queue";
+import { TEST_QUEUE_PREFIX } from "./test-queue";
 
 const leakedDatabases = Effect.gen(function* () {
   const rows = yield* adminQuery(
@@ -22,7 +19,7 @@ const leakedDatabases = Effect.gen(function* () {
 });
 
 const leakedQueues = Effect.gen(function* () {
-  const client = localstackClient(yield* localstackUrl);
+  const client = localstackSqs(yield* localstackUrl);
   const { QueueUrls } = yield* Effect.promise(() =>
     client.send(new ListQueuesCommand({ QueueNamePrefix: TEST_QUEUE_PREFIX }))
   );

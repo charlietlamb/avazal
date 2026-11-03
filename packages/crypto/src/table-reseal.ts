@@ -6,7 +6,7 @@ import type { KeyScope } from "./scope";
 import type { ScopeKeys } from "./scope-keys";
 import { scopeIdOf } from "./sealed-registry";
 import { openRow, sealRow } from "./sealed-row";
-import type { AnySealedTable } from "./sealed-table";
+import { type AnySealedTable, columnOf } from "./sealed-table";
 
 type Db = Database["Type"];
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -15,17 +15,6 @@ type Row = Record<string, unknown>;
 const ENVELOPE_KEY_AT = 2;
 const LOOKUP_KEY_AT = 1;
 const KEY_ID_LENGTH = 16;
-
-const columnsOf = (spec: AnySealedTable): Readonly<Record<string, PgColumn>> =>
-  getTableColumns(spec.table);
-
-const columnOf = (spec: AnySealedTable, prop: string): PgColumn => {
-  const column = columnsOf(spec)[prop];
-  if (column === undefined) {
-    throw new Error(`${spec.name} has no column ${prop}`);
-  }
-  return column;
-};
 
 const keyIdAt = (column: PgColumn, at: number, keyId: DataKeyId) =>
   sql`substring(${column} from ${sql.raw(String(at))} for ${sql.raw(
@@ -37,15 +26,18 @@ const lookupColumns = (spec: AnySealedTable) => Object.keys(spec.lookups ?? {});
 const onKey = (spec: AnySealedTable, keyId: DataKeyId): SQL | undefined =>
   or(
     ...Object.keys(spec.cells).map((cell) =>
-      keyIdAt(columnOf(spec, cell), ENVELOPE_KEY_AT, keyId)
+      keyIdAt(columnOf(spec.table, cell), ENVELOPE_KEY_AT, keyId)
     ),
     ...lookupColumns(spec).map((column) =>
-      keyIdAt(columnOf(spec, column), LOOKUP_KEY_AT, keyId)
+      keyIdAt(columnOf(spec.table, column), LOOKUP_KEY_AT, keyId)
     )
   );
 
 const inScope = (spec: AnySealedTable, scope: KeyScope): SQL | undefined => {
-  const column = columnsOf(spec)[spec.scope[0]];
+  const columns: Readonly<Record<string, PgColumn>> = getTableColumns(
+    spec.table
+  );
+  const column = columns[spec.scope[0]];
   return column === undefined ? undefined : eq(column, scopeIdOf(scope));
 };
 
@@ -53,7 +45,7 @@ const rowsOnKey = (spec: AnySealedTable, scope: KeyScope, keyId: DataKeyId) =>
   and(inScope(spec, scope), onKey(spec, keyId));
 
 const byRowId = (spec: AnySealedTable, row: Row) =>
-  and(...spec.rowId.map((prop) => eq(columnOf(spec, prop), row[prop])));
+  and(...spec.rowId.map((prop) => eq(columnOf(spec.table, prop), row[prop])));
 
 const writtenProps = (spec: AnySealedTable) => [
   ...Object.keys(spec.cells),

@@ -1,12 +1,12 @@
 import { Transient } from "@avazal/google-sync/errors";
+import { makeJobQueue, Outcome } from "@avazal/jobs";
 import {
   type JobQueueConfigShape,
-  makeJobQueue,
-  Outcome,
-  SqsClient,
-} from "@avazal/jobs";
+  jobQueueConfig,
+} from "@avazal/jobs/job-queue-config";
+import { SqsClient } from "@avazal/jobs/sqs-client";
 import type { OutboxId } from "@avazal/schema/outbox";
-import { Config, Context, Duration, Effect, Layer, Schema } from "effect";
+import { Context, Duration, Effect, Layer, Schema } from "effect";
 import { OutboxJob } from "../domain/outbox";
 
 export interface OutboxQueueShape {
@@ -24,18 +24,10 @@ export class OutboxQueue extends Context.Tag("@avazal/mail/OutboxQueue")<
   OutboxQueueShape
 >() {}
 
-const OutboxQueueConfig = Config.all({
-  queueUrl: Config.string("OUTBOX_QUEUE_URL"),
-  waitTimeSeconds: Config.integer("OUTBOX_QUEUE_WAIT_SECONDS").pipe(
-    Config.withDefault(20)
-  ),
-  visibilityTimeoutSeconds: Config.integer(
-    "OUTBOX_QUEUE_VISIBILITY_SECONDS"
-  ).pipe(Config.withDefault(60)),
-  batchSize: Config.succeed(10),
-  concurrency: Config.integer("OUTBOX_WORKER_CONCURRENCY").pipe(
-    Config.withDefault(4)
-  ),
+const OutboxQueueConfig = jobQueueConfig({
+  queue: "OUTBOX",
+  batchSize: 10,
+  concurrency: 4,
 });
 
 const OutboxJobJson = Schema.parseJson(OutboxJob);

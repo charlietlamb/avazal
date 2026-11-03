@@ -1,7 +1,6 @@
 import { Auth } from "@avazal/auth";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationBrandLive } from "@avazal/auth/organization-brand";
-import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/autumn-config";
@@ -23,7 +22,8 @@ import { EmailLive } from "@avazal/email";
 import { EmailConfigLive } from "@avazal/email/config";
 import { GmailConfigLive } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
-import { JobQueueConfigLive, JobQueueSqs, SqsClientLive } from "@avazal/jobs";
+import { JobQueueLive } from "@avazal/jobs";
+import { SqsClientLive } from "@avazal/jobs/sqs-client";
 import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { SlackConfigLive } from "@avazal/slack/config";
@@ -114,8 +114,7 @@ const InfrastructureLive = Layer.mergeAll(
   PeopleConfigLive,
   GmailQuotaLive,
   FetchHttpClient.layer,
-  JobQueueSqs.pipe(Layer.provide(JobQueueConfigLive)),
-  Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+  JobQueueLive,
   PushVerifierLive,
   DevSandboxLive,
   SlackConfigLive

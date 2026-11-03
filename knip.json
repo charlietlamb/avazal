@@ -45,12 +45,7 @@
       ]
     },
     ".": {
-      "entry": [
-        "infra/slack/*.ts",
-        "scripts/codemods/*.ts",
-        "scripts/spikes/slack-bridge/{build,host,worker}.ts",
-        "scripts/spikes/slack-bridge/*.test.ts"
-      ],
+      "entry": ["infra/slack/*.ts", "scripts/codemods/*.ts"],
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/slack": {
