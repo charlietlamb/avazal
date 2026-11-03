@@ -20,8 +20,7 @@ import type { AuthConfigShape, SlackOAuthConfig } from "./config";
 const run = <A, E>(effect: Effect.Effect<A, E, HttpClient.HttpClient>) =>
   Effect.runPromise(effect.pipe(Effect.provide(FetchHttpClient.layer)));
 
-const SLACK_GUEST_MESSAGE =
-  "Slack guest accounts can't connect to Avazal yet";
+const SLACK_GUEST_MESSAGE = "Slack guest accounts can't connect to Avazal yet";
 
 const refuseGuest = (apiUrl: string, token: string) =>
   run(

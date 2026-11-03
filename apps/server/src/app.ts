@@ -1,7 +1,6 @@
 import { Auth } from "@avazal/auth";
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationBrandLive } from "@avazal/auth/organization-brand";
-import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
 import { AutumnBillingLive } from "@avazal/billing/autumn-billing";
 import { AutumnConfigLive } from "@avazal/billing/autumn-config";
@@ -116,7 +115,6 @@ const InfrastructureLive = Layer.mergeAll(
   GmailQuotaLive,
   FetchHttpClient.layer,
   JobQueueLive,
-  Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
   PushVerifierLive,
   DevSandboxLive,
   SlackConfigLive

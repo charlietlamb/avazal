@@ -49,7 +49,6 @@ import { membershipHooks } from "./membership-hooks";
 import { membershipPlugin } from "./membership-plugin";
 import { OrganizationBrand } from "./organization-brand";
 import { OrganizationDeletion } from "./organization-deletion";
-import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
@@ -98,13 +97,13 @@ const makeAuth = Effect.gen(function* () {
   const config = yield* AuthConfig;
   const db = yield* Database;
   const email = yield* Email;
-  const organizationSeeder = yield* OrganizationSeeder;
   const organizationDeletion = yield* OrganizationDeletion;
   const accountHooks = yield* AccountHooks;
   const organizationBrand = yield* OrganizationBrand;
   const memberLifecycle = yield* MemberLifecycle;
   const billing = yield* Billing;
   const runtime = yield* Effect.runtime<never>();
+  const run = Runtime.runPromise(runtime);
   const clock = yield* Effect.clock;
 
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
@@ -271,7 +270,7 @@ const makeAuth = Effect.gen(function* () {
           },
         },
         sendInvitationEmail: ({ id, email: to, organization: org, inviter }) =>
-          Effect.runPromise(
+          run(
             email.sendInvitation({
               email: to,
               inviterName: inviter.user.name || inviter.user.email,
@@ -282,7 +281,7 @@ const makeAuth = Effect.gen(function* () {
         organizationHooks: {
           ...membershipHooks(memberLifecycle),
           beforeCreateInvitation: async ({ organization: org }) => {
-            if (!(await Effect.runPromise(billing.hasAccess({ id: org.id })))) {
+            if (!(await run(billing.hasAccess({ id: org.id })))) {
               throw new APIError("FORBIDDEN", {
                 code: "ACCESS_PENDING",
                 message: "Invites open once your workspace is approved",
@@ -290,14 +289,13 @@ const makeAuth = Effect.gen(function* () {
             }
           },
           afterCreateOrganization: async ({ organization: org, user }) => {
-            await Effect.runPromise(
+            await run(
               billing.register({
                 id: org.id,
                 name: org.name,
                 email: user.email,
               })
             );
-            await organizationSeeder.seed(org.id);
             Runtime.runFork(runtime)(brandWorkspace(org, user.email));
           },
           beforeDeleteOrganization: ({ organization: org }) =>
@@ -306,7 +304,7 @@ const makeAuth = Effect.gen(function* () {
       }),
       magicLink({
         sendMagicLink: ({ email: to, url }) =>
-          Effect.runPromise(email.sendMagicLink({ email: to, url })),
+          run(email.sendMagicLink({ email: to, url })),
       }),
       membershipPlugin(memberLifecycle),
       multiSession(),
