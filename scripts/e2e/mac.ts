@@ -29,6 +29,7 @@ const remotePath =
 const POLL_MS = 10_000;
 const LOG_TAIL_BYTES = 40_000;
 const EXIT_STATUS = /exit=(\d+)/;
+const TRAILING_OK = /ok\n$/;
 let runCount = 0;
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -71,7 +72,7 @@ const run = async (box: Devbox, script: string) => {
     const exit = EXIT_STATUS.exec(status.stdout)?.[1];
     if (exit !== undefined) {
       const tail = await shell(box, `tail -c ${LOG_TAIL_BYTES} ${base}.log`);
-      process.stdout.write(tail.stdout);
+      process.stdout.write(tail.stdout.replace(TRAILING_OK, ""));
       return Number(exit);
     }
   }
