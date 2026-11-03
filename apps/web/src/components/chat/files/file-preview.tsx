@@ -1,144 +1,18 @@
 import { formatSize } from "@avazal/schema/attachment";
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
-import { CodeText } from "@avazal/ui/components/code-text";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
-import { panelSearch } from "@/chat/chat-view";
-import {
-  fileDay,
-  fileKindLabel,
-  fileTitle,
-  isImageFile,
-  isPdfFile,
-  isVideoFile,
-} from "@/chat/file-kinds";
+import { fileDay, fileKindLabel, fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { FileKindIcon } from "@/components/chat/files/file-kind-icon";
+import { Stage } from "@/components/chat/files/file-preview-stage";
 import type { FileLabels } from "@/components/chat/files/use-file-labels";
-import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
-import { useFileText } from "@/components/chat/use-file-text";
+import { useFileHref } from "@/components/chat/surfaces/file-image";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
-
-const TEXT_LIMIT = 512 * 1024;
-
-const isTextFile = (entry: FileEntry) =>
-  (entry.kind === "snippets" || entry.file.mimeType?.startsWith("text/")) &&
-  (entry.file.size ?? 0) <= TEXT_LIMIT;
-
-function TextPreview({ entry }: { readonly entry: FileEntry }) {
-  const { text } = useFileText(entry.file);
-  if (text.isError) {
-    return <NoPreview entry={entry} failed />;
-  }
-  return (
-    <div className="min-h-0 flex-1 overflow-auto px-10 py-8">
-      <CodeText code={text.data ?? ""} language={entry.file.fileType} />
-    </div>
-  );
-}
-
-const failedCopy = (failed: boolean) =>
-  failed
-    ? "This preview couldn't load. You can still download the file."
-    : "There's no preview for this file type.";
-
-function NoPreview({
-  entry,
-  failed = false,
-}: {
-  readonly entry: FileEntry;
-  readonly failed?: boolean;
-}) {
-  const opens = entry.kind === "canvases" || entry.kind === "lists";
-  return (
-    <EmptyState variant="surface">
-      <EmptyState.Icon>
-        <FileKindIcon file={entry.file} />
-      </EmptyState.Icon>
-      <EmptyState.Title>{fileTitle(entry.file)}</EmptyState.Title>
-      <EmptyState.Description>
-        {opens
-          ? `Open this ${entry.kind === "canvases" ? "canvas" : "list"} in its own tab.`
-          : failedCopy(failed)}
-      </EmptyState.Description>
-      {opens ? (
-        <EmptyState.Actions>
-          <Button
-            nativeButton={false}
-            render={
-              <Link
-                search={panelSearch(
-                  entry.kind === "canvases"
-                    ? { kind: "canvas", fileId: entry.file.id }
-                    : { kind: "list", fileId: entry.file.id }
-                )}
-                to="."
-              />
-            }
-            size="mail"
-            variant="line"
-          >
-            Open {entry.kind === "canvases" ? "canvas" : "list"}
-          </Button>
-        </EmptyState.Actions>
-      ) : null}
-    </EmptyState>
-  );
-}
-
-function Stage({ entry }: { readonly entry: FileEntry }) {
-  const href = useFileHref()(entry.file, "full");
-  if (isImageFile(entry.file)) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-10 pt-8 pb-10">
-        <FileImage
-          className="rounded-sm"
-          file={entry.file}
-          fit="contain"
-          variant="full"
-        />
-      </div>
-    );
-  }
-  if (isVideoFile(entry.file) && href !== null) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-10 pt-8 pb-10">
-        <video
-          aria-label={fileTitle(entry.file)}
-          className="max-h-full max-w-full rounded-sm"
-          controls
-          playsInline
-          preload="metadata"
-          src={href}
-        >
-          <track kind="captions" />
-        </video>
-      </div>
-    );
-  }
-  if (isPdfFile(entry.file) && href !== null) {
-    return (
-      <object
-        aria-label={fileTitle(entry.file)}
-        className="flex min-h-0 w-full flex-1 flex-col"
-        data={`${href}#view=FitH`}
-        type="application/pdf"
-      >
-        <NoPreview entry={entry} failed />
-      </object>
-    );
-  }
-  if (isTextFile(entry)) {
-    return <TextPreview entry={entry} />;
-  }
-  return <NoPreview entry={entry} />;
-}
 
 export function FilePreview({
   entry,

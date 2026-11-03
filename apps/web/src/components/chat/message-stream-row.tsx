@@ -2,12 +2,13 @@ import type { Conversation } from "@avazal/schema/chat";
 import { Divider } from "@avazal/ui/components/divider";
 import type { PendingEntries } from "@/chat/composer/use-pending-messages";
 import type { StreamItem } from "@/chat/stream-items";
+import { MembershipRow } from "@/components/chat/membership-row";
 import { DeletedMessage } from "@/components/chat/message/deleted-message";
 import { FollowUpMessage } from "@/components/chat/message/follow-up-message";
 import { STREAM_INSET } from "@/components/chat/message/message-inset";
 import { StreamMessage } from "@/components/chat/message/stream-message";
 import { OutboxMessage } from "@/components/chat/outbox-message";
-import { MembershipRow, SystemRow } from "@/components/chat/system-row";
+import { SystemRow } from "@/components/chat/system-row";
 
 export function MessageStreamRow({
   channel,

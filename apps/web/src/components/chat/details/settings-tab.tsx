@@ -8,7 +8,7 @@ import { openChannelDialog } from "@/chat/channel-dialogs";
 import { isChannel } from "@/chat/chat-directory";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArchiveIcon, LockIcon, TrashIcon } from "@/components/chat/chat-icons";
-import { NameRow } from "@/components/chat/details/about-tab";
+import { NameRow } from "@/components/chat/details/name-row";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 const ACTION_ROW =
