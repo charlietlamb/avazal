@@ -250,7 +250,7 @@ Deviations and additions, with reasons:
 
 - **Phase 2 is folded into this phase for chat.** Same reason as the phase 1 note: the schema change has to land with the code that reads it. The migration truncates every chat table (cascade from `chat_workspaces`, plus `chat_preferences`), because existing plaintext cannot be resealed in SQL. Recorded in `data-loss.json`.
 - **`chat_messages.system_kind`.** The huddles surface filtered on `system->>'_tag'`. The tag is an enum, so it stays readable in its own column with a partial index, and the sealed `system` keeps the payload.
-- **`chat_members.email_lookup` has no reader yet.** Nothing looks members up by email today. The column is written with every member and tested, ready for the first caller.
+- **`chat_members.email_lookup` was dropped.** Nothing looked members up by email; add a lookup back with its first caller.
 - **Search semantics that changed.** `or` is no longer an operator: `websearch_to_tsquery` read it as OR, the blind index reads it as an ordinary word. Prefix search with `word*` is new. File search moved from substring to word-start matching. Results and counts beyond 5 rounds of 200 candidates are approximate, and a common-word query returns the newest matches rather than ranking the whole history.
 - **`KeyUnavailable` is a defect in chat repositories.** Service signatures stay `Effect<A>`; a KMS outage surfaces as a 500 rather than a typed error on every chat endpoint.
 - **`NullableCodec` carries a `nullable: true` marker.** Without it `SealedCells` typed non-null codecs as nullable (method bivariance), so inserts into `NOT NULL` columns did not typecheck. `sealedRow` also gained `openSome` for opening a subset of columns, used by in-memory filtering and search verification.
