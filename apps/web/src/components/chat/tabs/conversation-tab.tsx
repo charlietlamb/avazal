@@ -8,14 +8,12 @@ import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 export function ConversationTab({
   active,
   children,
-  count = null,
   icon,
   onIntent,
   panel,
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
-  readonly count?: number | null;
   readonly icon?: ReactNode;
   readonly onIntent?: () => void;
   readonly panel: ConversationPanel;
@@ -35,9 +33,7 @@ export function ConversationTab({
         />
       }
     >
-      <ConversationTabFace count={count} icon={icon} panel={panel}>
-        {children}
-      </ConversationTabFace>
+      <ConversationTabFace icon={icon}>{children}</ConversationTabFace>
     </Tabs.Tab>
   );
 }

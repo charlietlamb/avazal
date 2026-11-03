@@ -13,7 +13,6 @@ import {
   type FileSort,
   FilesPage,
   HuddlesPage,
-  MessageList,
   TabTitles,
 } from "@avazal/schema/chat-surfaces";
 import { Schema } from "effect";
@@ -23,7 +22,6 @@ import { jsonBody, request } from "@/lib/api";
 
 const decodeFiles = Schema.decodeUnknownSync(FilesPage);
 const decodeHuddles = Schema.decodeUnknownSync(HuddlesPage);
-const decodeMessages = Schema.decodeUnknownSync(MessageList);
 const decodeBookmarks = Schema.decodeUnknownSync(BookmarkList);
 const decodeBookmark = Schema.decodeUnknownSync(Bookmark);
 const decodeCanvas = Schema.decodeUnknownSync(CanvasDocument);
@@ -78,14 +76,6 @@ export const fetchConversationFiles = async (
       `${conversationPath(conversationId)}/files?${filesParams(input)}`,
       { signal }
     )
-  );
-
-export const fetchPins = async (
-  conversationId: ConversationId,
-  signal?: AbortSignal
-) =>
-  decodeMessages(
-    await json(`${conversationPath(conversationId)}/pins`, { signal })
   );
 
 export const fetchBookmarks = async (

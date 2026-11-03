@@ -1,6 +1,14 @@
+import {
+  DESKTOP_SCHEME,
+  DEV_DESKTOP_SCHEME,
+} from "@avazal/schema/desktop-bridge";
 import { expect, test } from "@playwright/test";
 
-const OPEN_CHAT = "com.avazal.desktop://open?path=%2Fchat";
+const scheme =
+  process.env.E2E_WEB_MODE === "production"
+    ? DESKTOP_SCHEME
+    : DEV_DESKTOP_SCHEME;
+const OPEN_CHAT = `${scheme}://open?path=%2Fchat`;
 
 test.use({
   javaScriptEnabled: false,

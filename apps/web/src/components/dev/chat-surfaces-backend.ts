@@ -20,7 +20,6 @@ import {
   FIXTURE_HUDDLES,
   FIXTURE_IMAGE_HREF,
   FIXTURE_TASKS,
-  fixturePins,
   SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
 import {
@@ -136,7 +135,6 @@ export const fixtureSurfacesBackend = (
         members: SURFACE_MEMBERS,
       })),
     fetchHuddles: () => later(() => FIXTURE_HUDDLES),
-    fetchPins: (conversationId) => later(() => fixturePins(conversationId)),
     fetchBookmarks: () => later(() => bookmarks),
     addBookmark: (_conversationId, body) =>
       later(() => {

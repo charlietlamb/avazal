@@ -13,7 +13,6 @@ import type {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
-import type { MessageList } from "@avazal/schema/chat-surfaces";
 import {
   type QueryKey,
   useMutation,
@@ -42,7 +41,6 @@ import {
   tombstoned,
   unreadCount,
   unreadTarget,
-  withPin,
   withReadCursor,
   withSidebarUnread,
 } from "@/chat/message-cache";
@@ -152,17 +150,8 @@ export function useMessageMutations(
     }>(queryClient, {
       run: ({ message, pinned }) =>
         setPinned(message.conversationId, message.id, pinned),
-      scope: ({ message }) => [
-        ...scopeOf(message),
-        chatKeys.pins(workspaceId, message.conversationId),
-      ],
-      patch: ({ message, pinned }) => {
-        patchMessage(message, pinnedAs(pinned));
-        queryClient.setQueryData<MessageList>(
-          chatKeys.pins(workspaceId, message.conversationId),
-          (pins) => pins && withPin(pins, message, pinned)
-        );
-      },
+      scope: ({ message }) => scopeOf(message),
+      patch: ({ message, pinned }) => patchMessage(message, pinnedAs(pinned)),
     })
   );
   const read = useMutation(

@@ -1,3 +1,4 @@
+import { LinkFavicon } from "@/components/chat/rich/link-favicon";
 import { SourceIcon } from "@/components/chat/source-icon";
 
 export const ATTACHMENT_CARD = "flex w-170 max-w-full flex-col gap-0.5";
@@ -21,13 +22,19 @@ export const CARD_MEDIA = "mt-1.5 h-57 rounded-sm after:ring-border-subtle";
 export function AttachmentSource({
   iconUrl,
   label,
+  linkUrl,
 }: {
   readonly iconUrl: string | null;
   readonly label: string;
+  readonly linkUrl?: string;
 }) {
   return (
     <span className="flex items-center gap-1.5 text-ink-faint text-xs">
-      <SourceIcon className="size-3.5 rounded-xs" url={iconUrl} />
+      {linkUrl === undefined ? (
+        <SourceIcon className="size-3.5 rounded-xs" url={iconUrl} />
+      ) : (
+        <LinkFavicon url={linkUrl} />
+      )}
       {label}
     </span>
   );

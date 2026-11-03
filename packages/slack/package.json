@@ -25,6 +25,7 @@
     "./from-history": "./src/mapping/from-history.ts",
     "./message": "./src/schemas/message.ts",
     "./auth-test": "./src/schemas/auth-test.ts",
+    "./responses": "./src/schemas/responses.ts",
     "./thread-subscriptions": "./src/schemas/thread-subscriptions.ts",
     "./followed-threads": "./src/mapping/followed-threads.ts",
     "./session-identity": "./src/session-identity.ts"

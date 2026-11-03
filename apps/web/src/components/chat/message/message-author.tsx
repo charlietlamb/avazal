@@ -1,4 +1,3 @@
-import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { useChatDisplay } from "@/chat/chat-display";
 import { shownName } from "@/chat/preference-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -10,7 +9,7 @@ const NAME = "min-w-0 shrink-0 truncate font-semibold text-ink text-message";
 
 export function MessageAuthor() {
   const { meta, state } = useMessage();
-  const { members, orgs } = useChatDirectory();
+  const { members } = useChatDirectory();
   const { names } = useChatDisplay();
   const { author } = state.message;
   const member =
@@ -19,7 +18,6 @@ export function MessageAuthor() {
     author._tag === "Member"
       ? shownName(member, meta.speaker.name, names)
       : meta.speaker.name;
-  const org = externalOrg(member, orgsById(orgs));
   return (
     <>
       {author._tag === "Member" ? (
@@ -34,11 +32,6 @@ export function MessageAuthor() {
           APP
         </span>
       ) : null}
-      {org === null ? null : (
-        <span className="shrink-0 text-2xs text-ink-muted leading-3.5">
-          {org.name}
-        </span>
-      )}
     </>
   );
 }

@@ -273,6 +273,42 @@
   border-bottom-width: 0.5px;
 }
 
+@utility grid-table {
+  width: 100%;
+  font-size: 13px;
+  line-height: 20px;
+  border-collapse: collapse;
+
+  & :is(th, td) {
+    padding: 8px 12px;
+    vertical-align: top;
+    text-align: start;
+    border: 1px solid var(--color-border);
+  }
+
+  & th {
+    font-weight: 600;
+    background: var(--color-chip);
+  }
+
+  & th[scope="row"] {
+    font-weight: inherit;
+    background: none;
+  }
+
+  & [data-align="center"] {
+    text-align: center;
+  }
+
+  & [data-align="right"] {
+    text-align: end;
+  }
+
+  & :is(th, td) p {
+    margin: 0;
+  }
+}
+
 @utility code-inline {
   padding: 1px 5px;
   font-family: var(--font-mono);

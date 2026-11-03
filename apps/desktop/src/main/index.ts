@@ -204,7 +204,7 @@ const start = async () => {
   });
 };
 
-if (config.hidden) {
+if (config.hidden && process.platform === "darwin") {
   app.setActivationPolicy("accessory");
 }
 

@@ -312,7 +312,7 @@ const fromBlock = (block: Block): readonly AppBlock[] => {
         },
       ];
     case "table":
-      return [{ kind: "table", table: table(block) }];
+      return [{ kind: "data_table", table: table(block) }];
     case "video":
       return [
         {

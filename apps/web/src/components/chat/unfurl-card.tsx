@@ -32,6 +32,7 @@ export function UnfurlCard({
           <AttachmentSource
             iconUrl={unfurl.serviceIconUrl}
             label={unfurl.service}
+            linkUrl={unfurl.url}
           />
         )}
         {unfurl.title === null ? null : (

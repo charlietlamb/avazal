@@ -5,7 +5,6 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { Tabs } from "@avazal/ui/components/tabs";
-import { MENU_HINT } from "@avazal/ui/lib/popup";
 import { Link } from "@tanstack/react-router";
 import { panelSearch } from "@/chat/chat-view";
 import type { TabEntry } from "@/chat/conversation-tabs";
@@ -26,9 +25,6 @@ export function MoreTabsMenu({ tabs }: { readonly tabs: readonly TabEntry[] }) {
           >
             {TAB_ICONS[tab.panel.kind]}
             <span className="flex-1 truncate">{tab.label}</span>
-            {tab.count === null ? null : (
-              <span className={MENU_HINT}>{tab.count}</span>
-            )}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

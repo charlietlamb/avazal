@@ -52,6 +52,10 @@ const subscribe = tabListeners.subscribe;
 
 const place = (tab: OpenTab, replace: boolean) => {
   const target = filling;
+  const alreadyOpen = snapshot().some((open) => open.id === tab.id);
+  if (target !== null && target !== tab.id && alreadyOpen) {
+    return;
+  }
   if (target === null || target === tab.id) {
     write(
       replace ? navigateTab(snapshot(), current, tab) : openTab(snapshot(), tab)
@@ -78,7 +82,20 @@ export const hideBlankTab = () => shownBlank.set(null);
 
 export const beforeNavigate = () => fillBlankTab();
 
-export const afterNavigate = () => dismissed.set(null);
+export const afterNavigate = () => {
+  dismissed.set(null);
+  const target = filling;
+  if (target !== null) {
+    setTimeout(() => dropUnfilledBlank(target), 0);
+  }
+};
+
+const dropUnfilledBlank = (target: string) => {
+  if (filling === target) {
+    filling = null;
+    write(snapshot().filter((tab) => tab.id !== target));
+  }
+};
 
 const fillBlankTab = () => {
   const target = shownBlank.get();
@@ -87,12 +104,6 @@ const fillBlankTab = () => {
   }
   shownBlank.set(null);
   filling = target;
-  setTimeout(() => {
-    if (filling === target) {
-      filling = null;
-      write(snapshot().filter((tab) => tab.id !== target));
-    }
-  }, 0);
 };
 
 export const rememberTab = (tab: ThreadTab) => {

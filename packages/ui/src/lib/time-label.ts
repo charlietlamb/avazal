@@ -54,8 +54,27 @@ export const longDate = (at: Date, now: Date, timeZone?: string) =>
 export const dayLabel = (at: Date, now: Date, timeZone?: string) =>
   nearDay(at, now, timeZone) ?? longDate(at, now, timeZone);
 
+const dayKeyFormats = new Map<string, Intl.DateTimeFormat>();
+
+const dayKeyFormat = (timeZone: string) => {
+  const known = dayKeyFormats.get(timeZone);
+  if (known !== undefined) {
+    return known;
+  }
+  const made = new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "numeric",
+    timeZone,
+    year: "numeric",
+  });
+  dayKeyFormats.set(timeZone, made);
+  return made;
+};
+
 export const dayKey = (at: Date, timeZone?: string) =>
-  formatIn(at, "M/d/yyyy", timeZone);
+  timeZone === undefined
+    ? `${at.getMonth() + 1}/${at.getDate()}/${at.getFullYear()}`
+    : dayKeyFormat(timeZone).format(at);
 
 export interface StampStyle {
   readonly clock: string;

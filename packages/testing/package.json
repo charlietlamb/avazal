@@ -26,6 +26,7 @@
   "dependencies": {
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@aws-sdk/client-kms": "catalog:",
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/client-sqs": "catalog:",
     "drizzle-orm": "catalog:",

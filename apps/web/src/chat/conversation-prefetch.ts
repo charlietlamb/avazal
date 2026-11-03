@@ -1,11 +1,16 @@
 import type { Workspace } from "@avazal/schema/chat";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
+import type {
+  MessagePage,
+  SidebarPage,
+  SidebarRow,
+} from "@avazal/schema/chat-api";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { loadHighlighter } from "@avazal/ui/lib/code-highlight";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   conversationQuery,
   messagesQuery,
+  repliesQuery,
   sidebarQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
@@ -16,7 +21,6 @@ import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
 import {
   bookmarksQuery,
   conversationFilesQuery,
-  pinsQuery,
 } from "@/chat/surfaces-queries";
 import { selectConnection } from "@/chat/workspace-state";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
@@ -25,6 +29,8 @@ import { whenIdle } from "@/lib/when-idle";
 import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 
 const WARM_LIMIT = 12;
+const THREAD_WARM_LIMIT = 5;
+const LANGUAGE_WARMUP = "const ready = true;";
 
 const warmTabs = async (
   queryClient: QueryClient,
@@ -83,12 +89,39 @@ export const prefetchConversation = (
       )
     ),
     queryClient.prefetchQuery(
-      pinsQuery(API_SURFACES_BACKEND, id, conversationId, capabilities.pins)
-    ),
-    queryClient.prefetchQuery(
       conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)
     ),
   ]);
+};
+
+const latestReply = ({ thread }: MessagePage["messages"][number]) =>
+  thread?.latestReplyAt?.getTime() ?? 0;
+
+export const threadsWorthWarming = (page: MessagePage) =>
+  page.messages
+    .filter(
+      ({ id, thread }) =>
+        thread !== null && thread.rootId === id && thread.replyCount > 0
+    )
+    .toSorted((left, right) => latestReply(right) - latestReply(left))
+    .slice(0, THREAD_WARM_LIMIT)
+    .map(({ id }) => id);
+
+const warmThreads = async (
+  queryClient: QueryClient,
+  workspaceId: Workspace["id"],
+  conversationId: ConversationId
+) => {
+  const page = await queryClient.ensureQueryData(
+    messagesQuery(workspaceId, conversationId)
+  );
+  await Promise.all(
+    threadsWorthWarming(page).map((rootId) =>
+      queryClient.prefetchQuery(
+        repliesQuery(workspaceId, conversationId, rootId)
+      )
+    )
+  );
 };
 
 export const warmOpenedConversation = (
@@ -111,13 +144,16 @@ export const warmOpenedConversation = (
         const connection = selectConnection(workspaces, workspace);
         return connection === null
           ? undefined
-          : queryClient.prefetchQuery(
-              conversationFilesQuery(
-                API_SURFACES_BACKEND,
-                connection.workspace.id,
-                conversation
-              )
-            );
+          : Promise.all([
+              queryClient.prefetchQuery(
+                conversationFilesQuery(
+                  API_SURFACES_BACKEND,
+                  connection.workspace.id,
+                  conversation
+                )
+              ),
+              warmThreads(queryClient, connection.workspace.id, conversation),
+            ]);
       })
       .catch(() => undefined);
   });
@@ -166,7 +202,11 @@ export const warmWorkspaceOnce = (
     if (workspace.capabilities.canvases) {
       preloadRichEditor();
     }
-    loadHighlighter().catch(() => undefined);
+    loadHighlighter()
+      .then(({ detectLanguage }) =>
+        whenIdle(() => detectLanguage(LANGUAGE_WARMUP))
+      )
+      .catch(() => undefined);
     queryClient
       .fetchQuery(sidebarQuery(workspace.id))
       .then((sidebar) => warmConversations(queryClient, workspace, sidebar))

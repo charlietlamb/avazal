@@ -33,7 +33,6 @@ export type PreferencesPage = (typeof PREFERENCES_PAGES)[number];
 export type ConversationPanel =
   | { readonly kind: "messages" }
   | { readonly kind: "files" }
-  | { readonly kind: "pins" }
   | { readonly kind: "canvas"; readonly fileId: ExternalId }
   | { readonly kind: "list"; readonly fileId: ExternalId };
 
@@ -329,7 +328,7 @@ export const conversationPanel = (search: {
   readonly panel?: unknown;
 }): ConversationPanel => {
   const raw = typeof search.panel === "string" ? search.panel : "";
-  if (raw === "files" || raw === "pins") {
+  if (raw === "files") {
     return { kind: raw };
   }
   const match = PANEL_FILE.exec(raw);
@@ -348,7 +347,6 @@ const panelParam = (panel: ConversationPanel): string | undefined => {
     case "messages":
       return;
     case "files":
-    case "pins":
       return panel.kind;
     default:
       return `${panel.kind}:${panel.fileId}`;

@@ -13,7 +13,7 @@ test.beforeEach(async ({ browser }) => {
 
 test.afterEach(async () => desktop.app.close());
 
-test("switching and closing mixed tabs selects the neighbour and then the home view", async () => {
+test("switching and closing mixed tabs selects the neighbour every time", async () => {
   const { window } = desktop;
   await window.goto("app://avazal/chat");
   await window
@@ -63,9 +63,11 @@ test("switching and closing mixed tabs selects the neighbour and then the home v
     window.locator('[data-tab-id="calendar"] [aria-current="page"]')
   ).toBeVisible();
   await window.keyboard.press("Meta+w");
-  await expect(window.locator("[data-tab-id]")).toHaveCount(0);
+  await expect(window.locator('[data-tab-id="calendar"]')).toHaveCount(0);
   await expect(window).not.toHaveURL(CALENDAR);
-  await expect(window.locator('[data-design="sidebar"]')).toBeVisible();
+  await expect(
+    window.locator('[data-tab-id] [aria-current="page"]')
+  ).toHaveCount(1);
   expect(
     await desktop.app.evaluate(
       ({ BrowserWindow }) => BrowserWindow.getAllWindows().length
@@ -73,7 +75,7 @@ test("switching and closing mixed tabs selects the neighbour and then the home v
   ).toBe(1);
 });
 
-test("Command-W advances to the next email tab and leaves no stale reader after the last", async () => {
+test("Command-W advances to the next email tab and leaves an active tab after the last", async () => {
   const { window } = desktop;
   const rows = window.locator("[data-thread]");
   await expect(rows.nth(1)).toBeVisible();
@@ -94,8 +96,8 @@ test("Command-W advances to the next email tab and leaves no stale reader after 
     .toBe(ids[1]);
   await expect(window.locator(`[data-tab-id="${ids[0]}"]`)).toHaveCount(0);
   await window.keyboard.press("Meta+w");
-  await expect
-    .poll(() => new URL(window.url()).searchParams.has("thread"))
-    .toBe(false);
-  await expect(window.locator("[data-tab-id]")).toHaveCount(0);
+  await expect(
+    window.locator('[data-tab-id] [aria-current="page"]')
+  ).toHaveCount(1);
+  await expect(window.locator(`[data-tab-id="${ids[1]}"]`)).toHaveCount(0);
 });
