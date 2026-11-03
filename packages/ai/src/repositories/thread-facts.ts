@@ -2,6 +2,7 @@ import { ContactEmails } from "@avazal/contacts/sealed-tables";
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { contact, contactEmail, senderOverride } from "@avazal/db/schema";
+import { isInbound, isSent } from "@avazal/mail/provider-labels";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import {
   MailMessages,
@@ -13,7 +14,6 @@ import type { Session } from "@avazal/schema/principal";
 import { formatAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { isInbound, isSent, notDraft } from "./provider-labels";
 import { SenderOverrides } from "./sealed-tables";
 
 const viewerThreads = (viewer: Session) =>
@@ -83,7 +83,8 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
       sql`
       SELECT t.id, t.account_id AS "accountId",
         t.provider_thread_id AS "providerThreadId", t.subject, t.snippet,
-        t.last_message_at, a.email AS account_email,
+        t.last_message_at, t.message_count, t.has_unread AS unread,
+        a.email AS account_email,
         latest.provider_message_id AS latest_provider_message_id,
         latest.to_address AS latest_to, latest.cc_address AS latest_cc,
         latest.internal_date AS latest_internal_date,
@@ -97,32 +98,13 @@ const storedThreads = (db: Db, scope: SQL, sortSince: Date) =>
           JOIN mail_messages lm ON lm.id = a.message_id
           WHERE lm.thread_id = t.id ORDER BY a.label_id
         ) AS label_ids,
-        (
-          SELECT count(*)::int FROM mail_messages c
-          WHERE c.thread_id = t.id AND ${notDraft(labelsOf("c"))}
-        ) AS message_count,
-        EXISTS (
-          SELECT 1 FROM mail_messages u
-          WHERE u.thread_id = t.id AND 'UNREAD' = ANY(u.provider_labels)
-        ) AS unread,
         COALESCE(inbound.internal_date > ${sortSince} AND NOT EXISTS (
           SELECT 1 FROM mail_classifications sc WHERE sc.message_id = inbound.id
         ), false) AS sorting
       FROM mail_threads t
       JOIN mail_accounts a ON a.id = t.account_id AND a.status <> 'Disconnected'
-      LEFT JOIN LATERAL (
-        SELECT m.provider_message_id, m.to_address, m.cc_address,
-          m.provider_labels, m.internal_date
-        FROM mail_messages m
-        WHERE m.thread_id = t.id AND ${notDraft(labelsOf("m"))}
-        ORDER BY m.delivery_report, m.auto_submitted, m.internal_date DESC LIMIT 1
-      ) latest ON true
-      LEFT JOIN LATERAL (
-        SELECT m.id, m.provider_message_id, m.from_address, m.internal_date
-        FROM mail_messages m
-        WHERE m.thread_id = t.id AND ${isInbound(labelsOf("m"))} AND NOT m.delivery_report
-        ORDER BY m.internal_date DESC LIMIT 1
-      ) inbound ON true
+      LEFT JOIN mail_messages latest ON latest.id = t.latest_message_id
+      LEFT JOIN mail_messages inbound ON inbound.id = t.latest_inbound_message_id
       LEFT JOIN LATERAL (
         SELECT c.tab FROM mail_messages m
         JOIN mail_classifications c ON c.message_id = m.id
@@ -418,10 +400,8 @@ export const inboxThreadFacts = (
     db,
     sealed,
     viewer,
-    sql`${viewerThreads(viewer)} AND (EXISTS (
-      SELECT 1 FROM mail_messages i
-      WHERE i.thread_id = t.id AND 'INBOX' = ANY(i.provider_labels)
-    ) OR (${isSent(labelsOf("latest"))} AND latest.internal_date > ${sentSince}
+    sql`${viewerThreads(viewer)} AND (t.in_inbox OR (t.last_message_at > ${sentSince}
+      AND ${isSent(labelsOf("latest"))} AND latest.internal_date > ${sentSince}
       AND (t.archived_at IS NULL OR latest.internal_date > t.archived_at)))`,
     sortSince
   );

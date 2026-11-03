@@ -55,7 +55,13 @@ export const mailMessage = pgTable(
       table.providerMessageId
     ),
     unique("mail_messages_id_org_key").on(table.id, table.organizationId),
-    index("mail_messages_thread_idx").on(table.threadId),
+    index("mail_messages_thread_date_idx").on(
+      table.threadId,
+      table.internalDate.desc()
+    ),
+    index("mail_messages_ready_sweep_idx")
+      .on(table.internalDate.desc())
+      .where(sql`NOT ${table.needsBody}`),
     index("mail_messages_rfc822_lookup_idx").on(
       table.accountId,
       table.rfc822Lookup

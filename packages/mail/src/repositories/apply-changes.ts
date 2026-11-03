@@ -140,7 +140,6 @@ export const makeApplyChanges = Effect.gen(function* () {
                   ),
                 }
               : {}),
-            lastSyncedAt: now,
             updatedAt: now,
           })
           .where(gmailSyncRow(account.accountId));

@@ -127,6 +127,7 @@ export interface MailStoreShape {
   ) => Effect.Effect<
     readonly { id: MailMessageId; providerMessageId: string }[]
   >;
+  readonly pruneEvents: (createdBefore: Date) => Effect.Effect<void>;
   readonly prunePushed: (pushedBefore: Date) => Effect.Effect<void>;
   readonly recentProviderIds: (
     accountId: MailAccountId,

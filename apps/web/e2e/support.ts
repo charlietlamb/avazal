@@ -127,7 +127,7 @@ export const setMailboxStatus = async (email: string, status: string) => {
 
 export const backdateTokenFailures = async (minutes: number) => {
   await query(
-    "UPDATE google_sync_states SET token_failing_since = token_failing_since - make_interval(mins => $1) WHERE token_failing_since IS NOT NULL",
+    "UPDATE mail_accounts SET token_failing_since = token_failing_since - make_interval(mins => $1) WHERE token_failing_since IS NOT NULL",
     [minutes]
   );
 };

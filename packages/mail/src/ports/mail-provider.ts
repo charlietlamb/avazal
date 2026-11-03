@@ -36,7 +36,6 @@ export const CAPTURED_HEADERS = [
 
 export interface ProviderMessage {
   readonly cc: string;
-  readonly folder: Folder;
   readonly from: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly internalDate: Date;
@@ -44,10 +43,8 @@ export interface ProviderMessage {
   readonly providerMessageId: string;
   readonly providerThreadId: string;
   readonly snippet: string;
-  readonly starred: boolean;
   readonly subject: string;
   readonly to: string;
-  readonly unread: boolean;
 }
 
 export interface DeliveryReportEntry {

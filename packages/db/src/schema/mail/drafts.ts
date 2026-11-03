@@ -61,6 +61,8 @@ export const mailDraft = pgTable(
       table.statusTag,
       DraftStatusTag.literals
     ),
+    index("mail_drafts_message_idx").on(table.messageId),
+    index("mail_drafts_outbox_idx").on(table.outboxId),
   ]
 );
 
@@ -102,5 +104,7 @@ export const mailComposeDraft = pgTable(
       table.organizationId,
       table.updatedAt.desc()
     ),
+    index("mail_compose_drafts_account_idx").on(table.accountId),
+    index("mail_compose_drafts_outbox_idx").on(table.outboxId),
   ]
 );

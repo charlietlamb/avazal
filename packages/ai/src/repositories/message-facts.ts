@@ -10,6 +10,7 @@ import {
   mailMessageBody,
   user,
 } from "@avazal/db/schema";
+import { notDraft } from "@avazal/mail/provider-labels";
 import {
   MailBodies,
   MailMessages,
@@ -18,7 +19,6 @@ import {
 } from "@avazal/mail/sealed-tables";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { notDraft } from "./provider-labels";
 
 type Db = typeof Database.Service;
 

@@ -1,7 +1,8 @@
 import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { mailMessage, mailThread } from "@avazal/db/schema";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { Tx } from "./events";
+import { isInbound, notDraft } from "./provider-labels";
 import { MailMessages, MailThreads } from "./sealed-tables";
 
 const bytes = (value: Uint8Array) =>
@@ -78,6 +79,33 @@ const changedSummaries = async (
   );
 };
 
+const m = sql.raw("m");
+const labels = sql.raw("m.provider_labels");
+
+const threadMessages = (where: SQL) =>
+  sql`FROM ${mailMessage} ${m} WHERE m.thread_id = ${mailThread.id} AND ${where}`;
+
+export const refreshThreadFacts = async (
+  tx: Tx,
+  threadIds: readonly string[]
+) => {
+  if (threadIds.length === 0) {
+    return;
+  }
+  await tx
+    .update(mailThread)
+    .set({
+      inInbox: sql`EXISTS (SELECT 1 ${threadMessages(sql`'INBOX' = ANY(${labels})`)})`,
+      hasUnread: sql`EXISTS (SELECT 1 ${threadMessages(sql`'UNREAD' = ANY(${labels})`)})`,
+      messageCount: sql`(SELECT count(*)::int ${threadMessages(notDraft(labels))})`,
+      latestMessageId: sql`(SELECT m.id ${threadMessages(notDraft(labels))}
+        ORDER BY m.delivery_report, m.auto_submitted, m.internal_date DESC, m.id DESC LIMIT 1)`,
+      latestInboundMessageId: sql`(SELECT m.id ${threadMessages(sql`${isInbound(labels)} AND NOT m.delivery_report`)}
+        ORDER BY m.internal_date DESC, m.id DESC LIMIT 1)`,
+    })
+    .where(inArray(mailThread.id, [...threadIds]));
+};
+
 export const refreshThreads = async (
   tx: Tx,
   sealed: SealedTablesAsync,
@@ -111,4 +139,5 @@ export const refreshThreads = async (
         sql`NOT EXISTS (SELECT 1 FROM ${mailMessage} WHERE ${mailMessage.threadId} = ${mailThread.id})`
       )
     );
+  await refreshThreadFacts(tx, threadIds);
 };

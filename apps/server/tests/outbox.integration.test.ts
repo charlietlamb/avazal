@@ -1,12 +1,7 @@
 import { expect } from "bun:test";
 import { Compose } from "@avazal/ai/compose";
 import { Database } from "@avazal/db/client";
-import {
-  account,
-  gmailSyncRow,
-  googleSyncState,
-  mailAccount,
-} from "@avazal/db/schema";
+import { account, mailAccount } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailProvider } from "@avazal/mail/mail-provider";
@@ -91,12 +86,12 @@ const failingSinceLongAgo = (sender: Sender) =>
         .set({ accessTokenExpiresAt: new Date(Date.now() - 60_000) })
         .where(eq(account.userId, sender.owner.userId));
       await db
-        .update(googleSyncState)
+        .update(mailAccount)
         .set({
           tokenFailures: 2,
           tokenFailingSince: new Date(Date.now() - 16 * 60_000),
         })
-        .where(gmailSyncRow(sender.accountId));
+        .where(eq(mailAccount.id, sender.accountId));
     })
   );
 

@@ -109,10 +109,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         cc: addressHeader(email.cc),
         subject: email.subject,
         snippet: snippetOf(email.body.text),
-        folder: "sent",
         labelIds: ["SENT"],
-        unread: false,
-        starred: false,
         internalDate: at,
         headers: {
           "message-id": email.messageId,

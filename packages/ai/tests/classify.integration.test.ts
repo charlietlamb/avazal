@@ -2,12 +2,13 @@ import { expect } from "bun:test";
 import { BillingOff } from "@avazal/billing/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
-import { gmailSyncRow, googleSyncState, mailEvent } from "@avazal/db/schema";
+import { mailAccount, mailEvent } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { SendAs } from "@avazal/mail/send-as";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { AiStore, AiStoreLive } from "../src/repositories/ai-store";
 import { DraftStoreLive } from "../src/repositories/draft-store";
@@ -486,9 +487,9 @@ it.live(Harness)("Classifier", (it) => {
       const failed = yield* Effect.exit(classify(accountId, messageId));
       const [state] = yield* Effect.promise(() =>
         db
-          .select({ last: googleSyncState.lastEventSeq })
-          .from(googleSyncState)
-          .where(gmailSyncRow(accountId))
+          .select({ last: mailAccount.eventSeq })
+          .from(mailAccount)
+          .where(eq(mailAccount.id, accountId))
       );
 
       expect(failed._tag).toBe("Failure");
