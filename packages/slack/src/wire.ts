@@ -81,13 +81,6 @@ export const formBody = (params: Params) =>
     )
   ).toString();
 
-export const nextCursor = (metadata: {
-  readonly response_metadata?: { readonly next_cursor?: string | undefined };
-}) =>
-  Option.fromNullable(metadata.response_metadata?.next_cursor).pipe(
-    Option.filter((cursor) => cursor.length > 0)
-  );
-
 const failureOf = (method: string, error: string): WireError => {
   if (AUTH_ERRORS.has(error)) {
     return new AuthRevoked();

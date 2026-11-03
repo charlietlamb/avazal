@@ -14,6 +14,7 @@ import {
   type Schema,
   Stream,
 } from "effect";
+import { nextCursor } from "./cursor-pages";
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
 import { fileUpserted } from "./mapping/files";
@@ -51,7 +52,6 @@ import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
   type Caller,
-  nextCursor,
   type Params,
   readError,
   type SlackWireShape,

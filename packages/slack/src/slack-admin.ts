@@ -9,7 +9,8 @@ import type {
 } from "@avazal/chat/chat-provider";
 import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { Effect, Option, type Schema } from "effect";
+import { Chunk, Effect, Option, type Schema, Stream } from "effect";
+import { cursorPages, nextCursor } from "./cursor-pages";
 import { conversationChanges } from "./mapping/conversation";
 import { toId } from "./mapping/ids";
 import { searchMatch, slackSearchQuery } from "./mapping/search";
@@ -23,7 +24,7 @@ import {
 } from "./schemas/responses";
 import { makeUsergroupWrites } from "./slack-usergroups";
 import type { SlackMethod } from "./tiers";
-import { nextCursor, type Params } from "./wire";
+import type { Params } from "./wire";
 
 type Call<E> = <A, I>(
   method: SlackMethod,
@@ -102,30 +103,21 @@ const profileJson = (patch: ProfilePatch) =>
 export const makeAdmin = (deps: AdminDeps): AdminMethods => {
   const { read, write, writeVoid, conversationInfo, now, self } = deps;
 
-  const memberIds = (conversationId: ExternalId) => {
-    const step = (
-      cursor: string | undefined,
-      collected: readonly ExternalId[]
-    ): Effect.Effect<readonly ExternalId[], ChatProviderError> =>
-      Effect.flatMap(
+  const memberIds = (conversationId: ExternalId) =>
+    cursorPages((cursor) =>
+      Effect.map(
         read(
           "conversations.members",
           { channel: conversationId, limit: MEMBER_PAGE, cursor },
           ConversationMembers
         ),
-        ({ result }) => {
-          const all = [
-            ...collected,
-            ...result.members.flatMap((id) => toId(id) ?? []),
-          ];
-          return Option.match(nextCursor(result), {
-            onNone: () => Effect.succeed(all),
-            onSome: (next) => step(next, all),
-          });
-        }
-      );
-    return step(undefined, []);
-  };
+        ({ result }) => result
+      )
+    ).pipe(
+      Stream.mapConcat((page) => page.members.flatMap((id) => toId(id) ?? [])),
+      Stream.runCollect,
+      Effect.map(Chunk.toReadonlyArray)
+    );
 
   const membership = (
     conversationId: ExternalId,
