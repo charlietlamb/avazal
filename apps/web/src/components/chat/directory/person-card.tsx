@@ -19,7 +19,10 @@ export function PersonCard({
 }) {
   return (
     <Link
-      className={`group flex w-50.75 shrink-0 flex-col gap-2 rounded-md text-left outline-none ${FOCUS_RING}`}
+      className={cn(
+        "group flex w-50.75 shrink-0 flex-col gap-2 rounded-md text-left outline-none",
+        FOCUS_RING
+      )}
       search={profileSearch(member.externalId)}
       to="."
     >

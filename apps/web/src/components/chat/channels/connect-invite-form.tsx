@@ -3,6 +3,7 @@ import { ConnectCommand } from "@avazal/schema/chat-connect";
 import { Button } from "@avazal/ui/components/button";
 import { Checkbox } from "@avazal/ui/components/checkbox";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { cn } from "@avazal/ui/lib/utils";
 import { Schema } from "effect";
 import { FIELD, FIELD_INPUT, FIELD_LABEL } from "./field-styles";
 
@@ -52,9 +53,9 @@ export function ConnectInviteForm({
             <label className={FIELD_LABEL} htmlFor="connect-email">
               Invite by email
             </label>
-            <div className={`${FIELD} flex h-9 items-center px-3`}>
+            <div className={cn(FIELD, "flex h-9 items-center px-3")}>
               <input
-                className={`${FIELD_INPUT} h-full`}
+                className={cn(FIELD_INPUT, "h-full")}
                 id="connect-email"
                 maxLength={254}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -73,9 +74,9 @@ export function ConnectInviteForm({
             <label className={FIELD_LABEL} htmlFor="connect-channel">
               Channel
             </label>
-            <div className={`${FIELD} flex h-9 items-center px-3`}>
+            <div className={cn(FIELD, "flex h-9 items-center px-3")}>
               <select
-                className={`${FIELD_INPUT} h-full`}
+                className={cn(FIELD_INPUT, "h-full")}
                 id="connect-channel"
                 onChange={(event) => field.handleChange(event.target.value)}
                 required

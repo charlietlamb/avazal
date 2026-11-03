@@ -30,7 +30,7 @@ function SignedInMenu({ user }: { readonly user: SidebarUserInfo | null }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account"
-          className={`rounded-md outline-none ${FOCUS_RING}`}
+          className={cn("rounded-md outline-none", FOCUS_RING)}
         >
           <RailAvatar user={user} />
         </DropdownMenuTrigger>

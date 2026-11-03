@@ -108,7 +108,11 @@ export function WorkspaceMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className={`flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip ${FOCUS_RING} data-popup-open:bg-chip`}
+          className={cn(
+            "flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip",
+            FOCUS_RING,
+            "data-popup-open:bg-chip"
+          )}
           data-design="workspace-menu-trigger"
           ref={trigger}
         >

@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { MemberLink } from "@/components/chat/member-link";
 import { useMessage } from "@/components/chat/message/message-context";
@@ -14,7 +15,7 @@ export function MessageAvatar() {
   }
   return (
     <MemberLink
-      className={`h-fit shrink-0 ${AVATAR}`}
+      className={cn("h-fit shrink-0", AVATAR)}
       label={`Open ${meta.speaker.name}'s profile`}
       memberId={author.memberId}
     >

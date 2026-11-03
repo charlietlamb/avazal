@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { historyStart } from "@/chat/history-depth";
 import type { OlderMessages } from "@/chat/use-older-messages";
@@ -51,7 +52,10 @@ function HistoryCutLine({
       </span>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className={`rounded-xs font-medium text-ink-muted outline-none hover:text-ink ${FOCUS_RING}`}
+          className={cn(
+            "rounded-xs font-medium text-ink-muted outline-none hover:text-ink",
+            FOCUS_RING
+          )}
         >
           Import more
         </DropdownMenuTrigger>

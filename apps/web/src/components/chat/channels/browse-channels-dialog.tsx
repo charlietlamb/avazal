@@ -72,7 +72,10 @@ const joinable = ({ conversation, joined }: DirectoryChannel) =>
 function CreateChannelButton() {
   return (
     <button
-      className={`flex h-6.5 items-center gap-1.5 rounded-sm px-2 font-medium text-ink-secondary text-xs leading-4 outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
+      className={cn(
+        "flex h-6.5 items-center gap-1.5 rounded-sm px-2 font-medium text-ink-secondary text-xs leading-4 outline-none hover:bg-alpha-4",
+        FOCUS_RING
+      )}
       onClick={() => openChannelDialog({ kind: "create" })}
       type="button"
     >

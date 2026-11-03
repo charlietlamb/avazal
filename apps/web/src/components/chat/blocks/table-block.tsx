@@ -137,7 +137,10 @@ export function TableBlock({ block: { table } }: BlockProps<"table">) {
         <div className="flex h-8.5 items-center px-3.5">
           <button
             aria-expanded={expanded}
-            className={`grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink ${FOCUS_RING}`}
+            className={cn(
+              "grow rounded-xs text-left font-medium text-ink-muted text-xs outline-none transition-colors hover:text-ink",
+              FOCUS_RING
+            )}
             onClick={() => setExpanded(!expanded)}
             type="button"
           >

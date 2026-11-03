@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { CODE_LINE_PX, CodeText } from "@avazal/ui/components/code-text";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
@@ -65,7 +66,11 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
         </span>
         <a
           aria-label={`Download ${file.name}`}
-          className={`flex size-5.5 shrink-0 items-center justify-center rounded-item text-ink-faint outline-none hover:bg-alpha-8 hover:text-ink-secondary ${FOCUS_RING} [&_svg]:size-3.25`}
+          className={cn(
+            "flex size-5.5 shrink-0 items-center justify-center rounded-item text-ink-faint outline-none hover:bg-alpha-8 hover:text-ink-secondary",
+            FOCUS_RING,
+            "[&_svg]:size-3.25"
+          )}
           href={href}
           {...fileLinkAttributes("download", file.name)}
         >

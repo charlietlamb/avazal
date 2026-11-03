@@ -3,6 +3,7 @@ import type { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import { Button } from "@avazal/ui/components/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { cn } from "@avazal/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -195,7 +196,7 @@ function WorkflowEditor({
           </label>
           <div className="flex gap-2">
             <input
-              className={`${FIELD} min-w-0 flex-1`}
+              className={cn(FIELD, "min-w-0 flex-1")}
               id="featured-workflow-link"
               onChange={(event) => setLink(event.target.value)}
               placeholder="https://slack.com/shortcuts/…"

@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { percentOf, type SyncCount } from "@/chat/workspace-state";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
@@ -40,7 +41,7 @@ export function FullSyncCard({
   });
   const copy = COPY[reason];
   return (
-    <section className={`${CARD} gap-3`} data-design="sidebar-full-sync">
+    <section className={cn(CARD, "gap-3")} data-design="sidebar-full-sync">
       <div className="flex flex-col gap-1">
         <h2 className="font-medium text-ink text-label leading-5">
           {copy.title}
@@ -91,7 +92,7 @@ export function FullSyncProgress({
   return (
     <output
       aria-live="polite"
-      className={`${CARD} gap-2`}
+      className={cn(CARD, "gap-2")}
       data-design="sidebar-full-sync-progress"
     >
       <span className="flex items-center justify-between gap-2">

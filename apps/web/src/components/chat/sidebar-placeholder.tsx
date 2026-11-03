@@ -1,3 +1,5 @@
+import { cn } from "@avazal/ui/lib/utils";
+
 const TOP_BARS = ["w-21", "w-16", "w-24"] as const;
 const CHANNEL_BARS = ["w-17.5", "w-23", "w-14.5", "w-20"] as const;
 
@@ -5,7 +7,7 @@ function PlaceholderRow({ bar }: { readonly bar: string }) {
   return (
     <div className="flex h-7 shrink-0 items-center gap-2.5 px-2">
       <span className="size-3.5 shrink-0 rounded-tile bg-alpha-4" />
-      <span className={`h-2 shrink-0 rounded-tile bg-alpha-4 ${bar}`} />
+      <span className={cn("h-2 shrink-0 rounded-tile bg-alpha-4", bar)} />
     </div>
   );
 }
