@@ -10,7 +10,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { MemberName } from "@/components/chat/member-link";
+import { MemberName } from "@/components/chat/member-name";
 import { MentionCard } from "@/components/chat/mention-card";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 

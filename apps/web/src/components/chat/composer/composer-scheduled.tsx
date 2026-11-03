@@ -1,12 +1,7 @@
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
-import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChangeScheduled } from "@/components/chat/composer/change-scheduled";
 import { ComposerHeader } from "@/components/chat/composer/composer-header";
 import { ComposerHeaderAction } from "@/components/chat/composer/composer-header-action";
 import { ClockIcon } from "@/components/chat/composer/composer-icons";
@@ -25,26 +20,6 @@ const scheduledSummary = (
     ? `1 message scheduled for ${when}`
     : `${scheduled.length} messages scheduled, next ${when}`;
 };
-
-function ChangeScheduled({
-  children,
-  locked,
-}: {
-  readonly children: ReactNode;
-  readonly locked: boolean;
-}) {
-  if (!locked) {
-    return children;
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="flex" />}>
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>Open in Slack to change this</TooltipContent>
-    </Tooltip>
-  );
-}
 
 export function ComposerScheduled() {
   const { now } = useChatDirectory();

@@ -1,7 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
-import { cn, SPIN } from "@avazal/ui/lib/utils";
-import { CircleNotchIcon } from "@phosphor-icons/react";
 import { createContext, type ReactNode, use, useState } from "react";
 import type { AppAction, AppConfirm } from "@/chat/app-content/app-content";
 import { speakerOf } from "@/chat/chat-directory";
@@ -123,10 +121,6 @@ export function useActionScope(): ActionScope {
       run: () => undefined,
     }
   );
-}
-
-export function ActionSpinner() {
-  return <CircleNotchIcon className={cn("size-2.5", SPIN)} weight="bold" />;
 }
 
 export function ActionScopeProvider({

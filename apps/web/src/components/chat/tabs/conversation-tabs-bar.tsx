@@ -26,14 +26,10 @@ import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks-row";
 import { ConversationAddButton } from "@/components/chat/tabs/conversation-add-button";
-import {
-  ConversationTab,
-  ConversationTabFace,
-} from "@/components/chat/tabs/conversation-tab";
-import {
-  MoreTabsFace,
-  MoreTabsMenu,
-} from "@/components/chat/tabs/more-tabs-menu";
+import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
+import { ConversationTabFace } from "@/components/chat/tabs/conversation-tab-face";
+import { MoreTabsFace } from "@/components/chat/tabs/more-tabs-face";
+import { MoreTabsMenu } from "@/components/chat/tabs/more-tabs-menu";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
 import { useTabFit } from "@/components/chat/tabs/use-tab-fit";
 

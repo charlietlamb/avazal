@@ -1,4 +1,3 @@
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import {
@@ -23,6 +22,7 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
 export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
@@ -73,15 +73,10 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "drafts" ? (
         <HomeBody
           empty={
-            <EmptyState variant="list">
-              <EmptyState.Content>
-                <EmptyState.Title>No drafts</EmptyState.Title>
-                <EmptyState.Description>
-                  Start typing in any conversation and Avazal keeps the draft
-                  here.
-                </EmptyState.Description>
-              </EmptyState.Content>
-            </EmptyState>
+            <ListEmpty
+              description="Start typing in any conversation and Avazal keeps the draft here."
+              title="No drafts"
+            />
           }
           failure={lists.failures[shown]}
           footer={
@@ -108,17 +103,11 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "scheduled" ? (
         <HomeBody
           empty={
-            <EmptyState variant="list">
-              <EmptyState.Icon>
-                <PendingIcon />
-              </EmptyState.Icon>
-              <EmptyState.Content>
-                <EmptyState.Title>Nothing scheduled</EmptyState.Title>
-                <EmptyState.Description>
-                  Messages you schedule in Avazal wait here until they send.
-                </EmptyState.Description>
-              </EmptyState.Content>
-            </EmptyState>
+            <ListEmpty
+              description="Messages you schedule in Avazal wait here until they send."
+              icon={<PendingIcon />}
+              title="Nothing scheduled"
+            />
           }
           failure={lists.failures[shown]}
           footer={
@@ -149,14 +138,10 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       {shown === "sent" ? (
         <HomeBody
           empty={
-            <EmptyState variant="list">
-              <EmptyState.Content>
-                <EmptyState.Title>Nothing sent yet</EmptyState.Title>
-                <EmptyState.Description>
-                  Messages you send show up here, newest first.
-                </EmptyState.Description>
-              </EmptyState.Content>
-            </EmptyState>
+            <ListEmpty
+              description="Messages you send show up here, newest first."
+              title="Nothing sent yet"
+            />
           }
           failure={lists.failures[shown]}
           isEmpty={lists.sent?.messages.length === 0}

@@ -1,17 +1,11 @@
 import type { DirectoryChannel } from "@avazal/schema/chat-channels-api";
 import { List } from "@avazal/ui/components/list";
 import { plural } from "@avazal/ui/lib/plural";
-import { cn } from "@avazal/ui/lib/utils";
-import { ArchiveIcon, SmallCheckIcon } from "@/components/chat/chat-icons";
+import { ArchiveIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
-import {
-  JoinButton,
-  ROW_ACTION,
-} from "@/components/chat/directory/join-button";
-
-const REVEAL_ON_ROW =
-  "invisible group-hover/row:visible group-has-[[data-row-link]:focus-visible]/row:visible";
+import { ChannelName } from "@/components/chat/directory/channel-name";
+import { RowAction } from "@/components/chat/directory/channel-row-action";
 
 const describe = ({ conversation, joined, memberCount }: DirectoryChannel) =>
   [
@@ -22,62 +16,6 @@ const describe = ({ conversation, joined, memberCount }: DirectoryChannel) =>
   ]
     .filter((part) => part !== null)
     .join(" · ");
-
-function RowAction({
-  channel,
-  joining,
-  onJoin,
-}: {
-  readonly channel: DirectoryChannel;
-  readonly joining: boolean;
-  readonly onJoin: () => void;
-}) {
-  if (channel.conversation.archived) {
-    return (
-      <span className={cn(ROW_ACTION, "px-2.5 text-ink-muted")}>View</span>
-    );
-  }
-  if (channel.joined) {
-    return (
-      <span className={cn(ROW_ACTION, "gap-1.25 px-2.5 text-ink-muted")}>
-        <SmallCheckIcon className="size-2.75" />
-        Joined
-      </span>
-    );
-  }
-  return <JoinButton joining={joining} onJoin={onJoin} />;
-}
-
-function ChannelName({ channel }: { readonly channel: DirectoryChannel }) {
-  const { conversation } = channel;
-  if (conversation.archived) {
-    return (
-      <List.Lane className="w-50">
-        <span className="truncate font-medium text-ink-muted text-label leading-5">
-          {conversation.name}
-        </span>
-        <span className="flex h-4 shrink-0 items-center rounded-tile bg-chip px-1.25 text-2xs text-ink-muted">
-          Archived
-        </span>
-      </List.Lane>
-    );
-  }
-  return (
-    <List.Lane className="w-50 gap-2">
-      <span className="truncate font-medium text-ink text-label leading-5">
-        {conversation.name}
-      </span>
-      <span
-        className={cn(
-          "shrink-0 text-ink-muted text-xs leading-4",
-          REVEAL_ON_ROW
-        )}
-      >
-        View channel
-      </span>
-    </List.Lane>
-  );
-}
 
 export function ChannelRow({
   channel,

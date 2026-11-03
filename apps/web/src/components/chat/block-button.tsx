@@ -8,7 +8,8 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import type { AppButton, ButtonTone } from "@/chat/app-content/app-content";
-import { ActionSpinner, useActionScope } from "@/components/chat/block-actions";
+import { ActionSpinner } from "@/components/chat/action-spinner";
+import { useActionScope } from "@/components/chat/block-actions";
 
 const ICONS: Readonly<Record<string, typeof CopyIcon>> = {
   thumbs_up: ThumbsUpIcon,

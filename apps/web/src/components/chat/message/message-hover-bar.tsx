@@ -18,11 +18,11 @@ import {
   ReactIcon,
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { MessageSourceMark } from "@/components/chat/chat-source-mark";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMoreMenu } from "@/components/chat/message-menu/message-more-menu";
+import { MessageSourceMark } from "@/components/chat/message-source-mark";
 import { SaveLaterButton } from "@/components/chat/save-later-button";
 
 const QUICK = 3;
