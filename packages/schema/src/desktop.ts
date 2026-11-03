@@ -100,6 +100,13 @@ export type DesktopInvoke = {
   readonly [K in keyof typeof DesktopInvoke]: (typeof DesktopInvoke)[K]["Type"];
 };
 
+export const DesktopRead = {
+  deviceCacheKey: Schema.String,
+} as const;
+export type DesktopRead = {
+  readonly [K in keyof typeof DesktopRead]: (typeof DesktopRead)[K]["Type"];
+};
+
 export const DesktopEvent = {
   slackLink: Schema.String,
   command: Schema.String,

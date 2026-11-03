@@ -192,6 +192,17 @@ Each phase ends green: `bunx ultracite check`, `bun run typecheck`, `bun run kni
    - **Full suites.** Desktop e2e, chat web e2e and the full web e2e, compared against the same baseline used on 2026-10-25.
    - **Live sandbox Slack** (avazal.slack.com): connect, backfill, send, receive, search, then disconnect and confirm the scope key is destroyed and its rows are unreadable.
 
+## Device cache
+
+The desktop app and the web app keep a copy of the query cache on the device, so the app opens with yesterday's data and refreshes in the background (`apps/web/src/data/device-cache`).
+
+- **What is written.** Only queries that are long-lived by policy (`isLongLived` in `data/policy.ts`: `STREAMED` and `polled`) and finished successfully. Tokens, the session, Slack cookies and short-lived queries are never written. A query whose data holds anything other than plain objects, arrays and dates is skipped rather than restored wrongly.
+- **Sealing.** The whole snapshot is one AES-256-GCM blob with a fresh 12-byte IV per save, stored in IndexedDB under the user's id.
+  - Desktop: the key is 32 random bytes made in the main process, stored in `userData/device-cache.key` sealed with Electron `safeStorage` (the macOS Keychain). The renderer imports it as a non-extractable `CryptoKey`.
+  - Web: a non-extractable WebCrypto key stored in IndexedDB beside the data. This stops casual reads of the files on disk, not a script running in the page or someone with the browser profile.
+- **Lifetime.** A snapshot from another build or older than 7 days is ignored. Sign-out wipes the store, including the web key. Switching accounts forgets the remembered user, so the next launch never shows the previous account's data.
+- **Boot.** The last signed-in user is remembered in `localStorage` (id only). On launch the app restores that user's snapshot and checks the session in the background. If the session has ended or belongs to someone else, the store is wiped and the page reloads as soon as that check returns; until then the restored data is on screen. An unreachable server keeps the cached data showing, which is the offline case. Restored queries are marked stale, so every screen refetches when it mounts.
+
 ## Risks
 
 - **Losing the KMS key loses all data.** Mitigation: deletion protection, a multi-region key, and a restore drill in the runbook.

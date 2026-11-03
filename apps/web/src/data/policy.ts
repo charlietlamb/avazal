@@ -1,3 +1,5 @@
+import type { Query } from "@tanstack/react-query";
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -13,3 +15,5 @@ export const polled = (staleTime: number) =>
     gcTime: DAY,
     refetchOnWindowFocus: true,
   }) as const;
+
+export const isLongLived = (query: Query) => query.gcTime >= DAY;
