@@ -1,6 +1,5 @@
 import type { SearchQuery } from "@avazal/schema/search-query";
-import { getTableColumns, type SQL, sql, type Table } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
+import { type SQL, sql, type Table } from "drizzle-orm";
 import { Context, Effect, Layer, type Schema } from "effect";
 import { lookupMatch, termsMatch } from "./blind-sql";
 import { KeyDestroyed } from "./errors";
@@ -8,9 +7,13 @@ import { Keyring } from "./keyring";
 import type { KeyScope } from "./scope";
 import type { ScopeKeys } from "./scope-keys";
 import { openRow, sealRow } from "./sealed-row";
-import type { CellSchemas, Columns, SealedTable } from "./sealed-table";
-
-type Row = Readonly<Record<string, unknown>>;
+import {
+  type CellSchemas,
+  type Columns,
+  columnOf,
+  type Row,
+  type SealedTable,
+} from "./sealed-table";
 
 type LookupValues<T extends Table, L extends Columns<T>> = {
   readonly [K in L]: T["_"]["columns"][K]["_"]["notNull"] extends true
@@ -89,15 +92,6 @@ export class SealedTables extends Context.Tag("@avazal/crypto/SealedTables")<
 
 const NOTHING = sql`false`;
 
-const columnOf = (table: Table, column: string): PgColumn => {
-  const found: Record<string, PgColumn> = getTableColumns(table);
-  const definition = found[column];
-  if (definition === undefined) {
-    throw new Error(`no column ${column}`);
-  }
-  return definition;
-};
-
 export const makeSealedTables = Effect.gen(function* () {
   const keyring = yield* Keyring;
 
@@ -166,11 +160,11 @@ export const makeSealedTables = Effect.gen(function* () {
     match: (spec, scopeId, query, tags) =>
       withKeys(spec.scope[1](scopeId), (keys) =>
         termsMatch(keys, columnOf(spec.table, "searchTerms"), query, tags)
-      ),
+      ).pipe(Effect.withSpan("SealedTables.match")),
     lookup: (spec, column, scopeId, value) =>
       withKeys(spec.scope[1](scopeId), (keys) =>
         lookupMatch(keys, columnOf(spec.table, column), value)
-      ),
+      ).pipe(Effect.withSpan("SealedTables.lookup")),
   });
 });
 

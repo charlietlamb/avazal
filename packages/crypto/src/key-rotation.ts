@@ -142,7 +142,7 @@ export const KeyRotationLive = (registry: SealedRegistry) =>
           keys.map(
             (key): RotationTicket => ({ scope: key.scope, keyId: key.id })
           )
-        );
+        ).pipe(Effect.withSpan("KeyRotation.pending"));
 
       return KeyRotation.of({ start, step, pending });
     })

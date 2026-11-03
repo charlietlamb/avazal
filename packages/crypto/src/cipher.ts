@@ -62,11 +62,7 @@ export const CipherLive = Layer.effect(
             Effect.try({
               try: () =>
                 openEnvelope(
-                  liveKey(
-                    material,
-                    material.content,
-                    () => new OpenError({ reason: "key material was evicted" })
-                  ),
+                  liveKey(material, material.content, "open"),
                   aad,
                   sealed
                 ),

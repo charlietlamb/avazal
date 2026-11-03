@@ -1,10 +1,8 @@
 import type { SearchQuery } from "@avazal/schema/search-query";
 import type { SQL, Table } from "drizzle-orm";
 import { Effect, Runtime } from "effect";
-import type { CellSchemas, Columns, SealedTable } from "./sealed-table";
+import type { CellSchemas, Columns, Row, SealedTable } from "./sealed-table";
 import { type Opened, type Sealed, SealedTables } from "./sealed-tables";
-
-type Row = Readonly<Record<string, unknown>>;
 
 export interface SealedTablesAsync {
   readonly lookup: <
