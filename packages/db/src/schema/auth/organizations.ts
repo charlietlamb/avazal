@@ -1,10 +1,5 @@
-import {
-  index,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { instant } from "../columns";
 
 export const organization = pgTable(
   "organization",
@@ -15,7 +10,7 @@ export const organization = pgTable(
     logo: text("logo"),
     metadata: text("metadata"),
     autoJoinDomain: text("auto_join_domain"),
-    createdAt: timestamp("created_at").notNull(),
+    createdAt: instant("created_at").notNull(),
   },
   (table) => [
     index("organization_name_idx").on(table.name),

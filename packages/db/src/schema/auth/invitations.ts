@@ -1,4 +1,5 @@
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, pgTable, text } from "drizzle-orm/pg-core";
+import { instant } from "../columns";
 import { organization } from "./organizations";
 import { user } from "./users";
 
@@ -12,11 +13,11 @@ export const invitation = pgTable(
     email: text("email").notNull(),
     role: text("role"),
     status: text("status").notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
+    expiresAt: instant("expires_at").notNull(),
     inviterId: text("inviter_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").notNull(),
+    createdAt: instant("created_at").notNull(),
   },
   (table) => [
     index("invitation_email_idx").on(table.email),
