@@ -116,7 +116,7 @@
     "bench:meetings": "bun run db:up && bun packages/contacts/bench/meetings.ts",
     "bench:people": "bun run db:up && bun packages/contacts/bench/people.ts",
     "test:integration": "bash scripts/e2e/integration.sh",
-    "test:contract": "bash scripts/e2e/with-secrets.sh contract slack -- bun --cwd packages/contract contract",
+    "test:contract": "bash scripts/e2e/with-secrets.sh e2e -- bun --cwd packages/contract contract",
     "test:quarantine": "E2E_QUARANTINE=only bash scripts/e2e/integration.sh",
     "stack": "bash apps/web/e2e/stack.sh bash -c 'echo \"web=$E2E_WEB_URL server=$AUTH_SERVER_URL gmail-control=$E2E_GMAIL_CONTROL_URL\"; sleep infinity'",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",

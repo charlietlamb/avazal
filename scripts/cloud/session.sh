@@ -6,8 +6,8 @@ export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
 cd "$ROOT"
 
 bun scripts/cloud/secrets.ts
-if [ -s .e2e/namespace.env ]; then
-  bash scripts/e2e/with-secrets.sh namespace -- bun scripts/e2e/namespace-login.ts
+if [ -s .e2e/e2e.env ]; then
+  bash scripts/e2e/with-secrets.sh e2e -- bun scripts/e2e/namespace-login.ts
 fi
 
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then

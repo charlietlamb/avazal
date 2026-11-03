@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const API = process.env.INFISICAL_API_URL ?? "https://app.infisical.com/api";
-const ENVIRONMENTS = ["contract", "slack", "namespace"] as const;
+const environment = process.env.INFISICAL_E2E_ENV ?? "dev";
+const secretPath = process.env.INFISICAL_E2E_PATH ?? "/e2e";
 const clientId = process.env.INFISICAL_E2E_CLIENT_ID;
 const clientSecret = process.env.INFISICAL_E2E_CLIENT_SECRET;
 const projectId = process.env.INFISICAL_E2E_PROJECT_ID;
@@ -28,17 +29,17 @@ if (!login.ok) {
 }
 const { accessToken } = (await login.json()) as { accessToken: string };
 
-const secretsFor = async (environment: string) => {
+const readSecrets = async () => {
   const url = new URL(`${API}/v3/secrets/raw`);
   url.searchParams.set("workspaceId", projectId);
   url.searchParams.set("environment", environment);
-  url.searchParams.set("secretPath", "/");
+  url.searchParams.set("secretPath", secretPath);
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
     throw new Error(
-      `Infisical ${environment} read failed with ${response.status}`
+      `Infisical ${environment}${secretPath} read failed with ${response.status}`
     );
   }
   return ((await response.json()) as { secrets: RawSecret[] }).secrets;
@@ -47,15 +48,14 @@ const secretsFor = async (environment: string) => {
 const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
 
 mkdirSync(out, { recursive: true, mode: 0o700 });
-for (const environment of ENVIRONMENTS) {
-  const secrets = await secretsFor(environment);
-  const path = join(out, `${environment}.env`);
-  writeFileSync(
-    path,
-    secrets
-      .map((secret) => `${secret.secretKey}=${quote(secret.secretValue)}`)
-      .join("\n"),
-    { mode: 0o600 }
-  );
-  process.stdout.write(`${environment}: ${secrets.length} secrets\n`);
-}
+const secrets = await readSecrets();
+writeFileSync(
+  join(out, "e2e.env"),
+  secrets
+    .map((secret) => `${secret.secretKey}=${quote(secret.secretValue)}`)
+    .join("\n"),
+  { mode: 0o600 }
+);
+process.stdout.write(
+  `${environment}${secretPath}: ${secrets.length} secrets\n`
+);

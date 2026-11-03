@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+import {
+  type Desktop,
+  deepLink,
+  launchDesktop,
+  signInDesktop,
+} from "../desktop";
 
 const RETURN_URL = /\/desktop\/return\?next=/;
 
@@ -34,8 +39,6 @@ test("connecting Gmail runs in the browser with a ticket and returns to the app"
   expect(replay.status()).toBe(404);
   await context.close();
 
-  await openDeepLink(
-    `com.avazal.desktop://open?path=${encodeURIComponent(next)}`
-  );
+  await openDeepLink(deepLink(`open?path=${encodeURIComponent(next)}`));
   await expect(window).toHaveURL("app://avazal/settings/mailboxes");
 });

@@ -2,6 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEV_DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import {
   type Browser,
   type ElectronApplication,
@@ -10,6 +11,8 @@ import {
   type Page,
 } from "@playwright/test";
 import electronBinary from "electron";
+
+export const deepLink = (path: string) => `${DEV_DESKTOP_SCHEME}://${path}`;
 
 const APP_DIR = fileURLToPath(new URL("..", import.meta.url));
 const SIGN_IN_TIMEOUT_MS = 60_000;
@@ -165,9 +168,7 @@ export const signInDesktop = async (
     "base64url"
   );
   await context.close();
-  await desktop.openDeepLink(
-    `com.avazal.desktop://auth/callback#token=${token}`
-  );
+  await desktop.openDeepLink(deepLink(`auth/callback#token=${token}`));
   await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible({
     timeout: SIGN_IN_TIMEOUT_MS,
   });

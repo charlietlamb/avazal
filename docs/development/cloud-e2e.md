@@ -8,14 +8,14 @@ End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor 
 | - | - | - | - | - | - |
 | T0 static | `check`, `typecheck`, unit tests | `bun run check`, `bun run typecheck`, `bun run test` | Anywhere | None | Registry only |
 | T1 hermetic | Web specs, Electron specs, integration tests on a private Postgres and moto | `bun run test:e2e`, `bun run test:e2e:desktop`, `bun run test:integration` | Any Linux or macOS box | None | Loopback only, enforced |
-| T2 contract | Gmail, Calendar and Slack fakes compared with the real APIs, decoded with the app's schemas | `bun run test:contract` | Claude Code cloud, GitHub Actions | `avazal-e2e` contract | googleapis.com, slack.com |
-| T3 real Slack | Avazal QA against `avazal.slack.com` | Not built yet, see Blockers | | `avazal-e2e` slack | slack.com |
-| T4 macOS | Visible Electron on a Namespace macOS Devbox | `node scripts/e2e/mac.ts [specs]` | Any box with the namespace secrets | `avazal-e2e` namespace | Namespace APIs |
+| T2 contract | Gmail, Calendar and Slack fakes compared with the real APIs, decoded with the app's schemas | `bun run test:contract` | Claude Code cloud | `dev/e2e` | googleapis.com, slack.com |
+| T3 real Slack | Avazal QA against `avazal.slack.com` | Not built yet, see Blockers | | `dev/e2e` | slack.com |
+| T4 macOS | Visible Electron on a Namespace macOS Devbox | `node scripts/e2e/mac.ts [specs]` | Any box with the `dev/e2e` secrets | `dev/e2e` | Namespace APIs |
 
 ## Starting a session
 
 1. `bash scripts/cloud/setup.sh` installs Bun 1.3.14, Node 22, uv, `nsc`, Postgres, xvfb, Electron's system libraries and Playwright Chromium. It is idempotent and needs no secrets. On macOS it installs Postgres with Homebrew when missing.
-2. `bash scripts/cloud/session.sh` runs when `INFISICAL_E2E_CLIENT_ID`, `INFISICAL_E2E_CLIENT_SECRET` and `INFISICAL_E2E_PROJECT_ID` are set. It writes `.e2e/<env>.env` (ignored, mode 600) and logs `nsc` in through Google federation. Without them it prints that only the hermetic tiers are available.
+2. `bash scripts/cloud/session.sh` runs when `INFISICAL_E2E_CLIENT_ID`, `INFISICAL_E2E_CLIENT_SECRET` and `INFISICAL_E2E_PROJECT_ID` are set. It writes `.e2e/e2e.env` (ignored, mode 600) and logs `nsc` in through Google federation. Without them it prints that only the hermetic tiers are available.
 
 Provider wiring:
 
@@ -41,15 +41,15 @@ Provider wiring:
 
 ## Secrets
 
-Infisical project `avazal-e2e` (separate from `avazal`, whose plan allows three environments). Environments `contract`, `slack` and `namespace`. One machine identity, `avazal-e2e-cloud`, with Universal Auth (1 hour access tokens, 90 day client secret) and the Viewer role on this project only. Per-environment roles need Infisical Enterprise.
+Infisical project `avazal`, environment `dev`, folder `/e2e`. Machine identity `avazal-e2e-cloud` uses Universal Auth (1 hour access tokens, 90 day client secret) with the Viewer role. The free plan has no per-environment roles, so this identity can also read `staging` and `prod`; give its credentials only to environments you would trust with them, or upgrade to scope it to `dev`.
 
-| Environment | Keys |
+| Key | Purpose |
 | - | - |
-| contract | `GOOGLE_TEST_CLIENT_ID`, `GOOGLE_TEST_CLIENT_SECRET`, `GMAIL_TEST_REFRESH_TOKEN`, `SLACK_JIMBOB_TOKEN` (pending) |
-| slack | the Google keys above, `SLACK_E2E_CLIENT_ID` and `SLACK_E2E_CLIENT_SECRET` (pending) |
-| namespace | `GCP_SA_KEY_JSON`, `NSC_TENANT_ID`, `NSC_DEVBOX` |
+| `GOOGLE_TEST_CLIENT_ID`, `GOOGLE_TEST_CLIENT_SECRET`, `GMAIL_TEST_REFRESH_TOKEN` | Parity Tester's mailbox, read-only Gmail and Calendar |
+| `GCP_SA_KEY_JSON`, `NSC_TENANT_ID`, `NSC_DEVBOX` | Namespace federation and the macOS Devbox |
+| `SLACK_E2E_CLIENT_ID`, `SLACK_E2E_CLIENT_SECRET`, `SLACK_JIMBOB_TOKEN` | Avazal E2E Slack app and Jim Bob (pending) |
 
-The Gmail refresh token belongs to Parity Tester (`charlielambdev@gmail.com`) and has read-only Gmail and Calendar scopes. It was issued by the `avazal-e2e` Google Cloud project, whose OAuth app is published to production without verification, so tokens do not expire after seven days. Slack sends Jim Bob's codes to the same inbox through plus addressing.
+`scripts/cloud/secrets.ts` writes them to `.e2e/e2e.env`; `scripts/e2e/with-secrets.sh e2e -- <command>` loads them. The Gmail refresh token was issued by the `avazal-e2e` Google Cloud project, whose OAuth app is published to production without verification, so tokens do not expire after seven days. Slack sends Jim Bob's codes to the same inbox through plus addressing.
 
 ## Namespace without a browser login
 
@@ -73,12 +73,12 @@ Devboxes are private to their creator unless created with workspace access, and 
 
 ## Known failures (not caused by this work)
 
-- Desktop `01-sign-in` handoff specs fail on this branch on macOS (hidden and visible). They fail the same way on Postgres 18.3 and LocalStack 4.9 with the guard off, so they are not caused by the new stack.
+- Fixed: desktop sign-in and web `26-desktop-handoff` failed because the specs sent `com.avazal.desktop://` links while source builds and the Vite dev web app use `com.avazal.desktop.dev` (since c2867cae). Specs now build links with the scheme the stack runs with.
 - The 82 web failures include tab overflow at 1760 and 1920 px, comparison and visual snapshots, and message-type rendering. Each needs triage into a fix or `@quarantine`.
 
 ## Blockers
 
-1. Slack Avazal E2E app (`A0CEF0ZJKQE` in `avazal.slack.com`) exists with user scopes and redirect `http://127.0.0.1:53683/callback`. Its client id and secret must be copied into Infisical `avazal-e2e`/slack as `SLACK_E2E_CLIENT_ID` and `SLACK_E2E_CLIENT_SECRET` by a person. It was also installed for Charlie automatically when created; that token is unused.
+1. Slack Avazal E2E app (`A0CEF0ZJKQE` in `avazal.slack.com`) exists with user scopes and redirect `http://127.0.0.1:53683/callback`. Its client id and secret must be copied into Infisical `avazal` `dev` `/e2e` as `SLACK_E2E_CLIENT_ID` and `SLACK_E2E_CLIENT_SECRET` by a person; reading them off the settings page is blocked for agents. It was also installed for Charlie automatically when created; that token is unused.
 2. Slack shows a reCAPTCHA to automated email-code sign-in from a headless browser (seen 3 November 2026). Jim Bob's install and Parity Tester's first session therefore need one human sign-in each, and T3 must reuse stored sessions rather than log in per run. The Gmail token can still read Slack codes for a person completing that sign-in.
 3. T3 specs (Avazal QA connected to the real workspace) are not written. They need the server-side Slack OAuth against the Avazal Dev app on port 3015 and the two items above.
 4. GitHub Actions is blocked by billing.
