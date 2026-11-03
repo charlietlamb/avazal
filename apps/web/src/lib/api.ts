@@ -1,5 +1,5 @@
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { fetchRead } from "@/lib/desktop-read";
 
 export class ApiError extends Error {
@@ -80,3 +80,9 @@ const tagOf = (body: unknown) =>
 
 export const apiErrorTag = (error: unknown) =>
   error instanceof ApiError ? tagOf(error.body) : undefined;
+
+export const apiErrorBody = <A, I>(schema: Schema.Schema<A, I>) => {
+  const decode = Schema.decodeUnknownOption(schema);
+  return (error: unknown): A | null =>
+    error instanceof ApiError ? Option.getOrNull(decode(error.body)) : null;
+};
