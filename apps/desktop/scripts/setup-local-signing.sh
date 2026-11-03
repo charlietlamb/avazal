@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-identity="Avazal Local Development"
+identity="${1:-Avazal Local Development}"
+export_dir="${AVAZAL_SIGNING_EXPORT:-}"
 if security find-identity -v -p codesigning | grep -Fq "\"$identity\""; then
   echo "$identity is ready"
   exit 0
@@ -26,4 +27,8 @@ openssl pkcs12 -export -legacy -inkey "$work/key.pem" -in "$work/cert.pem" \
 security import "$work/identity.p12" -k "$keychain" \
   -P "$(cat "$work/password")" -T /usr/bin/codesign
 security add-trusted-cert -r trustRoot -p codeSign -k "$keychain" "$work/cert.pem"
+if [[ -n "$export_dir" ]]; then
+  install -d -m 700 "$export_dir"
+  install -m 600 "$work/identity.p12" "$work/password" "$work/cert.pem" "$export_dir/"
+fi
 security find-identity -v -p codesigning

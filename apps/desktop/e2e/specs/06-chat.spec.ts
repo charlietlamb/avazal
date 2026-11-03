@@ -7,7 +7,7 @@ const CALENDAR_URL = /\/calendar/;
 const CHAT_URL = /\/chat/;
 const TRAFFIC_LIGHTS_BOTTOM = 28;
 const TRAFFIC_LIGHTS_RIGHT = 68;
-const GO_TO_EMAIL = /^Go to Email ⌘3$/;
+const GO_TO_EMAIL = /^Go to Email (?:⌘|Ctrl ?)3$/;
 const SLACK_AUTHORIZE = "http://127.0.0.1:9/slack/authorize";
 
 let desktop: Desktop;

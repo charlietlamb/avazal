@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { preferencesSearch } from "@/chat/chat-view";
@@ -56,7 +57,7 @@ export function AccountMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Account and status"
-          className={`rounded-md outline-none ${FOCUS_RING}`}
+          className={cn("rounded-md outline-none", FOCUS_RING)}
         >
           {trigger}
         </DropdownMenuTrigger>

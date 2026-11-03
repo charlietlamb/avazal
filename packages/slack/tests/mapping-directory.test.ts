@@ -81,7 +81,7 @@ describe("conversationChanges", () => {
           postingRestricted: true,
           tabs: [
             { kind: "files", label: "Files", fileId: null },
-            { kind: "canvas", label: "Canvas", fileId: id("F0CBCANVAS") },
+            { kind: "canvas", label: "", fileId: id("F0CBCANVAS") },
           ],
         },
       },

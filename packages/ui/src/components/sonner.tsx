@@ -7,6 +7,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
+import { memo } from "react";
 import "@avazal/ui/lib/css-variables";
 import { PANEL_TOASTER } from "@avazal/ui/lib/notify";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
@@ -24,6 +25,7 @@ export function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       className="toaster group"
+      dir="ltr"
       gap={8}
       icons={{
         success: <CheckCircleIcon className={ICON} weight="fill" />,
@@ -60,12 +62,13 @@ export function Toaster({ ...props }: ToasterProps) {
   );
 }
 
-export function PanelToaster() {
+export const PanelToaster = memo(function PanelToaster() {
   const { theme } = useTheme();
 
   return (
     <Sonner
       className="toaster group"
+      dir="ltr"
       expand={false}
       gap={8}
       id={PANEL_TOASTER}
@@ -83,4 +86,4 @@ export function PanelToaster() {
       visibleToasts={3}
     />
   );
-}
+});

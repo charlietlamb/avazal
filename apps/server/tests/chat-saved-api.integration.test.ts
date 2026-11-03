@@ -368,6 +368,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           dmsTab: false,
           dmAvatars: true,
           hideMuted: false,
+          sidebarShow: "all",
         },
       ]);
 

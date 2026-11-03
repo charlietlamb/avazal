@@ -5,12 +5,9 @@ import { TestAiQueueResources } from "@avazal/ai/test-ai-queue";
 import { DatabaseConfig } from "@avazal/db/config";
 import { TestAttachmentBucket } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueueResources } from "@avazal/mail/test-outbox-queue";
+import { localstackUrl } from "@avazal/testing/localstack";
 import { adminQuery } from "@avazal/testing/test-database";
-import {
-  localstackUrl,
-  TestQueue,
-  type TestQueueShape,
-} from "@avazal/testing/test-queue";
+import { TestQueue, type TestQueueShape } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { Config, Effect, Redacted } from "effect";
 

@@ -7,6 +7,7 @@
     "./auth-session": "./src/auth-session.ts",
     "./effect-test": "./src/effect-test.ts",
     "./fixtures": "./src/fixtures.ts",
+    "./localstack": "./src/localstack.ts",
     "./test-database": "./src/test-database.ts",
     "./test-bucket": "./src/test-bucket.ts",
     "./test-queue": "./src/test-queue.ts",
@@ -25,6 +26,7 @@
   "dependencies": {
     "@avazal/db": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@aws-sdk/client-kms": "catalog:",
     "@aws-sdk/client-s3": "catalog:",
     "@aws-sdk/client-sqs": "catalog:",
     "drizzle-orm": "catalog:",

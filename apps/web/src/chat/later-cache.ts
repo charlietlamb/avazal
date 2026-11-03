@@ -7,6 +7,8 @@ import {
   LaterState,
 } from "@avazal/schema/chat-saved";
 
+import { messageKeyOf, sameMessageKey } from "@/chat/message-key";
+
 export const LATER_STATES = LaterState.literals;
 
 export interface LaterPatch {
@@ -24,15 +26,10 @@ export type LaterChange =
   | { readonly kind: "remove"; readonly key: LaterKey }
   | { readonly kind: "server"; readonly item: LaterItem };
 
-export const laterKeyOf = (message: ChatMessage): LaterKey => ({
-  conversationId: message.conversationId,
-  messageId: message.id,
-});
-
 const changeKey = (change: LaterChange): LaterKey => {
   switch (change.kind) {
     case "save":
-      return laterKeyOf(change.message);
+      return messageKeyOf(change.message);
     case "server":
       return change.item;
     default:
@@ -40,15 +37,13 @@ const changeKey = (change: LaterChange): LaterKey => {
   }
 };
 
-const sameKey = (left: LaterKey, right: LaterKey) =>
-  left.conversationId === right.conversationId &&
-  left.messageId === right.messageId;
-
 export const findLater = (
   pages: readonly (LaterPage | undefined)[],
   key: LaterKey
 ) =>
-  pages.flatMap((page) => page?.items ?? []).find((item) => sameKey(item, key));
+  pages
+    .flatMap((page) => page?.items ?? [])
+    .find((item) => sameMessageKey(item, key));
 
 const nextLater = (
   previous: LaterItem | undefined,
@@ -58,7 +53,7 @@ const nextLater = (
     case "save":
       return (
         previous ?? {
-          ...laterKeyOf(change.message),
+          ...messageKeyOf(change.message),
           state: "in_progress",
           remindAt: null,
           savedAt: change.savedAt,
@@ -102,12 +97,12 @@ const placed = (
   state: LaterState,
   { key, next, previous }: Move
 ): readonly LaterItem[] => {
-  const others = items.filter((item) => !sameKey(item, key));
+  const others = items.filter((item) => !sameMessageKey(item, key));
   if (next === null || next.state !== state) {
     return others;
   }
   return previous?.state === state && others.length < items.length
-    ? items.map((item) => (sameKey(item, key) ? next : item))
+    ? items.map((item) => (sameMessageKey(item, key) ? next : item))
     : [next, ...others];
 };
 

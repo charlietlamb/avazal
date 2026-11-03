@@ -17,7 +17,7 @@ import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { Clock, Duration, Effect, Layer, Schema } from "effect";
 import { ChatSync } from "../src/services/chat-sync";
 import { ROSTER_CHUNK } from "../src/services/directory-sync";
@@ -35,7 +35,7 @@ import {
   takeJobs,
 } from "./harness";
 
-const { alice, bob, general, team } = DEFAULT_WORKSPACE;
+const { alice, bob, general, secret, team } = DEFAULT_WORKSPACE;
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -173,6 +173,49 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
             .where(eq(chatMembership.accountId, toAccountId(second.accountId)))
         );
         expect(memberships.length).toBeGreaterThan(0);
+      })
+  );
+
+  it.effect(
+    "a sync leaves channels the provider dropped the account from without an event",
+    () =>
+      Effect.gen(function* () {
+        const linked = yield* connect("reliability_unlisted", alice);
+        yield* drainJobs();
+        const workspaceId = yield* workspaceIdOf(linked.organizationId);
+        const accountId = toAccountId(linked.accountId);
+        const db = yield* Database;
+        const liveIn = (externalId: string) =>
+          Effect.promise(() =>
+            db
+              .select({ id: chatMembership.conversationId })
+              .from(chatMembership)
+              .innerJoin(
+                chatConversation,
+                eq(chatConversation.id, chatMembership.conversationId)
+              )
+              .where(
+                and(
+                  eq(chatMembership.accountId, accountId),
+                  eq(chatConversation.externalId, externalId),
+                  isNull(chatMembership.leftAt)
+                )
+              )
+          );
+        expect(yield* liveIn(secret)).toHaveLength(1);
+
+        const fake = yield* SlackFake;
+        yield* fake.setAutoEvents(false);
+        yield* fake.leave({ channel: secret, user: alice });
+        yield* fake.setAutoEvents(true);
+        yield* (yield* ChatSync).handle({
+          _tag: "ChatWorkspaceSync",
+          workspaceId,
+          accountId,
+        });
+
+        expect(yield* liveIn(secret)).toHaveLength(0);
+        expect(yield* liveIn(general)).toHaveLength(1);
       })
   );
 });

@@ -55,6 +55,37 @@ export const readCapped = async (
   return new Uint8Array(Buffer.concat(chunks));
 };
 
+export const readPrefix = async (
+  response: IncomingMessage,
+  maxBytes: number
+) => {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of response) {
+    const bytes = chunk as Uint8Array;
+    chunks.push(bytes.subarray(0, maxBytes - size));
+    size += bytes.byteLength;
+    if (size >= maxBytes) {
+      response.destroy();
+      break;
+    }
+  }
+  return new Uint8Array(Buffer.concat(chunks));
+};
+
+export const responseUrl = (response: IncomingMessage, requested: URL) => {
+  const { req } = response as IncomingMessage & {
+    readonly req?: {
+      readonly host?: string;
+      readonly path?: string;
+      readonly protocol?: string;
+    };
+  };
+  return req?.host === undefined || req.path === undefined
+    ? requested
+    : new URL(req.path, `${req.protocol ?? requested.protocol}//${req.host}`);
+};
+
 export const makePublicHttp = (
   { allow = isPublicAddress, resolve = systemResolve }: PublicHttpOptions,
   headers: { readonly accept: string; readonly userAgent: string }

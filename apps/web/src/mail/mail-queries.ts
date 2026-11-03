@@ -5,6 +5,7 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
+import { polled, STREAMED } from "@/data/policy";
 import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 import {
   fetchComposeDraft,
@@ -21,7 +22,7 @@ import { listScheduledSends } from "@/mail/outbox-api";
 
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 const SENDERS_STALE_MS = 5 * 60_000;
-const MAIL_STALE_MS = 30_000;
+const SCHEDULED_STALE_MS = 30_000;
 const HOLDS_POLL_MS = 30_000;
 const IMPORT_POLL_MS = 2000;
 const IMPORTING = new Set(["Connecting", "Backfilling"]);
@@ -35,6 +36,7 @@ const MAIL_KEY = ["mail"] as const;
 const LABELS_KEY = ["labels"] as const;
 
 export const INBOX_KEY = [...MAIL_KEY, "inbox"] as const;
+export const isMailKey = (key: readonly unknown[]) => key[0] === MAIL_KEY[0];
 export const THREAD_ACTION_KEY = [...MAIL_KEY, "thread-action"] as const;
 export const SEND_CHECK_KEY = [...MAIL_KEY, "send-check"] as const;
 const THREAD_KEY = [...MAIL_KEY, "thread"] as const;
@@ -43,7 +45,7 @@ export const inboxQuery = (view: MailView) =>
   queryOptions({
     queryKey: [...INBOX_KEY, view],
     queryFn: ({ signal }) => fetchInboxPage(view, inboxLimit(view), signal),
-    staleTime: MAIL_STALE_MS,
+    ...STREAMED,
     refetchInterval: (query) =>
       importing(query.state.data) ? IMPORT_POLL_MS : false,
   });
@@ -54,7 +56,7 @@ export const threadQuery = (threadId: string | null) =>
     queryFn: threadId
       ? ({ signal }) => fetchThreadDetail(threadId, signal)
       : skipToken,
-    staleTime: MAIL_STALE_MS,
+    ...STREAMED,
     meta: MISSING_INLINE,
   });
 
@@ -86,7 +88,7 @@ export const composeSendersQuery = (accountId: string | undefined) =>
   queryOptions({
     queryKey: ["send-as", accountId ?? "default"],
     queryFn: ({ signal }) => fetchComposeSenders(accountId, signal),
-    staleTime: SENDERS_STALE_MS,
+    ...polled(SENDERS_STALE_MS),
     meta: INLINE_ERRORS,
   });
 
@@ -96,13 +98,14 @@ export const scheduledQuery = () =>
   queryOptions({
     queryKey: SCHEDULED_KEY,
     queryFn: ({ signal }) => listScheduledSends(signal),
-    staleTime: MAIL_STALE_MS,
+    ...polled(SCHEDULED_STALE_MS),
   });
 
 export const labelsQuery = () =>
   queryOptions({
     queryKey: LABELS_KEY,
     queryFn: ({ signal }) => fetchLabels(signal),
+    ...STREAMED,
   });
 
 export const refreshMail = (queryClient: QueryClient) =>

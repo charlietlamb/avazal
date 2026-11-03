@@ -10,7 +10,7 @@ import {
   SynchronizedRef,
 } from "effect";
 
-export const METHOD_UNITS = {
+const METHOD_UNITS = {
   "users.getProfile": 1,
   "messages.list": 5,
   "messages.get": 5,

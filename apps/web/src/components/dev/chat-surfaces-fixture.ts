@@ -1,14 +1,15 @@
 import type { Member } from "@avazal/schema/chat";
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
-import type { ChatList, ListItem } from "@avazal/schema/chat-lists";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type {
   BookmarkList,
   CanvasDocument,
   FileEntry,
   HuddlesPage,
-  ProviderLink,
 } from "@avazal/schema/chat-surfaces";
+import type { ProviderLink } from "@avazal/schema/provider-link";
+import type { Task, TaskSource } from "@avazal/schema/tasks";
+import { launchTracker } from "@avazal/testing/chat-board-surfaces";
 import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   conversationIdOf,
@@ -287,121 +288,54 @@ export const FIXTURE_CANVAS: CanvasDocument = {
   link: link("docs/T0AUTUMN/F0PILOTPLAN"),
 };
 
-const STATUS = [
-  { id: "progress", label: "In progress", color: "blue" },
-  { id: "done", label: "Done", color: "green" },
-  { id: "review", label: "In review", color: "purple" },
-  { id: "todo", label: "Not started", color: null },
-] as const;
-
-const item = (
-  id: string,
-  title: string,
-  status: (typeof STATUS)[number]["id"],
-  assignee: string,
-  due: string,
-  comments: number
-): ListItem => ({
+const edgeTask = (id: string, values: Task["values"]): Task => ({
   id: Id.make(id),
-  cells: {
-    item: { _tag: "Text", text: title },
-    status: { _tag: "Select", optionIds: [status] },
-    assignee: { _tag: "Person", memberIds: [member(assignee)] },
-    due: { _tag: "Date", date: due },
-    comments: { _tag: "Comments", count: comments },
-  },
+  values,
+  createdAt: null,
+  createdBy: null,
+  updatedAt: null,
+  comments: null,
 });
 
-export const FIXTURE_LIST: ChatList = {
-  fileId: LAUNCH_TRACKER_ID,
-  title: "Q4 launch tracker",
-  columns: [
-    {
-      id: "item",
-      name: "Item",
-      kind: "text",
-      primary: true,
-      editable: true,
-      options: [],
+const EDGE_TASKS: readonly Task[] = [
+  edgeTask("Rec0MENTION", {
+    ColItem: {
+      _tag: "Text",
+      rich: {
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [
+              { _tag: "MemberMention", memberId: member("U0SARAH") },
+              {
+                _tag: "Text",
+                text: " can we ship a tool to swap customer IDs and emails for support before the November invoice run?",
+              },
+            ],
+          },
+        ],
+      },
     },
-    {
-      id: "status",
-      name: "Status",
-      kind: "select",
-      primary: false,
-      editable: true,
-      options: STATUS.map((option) => ({ ...option })),
-    },
-    {
-      id: "assignee",
-      name: "Assignee",
-      kind: "person",
-      primary: false,
-      editable: false,
-      options: [],
-    },
-    {
-      id: "due",
-      name: "Due",
-      kind: "date",
-      primary: false,
-      editable: true,
-      options: [],
-    },
-    {
-      id: "comments",
-      name: "Comments",
-      kind: "comments",
-      primary: false,
-      editable: false,
-      options: [],
-    },
-  ],
-  items: [
-    item(
-      "Rec1",
-      "Credit balance on pilot dashboard",
-      "progress",
-      "U0MAYA",
-      "2026-10-31",
-      2
-    ),
-    item(
-      "Rec2",
-      "Rate card in billing settings",
-      "done",
-      "U0DANIEL",
-      "2026-10-14",
-      4
-    ),
-    item(
-      "Rec3",
-      "Invoice layout v3 to production",
-      "review",
-      "U0CHARLIE",
-      "2026-10-28",
-      1
-    ),
-    item("Rec4", "Usage-based pricing FAQ", "todo", "U0SARAH", "2026-11-07", 0),
-    item(
-      "Rec5",
-      "Proration lines on test invoices",
-      "done",
-      "U0DANIEL",
-      "2026-10-20",
-      0
-    ),
-    item(
-      "Rec6",
-      "First credit-based invoice run",
-      "todo",
-      "U0MAYA",
-      "2026-11-03",
-      0
-    ),
-  ],
+    ColDone: { _tag: "Checkbox", checked: false },
+    ColDue: { _tag: "Date", date: "2026-10-20" },
+  }),
+  edgeTask("Rec0UNTITLED", {
+    ColDone: { _tag: "Checkbox", checked: false },
+  }),
+];
+
+export const FIXTURE_TASKS: TaskSource = {
+  ref: {
+    _tag: "SlackList",
+    conversationId: conversationIdOf("C0DESIGN"),
+    fileId: LAUNCH_TRACKER_ID,
+  },
+  title: launchTracker.title,
+  fields: launchTracker.fields,
+  tasks: [...launchTracker.tasks, ...EDGE_TASKS],
   members: SURFACE_MEMBERS,
   link: link("lists/T0AUTUMN/F0Q4TRACKER"),
+  capabilities: { create: true, comments: "native" },
 };
 
 const bookmark = (

@@ -2,6 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEV_DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import {
   type Browser,
   type ElectronApplication,
@@ -10,6 +11,8 @@ import {
   type Page,
 } from "@playwright/test";
 import electronBinary from "electron";
+
+export const deepLink = (path: string) => `${DEV_DESKTOP_SCHEME}://${path}`;
 
 const APP_DIR = fileURLToPath(new URL("..", import.meta.url));
 const SIGN_IN_TIMEOUT_MS = 60_000;
@@ -31,7 +34,10 @@ export interface Desktop {
 export const launchDesktop = async (
   userData = mkdtempSync(join(tmpdir(), "avazal-desktop-"))
 ): Promise<Desktop> => {
-  if (process.env.E2E_DESKTOP_VISIBLE && !process.env.NSC_INSTANCE_ID) {
+  const isolatedDisplay =
+    Boolean(process.env.NSC_INSTANCE_ID) ||
+    process.env.E2E_DESKTOP_DISPLAY === "xvfb";
+  if (process.env.E2E_DESKTOP_VISIBLE && !isolatedDisplay) {
     throw new Error(
       "Visible Electron QA is disabled on this shared desktop. Run hidden tests instead."
     );
@@ -54,6 +60,10 @@ export const launchDesktop = async (
       : {}),
     args: [
       "--use-mock-keychain",
+      ...(process.platform === "linux" ? ["--password-store=basic"] : []),
+      ...(process.platform === "linux" && process.getuid?.() === 0
+        ? ["--no-sandbox"]
+        : []),
       ...(process.env.E2E_GPU_MEMORY_MB
         ? [`--force-gpu-mem-available-mb=${process.env.E2E_GPU_MEMORY_MB}`]
         : []),
@@ -91,7 +101,9 @@ export const launchDesktop = async (
   const window = await app.firstWindow();
   if (process.env.E2E_DESKTOP_VISIBLE) {
     await app.evaluate(({ app: electronApp, BrowserWindow }) => {
-      electronApp.setActivationPolicy("regular");
+      if (process.platform === "darwin") {
+        electronApp.setActivationPolicy("regular");
+      }
       electronApp.focus({ steal: true });
       for (const window of BrowserWindow.getAllWindows()) {
         window.setFocusable(true);
@@ -156,9 +168,7 @@ export const signInDesktop = async (
     "base64url"
   );
   await context.close();
-  await desktop.openDeepLink(
-    `com.avazal.desktop://auth/callback#token=${token}`
-  );
+  await desktop.openDeepLink(deepLink(`auth/callback#token=${token}`));
   await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible({
     timeout: SIGN_IN_TIMEOUT_MS,
   });

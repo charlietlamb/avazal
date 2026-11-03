@@ -7,7 +7,7 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import {
-  ChatAccountStatus,
+  ChatAccount,
   ChatEmoji,
   ChatOrg,
   Conversation,
@@ -57,9 +57,15 @@ import {
   OperationId,
   OperationReceipt,
 } from "./chat-operation-result";
-import { ChatOperations } from "./chat-operations";
 import { ProfilePhotoRequest } from "./chat-profile-photo";
 import { RichText } from "./chat-rich-text";
+import { SidebarEdit } from "./chat-sidebar-edits";
+import {
+  DEFAULT_SECTIONS,
+  SidebarImported,
+  SidebarSection,
+  SlackSidebarSnapshot,
+} from "./chat-sidebar-sections";
 import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
 import { ResolvedRefs } from "./refs/refs-api";
@@ -78,15 +84,6 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
-
-export const ChatAccount = Schema.Struct({
-  id: ChatAccountId,
-  workspaceId: ChatWorkspaceId,
-  memberId: ExternalId,
-  status: ChatAccountStatus,
-  operations: Schema.optional(ChatOperations),
-});
-export type ChatAccount = typeof ChatAccount.Type;
 
 export const SyncProgress = Schema.Struct({
   conversations: Schema.NonNegativeInt,
@@ -126,6 +123,9 @@ export type SidebarScope = typeof SidebarScope.Type;
 export const SidebarPage = Schema.Struct({
   workspace: Workspace,
   rows: Schema.Array(SidebarRow),
+  sections: Schema.optionalWith(Schema.Array(SidebarSection), {
+    default: () => DEFAULT_SECTIONS,
+  }),
   members: Schema.Array(Member),
   orgs: Schema.Array(ChatOrg),
 });
@@ -644,6 +644,38 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(FollowedThreadsSnapshot)
       .addSuccess(FollowedThreadsImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "importSidebarSections",
+      "/v1/chat/workspaces/:workspaceId/sidebar-import"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SlackSidebarSnapshot)
+      .addSuccess(SidebarImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.patch(
+      "editSidebarSections",
+      "/v1/chat/workspaces/:workspaceId/sidebar-sections"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SidebarEdit)
+      .addSuccess(Schema.Array(SidebarSection))
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "resetSidebarSections",
+      "/v1/chat/workspaces/:workspaceId/sidebar-import/reset"
+    )
+      .setPath(WorkspacePath)
+      .addSuccess(SidebarImported)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

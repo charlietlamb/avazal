@@ -7,14 +7,10 @@ import {
   documentBinding,
   fileNode,
 } from "@avazal/db/schema";
-import { objectKind } from "@avazal/refs/object-kinds";
+import { objectKind, summariesByRef } from "@avazal/refs/object-kinds";
 import type { DocumentId } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import {
-  FileProvider,
-  type RefKey,
-  refKey,
-} from "@avazal/schema/refs/object-ref";
+import { FileProvider } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
@@ -147,19 +143,16 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
           )
         ) ?? sql`false`
       ).pipe(
-        Effect.map(
-          (documents) =>
-            new Map<RefKey, ObjectSummary>(
-              refs.flatMap((ref) => {
-                const row = documents.find((candidate) =>
-                  ref._tag === "Avazal"
-                    ? candidate.id === ref.id
-                    : candidate.provider === ref.provider &&
-                      candidate.remoteObjectId === ref.fileId
-                );
-                return row === undefined ? [] : [[refKey(ref), summaryOf(row)]];
-              })
-            )
+        Effect.map((documents) =>
+          summariesByRef(refs, (ref) => {
+            const row = documents.find((candidate) =>
+              ref._tag === "Avazal"
+                ? candidate.id === ref.id
+                : candidate.provider === ref.provider &&
+                  candidate.remoteObjectId === ref.fileId
+            );
+            return row && summaryOf(row);
+          })
         ),
         Effect.withSpan("DocumentObjectKind.resolve")
       ),

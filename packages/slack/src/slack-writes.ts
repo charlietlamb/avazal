@@ -14,6 +14,7 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Clock, Effect, Option, Ref, Schedule, Schema, Stream } from "effect";
+import { cursorPages } from "./cursor-pages";
 import { fallbackText } from "./mapping/fallback-text";
 import { messageChanges } from "./mapping/from-history";
 import { mrkdwnToRichText } from "./mapping/mrkdwn";
@@ -31,7 +32,7 @@ import {
   UploadTarget,
 } from "./schemas/responses";
 import type { SlackMethod } from "./tiers";
-import { nextCursor, type Params, type WireError } from "./wire";
+import type { Params, WireError } from "./wire";
 
 const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 
@@ -325,28 +326,17 @@ export const makeWrites = (
 
   const scheduled = () =>
     Effect.gen(function* () {
-      const seen = new Set<string>();
-      const pages = Stream.paginateEffect(Option.none<string>(), (cursor) =>
-        Effect.gen(function* () {
-          const { result } = yield* call(
+      const entries = yield* cursorPages((cursor) =>
+        Effect.map(
+          call(
             "chat.scheduledMessages.list",
-            { limit: SCHEDULED_PAGE, cursor: Option.getOrUndefined(cursor) },
+            { limit: SCHEDULED_PAGE, cursor },
             ScheduledList
-          );
-          const next = nextCursor(result);
-          if (Option.isSome(next)) {
-            if (seen.has(next.value)) {
-              return yield* new Transient({
-                reason: "Slack repeated a scheduled messages cursor",
-              });
-            }
-            seen.add(next.value);
-          }
-          return [result.scheduled_messages, Option.map(next, Option.some)];
-        })
-      );
-      const entries = yield* pages.pipe(
-        Stream.mapConcat((page) => page),
+          ),
+          ({ result }) => result
+        )
+      ).pipe(
+        Stream.mapConcat((page) => page.scheduled_messages),
         Stream.runFold(new Map<string, ScheduledSend>(), (all, entry) =>
           all.set(entry.id, {
             id: ExternalId.make(entry.id),

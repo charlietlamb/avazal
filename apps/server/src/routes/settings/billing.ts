@@ -1,16 +1,31 @@
 import { Billing } from "@avazal/billing/billing";
-import { HttpApiError } from "@effect/platform";
+import { AvazalApi } from "@avazal/schema/avazal-api";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { requirePermission } from "../../http/permit";
 
-export const billingAccount = () =>
-  Effect.gen(function* () {
-    const member = yield* requirePermission({ billing: ["read"] });
-    return yield* (yield* Billing).account({ id: member.organizationId });
-  }).pipe(
-    Effect.catchTag(
-      "BillingUnavailable",
-      () => new HttpApiError.ServiceUnavailable()
-    ),
-    Effect.withSpan("BillingApi.account")
-  );
+export const BillingLive = HttpApiBuilder.group(
+  AvazalApi,
+  "billing",
+  (handlers) =>
+    Effect.gen(function* () {
+      const billing = yield* Billing;
+
+      return handlers
+        .handle("account", () =>
+          requirePermission({ billing: ["read"] }).pipe(
+            Effect.flatMap((member) =>
+              billing.account({ id: member.organizationId })
+            ),
+            Effect.catchTag(
+              "BillingUnavailable",
+              () => new HttpApiError.ServiceUnavailable()
+            ),
+            Effect.withSpan("BillingApi.account")
+          )
+        )
+        .handle("access", () =>
+          Effect.void.pipe(Effect.withSpan("BillingApi.access"))
+        );
+    })
+);

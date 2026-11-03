@@ -52,14 +52,15 @@ const connectWithChannel = (
 
 const rawGet = (
   session: { readonly jar: { readonly header: () => string } },
-  path: string
+  path: string,
+  headers: Record<string, string> = {}
 ) =>
   Effect.gen(function* () {
     const fetch = yield* makeFetch;
     return yield* Effect.promise(async () => {
       const response = await fetch(
         new Request(`${API}${path}`, {
-          headers: { cookie: session.jar.header() },
+          headers: { ...headers, cookie: session.jar.header() },
         })
       );
       return {
@@ -67,6 +68,7 @@ const rawGet = (
         contentType: response.headers.get("content-type"),
         disposition: response.headers.get("content-disposition"),
         cache: response.headers.get("cache-control"),
+        range: response.headers.get("content-range"),
         text: await response.text(),
       };
     });
@@ -417,11 +419,37 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
             contentType: "image/png",
             disposition: `inline; filename="zebra.png"; filename*=UTF-8''zebra.png`,
             cache: "private, max-age=300",
+            range: null,
             text: "png-bytes!",
           },
           `attachment; filename="zebra.png"; filename*=UTF-8''zebra.png`,
           "png-bytes!",
         ]);
+
+        const partial = yield* rawGet(
+          session,
+          `/v1/chat/workspaces/${workspaceId}/files/${image}?variant=full`,
+          { range: "bytes=4-" }
+        );
+        const ignored = yield* rawGet(
+          session,
+          `/v1/chat/workspaces/${workspaceId}/files/${image}?variant=full`,
+          { range: "bytes=0-1,4-5" }
+        );
+        expect([
+          [partial.status, partial.range, partial.text],
+          [ignored.status, ignored.range, ignored.text],
+        ]).toEqual([
+          [206, "bytes 4-9/10", "bytes!"],
+          [200, null, "png-bytes!"],
+        ]);
+
+        const embedded = yield* upload("canvas-shot.png", "image/png", "shot");
+        const unshared = yield* rawGet(
+          session,
+          `/v1/chat/workspaces/${workspaceId}/files/${embedded}?variant=full`
+        );
+        expect([unshared.status, unshared.text]).toEqual([200, "shot"]);
 
         const stranger = yield* connectSlack("surf-stranger");
         const foreign = yield* rawGet(

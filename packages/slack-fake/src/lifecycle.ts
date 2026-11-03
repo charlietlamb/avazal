@@ -3,7 +3,6 @@ import {
   audienceOf,
   conversationOf,
   isPublic,
-  liveTokenHolders,
   nextTs,
   revokeTokens,
   type WorkspaceState,
@@ -64,17 +63,4 @@ export const revokeUser = (
 ): FakeEvent => {
   revokeTokens(workspace, (token) => token.userId === userId);
   return tokensRevoked(workspace, now, userId);
-};
-
-export const uninstallApp = (
-  workspace: WorkspaceState,
-  now: number
-): FakeEvent => {
-  const userIds = [...liveTokenHolders(workspace)];
-  workspace.installed = false;
-  revokeTokens(workspace, () => true);
-  return {
-    event: { type: "app_uninstalled", event_ts: nextTs(workspace, now) },
-    userIds,
-  };
 };

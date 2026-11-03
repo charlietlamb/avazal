@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 import { brandDomain, brandRefreshError } from "@/settings/brand-refresh";
 
 const failure = (tag: string) =>
-  new MailRequestError("/v1/org/brand/refresh", 404, { _tag: tag });
+  new ApiError("/v1/org/brand/refresh", 404, { _tag: tag });
 
 describe("brandDomain", () => {
   test("prefers the domain the workspace already opened", () => {

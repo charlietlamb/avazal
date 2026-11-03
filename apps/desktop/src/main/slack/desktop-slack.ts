@@ -4,20 +4,19 @@ import type {
   SlackThreadRequest,
   SlackWorkspaceRef,
 } from "@avazal/schema/desktop";
-import { Effect, Stream } from "effect";
+import { Cause, Effect, type Layer, type ManagedRuntime, Stream } from "effect";
 import type { ApiResult } from "../protocol";
-import type { SlackApi } from "./api";
 import type { FullSyncSwitch } from "./full-sync-switch";
 import { SlackImport } from "./import";
+import { ImportApi } from "./import-api";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
-import { makeSlackSync } from "./sync";
+import { SlackSnapshotSync } from "./snapshot-sync";
 import type { SlackView } from "./view";
-import { readFollowedThreads } from "./web-api";
-
-const THREADS_INTERVAL_MS = 15 * 60 * 1000;
 
 type SlackImportShape = typeof SlackImport.Service;
+type SlackRuntime = ReturnType<typeof makeSlackRuntime>;
+type SlackServices = ManagedRuntime.ManagedRuntime.Context<SlackRuntime>;
 
 const NO_TOKEN = Promise.resolve(null);
 
@@ -28,7 +27,7 @@ export const makeDesktopSlack = ({
   fullSync,
 }: {
   readonly view: SlackView;
-  readonly api: Promise<SlackApi>;
+  readonly api: Promise<Layer.Layer<ImportApi>>;
   readonly emit: (statuses: SlackImportStatuses) => void;
   readonly fullSync: FullSyncSwitch;
 }) => {
@@ -39,8 +38,31 @@ export const makeDesktopSlack = ({
     refresh: (teamId) =>
       fullSync.offTeam(teamId) ? NO_TOKEN : view.refresh(teamId),
   };
-  const runtime = api.then((ready) => makeSlackRuntime(gated, ready));
+  const runtime = api.then((layer) => makeSlackRuntime(gated, layer));
   let statuses: SlackImportStatuses = [];
+
+  const ready = Effect.tryPromise(() => runtime);
+
+  const settle = <E>(effect: Effect.Effect<unknown, E>) =>
+    Effect.runPromise(
+      effect.pipe(
+        Effect.asVoid,
+        Effect.catchAllCause((cause) =>
+          Cause.isInterruptedOnly(cause)
+            ? Effect.void
+            : Effect.logError("slack desktop task failed", cause)
+        )
+      )
+    );
+
+  const run = <E>(effect: Effect.Effect<unknown, E, SlackServices>) =>
+    settle(
+      Effect.flatMap(ready, (slackRuntime) =>
+        Effect.flatten(
+          Effect.promise(() => slackRuntime.runPromiseExit(effect))
+        )
+      )
+    );
 
   const publish = () => {
     const off = new Set(fullSync.offWorkspaces());
@@ -54,54 +76,40 @@ export const makeDesktopSlack = ({
   };
 
   const withImport = (use: (slack: SlackImportShape) => Effect.Effect<void>) =>
-    runtime
-      .then((ready) => ready.runPromise(Effect.flatMap(SlackImport, use)))
-      .catch(() => undefined);
+    run(Effect.flatMap(SlackImport, use));
 
-  runtime
-    .then((ready) =>
-      ready.runFork(
-        Effect.flatMap(SlackImport, (slack) =>
-          Stream.runForEach(slack.statuses, (current) =>
-            Effect.sync(() => {
-              statuses = [...current].map(([workspaceId, status]) => ({
-                workspaceId,
-                status,
-              }));
-              publish();
-            })
-          )
-        )
+  run(
+    Effect.flatMap(SlackImport, (slack) =>
+      Stream.runForEach(slack.statuses, (current) =>
+        Effect.sync(() => {
+          statuses = [...current].map(([workspaceId, status]) => ({
+            workspaceId,
+            status,
+          }));
+          publish();
+        })
       )
     )
-    .catch(() => undefined);
-
-  const threads = Promise.all([api, runtime]).then(([ready, slackRuntime]) =>
-    makeSlackSync({
-      api: ready,
-      read: (teamId) => slackRuntime.runPromise(readFollowedThreads(teamId)),
-      minIntervalMs: THREADS_INTERVAL_MS,
-    })
   );
 
-  const syncThreads = (force: boolean) =>
-    threads
-      .then((sync) => sync.sync(force))
-      .then(() => undefined)
-      .catch(() => undefined);
+  const syncSnapshots = () =>
+    run(Effect.flatMap(SlackSnapshotSync, (sync) => sync.syncNow));
+
+  const clearView = Effect.tryPromise(() => view.clear());
 
   const forgetIfNoSlack = () =>
-    api
-      .then((ready) => ready.slackConnections())
-      .then((connections) =>
-        connections.length === 0 ? view.clear() : undefined
+    run(
+      Effect.flatMap(ImportApi, (importApi) => importApi.connections).pipe(
+        Effect.flatMap((connections) =>
+          connections.length === 0 ? clearView : Effect.void
+        )
       )
-      .catch(() => undefined);
+    );
 
   const onApiResult = (result: ApiResult) => {
     const reset = slackResetFor(result);
     if (reset === "signed_out") {
-      view.clear().catch(() => undefined);
+      run(clearView);
     } else if (reset === "account_removed") {
       forgetIfNoSlack();
     }
@@ -109,10 +117,8 @@ export const makeDesktopSlack = ({
 
   return {
     onApiResult,
-    threadsIntervalMs: THREADS_INTERVAL_MS,
-    syncThreads,
     sync: (force: boolean) => {
-      syncThreads(force);
+      syncSnapshots();
       withImport((slack) => slack.refresh(force));
     },
     importHistory: (request: SlackHistoryRequest) =>
@@ -129,6 +135,10 @@ export const makeDesktopSlack = ({
       publish();
     },
     dispose: () =>
-      runtime.then((ready) => ready.dispose()).catch(() => undefined),
+      settle(
+        Effect.flatMap(ready, (slackRuntime) =>
+          Effect.promise(() => slackRuntime.dispose())
+        )
+      ),
   };
 };

@@ -26,7 +26,6 @@ interface ComposerState {
   readonly linkText: string;
   readonly menu: ComposerMenu;
   readonly ready: boolean;
-  readonly saving: boolean;
   readonly suggestions: readonly Suggestion[];
   readonly waiting: number;
 }

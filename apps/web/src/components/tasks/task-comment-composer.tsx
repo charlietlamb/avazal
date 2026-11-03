@@ -1,0 +1,48 @@
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import { useComposerEngine } from "@/chat/composer/use-composer-engine";
+import { Composer } from "@/components/chat/composer/composer";
+import { ComposerProvider } from "@/components/chat/composer/composer-provider";
+import { useTasks } from "@/components/tasks/tasks-context";
+
+const PLACEHOLDER = "Add a comment…";
+
+export function TaskCommentComposer({
+  onPost,
+}: {
+  readonly onPost: (content: RichText) => void;
+}) {
+  const { conversation } = useTasks();
+  const composer = useComposerEngine({
+    attach: false,
+    conversation,
+    label: PLACEHOLDER,
+    mode: { kind: "new" },
+    onSubmit: (submission) => {
+      onPost(submission.content);
+      return "sent";
+    },
+    placeholder: PLACEHOLDER,
+    seed: null,
+  });
+  return (
+    <ComposerProvider
+      actions={composer.actions}
+      meta={composer.meta}
+      state={composer.state}
+    >
+      <Composer.Frame>
+        <Composer.Suggestions />
+        <Composer.Card>
+          <Composer.Body>
+            <Composer.Input />
+            <Composer.Toolbar>
+              <Composer.Emoji />
+              <Composer.Spacer />
+              <Composer.Submit />
+            </Composer.Toolbar>
+          </Composer.Body>
+        </Composer.Card>
+      </Composer.Frame>
+    </ComposerProvider>
+  );
+}

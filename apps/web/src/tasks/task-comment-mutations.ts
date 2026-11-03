@@ -1,0 +1,88 @@
+import { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { TaskComments } from "@avazal/schema/task-comments";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { INLINE_ERRORS } from "@/errors/error-policy";
+import { type TaskSourceKey, taskCommentsKey } from "@/tasks/tasks-queries";
+
+interface CommentVars {
+  readonly content: RichText;
+  readonly draft: ChatMessage;
+}
+
+const withMessages = (
+  comments: TaskComments,
+  update: (messages: readonly ChatMessage[]) => readonly ChatMessage[]
+): TaskComments => ({ ...comments, messages: update(comments.messages) });
+
+export function useCommentOnTask(
+  key: TaskSourceKey,
+  itemId: ExternalId,
+  service: string
+) {
+  const backend = useSurfacesBackend();
+  const queryClient = useQueryClient();
+  const { me, now } = useChatDirectory();
+  const notice = failureNotice(service);
+  const queryKey = taskCommentsKey(key, itemId);
+  const patch = (
+    update: (messages: readonly ChatMessage[]) => readonly ChatMessage[]
+  ) =>
+    queryClient.setQueryData<TaskComments>(
+      queryKey,
+      (comments) => comments && withMessages(comments, update)
+    );
+
+  const mutation = useMutation({
+    meta: INLINE_ERRORS,
+    mutationFn: (vars: CommentVars) =>
+      backend.commentOnTask(
+        key.conversationId,
+        key.fileId,
+        itemId,
+        vars.content
+      ),
+    onMutate: async (vars) => {
+      const snapshot = await snapshotOf<TaskComments>(queryClient, queryKey);
+      patch((messages) => [...messages, vars.draft]);
+      return snapshot;
+    },
+    onSuccess: (saved, vars) =>
+      patch((messages) =>
+        messages.map((message) =>
+          message.id === vars.draft.id ? saved : message
+        )
+      ),
+    onError: (error, _vars, snapshot) => {
+      queryClient.setQueryData(queryKey, snapshot);
+      notice(`task:${itemId}:comment`, "Comment not posted", error);
+    },
+  });
+
+  return (content: RichText) =>
+    mutation.mutate({
+      content,
+      draft: {
+        conversationId: key.conversationId,
+        id: ExternalId.make(`draft-${crypto.randomUUID()}`),
+        sentAt: now,
+        author:
+          me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
+        kind: "message",
+        system: null,
+        content,
+        attachments: [],
+        thread: null,
+        editedAt: null,
+        restricted: null,
+        files: [],
+        reactions: [],
+        pinned: false,
+        deletedAt: null,
+      },
+    });
+}

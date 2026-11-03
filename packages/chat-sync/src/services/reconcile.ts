@@ -1,5 +1,6 @@
 import { CAPABILITIES } from "@avazal/chat/capabilities";
 import type { ChatChange } from "@avazal/chat/changes";
+import { ChatStore } from "@avazal/chat/chat-store";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -72,6 +73,7 @@ export const ReconcileLive = Layer.effect(
     const db = yield* Database;
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
 
     const storedTopLevel = (
@@ -164,7 +166,7 @@ export const ReconcileLive = Layer.effect(
                   missedDeletes(target.externalId, stored, ids, now)
                 ),
             });
-            yield* access.apply(workspace.id, [
+            yield* chatStore.apply(workspace.id, [
               ...page.value.changes,
               ...deletes,
             ]);
@@ -215,7 +217,7 @@ export const ReconcileLive = Layer.effect(
                     Option.match({
                       onNone: () => Effect.void,
                       onSome: (page) =>
-                        access.apply(workspace.id, page.changes),
+                        chatStore.apply(workspace.id, page.changes),
                     })
                   ),
                   Effect.catchTag("Transient", (error) =>

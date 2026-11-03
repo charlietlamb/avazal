@@ -1,41 +1,19 @@
-import { AiStoreLive } from "@avazal/ai/ai-store";
-import { ClassifierLive } from "@avazal/ai/classify";
-import { ComposeLive } from "@avazal/ai/compose";
-import { ComposeStoreLive } from "@avazal/ai/compose-store";
 import { makeDraftModelScripted } from "@avazal/ai/draft-model-scripted";
-import { DraftReplyLive } from "@avazal/ai/draft-reply";
-import { DraftStoreLive } from "@avazal/ai/draft-store";
-import { DraftTriggerLive } from "@avazal/ai/draft-trigger";
-import { DraftsLive } from "@avazal/ai/drafts";
-import { ForwardComposeLive } from "@avazal/ai/forward-compose";
-import { InboxLive } from "@avazal/ai/inbox";
 import type { Jev } from "@avazal/ai/jev";
 import { makeJevMemory } from "@avazal/ai/jev-memory";
-import { LabelStoreLive } from "@avazal/ai/label-store";
-import { MailSettingsLive } from "@avazal/ai/mail-settings";
-import { OutboxSourcesLive } from "@avazal/ai/outbox-sources";
-import { ProposalChecksLive } from "@avazal/ai/proposal-checks";
 import { ReadyMessagesLive } from "@avazal/ai/ready-messages";
-import { ReplySenderLive } from "@avazal/ai/send-reply";
-import { SendUndoLive } from "@avazal/ai/send-undo";
-import { SmartLabelsLive } from "@avazal/ai/smart-labels";
 import { TestAiQueue } from "@avazal/ai/test-ai-queue";
 import { Auth } from "@avazal/auth";
 import { AuthConfig } from "@avazal/auth/config";
 import { Membership, MembershipLive } from "@avazal/auth/membership";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
-import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
 import { OrganizationSettingsLive } from "@avazal/auth/organization-settings";
-import { BillingOff } from "@avazal/billing/billing";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarConfig } from "@avazal/calendar/google-calendar";
-import { ContactBookLive } from "@avazal/contacts/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
-import { ContactSearchLive } from "@avazal/contacts/contact-search";
-import { GooglePeopleLive, PeopleConfig } from "@avazal/contacts/google-people";
-import { PeopleSyncLive } from "@avazal/contacts/people-sync";
+import { PeopleConfig } from "@avazal/contacts/google-people";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
@@ -61,16 +39,8 @@ import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import { ForwardAttachmentsLive } from "@avazal/mail/forward-attachments";
-import { ImageLinksLive } from "@avazal/mail/image-links";
-import { OutboxLive } from "@avazal/mail/outbox";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
-import { OutboxRepositoryLive } from "@avazal/mail/outbox-repository";
-import { PageTitlesLive } from "@avazal/mail/page-titles";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
-import { ReceivedAttachmentsLive } from "@avazal/mail/received-attachments";
-import { RemoteImagesLive } from "@avazal/mail/remote-images";
-import { SendAsLive } from "@avazal/mail/send-as";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { scopesFor } from "@avazal/schema/deliverability";
@@ -86,15 +56,15 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { asc, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
-import { ChatLive } from "../src/chat-live";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
-import { DocumentsFeatureLive } from "../src/documents-live";
-import { MailLive, MailProviderLive, SendChecksLive } from "../src/mail-live";
-import { RefsLive } from "../src/refs-live";
-import { SchedulingLive } from "../src/scheduling-live";
+import { AiServicesLive } from "../src/layers/ai";
+import { SendChecksLive } from "../src/layers/deliverability";
+import { FeaturesLive } from "../src/layers/features";
+import { MailProviderLive } from "../src/layers/mail";
 import { AiWorkerLive } from "../src/worker/ai-worker-live";
 import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
+import { TestBilling } from "./test-billing";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";
@@ -123,6 +93,7 @@ const SlackConfigs = Layer.effect(
       apiUrl: fake.apiUrl,
       appId: Option.some(TEST_APP_ID),
       appListed: true,
+      canvasRichWrites: true,
       appToken: Option.none(),
       botToken: Option.some(Redacted.make(botToken)),
       signingSecret: Option.some(Redacted.make(TEST_SLACK_SIGNING_SECRET)),
@@ -187,7 +158,6 @@ const Infrastructure = Layer.mergeAll(
       })
     )
   ),
-  Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
   Layer.succeed(OrganizationBrand, {
     lookup: (domain) =>
       domain === BRANDED_DOMAIN
@@ -207,7 +177,7 @@ const Infrastructure = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(CryptoMemoryKmsLive),
   Layer.provideMerge(
-    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, BillingOff)
+    Layer.mergeAll(TestDatabase, GmailFakeLive, SlackFakeLive, TestBilling)
   )
 );
 
@@ -250,42 +220,12 @@ const aiServices = (
   jevLayer: Layer.Layer<Jev>,
   outbox: typeof OutboxConfig.Service = TEST_OUTBOX_CONFIG
 ) =>
-  Layer.mergeAll(
-    InboxLive,
-    SmartLabelsLive,
-    DraftsLive,
-    DraftReplyLive,
-    ProposalChecksLive,
-    ReplySenderLive,
-    ComposeLive,
-    SendUndoLive,
-    MailSettingsLive,
-    ContactSearchLive,
-    ContactBookLive,
-    OrganizationSettingsLive,
-    ReceivedAttachmentsLive,
-    ImageLinksLive,
-    RemoteImagesLive,
-    PageTitlesLive,
-    ForwardComposeLive.pipe(Layer.provideMerge(ForwardAttachmentsLive))
-  ).pipe(
-    Layer.provideMerge(ClassifierLive),
-    Layer.provideMerge(DraftTriggerLive),
-    Layer.provideMerge(OutboxLive),
-    Layer.provideMerge(OutboxSourcesLive),
+  Layer.merge(AiServicesLive, OrganizationSettingsLive).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        OutboxRepositoryLive,
         Layer.succeed(OutboxConfig, outbox),
-        AiStoreLive,
-        LabelStoreLive,
-        DraftStoreLive,
-        ComposeStoreLive,
-        SendAsLive,
         draftModel.layer,
         TestAiQueue,
-        SchedulingLive,
-        PeopleSyncLive.pipe(Layer.provide(GooglePeopleLive)),
         jevLayer
       )
     )
@@ -298,21 +238,15 @@ const aiHarness = (outbox: typeof OutboxConfig.Service) =>
     )
   );
 
-const FeaturesLive = RefsLive.pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      MailLive,
-      DocumentsFeatureLive.pipe(Layer.provide(TestDocumentContentStore))
-    )
-  ),
-  Layer.provideMerge(ChatLive)
+const TestFeaturesLive = FeaturesLive.pipe(
+  Layer.provide(TestDocumentContentStore)
 );
 
 export const servicesHarness = (
   sandbox: DevSandboxShape,
   outbox: typeof OutboxConfig.Service
 ) =>
-  FeaturesLive.pipe(
+  TestFeaturesLive.pipe(
     Layer.provideMerge(aiHarness(outbox)),
     Layer.provideMerge(SendChecks),
     Layer.provideMerge(MailProviderLive),
@@ -322,7 +256,7 @@ export const servicesHarness = (
 
 export const classifyingWorkerHarness = (jevLayer: Layer.Layer<Jev>) =>
   Layer.mergeAll(MailWorkerLive, AiWorkerLive).pipe(
-    Layer.provideMerge(FeaturesLive),
+    Layer.provideMerge(TestFeaturesLive),
     Layer.provideMerge(
       ContactReadyMessages.pipe(
         Layer.provide(ReadyMessagesLive),

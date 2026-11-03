@@ -1,14 +1,8 @@
 import { displayName } from "../src/domain/address";
-import type { CheckSources } from "../src/domain/check-draft";
+import { type DraftRequest, draftRequest } from "../src/domain/draft-request";
 import { pickExamples } from "../src/domain/examples";
 import type { Address } from "../src/domain/facts";
-import { type DraftPrompt, draftPrompt } from "../src/domain/prompt";
 import type { DraftCase } from "./draft-case";
-
-export interface DraftInput {
-  readonly prompt: DraftPrompt;
-  readonly sources: CheckSources;
-}
 
 const EXAMPLE_SPACING_MS = 60_000;
 
@@ -27,7 +21,7 @@ const exampleCandidates = (testCase: DraftCase) =>
     to: formatAddress(example.to),
   }));
 
-export const draftInput = (testCase: DraftCase): DraftInput => {
+export const draftInput = (testCase: DraftCase): DraftRequest => {
   const ownerEmail = testCase.owner.email.toLowerCase();
   const thread = testCase.thread.map((message) => ({
     at: message.sentAt,
@@ -43,32 +37,14 @@ export const draftInput = (testCase: DraftCase): DraftInput => {
     sender?.from.email ?? "",
     null
   );
-  const owner = { email: ownerEmail, name: ownerName(testCase.owner) };
-  return {
-    prompt: draftPrompt({
-      owner,
-      instructions: testCase.instructions,
-      examples,
-      thread,
-      timeZone: "UTC",
-      today: testCase.today,
-    }),
-    sources: {
-      offeredTimes: [],
-      ownerName: owner.name,
-      ownerStatements: [
-        testCase.instructions,
-        ...thread
-          .filter((message) => message.fromOwner)
-          .map((message) => message.text),
-      ],
-      signature: null,
-      texts: [
-        testCase.subject,
-        testCase.instructions,
-        ...thread.map((message) => message.text),
-        ...examples.map((example) => example.text),
-      ],
-    },
-  };
+  return draftRequest({
+    owner: { email: ownerEmail, name: ownerName(testCase.owner) },
+    instructions: testCase.instructions,
+    examples,
+    thread,
+    timeZone: "UTC",
+    today: testCase.today,
+    signature: null,
+    subject: testCase.subject,
+  });
 };

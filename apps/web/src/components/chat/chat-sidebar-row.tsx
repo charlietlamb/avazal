@@ -16,6 +16,7 @@ import type { RowSync } from "@/chat/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
 import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
 import { SidebarChannelMenu } from "@/components/chat/channels/sidebar-channel-menu";
+import { SidebarDirectMenu } from "@/components/chat/channels/sidebar-direct-menu";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
@@ -99,9 +100,6 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {conversation.kind === "self" ? (
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
-        {conversation.preview === true ? (
-          <span className="font-normal text-ink-faint text-xs">not joined</span>
-        ) : null}
         {org === null ? null : (
           <OrgBadge
             className="max-w-14 shrink self-center"
@@ -130,7 +128,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           {button}
         </SidebarChannelMenu>
       ) : (
-        button
+        <SidebarDirectMenu conversation={conversation}>
+          {button}
+        </SidebarDirectMenu>
       )}
     </SidebarItem>
   );

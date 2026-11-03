@@ -2,6 +2,7 @@ import { formatSize } from "@avazal/schema/attachment";
 import { FileChip } from "@avazal/ui/components/file-chip";
 import type { FileChipState } from "@avazal/ui/lib/file-chip-styles";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import type {
   ComposerAttachment,
   UploadState,
@@ -40,7 +41,10 @@ export function ComposerFile({
           <FileChip.Meta>
             {upload.reason} ·{" "}
             <button
-              className={`rounded-xs font-medium outline-none hover:underline ${FOCUS_RING}`}
+              className={cn(
+                "rounded-xs font-medium outline-none hover:underline",
+                FOCUS_RING
+              )}
               onClick={() => actions.retryAttachment(attachment)}
               onMouseDown={(event) => event.preventDefault()}
               type="button"

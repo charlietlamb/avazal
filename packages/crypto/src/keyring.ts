@@ -211,7 +211,8 @@ export const KeyringLive = Layer.scoped(
                   },
                 ]
           )
-        )
+        ),
+        Effect.withSpan("Keyring.retiredBy")
       );
 
     return Keyring.of({

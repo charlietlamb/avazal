@@ -120,7 +120,7 @@ export const ConnectionsLive = Layer.effect(
   )
 );
 
-export interface ConnectionsMemoryControl {
+interface ConnectionsMemoryControl {
   readonly fail: (accountId: string) => void;
   readonly forget: (accountId: string) => void;
   readonly grant: (accountId: string, token: string) => void;

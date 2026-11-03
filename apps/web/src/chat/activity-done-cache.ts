@@ -3,17 +3,15 @@ import type {
   ActivityDonePage,
 } from "@avazal/schema/chat-saved";
 
-const EMPTY: ActivityDonePage = { items: [] };
+import { sameMessageKey } from "@/chat/message-key";
 
-const sameKey = (left: ActivityDoneKey, right: ActivityDoneKey) =>
-  left.conversationId === right.conversationId &&
-  left.messageId === right.messageId;
+const EMPTY: ActivityDonePage = { items: [] };
 
 export const withoutDone = (
   page: ActivityDonePage | undefined,
   key: ActivityDoneKey
 ): ActivityDonePage => ({
-  items: (page ?? EMPTY).items.filter((item) => !sameKey(item, key)),
+  items: (page ?? EMPTY).items.filter((item) => !sameMessageKey(item, key)),
 });
 
 export const withDone = (

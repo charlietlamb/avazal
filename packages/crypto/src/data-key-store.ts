@@ -5,6 +5,9 @@ import type { KeyScope } from "./scope";
 
 export type DataKeyRow = typeof dataKey.$inferSelect;
 
+export const isCurrentKey = (row: DataKeyRow) =>
+  row.retiredAt === null && row.destroyedAt === null;
+
 export interface NewDataKey {
   readonly createdAt: Date;
   readonly id: DataKeyId;

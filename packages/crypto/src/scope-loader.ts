@@ -4,6 +4,7 @@ import { DataKeyId } from "./data-key-id";
 import {
   type DataKeyRow,
   DataKeyStore,
+  isCurrentKey,
   type NewDataKey,
 } from "./data-key-store";
 import { KeyDestroyed, KeyUnavailable } from "./errors";
@@ -13,9 +14,6 @@ import type { KeyScope } from "./scope";
 import type { ScopeKeys, SealCounter } from "./scope-keys";
 
 export type Minting = "first-key-only" | "replace-destroyed";
-
-const isCurrent = (row: DataKeyRow) =>
-  row.retiredAt === null && row.destroyedAt === null;
 
 const mayMint = (rows: readonly DataKeyRow[], minting: Minting) =>
   rows.length === 0 || minting === "replace-destroyed";
@@ -59,7 +57,7 @@ export const makeScopeLoader = (
     const ensureCurrent = (scope: KeyScope, minting: Minting) =>
       Effect.gen(function* () {
         const rows = yield* store.scopeKeys(scope);
-        if (rows.some(isCurrent) || !mayMint(rows, minting)) {
+        if (rows.some(isCurrentKey) || !mayMint(rows, minting)) {
           return rows;
         }
         yield* store.insertCurrent(yield* newKey(scope));
@@ -69,7 +67,7 @@ export const makeScopeLoader = (
     const load = (scope: KeyScope, minting: Minting) =>
       Effect.gen(function* () {
         const rows = yield* ensureCurrent(scope, minting);
-        const current = rows.find(isCurrent);
+        const current = rows.find(isCurrentKey);
         if (current === undefined) {
           const last = rows.at(-1);
           return yield* last === undefined

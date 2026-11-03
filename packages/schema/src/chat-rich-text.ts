@@ -164,7 +164,7 @@ const inlineMentions = (inline: Inline): readonly string[] => {
   }
 };
 
-const blockInlines = (block: RichTextBlock): readonly Inline[] =>
+export const blockInlines = (block: RichTextBlock): readonly Inline[] =>
   block._tag === "List" ? block.items.flat() : block.inlines;
 
 export const mentionTargets = (content: RichText): readonly string[] => [
@@ -172,5 +172,13 @@ export const mentionTargets = (content: RichText): readonly string[] => [
     content.blocks
       .flatMap(blockInlines)
       .flatMap((inline) => inlineMentions(inline))
+  ),
+];
+
+export const linkUrls = (content: RichText): readonly string[] => [
+  ...new Set(
+    content.blocks
+      .flatMap(blockInlines)
+      .flatMap((inline) => (inline._tag === "Link" ? [inline.url] : []))
   ),
 ];

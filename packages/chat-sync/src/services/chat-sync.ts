@@ -9,6 +9,7 @@ import { BackfillStoreLive } from "./backfill-store";
 import { ChatTokensLive } from "./chat-tokens";
 import { DirectorySyncLive } from "./directory-sync";
 import { ChatImportSettingsLive } from "./import-settings";
+import { ChatImportSettingsStoreLive } from "./import-settings-store";
 import { ChatIngest, ChatIngestLive } from "./ingest";
 import { MemberResolve, MemberResolveLive } from "./member-resolve";
 import { PresencePoll, PresencePollLive } from "./poll-presence";
@@ -125,15 +126,16 @@ const RepositoriesLive = Layer.mergeAll(
 
 const ServicesLive = Layer.mergeAll(
   ChatIngestLive,
-  WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive)),
   BackfillLive,
   SearchBackfillLive,
   ReconcileLive,
   SweepLive,
   ChatAccountControlLive,
   ChatImportSettingsLive,
+  ChatImportSettingsStoreLive,
   PresencePollLive
 ).pipe(
+  Layer.provideMerge(WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive))),
   Layer.provideMerge(MemberResolveLive),
   Layer.provideMerge(ProviderAccessLive),
   Layer.provideMerge(ChatTokensLive),

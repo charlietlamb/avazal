@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -19,7 +20,7 @@ export function MessageAvatar() {
   const org = externalOrg(members.get(author.memberId), orgsById(orgs));
   return (
     <MemberLink
-      className={`relative h-fit shrink-0 ${AVATAR}`}
+      className={cn("relative h-fit shrink-0", AVATAR)}
       label={`Open ${meta.speaker.name}'s profile`}
       memberId={author.memberId}
     >

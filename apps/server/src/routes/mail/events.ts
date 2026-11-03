@@ -1,7 +1,8 @@
 import { type MailHintSignal, MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiError } from "@effect/platform";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Match, Stream } from "effect";
 import {
   type HintFormat,
@@ -34,46 +35,43 @@ export const eventStream = (
   sessionValid: Effect.Effect<boolean>
 ) => hintStream(signals, MAIL_HINTS, sessionValid);
 
-export const streamEvents = () =>
-  Effect.gen(function* () {
-    const session = yield* CurrentMember;
-    const hints = yield* MailHints;
-    const sessionValid = yield* sessionCheck(session);
-    const body = Stream.unwrapScoped(
-      Effect.map(hints.subscribe(session.organizationId), (signals) =>
-        eventStream(
-          signals.pipe(
-            Stream.filter(
-              (signal) =>
-                signal._tag !== "ContactsChanged" ||
-                signal.userId === session.userId
-            )
-          ),
-          sessionValid
+export const MailEventsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "mailEvents",
+  (handlers) =>
+    Effect.gen(function* () {
+      const hints = yield* MailHints;
+      const store = yield* MailStore;
+
+      return handlers
+        .handle("stream", () =>
+          Effect.gen(function* () {
+            const member = yield* CurrentMember;
+            const sessionValid = yield* sessionCheck(member);
+            const body = Stream.unwrapScoped(
+              Effect.map(hints.subscribe(member), (signals) =>
+                eventStream(signals, sessionValid)
+              )
+            );
+            return sseResponse(body);
+          }).pipe(Effect.withSpan("MailEvents.stream"))
         )
-      )
-    );
-    return sseResponse(body);
-  }).pipe(Effect.withSpan("MailEvents.stream"));
-
-interface ListRequest {
-  readonly urlParams: { readonly accountId: string; readonly after: number };
-}
-
-export const listEvents = ({ urlParams }: ListRequest) =>
-  Effect.gen(function* () {
-    const session = yield* CurrentMember;
-    const events = yield* (yield* MailStore).eventsAfter(
-      session,
-      urlParams.accountId,
-      urlParams.after,
-      PAGE_SIZE
-    );
-    if (!events) {
-      return yield* new HttpApiError.NotFound();
-    }
-    return { events };
-  }).pipe(
-    Effect.withSpan("MailEvents.list"),
-    Effect.annotateLogs({ accountId: urlParams.accountId })
-  );
+        .handle("list", ({ urlParams }) =>
+          Effect.gen(function* () {
+            const events = yield* store.eventsAfter(
+              yield* CurrentMember,
+              urlParams.accountId,
+              urlParams.after,
+              PAGE_SIZE
+            );
+            if (!events) {
+              return yield* new HttpApiError.NotFound();
+            }
+            return { events };
+          }).pipe(
+            Effect.withSpan("MailEvents.list"),
+            Effect.annotateLogs({ accountId: urlParams.accountId })
+          )
+        );
+    })
+);

@@ -1,15 +1,16 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
 import type { ComponentType } from "react";
 import { type ChatCommandId, chatCommandLabel } from "@/chat/chat-commands";
 import {
   conversationSpeaker,
   conversationTitle,
   type Members,
-  sidebarSections,
 } from "@/chat/chat-directory";
 import { chatStripTab } from "@/chat/chat-strip-tab";
+import { sidebarGroups } from "@/chat/sidebar-groups";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuGroup } from "@/command-menu/command-menu-types";
 import { conversationKey } from "@/command-menu/recent-place-key";
@@ -66,16 +67,18 @@ export const conversationGroup = ({
 }: ConversationPlaces): CommandMenuGroup => {
   const title = (row: SidebarRow) =>
     conversationTitle(row.conversation, members);
-  const { channels, direct } = sidebarSections(rows, null, {
+  const ordered = sidebarGroups(DEFAULT_SECTIONS, rows, null, {
     hideMuted: false,
+    now: 0,
+    show: "all",
     sort: "alphabetical",
     title: (conversation) => conversationTitle(conversation, members),
-  });
+  }).flatMap((group) => group.rows);
   return {
     heading: "Conversations",
     kind: "places",
     shown: "searching",
-    items: [...channels, ...direct].map((row) => {
+    items: ordered.map((row) => {
       const speaker = conversationSpeaker(row.conversation, members, me);
       const tab = chatStripTab(
         row.conversation,

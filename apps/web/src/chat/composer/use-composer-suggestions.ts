@@ -1,8 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { memberName } from "@/chat/chat-directory";
-import { memberSearchQuery } from "@/chat/chat-queries";
 import {
   broadcastSuggestions,
   channelSuggestions,
@@ -12,7 +10,6 @@ import {
   objectSuggestions,
   type Suggestion,
 } from "@/chat/composer/autocomplete";
-import { useChatWrite } from "@/chat/composer/chat-write";
 import type { Autocomplete } from "@/chat/composer/composer-state";
 import {
   type TokenLabels,
@@ -21,10 +18,14 @@ import {
 import { orderSuggestions } from "@/chat/composer/suggestion-groups";
 import { emojiGlyph } from "@/chat/emoji";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { useUsergroups } from "@/components/chat/directory/use-directory-data";
-import { refSearchQuery } from "@/objects/ref-queries";
+import {
+  usePeople,
+  useUsergroups,
+} from "@/components/chat/directory/use-directory-data";
+import { useObjectSearch } from "@/search/use-object-search";
 
 const MENTION_CHANNELS = 3;
+const MENTION_OBJECTS = 8;
 
 export function useTokenLabels(): {
   readonly labels: TokenLabels;
@@ -54,26 +55,19 @@ export function useComposerSuggestions(
   autocomplete: Autocomplete | null,
   conversation: Conversation
 ): readonly Suggestion[] {
-  const { backend } = useChatWrite();
   const { conversations, emoji, members } = useChatDirectory();
   const groups = useUsergroups().data?.usergroups ?? [];
+  const people = usePeople("").data;
   const mentioning = autocomplete?.trigger === "@";
   const query = autocomplete?.query ?? "";
-  const search = useQuery(
-    memberSearchQuery(
-      mentioning ? conversation.workspaceId : null,
-      query,
-      backend.members
-    )
-  );
-  const objects = useQuery(refSearchQuery(mentioning ? query : null));
+  const objects = useObjectSearch(query, MENTION_OBJECTS, mentioning);
   switch (autocomplete?.trigger) {
     case "@":
       return orderSuggestions([
-        ...memberSuggestions(search.data ?? [...members.values()], query),
+        ...memberSuggestions(people ?? [...members.values()], query),
         ...groupSuggestions(groups, query),
         ...channelSuggestions(conversations.values(), query, MENTION_CHANNELS),
-        ...objectSuggestions(objects.data ?? []),
+        ...objectSuggestions(objects),
         ...broadcastSuggestions(query, conversation),
       ]);
     case "#":

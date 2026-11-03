@@ -1,5 +1,6 @@
 import type { Usergroup } from "@avazal/schema/chat";
-import { byText, type FilterOption, includesText } from "@/chat/filter-option";
+import { matchesWords } from "@avazal/schema/match";
+import { byText, type FilterOption } from "@/chat/filter-option";
 
 export type GroupSort = "az" | "za" | "most";
 
@@ -26,6 +27,6 @@ export const filterGroups = (
 ): readonly Usergroup[] =>
   groups
     .filter((group) =>
-      includesText(query, group.name, group.handle, group.description)
+      matchesWords(query, group.name, group.handle, group.description)
     )
     .toSorted(SORTS[sort]);

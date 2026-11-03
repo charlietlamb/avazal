@@ -59,8 +59,19 @@ export const addDays = (date: LocalDate, days: number): LocalDate => {
 
 export const weekday = (date: LocalDate) => civil(date).getUTCDay();
 
-export const browserTimeZone = () =>
-  Intl.DateTimeFormat().resolvedOptions().timeZone;
+const TIME_ZONE_CHECK_MS = 60_000;
+let knownTimeZone = { at: Number.NEGATIVE_INFINITY, timeZone: "UTC" };
+
+export const browserTimeZone = () => {
+  const now = Date.now();
+  if (now - knownTimeZone.at >= TIME_ZONE_CHECK_MS) {
+    knownTimeZone = {
+      at: now,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    };
+  }
+  return knownTimeZone.timeZone;
+};
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

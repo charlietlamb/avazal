@@ -1,19 +1,16 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { ChangePage, ChatSession } from "@avazal/chat/chat-provider";
-import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
-import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { type HttpClient, HttpClientRequest } from "@effect/platform";
-import type { ResponseError } from "@effect/platform/HttpClientError";
+import type { HttpClient } from "@effect/platform";
 import {
   Clock,
   Effect,
   Option,
-  Redacted,
+  type Redacted,
   type Ref,
   type Schema,
-  Stream,
 } from "effect";
+import { nextCursor } from "./cursor-pages";
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
 import { fileUpserted } from "./mapping/files";
@@ -23,13 +20,10 @@ import {
   memberChanges,
   systemMemberChanges,
 } from "./mapping/member";
+import { recentQuery } from "./mapping/search";
+import { olderThan, searchGlimpse } from "./mapping/search-glimpse";
+import type { AuthTest } from "./schemas/auth-test";
 import {
-  olderThan,
-  recentQuery,
-  searchGlimpse,
-} from "./mapping/search-glimpse";
-import {
-  type AuthTest,
   ConversationInfo,
   ConversationOpen,
   ConversationsList,
@@ -39,18 +33,19 @@ import {
   MessagePage,
   Permalink,
   PresenceInfo,
-  SearchPage,
+  SearchMessages,
   UserInfo,
   UsersList,
 } from "./schemas/responses";
 import { makeAdmin } from "./slack-admin";
+import { makeFiles } from "./slack-files";
 import { setProfilePhoto } from "./slack-profile-photo";
 import { makeSurfaces } from "./slack-surfaces";
+import { makeTaskComments } from "./slack-task-comments";
 import { makeWrites, mapWriteError } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
   type Caller,
-  nextCursor,
   type Params,
   readError,
   type SlackWireShape,
@@ -71,22 +66,8 @@ const page = (
   next: Option.Option<string>
 ): ChangePage => ({ changes, next });
 
-const SLACK_FILE_HOSTS = ["slack.com", "slack-files.com"] as const;
-
-export const slackHosted = (url: string) => {
-  if (!URL.canParse(url)) {
-    return false;
-  }
-  const { hostname, protocol } = new URL(url);
-  return (
-    protocol === "https:" &&
-    SLACK_FILE_HOSTS.some(
-      (host) => hostname === host || hostname.endsWith(`.${host}`)
-    )
-  );
-};
-
 export interface SessionDeps {
+  readonly apiUrl?: string;
   readonly appListed: boolean;
   readonly http: HttpClient.HttpClient;
   readonly identify: (
@@ -142,6 +123,12 @@ export const makeSession = (
     params: Params,
     schema: Schema.Schema<A, I>
   ) => raw(method, params, schema).pipe(Effect.mapError(mapWriteError));
+  const { download, fileStream } = makeFiles({
+    apiUrl: deps.apiUrl,
+    call: writeCall,
+    http: deps.http,
+    token,
+  });
   const writes = makeWrites({
     http: deps.http,
     titles: deps.titles,
@@ -162,50 +149,7 @@ export const makeSession = (
       );
     });
 
-  const signedGet = (url: string) =>
-    slackHosted(url)
-      ? Effect.succeed(
-          HttpClientRequest.get(url).pipe(
-            HttpClientRequest.bearerToken(Redacted.value(token))
-          )
-        )
-      : Effect.fail(
-          new Rejected({ reason: "This file isn't stored in Slack" })
-        );
-
-  const download = (url: string): Effect.Effect<string, ChatWriteError> =>
-    signedGet(url).pipe(
-      Effect.flatMap(deps.http.execute),
-      Effect.flatMap(
-        (response): Effect.Effect<string, Rejected | ResponseError> =>
-          response.status >= 200 && response.status < 300
-            ? response.text
-            : Effect.fail(
-                new Rejected({ reason: "Slack didn't return this file" })
-              )
-      ),
-      Effect.catchTags({
-        RequestError: () =>
-          Effect.fail(new Transient({ reason: "slack file unreachable" })),
-        ResponseError: () =>
-          Effect.fail(new Transient({ reason: "slack file unreachable" })),
-      })
-    );
-
-  const fileUrl = (fileId: ExternalId, variant: "thumb" | "full") =>
-    Effect.map(
-      writeCall("files.info", { file: fileId }, FileInfo),
-      ({ result }) =>
-        Option.fromNullable(
-          variant === "thumb"
-            ? (result.file.thumb_480 ??
-                result.file.thumb_360 ??
-                result.file.url_private)
-            : result.file.url_private
-        )
-    );
-
-  return {
+  const session: ChatSession = {
     listConversations: (cursor) =>
       Effect.gen(function* () {
         const { result, self } = yield* read(
@@ -261,7 +205,7 @@ export const makeSession = (
             count: request.count,
             page: request.page,
           },
-          SearchPage
+          SearchMessages
         ),
         ({ result }) => {
           const glimpses = result.messages.matches
@@ -352,37 +296,7 @@ export const makeSession = (
           Option.none()
         );
       }),
-    fileStream: (fileId, variant) =>
-      Effect.gen(function* () {
-        const url = yield* fileUrl(fileId, variant);
-        if (Option.isNone(url)) {
-          return yield* new Rejected({ reason: "This file has no download" });
-        }
-        const request = yield* signedGet(url.value);
-        const response = yield* deps.http
-          .execute(request)
-          .pipe(
-            Effect.mapError(
-              () => new Transient({ reason: "slack file unreachable" })
-            )
-          );
-        if (response.status < 200 || response.status >= 300) {
-          return yield* new Rejected({
-            reason: "Slack didn't return this file",
-          });
-        }
-        const length = Number(response.headers["content-length"]);
-        return {
-          bytes: response.stream.pipe(
-            Stream.mapError(
-              () => new Transient({ reason: "slack file stream failed" })
-            )
-          ),
-          contentLength:
-            Number.isInteger(length) && length >= 0 ? length : null,
-          contentType: response.headers["content-type"] ?? null,
-        };
-      }),
+    fileStream,
     markRead: (conversationId, messageId) =>
       write("conversations.mark", { channel: conversationId, ts: messageId }),
     react: (conversationId, messageId, emoji) =>
@@ -477,4 +391,5 @@ export const makeSession = (
       ),
     }),
   };
+  return { ...session, ...makeTaskComments(session) };
 };

@@ -23,7 +23,7 @@ import { Effect, Layer, Option, Redacted } from "effect";
 import {
   DocumentSourceIdentity,
   DocumentSourceIdentityLive,
-} from "../src/document-source-identity";
+} from "../src/adapters/document-source-identity";
 
 const members = new Map<string, Member>();
 const connections = makeConnectionsMemory();

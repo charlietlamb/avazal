@@ -23,8 +23,8 @@ import type {
   HuddleEntry,
   HuddlesPage,
   MessageList,
-  ProviderLink,
 } from "@avazal/schema/chat-surfaces";
+import type { ProviderLink } from "@avazal/schema/provider-link";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
@@ -32,6 +32,7 @@ import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
 import { ChatFiles, ChatMessages } from "./sealed-tables";
+import { tracedQuery } from "./traced-query";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
@@ -61,6 +62,10 @@ export interface ChatSurfaceReadsShape {
     viewer: Viewer,
     query: FileQuery
   ) => Effect.Effect<FilesPage>;
+  readonly fileTitles: (
+    workspaceId: ChatWorkspaceId,
+    fileIds: readonly ExternalId[]
+  ) => Effect.Effect<ReadonlyMap<ExternalId, string>>;
   readonly huddles: (
     viewer: Viewer,
     join: HuddleLink
@@ -191,10 +196,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* sealedTablesAsync;
 
-    const traced =
-      (name: string) =>
-      <A>(run: () => Promise<A>) =>
-        Effect.promise(run).pipe(Effect.withSpan(`ChatSurfaceReads.${name}`));
+    const traced = tracedQuery("ChatSurfaceReads");
 
     const messageList = async (viewer: Viewer, rows: readonly MessageRow[]) => {
       const messages = await hydrateMessages(
@@ -384,6 +386,47 @@ export const ChatSurfaceReadsLive = Layer.effect(
         loadMembers(db, sealed, workspaceOf(viewer), memberIds)
       );
 
-    return ChatSurfaceReads.of({ files, huddles, members, pinned, sent });
+    const fileTitles: ChatSurfaceReadsShape["fileTitles"] = (
+      workspaceId,
+      fileIds
+    ) =>
+      traced("fileTitles")(async () => {
+        if (fileIds.length === 0) {
+          return new Map<ExternalId, string>();
+        }
+        const rows = await db
+          .select({
+            workspaceId: chatFile.workspaceId,
+            externalId: chatFile.externalId,
+            name: chatFile.name,
+            title: chatFile.title,
+          })
+          .from(chatFile)
+          .where(
+            and(
+              eq(chatFile.workspaceId, workspaceId),
+              inArray(chatFile.externalId, [...fileIds]),
+              isNull(chatFile.deletedAt)
+            )
+          );
+        const opened = await sealed.open(ChatFiles, rows);
+        return new Map(
+          opened.flatMap((row) => {
+            const title = row.title?.trim() || row.name.trim();
+            return title === "" || title === row.externalId
+              ? []
+              : [[toExternalId(row.externalId), title] as const];
+          })
+        );
+      });
+
+    return ChatSurfaceReads.of({
+      fileTitles,
+      files,
+      huddles,
+      members,
+      pinned,
+      sent,
+    });
   })
 );

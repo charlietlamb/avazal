@@ -1,0 +1,362 @@
+{
+  "schema": [
+    {
+      "id": "Col0CE16W58F3",
+      "key": "name",
+      "name": "Name",
+      "type": "text",
+      "is_primary_column": true
+    },
+    {
+      "id": "Col0CETLVC9GQ",
+      "key": "Col07QP76TBQD",
+      "name": "Details",
+      "type": "text",
+      "is_primary_column": false,
+      "options": {
+        "format": "text"
+      }
+    },
+    {
+      "id": "Col0CDU1A8R9T",
+      "key": "Col07QP7C0V45",
+      "name": "Assignee",
+      "type": "user",
+      "is_primary_column": false,
+      "options": {
+        "format": "single_entity",
+        "default_value": null,
+        "show_member_name": true
+      }
+    },
+    {
+      "id": "Col0CDXAXJHQE",
+      "key": "Col07QKEDLLAJ",
+      "name": "Date submitted",
+      "type": "created_time",
+      "is_primary_column": false
+    },
+    {
+      "id": "Col0CE30ZQHB6",
+      "key": "Col07QKE8AVP0",
+      "name": "Severity",
+      "type": "select",
+      "is_primary_column": false,
+      "options": {
+        "format": "single_select",
+        "choices": [
+          {
+            "value": "OptT6D4G0LP",
+            "label": "High",
+            "color": "pink"
+          },
+          {
+            "value": "OptYYB79DT0",
+            "label": "Medium",
+            "color": "purple"
+          },
+          {
+            "value": "Opt1U1H8FRP",
+            "label": "Low",
+            "color": "gray"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Col0CDHU5Q0S3",
+      "key": "Col07QP7FEP4M",
+      "name": "Status",
+      "type": "select",
+      "is_primary_column": false,
+      "options": {
+        "format": "single_select",
+        "default_value": "OptLKAALRN6",
+        "default_value_typed": {
+          "select": ["OptLKAALRN6"]
+        },
+        "choices": [
+          {
+            "value": "OptLKAALRN6",
+            "label": "New",
+            "color": "gray"
+          },
+          {
+            "value": "OptBGGH4NI6",
+            "label": "Triaged",
+            "color": "indigo"
+          },
+          {
+            "value": "OptWFPDVRZC",
+            "label": "In progress",
+            "color": "purple"
+          },
+          {
+            "value": "OptBIXZNMOQ",
+            "label": "Blocked",
+            "color": "pink"
+          },
+          {
+            "value": "OptGRXMI4IB",
+            "label": "Done",
+            "color": "green"
+          },
+          {
+            "value": "OptX5I78P5H",
+            "label": "Backlog",
+            "color": "brown"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Col0CDT3507SP",
+      "key": "Col07R4P97PPB",
+      "name": "Submitted by",
+      "type": "created_by",
+      "is_primary_column": false
+    }
+  ],
+  "items": [
+    {
+      "list_id": "F0CDU18FCTF",
+      "updated_by": "U0CBNGCUAKY",
+      "id": "Rec0CETLVD188",
+      "fields": [
+        {
+          "column_id": "Col0CDHU5Q0S3",
+          "key": "Col07QP7FEP4M",
+          "value": "OptLKAALRN6",
+          "select": ["OptLKAALRN6"]
+        },
+        {
+          "column_id": "Col0CE16W58F3",
+          "key": "name",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"gmYq\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"App version 10.12 crashes\"}]}]}]",
+          "text": "App version 10.12 crashes",
+          "rich_text": [
+            {
+              "type": "rich_text",
+              "block_id": "gmYq",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "text": "App version 10.12 crashes",
+                      "type": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "column_id": "Col0CE30ZQHB6",
+          "key": "Col07QKE8AVP0",
+          "value": "OptT6D4G0LP",
+          "select": ["OptT6D4G0LP"]
+        },
+        {
+          "column_id": "Col0CETLVC9GQ",
+          "key": "Col07QP76TBQD",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"x2e\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Welcome screen freezes and reboots app\"}]}]}]",
+          "text": "Welcome screen freezes and reboots app",
+          "rich_text": [
+            {
+              "type": "rich_text",
+              "block_id": "x2e",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "text": "Welcome screen freezes and reboots app",
+                      "type": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp": [1793577470],
+          "column_id": "Col0CDXAXJHQE",
+          "key": "Col07QKEDLLAJ",
+          "value": 1793577470
+        },
+        {
+          "column_id": "Col0CDT3507SP",
+          "key": "Col07R4P97PPB",
+          "value": "U0CBNGCUAKY",
+          "user": ["U0CBNGCUAKY"]
+        }
+      ],
+      "date_created": 1793577470,
+      "created_by": "U0CBNGCUAKY",
+      "updated_timestamp": "1793577470"
+    },
+    {
+      "list_id": "F0CDU18FCTF",
+      "updated_by": "U0CBNGCUAKY",
+      "id": "Rec0CE30ZRAF6",
+      "fields": [
+        {
+          "column_id": "Col0CDHU5Q0S3",
+          "key": "Col07QP7FEP4M",
+          "value": "OptBIXZNMOQ",
+          "select": ["OptBIXZNMOQ"]
+        },
+        {
+          "column_id": "Col0CE16W58F3",
+          "key": "name",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"E\\/Hx\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Video playback choppy on 10.02\"}]}]}]",
+          "text": "Video playback choppy on 10.02",
+          "rich_text": [
+            {
+              "type": "rich_text",
+              "block_id": "E/Hx",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "text": "Video playback choppy on 10.02",
+                      "type": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "column_id": "Col0CE30ZQHB6",
+          "key": "Col07QKE8AVP0",
+          "value": "Opt1U1H8FRP",
+          "select": ["Opt1U1H8FRP"]
+        },
+        {
+          "column_id": "Col0CETLVC9GQ",
+          "key": "Col07QP76TBQD",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"vK0oT\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Could be a rendering issue\"}]}]}]",
+          "text": "Could be a rendering issue",
+          "rich_text": [
+            {
+              "type": "rich_text",
+              "block_id": "vK0oT",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "text": "Could be a rendering issue",
+                      "type": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp": [1793577470],
+          "column_id": "Col0CDXAXJHQE",
+          "key": "Col07QKEDLLAJ",
+          "value": 1793577470
+        },
+        {
+          "column_id": "Col0CDT3507SP",
+          "key": "Col07R4P97PPB",
+          "value": "U0CBNGCUAKY",
+          "user": ["U0CBNGCUAKY"]
+        }
+      ],
+      "date_created": 1793577470,
+      "created_by": "U0CBNGCUAKY",
+      "updated_timestamp": "1793577470"
+    },
+    {
+      "list_id": "F0CDU18FCTF",
+      "updated_by": "U0CBNGCUAKY",
+      "id": "Rec0CE16W5XGR",
+      "fields": [
+        {
+          "column_id": "Col0CDHU5Q0S3",
+          "key": "Col07QP7FEP4M",
+          "value": "OptBGGH4NI6",
+          "select": ["OptBGGH4NI6"]
+        },
+        {
+          "column_id": "Col0CE16W58F3",
+          "key": "name",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"ThxJ\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Passwordless login creates loop\"}]}]}]",
+          "text": "Passwordless login creates loop",
+          "rich_text": [
+            {
+              "type": "rich_text",
+              "block_id": "ThxJ",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "text": "Passwordless login creates loop",
+                      "type": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "column_id": "Col0CE30ZQHB6",
+          "key": "Col07QKE8AVP0",
+          "value": "OptT6D4G0LP",
+          "select": ["OptT6D4G0LP"]
+        },
+        {
+          "column_id": "Col0CETLVC9GQ",
+          "key": "Col07QP76TBQD",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"pC\\/k\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Sign-in page routes back to welcome screen\"}]}]}]",
+          "text": "Sign-in page routes back to welcome screen",
+          "rich_text": [
+            {
+              "type": "rich_text",
+              "block_id": "pC/k",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "text": "Sign-in page routes back to welcome screen",
+                      "type": "text"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "timestamp": [1793577470],
+          "column_id": "Col0CDXAXJHQE",
+          "key": "Col07QKEDLLAJ",
+          "value": 1793577470
+        },
+        {
+          "column_id": "Col0CDT3507SP",
+          "key": "Col07R4P97PPB",
+          "value": "U0CBNGCUAKY",
+          "user": ["U0CBNGCUAKY"]
+        }
+      ],
+      "date_created": 1793577470,
+      "created_by": "U0CBNGCUAKY",
+      "updated_timestamp": "1793577470"
+    }
+  ]
+}

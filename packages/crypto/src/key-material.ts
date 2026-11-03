@@ -1,6 +1,7 @@
 import { hkdfSync } from "node:crypto";
 import { Redacted } from "effect";
 import { type DataKeyId, keyIdBytes } from "./data-key-id";
+import { OpenError, SealError } from "./errors";
 
 const SUBKEY_BYTES = 32;
 const NO_SALT = Buffer.alloc(0);
@@ -47,13 +48,19 @@ export const wipeKeyMaterial = (material: KeyMaterial) => {
   }
 };
 
+export type KeyUse = "seal" | "open";
+
+const EVICTED = "key material was evicted";
+
 export const liveKey = (
   material: KeyMaterial,
   key: Redacted.Redacted<Buffer>,
-  evicted: () => Error
+  use: KeyUse
 ): Buffer => {
   if (!material.state.live) {
-    throw evicted();
+    throw use === "seal"
+      ? new SealError({ reason: EVICTED })
+      : new OpenError({ reason: EVICTED });
   }
   return Redacted.value(key);
 };

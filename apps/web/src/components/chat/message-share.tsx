@@ -7,6 +7,7 @@ import { tsToDate } from "@/chat/message-ts";
 import { ATTACHMENT_SURFACE } from "@/components/chat/attachment-source";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { LinkScreenshots } from "@/components/chat/link-screenshots";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SharedMessageLink } from "@/components/chat/shared-message-link";
 
@@ -22,6 +23,7 @@ export function MessageShare({
   const sentAt = tsToDate(share.messageId);
   const author = share.preview?.authorName ?? null;
   const replyCount = share.preview?.replyCount ?? 0;
+  const content = mrkdwnToRichText(share.preview?.text ?? "Shared message");
   const place = [
     conversation?.name ? `in #${conversation.name}` : null,
     sentAt === null ? null : dayLabel(sentAt, now),
@@ -53,10 +55,8 @@ export function MessageShare({
             )}
           </span>
         )}
-        <RichTextView
-          className="leading-5.5"
-          content={mrkdwnToRichText(share.preview?.text ?? "Shared message")}
-        />
+        <RichTextView className="leading-5.5" content={content} />
+        <LinkScreenshots content={content} />
         {conversation === undefined &&
         sourceUrl === undefined &&
         replyCount === 0 ? null : (

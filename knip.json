@@ -28,14 +28,12 @@
         "e2e/playwright.config.ts",
         "e2e/specs/**/*.spec.ts",
         "bench/playwright.config.ts",
-        "bench/*.bench.ts"
+        "bench/*.bench.ts",
+        "e2e/real-slack/capture.ts",
+        "e2e/real-slack/check.ts"
       ],
       "project": ["src/**", "e2e/**", "bench/**", "test/**"],
       "ignoreDependencies": ["electron-builder"]
-    },
-    "apps/slack-bridge": {
-      "entry": ["build.ts", "src/worker.ts", "popup.js", "src/**/*.test.ts"],
-      "project": ["src/**", "build.ts", "popup.js"]
     },
     "packages/ui": {
       "ignore": [
@@ -48,13 +46,16 @@
       "entry": [
         "infra/slack/*.ts",
         "scripts/codemods/*.ts",
-        "scripts/spikes/slack-bridge/{build,host,worker}.ts",
-        "scripts/spikes/slack-bridge/*.test.ts"
+        "scripts/e2e/*.ts",
+        "scripts/cloud/*.ts"
       ],
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/slack": {
-      "entry": ["scripts/*.ts", "bench/*.ts"]
+      "entry": ["scripts/*.ts"]
+    },
+    "packages/testing": {
+      "entry": ["scripts/*.ts"]
     }
   },
   "ignoreDependencies": [

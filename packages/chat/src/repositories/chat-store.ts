@@ -5,7 +5,7 @@ import { makeBrandedId } from "@avazal/ids";
 import type { ChatFeedEvent } from "@avazal/schema/chat";
 import { type ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer } from "effect";
 import type { ChatChange, ChatChangeOf } from "../domain/changes";
 import {
   type ApplyContext,
@@ -136,7 +136,7 @@ export interface ChatStoreShape {
     workspaceId: ChatWorkspaceId,
     changes: readonly ChatChange[],
     options?: ApplyOptions
-  ) => Effect.Effect<Option.Option<number>>;
+  ) => Effect.Effect<void>;
 }
 
 export class ChatStore extends Context.Tag("@avazal/chat/ChatStore")<
@@ -157,12 +157,15 @@ export const ChatStoreLive = Layer.effect(
       options: ApplyOptions = {}
     ) =>
       Effect.gen(function* () {
+        if (changes.length === 0) {
+          return;
+        }
         const now = new Date(yield* Clock.currentTimeMillis);
         const minted = yield* Effect.forEach(
           changes.filter((change) => change._tag === "ConversationUpserted"),
           () => makeBrandedId(ConversationId, "chcv")
         );
-        const applied = yield* Effect.promise(() =>
+        yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [workspace] = await tx
               .select({ organizationId: chatWorkspace.organizationId })
@@ -170,7 +173,7 @@ export const ChatStoreLive = Layer.effect(
               .where(eq(chatWorkspace.id, workspaceId))
               .for("update");
             if (workspace === undefined) {
-              return Option.none<number>();
+              return;
             }
             const events: ChatFeedEvent[] = [];
             const context: ApplyContext = {
@@ -197,18 +200,16 @@ export const ChatStoreLive = Layer.effect(
               await markLiveMessages(context, changes);
             }
             await appendChatEvents(tx, context, events, now);
-            return Option.some(changes.length);
           })
         );
         if (changes.some((change) => change._tag === "MemberUpserted")) {
           yield* memberNames.invalidate(workspaceId);
         }
-        return applied;
       }).pipe(
         Effect.withSpan("ChatStore.apply"),
         Effect.annotateLogs({ workspaceId, changes: changes.length })
       );
 
-    return { apply };
+    return ChatStore.of({ apply });
   })
 ).pipe(Layer.provide(MemberNamesLive));

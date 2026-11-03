@@ -5,195 +5,157 @@ import { type AuthLink, ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatAccountControl } from "@avazal/chat-sync/account-control";
 import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
-import {
-  ChatImportSettings,
-  type ChatImportTargetMissing,
-} from "@avazal/chat-sync/import-settings";
-import type { HistoryDays, ImportMode } from "@avazal/schema/chat";
+import { ChatImportSettings } from "@avazal/chat-sync/import-settings";
+import { ChatImportSettingsStore } from "@avazal/chat-sync/import-settings-store";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
-import type {
-  ChatAccountId,
-  ChatWorkspaceId,
-  ConversationId,
-} from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiError, HttpServerRequest } from "@effect/platform";
+import {
+  HttpApiBuilder,
+  HttpApiError,
+  HttpServerRequest,
+} from "@effect/platform";
 import { Effect, Option } from "effect";
 import { requirePermission } from "../../http/permit";
+import { found } from "./chat-errors";
 
-const connections = Effect.gen(function* () {
-  return yield* (yield* ChatReads).workspaces(yield* CurrentMember);
-});
+const notFound = () => Effect.fail(new HttpApiError.NotFound());
 
-const ownConnection = (matches: (connection: WorkspaceConnection) => boolean) =>
-  Effect.flatMap(connections, (all) =>
-    Option.match(Option.fromNullable(all.find(matches)), {
-      onNone: () => Effect.fail(new HttpApiError.NotFound()),
-      onSome: Effect.succeed,
-    })
-  );
+export const ChatWorkspacesLive = HttpApiBuilder.group(
+  AvazalApi,
+  "chatWorkspaces",
+  (handlers) =>
+    Effect.gen(function* () {
+      const auth = yield* Auth;
+      const authConfig = yield* AuthConfig;
+      const reads = yield* ChatReads;
+      const control = yield* ChatAccountControl;
+      const accounts = yield* ChatAccounts;
+      const disconnects = yield* ChatDisconnect;
+      const importSettings = yield* ChatImportSettings;
+      const importStore = yield* ChatImportSettingsStore;
 
-const unlink = (link: Option.Option<AuthLink>) =>
-  Effect.gen(function* () {
-    if (Option.isNone(link)) {
-      return;
-    }
-    const auth = yield* Auth;
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    yield* Effect.tryPromise(() =>
-      auth.api.unlinkAccount({
-        headers: new Headers(request.headers),
-        body: link.value,
-      })
-    ).pipe(
-      Effect.catchAll((error) =>
-        Effect.logError("chat auth account not unlinked").pipe(
-          Effect.annotateLogs({ reason: String(error.error) })
+      const connections = Effect.flatMap(CurrentMember, reads.workspaces);
+
+      const ownConnection = (
+        matches: (connection: WorkspaceConnection) => boolean
+      ) =>
+        connections.pipe(
+          Effect.map((all) => Option.fromNullable(all.find(matches))),
+          found
+        );
+
+      const ownWorkspace = (workspaceId: ChatWorkspaceId) =>
+        ownConnection((connection) => connection.workspace.id === workspaceId);
+
+      const manageImport = (workspaceId: ChatWorkspaceId) =>
+        Effect.zipRight(
+          requirePermission({ chatImport: ["manage"] }),
+          ownWorkspace(workspaceId)
+        );
+
+      const unlink = (link: AuthLink) =>
+        Effect.gen(function* () {
+          const request = yield* HttpServerRequest.HttpServerRequest;
+          yield* Effect.tryPromise(() =>
+            auth.api.unlinkAccount({
+              headers: new Headers(request.headers),
+              body: link,
+            })
+          );
+        }).pipe(
+          Effect.catchAll((error) =>
+            Effect.logError("chat auth account not unlinked").pipe(
+              Effect.annotateLogs({ reason: String(error.error) })
+            )
+          )
+        );
+
+      return handlers
+        .handle("list", () =>
+          connections.pipe(Effect.withSpan("ChatWorkspacesApi.list"))
         )
-      )
-    );
-  });
-
-export const listChatWorkspaces = () =>
-  connections.pipe(Effect.withSpan("ChatWorkspacesApi.list"));
-
-export const listChatProviders = () =>
-  Effect.map(AuthConfig, (config) => ({
-    connectable: connectableChatProviders(config),
-  })).pipe(Effect.withSpan("ChatWorkspacesApi.providers"));
-
-export const reimportChatWorkspace = ({
-  path,
-}: {
-  readonly path: { readonly workspaceId: ChatWorkspaceId };
-}) =>
-  Effect.gen(function* () {
-    yield* ownConnection(
-      (connection) => connection.workspace.id === path.workspaceId
-    );
-    yield* (yield* ChatAccountControl)
-      .reimport(path.workspaceId)
-      .pipe(Effect.orDie);
-  }).pipe(
-    Effect.withSpan("ChatWorkspacesApi.reimport"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId })
-  );
-
-export const setChatHistory = ({
-  path,
-  payload,
-}: {
-  readonly path: { readonly workspaceId: ChatWorkspaceId };
-  readonly payload: { readonly historyDays: HistoryDays };
-}) =>
-  Effect.gen(function* () {
-    yield* ownConnection(
-      (connection) =>
-        connection.workspace.id === path.workspaceId &&
-        connection.account.status === "active"
-    );
-    yield* (yield* ChatAccountControl)
-      .setHistoryDays(path.workspaceId, payload.historyDays)
-      .pipe(Effect.orDie);
-  }).pipe(
-    Effect.withSpan("ChatWorkspacesApi.setHistory"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId })
-  );
-
-const manageImport = (workspaceId: ChatWorkspaceId) =>
-  Effect.zipRight(
-    requirePermission({ chatImport: ["manage"] }),
-    ownConnection((connection) => connection.workspace.id === workspaceId)
-  );
-
-const notFound = <A, R>(effect: Effect.Effect<A, ChatImportTargetMissing, R>) =>
-  effect.pipe(
-    Effect.catchTag("ChatImportTargetMissing", () =>
-      Effect.fail(new HttpApiError.NotFound())
-    )
-  );
-
-export const chatImportSettings = ({
-  path,
-}: {
-  readonly path: { readonly workspaceId: ChatWorkspaceId };
-}) =>
-  Effect.gen(function* () {
-    const connection = yield* manageImport(path.workspaceId);
-    const settings = yield* (yield* ChatImportSettings).settings(
-      path.workspaceId,
-      connection.account.id
-    );
-    return yield* Option.match(settings, {
-      onNone: () => Effect.fail(new HttpApiError.NotFound()),
-      onSome: Effect.succeed,
-    });
-  }).pipe(
-    Effect.withSpan("ChatWorkspacesApi.importSettings"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId })
-  );
-
-export const setChatImportMode = ({
-  path,
-  payload,
-}: {
-  readonly path: { readonly workspaceId: ChatWorkspaceId };
-  readonly payload: { readonly mode: ImportMode };
-}) =>
-  Effect.gen(function* () {
-    yield* manageImport(path.workspaceId);
-    yield* (yield* ChatImportSettings)
-      .setMode(path.workspaceId, payload.mode)
-      .pipe(notFound);
-  }).pipe(
-    Effect.withSpan("ChatWorkspacesApi.setImportMode"),
-    Effect.annotateLogs({ workspaceId: path.workspaceId })
-  );
-
-export const setChatChannelImport = ({
-  path,
-  payload,
-}: {
-  readonly path: {
-    readonly workspaceId: ChatWorkspaceId;
-    readonly conversationId: ConversationId;
-  };
-  readonly payload: { readonly enabled: boolean };
-}) =>
-  Effect.gen(function* () {
-    const connection = yield* manageImport(path.workspaceId);
-    yield* (yield* ChatImportSettings)
-      .setChannel(
-        path.workspaceId,
-        path.conversationId,
-        payload.enabled,
-        connection.account.id
-      )
-      .pipe(notFound);
-  }).pipe(
-    Effect.withSpan("ChatWorkspacesApi.setChannelImport"),
-    Effect.annotateLogs({
-      workspaceId: path.workspaceId,
-      conversationId: path.conversationId,
+        .handle("providers", () =>
+          Effect.succeed({
+            connectable: connectableChatProviders(authConfig),
+          }).pipe(Effect.withSpan("ChatWorkspacesApi.providers"))
+        )
+        .handle("reimport", ({ path }) =>
+          ownWorkspace(path.workspaceId).pipe(
+            Effect.zipRight(
+              control.reimport(path.workspaceId).pipe(Effect.orDie)
+            ),
+            Effect.withSpan("ChatWorkspacesApi.reimport"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("setHistory", ({ path, payload }) =>
+          ownConnection(
+            (connection) =>
+              connection.workspace.id === path.workspaceId &&
+              connection.account.status === "active"
+          ).pipe(
+            Effect.zipRight(
+              control
+                .setHistoryDays(path.workspaceId, payload.historyDays)
+                .pipe(Effect.orDie)
+            ),
+            Effect.withSpan("ChatWorkspacesApi.setHistory"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("importSettings", ({ path }) =>
+          manageImport(path.workspaceId).pipe(
+            Effect.flatMap((connection) =>
+              found(
+                importStore.settings(path.workspaceId, connection.account.id)
+              )
+            ),
+            Effect.withSpan("ChatWorkspacesApi.importSettings"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("setImportMode", ({ path, payload }) =>
+          manageImport(path.workspaceId).pipe(
+            Effect.zipRight(
+              importSettings.setMode(path.workspaceId, payload.mode)
+            ),
+            Effect.catchTag("ChatImportTargetMissing", notFound),
+            Effect.withSpan("ChatWorkspacesApi.setImportMode"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("setChannelImport", ({ path, payload }) =>
+          manageImport(path.workspaceId).pipe(
+            Effect.flatMap((connection) =>
+              importSettings.setChannel(
+                path.workspaceId,
+                path.conversationId,
+                payload.enabled,
+                connection.account.id
+              )
+            ),
+            Effect.catchTag("ChatImportTargetMissing", notFound),
+            Effect.withSpan("ChatWorkspacesApi.setChannelImport"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("disconnect", ({ path }) =>
+          Effect.gen(function* () {
+            yield* ownConnection(
+              (connection) => connection.account.id === path.accountId
+            );
+            const link = yield* accounts.authLinkOf(path.accountId);
+            const disconnected = yield* disconnects.disconnect(path.accountId);
+            if (Option.isSome(link)) {
+              yield* unlink(link.value);
+            }
+            return disconnected;
+          }).pipe(
+            Effect.withSpan("ChatWorkspacesApi.disconnect"),
+            Effect.annotateLogs(path)
+          )
+        );
     })
-  );
-
-export const disconnectChatAccount = ({
-  path,
-}: {
-  readonly path: { readonly accountId: ChatAccountId };
-}) =>
-  Effect.gen(function* () {
-    yield* ownConnection(
-      (connection) => connection.account.id === path.accountId
-    );
-    const link = yield* (yield* ChatAccounts).authLinkOf(path.accountId);
-    const disconnected = yield* (yield* ChatDisconnect).disconnect(
-      path.accountId
-    );
-    yield* unlink(link);
-    return disconnected;
-  }).pipe(
-    Effect.withSpan("ChatWorkspacesApi.disconnect"),
-    Effect.annotateLogs({ accountId: path.accountId })
-  );
+);

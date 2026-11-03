@@ -1,4 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
+import { ChatStore } from "@avazal/chat/chat-store";
 import { referencedMemberIds } from "@avazal/chat/member-refs";
 import { Database } from "@avazal/db/client";
 import { chatMember, chatOrg } from "@avazal/db/schema";
@@ -10,6 +11,7 @@ import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore } from "./sync-store";
 
 const BATCH = 25;
+const LOOKUPS = 8;
 
 export interface MemberResolveShape {
   readonly afterApply: (
@@ -36,6 +38,7 @@ export const MemberResolveLive = Layer.effect(
     const db = yield* Database;
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
 
     const missing = (
@@ -152,31 +155,37 @@ export const MemberResolveLive = Layer.effect(
         const pages = yield* access.asAccount(
           workspace.value,
           account.id,
-          (session) => Effect.forEach(unknown, (id) => session.memberInfo(id))
+          (session) =>
+            Effect.forEach(unknown, (id) => session.memberInfo(id), {
+              concurrency: LOOKUPS,
+            })
         );
         const changes = Option.match(pages, {
           onNone: () => [],
           onSome: (found) => found.flatMap((page) => page.changes),
         });
-        yield* access.apply(workspaceId, changes);
+        yield* chatStore.apply(workspaceId, changes);
         const orgs = yield* missingOrgs(workspaceId, changes);
         const orgPages = yield* access.asAccount(
           workspace.value,
           account.id,
           (session) =>
-            Effect.forEach(orgs, (orgId) =>
-              session.teamInfo(orgId).pipe(
-                Effect.map((page) => page.changes),
-                Effect.catchTag("Transient", (error) =>
-                  Effect.logWarning("member org skipped").pipe(
-                    Effect.annotateLogs({ reason: error.reason }),
-                    Effect.as([])
+            Effect.forEach(
+              orgs,
+              (orgId) =>
+                session.teamInfo(orgId).pipe(
+                  Effect.map((page) => page.changes),
+                  Effect.catchTag("Transient", (error) =>
+                    Effect.logWarning("member org skipped").pipe(
+                      Effect.annotateLogs({ reason: error.reason }),
+                      Effect.as([])
+                    )
                   )
-                )
-              )
+                ),
+              { concurrency: LOOKUPS }
             )
         );
-        yield* access.apply(
+        yield* chatStore.apply(
           workspaceId,
           Option.getOrElse(orgPages, () => []).flat()
         );

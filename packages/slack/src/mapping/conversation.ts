@@ -1,4 +1,4 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange, ChatChangeOf } from "@avazal/chat/changes";
 import type {
   ConversationFields,
   ConversationKind,
@@ -9,9 +9,7 @@ import type { SlackConversation } from "../schemas/conversation";
 import { conversationProperties } from "./conversation-properties";
 import { nonEmpty, toId } from "./ids";
 import { decodeEntities } from "./mrkdwn-angle";
-import { epochSecondsToDate, isTs, tsToDate } from "./ts";
-
-const UNREAD = "0000000000.000000";
+import { epochSecondsToDate, isTs, isUnreadTs, tsToDate } from "./ts";
 
 const kind = (
   conversation: SlackConversation,
@@ -70,6 +68,21 @@ export const conversationFields = (
   ...creatorOf(conversation),
 });
 
+export const membershipSet = (
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  state: ChatChangeOf<"MembershipSet">["state"],
+  at: Date,
+  closed?: boolean
+): ChatChangeOf<"MembershipSet"> => ({
+  _tag: "MembershipSet",
+  conversationId,
+  memberId,
+  state,
+  ...(closed === undefined ? {} : { closed }),
+  at,
+});
+
 const membership = (
   conversationId: ExternalId,
   conversation: SlackConversation,
@@ -78,16 +91,13 @@ const membership = (
 ): readonly ChatChange[] =>
   conversation.is_member === true || isDirect(conversation)
     ? [
-        {
-          _tag: "MembershipSet",
+        membershipSet(
           conversationId,
-          memberId: self,
-          state: "joined",
-          ...(conversation.is_open === undefined
-            ? {}
-            : { closed: !conversation.is_open }),
+          self,
+          "joined",
           at,
-        },
+          conversation.is_open === undefined ? undefined : !conversation.is_open
+        ),
       ]
     : [];
 
@@ -96,7 +106,8 @@ const readCursor = (
   lastRead: string | undefined,
   self: ExternalId
 ): readonly ChatChange[] => {
-  const messageId = lastRead === UNREAD ? null : toId(lastRead);
+  const messageId =
+    lastRead === undefined || isUnreadTs(lastRead) ? null : toId(lastRead);
   return messageId === null || !isTs(messageId)
     ? []
     : [

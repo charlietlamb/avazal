@@ -216,6 +216,19 @@ describe("slack import", () => {
     }).toEqual({ skipped: false, others: 20, takeOver: true });
   });
 
+  test("taking over a claimed channel keeps importing it to the end", async () => {
+    const channels = [{ id: "C1", messages: series(0, 700) }];
+    const { server, run } = workspace(channels, { claimed: ["C1"] });
+    await run((slackImport) =>
+      Effect.gen(function* () {
+        yield* fullImport(slackImport);
+        yield* slackImport.focus(history("C1"));
+        yield* slackImport.idle;
+      })
+    );
+    expect(missingFrom(server, channels)).toBe(0);
+  });
+
   test("opening a thread imports all of its replies", async () => {
     const root = ts(10);
     const replies = series(100, 450);

@@ -105,3 +105,29 @@ await publish(release);
 
 Questions go in the launch channel. Keep this document current.
 `;
+
+export const SLACK_CANVAS_MARKDOWN = `# Renewals tracker
+
+::: {.callout}
+**Updated**: contracts aren't stored in the CRM yet, so <@U0123ABC> keeps this list current.
+:::
+
+As of <!date^1792929600^{date_short}|25 Oct>, of the 105 paid accounts, 12 renew this quarter.
+
+<!here> please review the list in <#C024BE91L|renewals> before Friday.
+
+- [ ] <@U0999XYZ> to confirm the Northwind terms
+- [x] <!subteam^S0614TZR7|@finance> to send invoices
+
+Context is in [the renewal thread](https://example.slack.com/archives/C024BE91L/p1792929600000100) and the [billing guide](https://example.com/billing).
+
+![Renewal forecast](https://example.slack.com/files/U0123ABC/F07RENEWAL/forecast.png)
+
+\`\`\`sql
+select account, renews_on from renewals where renews_on < now() + interval '90 days' order by renews_on, account, owner, region, plan_tier, seats;
+\`\`\`
+
+\`\`\`
+renewals export --quarter Q4
+\`\`\`
+`;

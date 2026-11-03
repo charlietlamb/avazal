@@ -1,7 +1,8 @@
 import { useChatDisplay } from "@/chat/chat-display";
 import { shownName } from "@/chat/preference-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { MemberLink, MemberName } from "@/components/chat/member-link";
+import { MemberLink } from "@/components/chat/member-link";
+import { MemberName } from "@/components/chat/member-name";
 import { useMessage } from "@/components/chat/message/message-context";
 
 const NAME = "min-w-0 shrink-0 truncate font-semibold text-ink text-message";

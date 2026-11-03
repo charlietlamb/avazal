@@ -30,9 +30,9 @@ const decodeTab = Schema.decodeUnknownOption(Tab);
 type TabKind = ConversationTab["kind"];
 
 const TAB_KINDS: Readonly<Record<string, { kind: TabKind; label: string }>> = {
-  canvas: { kind: "canvas", label: "Canvas" },
-  channel_canvas: { kind: "canvas", label: "Canvas" },
-  list: { kind: "list", label: "List" },
+  canvas: { kind: "canvas", label: "" },
+  channel_canvas: { kind: "canvas", label: "" },
+  list: { kind: "list", label: "" },
   files: { kind: "files", label: "Files" },
   pins: { kind: "pins", label: "Pins" },
 };
@@ -46,7 +46,7 @@ const tab = (raw: unknown): readonly ConversationTab[] =>
       Option.fromNullable(TAB_KINDS[value.type]).pipe(
         Option.map((known) => ({
           kind: known.kind,
-          label: value.label ?? known.label,
+          label: value.label?.trim() || known.label,
           fileId: toId(value.data?.file_id),
         }))
       )

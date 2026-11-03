@@ -117,7 +117,9 @@ export const reduceUi = (
         ...state,
         reading: { threadId: action.id, intent: "skim", held: true },
       };
-    default:
+    case "cursor":
       return { ...state, cursor: action.id };
+    default:
+      return state;
   }
 };

@@ -7,7 +7,7 @@ import {
 import { Schema } from "effect";
 import { ChatRejected } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
-import { ChatList, ListCellUpdate, ListItem } from "./chat-lists";
+import { ChatMessage } from "./chat-message";
 import {
   ActivityDone,
   ActivityDoneKey,
@@ -34,8 +34,18 @@ import {
   FilesQuery,
   HuddlesPage,
   MessageList,
+  TabTitles,
+  TabTitlesQuery,
 } from "./chat-surfaces";
 import { Authentication } from "./principal";
+import { TaskCommentCreate, TaskComments } from "./task-comments";
+import {
+  Task,
+  TaskCreate,
+  TaskSource,
+  TaskValueUpdate,
+  TaskView,
+} from "./tasks";
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
@@ -212,23 +222,85 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
   )
   .add(
     HttpApiEndpoint.get(
-      "list",
+      "tabTitles",
+      "/v1/chat/conversations/:conversationId/tab-titles"
+    )
+      .setPath(ConversationPath)
+      .setUrlParams(TabTitlesQuery)
+      .addSuccess(TabTitles)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "tasks",
       "/v1/chat/conversations/:conversationId/lists/:fileId"
     )
       .setPath(FilePath)
-      .addSuccess(ChatList)
+      .addSuccess(TaskSource)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "createTask",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items"
+    )
+      .setPath(FilePath)
+      .setPayload(TaskCreate)
+      .addSuccess(Task)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )
   .add(
     HttpApiEndpoint.patch(
-      "updateListItem",
+      "updateTask",
       "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId"
     )
       .setPath(ListItemPath)
-      .setPayload(ListCellUpdate)
-      .addSuccess(ListItem)
+      .setPayload(TaskValueUpdate)
+      .addSuccess(Task)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "taskComments",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
+    )
+      .setPath(ListItemPath)
+      .addSuccess(TaskComments)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "commentOnTask",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
+    )
+      .setPath(ListItemPath)
+      .setPayload(TaskCommentCreate)
+      .addSuccess(ChatMessage)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.get(
+      "taskView",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/view"
+    )
+      .setPath(FilePath)
+      .addSuccess(TaskView)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "saveTaskView",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/view"
+    )
+      .setPath(FilePath)
+      .setPayload(TaskView)
+      .addSuccess(TaskView)
+      .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}

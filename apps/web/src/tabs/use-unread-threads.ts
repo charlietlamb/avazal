@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
-import { freshestRow } from "@/mail/use-thread-actions";
+import { useMemo } from "react";
+import { useCacheVersion } from "@/data/use-cache-version";
+import { freshestRow } from "@/mail/cached-thread-row";
+import { isMailKey } from "@/mail/mail-queries";
 
 const SEPARATOR = "\n";
 
@@ -8,14 +10,17 @@ export function useUnreadThreads(
   threadIds: readonly string[]
 ): ReadonlySet<string> {
   const queryClient = useQueryClient();
-  const cache = queryClient.getQueryCache();
-  const unread = useSyncExternalStore(
-    (listener) => cache.subscribe(listener),
+  const version = useCacheVersion((query) => isMailKey(query.queryKey));
+  const ids = threadIds.join(SEPARATOR);
+  return useMemo(
     () =>
-      threadIds
-        .filter((id) => freshestRow(queryClient, id)?.unread === true)
-        .join(SEPARATOR),
-    () => ""
+      new Set(
+        ids === ""
+          ? []
+          : ids
+              .split(SEPARATOR)
+              .filter((id) => freshestRow(queryClient, id)?.unread === true)
+      ),
+    [queryClient, ids, version]
   );
-  return new Set(unread === "" ? [] : unread.split(SEPARATOR));
 }

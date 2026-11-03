@@ -1,7 +1,8 @@
 import { TestAiQueueResources } from "@avazal/ai/test-ai-queue";
 import { TestAttachmentBucket } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueueResources } from "@avazal/mail/test-outbox-queue";
-import { localstackUrl, TestQueue } from "@avazal/testing/test-queue";
+import { localstackUrl } from "@avazal/testing/localstack";
+import { TestQueue } from "@avazal/testing/test-queue";
 import type { SQSClient } from "@aws-sdk/client-sqs";
 import { Effect, Option, Schema } from "effect";
 

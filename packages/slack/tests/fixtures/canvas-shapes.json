@@ -1,0 +1,117 @@
+[
+  {
+    "name": "headings and paragraphs",
+    "markdown": "## Weekly targets\n\nPlain paragraph with café 東京 🎉 and :tada:\n\n### Owners\n\nSecond paragraph",
+    "write": "ok"
+  },
+  {
+    "name": "inline styles",
+    "markdown": "**bold** _italic_ ~~struck~~ `code` and [Avazal](https://avazal.com)",
+    "write": "ok"
+  },
+  {
+    "name": "lists",
+    "markdown": "- one\n- two\n  - nested\n\n1. first\n2. second",
+    "write": "ok"
+  },
+  {
+    "name": "checklist",
+    "markdown": "- [ ] todo\n- [x] done",
+    "write": "ok"
+  },
+  {
+    "name": "table",
+    "markdown": "| Item | Owner |\n| --- | --- |\n| Prod cutover | <@U0123ABC> |\n| Notes | **Read** first |",
+    "write": "ok"
+  },
+  {
+    "name": "code and quote",
+    "markdown": "```ts\nconst owner = \"<@U0123ABC>\";\n```\n\n> Freeze window starts at 18:00 UTC.",
+    "write": "ok"
+  },
+  {
+    "name": "divider",
+    "markdown": "Before\n\n---\n\nAfter",
+    "write": "ok"
+  },
+  {
+    "name": "mentions",
+    "markdown": "Owner <@U0123ABC> in <#C024BE91L>, reviewed by <@U0999XYZ>",
+    "write": "ok"
+  },
+  {
+    "name": "labeled mentions",
+    "markdown": "Ping <@U0123ABC|maya> in <#C024BE91L|general>",
+    "write": "ok"
+  },
+  {
+    "name": "broadcasts",
+    "markdown": "<!here> standup moved\n\nHeads up <!channel> and <!everyone>",
+    "write": "ok"
+  },
+  {
+    "name": "user group",
+    "markdown": "Ask <!subteam^S0614TZR7|@design-team>",
+    "write": "refused"
+  },
+  {
+    "name": "date",
+    "markdown": "As of <!date^1792922400^{date_short}|26 Oct>, of the 105 paid accounts",
+    "write": "ok"
+  },
+  {
+    "name": "callout",
+    "markdown": "::: {.callout}\nUpdated : contracts aren't stored in the CRM yet\n:::",
+    "write": "ok"
+  },
+  {
+    "name": "callout with list and mention",
+    "markdown": "::: {.callout}\nOwner <@U0123ABC>\n\n- one\n- two\n:::",
+    "write": "ok"
+  },
+  {
+    "name": "callout between paragraphs",
+    "markdown": "Intro\n\n::: {.callout}\nMiddle\n:::\n\nOutro",
+    "write": "ok"
+  },
+  {
+    "name": "tight callout",
+    "markdown": "Intro\n::: {.callout}\nTight\n:::\nOutro",
+    "write": "ok"
+  },
+  {
+    "name": "padded callout",
+    "markdown": "::: {.callout}\n\nPadded body\n\n:::",
+    "write": "ok"
+  },
+  {
+    "name": "callout with date",
+    "markdown": "::: {.callout}\nUpdated <!date^1792922400^{date_short}|26 Oct>: owned by <@U0123ABC>\n:::\n\nAs of today",
+    "write": "ok"
+  },
+  {
+    "name": "mention embeds",
+    "markdown": "Owner ![](@U0123ABC) in ![](#C024BE91L)",
+    "write": "ok"
+  },
+  {
+    "name": "date chip",
+    "markdown": "Due ![](slack_date:2026-10-26)",
+    "write": "refused"
+  },
+  {
+    "name": "columns",
+    "markdown": "::: {.layout}\n::: {.column}\n## Left\n\n- one\n- two\n:::\n::: {.column}\nRight <@U0123ABC>\n:::\n:::",
+    "write": "ok"
+  },
+  {
+    "name": "slack image and user card",
+    "markdown": "![tiny.png](https://example.slack.com/files/U0123ABC/F0456IMAGE/tiny.png)\n\n![](https://example.slack.com/team/U0123ABC)",
+    "write": "ok"
+  },
+  {
+    "name": "line breaks",
+    "markdown": "Line one\nLine two\n\n> quoted\n> lines\n\n- item\n  continued",
+    "write": "ok"
+  }
+]

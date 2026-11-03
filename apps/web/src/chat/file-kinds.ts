@@ -1,9 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { type FileEntry, FileKind } from "@avazal/schema/chat-surfaces";
+import { matchesWords } from "@avazal/schema/match";
 import { dayLabel, weekStamp } from "@avazal/ui/lib/time-label";
 import { isDirect } from "@/chat/chat-directory";
-import { includesText } from "@/chat/filter-option";
 
 const KIND_LABELS: Readonly<Record<FileKind, string>> = {
   canvases: "Canvases",
@@ -41,7 +41,7 @@ export const filterFiles = (
   sharerOf: (entry: FileEntry) => string | null
 ) =>
   entries.filter((entry) =>
-    includesText(query, fileTitle(entry.file), entry.file.name, sharerOf(entry))
+    matchesWords(query, fileTitle(entry.file), entry.file.name, sharerOf(entry))
   );
 
 export const emptyFilesCopy = (query: string) =>
@@ -92,6 +92,9 @@ export const fileTitle = (file: ChatFile) => file.title ?? file.name;
 
 export const isImageFile = (file: ChatFile) =>
   file.mimeType?.startsWith("image/") === true && file.deletedAt === null;
+
+export const isVideoFile = (file: ChatFile) =>
+  file.mimeType?.startsWith("video/") === true && file.deletedAt === null;
 
 export const isPdfFile = (file: ChatFile) =>
   file.mimeType === "application/pdf" || fileBadge(file) === "PDF";

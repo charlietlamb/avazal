@@ -1,8 +1,9 @@
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { workspacePath } from "@/chat/chat-http";
 
 export const fileUrl = (
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,
   variant: "thumb" | "full"
 ) =>
-  `/v1/chat/workspaces/${workspaceId}/files/${encodeURIComponent(fileId)}?variant=${variant}`;
+  `${workspacePath(workspaceId)}/files/${encodeURIComponent(fileId)}?variant=${variant}`;

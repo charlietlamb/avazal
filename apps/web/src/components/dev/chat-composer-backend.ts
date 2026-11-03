@@ -1,4 +1,3 @@
-import type { Member } from "@avazal/schema/chat";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
@@ -6,7 +5,7 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const DELAY_MS = 700;
 const PROGRESS_STEPS = 5;
@@ -41,25 +40,15 @@ const createSentStore = (): SentStore => {
   };
 };
 
-const matches = (member: Member, query: string) =>
-  [member.name, member.displayName ?? ""].some((name) =>
-    name
-      .toLowerCase()
-      .split(" ")
-      .some((word) => word.startsWith(query))
-  );
-
 const MINUTE_MS = 60_000;
 
 export const fixtureBackend = ({
   me,
-  members,
   now,
   scheduled,
 }: {
   readonly me: ExternalId | null;
   readonly now: Date;
-  readonly members: readonly Member[];
   readonly scheduled: readonly ScheduledMessage[];
 }) => {
   const sent = createSentStore();
@@ -68,14 +57,10 @@ export const fixtureBackend = ({
   let queue = scheduled;
   const backend: ComposerBackend = {
     typing: async () => undefined,
-    members: async (_workspaceId, query) => {
-      await wait(DELAY_MS / 4);
-      return members.filter((member) => matches(member, query.toLowerCase()));
-    },
     send: async (conversationId: ConversationId, body) => {
       await wait(DELAY_MS);
       if (plainText(body.content).toLowerCase().includes(FAIL_WORD)) {
-        throw new MailRequestError("/dev/send", 502);
+        throw new ApiError("/dev/send", 502);
       }
       const at = clock();
       const message: ChatMessage = {
@@ -137,7 +122,7 @@ export const fixtureBackend = ({
         options.onProgress?.((step + 1) / PROGRESS_STEPS);
       }
       if (name.toLowerCase().includes(FAIL_WORD)) {
-        throw new MailRequestError("/dev/upload", 500);
+        throw new ApiError("/dev/upload", 500);
       }
       return {
         fileId: ExternalId.make(`F${Date.now()}`),

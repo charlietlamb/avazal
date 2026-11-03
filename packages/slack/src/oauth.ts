@@ -1,6 +1,7 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Data, Effect, Option, Schema } from "effect";
-import { AuthTest, OAuthAccess, UserInfo } from "./schemas/responses";
+import { AuthTest } from "./schemas/auth-test";
+import { OAuthAccess, UserInfo } from "./schemas/responses";
 import { formBody, type Params } from "./wire";
 
 export class SlackOAuthError extends Data.TaggedError("SlackOAuthError")<{

@@ -5,7 +5,7 @@ import type {
 } from "@avazal/schema/deliverability";
 import { Schema } from "effect";
 
-export const STATS_DAYS = 7;
+const STATS_DAYS = 7;
 const DAY_MS = 86_400_000;
 const GOOD_SPAM_RATE = 0.001;
 const WATCH_SPAM_RATE = 0.003;

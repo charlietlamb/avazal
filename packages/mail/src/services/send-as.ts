@@ -30,7 +30,7 @@ const ttl = Config.duration("MAIL_SEND_AS_TTL").pipe(
   Config.withDefault(Duration.minutes(10))
 );
 
-export const makeSendAs = Effect.gen(function* () {
+const makeSendAs = Effect.gen(function* () {
   const provider = yield* MailProvider;
   const reconnects = yield* MailboxReconnects;
   const timeToLive = yield* ttl;

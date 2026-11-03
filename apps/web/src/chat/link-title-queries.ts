@@ -1,7 +1,7 @@
 import { LinkTitles, MAX_TITLE_URLS } from "@avazal/schema/link-titles-api";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const TITLE_GC_MS = 60 * 60 * 1000;
 const decodeTitles = Schema.decodeUnknownSync(LinkTitles);

@@ -24,6 +24,7 @@ test("Connect decline uses documented GET without credentials in URL and never r
           apiUrl: `http://127.0.0.1:${server.port}`,
           appId: Option.none(),
           appListed: true,
+          canvasRichWrites: true,
           appToken: Option.none(),
           botToken: Option.none(),
           signingSecret: Option.none(),

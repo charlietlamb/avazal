@@ -11,6 +11,29 @@ export const fileOf = (workspace: WorkspaceState, id: string) => {
   return file;
 };
 
+export const visibleFileOf = (
+  workspace: WorkspaceState,
+  id: string,
+  userId: string
+) => {
+  const file = fileOf(workspace, id);
+  const visible =
+    file.user === userId ||
+    file.shares.size === 0 ||
+    [...file.shares.keys()].some((channel) => {
+      const conversation = workspace.conversations.get(channel);
+      return (
+        conversation !== undefined &&
+        (conversation.kind === "public_channel" ||
+          conversation.members.has(userId))
+      );
+    });
+  if (!visible) {
+    throw new SlackError("file_not_found");
+  }
+  return file;
+};
+
 const sharesJson = (workspace: WorkspaceState, file: FakeFile) => {
   const visibility = (kind: "public" | "private") =>
     Object.fromEntries(
@@ -57,13 +80,32 @@ export const receiveUpload = async (
   return new Response(`OK - ${file.bytes.byteLength}`);
 };
 
-export const serveFile = (workspace: WorkspaceState, id: string) => {
+const RANGE = /^bytes=(\d+)-(\d*)$/;
+
+export const serveFile = (
+  workspace: WorkspaceState,
+  id: string,
+  range: string | null = null
+) => {
   const file = workspace.files.get(id);
-  return file?.bytes === undefined
-    ? new Response("not found", { status: 404 })
-    : new Response(file.bytes, {
-        headers: {
-          "content-type": file.mimeType ?? "application/octet-stream",
-        },
-      });
+  if (file?.bytes === undefined) {
+    return new Response("not found", { status: 404 });
+  }
+  const contentType = file.mimeType ?? "application/octet-stream";
+  const match = range === null ? null : RANGE.exec(range);
+  if (match === null) {
+    return new Response(file.bytes, {
+      headers: { "content-type": contentType },
+    });
+  }
+  const size = file.bytes.byteLength;
+  const start = Number(match[1]);
+  const end = Math.min(size - 1, match[2] ? Number(match[2]) : size - 1);
+  return new Response(file.bytes.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "content-type": contentType,
+      "content-range": `bytes ${start}-${end}/${size}`,
+    },
+  });
 };

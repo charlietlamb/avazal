@@ -1,9 +1,7 @@
 import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { unreadTotal } from "@/chat/chat-directory";
 import type { ChatView } from "@/chat/chat-view";
 import { useSavedBackend } from "@/chat/saved-backend";
@@ -16,40 +14,8 @@ import {
   PaperPlaneIcon,
   ThreadsIcon,
 } from "@/components/chat/chat-icons";
-import { ChatLink } from "@/components/chat/chat-link";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
-
-function NavRow({
-  active,
-  count,
-  icon,
-  label,
-  note,
-  to,
-}: {
-  readonly active: boolean;
-  readonly count: number;
-  readonly icon: ReactNode;
-  readonly label: string;
-  readonly note?: string;
-  readonly to: ChatView;
-}) {
-  return (
-    <SidebarItem>
-      <SidebarItem.Button active={active} render={<ChatLink to={to} />}>
-        <SidebarItem.Icon>{icon}</SidebarItem.Icon>
-        <SidebarItem.Label>{label}</SidebarItem.Label>
-        {note === undefined ? (
-          <SidebarItem.Slot variant="count">
-            {count > 0 ? count : null}
-          </SidebarItem.Slot>
-        ) : (
-          <SidebarItem.Slot variant="note">{note}</SidebarItem.Slot>
-        )}
-      </SidebarItem.Button>
-    </SidebarItem>
-  );
-}
+import { NavRow } from "@/components/chat/sidebar-nav-row";
 
 export function ChatSidebarNav({
   rows,

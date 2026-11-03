@@ -1,5 +1,6 @@
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import type { ChangePage } from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
@@ -10,12 +11,15 @@ import {
   Effect,
   Layer,
   Option,
+  Ref,
+  Stream,
 } from "effect";
+import { changePages } from "../domain/change-pages";
+import { listedFor, unlistedMemberships } from "../domain/unlisted-memberships";
 import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
-import { describeWorkspace } from "./workspace-describe";
 
 const READ_REFRESH_CHUNK = 50;
 export const MEMBERS_SLICE = Duration.minutes(4);
@@ -26,6 +30,10 @@ export interface WorkspaceSyncRequest {
 }
 
 export interface WorkspaceSyncShape {
+  readonly describe: (
+    workspace: SyncWorkspace,
+    accountId: ChatAccountId
+  ) => Effect.Effect<void, SyncError>;
   readonly rosters: (
     workspaceId: ChatWorkspaceId,
     offset: number
@@ -39,27 +47,6 @@ export interface WorkspaceSyncShape {
 export class WorkspaceSync extends Context.Tag(
   "@avazal/chat-sync/WorkspaceSync"
 )<WorkspaceSync, WorkspaceSyncShape>() {}
-
-const drain = (
-  fetch: (
-    cursor: Option.Option<string>
-  ) => Effect.Effect<ChangePage, ChatProviderError>,
-  apply: (page: ChangePage) => Effect.Effect<void>
-) => {
-  const step = (
-    cursor: Option.Option<string>
-  ): Effect.Effect<void, ChatProviderError> =>
-    fetch(cursor).pipe(
-      Effect.tap(apply),
-      Effect.flatMap((page) =>
-        Option.match(page.next, {
-          onNone: () => Effect.void,
-          onSome: (next) => step(Option.some(next)),
-        })
-      )
-    );
-  return step(Option.none());
-};
 
 export const drainUntil = (
   fetch: (
@@ -109,9 +96,44 @@ export const WorkspaceSyncLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const accounts = yield* ChatAccounts;
     const jobs = yield* ChatJobs;
     const directory = yield* DirectorySync;
+
+    const describe = (workspace: SyncWorkspace, accountId: ChatAccountId) =>
+      Effect.gen(function* () {
+        const description = yield* access.asAccount(
+          workspace,
+          accountId,
+          (_session, provider, token) => provider.describeWorkspace(token)
+        );
+        if (Option.isNone(description)) {
+          return;
+        }
+        const { externalId, name, domain, iconUrl, ownAppId } =
+          description.value;
+        yield* accounts.upsertWorkspace({
+          organizationId: workspace.organizationId,
+          provider: workspace.provider,
+          externalId,
+          name,
+          domain,
+          iconUrl,
+          ownAppId,
+          plan: null,
+          status: "live",
+        });
+        yield* chatStore.apply(workspace.id, [
+          {
+            _tag: "OrgUpserted",
+            org: { externalId, name, domain, iconUrl, isHome: true },
+          },
+        ]);
+      }).pipe(
+        Effect.withSpan("WorkspaceSync.describe"),
+        Effect.annotateLogs({ workspaceId: workspace.id })
+      );
 
     const directoryPass = (
       workspace: SyncWorkspace,
@@ -127,7 +149,7 @@ export const WorkspaceSyncLive = Layer.effect(
           (session) =>
             Effect.gen(function* () {
               const apply = (page: ChangePage) =>
-                access.apply(workspace.id, page.changes);
+                chatStore.apply(workspace.id, page.changes);
               const pausedAt = yield* drainUntil(
                 session.listMembers,
                 apply,
@@ -148,11 +170,36 @@ export const WorkspaceSyncLive = Layer.effect(
       workspace: SyncWorkspace,
       account: SyncAccount
     ) =>
-      access.asAccount(workspace, account.id, (session) =>
-        drain(session.listConversations, (page) =>
-          access.apply(workspace.id, page.changes)
-        )
-      );
+      Effect.gen(function* () {
+        const listed = yield* Ref.make<readonly string[]>([]);
+        yield* access.asAccount(workspace, account.id, (session) =>
+          changePages(session.listConversations).pipe(
+            Stream.runForEach((page) =>
+              Effect.zipRight(
+                Ref.update(listed, (ids) => [
+                  ...ids,
+                  ...listedFor(page.changes, account.memberId),
+                ]),
+                chatStore.apply(workspace.id, page.changes)
+              )
+            )
+          )
+        );
+        const left = unlistedMemberships({
+          at: new Date(yield* Clock.currentTimeMillis),
+          joined: yield* store.joinedConversations(account.id),
+          listed: new Set(yield* Ref.get(listed)),
+          memberId: account.memberId,
+        });
+        if (left.length > 0) {
+          yield* chatStore.apply(workspace.id, left);
+          yield* Effect.logInfo(
+            "chat memberships the provider no longer lists left"
+          ).pipe(
+            Effect.annotateLogs({ accountId: account.id, left: left.length })
+          );
+        }
+      });
 
     const refreshReads = (account: SyncAccount) =>
       Effect.gen(function* () {
@@ -215,7 +262,7 @@ export const WorkspaceSyncLive = Layer.effect(
           Option.isSome(request.membersCursor) ||
           workspace.status === "connecting";
         if (Option.isNone(request.membersCursor)) {
-          yield* describeWorkspace(access, accounts, workspace, lead.id);
+          yield* describe(workspace, lead.id);
         }
         if (wholeWorkspace) {
           const pausedAt = yield* directoryPass(
@@ -279,6 +326,6 @@ export const WorkspaceSyncLive = Layer.effect(
         Effect.annotateLogs({ workspaceId, offset })
       );
 
-    return WorkspaceSync.of({ rosters, sync });
+    return WorkspaceSync.of({ describe, rosters, sync });
   })
 );

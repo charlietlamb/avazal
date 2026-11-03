@@ -1,0 +1,52 @@
+import { AvazalApi } from "@avazal/schema/avazal-api";
+import { RateLimited } from "@avazal/schema/errors";
+import { CurrentMember } from "@avazal/schema/principal";
+import { HttpApiBuilder, HttpApiError } from "@effect/platform";
+import { Effect, Layer } from "effect";
+import {
+  ChangeRequests,
+  ChangeRequestsLive,
+} from "../change-requests/change-requests";
+import { ChangeRequestsConfigLive } from "../change-requests/change-requests-config";
+import { RoutineClientLive } from "../change-requests/routine-client";
+
+export const ChangeRequestsApiLive = HttpApiBuilder.group(
+  AvazalApi,
+  "changeRequests",
+  (handlers) =>
+    Effect.gen(function* () {
+      const changeRequests = yield* ChangeRequests;
+
+      return handlers
+        .handle("access", () =>
+          Effect.flatMap(CurrentMember, changeRequests.available).pipe(
+            Effect.map((available) => ({ available })),
+            Effect.withSpan("ChangeRequestsApi.access")
+          )
+        )
+        .handle("start", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            changeRequests.start(member, payload.prompt)
+          ).pipe(
+            Effect.catchTags({
+              ChangeRequestsNotAllowed: () => new HttpApiError.NotFound(),
+              RoutineBusy: ({ retryAfterSeconds }) =>
+                new RateLimited({
+                  message: "Too many change requests right now",
+                  retryAfterSeconds,
+                }),
+              RoutineUnavailable: () => new HttpApiError.ServiceUnavailable(),
+            }),
+            Effect.withSpan("ChangeRequestsApi.start")
+          )
+        );
+    })
+).pipe(
+  Layer.provide(
+    ChangeRequestsLive.pipe(
+      Layer.provide(RoutineClientLive),
+      Layer.provide(ChangeRequestsConfigLive),
+      Layer.orDie
+    )
+  )
+);

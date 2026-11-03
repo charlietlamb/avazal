@@ -1,7 +1,7 @@
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { inviteExpiry } from "@/settings/invite-expiry";
 import { ROLE_LABELS } from "@/settings/member-access";
@@ -16,13 +16,9 @@ export function InvitationRow({
 }) {
   const role = ROLE_LABELS[parseOrganizationRole(invitation.role ?? "member")];
   const expires = inviteExpiry(new Date(invitation.expiresAt), new Date());
-  const [revoking, setRevoking] = useState(false);
-  const revoke = (run: () => Promise<unknown>) => {
-    setRevoking(true);
-    run()
-      .catch(() => undefined)
-      .finally(() => setRevoking(false));
-  };
+  const revoke = useMutation({
+    mutationFn: () => onRevoke?.() ?? Promise.resolve(),
+  });
   return (
     <List.Row>
       <List.Content>
@@ -35,12 +31,12 @@ export function InvitationRow({
         <SettingsLane kind="action">
           <Button
             aria-label={`Revoke the invite for ${invitation.email}`}
-            disabled={revoking}
-            onClick={() => revoke(onRevoke)}
+            disabled={revoke.isPending}
+            onClick={() => revoke.mutate()}
             size="mail"
             variant="line"
           >
-            {revoking ? "Revoking…" : "Revoke"}
+            {revoke.isPending ? "Revoking…" : "Revoke"}
           </Button>
         </SettingsLane>
       ) : null}

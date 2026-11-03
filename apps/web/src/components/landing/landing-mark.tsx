@@ -1,0 +1,19 @@
+import { LogoMark } from "@avazal/ui/components/logo-mark";
+import { MARK_VIEWBOX } from "@avazal/ui/lib/brand";
+import { Link } from "@tanstack/react-router";
+import { FADE_LINK } from "@/lib/link-classes";
+
+export function LandingMark() {
+  return (
+    <Link aria-label="Avazal home" className={FADE_LINK} to="/">
+      <svg
+        aria-hidden="true"
+        className="size-10"
+        fill="currentColor"
+        viewBox={MARK_VIEWBOX}
+      >
+        <LogoMark />
+      </svg>
+    </Link>
+  );
+}

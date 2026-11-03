@@ -1,6 +1,7 @@
 import type {
   ChatPreferences,
   ChatPreferencesPatch,
+  SidebarShow,
 } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
@@ -21,6 +22,12 @@ const SIDEBAR = [
   },
   { key: "hideMuted", title: "Hide muted channels", description: "" },
 ] as const;
+
+const SHOW_LABELS: Record<SidebarShow, string> = {
+  all: "All conversations",
+  active: "Active in the last 30 days",
+  unreads: "Unreads only",
+};
 
 export function ChatAppearanceCard({
   onChange,
@@ -74,6 +81,23 @@ export function ChatAppearanceCard({
             onChange={(sort) => onChange({ sort })}
             options={["alphabetical", "recent"]}
             value={preferences.sort}
+          />
+        </SettingsLane>
+      </List.Row>
+      <List.Row>
+        <List.Content>
+          <List.Title>Show in sidebar</List.Title>
+          <List.Description>
+            Starred, open and mentioned conversations always show.
+          </List.Description>
+        </List.Content>
+        <SettingsLane kind="control">
+          <OptionSelect
+            label={(value) => SHOW_LABELS[value]}
+            name="Show in sidebar"
+            onChange={(sidebarShow) => onChange({ sidebarShow })}
+            options={["all", "active", "unreads"]}
+            value={preferences.sidebarShow}
           />
         </SettingsLane>
       </List.Row>

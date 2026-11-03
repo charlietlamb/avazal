@@ -1,4 +1,8 @@
 import { join } from "node:path";
+import {
+  DESKTOP_SCHEME,
+  DEV_DESKTOP_SCHEME,
+} from "@avazal/schema/desktop-bridge";
 
 const env = (name: string) => process.env[name] || undefined;
 
@@ -7,6 +11,7 @@ const fromSource = process.defaultApp === true;
 const BUILT_IN: Record<string, string | undefined> = {
   AVAZAL_API_URL: import.meta.env.MAIN_VITE_AVAZAL_API_URL,
   AVAZAL_WEB_URL: import.meta.env.MAIN_VITE_AVAZAL_WEB_URL,
+  AVAZAL_DESKTOP_SCHEME: import.meta.env.MAIN_VITE_AVAZAL_DESKTOP_SCHEME,
 };
 
 const required = (name: string, devFallback: string) => {
@@ -29,6 +34,10 @@ export const config = {
     "AVAZAL_WEB_URL",
     env("BETTER_AUTH_URL") ?? "http://localhost:3005"
   ),
+  scheme:
+    env("AVAZAL_DESKTOP_SCHEME") ??
+    BUILT_IN.AVAZAL_DESKTOP_SCHEME ??
+    (fromSource ? DEV_DESKTOP_SCHEME : DESKTOP_SCHEME),
   rendererDevUrl: env("ELECTRON_RENDERER_URL") ?? env("AVAZAL_RENDERER_URL"),
   rendererDir: fromSource
     ? join(import.meta.dirname, "../../../web/.output-desktop/public")

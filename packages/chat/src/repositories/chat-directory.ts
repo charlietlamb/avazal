@@ -5,6 +5,7 @@ import {
   chatAccount,
   chatConversation,
   chatConversationMember,
+  chatMember,
   chatMembership,
   chatPresence,
   chatUsergroup,
@@ -42,6 +43,7 @@ import {
   searchFiles,
   searchPeople,
 } from "./search";
+import { tracedQuery } from "./traced-query";
 import { type Viewer, viewerIn } from "./viewer";
 
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
@@ -114,10 +116,7 @@ export class ChatDirectory extends Context.Tag("@avazal/chat/ChatDirectory")<
   ChatDirectoryShape
 >() {}
 
-const traced =
-  (name: string) =>
-  <A>(run: () => Promise<A>) =>
-    Effect.promise(run).pipe(Effect.withSpan(`ChatDirectory.${name}`));
+const traced = tracedQuery("ChatDirectory");
 
 const usergroupOf = (
   row: Opened<typeof ChatUsergroups.cells, typeof chatUsergroup.$inferSelect>
@@ -267,7 +266,7 @@ export const ChatDirectoryLive = Layer.effect(
             leftAt: chatMembership.leftAt,
             accountId: chatMembership.accountId,
             preview: chatMembership.preview,
-            memberCount: sql<number>`(select count(*)::int from ${chatConversationMember} where ${chatConversationMember.conversationId} = ${chatConversation.id})`,
+            memberCount: sql<number>`(select count(*)::int from ${chatConversationMember} where ${chatConversationMember.conversationId} = ${chatConversation.id} and not exists (select 1 from ${chatMember} where ${chatMember.workspaceId} = ${chatConversationMember.workspaceId} and ${chatMember.externalId} = ${chatConversationMember.memberExternalId} and ${chatMember.kind} in ('bot', 'app', 'system')))`,
           })
           .from(chatConversation)
           .leftJoin(

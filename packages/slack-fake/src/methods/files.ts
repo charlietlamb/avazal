@@ -91,11 +91,4 @@ export const filesMethods: MethodFamily = {
       };
     }
   ),
-  "files.info": userMethod(({ state, params, url }) => ({
-    file: fileJson(
-      state.workspace,
-      url.origin,
-      fileOf(state.workspace, requiredParam(params, "file"))
-    ),
-  })),
 };

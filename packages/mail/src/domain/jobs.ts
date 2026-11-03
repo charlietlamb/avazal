@@ -31,7 +31,7 @@ export const MailJob = Schema.Union(
   Schema.TaggedStruct("PullPostmaster", {})
 );
 
-export const SCHEDULE_GROUP = "schedules";
+const SCHEDULE_GROUP = "schedules";
 
 export const groupOf = (job: MailJob) => {
   if (!("accountId" in job && job.accountId)) {

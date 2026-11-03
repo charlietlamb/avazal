@@ -13,6 +13,15 @@ test("accepts Slack formatting normalization without changing the document struc
     ["", ""],
     ["~~~\ncode\n~~~\n", "```\ncode\n```"],
     ["> quoted\n", "> quoted"],
+    ["A  \nB", "A\nB"],
+    ["A\\\nB", "A\nB"],
+    ["> one\\\n> two", "> one\n> two"],
+    [
+      "![tiny.png](https://example.slack.com/files/U1/F1/tiny.png)",
+      "![](https://example.slack.com/files/U1/F1/tiny.png)",
+    ],
+    ["a &lt; b", "a < b"],
+    ["<https://avazal.com>", "[https://avazal.com](https://avazal.com)"],
   ]) {
     expect(verifiesCanvas(snapshot(remote), snapshot(local))).toBe(true);
   }
@@ -22,7 +31,7 @@ test("does not hide content, formatting, checkbox or structural changes", () => 
   for (const [local, remote] of [
     ["A\nB\n", "A B"],
     ["A\n\nB\n", "A\nB"],
-    ["A  \nB", "A\nB"],
+    ["A\nB", "A\\\nB\n\nC"],
     ["* [ ] todo", "* [x] todo"],
     ["## Heading", "# Heading"],
     ["**bold**", "bold"],

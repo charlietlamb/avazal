@@ -20,10 +20,8 @@ import {
   TemplateIcon,
   WorkflowIcon,
 } from "@/components/chat/channels/channel-icons";
-import {
-  ChannelLinkItem,
-  ChannelMenuItem,
-} from "@/components/chat/channels/channel-menu-item";
+import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
+import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import {
   copyConversationLink,
   copyConversationName,

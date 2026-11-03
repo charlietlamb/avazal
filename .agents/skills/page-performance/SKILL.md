@@ -19,7 +19,20 @@ Measure first, change one thing, measure again with the same command. Report num
 
 Every CLS entry records the shifted elements and their rectangles, so a non-zero score names its culprit.
 
-Knobs: `PERF_RUNS=9` (default 5), `PERF_OUT=path.json` to keep raw runs, `PERF_BASE_URL` to point at another server. Add a scenario to the load or navigation lists in `pages.ts`; "ready" means no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left.
+Knobs:
+
+- `PERF_RUNS=9` (default 5), `PERF_OUT=path.json` to keep raw runs, `PERF_BASE_URL` to point at another server.
+- `PERF_ONLY="regex"` runs only the loads and interactions whose name matches.
+- `PERF_PROFILE=1` takes a CPU profile of the last run of each interaction and prints the top self-time functions, with the caller stacks of the top five.
+- `AVAZAL_READABLE_BUILD=1` builds without minifying so profiles show real function names. Use it for profiling only; time with the normal build.
+- Parallel stacks need their own ports: `E2E_SERVER_PORT`, `E2E_WEB_PORT`, `E2E_GMAIL_PORT`, `E2E_GMAIL_CONTROL_PORT`, plus `PERF_BASE_URL=http://127.0.0.1:$E2E_WEB_PORT`.
+
+Scenarios: shared helpers and the original list live in `scripts/perf/scenarios.ts`; each product area adds its own list in `scripts/perf/areas/<area>.ts`. "Ready" means the target is shown and no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left. Slack canvas reads are stubbed with an 800 ms delay (`scripts/perf/slack-canvas-stub.ts`), since the e2e stack has no Slack.
+
+Each interaction reports two times:
+
+- **input→paint**: from the first input event to the frame that shows the result. It includes waiting for the next frame (up to 16.7 ms at 60 Hz in headless Chromium, 8.3 ms on a 120 Hz display), so it never reaches zero.
+- **work**: from the `click`/`keydown` to the DOM commit that shows the result. This is our own JavaScript and layout, and the number to drive below 10 ms.
 
 ### Reading the numbers
 

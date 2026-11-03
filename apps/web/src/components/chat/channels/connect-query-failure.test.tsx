@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { ChatRejected } from "@avazal/schema/chat-api";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 import { ConnectQueryFailure } from "./connect-query-failure";
 
 const render = (error: unknown) =>
@@ -17,9 +17,9 @@ const render = (error: unknown) =>
 test("generic read failures offer refresh without requesting new grants", () => {
   for (const error of [
     new TypeError("Failed to fetch"),
-    new MailRequestError("/test", 503),
-    new MailRequestError("/test", 403),
-    new MailRequestError(
+    new ApiError("/test", 503),
+    new ApiError("/test", 403),
+    new ApiError(
       "/test",
       422,
       new ChatRejected({
@@ -41,7 +41,7 @@ test("typed missing installation and revoked credentials offer their distinct re
     ["reconnectSlack", "Reconnect Slack"],
   ] as const) {
     const html = render(
-      new MailRequestError(
+      new ApiError(
         "/test",
         422,
         new ChatRejected({ reason: "Access unavailable", recovery })

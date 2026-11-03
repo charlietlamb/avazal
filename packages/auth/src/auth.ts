@@ -1,9 +1,13 @@
+import { Billing } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
 import { ac, roles } from "@avazal/schema/access/org-permissions";
 import { scopesFor } from "@avazal/schema/deliverability";
-import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import {
+  DESKTOP_SCHEME,
+  DEV_DESKTOP_SCHEME,
+} from "@avazal/schema/desktop-bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { electron } from "@better-auth/electron";
@@ -45,7 +49,6 @@ import { membershipHooks } from "./membership-hooks";
 import { membershipPlugin } from "./membership-plugin";
 import { OrganizationBrand } from "./organization-brand";
 import { OrganizationDeletion } from "./organization-deletion";
-import { OrganizationSeeder } from "./organization-seeder";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
@@ -94,12 +97,13 @@ const makeAuth = Effect.gen(function* () {
   const config = yield* AuthConfig;
   const db = yield* Database;
   const email = yield* Email;
-  const organizationSeeder = yield* OrganizationSeeder;
   const organizationDeletion = yield* OrganizationDeletion;
   const accountHooks = yield* AccountHooks;
   const organizationBrand = yield* OrganizationBrand;
   const memberLifecycle = yield* MemberLifecycle;
+  const billing = yield* Billing;
   const runtime = yield* Effect.runtime<never>();
+  const run = Runtime.runPromise(runtime);
   const clock = yield* Effect.clock;
 
   const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
@@ -184,6 +188,7 @@ const makeAuth = Effect.gen(function* () {
       ...config.trustedOrigins,
       ...Object.values(chatLinkOrigins(config)),
       `${DESKTOP_SCHEME}:/`,
+      `${DEV_DESKTOP_SCHEME}:/`,
     ],
     onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
     advanced: {
@@ -265,7 +270,7 @@ const makeAuth = Effect.gen(function* () {
           },
         },
         sendInvitationEmail: ({ id, email: to, organization: org, inviter }) =>
-          Effect.runPromise(
+          run(
             email.sendInvitation({
               email: to,
               inviterName: inviter.user.name || inviter.user.email,
@@ -275,8 +280,22 @@ const makeAuth = Effect.gen(function* () {
           ),
         organizationHooks: {
           ...membershipHooks(memberLifecycle),
+          beforeCreateInvitation: async ({ organization: org }) => {
+            if (!(await run(billing.hasAccess({ id: org.id })))) {
+              throw new APIError("FORBIDDEN", {
+                code: "ACCESS_PENDING",
+                message: "Invites open once your workspace is approved",
+              });
+            }
+          },
           afterCreateOrganization: async ({ organization: org, user }) => {
-            await organizationSeeder.seed(org.id);
+            await run(
+              billing.register({
+                id: org.id,
+                name: org.name,
+                email: user.email,
+              })
+            );
             Runtime.runFork(runtime)(brandWorkspace(org, user.email));
           },
           beforeDeleteOrganization: ({ organization: org }) =>
@@ -285,7 +304,7 @@ const makeAuth = Effect.gen(function* () {
       }),
       magicLink({
         sendMagicLink: ({ email: to, url }) =>
-          Effect.runPromise(email.sendMagicLink({ email: to, url })),
+          run(email.sendMagicLink({ email: to, url })),
       }),
       membershipPlugin(memberLifecycle),
       multiSession(),

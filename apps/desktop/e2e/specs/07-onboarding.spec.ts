@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   type BrowserSignIn,
   type Desktop,
+  deepLink,
   launchDesktop,
   signInDesktop,
 } from "../desktop";
@@ -52,7 +53,7 @@ test("a failed sign-in callback is reported in the window, not only as a notific
   const token = Buffer.from(
     JSON.stringify({ identifier: "expired", state: "unknown" })
   ).toString("base64url");
-  await openDeepLink(`com.avazal.desktop://auth/callback#token=${token}`);
+  await openDeepLink(deepLink(`auth/callback#token=${token}`));
   await expect(
     window
       .locator("[data-sonner-toast]")
@@ -92,9 +93,7 @@ test("a fresh account signs in, connects Gmail through the browser and sees its 
   await page.waitForURL(RETURN_URL, { waitUntil: "commit" });
   const next = new URL(page.url()).searchParams.get("next") ?? "";
   await context.close();
-  await openDeepLink(
-    `com.avazal.desktop://open?path=${encodeURIComponent(next)}`
-  );
+  await openDeepLink(deepLink(`open?path=${encodeURIComponent(next)}`));
 
   await expect(async () => {
     await window.reload();

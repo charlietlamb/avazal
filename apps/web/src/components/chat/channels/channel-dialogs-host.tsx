@@ -6,7 +6,11 @@ import {
   leaveCopy,
   unarchiveCopy,
 } from "@/chat/channel-copy";
-import { closeChannelDialog, useChannelDialog } from "@/chat/channel-dialogs";
+import {
+  closeChannelDialog,
+  isSectionDialog,
+  useChannelDialog,
+} from "@/chat/channel-dialogs";
 import { detailsSearch } from "@/chat/chat-view";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
@@ -15,6 +19,7 @@ import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm
 import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
 import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { SectionDialogs } from "@/components/chat/sidebar-section-dialogs";
 import { FeaturedWorkflowsDialog } from "./featured-workflows-dialog";
 
 function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
@@ -25,6 +30,9 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
   const provider = capabilities?.linkOut?.label ?? null;
   if (dialog === null) {
     return null;
+  }
+  if (isSectionDialog(dialog)) {
+    return <SectionDialogs dialog={dialog} />;
   }
   switch (dialog.kind) {
     case "create":

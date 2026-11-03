@@ -76,7 +76,6 @@ export function useComposerPreview(
       view.kind === "conversation" ? view.conversationId : null;
     const { backend, sent } = fixtureBackend({
       me: data.connection.data?.account.memberId ?? null,
-      members: data.sidebar.data?.members ?? [],
       now,
       scheduled:
         view.kind === "drafts" && data.sidebar.data !== null

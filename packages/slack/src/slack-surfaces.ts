@@ -1,9 +1,11 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { ChatSession, ListContent } from "@avazal/chat/chat-provider";
+import type { ChatSession, TaskContent } from "@avazal/chat/chat-provider";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Effect, Option, Schema } from "effect";
+import type { FieldValue } from "@avazal/schema/tasks";
+import { Chunk, Effect, Option, Schema, Stream } from "effect";
+import { cursorPages } from "./cursor-pages";
 import {
   addBookmarkParams,
   editBookmarkParams,
@@ -17,18 +19,20 @@ import {
   surfaceTitle,
 } from "./mapping/canvas";
 import { messageChanges } from "./mapping/from-history";
-import { listCellParams, toListColumn, toListItem } from "./mapping/lists";
+import { slackCell, toTask, toTaskField } from "./mapping/tasks";
 import { Empty } from "./schemas/responses";
 import {
   BookmarkResult,
   BookmarksList,
+  ListItemResult,
   ListItems,
   PinsList,
+  type SlackListColumn,
   type SlackListItem,
   SurfaceFileInfo,
 } from "./schemas/surfaces";
 import type { SlackMethod } from "./tiers";
-import { nextCursor, type Params } from "./wire";
+import type { Params } from "./wire";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
@@ -52,10 +56,11 @@ type SurfaceMethods = Required<
     | "bookmarks"
     | "canvas"
     | "editBookmark"
-    | "list"
+    | "createTask"
     | "pins"
     | "removeBookmark"
-    | "updateListItem"
+    | "tasks"
+    | "updateTask"
   >
 >;
 
@@ -88,48 +93,57 @@ export const makeSurfaces = ({
       ({ result }) => result.file
     );
 
-  const listItems = (fileId: ExternalId) => {
-    const step = (
-      cursor: string | undefined,
-      collected: readonly SlackListItem[],
-      pages: number
-    ): Surface<readonly SlackListItem[]> =>
-      Effect.flatMap(
+  const listItems = (fileId: ExternalId): Surface<readonly SlackListItem[]> =>
+    cursorPages((cursor) =>
+      Effect.map(
         call(
           "slackLists.items.list",
           { list_id: fileId, limit: ITEM_PAGE, cursor },
           ListItems
         ),
-        ({ result }) => {
-          const all = [...collected, ...result.items];
-          const next = nextCursor(result);
-          return Option.isSome(next) && pages + 1 < ITEM_PAGES
-            ? step(next.value, all, pages + 1)
-            : Effect.succeed(all);
-        }
-      );
-    return step(undefined, [], 0);
-  };
+        ({ result }) => result
+      )
+    ).pipe(
+      Stream.take(ITEM_PAGES),
+      Stream.mapConcat((page) => page.items),
+      Stream.runCollect,
+      Effect.map(Chunk.toReadonlyArray)
+    );
 
   const listColumns = (fileId: ExternalId) =>
     Effect.flatMap(fileInfo(fileId), (file) =>
       isList(file)
         ? Effect.succeed({
             title: surfaceTitle(file),
-            columns: (file.list_metadata?.schema ?? []).map(toListColumn),
+            columns: file.list_metadata?.schema ?? [],
           })
         : Effect.fail(NOT_A_LIST)
     );
 
-  const list = (fileId: ExternalId): Surface<ListContent> =>
+  const tasks = (fileId: ExternalId): Surface<TaskContent> =>
     Effect.gen(function* () {
       const { title, columns } = yield* listColumns(fileId);
       const items = yield* listItems(fileId);
       return {
         title,
-        columns,
-        items: items.map((item) => toListItem(columns, item)),
+        fields: columns.map(toTaskField),
+        tasks: items.map((item) => toTask(columns, item)),
+        capabilities: { create: true, comments: "native" },
       };
+    });
+
+  const cellsFor = (
+    columns: readonly SlackListColumn[],
+    values: Readonly<Record<string, FieldValue>>
+  ) =>
+    Effect.forEach(Object.entries(values), ([fieldId, value]) => {
+      const plan = slackCell(
+        columns.find((column) => column.id === fieldId),
+        value
+      );
+      return plan._tag === "Refused"
+        ? Effect.fail(new Rejected({ reason: plan.reason }))
+        : Effect.succeed(plan.cell);
     });
 
   return {
@@ -222,21 +236,32 @@ export const makeSurfaces = ({
         }
         return { ...canvasMeta(file), html: yield* download(url) };
       }),
-    list,
-    updateListItem: (fileId, itemId, update) =>
+    tasks,
+    createTask: (fileId, create) =>
       Effect.gen(function* () {
         const { columns } = yield* listColumns(fileId);
-        const plan = listCellParams(
-          columns.find((column) => column.id === update.columnId),
-          itemId,
-          update.cell
+        const cells = yield* cellsFor(columns, create.values);
+        const { result } = yield* call(
+          "slackLists.items.create",
+          { list_id: fileId, initial_fields: JSON.stringify(cells) },
+          ListItemResult
         );
-        if (plan._tag === "Refused") {
-          return yield* new Rejected({ reason: plan.reason });
-        }
+        return toTask(columns, result.item);
+      }),
+    updateTask: (fileId, itemId, update) =>
+      Effect.gen(function* () {
+        const { columns } = yield* listColumns(fileId);
+        const cells = yield* cellsFor(columns, {
+          [update.fieldId]: update.value,
+        });
         yield* call(
           "slackLists.items.update",
-          { list_id: fileId, cells: JSON.stringify([plan.cell]) },
+          {
+            list_id: fileId,
+            cells: JSON.stringify(
+              cells.map((cell) => ({ ...cell, row_id: itemId }))
+            ),
+          },
           Empty
         );
         const items = yield* listItems(fileId);
@@ -246,7 +271,7 @@ export const makeSurfaces = ({
             reason: "This item is no longer in the list",
           });
         }
-        return toListItem(columns, updated);
+        return toTask(columns, updated);
       }),
   };
 };

@@ -1,6 +1,8 @@
-import type { DesktopEvent, DesktopInvoke } from "./desktop";
+import type { DesktopEvent, DesktopInvoke, DesktopRead } from "./desktop";
 
 export const DESKTOP_SCHEME = "com.avazal.desktop";
+
+export const DEV_DESKTOP_SCHEME = "com.avazal.desktop.dev";
 
 export const DESKTOP_ORIGIN = "app://avazal";
 
@@ -22,10 +24,12 @@ export const LINK_TICKET_PATH = "/api/auth/desktop/link-ticket";
 
 export const LINK_START_PATH = "/api/auth/desktop/link";
 
-export const desktopOpenUrl = (path: string) =>
-  `${DESKTOP_SCHEME}:/${DESKTOP_OPEN_PATH}?path=${encodeURIComponent(path)}`;
+export const desktopOpenUrl = (path: string, scheme = DESKTOP_SCHEME) =>
+  `${scheme}:/${DESKTOP_OPEN_PATH}?path=${encodeURIComponent(path)}`;
 
 export const desktopChannel = (name: string) => `avazal:${name}`;
+
+export const desktopReadChannel = (name: string) => `avazal:read:${name}`;
 
 export interface DesktopBridge {
   readonly invoke: <K extends keyof DesktopInvoke>(
@@ -36,4 +40,7 @@ export interface DesktopBridge {
     channel: K,
     listener: (payload: DesktopEvent[K]) => void
   ) => () => void;
+  readonly read: <K extends keyof DesktopRead>(
+    channel: K
+  ) => Promise<DesktopRead[K]>;
 }

@@ -2,6 +2,7 @@ import { ConnectCommand } from "@avazal/schema/chat-connect";
 import { Checkbox } from "@avazal/ui/components/checkbox";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Schema } from "effect";
 import { FIELD, FIELD_INPUT, FIELD_LABEL } from "./field-styles";
@@ -71,9 +72,9 @@ export function ConnectInviteReview({
                 <label className={FIELD_LABEL} htmlFor="accept-channel">
                   Channel name in this workspace
                 </label>
-                <div className={`${FIELD} flex h-9 items-center px-3`}>
+                <div className={cn(FIELD, "flex h-9 items-center px-3")}>
                   <input
-                    className={`${FIELD_INPUT} h-full`}
+                    className={cn(FIELD_INPUT, "h-full")}
                     disabled={disabled || pending}
                     id="accept-channel"
                     maxLength={80}

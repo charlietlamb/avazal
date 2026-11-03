@@ -2,12 +2,7 @@ import { Schema } from "effect";
 import { Member } from "./chat";
 import { ConversationId, ExternalId } from "./chat-ids";
 import { ChatFile, ChatMessage } from "./chat-message";
-
-export const ProviderLink = Schema.Struct({
-  appUrl: Schema.String,
-  webUrl: Schema.String,
-});
-export type ProviderLink = typeof ProviderLink.Type;
+import { ProviderLink } from "./provider-link";
 
 export const Bookmark = Schema.Struct({
   id: ExternalId,
@@ -103,6 +98,23 @@ export const CanvasDocument = Schema.Struct({
   link: Schema.NullOr(ProviderLink),
 });
 export type CanvasDocument = typeof CanvasDocument.Type;
+
+export const MAX_TAB_TITLES = 20;
+
+export const TabTitlesQuery = Schema.Struct({
+  fileIds: Schema.split(",").pipe(
+    Schema.compose(
+      Schema.Array(ExternalId).pipe(Schema.maxItems(MAX_TAB_TITLES))
+    )
+  ),
+});
+export type TabTitlesQuery = typeof TabTitlesQuery.Type;
+
+export const TabTitles = Schema.Record({
+  key: Schema.String,
+  value: Schema.NullOr(Schema.String),
+});
+export type TabTitles = typeof TabTitles.Type;
 
 export const MessageList = Schema.Struct({
   messages: Schema.Array(ChatMessage),

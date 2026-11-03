@@ -1,6 +1,5 @@
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
-import { useQuery } from "@tanstack/react-query";
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -11,7 +10,7 @@ import {
 import { findTrigger, type TriggerMatch } from "@/chat/composer/autocomplete";
 import { ObjectSuggestion } from "@/components/chat/composer/suggestions/object-suggestion";
 import { objectKind } from "@/objects/object-kinds";
-import { refSearchQuery } from "@/objects/ref-queries";
+import { useObjectSearch } from "@/search/use-object-search";
 
 const PICKER_LIMIT = 8;
 
@@ -35,12 +34,11 @@ export function useObjectPicker({
 }) {
   const [match, setMatch] = useState<TriggerMatch | null>(null);
   const [highlighted, setHighlighted] = useState(0);
-  const found = useQuery(refSearchQuery(match?.query ?? null)).data ?? [];
-  const items = match
-    ? found
-        .filter((summary) => summary._tag !== "Conversation")
-        .slice(0, PICKER_LIMIT)
-    : [];
+  const items = useObjectSearch(
+    match?.query ?? null,
+    PICKER_LIMIT,
+    match !== null
+  ).filter((summary) => summary._tag !== "Conversation");
 
   const track = useCallback((textBeforeCaret: string | null) => {
     const next = textBeforeCaret === null ? null : findTrigger(textBeforeCaret);

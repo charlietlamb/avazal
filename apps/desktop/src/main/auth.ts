@@ -46,9 +46,12 @@ export type DeepLink =
 
 const UNKNOWN: DeepLink = { kind: "unknown" };
 
-export const parseDeepLink = (raw: string): DeepLink => {
+export const parseDeepLink = (
+  raw: string,
+  scheme: string = DESKTOP_SCHEME
+): DeepLink => {
   const url = URL.canParse(raw) ? new URL(raw) : null;
-  if (url?.protocol !== `${DESKTOP_SCHEME}:`) {
+  if (url?.protocol !== `${scheme}:`) {
     return UNKNOWN;
   }
   const route = `/${url.hostname}${url.pathname}`.replace(TRAILING_SLASH, "");

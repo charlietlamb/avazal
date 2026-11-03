@@ -9,9 +9,12 @@ import {
   ChatMembers,
   ChatMessages,
   ChatOrgs,
+  ChatSidebarImports,
+  ChatSidebarSections,
   ChatUsergroups,
   ChatWorkspaces,
 } from "./sealed-tables";
+import { TaskViews } from "./task-views";
 
 export const ChatSealedTables: readonly AnySealedTable[] = [
   ChatMessages,
@@ -21,8 +24,11 @@ export const ChatSealedTables: readonly AnySealedTable[] = [
   ChatFiles,
   ChatOrgs,
   ChatWorkspaces,
+  ChatSidebarSections,
+  ChatSidebarImports,
   Drafts,
   Preferences,
   ScheduledMetadata,
   Operations,
+  TaskViews,
 ];

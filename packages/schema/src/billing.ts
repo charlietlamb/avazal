@@ -11,6 +11,9 @@ export type UsageFeature = typeof UsageFeature.Type;
 
 export const USAGE_FEATURES = UsageFeature.literals;
 
+export const Entitlement = Schema.Literal("change_requests");
+export type Entitlement = typeof Entitlement.Type;
+
 export const FeatureUsage = Schema.Struct({
   feature: UsageFeature,
   used: Schema.Number,
@@ -37,4 +40,5 @@ export class BillingApi extends HttpApiGroup.make("billing")
       .addError(HttpApiError.ServiceUnavailable)
       .addError(HttpApiError.Forbidden)
   )
+  .add(HttpApiEndpoint.get("access", "/v1/access"))
   .middleware(Authentication) {}

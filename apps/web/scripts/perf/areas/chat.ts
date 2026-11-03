@@ -1,0 +1,263 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
+import {
+  CHAT_SIDEBAR,
+  chatLink,
+  clearComposer,
+  closeMenu,
+  DESIGN,
+  GENERAL,
+  generalComposer,
+  type Interaction,
+  open,
+  openConversation,
+  QUIET_MS,
+  STEP_MS,
+  settle,
+} from "../scenarios";
+
+const SEED_SCRIPT = fileURLToPath(
+  new URL("../../../../server/scripts/seed-chat.ts", import.meta.url)
+);
+const ROOT = fileURLToPath(new URL("../../../../..", import.meta.url));
+const SENT = "Perf send probe";
+const EDIT_SEED = "Perf edit seed";
+const EDITED = "Perf edited probe";
+const REPLY = "Perf reply probe";
+const NOTES = "Call notes attached";
+const DESIGN_MESSAGE = "Northwind signed page is live";
+const THREAD_REPLY = "Looks good. I'll wire the metrics";
+const REPLY_COUNT = /\d+ replies/;
+const HANDS = /^🙌 \d+$/;
+const LOAD = /^load-10k( \d+)?$/;
+const ACTIVITY = /^Activity/;
+const NEWEST = "Bulk message 9999 ";
+const OLDER = "Bulk message 97";
+const LAST_MESSAGE = "article:last-of-type";
+const THREAD_PANE = "[aria-label=Thread]";
+
+const message = (page: Page, text: string) =>
+  page.getByRole("article").filter({ hasText: text }).last();
+
+const openGeneral = async (page: Page) => {
+  await open(page, "/chat", CHAT_SIDEBAR);
+  await openConversation(page, GENERAL);
+};
+
+const openDesign = async (page: Page) => {
+  await open(page, "/chat", CHAT_SIDEBAR);
+  await openConversation(page, DESIGN);
+};
+
+const typeInto = async (page: Page, name: string, text: string) => {
+  await page
+    .getByRole("textbox", { name, exact: true })
+    .click({ timeout: STEP_MS });
+  await page.keyboard.insertText(text);
+};
+
+const sendAndSettle = async (page: Page, text: string) => {
+  await typeInto(page, "Message #general", text);
+  await page.keyboard.press("Enter");
+  await message(page, text).waitFor({ timeout: STEP_MS });
+  await settle(page);
+};
+
+const openThread = async (page: Page) => {
+  await message(page, DESIGN_MESSAGE)
+    .getByRole("link", { name: REPLY_COUNT })
+    .click({ timeout: STEP_MS });
+  await page
+    .locator(THREAD_PANE)
+    .getByRole("article")
+    .filter({ hasText: THREAD_REPLY })
+    .waitFor({ timeout: STEP_MS });
+  await settle(page);
+};
+
+const handsOn = (page: Page) =>
+  message(page, NOTES).getByRole("button", {
+    name: HANDS,
+  });
+
+const unreact = async (page: Page) => {
+  const pressed = message(page, NOTES).locator("button[aria-pressed=true]", {
+    hasText: "🙌",
+  });
+  if ((await pressed.count()) > 0) {
+    await pressed.first().click({ timeout: STEP_MS });
+    await settle(page);
+  }
+};
+
+const loadSeeded = async (page: Page) => {
+  await open(page, "/chat", CHAT_SIDEBAR);
+  if ((await chatLink(page, LOAD).count()) > 0) {
+    return null;
+  }
+  if (!process.env.DATABASE_URL) {
+    return "no DATABASE_URL to seed the 10k message conversation";
+  }
+  execFileSync("bun", ["run", SEED_SCRIPT, "load"], {
+    cwd: ROOT,
+    env: process.env,
+    stdio: "pipe",
+  });
+  return null;
+};
+
+export const CHAT: readonly Interaction[] = [
+  {
+    name: "chat send message",
+    setup: async (page) => {
+      await openGeneral(page);
+      await typeInto(page, "Message #general", SENT);
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.press("Enter"),
+    target: { selector: LAST_MESSAGE, text: SENT },
+  },
+  {
+    name: "chat add reaction",
+    setup: async (page) => {
+      await openDesign(page);
+      await unreact(page);
+    },
+    act: (page) => handsOn(page).click({ timeout: STEP_MS }),
+    target: { selector: "article button[aria-pressed=true]", text: "🙌" },
+    cleanup: unreact,
+  },
+  {
+    name: "chat edit message save",
+    setup: async (page) => {
+      await openGeneral(page);
+      await sendAndSettle(page, EDIT_SEED);
+      const sent = message(page, EDIT_SEED);
+      await sent.hover();
+      await sent
+        .getByRole("button", { name: "More actions" })
+        .click({ timeout: STEP_MS });
+      await page
+        .getByRole("menuitem", { name: "Edit message" })
+        .click({ timeout: STEP_MS });
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(EDITED);
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) =>
+      page
+        .getByRole("button", { name: "Save", exact: true })
+        .click({ timeout: STEP_MS }),
+    target: { selector: LAST_MESSAGE, text: `${EDITED}(edited)` },
+  },
+  {
+    name: "chat open thread",
+    setup: openDesign,
+    act: (page) =>
+      message(page, DESIGN_MESSAGE)
+        .getByRole("link", { name: REPLY_COUNT })
+        .click({ timeout: STEP_MS }),
+    target: { selector: `${THREAD_PANE} article`, text: THREAD_REPLY },
+  },
+  {
+    name: "chat thread reply",
+    setup: async (page) => {
+      await openDesign(page);
+      await openThread(page);
+      await typeInto(page, "Reply…", REPLY);
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.press("Enter"),
+    target: { selector: `${THREAD_PANE} ${LAST_MESSAGE}`, text: REPLY },
+  },
+  {
+    name: "composer # keystroke → suggestions",
+    setup: async (page) => {
+      await openGeneral(page);
+      await clearComposer(page);
+      await page.keyboard.type("#");
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.type("d"),
+    target: { selector: "#composer-suggestions [role=option]" },
+    cleanup: clearComposer,
+  },
+  {
+    name: "chat activity screen",
+    setup: openGeneral,
+    act: (page) => chatLink(page, ACTIVITY).click({ timeout: STEP_MS }),
+    target: { selector: "main", text: NOTES },
+  },
+  {
+    name: "chat browse channels dialog",
+    setup: async (page) => {
+      await openGeneral(page);
+      await page
+        .locator("[data-design=workspace-menu-trigger]")
+        .click({ timeout: STEP_MS });
+      await page
+        .getByRole("menuitem", { name: "Browse channels" })
+        .waitFor({ timeout: STEP_MS });
+    },
+    act: (page) =>
+      page
+        .getByRole("menuitem", { name: "Browse channels" })
+        .click({ timeout: STEP_MS }),
+    target: { selector: "[data-design=browse-channel-row]" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "chat new message dialog",
+    setup: openGeneral,
+    act: (page) =>
+      page.locator("[data-design=nav-compose]").click({ timeout: STEP_MS }),
+    target: { selector: "[role=dialog] input" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "chat new message keystroke → people",
+    setup: async (page) => {
+      await openGeneral(page);
+      await page
+        .locator("[data-design=nav-compose]")
+        .click({ timeout: STEP_MS });
+      await page
+        .locator("[role=dialog] input")
+        .first()
+        .waitFor({ timeout: STEP_MS });
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.press("m"),
+    target: { selector: "[role=dialog] [role=option]" },
+    cleanup: closeMenu,
+  },
+  {
+    name: "Cmd K select conversation",
+    setup: async (page) => {
+      await openGeneral(page);
+      await generalComposer(page).click({ timeout: STEP_MS });
+      await page.keyboard.press("ControlOrMeta+k");
+      await page
+        .locator("[role=dialog] [role=option]")
+        .first()
+        .waitFor({ timeout: STEP_MS });
+      await page.keyboard.type("design");
+      await page.waitForTimeout(QUIET_MS);
+    },
+    act: (page) => page.keyboard.press("Enter"),
+    target: { selector: "article", text: DESIGN_MESSAGE },
+  },
+  {
+    name: "chat history jump to top",
+    seeded: loadSeeded,
+    setup: async (page) => {
+      await open(page, "/chat", CHAT_SIDEBAR);
+      await openConversation(page, LOAD);
+      await message(page, NEWEST).click({ timeout: STEP_MS });
+      await settle(page);
+    },
+    act: (page) => page.keyboard.press("Home"),
+    target: { selector: "article", text: OLDER },
+  },
+];

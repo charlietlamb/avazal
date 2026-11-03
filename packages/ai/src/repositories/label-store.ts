@@ -11,7 +11,7 @@ import {
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { SEED_LABELS } from "../domain/seed-labels";
 import { type LabelsWrite, writeLabels } from "./label-assignments";
@@ -77,7 +77,6 @@ export class LabelStore extends Context.Tag("@avazal/ai/LabelStore")<
 >() {}
 
 const newLabelId = makeBrandedId(SmartLabelId, "slbl");
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
 export const LabelStoreLive = Layer.effect(
   LabelStore,
@@ -100,7 +99,7 @@ export const LabelStoreLive = Layer.effect(
         const seeds = yield* Effect.forEach(SEED_LABELS, (seed) =>
           Effect.map(newLabelId, (id) => ({ ...seed, id }))
         );
-        const at = yield* now;
+        const at = yield* DateTime.nowAsDate;
         yield* query("seed", () =>
           seedLabels(db, sealedAsync, owner, seeds, at)
         );
@@ -127,7 +126,7 @@ export const LabelStoreLive = Layer.effect(
         Effect.gen(function* () {
           yield* seeded(owner);
           const label = { ...input, id: yield* newLabelId };
-          const at = yield* now;
+          const at = yield* DateTime.nowAsDate;
           return yield* query("create", () =>
             createLabel(db, sealedAsync, owner, label, at)
           );
@@ -135,7 +134,7 @@ export const LabelStoreLive = Layer.effect(
       update: (owner, labelId, input) =>
         Effect.gen(function* () {
           yield* seeded(owner);
-          const at = yield* now;
+          const at = yield* DateTime.nowAsDate;
           return yield* query("update", () =>
             updateLabel(db, sealedAsync, owner, { ...input, id: labelId }, at)
           );

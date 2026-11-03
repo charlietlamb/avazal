@@ -1,63 +1,45 @@
 import { type Capability, DomainHealth } from "@avazal/schema/deliverability";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request, requestJson } from "@/lib/api";
 
-const decodeOverview = Schema.decodeUnknownSync(Schema.Array(DomainHealth));
-const decodeDomain = Schema.decodeUnknownSync(DomainHealth);
+const ROOT = "/v1/mail/sending-health";
 
 const zoneQuery = () =>
   new URLSearchParams({ timeZone: browserTimeZone() }).toString();
 
-export const fetchSendingHealth = async (signal?: AbortSignal) =>
-  decodeOverview(
-    await (
-      await request(`/v1/mail/sending-health?${zoneQuery()}`, { signal })
-    ).json()
+const domainAction = (domain: string, action: string, init: RequestInit) =>
+  requestJson(
+    DomainHealth,
+    `${ROOT}/${encodeURIComponent(domain)}/${action}?${zoneQuery()}`,
+    init
   );
 
-export const recheckDomain = async (domain: string) =>
-  decodeDomain(
-    await (
-      await request(
-        `/v1/mail/sending-health/${encodeURIComponent(domain)}/check?${zoneQuery()}`,
-        { method: "POST" }
-      )
-    ).json()
-  );
+export const fetchSendingHealth = (signal?: AbortSignal) =>
+  requestJson(Schema.Array(DomainHealth), `${ROOT}?${zoneQuery()}`, {
+    signal,
+  });
 
-export const setWarmUp = async ({
+export const recheckDomain = (domain: string) =>
+  domainAction(domain, "check", { method: "POST" });
+
+export const setWarmUp = ({
   domain,
   enabled,
 }: {
   readonly domain: string;
   readonly enabled: boolean;
-}) =>
-  decodeDomain(
-    await (
-      await request(
-        `/v1/mail/sending-health/${encodeURIComponent(domain)}/warm-up?${zoneQuery()}`,
-        jsonBody("POST", { enabled })
-      )
-    ).json()
-  );
+}) => domainAction(domain, "warm-up", jsonBody("POST", { enabled }));
 
-export const setUpPostmaster = async (domain: string) =>
-  decodeDomain(
-    await (
-      await request(
-        `/v1/mail/sending-health/${encodeURIComponent(domain)}/postmaster?${zoneQuery()}`,
-        { method: "POST" }
-      )
-    ).json()
-  );
+export const setUpPostmaster = (domain: string) =>
+  domainAction(domain, "postmaster", { method: "POST" });
 
 export const requestPermission = async (
   capability: Capability,
   accountId?: string
 ) => {
   await request(
-    "/v1/mail/sending-health/permissions",
+    `${ROOT}/permissions`,
     jsonBody("POST", {
       capability,
       ...(accountId === undefined ? {} : { accountId }),

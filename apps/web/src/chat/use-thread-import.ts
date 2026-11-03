@@ -1,6 +1,7 @@
 import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { useEffect, useEffectEvent, useState } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import { chatKeys } from "@/chat/chat-keys";
 import type { SlackImporter } from "@/chat/slack-importer";
 
 export function useThreadImport(
@@ -9,27 +10,19 @@ export function useThreadImport(
   page: ThreadPage | undefined,
   refetch: () => unknown
 ) {
-  const [settled, setSettled] = useState<string | null>(null);
   const rootId = page?.missingReplies ? page.root.id : null;
-  const key =
-    importer === null || conversationId === null || rootId === null
-      ? null
-      : `${conversationId}:${rootId}`;
-  const run = useEffectEvent((current: string) => {
-    if (importer === null || conversationId === null || rootId === null) {
-      return () => undefined;
-    }
-    let live = true;
-    importer.thread(conversationId, rootId).then(() => {
-      if (live) {
-        setSettled(current);
-        refetch();
-      }
-    });
-    return () => {
-      live = false;
-    };
+  const thread = useQuery({
+    queryKey: chatKeys.threadImport(conversationId, rootId),
+    queryFn:
+      importer === null || conversationId === null || rootId === null
+        ? skipToken
+        : async () => {
+            await importer.thread(conversationId, rootId);
+            refetch();
+            return true;
+          },
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
   });
-  useEffect(() => (key === null ? undefined : run(key)), [key]);
-  return key !== null && settled !== key;
+  return thread.isFetching;
 }

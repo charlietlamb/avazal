@@ -63,7 +63,10 @@ for (const method of ["keyboard", "button"]) {
       page.locator('[data-tab-id="drafts"] [aria-current="page"]')
     ).toBeVisible();
     await page.keyboard.press("Meta+w");
-    await expect(page.locator("[data-tab-id]")).toHaveCount(0);
+    await expect(page.locator('[data-tab-id="drafts"]')).toHaveCount(0);
     await expect(page).not.toHaveURL(DRAFTS);
+    await expect(
+      page.locator('[data-tab-id] [aria-current="page"]')
+    ).toHaveCount(1);
   });
 }

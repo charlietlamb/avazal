@@ -22,6 +22,9 @@
     "./chat-links": "./src/services/chat-links.ts",
     "./chat-lookups": "./src/repositories/chat-lookups.ts",
     "./chat-preferences": "./src/repositories/chat-preferences.ts",
+    "./task-views": "./src/repositories/task-views.ts",
+    "./chat-sidebar-store": "./src/repositories/chat-sidebar-store.ts",
+    "./sidebar-seed": "./src/domain/sidebar-seed.ts",
     "./chat-provider": "./src/ports/chat-provider.ts",
     "./chat-reads": "./src/repositories/chat-reads.ts",
     "./chat-store": "./src/repositories/chat-store.ts",
@@ -35,7 +38,8 @@
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts",
     "./chat-object-kind": "./src/repositories/chat-object-kind.ts",
-    "./viewer": "./src/repositories/viewer.ts"
+    "./viewer": "./src/repositories/viewer.ts",
+    "./traced-query": "./src/repositories/traced-query.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

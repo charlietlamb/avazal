@@ -1,32 +1,44 @@
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatList } from "@avazal/schema/chat-lists";
+import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import { plainText } from "@avazal/schema/chat-rich-text";
 import type { Bookmark, BookmarkList } from "@avazal/schema/chat-surfaces";
 import { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
+import {
+  DEFAULT_TASK_VIEW,
+  type Task,
+  type TaskSource,
+  type TaskView,
+} from "@avazal/schema/tasks";
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { FIXTURE_TAB_TITLES } from "@/components/dev/chat-surface-tabs";
 import {
   FIXTURE_BOOKMARKS,
   FIXTURE_CANVAS,
   FIXTURE_FILES,
   FIXTURE_HUDDLES,
   FIXTURE_IMAGE_HREF,
-  FIXTURE_LIST,
+  FIXTURE_TASKS,
   SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
+import {
+  fixtureTaskComments,
+  taskComment,
+} from "@/components/dev/chat-task-comments-fixture";
 import {
   SNIPPET_FILE,
   SNIPPET_HREF,
 } from "@/components/dev/chat-type-fixtures";
 import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const REJECTED = 422;
 const LATENCY_MS = 250;
 const FAIL = /fail/i;
 
 const rejected = (path: string, reason: string) =>
-  new MailRequestError(path, REJECTED, { _tag: "ChatRejected", reason });
+  new ApiError(path, REJECTED, { _tag: "ChatRejected", reason });
 
 const later = <T>(value: () => T) =>
   new Promise<T>((resolve, reject) => {
@@ -61,13 +73,29 @@ const FIXTURE_CANVAS_DOCUMENT = {
 
 const byName = (left: string, right: string) => left.localeCompare(right);
 
+const FIXTURE_ME = "U0CHARLIE";
+
 export const fixtureSurfacesBackend = (
   options: { readonly brokenImages?: boolean; readonly listsOff: boolean } = {
     listsOff: false,
   }
 ): SurfacesBackend => {
   let bookmarks: BookmarkList = FIXTURE_BOOKMARKS;
-  let list: ChatList = FIXTURE_LIST;
+  let tasks: TaskSource = FIXTURE_TASKS;
+  let view: TaskView = DEFAULT_TASK_VIEW;
+  let created = 0;
+  let comments = new Map<string, readonly ChatMessage[]>();
+  const commentsOn = (conversationId: ConversationId, itemId: string) =>
+    comments.get(itemId) ??
+    fixtureTaskComments(conversationId).get(itemId) ??
+    [];
+  const replaceTask = (task: Task) => {
+    tasks = {
+      ...tasks,
+      tasks: tasks.tasks.map((entry) => (entry.id === task.id ? task : entry)),
+    };
+    return task;
+  };
   const files = (kind: string, sort: string) => {
     const shown = FIXTURE_FILES.filter(
       (entry) => kind === "all" || entry.kind === kind
@@ -145,8 +173,14 @@ export const fixtureSurfacesBackend = (
         };
       }),
     fetchCanvas: () => later(() => FIXTURE_CANVAS),
+    fetchTabTitles: (_conversationId, fileIds) =>
+      later(() =>
+        Object.fromEntries(
+          fileIds.map((fileId) => [fileId, FIXTURE_TAB_TITLES[fileId] ?? null])
+        )
+      ),
     connectCanvas: () => later(() => FIXTURE_CANVAS_DOCUMENT),
-    fetchList: () =>
+    fetchTasks: () =>
       later(() => {
         if (options.listsOff) {
           throw rejected(
@@ -154,29 +188,63 @@ export const fixtureSurfacesBackend = (
             "Lists need a paid Slack plan. This workspace is on the free plan."
           );
         }
-        return list;
+        return tasks;
       }),
-    updateListItem: (_conversationId, _fileId, itemId, update) =>
+    fetchTaskView: () => later(() => view),
+    fetchTaskComments: (conversationId, _fileId, itemId) =>
+      later(() => ({
+        messages: commentsOn(conversationId, itemId),
+        members: tasks.members,
+        more: false,
+      })),
+    commentOnTask: (conversationId, _fileId, itemId, content) =>
       later(() => {
-        if (update.cell._tag === "Text" && FAIL.test(update.cell.text)) {
+        const thread = commentsOn(conversationId, itemId);
+        const message = taskComment(
+          conversationId,
+          `1793700000.${String(thread.length).padStart(6, "0")}`,
+          FIXTURE_ME,
+          new Date(),
+          content
+        );
+        comments = new Map(comments).set(itemId, [...thread, message]);
+        return message;
+      }),
+    saveTaskView: (_conversationId, _fileId, next) =>
+      later(() => {
+        view = next;
+        return view;
+      }),
+    createTask: (_conversationId, _fileId, create) =>
+      later(() => {
+        created += 1;
+        const task: Task = {
+          id: ExternalId.make(`Rec0NEW${created}`),
+          values: create.values,
+          createdAt: null,
+          createdBy: null,
+          updatedAt: null,
+          comments: 0,
+        };
+        tasks = { ...tasks, tasks: [...tasks.tasks, task] };
+        return task;
+      }),
+    updateTask: (_conversationId, _fileId, itemId, update) =>
+      later(() => {
+        if (
+          update.value._tag === "Text" &&
+          FAIL.test(plainText(update.value.rich))
+        ) {
           throw rejected("lists", "Slack didn't accept that value.");
         }
-        list = {
-          ...list,
-          items: list.items.map((entry) =>
-            entry.id === itemId
-              ? {
-                  ...entry,
-                  cells: { ...entry.cells, [update.columnId]: update.cell },
-                }
-              : entry
-          ),
-        };
-        const saved = list.items.find((entry) => entry.id === itemId);
-        if (saved === undefined) {
+        const current = tasks.tasks.find((entry) => entry.id === itemId);
+        if (current === undefined) {
           throw rejected("lists", "That item is gone.");
         }
-        return saved;
+        return replaceTask({
+          ...current,
+          values: { ...current.values, [update.fieldId]: update.value },
+        });
       }),
     fileHref: (_workspaceId, fileId) => {
       if (fileId === SNIPPET_FILE.id) {

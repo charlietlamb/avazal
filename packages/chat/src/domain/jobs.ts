@@ -84,6 +84,7 @@ export const chatGroupOf = (job: ChatJob) => {
     case "ChatWorkspaceSync":
       return `chat:${job.workspaceId}:sync`;
     case "ChatResolveMembers":
+      return `chat:${job.workspaceId}:resolve`;
     case "ChatSyncRosters":
       return `chat:${job.workspaceId}:members`;
     default:

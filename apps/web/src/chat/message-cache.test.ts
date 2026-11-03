@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { SidebarPage, ThreadPage } from "@avazal/schema/chat-api";
+import type {
+  MessagePage,
+  SidebarPage,
+  ThreadPage,
+  ThreadsPage,
+} from "@avazal/schema/chat-api";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import {
@@ -10,7 +15,9 @@ import {
   tombstoned,
   unreadCount,
   unreadTarget,
+  updateMessagePage,
   updateThreadPage,
+  updateThreadsPage,
   withSidebarUnread,
 } from "@/chat/message-cache";
 
@@ -169,6 +176,37 @@ describe("updateThreadPage", () => {
       pinnedAs(true)
     );
     expect(otherConversation.root.pinned).toBe(false);
+  });
+});
+
+describe("structural sharing", () => {
+  const thread: ThreadPage = {
+    root: message("1", "2026-10-25T09:00:00Z"),
+    replies: [message("2", "2026-10-25T09:01:00Z")],
+    members: [],
+  };
+  const missing = { conversationId: design, messageId: ExternalId.make("9") };
+
+  test("pages without the target keep their identity", () => {
+    const threads = {
+      threads: [thread],
+      members: [],
+    } as unknown as ThreadsPage;
+    expect(updateThreadsPage(threads, missing, pinnedAs(true))).toBe(threads);
+    expect(updateThreadPage(thread, missing, pinnedAs(true))).toBe(thread);
+  });
+
+  test("only the touched message is replaced", () => {
+    const page = {
+      messages: [...thread.replies, thread.root],
+    } as unknown as MessagePage;
+    const next = updateMessagePage(
+      page,
+      { conversationId: design, messageId: ExternalId.make("1") },
+      pinnedAs(true)
+    );
+    expect(next.messages[0]).toBe(page.messages[0]);
+    expect(next.messages[1]?.pinned).toBe(true);
   });
 });
 

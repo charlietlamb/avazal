@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/job-queue.ts",
+    "./job-queue-config": "./src/job-queue-config.ts",
+    "./sqs-client": "./src/sqs-client.ts",
     "./test-job-queue": "./src/test-job-queue.ts"
   },
   "scripts": {

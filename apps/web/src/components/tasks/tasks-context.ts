@@ -1,0 +1,49 @@
+import type { Conversation, Member } from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
+import type {
+  FieldValue,
+  Task,
+  TaskField,
+  TaskSource,
+  TaskView,
+} from "@avazal/schema/tasks";
+import { createContext, use } from "react";
+import type { NameOf } from "@/tasks/field-keys";
+import type { ViewEdit } from "@/tasks/view-edits";
+
+export interface CellRef {
+  readonly fieldId: string;
+  readonly itemId: ExternalId;
+}
+
+export interface TasksContextValue {
+  readonly adding: boolean;
+  readonly conversation: Conversation;
+  readonly create: (values: Task["values"]) => void;
+  readonly doneField: TaskField | undefined;
+  readonly edit: (change: ViewEdit) => void;
+  readonly editing: CellRef | null;
+  readonly nameOf: NameOf;
+  readonly open: (itemId: ExternalId) => void;
+  readonly people: readonly Member[];
+  readonly save: (
+    itemId: ExternalId,
+    fieldId: string,
+    value: FieldValue
+  ) => void;
+  readonly setAdding: (adding: boolean) => void;
+  readonly setEditing: (cell: CellRef | null) => void;
+  readonly source: TaskSource;
+  readonly today: string;
+  readonly view: TaskView;
+}
+
+export const TasksContext = createContext<TasksContextValue | null>(null);
+
+export const useTasks = () => {
+  const value = use(TasksContext);
+  if (value === null) {
+    throw new Error("useTasks needs a TasksContext provider");
+  }
+  return value;
+};

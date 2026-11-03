@@ -4,13 +4,14 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { queryOptions, skipToken } from "@tanstack/react-query";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import type { FilesInput } from "@/chat/surfaces-api";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SURFACES_STALE_MS = 30_000;
 const HUDDLES_POLL_MS = 60_000;
+const TAB_TITLES_STALE_MS = 30 * 60_000;
 const CONVERSATION_FILES: FilesInput = { kind: "all", sort: "recent" };
 
 export const huddlesQuery = (
@@ -18,7 +19,7 @@ export const huddlesQuery = (
   workspaceId: ChatWorkspaceId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "huddles"],
+    queryKey: chatKeys.huddles(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => backend.fetchHuddles(workspaceId, signal)
       : skipToken,
@@ -33,11 +34,7 @@ export const conversationFilesQuery = (
   conversationId: ConversationId
 ) =>
   queryOptions({
-    queryKey: [
-      ...workspaceKey(workspaceId),
-      "conversation-files",
-      conversationId,
-    ],
+    queryKey: chatKeys.conversationFiles(workspaceId, conversationId),
     queryFn: ({ signal }) =>
       backend.fetchConversationFiles(
         conversationId,
@@ -48,11 +45,6 @@ export const conversationFilesQuery = (
     meta: INLINE_ERRORS,
   });
 
-export const bookmarksKey = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId
-) => [...workspaceKey(workspaceId), "bookmarks", conversationId] as const;
-
 export const bookmarksQuery = (
   backend: SurfacesBackend,
   workspaceId: ChatWorkspaceId | null,
@@ -60,7 +52,7 @@ export const bookmarksQuery = (
   enabled: boolean
 ) =>
   queryOptions({
-    queryKey: bookmarksKey(workspaceId, conversationId),
+    queryKey: chatKeys.bookmarks(workspaceId, conversationId),
     queryFn: enabled
       ? ({ signal }) => backend.fetchBookmarks(conversationId, signal)
       : skipToken,
@@ -75,7 +67,7 @@ export const canvasQuery = (
   fileId: ExternalId
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "canvas", conversationId, fileId],
+    queryKey: chatKeys.canvas(workspaceId, conversationId, fileId),
     queryFn: ({ signal }) =>
       backend.fetchCanvas(conversationId, fileId, signal),
     staleTime: SURFACES_STALE_MS,
@@ -83,22 +75,21 @@ export const canvasQuery = (
     meta: INLINE_ERRORS,
   });
 
-export const listKey = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId,
-  fileId: ExternalId
-) => [...workspaceKey(workspaceId), "list", conversationId, fileId] as const;
-
-export const listQuery = (
+export const tabTitlesQuery = (
   backend: SurfacesBackend,
   workspaceId: ChatWorkspaceId | null,
   conversationId: ConversationId,
-  fileId: ExternalId
+  fileIds: readonly ExternalId[]
 ) =>
   queryOptions({
-    queryKey: listKey(workspaceId, conversationId, fileId),
-    queryFn: ({ signal }) => backend.fetchList(conversationId, fileId, signal),
-    staleTime: SURFACES_STALE_MS,
+    queryKey: chatKeys.tabTitles(workspaceId, conversationId, fileIds),
+    queryFn:
+      fileIds.length === 0
+        ? skipToken
+        : ({ signal }) =>
+            backend.fetchTabTitles(conversationId, fileIds, signal),
+    placeholderData: (previous) => previous,
+    staleTime: TAB_TITLES_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,
   });

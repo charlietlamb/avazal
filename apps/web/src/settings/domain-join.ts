@@ -1,6 +1,6 @@
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
-import { errorTag } from "@/settings/error-tag";
+import { apiErrorTag } from "@/lib/api";
 
 export interface DomainJoinView {
   readonly checked: boolean;
@@ -38,7 +38,7 @@ export const domainJoinView = (
 };
 
 export const domainJoinError = (error: unknown, domain: string | null) => {
-  if (errorTag(error) === "DomainTaken") {
+  if (apiErrorTag(error) === "DomainTaken") {
     return `Another workspace already lets @${domain ?? "this domain"} join.`;
   }
   return "Couldn't save. Try again.";

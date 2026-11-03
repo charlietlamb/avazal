@@ -49,7 +49,6 @@ export interface ComposerEngineOptions {
   readonly onEditLast?: () => void;
   readonly onSubmit: (submission: ComposerSubmission) => SubmitOutcome;
   readonly placeholder: string;
-  readonly saving?: boolean;
   readonly seed: ComposerSeed | null;
 }
 
@@ -72,7 +71,6 @@ export function useComposerEngine({
   onEditLast,
   onSubmit,
   placeholder,
-  saving = false,
   seed,
 }: ComposerEngineOptions): ComposerEngine {
   const [state, dispatch] = useReducer(composerReducer, null, () =>
@@ -97,7 +95,7 @@ export function useComposerEngine({
     onChange,
     onFiles: uploads.attach,
   });
-  const ready = canSend(state) && !saving;
+  const ready = canSend(state);
 
   const reset = () => {
     editor.clear();
@@ -203,7 +201,6 @@ export function useComposerEngine({
       linkText,
       menu: state.menu,
       ready,
-      saving,
       suggestions,
       waiting: uploadsInFlight(state),
     },

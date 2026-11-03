@@ -1,5 +1,6 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { fetchProfile } from "@/chat/directory-api";
+import { authClient } from "@/lib/auth-client";
 import { desktop } from "@/lib/desktop";
 
 const EMAIL_WAIT_MS = 1500;
@@ -35,11 +36,17 @@ export const prepareSlackSignIn = (connection: WorkspaceConnection) => {
     .catch(() => undefined);
 };
 
-const ownEmail = (connection: WorkspaceConnection) =>
-  Promise.race([
+const accountEmail = () =>
+  authClient
+    .getSession()
+    .then((result) => result.data?.user.email ?? null)
+    .catch(() => null);
+
+const ownEmail = async (connection: WorkspaceConnection) =>
+  (await Promise.race([
     prefetchSlackEmail(connection),
     new Promise<null>((resolve) => setTimeout(resolve, EMAIL_WAIT_MS, null)),
-  ]);
+  ])) ?? (await accountEmail());
 
 export const signInToSlack = async (
   connection: WorkspaceConnection,

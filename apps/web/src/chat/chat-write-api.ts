@@ -1,4 +1,5 @@
 import {
+  ChatLink,
   type MessageActionRequest,
   type ReadRequest,
   ScheduledMessage,
@@ -15,7 +16,13 @@ import { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import { Schema } from "effect";
-import { jsonBody, MailRequestError, request } from "@/mail/mail-api";
+import {
+  conversationPath,
+  json,
+  messagePath,
+  workspacePath,
+} from "@/chat/chat-http";
+import { ApiError, jsonBody, request } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
 const decodeMessage = Schema.decodeUnknownSync(ChatMessage);
@@ -24,9 +31,7 @@ const decodeScheduledList = Schema.decodeUnknownSync(
   Schema.Array(ScheduledMessage)
 );
 const decodeUploaded = Schema.decodeUnknownSync(UploadedFile);
-const decodeLink = Schema.decodeUnknownSync(
-  Schema.Struct({ url: Schema.String })
-);
+const decodeLink = Schema.decodeUnknownSync(ChatLink);
 
 export type SendBody = Partial<SendMessageRequest> & {
   readonly content: RichText;
@@ -34,23 +39,15 @@ export type SendBody = Partial<SendMessageRequest> & {
 
 const encodeDate = (date: Date) => date.toISOString();
 
-const conversationPath = (conversationId: ConversationId) =>
-  `/v1/chat/conversations/${conversationId}`;
-
-const messagePath = (conversationId: ConversationId, messageId: ExternalId) =>
-  `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}`;
-
 export const sendMessage = async (
   conversationId: ConversationId,
   body: SendBody
 ) =>
   decodeMessage(
-    await (
-      await request(
-        `${conversationPath(conversationId)}/messages`,
-        jsonBody("POST", body)
-      )
-    ).json()
+    await json(
+      `${conversationPath(conversationId)}/messages`,
+      jsonBody("POST", body)
+    )
   );
 
 export type ScheduleBody = Omit<
@@ -71,9 +68,7 @@ export const scheduleMessage = (
   );
 
 export const fetchScheduled = async (workspaceId: ChatWorkspaceId) =>
-  decodeScheduledList(
-    await (await request(`/v1/chat/workspaces/${workspaceId}/scheduled`)).json()
-  );
+  decodeScheduledList(await json(`${workspacePath(workspaceId)}/scheduled`));
 
 export const cancelScheduled = async (
   conversationId: ConversationId,
@@ -93,12 +88,10 @@ export const editMessage = async (
   content: RichText
 ) =>
   decodeMessage(
-    await (
-      await request(
-        messagePath(conversationId, messageId),
-        jsonBody("PATCH", { content })
-      )
-    ).json()
+    await json(
+      messagePath(conversationId, messageId),
+      jsonBody("PATCH", { content })
+    )
   );
 
 export const deleteMessage = async (
@@ -134,11 +127,7 @@ export const fetchPermalink = async (
   conversationId: ConversationId,
   messageId: ExternalId
 ) =>
-  decodeLink(
-    await (
-      await request(`${messagePath(conversationId, messageId)}/link`)
-    ).json()
-  ).url;
+  decodeLink(await json(`${messagePath(conversationId, messageId)}/link`)).url;
 
 export const forwardMessage = async (
   conversationId: ConversationId,
@@ -147,12 +136,10 @@ export const forwardMessage = async (
   note: RichText | null
 ) =>
   decodeMessage(
-    await (
-      await request(
-        `${messagePath(conversationId, messageId)}/forward`,
-        jsonBody("POST", { conversationId: target, note })
-      )
-    ).json()
+    await json(
+      `${messagePath(conversationId, messageId)}/forward`,
+      jsonBody("POST", { conversationId: target, note })
+    )
   );
 
 export const runMessageAction = async (
@@ -204,7 +191,7 @@ const postForm = (
         return;
       }
       reject(
-        new MailRequestError(
+        new ApiError(
           path,
           xhr.status,
           body,
@@ -212,7 +199,7 @@ const postForm = (
         )
       );
     };
-    xhr.onerror = () => reject(new MailRequestError(path, 0));
+    xhr.onerror = () => reject(new ApiError(path, 0));
     xhr.send(form);
   });
 
@@ -234,7 +221,7 @@ export const uploadFile = async (
   }
   return decodeUploaded(
     await postForm(
-      `/v1/chat/workspaces/${workspaceId}/files`,
+      `${workspacePath(workspaceId)}/files`,
       form,
       options.onProgress ?? IGNORE_PROGRESS
     )

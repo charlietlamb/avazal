@@ -8,7 +8,6 @@ import {
   CommandList,
 } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import {
   PALETTE_GROUP,
   PALETTE_HINT,
@@ -19,17 +18,17 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useState } from "react";
-import {
-  openChannelDialog,
-  restoreChannelDialogFocus,
-} from "@/chat/channel-dialogs";
+import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
-import { channelDirectoryQuery } from "@/chat/directory-queries";
+import {
+  channelDirectoryQuery,
+  channelsMatching,
+} from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
-import { PlusIcon } from "@/components/chat/channels/channel-icons";
+import { CreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
@@ -66,19 +65,6 @@ const groupsOf = (
 const joinable = ({ conversation, joined }: DirectoryChannel) =>
   !(joined || conversation.archived);
 
-function CreateChannelButton() {
-  return (
-    <button
-      className={`flex h-6.5 items-center gap-1.5 rounded-sm px-2 font-medium text-ink-secondary text-xs leading-4 outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
-      onClick={() => openChannelDialog({ kind: "create" })}
-      type="button"
-    >
-      <PlusIcon className="size-3" />
-      Create channel
-    </button>
-  );
-}
-
 export function BrowseChannelsDialog({
   onClose,
   workspaceId,
@@ -91,9 +77,10 @@ export function BrowseChannelsDialog({
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
-  const directory = useQuery(
-    channelDirectoryQuery(backend, workspaceId, query)
-  );
+  const directory = useQuery({
+    ...channelDirectoryQuery(backend, workspaceId),
+    select: channelsMatching(query),
+  });
   const { act } = useChannelActions(workspaceId);
   const open = (conversationId: ConversationId) => {
     onClose();

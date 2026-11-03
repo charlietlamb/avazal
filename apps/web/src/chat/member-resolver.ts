@@ -1,4 +1,5 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { DirectoryBackend } from "@/chat/directory-backend";
 
 const FLUSH_MS = 60;
 const BATCH = 100;
@@ -49,4 +50,19 @@ export const createMemberResolver = (
       scheduler.schedule(flush, FLUSH_MS);
     }
   };
+};
+
+const resolvers = new WeakMap<
+  DirectoryBackend,
+  ReturnType<typeof createMemberResolver>
+>();
+
+export const memberResolverFor = (backend: DirectoryBackend) => {
+  const existing = resolvers.get(backend);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const created = createMemberResolver(backend.resolveMembers);
+  resolvers.set(backend, created);
+  return created;
 };

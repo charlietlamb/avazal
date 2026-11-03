@@ -9,22 +9,12 @@ import {
 } from "./calendar";
 import { ServerUnreachable } from "./errors";
 import { Authentication } from "./principal";
+import { isKnownTimeZone } from "./time-zone";
 
 const MAX_RANGE_MS = 62 * 86_400_000;
 
-const isTimeZone = (zone: string) => {
-  try {
-    return (
-      new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions()
-        .timeZone !== ""
-    );
-  } catch {
-    return false;
-  }
-};
-
 export const ViewerTimeZone = Schema.String.pipe(
-  Schema.filter(isTimeZone, { message: () => "unknown time zone" })
+  Schema.filter(isKnownTimeZone, { message: () => "unknown time zone" })
 );
 
 export const CalendarRange = Schema.Struct({

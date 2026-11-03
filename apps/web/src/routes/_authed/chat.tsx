@@ -3,13 +3,16 @@ import { useCallback } from "react";
 import { panesOf } from "@/chat/chat-panes";
 import {
   chatProvidersQuery,
-  conversationQuery,
   sidebarQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
 import { chatView, validateChatSearch } from "@/chat/chat-view";
-import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
-import { bookmarksQuery } from "@/chat/surfaces-queries";
+import {
+  prefetchConversation,
+  preloadChat,
+  warmOpenedConversation,
+  warmWorkspaceOnce,
+} from "@/chat/conversation-prefetch";
 import { useChatConnectResult } from "@/chat/use-chat-connect-result";
 import { selectConnection } from "@/chat/workspace-state";
 import { ChatPage } from "@/components/chat/chat-page";
@@ -23,8 +26,15 @@ export const Route = createFileRoute("/_authed/chat")({
     workspace: search.workspace,
     conversation: search.conversation,
   }),
-  loader: async ({ context, deps }) => {
-    if (context.session !== "signedIn" || !context.isInitialLoad()) {
+  loader: async ({ context, deps, preload }) => {
+    if (context.session !== "signedIn") {
+      return;
+    }
+    if (!preload) {
+      warmOpenedConversation(queryClient, deps);
+    }
+    if (!context.isInitialLoad()) {
+      preloadChat(queryClient, deps).catch(() => undefined);
       return;
     }
     const [workspaces] = await Promise.allSettled([
@@ -43,22 +53,13 @@ export const Route = createFileRoute("/_authed/chat")({
     if (connection === null) {
       return;
     }
-    const { id, capabilities } = connection.workspace;
+    const { workspace } = connection;
+    warmWorkspaceOnce(queryClient, workspace);
     await Promise.all([
-      queryClient.prefetchQuery(sidebarQuery(id)),
-      ...(deps.conversation === undefined
-        ? []
-        : [
-            queryClient.prefetchQuery(conversationQuery(id, deps.conversation)),
-            queryClient.prefetchQuery(
-              bookmarksQuery(
-                API_SURFACES_BACKEND,
-                id,
-                deps.conversation,
-                capabilities.bookmarks
-              )
-            ),
-          ]),
+      queryClient.prefetchQuery(sidebarQuery(workspace.id)),
+      deps.conversation === undefined
+        ? null
+        : prefetchConversation(queryClient, workspace, deps.conversation),
     ]);
   },
   component: ChatRoute,

@@ -1,6 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useState } from "react";
-import { contactSuggestionsQuery } from "@/contacts/contacts-api";
+import {
+  contactSuggestionsQuery,
+  contactsListQuery,
+  contactsMatching,
+  needsServerMatches,
+  withServerMatches,
+} from "@/contacts/contacts-api";
 import type { Address } from "@/mail/addresses";
 import {
   recipientKeyAction,
@@ -32,18 +38,24 @@ export function useRecipientInput({
   readonly recipients: readonly string[];
   readonly typed: string;
 }) {
+  const local =
+    useQuery({ ...contactsListQuery, select: contactsMatching(typed) }).data ??
+    NONE;
   const search = useQuery({
-    ...contactSuggestionsQuery(typed),
+    ...contactSuggestionsQuery(needsServerMatches(local) ? typed : ""),
     placeholderData: keepPreviousData,
   });
-  const suggestions = typed.trim() === "" ? NONE : (search.data ?? NONE);
+  const suggestions =
+    typed.trim() === ""
+      ? NONE
+      : withServerMatches(local, search.data ?? NONE, typed);
   const [picker, setPicker] = useState<Picker>({
     closed: true,
     index: null,
     text: typed,
   });
   const current = picker.text === typed;
-  const settled = !search.isPlaceholderData;
+  const settled = local.length > 0 || !search.isPlaceholderData;
   const auto = settled ? suggestionHighlight(typed, suggestions) : null;
   const active =
     settled &&

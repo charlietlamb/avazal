@@ -5,7 +5,8 @@ import {
   postOAuth,
   SlackOAuthError,
 } from "./oauth";
-import { AuthTest, UserInfo } from "./schemas/responses";
+import { AuthTest } from "./schemas/auth-test";
+import { UserInfo } from "./schemas/responses";
 
 const BotAccess = Schema.Struct({
   access_token: Schema.String,

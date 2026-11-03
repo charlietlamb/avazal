@@ -108,7 +108,6 @@ export interface WorkspaceState {
   readonly conversations: Map<string, FakeConversation>;
   readonly emoji: Map<string, string>;
   readonly files: Map<string, FakeFile>;
-  installed: boolean;
   lastTsMicros: number;
   readonly presence: Map<string, FakePresence>;
   readonly scheduled: Map<string, FakeScheduled>;
@@ -123,7 +122,6 @@ export const makeWorkspaceState = (team: FakeTeam): WorkspaceState => ({
   conversations: new Map(),
   emoji: new Map(),
   files: new Map(),
-  installed: true,
   lastTsMicros: 0,
   scheduled: new Map(),
   sequence: 0,

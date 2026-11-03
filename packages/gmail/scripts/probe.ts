@@ -8,7 +8,7 @@ import {
 } from "@avazal/auth/member-lifecycle";
 import { OrganizationBrand } from "@avazal/auth/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organization-deletion";
-import { OrganizationSeeder } from "@avazal/auth/organization-seeder";
+import { BillingOff } from "@avazal/billing/billing";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
@@ -46,7 +46,7 @@ const ProbeLive = GmailProviderLive.pipe(
           AuthConfigLive,
           EmailConfigLive,
           ignoreHooks,
-          Layer.succeed(OrganizationSeeder, { seed: async () => undefined }),
+          BillingOff,
           Layer.succeed(OrganizationDeletion, {
             beforeDelete: async () => undefined,
           }),

@@ -4,22 +4,25 @@ import { cn } from "@avazal/ui/lib/utils";
 import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
-import { isImageFile } from "@/chat/file-kinds";
+import { isImageFile, isVideoFile } from "@/chat/file-kinds";
 import { shownAttachments } from "@/chat/link-unfurls";
 import {
   sharedMessageContent,
   sharedMessageUrl,
 } from "@/chat/shared-message-content";
+import { taskPreviewsOf } from "@/chat/task-preview";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chips";
-import { ImageAttachment } from "@/components/chat/image-attachment";
-import { ImageGrid } from "@/components/chat/image-grid";
+import { LinkScreenshots } from "@/components/chat/link-screenshots";
 import { EditedMark } from "@/components/chat/message/edited-mark";
+import { MessageImages } from "@/components/chat/message/message-images";
 import { ReactionPills } from "@/components/chat/reaction-pills";
+import { LinkTasks } from "@/components/chat/rich/link-tasks";
 import { LinkTitles, linkTitlesOf } from "@/components/chat/rich/link-titles";
 import { RichTextView } from "@/components/chat/rich-text";
 import { SnippetFile } from "@/components/chat/snippet-file";
+import { VideoAttachment } from "@/components/chat/video-attachment";
 
 const RESTRICTED: Record<"plan" | "ekm", string> = {
   plan: "Hidden by the workspace's plan.",
@@ -37,19 +40,7 @@ const isSnippetFile = (file: ChatFile) =>
   !isImageFile(file) && file.mode === "snippet";
 
 const isChipFile = (file: ChatFile) =>
-  !(isImageFile(file) || isSnippetFile(file));
-
-function MessageImages({ files }: { readonly files: readonly ChatFile[] }) {
-  const [only, ...rest] = files;
-  if (only === undefined) {
-    return null;
-  }
-  return rest.length === 0 ? (
-    <ImageAttachment file={only} />
-  ) : (
-    <ImageGrid files={files} />
-  );
-}
+  !(isImageFile(file) || isVideoFile(file) || isSnippetFile(file));
 
 const showsContent = (message: ChatMessage) =>
   sharedMessageContent(message).blocks.length > 0 &&
@@ -100,20 +91,33 @@ export function MessagePayload({
       {showContent ? (
         <div className="flex items-baseline gap-1.5">
           <LinkTitles value={linkTitlesOf(attachments)}>
-            <RichTextView
-              className={cn(
-                tone === "quiet" && "text-ink-secondary",
-                me && "text-ink-secondary italic"
-              )}
-              content={me ? withActor(content, actor) : content}
-            />
+            <LinkTasks
+              value={{
+                conversation: message.conversationId,
+                previews: taskPreviewsOf(attachments),
+              }}
+            >
+              <RichTextView
+                className={cn(
+                  tone === "quiet" && "text-ink-secondary",
+                  me && "text-ink-secondary italic"
+                )}
+                content={me ? withActor(content, actor) : content}
+              />
+            </LinkTasks>
           </LinkTitles>
           {message.editedAt === null ? null : (
             <EditedMark at={message.editedAt} />
           )}
         </div>
       ) : null}
+      {showContent ? (
+        <LinkScreenshots attachments={attachments} content={content} />
+      ) : null}
       <MessageImages files={message.files.filter(isImageFile)} />
+      {message.files.filter(isVideoFile).map((file) => (
+        <VideoAttachment file={file} key={file.id} />
+      ))}
       {message.files.filter(isSnippetFile).map((file) => (
         <SnippetFile file={file} key={file.id} />
       ))}
@@ -121,6 +125,7 @@ export function MessagePayload({
       {attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}
+          conversation={message.conversationId}
           key={`${attachment._tag}:${index}`}
           sourceUrl={sharedMessageUrl(message, attachment)}
         />

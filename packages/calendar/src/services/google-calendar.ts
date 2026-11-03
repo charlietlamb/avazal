@@ -52,7 +52,7 @@ export const CalendarConfigLive = Layer.effect(
   })
 );
 
-const CalendarList = Schema.Struct({
+export const CalendarList = Schema.Struct({
   items: Schema.Array(
     Schema.Struct({
       id: Schema.String,
@@ -67,7 +67,7 @@ const CalendarList = Schema.Struct({
   nextPageToken: Schema.optional(Schema.String),
 });
 
-const EventsList = Schema.Struct({
+export const EventsList = Schema.Struct({
   items: Schema.Array(GoogleEvent),
   nextPageToken: Schema.optional(Schema.String),
   nextSyncToken: Schema.optional(Schema.String),

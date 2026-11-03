@@ -61,7 +61,7 @@ export const ActivityRow = memo(function ActivityRow({
         />
       </List.Lane>
       <List.Text className={previewTone(row.unread, actions !== null)}>
-        {row.preview}
+        <span>{row.preview}</span>
       </List.Text>
       {actions === null ? (
         <List.Actions className={ACTIONS_LANE}>

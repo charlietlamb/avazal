@@ -4,7 +4,7 @@ import { toMailMessageId } from "@avazal/mail/events";
 import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Context, DateTime, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { isOpen } from "../domain/draft-write";
 import type { AiLane } from "../domain/jobs";
@@ -37,8 +37,6 @@ export class DraftTrigger extends Context.Tag("@avazal/ai/DraftTrigger")<
   DraftTrigger,
   DraftTriggerShape
 >() {}
-
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
 export const DraftTriggerLive = Layer.effect(
   DraftTrigger,
@@ -90,7 +88,7 @@ export const DraftTriggerLive = Layer.effect(
             draft: draft.status.draft,
             before: draftBefore(inbound),
           },
-          now: yield* now,
+          now: yield* DateTime.nowAsDate,
         });
       });
 
@@ -152,7 +150,7 @@ export const DraftTriggerLive = Layer.effect(
           draft,
           from: ["Ready", "Stale"],
           status: { _tag: "Superseded" },
-          now: yield* now,
+          now: yield* DateTime.nowAsDate,
         });
       }).pipe(
         Effect.withSpan("DraftTrigger.afterOwnerSent"),

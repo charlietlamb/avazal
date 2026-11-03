@@ -2,6 +2,7 @@ import type {
   Attachment,
   ChatFile,
   SystemEvent,
+  TaskPreview,
 } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
@@ -19,6 +20,7 @@ import {
   say,
   t,
 } from "@avazal/testing/chat-board-builders";
+import { launchTracker } from "@avazal/testing/chat-board-surfaces";
 import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
 import { TYPE_BLOCKS } from "@/components/dev/chat-type-blocks";
 import { RICH_FIXTURES } from "./chat-rich-fixtures";
@@ -204,6 +206,17 @@ const GITHUB = app("A0GITHUB", "GitHub", {
 });
 const DATADOG = app("A0DATADOG", "Datadog");
 
+const TRACKER_ITEMS: readonly TaskPreview[] = launchTracker.tasks
+  .slice(0, 1)
+  .map((task) => ({
+    _tag: "TaskPreview",
+    url: `https://autumn.slack.com/lists/T0AUTUMN/${launchTracker.fileId}?record_id=${task.id}`,
+    sourceId: launchTracker.fileId,
+    sourceTitle: launchTracker.title,
+    fields: launchTracker.fields,
+    task,
+  }));
+
 const ATTACHMENTS = {
   pullRequest: [
     {
@@ -274,6 +287,16 @@ const ATTACHMENTS = {
       imageSize: null,
       service: "Autumn Docs",
       serviceIconUrl: "/dev/logos/autumn.svg",
+    },
+    {
+      _tag: "MessageShare",
+      conversationExternalId: id("C0CONNECT"),
+      messageId: id("1793600000.000100"),
+      preview: {
+        authorName: "Liau Jian Jie",
+        authorIconUrl: null,
+        text: "<@U0CHARLIE> hey i saw <https://docs.useautumn.com/changelog|in the changelogs> that SMP is added to the billing configurations but i can't seem to see the flag in the <https://share.cleanshot.com/8VgFX0w6|billing configs page in my sandbox>",
+      },
     },
   ],
   video: [
@@ -443,6 +466,19 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
     ),
     say(at(49), DATADOG, { blocks: [] }, { attachments: ATTACHMENTS.alert }),
     say(
+      at(47),
+      by("U0PRIYA"),
+      paragraph(
+        mention("U0MAYA"),
+        t(" "),
+        ...TRACKER_ITEMS.map((item) => ({
+          _tag: "Link" as const,
+          url: item.url,
+        }))
+      ),
+      { attachments: TRACKER_ITEMS }
+    ),
+    say(
       at(45),
       by("U0CHARLIE"),
       paragraph(
@@ -453,6 +489,12 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
           _tag: "Link",
           url: "https://docs.useautumn.com/pricing",
           text: "docs.useautumn.com/pricing",
+        },
+        t(", tracked in "),
+        {
+          _tag: "Link",
+          url: "https://github.com/useautumn/autumn/pull/5579",
+          text: "autumn#5579",
         }
       ),
       { attachments: ATTACHMENTS.links }

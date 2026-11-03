@@ -13,6 +13,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-api";
 import { toAppError } from "@/errors/app-error";
 import { type ErrorMeta, handledInline } from "@/errors/error-policy";
+import { isNotFound } from "@/lib/api";
 import {
   composeProblem,
   createComposeDraft,
@@ -20,7 +21,10 @@ import {
   saveComposeDraft,
   sendComposeDraft,
 } from "@/mail/compose-api";
-import type { AttachmentInput } from "@/mail/compose-attachments";
+import {
+  type AttachmentInput,
+  STILL_UPLOADING,
+} from "@/mail/compose-attachments";
 import {
   type ComposeInput,
   composeInput,
@@ -35,7 +39,6 @@ import {
   RECIPIENT_ROWS,
   type RecipientRow,
 } from "@/mail/compose-send";
-import { isNotFound } from "@/mail/mail-api";
 import { patchSearch, useMailNavigate } from "@/mail/mail-navigation";
 import {
   composeQuery,
@@ -251,7 +254,7 @@ export function useComposeForm(
       return;
     }
     if (attachments.uploading) {
-      setNotice("Wait for attachments to finish uploading.");
+      setNotice(STILL_UPLOADING);
       return;
     }
     const plan = planSend(

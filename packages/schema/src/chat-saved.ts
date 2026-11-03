@@ -117,6 +117,9 @@ export type NotifyAbout = typeof NotifyAbout.Type;
 export const ThemePreference = Schema.Literal("light", "dark", "system");
 export type ThemePreference = typeof ThemePreference.Type;
 
+export const SidebarShow = Schema.Literal("all", "unreads", "active");
+export type SidebarShow = typeof SidebarShow.Type;
+
 export const ClockTime = Schema.String.pipe(
   Schema.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)
 );
@@ -136,6 +139,7 @@ export const ChatPreferences = Schema.Struct({
   dmsTab: Schema.Boolean,
   dmAvatars: Schema.Boolean,
   hideMuted: Schema.Boolean,
+  sidebarShow: SidebarShow,
 });
 export type ChatPreferences = typeof ChatPreferences.Type;
 
@@ -154,6 +158,7 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   dmsTab: false,
   dmAvatars: true,
   hideMuted: false,
+  sidebarShow: "all",
 };
 
 export const ChatPreferencesPatch = Schema.partial(ChatPreferences);

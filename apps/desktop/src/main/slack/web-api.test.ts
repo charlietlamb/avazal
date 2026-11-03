@@ -1,13 +1,27 @@
 import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, Option } from "effect";
 import { slackPacerLayer } from "./pacer";
-import {
-  readFollowedThreads,
-  type SlackResponse,
-  SlackTransport,
-  SlackWeb,
-  SlackWebLive,
-} from "./web-api";
+import { followedThreads } from "./slack-followed-threads";
+import { type SlackResponse, SlackTransport } from "./slack-transport";
+import { syncErrorReason } from "./sync-error";
+import { SlackWeb, SlackWebLive } from "./web-api";
+
+const readFollowedThreads = (teamId: string) =>
+  Effect.gen(function* () {
+    const web = yield* SlackWeb;
+    const who = yield* web.identity(teamId);
+    const threads = yield* followedThreads(teamId);
+    return {
+      ok: true as const,
+      memberId: who.user_id,
+      teamId: who.team_id,
+      threads,
+    };
+  }).pipe(
+    Effect.catchAll((error) =>
+      Effect.succeed({ ok: false as const, error: syncErrorReason(error) })
+    )
+  );
 
 const ok = (json: unknown): SlackResponse => ({
   ok: true,
@@ -118,6 +132,29 @@ describe("slack web-api", () => {
     expect(
       result.ok && result.threads.map((thread) => thread.conversationId)
     ).toEqual(["C1", "C2"]);
+  });
+
+  test("a thread listed on two pages is followed once", async () => {
+    const slack = scripted({
+      "auth.test": [identity],
+      "subscriptions.thread.getTimestamps": [
+        ok({
+          ok: true,
+          subscriptions: [{ channel_id: "C1", timestamp: "1.1" }],
+          response_metadata: { next_cursor: "page2" },
+        }),
+        ok({
+          ok: true,
+          subscriptions: [
+            { channel_id: "C1", timestamp: "1.1", last_read: "1.5" },
+          ],
+        }),
+      ],
+    });
+    const result = await slack.read();
+    expect(result.ok && result.threads).toEqual([
+      { conversationId: "C1", rootId: "1.1", lastReadId: "1.5" },
+    ]);
   });
 
   test("refreshes an expired token once and retries with it", async () => {

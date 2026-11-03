@@ -8,7 +8,7 @@ import {
 } from "@avazal/db/schema";
 import type { Member } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { loadMembers } from "./hydrate";
 import type { MemberName } from "./member-names";
 import { fileFromRow, memberFromRow } from "./rows";
@@ -18,11 +18,30 @@ import type { Viewer } from "./viewer";
 
 const MEMBER_SEARCH_LIMIT = 20;
 
+const NOT_PEOPLE = ["bot", "app", "system"] as const;
+
+const isNonPersonMember = (db: Db) =>
+  db
+    .select({ id: chatMember.externalId })
+    .from(chatMember)
+    .where(
+      and(
+        eq(chatMember.workspaceId, chatConversationMember.workspaceId),
+        eq(chatMember.externalId, chatConversationMember.memberExternalId),
+        inArray(chatMember.kind, [...NOT_PEOPLE])
+      )
+    );
+
 export const memberCount = async (db: Db, conversationId: string) => {
   const [row] = await db
     .select({ total: count() })
     .from(chatConversationMember)
-    .where(eq(chatConversationMember.conversationId, conversationId));
+    .where(
+      and(
+        eq(chatConversationMember.conversationId, conversationId),
+        notExists(isNonPersonMember(db))
+      )
+    );
   return row?.total ?? 0;
 };
 

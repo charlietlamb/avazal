@@ -7,7 +7,7 @@ import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient, HttpClient } from "@effect/platform";
 import { Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
 import { SlackConfig } from "../src/config";
-import { AuthTest } from "../src/schemas/responses";
+import { AuthTest } from "../src/schemas/auth-test";
 import { makeSession } from "../src/slack-session";
 import { SlackWire, SlackWireLive } from "../src/wire";
 
@@ -25,6 +25,7 @@ const Config = Layer.effect(
     apiUrl: fake.apiUrl,
     appId: Option.some("A0FAKEAPP"),
     appListed: true,
+    canvasRichWrites: true,
     appToken: Option.none(),
     botToken: Option.none(),
     signingSecret: Option.none(),

@@ -1,9 +1,8 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { ContactAvatar } from "@/contacts/contact-avatar";
-import { useContactPhoto } from "@/contacts/use-contact-photo";
+import { MessageAvatar } from "@/components/mail/message-avatar";
 import { collapsedTime } from "@/mail/mail-time";
 import { firstLine } from "@/mail/message-text";
-import { messageSender, senderLabel } from "@/mail/people";
+import { senderLabel } from "@/mail/people";
 
 export function MessageRow({
   message,
@@ -14,7 +13,6 @@ export function MessageRow({
   readonly now: Date;
   readonly onOpen: () => void;
 }) {
-  const image = useContactPhoto(message.fromEmail);
   return (
     <button
       className="group/row flex h-6 w-full shrink-0 cursor-pointer items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
@@ -23,14 +21,7 @@ export function MessageRow({
       onClick={onOpen}
       type="button"
     >
-      <ContactAvatar
-        className="rounded-xs"
-        email={message.fromEmail}
-        image={image}
-        name={messageSender(message)}
-        owner={message.fromOwner}
-        size={16}
-      />
+      <MessageAvatar message={message} />
       <span
         className="w-26 shrink-0 truncate font-medium text-ink-muted text-label leading-4 group-hover/row:text-ink-secondary"
         dir="auto"

@@ -1,8 +1,8 @@
 import { type AuthInstance, consentErrorUrl } from "@avazal/auth";
+import { ErrorResponseSchema, HealthResponseSchema } from "@avazal/schema/api";
+import { json } from "../http/json";
 import type { ApiHandler } from "./api";
 import { handleAuth } from "./auth/handler";
-import { handleHealth } from "./health/handler";
-import { handleNotFound } from "./not-found/handler";
 
 const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" || pathname.startsWith("/api/auth/");
@@ -29,7 +29,7 @@ export const route = (
   }
 
   if (pathname === "/healthz" || pathname === "/v1/health") {
-    return handleHealth();
+    return json(HealthResponseSchema, { ok: true });
   }
 
   if (pathname === "/healthz/deep") {
@@ -44,5 +44,5 @@ export const route = (
     return api(request);
   }
 
-  return handleNotFound();
+  return json(ErrorResponseSchema, { error: "Not found" }, { status: 404 });
 };

@@ -9,7 +9,8 @@ import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useUsergroups } from "@/components/chat/directory/use-directory-data";
-import { MemberLink, MemberName } from "@/components/chat/member-link";
+import { MemberLink } from "@/components/chat/member-link";
+import { MemberName } from "@/components/chat/member-name";
 import type { InlineProps } from "@/components/chat/rich/inline-props";
 import { MemberAvatar } from "@/components/chat/rich/member-avatar";
 

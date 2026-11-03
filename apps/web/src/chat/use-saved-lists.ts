@@ -3,7 +3,8 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { DraftKey, DraftsPage } from "@avazal/schema/chat-saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { scheduledQuery, workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
+import { scheduledQuery } from "@/chat/chat-queries";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { patchChatSearch } from "@/chat/chat-view";
 import { useChatWrite } from "@/chat/composer/chat-write";
@@ -11,9 +12,6 @@ import { withDraft, withoutDraft } from "@/chat/composer/draft-sync";
 import { queryFailure } from "@/chat/query-failure";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved-queries";
-
-const bySendAt = (left: ScheduledMessage, right: ScheduledMessage) =>
-  left.sendAt.getTime() - right.sendAt.getTime();
 
 export function useSavedLists(
   workspaceId: ChatWorkspaceId | null,
@@ -100,7 +98,7 @@ export function useSavedLists(
     onSuccess: (_message, item) => {
       dropScheduled(item);
       queryClient
-        .invalidateQueries({ queryKey: [...workspaceKey(workspaceId), "sent"] })
+        .invalidateQueries({ queryKey: chatKeys.sent(workspaceId) })
         .catch(() => undefined);
     },
     onError: failed("Couldn't send the scheduled message"),
@@ -113,7 +111,7 @@ export function useSavedLists(
       sent: queryFailure(sent),
     },
     drafts: drafts.data?.drafts ?? null,
-    scheduled: scheduled.data?.toSorted(bySendAt) ?? null,
+    scheduled: scheduled.data ?? null,
     sent: sent.data ?? null,
     busy: cancel.isPending || edit.isPending || sendNow.isPending,
     removeDraft: (key: DraftKey) => removeDraft.mutate(key),

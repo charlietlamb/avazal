@@ -6,7 +6,6 @@
   "exports": {
     ".": "./src/auth.ts",
     "./config": "./src/config.ts",
-    "./organization-seeder": "./src/organization-seeder.ts",
     "./organization-deletion": "./src/organization-deletion.ts",
     "./account-hooks": "./src/account-hooks.ts",
     "./connections": "./src/connections.ts",
@@ -23,6 +22,7 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/billing": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/schema": "workspace:*",

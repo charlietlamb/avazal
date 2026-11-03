@@ -1,4 +1,4 @@
-import type { ProviderLink } from "@avazal/schema/chat-surfaces";
+import type { ProviderLink } from "@avazal/schema/provider-link";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";

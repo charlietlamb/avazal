@@ -1,8 +1,8 @@
 import type { ChatSession } from "@avazal/chat/chat-provider";
 import { Rejected } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ListCell, ListColumn, ListItem } from "@avazal/schema/chat-lists";
 import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import { type Task, valueFits } from "@avazal/schema/tasks";
 import {
   DESIGN_BOOKMARKS,
   launchTracker,
@@ -16,43 +16,31 @@ type SurfaceMethods = Pick<
   | "bookmarks"
   | "canvas"
   | "editBookmark"
-  | "list"
+  | "createTask"
   | "pins"
   | "removeBookmark"
-  | "updateListItem"
+  | "tasks"
+  | "updateTask"
 >;
 
 const DESIGN = "C0DESIGN";
 
-const CELL_KINDS: Readonly<
-  Record<ListCell["_tag"], ListColumn["kind"] | null>
-> = {
-  Text: "text",
-  Select: "select",
-  Person: "person",
-  Date: "date",
-  Number: "number",
-  Checkbox: "checkbox",
-  Comments: "comments",
-  Empty: null,
-};
-
 const missing = (what: string) =>
   Effect.fail(new Rejected({ reason: `This ${what} isn't in the sandbox` }));
 
-const fits = (column: ListColumn | undefined, cell: ListCell) => {
-  if (column === undefined || !column.editable) {
-    return false;
-  }
-  const kind = CELL_KINDS[cell._tag];
-  return kind === null || kind === column.kind;
-};
+const refuseUnfit = (values: Task["values"]) =>
+  Object.entries(values).some(([fieldId, value]) => {
+    const field = launchTracker.fields.find((entry) => entry.id === fieldId);
+    return (
+      field === undefined || !field.editable || !valueFits(field.type, value)
+    );
+  });
 
 export const makeSandboxSurfaces = Effect.gen(function* () {
   const bookmarks = yield* Ref.make<ReadonlyMap<string, readonly Bookmark[]>>(
     new Map([[DESIGN, DESIGN_BOOKMARKS]])
   );
-  const items = yield* Ref.make<readonly ListItem[]>(launchTracker.items);
+  const tasks = yield* Ref.make<readonly Task[]>(launchTracker.tasks);
   const sequence = yield* Ref.make(0);
   const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
@@ -124,33 +112,53 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
           ? Effect.succeed(plan)
           : missing("canvas");
       }),
-    list: (fileId) =>
+    tasks: (fileId) =>
       fileId === launchTracker.fileId
-        ? Effect.map(Ref.get(items), (current) => ({
+        ? Effect.map(Ref.get(tasks), (current) => ({
             title: launchTracker.title,
-            columns: launchTracker.columns,
-            items: current,
+            fields: launchTracker.fields,
+            tasks: current,
+            capabilities: { create: true, comments: "link" as const },
           }))
         : missing("list"),
-    updateListItem: (fileId, itemId, change) =>
+    createTask: (fileId, create) =>
       Effect.gen(function* () {
         if (fileId !== launchTracker.fileId) {
           return yield* missing("list");
         }
-        const column = launchTracker.columns.find(
-          (entry) => entry.id === change.columnId
-        );
-        if (!fits(column, change.cell)) {
+        if (refuseUnfit(create.values)) {
           return yield* new Rejected({
-            reason: "This column can't take that value",
+            reason: "This field can't take that value",
           });
         }
-        const updated = yield* Ref.modify(items, (current) => {
+        const next = yield* Ref.updateAndGet(sequence, (value) => value + 1);
+        const task: Task = {
+          id: ExternalId.make(`Rec0NEW${next}`),
+          values: create.values,
+          createdAt: yield* now,
+          createdBy: null,
+          updatedAt: null,
+          comments: 0,
+        };
+        yield* Ref.update(tasks, (current) => [...current, task]);
+        return task;
+      }),
+    updateTask: (fileId, itemId, change) =>
+      Effect.gen(function* () {
+        if (fileId !== launchTracker.fileId) {
+          return yield* missing("list");
+        }
+        if (refuseUnfit({ [change.fieldId]: change.value })) {
+          return yield* new Rejected({
+            reason: "This field can't take that value",
+          });
+        }
+        const updated = yield* Ref.modify(tasks, (current) => {
           const next = current.map((entry) =>
             entry.id === itemId
               ? {
                   ...entry,
-                  cells: { ...entry.cells, [change.columnId]: change.cell },
+                  values: { ...entry.values, [change.fieldId]: change.value },
                 }
               : entry
           );

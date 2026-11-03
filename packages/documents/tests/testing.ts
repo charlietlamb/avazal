@@ -1,5 +1,5 @@
+import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestBucket } from "@avazal/testing/test-bucket";
-import { localstackUrl } from "@avazal/testing/test-queue";
 import { Effect, Layer } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";
@@ -20,10 +20,7 @@ export const TestDocumentContentStore = Layer.scoped(
           new Files({
             adapter: s3({
               bucket,
-              endpoint,
-              forcePathStyle: true,
-              region: "us-east-2",
-              credentials: { accessKeyId: "test", secretAccessKey: "test" },
+              ...localstackS3Options(endpoint),
             }),
             retries: 0,
           })

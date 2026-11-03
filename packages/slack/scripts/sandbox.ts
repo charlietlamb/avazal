@@ -2,7 +2,7 @@ import { RateBudgets } from "@avazal/chat/rate-budgets";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Duration, Effect, Layer, Option } from "effect";
 import { SlackConfig } from "../src/config";
-import { AuthTest } from "../src/schemas/responses";
+import { AuthTest } from "../src/schemas/auth-test";
 import { type Caller, SlackWire, SlackWireLive } from "../src/wire";
 import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
 
@@ -16,10 +16,11 @@ const LocalBudget = Layer.succeed(
   })
 );
 
-const SandboxConfig = Layer.succeed(SlackConfig, {
+export const SandboxConfig = Layer.succeed(SlackConfig, {
   apiUrl: "https://slack.com/api",
   appId: Option.none(),
   appListed: false,
+  canvasRichWrites: true,
   appToken: Option.none(),
   botToken: Option.none(),
   signingSecret: Option.none(),

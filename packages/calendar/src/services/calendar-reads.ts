@@ -9,10 +9,9 @@ import {
   addDays,
   localDateKey,
   localDateTime,
-  parseLocalDate,
-  zonedInstant,
 } from "@avazal/schema/zoned-time";
 import { Context, Effect, Layer } from "effect";
+import { localMidnight } from "../domain/event-time";
 import {
   type CalendarError,
   CalendarProvider,
@@ -43,10 +42,7 @@ export const viewerWindow = ({
 const startOf = ({ time }: CalendarEventView, timeZone: string) =>
   time._tag === "Timed"
     ? time.start.getTime()
-    : zonedInstant(
-        { ...parseLocalDate(time.startDate), hour: 0, minute: 0 },
-        timeZone
-      ).getTime();
+    : localMidnight(time.startDate, timeZone);
 
 export const inViewerOrder = (
   events: readonly CalendarEventView[],

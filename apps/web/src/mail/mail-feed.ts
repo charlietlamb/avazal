@@ -4,7 +4,7 @@ import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Option, Schema } from "effect";
 import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
 import { presentToast } from "@/errors/show-error-toast";
-import { request } from "@/mail/mail-api";
+import { request } from "@/lib/api";
 import { sendTracker } from "@/mail/send-tracker";
 import { threadActionWatch } from "@/mail/thread-action-watch";
 

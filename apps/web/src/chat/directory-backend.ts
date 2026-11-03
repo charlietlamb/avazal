@@ -21,7 +21,7 @@ import {
   writeUsergroup,
 } from "@/chat/directory-api";
 
-const API_DIRECTORY_BACKEND = {
+export const API_DIRECTORY_BACKEND = {
   actOnConversation,
   createChannel,
   fetchChannelDirectory,

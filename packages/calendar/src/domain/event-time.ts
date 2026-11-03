@@ -1,4 +1,5 @@
 import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
+import { parseLocalDate, zonedInstant } from "@avazal/schema/zoned-time";
 import { Schema } from "effect";
 
 export const GoogleEventTime = Schema.Struct({
@@ -35,3 +36,9 @@ export const eventTimeOf = (
     timeZone: start.timeZone ?? calendarTimeZone,
   };
 };
+
+export const localMidnight = (date: string, timeZone: string) =>
+  zonedInstant(
+    { ...parseLocalDate(date), hour: 0, minute: 0 },
+    timeZone
+  ).getTime();

@@ -1,9 +1,6 @@
 import { join, resolve } from "node:path";
-import {
-  DESKTOP_ORIGIN,
-  DESKTOP_SCHEME,
-  desktopChannel,
-} from "@avazal/schema/desktop-bridge";
+import type { DesktopEvent, MenuCommand } from "@avazal/schema/desktop";
+import { DESKTOP_ORIGIN, desktopChannel } from "@avazal/schema/desktop-bridge";
 import {
   app,
   type BrowserWindow,
@@ -15,15 +12,16 @@ import {
 import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth";
 import { config } from "./config";
 import { openCookieJar } from "./cookie-jar";
-import { handleInvokes } from "./ipc";
+import { deviceCacheKey } from "./device-cache-key";
+import { handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
-import { makeSlackApi } from "./slack/api";
 import { makeDesktopSlack } from "./slack/desktop-slack";
 import { makeFullSyncSwitch } from "./slack/full-sync-switch";
+import { importApiLayer } from "./slack/import-api";
 import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
@@ -51,8 +49,13 @@ let window: BrowserWindow | null = null;
 let auth: Promise<DesktopAuth> | null = null;
 const queuedLinks: string[] = [];
 
-const send = (channel: string, payload: unknown) =>
-  window?.webContents.send(desktopChannel(channel), payload);
+const send = <K extends keyof DesktopEvent>(
+  channel: K,
+  payload: DesktopEvent[K]
+) => window?.webContents.send(desktopChannel(channel), payload);
+
+const setMenu = (commands: readonly MenuCommand[]) =>
+  setAppMenu(commands, (id) => send("command", id), config.fromSource);
 
 const focusWindow = () => {
   if (window?.isMinimized()) {
@@ -73,7 +76,7 @@ const openDeepLink = async (url: string) => {
     queuedLinks.push(url);
     return;
   }
-  const link = parseDeepLink(url);
+  const link = parseDeepLink(url, config.scheme);
   if (link.kind === "callback") {
     await auth
       .then((ready) => ready.completeSignIn(link.token))
@@ -120,7 +123,7 @@ const SLACK_SYNC_START_MS = 8000;
 
 const start = async () => {
   mark("ready");
-  setAppMenu([], (id) => send("command", id), config.fromSource);
+  setMenu([]);
   const slackView = createSlackView({ parent: () => window });
   harden(
     session.defaultSession,
@@ -130,7 +133,7 @@ const start = async () => {
   const slack = makeDesktopSlack({
     view: slackView,
     api: jar.then((ready) =>
-      makeSlackApi({ apiUrl: config.apiUrl, jar: ready })
+      importApiLayer({ apiUrl: config.apiUrl, jar: ready })
     ),
     emit: (statuses) => send("slackImport", statuses),
     fullSync: makeFullSyncSwitch(
@@ -155,6 +158,7 @@ const start = async () => {
     })
   );
   auth = desktopAuth;
+  handleReads({ deviceCacheKey });
   handleInvokes({
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
@@ -166,7 +170,6 @@ const start = async () => {
       slack.sync(true);
     },
     turnOffSlackFullSync: slack.turnOffFullSync,
-    syncSlackThreads: () => slack.syncThreads(true),
     refreshSlackImport: () => slack.sync(true),
     importSlackHistory: slack.importHistory,
     importSlackThread: slack.importThread,
@@ -174,8 +177,7 @@ const start = async () => {
     cancelRead,
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
     link: async (link) => (await desktopAuth).requestLink(link),
-    setMenu: (commands) =>
-      setAppMenu(commands, (id) => send("command", id), config.fromSource),
+    setMenu,
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),
@@ -199,22 +201,21 @@ const start = async () => {
   window?.webContents.once("did-finish-load", () => {
     startUpdates((state) => send("update", state)).catch(() => undefined);
     setTimeout(() => slack.sync(true), SLACK_SYNC_START_MS);
-    setInterval(() => slack.syncThreads(false), slack.threadsIntervalMs);
   });
 };
 
-if (config.hidden) {
+if (config.hidden && process.platform === "darwin") {
   app.setActivationPolicy("accessory");
 }
 
 if (app.requestSingleInstanceLock()) {
   if (!config.hidden) {
     if (process.defaultApp && process.argv[1]) {
-      app.setAsDefaultProtocolClient(DESKTOP_SCHEME, process.execPath, [
+      app.setAsDefaultProtocolClient(config.scheme, process.execPath, [
         resolve(process.argv[1]),
       ]);
     } else {
-      app.setAsDefaultProtocolClient(DESKTOP_SCHEME);
+      app.setAsDefaultProtocolClient(config.scheme);
     }
   }
   app.on("open-url", (event, url) => {
@@ -223,7 +224,7 @@ if (app.requestSingleInstanceLock()) {
   });
   app.on("second-instance", (_event, argv) => {
     focusWindow();
-    const url = argv.find((arg) => arg.startsWith(`${DESKTOP_SCHEME}:`));
+    const url = argv.find((arg) => arg.startsWith(`${config.scheme}:`));
     if (url) {
       openDeepLink(url);
     }

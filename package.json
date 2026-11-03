@@ -13,6 +13,7 @@
   ],
   "catalog": {
     "@aws-sdk/client-kms": "3.1152.0",
+    "@namespacelabs/sdk": "1.5.2",
     "@aws-sdk/client-s3": "3.1152.0",
     "@aws-sdk/client-sqs": "3.1152.0",
     "@aws-sdk/s3-request-presigner": "3.1152.0",
@@ -92,6 +93,7 @@
   },
   "scripts": {
     "desktop:update": "bash apps/desktop/scripts/update-local.sh",
+    "desktop:release": "bash apps/desktop/scripts/release.sh",
     "dev:desktop": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev:desktop",
     "dev": "env -u INFISICAL_TOKEN -u INFISICAL_UNIVERSAL_AUTH_ACCESS_TOKEN infisical run --env=dev --recursive --silent -- turbo dev",
     "build": "turbo run build",
@@ -113,7 +115,12 @@
     "bench:contacts-backfill": "bun run db:up && bun packages/contacts/bench/backfill.ts",
     "bench:meetings": "bun run db:up && bun packages/contacts/bench/meetings.ts",
     "bench:people": "bun run db:up && bun packages/contacts/bench/people.ts",
-    "test:integration": "bun run db:up && bun test --timeout 30000 integration.test && bun --cwd packages/testing leaks",
+    "test:integration": "bash scripts/e2e/integration.sh",
+    "test:contract": "bash scripts/e2e/with-secrets.sh e2e -- bun --cwd packages/contract contract",
+    "test:real-slack": "bash scripts/e2e/with-secrets.sh e2e -- bash apps/desktop/e2e/real-slack/run.sh",
+    "test:slack-session": "bash scripts/e2e/with-secrets.sh e2e -- bun apps/desktop/e2e/real-slack/check.ts",
+    "test:quarantine": "E2E_QUARANTINE=only bash scripts/e2e/integration.sh",
+    "stack": "bash apps/web/e2e/stack.sh bash -c 'echo \"web=$E2E_WEB_URL server=$AUTH_SERVER_URL gmail-control=$E2E_GMAIL_CONTROL_URL\"; sleep infinity'",
     "bench:sync": "bash apps/server/scripts/perf/bench-sync.sh",
     "bench:chat-search": "bun run db:up && bun --cwd apps/server bench:chat-search",
     "db:up": "docker compose up -d --no-recreate --wait postgres localstack",
@@ -130,6 +137,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@namespacelabs/sdk": "catalog:",
     "@types/bun": "catalog:",
     "husky": "catalog:",
     "knip": "catalog:",

@@ -11,37 +11,18 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import { Fragment, use } from "react";
+import { use } from "react";
 import { recordEmoji } from "@/chat/frequent-emoji";
-import { reactorParts } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddReactionIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
-import { MemberLink, MemberName } from "@/components/chat/member-link";
 import { MessageContext } from "@/components/chat/message/message-context";
 import { reactionPill } from "@/components/chat/reaction-pill";
+import { Reactors } from "@/components/chat/reactors";
 
 const isMine = (reaction: Reaction, me: ExternalId | null) =>
   me !== null && reaction.memberIds.includes(me);
-
-function Reactors({
-  me,
-  reaction,
-}: {
-  readonly me: ExternalId | null;
-  readonly reaction: Reaction;
-}) {
-  return reactorParts(reaction, me).map((part, index) =>
-    part.kind === "text" ? (
-      <Fragment key={`part:${index}`}>{part.text}</Fragment>
-    ) : (
-      <MemberLink key={`part:${index}`} memberId={part.memberId}>
-        <MemberName memberId={part.memberId} />
-      </MemberLink>
-    )
-  );
-}
 
 export function ReactionPills({
   reactions,

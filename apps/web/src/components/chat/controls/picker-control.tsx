@@ -10,7 +10,7 @@ import { format, isValid, parseISO } from "date-fns";
 import { useState } from "react";
 import { useActionScope } from "@/components/chat/block-actions";
 import type { ControlProps } from "@/components/chat/controls/control-props";
-import { CONTROL_FACE } from "@/components/chat/controls/select-control";
+import { CONTROL_FACE } from "@/components/chat/controls/select-styles";
 import { withValue } from "@/components/chat/controls/with-value";
 
 const pickerLabel = (

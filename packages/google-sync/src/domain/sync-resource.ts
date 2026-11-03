@@ -4,12 +4,6 @@ export type SyncState<Cursor> = Data.TaggedEnum<{
   NeverSynced: Record<never, never>;
   Backfilling: { readonly cursor: Option.Option<Cursor> };
   Live: { readonly cursor: Cursor };
-  CursorExpired: Record<never, never>;
-  TokenFailing: {
-    readonly cursor: Option.Option<Cursor>;
-    readonly failures: number;
-    readonly since: Date;
-  };
 }>;
 
 interface SyncStateDefinition extends Data.TaggedEnum.WithGenerics<1> {

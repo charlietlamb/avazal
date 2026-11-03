@@ -18,10 +18,14 @@ const MODES: Readonly<Record<string, FileMode>> = {
 const isCount = (value: number | undefined): value is number =>
   value !== undefined && Number.isInteger(value) && value >= 0;
 
-const imageSize = (file: SlackFile): ChatFile["imageSize"] =>
-  isCount(file.original_w) && isCount(file.original_h)
-    ? { width: file.original_w, height: file.original_h }
+const imageSize = (file: SlackFile): ChatFile["imageSize"] => {
+  if (isCount(file.original_w) && isCount(file.original_h)) {
+    return { width: file.original_w, height: file.original_h };
+  }
+  return isCount(file.thumb_video_w) && isCount(file.thumb_video_h)
+    ? { width: file.thumb_video_w, height: file.thumb_video_h }
     : null;
+};
 
 const mode = (file: SlackFile): FileMode =>
   file.is_external === true ? "remote" : (MODES[file.mode ?? ""] ?? "hosted");
@@ -48,6 +52,6 @@ export const fileUpserted = (
   file: chatFile(id, file, seenAt),
   source: {
     url: file.url_private ?? file.url_private_download ?? null,
-    thumbUrl: file.thumb_480 ?? file.thumb_360 ?? null,
+    thumbUrl: file.thumb_480 ?? file.thumb_360 ?? file.thumb_video ?? null,
   },
 });

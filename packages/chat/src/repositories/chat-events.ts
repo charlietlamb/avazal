@@ -7,7 +7,11 @@ import {
   chatSyncState,
 } from "@avazal/db/schema";
 import { ChatFeedEvent, type StoredChatEvent } from "@avazal/schema/chat";
-import { type ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import {
+  type ChatAccountId,
+  type ChatWorkspaceId,
+  ConversationId,
+} from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
@@ -22,6 +26,10 @@ const decodeEvent = Schema.decodeSync(ChatFeedEvent);
 export interface WorkspaceScope {
   readonly organizationId: string;
   readonly workspaceId: ChatWorkspaceId;
+}
+
+export interface AccountScope extends WorkspaceScope {
+  readonly accountId: ChatAccountId;
 }
 
 const decodeConversation = Schema.decodeUnknownSync(
@@ -88,6 +96,12 @@ export const appendChatEvents = async (
     })})`
   );
 };
+
+const ownSidebarOrShared = (accountId: string) =>
+  or(
+    sql`${chatEvent.type} <> 'sidebar.changed'`,
+    sql`${chatEvent.payload}->>'accountId' = ${accountId}`
+  );
 
 const ownMembershipChange = (accountId: string) =>
   and(
@@ -156,7 +170,10 @@ export const ChatEventsLive = Layer.effect(
                 eq(chatEvent.workspaceId, workspaceId),
                 gt(chatEvent.seq, after),
                 or(
-                  isNull(chatEvent.conversationId),
+                  and(
+                    isNull(chatEvent.conversationId),
+                    ownSidebarOrShared(account.id)
+                  ),
                   and(
                     eq(chatMembership.accountId, account.id),
                     or(

@@ -1,11 +1,9 @@
-import { ChatRejected } from "@avazal/schema/chat-api";
-import { Option, Schema } from "effect";
+import type { ChatRejected } from "@avazal/schema/chat-api";
 import type { OutboxStatus } from "@/chat/composer/outbox";
-import { MailRequestError } from "@/mail/mail-api";
+import { reasonOf, rejectionOf } from "@/chat/surface-errors";
+import { ApiError } from "@/lib/api";
 
-const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const SERVER_ERROR = 500;
-const TRAILING_PERIOD = /\.$/;
 const NETWORK_FAILURE = /^(Failed to fetch|Load failed|NetworkError)/;
 const UNREACHABLE = "Couldn't reach Avazal";
 
@@ -21,12 +19,12 @@ export const failureReason = (error: unknown, service: string) => {
   if (error instanceof TypeError && NETWORK_FAILURE.test(error.message)) {
     return UNREACHABLE;
   }
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return "Something went wrong";
   }
-  const rejected = Option.getOrNull(decodeRejected(error.body));
+  const rejected = rejectionOf(error);
   if (rejected !== null) {
-    return rejected.reason.replace(TRAILING_PERIOD, "");
+    return reasonOf(rejected);
   }
   if (error.status === 0) {
     return UNREACHABLE;
@@ -43,7 +41,7 @@ const rejectedStatus = (rejected: ChatRejected): SendFailureStatus => {
   if (rejected.outcome === "unknown") {
     return UNCONFIRMED;
   }
-  const reason = rejected.reason.replace(TRAILING_PERIOD, "");
+  const reason = reasonOf(rejected);
   return rejected.reconnect === true
     ? { _tag: "Reconnect", reason }
     : { _tag: "Failed", reason };
@@ -53,10 +51,10 @@ export const sendFailureStatus = (
   error: unknown,
   service: string
 ): SendFailureStatus => {
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return UNCONFIRMED;
   }
-  const rejected = Option.getOrNull(decodeRejected(error.body));
+  const rejected = rejectionOf(error);
   if (rejected !== null) {
     return rejectedStatus(rejected);
   }
@@ -67,12 +65,9 @@ export const sendFailureStatus = (
 };
 
 export const unconfirmedWrite = (error: unknown): string | null => {
-  if (!(error instanceof MailRequestError)) {
-    return null;
-  }
-  const rejected = Option.getOrNull(decodeRejected(error.body));
+  const rejected = rejectionOf(error);
   return rejected?.outcome === "unknown" || rejected?.outcome === "delivered"
-    ? rejected.reason.replace(TRAILING_PERIOD, "")
+    ? reasonOf(rejected)
     : null;
 };
 

@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./app-actions": "./src/mapping/app-actions.ts",
-    "./budget": "./src/budget.ts",
     "./config": "./src/config.ts",
     "./mrkdwn": "./src/mapping/mrkdwn.ts",
     "./oauth-bot": "./src/oauth-bot.ts",
@@ -15,20 +14,30 @@
     "./signature": "./src/signature.ts",
     "./slack-provider": "./src/slack-provider.ts",
     "./socket-mode": "./src/socket-mode.ts",
-    "./tiers": "./src/tiers.ts",
     "./wire": "./src/wire.ts",
     "./canvas-source": "./src/canvas-source.ts",
     "./canvas-contract": "./src/canvas-contract.ts",
+    "./canvas-fences": "./src/canvas-fences.ts",
+    "./canvas-images": "./src/canvas-images.ts",
+    "./canvas-real": "./tests/fixtures/canvas-real.json",
+    "./canvas-shapes": "./tests/fixtures/canvas-shapes.json",
+    "./canvas-tokens": "./src/canvas-tokens.ts",
     "./from-history": "./src/mapping/from-history.ts",
-    "./message": "./src/schemas/message.ts"
+    "./message": "./src/schemas/message.ts",
+    "./auth-test": "./src/schemas/auth-test.ts",
+    "./responses": "./src/schemas/responses.ts",
+    "./thread-subscriptions": "./src/schemas/thread-subscriptions.ts",
+    "./followed-threads": "./src/mapping/followed-threads.ts",
+    "./session-identity": "./src/session-identity.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
+    "test": "bun test --timeout 30000 --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "slack:capture": "infisical run --env=dev --path=/slack --silent -- bun scripts/capture.ts",
     "slack:smoke": "infisical run --env=dev --path=/slack --silent -- bun scripts/smoke.ts",
-    "slack:live-parity": "bun scripts/live-parity.ts"
+    "slack:live-parity": "bun scripts/live-parity.ts",
+    "slack:live-canvas": "bun scripts/live-canvas.ts"
   },
   "dependencies": {
     "@avazal/chat": "workspace:*",

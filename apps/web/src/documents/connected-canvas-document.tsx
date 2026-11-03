@@ -20,6 +20,7 @@ import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
 import { downloadMarkdown } from "@/documents/download-markdown";
+import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
 import { useDocumentForm } from "@/documents/use-document-form";
 
 export function ConnectedCanvasDocument({
@@ -141,13 +142,18 @@ export function ConnectedCanvasDocument({
       }
       scrollRef={scrollRef}
     >
-      <DocumentView
-        key={session.editorKey}
-        layout="canvas"
+      <SlackDocumentDirectory
         markdown={session.markdown}
-        mode={mode}
-        onChange={session.change}
-      />
+        workspaceId={document.source?.workspaceId}
+      >
+        <DocumentView
+          key={session.editorKey}
+          layout="canvas"
+          markdown={session.markdown}
+          mode={mode}
+          onChange={session.change}
+        />
+      </SlackDocumentDirectory>
     </CanvasFrame>
   );
 }

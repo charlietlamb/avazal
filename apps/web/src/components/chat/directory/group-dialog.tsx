@@ -1,13 +1,12 @@
 import type { Usergroup } from "@avazal/schema/chat";
 import { UsergroupCommand } from "@avazal/schema/chat-usergroups";
-import { Button } from "@avazal/ui/components/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { Schema } from "effect";
 import { useState } from "react";
 import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";
-import { startChatConnect } from "@/errors/show-error-toast";
+import { SlackPermissionNotice } from "@/components/chat/slack-permission-notice";
 import { useGroupWrite } from "./use-group-write";
 
 const validCommand = Schema.is(UsergroupCommand);
@@ -93,19 +92,7 @@ export function GroupDialog({
           value={description}
         />
         {allowed ? null : (
-          <div className="flex flex-col items-start gap-2">
-            <p className="text-ink-subtle text-xs">
-              Reconnect Slack with permission to manage user groups.
-            </p>
-            <Button
-              onClick={() => startChatConnect("slack")}
-              size="mail"
-              type="button"
-              variant="line"
-            >
-              Reconnect Slack
-            </Button>
-          </div>
+          <SlackPermissionNotice purpose="manage user groups" />
         )}
         {save.isError ? (
           <OperationFailure

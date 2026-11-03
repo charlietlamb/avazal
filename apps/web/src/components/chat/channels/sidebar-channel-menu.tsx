@@ -12,14 +12,13 @@ import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { BellOffIcon } from "@/components/chat/channels/channel-icons";
-import {
-  ChannelLinkItem,
-  ChannelMenuItem,
-} from "@/components/chat/channels/channel-menu-item";
+import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
+import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import {
   copyConversationLink,
   detailsOf,
 } from "@/components/chat/channels/conversation-commands";
+import { SidebarPlaceItems } from "@/components/chat/channels/sidebar-place-items";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CheckIcon,
@@ -72,6 +71,8 @@ export function SidebarChannelMenu({
             shortcut="Esc"
           />
         ) : null}
+        <DropdownMenuSeparator />
+        <SidebarPlaceItems conversation={conversation} />
         {capabilities?.linkOut ? (
           <>
             <DropdownMenuSeparator />

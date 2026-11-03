@@ -42,6 +42,7 @@ export const DocumentSource = Schema.Struct({
   remoteId: Schema.String,
   url: Schema.NullOr(Schema.String),
   canWrite: Schema.Boolean,
+  workspaceId: Schema.optional(Schema.String),
 });
 export const Document = Schema.Struct({
   node: FileNode,

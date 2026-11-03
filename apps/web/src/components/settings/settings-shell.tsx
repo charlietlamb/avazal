@@ -3,8 +3,9 @@ import { Outlet } from "@tanstack/react-router";
 import { SettingsFrame } from "@/components/settings/settings-frame";
 import { useSessionUser } from "@/lib/auth-client";
 import { inboxQuery } from "@/mail/mail-queries";
+import { DEFAULT_TAB } from "@/mail/tabs";
 
-const INBOX_VIEW = { tab: "needs_reply" } as const;
+const INBOX_VIEW = { tab: DEFAULT_TAB } as const;
 
 export function SettingsShell() {
   const user = useSessionUser();

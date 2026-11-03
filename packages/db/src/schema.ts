@@ -36,7 +36,13 @@ import { chatPreferences } from "./schema/chat/preferences";
 import { chatPresence } from "./schema/chat/presence";
 import { chatRateBudget } from "./schema/chat/rate-budgets";
 import { chatReaction } from "./schema/chat/reactions";
+import {
+  chatSidebarImport,
+  chatSidebarSection,
+  chatSidebarSectionItem,
+} from "./schema/chat/sidebar-sections";
 import { chatSyncState } from "./schema/chat/sync-states";
+import { chatTaskView } from "./schema/chat/task-views";
 import { chatThreadState } from "./schema/chat/thread-states";
 import { chatUsergroup } from "./schema/chat/usergroups";
 import { chatWorkspace } from "./schema/chat/workspaces";
@@ -107,10 +113,16 @@ export { chatPresence } from "./schema/chat/presence";
 export { chatRateBudget } from "./schema/chat/rate-budgets";
 export { chatReaction } from "./schema/chat/reactions";
 export {
+  chatSidebarImport,
+  chatSidebarSection,
+  chatSidebarSectionItem,
+} from "./schema/chat/sidebar-sections";
+export {
   CHAT_WORKSPACE_RESOURCE,
   chatSyncState,
   chatWorkspaceSyncRow,
 } from "./schema/chat/sync-states";
+export { chatTaskView } from "./schema/chat/task-views";
 export { chatThreadState } from "./schema/chat/thread-states";
 export { chatUsergroup } from "./schema/chat/usergroups";
 export { chatWorkspace } from "./schema/chat/workspaces";
@@ -206,9 +218,13 @@ export const schema = {
   chatMessage,
   chatOrg,
   chatPreferences,
+  chatTaskView,
   chatPresence,
   chatRateBudget,
   chatReaction,
+  chatSidebarImport,
+  chatSidebarSection,
+  chatSidebarSectionItem,
   chatSyncState,
   chatThreadState,
   chatUsergroup,

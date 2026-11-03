@@ -2,7 +2,7 @@ import { Membership } from "@avazal/auth/membership";
 import { Database } from "@avazal/db/client";
 import type { DocumentOperationId } from "@avazal/schema/documents";
 import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
-import { Clock, Effect, Option } from "effect";
+import { DateTime, Effect, Option } from "effect";
 import { publishExecution } from "./publish-execution";
 import { databaseCall } from "./repositories/document-codec";
 import { DocumentSourceAccess } from "./source-access";
@@ -20,7 +20,6 @@ export const publishWorker = Effect.gen(function* () {
   const members = yield* Membership;
   const sync = makeSyncRepository(db);
   const { execute, reconcile, mark, ops } = yield* publishExecution;
-  const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
   const refuse = (op: OperationRow) =>
     mark(op, op.state === "queued" ? "failed" : "unknown");
   const authorize = (op: OperationRow) =>
@@ -72,7 +71,7 @@ export const publishWorker = Effect.gen(function* () {
       if (!["queued", "unknown", "applying"].includes(op.state)) {
         return;
       }
-      const time = yield* now;
+      const time = yield* DateTime.nowAsDate;
       if (stillRunning(op, time)) {
         return;
       }
@@ -92,5 +91,5 @@ export const publishWorker = Effect.gen(function* () {
       }
       yield* executeQueued(actor, binding, op, time);
     }).pipe(Effect.withSpan("DocumentSync.process"));
-  return { process, ops };
+  return process;
 });

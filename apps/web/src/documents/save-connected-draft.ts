@@ -1,6 +1,6 @@
 import type { Document } from "@avazal/schema/documents";
 import { fetchDocument, saveDocumentDraft } from "@/documents/documents-api";
-import { MailRequestError } from "@/mail/mail-api";
+import { hasStatus } from "@/lib/api";
 
 const write = (base: Document, markdown: string) => {
   const baseRevisionId = base.draft?.baseRevisionId ?? base.node.revisionId;
@@ -19,7 +19,7 @@ export async function saveConnectedDraft(base: Document, markdown: string) {
   try {
     return await write(base, markdown);
   } catch (error) {
-    if (!(error instanceof MailRequestError && error.status === 409)) {
+    if (!hasStatus(error, 409)) {
       throw error;
     }
     const current = await fetchDocument(base.node.id);

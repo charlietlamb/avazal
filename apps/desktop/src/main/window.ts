@@ -14,10 +14,12 @@ import { mark } from "./marks";
 const BACKGROUND = { dark: "#0a0a0b", light: "#f8fafc" };
 const DEFAULT_SIZE = { width: 1280, height: 820 };
 const MIN_SIZE = { minWidth: 960, minHeight: 600 };
+const PINCH_LIMITS = { minimum: 1, maximum: 3 };
 
 interface WindowState {
   readonly bounds?: Rectangle;
   readonly maximized?: boolean;
+  readonly zoomLevel?: number;
 }
 
 const stateFile = () => join(app.getPath("userData"), "window.json");
@@ -36,6 +38,7 @@ const saveState = (window: BrowserWindow) =>
     JSON.stringify({
       bounds: window.getNormalBounds(),
       maximized: window.isMaximized(),
+      zoomLevel: window.webContents.getZoomLevel(),
     } satisfies WindowState)
   );
 
@@ -72,6 +75,12 @@ export const createMainWindow = (path = "/") => {
     window.showInactive();
   }
   mark("shown");
+  window.webContents.once("did-finish-load", () => {
+    window.webContents.setZoomLevel(state.zoomLevel ?? 0);
+  });
+  window.webContents
+    .setVisualZoomLevelLimits(PINCH_LIMITS.minimum, PINCH_LIMITS.maximum)
+    .catch(() => undefined);
   window.webContents.on("will-prevent-unload", (event) => {
     const choice = dialog.showMessageBoxSync(window, {
       type: "question",

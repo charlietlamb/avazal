@@ -2,11 +2,11 @@ import type { MemberProfile } from "@avazal/schema/chat-api";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Avatar } from "@avazal/ui/components/avatar";
 import { clock12 } from "@avazal/ui/lib/time-label";
-import type { ReactNode } from "react";
 import { shortcodeText } from "@/chat/emoji";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { MetaLine } from "@/components/chat/profile/meta-line";
 import {
   ClockIcon,
   PaletteIcon,
@@ -17,28 +17,6 @@ import {
   untilLabel,
   zoneCity,
 } from "@/components/chat/status/status-time";
-
-function MetaLine({
-  icon,
-  label,
-  note,
-}: {
-  readonly icon: ReactNode;
-  readonly label: string;
-  readonly note: string | null;
-}) {
-  return (
-    <p className="flex min-w-0 items-center gap-2 text-label">
-      <span className="flex w-3.5 shrink-0 justify-center text-icon">
-        {icon}
-      </span>
-      <span className="truncate text-ink-body">{label}</span>
-      {note === null ? null : (
-        <span className="shrink-0 text-ink-faint">{note}</span>
-      )}
-    </p>
-  );
-}
 
 export function ProfileMeta({
   profile,

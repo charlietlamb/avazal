@@ -18,7 +18,7 @@ export function CopyButton({
 
   return (
     <Button
-      aria-label={label}
+      aria-label={copied ? "Copied" : label}
       className={className}
       onClick={() => copy(value)}
       size={size === "inline" ? "icon-xs" : "icon-sm"}
