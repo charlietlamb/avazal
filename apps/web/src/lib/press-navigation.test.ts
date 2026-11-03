@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { pressedHref } from "@/lib/press-navigation";
+import { pressedLink } from "@/lib/press-navigation";
 
 const ORIGIN = "https://app.avazal.test";
 
@@ -18,15 +18,17 @@ const setup = (html: string, at = "/chat?conversation=chcv_a") => {
       metaKey: init.metaKey ?? false,
     });
     Object.defineProperty(event, "target", { value: target });
-    return pressedHref(
-      event as unknown as MouseEvent,
-      window.location as unknown as Location
+    return (
+      pressedLink(
+        event as unknown as MouseEvent,
+        window.location as unknown as Location
+      )?.href ?? null
     );
   };
   return press;
 };
 
-describe("pressedHref", () => {
+describe("pressedLink", () => {
   test("navigates opted-in links on a plain primary press", () => {
     const press = setup(
       '<a data-press-navigate href="/chat?conversation=chcv_b"><span id="label">design</span></a>'

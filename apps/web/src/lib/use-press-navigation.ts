@@ -1,17 +1,33 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { pressedHref } from "@/lib/press-navigation";
+import { pressedLink } from "@/lib/press-navigation";
 
 export function usePressNavigation() {
   const router = useRouter();
   useEffect(() => {
+    let pressed: HTMLAnchorElement | null = null;
     const press = (event: MouseEvent) => {
-      const href = pressedHref(event, window.location);
-      if (href !== null) {
-        router.navigate({ href }).catch(() => undefined);
+      const found =
+        router.history._getBlockers().length === 0
+          ? pressedLink(event, window.location)
+          : null;
+      pressed = found?.link ?? null;
+      if (found !== null) {
+        router.navigate({ href: found.href }).catch(() => undefined);
       }
     };
+    const click = (event: MouseEvent) => {
+      const target = event.target as Partial<Element> | null;
+      if (pressed !== null && target?.closest?.("a") === pressed) {
+        event.preventDefault();
+      }
+      pressed = null;
+    };
     document.addEventListener("mousedown", press);
-    return () => document.removeEventListener("mousedown", press);
+    document.addEventListener("click", click, { capture: true });
+    return () => {
+      document.removeEventListener("mousedown", press);
+      document.removeEventListener("click", click, { capture: true });
+    };
   }, [router]);
 }
