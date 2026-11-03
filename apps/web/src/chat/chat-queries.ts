@@ -27,6 +27,7 @@ import {
 } from "@/chat/chat-api";
 import { chatKeys } from "@/chat/chat-keys";
 import { withLatest } from "@/chat/message-window";
+import { noteWorkspaces } from "@/chat/workspace-arrivals";
 import { isImporting, isSyncing } from "@/chat/workspace-state";
 import { polled, STREAMED } from "@/data/policy";
 import type { ErrorMeta } from "@/errors/error-policy";
@@ -39,7 +40,11 @@ const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
 export const workspacesQuery = queryOptions({
   queryKey: chatKeys.workspaces,
-  queryFn: ({ signal }) => fetchWorkspaces(signal),
+  queryFn: async ({ client, queryKey, signal }) => {
+    const connections = await fetchWorkspaces(signal);
+    noteWorkspaces(client.getQueryData(queryKey), connections);
+    return connections;
+  },
   ...STREAMED,
   refetchInterval: (query) => {
     const connections = query.state.data ?? [];

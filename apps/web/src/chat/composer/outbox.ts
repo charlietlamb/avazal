@@ -201,15 +201,23 @@ export const pendingMessage = (
   deletedAt: null,
 });
 
+const sentAfter = (message: ChatMessage, at: number) =>
+  message.sentAt.getTime() > at;
+
 const appended = (
   messages: readonly ChatMessage[],
   message: ChatMessage
-): readonly ChatMessage[] =>
-  messages.some((existing) => existing.id === message.id)
-    ? messages
-    : [...messages, message].toSorted(
-        (left, right) => left.sentAt.getTime() - right.sentAt.getTime()
-      );
+): readonly ChatMessage[] => {
+  if (messages.some((existing) => existing.id === message.id)) {
+    return messages;
+  }
+  const at = message.sentAt.getTime();
+  let index = messages.length;
+  while (index > 0 && sentAfter(messages[index - 1] as ChatMessage, at)) {
+    index -= 1;
+  }
+  return messages.toSpliced(index, 0, message);
+};
 
 export const withStreamMessage = (
   page: MessagePage,

@@ -30,7 +30,7 @@ export const markConnectPending = (providerId: ChatProviderId) =>
 
 export const clearConnectPending = () => set(null);
 
-const read = () => pending;
+export const connectPending = () => pending;
 
 export const useConnectPending = (): ChatProviderId | null =>
-  useSyncExternalStore(subscribe, read, read);
+  useSyncExternalStore(subscribe, connectPending, connectPending);
