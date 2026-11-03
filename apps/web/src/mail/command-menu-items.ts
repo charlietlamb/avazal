@@ -6,10 +6,10 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { senderName } from "@/mail/addresses";
 import { type CommandId, keysFor, labelFor } from "@/mail/keymap";
 import { type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TAB_ORDER, TABS } from "@/mail/tabs";
+import { threadSender, threadSubject } from "@/mail/thread-row-text";
 import type { ThreadTab } from "@/tabs/tab-model";
 
 export type ActionIcon =
@@ -126,14 +126,14 @@ export const menuThreads = (
           key: thread.id,
           threadId: thread.id,
           view,
-          subject: thread.subject || "(no subject)",
+          subject: threadSubject(thread),
           tab: {
             id: thread.id,
             subject: thread.subject,
             from: thread.from,
             fromEmail: thread.fromEmail,
           },
-          meta: `${senderName(thread.from, thread.fromEmail)} · ${viewTitle(view, null)}`,
+          meta: `${threadSender(thread)} · ${viewTitle(view, null)}`,
         },
       ];
     })

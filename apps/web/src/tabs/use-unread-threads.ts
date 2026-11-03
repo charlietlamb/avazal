@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { freshestRow } from "@/mail/use-thread-actions";
+import { freshestRow } from "@/mail/cached-thread-row";
 
 const SEPARATOR = "\n";
 
