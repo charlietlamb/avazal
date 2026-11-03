@@ -66,3 +66,6 @@
 33-picker-alignment.spec.ts › forward names align beside their icons in light
 33-picker-alignment.spec.ts › new-message names align beside their icons in dark
 33-picker-alignment.spec.ts › new-message names align beside their icons in light
+13-send-from-gmail.spec.ts › a send while Gmail is rate limited before any alias lookup is never silent
+24-chat-stress.spec.ts › fifty open tabs switch fast, paint and do not leak
+32-shell-regressions.spec.ts › mail remains interactive after a cold load and reload without hydration errors
