@@ -483,7 +483,7 @@ describe("slackBlocks", () => {
     ]);
   });
 
-  test("decodes a table with a header row, numeric columns and settings", () => {
+  test("decodes a table into a data table with numeric sorts and alignment", () => {
     const [block] = slackBlocks([
       {
         type: "table",
@@ -517,18 +517,20 @@ describe("slackBlocks", () => {
         ],
       },
     ]);
-    expect(block?.kind === "table" ? block.table.columns : null).toEqual([
-      { align: "left", numeric: false, wrapped: true },
-      { align: "right", numeric: true, wrapped: false },
-      { align: "center", numeric: false, wrapped: false },
-    ]);
-    expect(block?.kind === "table" ? block.table.header : null).toEqual([
-      section("Account"),
-      section("MRR"),
-      section("Plan"),
-    ]);
-    expect(block?.kind === "table" ? block.table.rows.length : null).toBe(2);
-    expect(block?.kind === "table" ? block.table.rows[0]?.[2] : null).toEqual({
+    if (block?.kind !== "data_table") {
+      throw new Error("Expected data table");
+    }
+    expect(block.table.align).toEqual(["left", "right", "center"]);
+    expect(block.table.caption).toBeNull();
+    expect(block.table.rowHeader).toBeNull();
+    expect(block.table.rows.map((row) => row.map((cell) => cell.sort))).toEqual(
+      [
+        ["Account", "MRR", "Plan"],
+        ["Acme Corp", 4200, "Scale"],
+        ["Northwind", 1200, "Pro"],
+      ]
+    );
+    expect(block.table.rows[1]?.[2]?.text).toEqual({
       blocks: [
         {
           _tag: "Section",

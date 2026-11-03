@@ -75,7 +75,6 @@ export const chatKeys = {
   search: within("search"),
   huddles: within("huddles"),
   conversationFiles: within("conversation-files"),
-  pins: within("pins"),
   bookmarks: within("bookmarks"),
   canvas: within("canvas"),
   tabTitles: within("tab-titles"),

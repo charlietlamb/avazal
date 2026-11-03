@@ -99,18 +99,6 @@ export type ContextElement =
 
 export type TableAlign = "left" | "center" | "right";
 
-export interface TableColumn {
-  readonly align: TableAlign;
-  readonly numeric: boolean;
-  readonly wrapped: boolean;
-}
-
-export interface AppTable {
-  readonly columns: readonly TableColumn[];
-  readonly header: readonly RichText[];
-  readonly rows: readonly (readonly RichText[])[];
-}
-
 interface AppVideo {
   readonly alt: string;
   readonly caption: string | null;
@@ -168,9 +156,10 @@ export interface DataCell {
   readonly text: RichText;
 }
 export interface AppDataTable {
-  readonly caption: string;
+  readonly align: readonly TableAlign[];
+  readonly caption: string | null;
   readonly pageSize: number;
-  readonly rowHeader: number;
+  readonly rowHeader: number | null;
   readonly rows: readonly (readonly DataCell[])[];
 }
 export type AppChart = Chart;
@@ -216,7 +205,6 @@ type AppBlockContent =
       readonly source: AppImageSource;
       readonly title: string | null;
     }
-  | { readonly kind: "table"; readonly table: AppTable }
   | { readonly kind: "video"; readonly video: AppVideo }
   | { readonly kind: "file"; readonly file: AppFile }
   | { readonly kind: "call"; readonly call: AppCall }

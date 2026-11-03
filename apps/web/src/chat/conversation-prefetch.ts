@@ -21,7 +21,6 @@ import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
 import {
   bookmarksQuery,
   conversationFilesQuery,
-  pinsQuery,
 } from "@/chat/surfaces-queries";
 import { selectConnection } from "@/chat/workspace-state";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
@@ -88,9 +87,6 @@ export const prefetchConversation = (
         conversationId,
         capabilities.bookmarks
       )
-    ),
-    queryClient.prefetchQuery(
-      pinsQuery(API_SURFACES_BACKEND, id, conversationId, capabilities.pins)
     ),
     queryClient.prefetchQuery(
       conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)

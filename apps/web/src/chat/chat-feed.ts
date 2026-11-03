@@ -43,7 +43,6 @@ const keysFor = (workspaceId: ChatWorkspaceId) => {
   const workspace = chatKeys.workspace(workspaceId);
   const messages = (conversationId: ConversationId) => [
     chatKeys.messages(workspaceId, conversationId),
-    chatKeys.pins(workspaceId, conversationId),
   ];
   const messageChanged = ({
     conversationId,

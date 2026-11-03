@@ -4,7 +4,6 @@ import { MAX_TAB_TITLES, type TabTitles } from "@avazal/schema/chat-surfaces";
 import type { ConversationPanel } from "@/chat/chat-view";
 
 export interface TabEntry {
-  readonly count: number | null;
   readonly key: string;
   readonly label: string;
   readonly panel: ConversationPanel;
@@ -22,23 +21,14 @@ const FALLBACK_LABELS = { canvas: "Canvas", list: "List" } as const;
 const MESSAGES: TabEntry = {
   key: "messages",
   label: "Messages",
-  count: null,
   panel: { kind: "messages" },
 };
 
 const FILES: TabEntry = {
   key: "files",
   label: "Files",
-  count: null,
   panel: { kind: "files" },
 };
-
-const pinsEntry = (count: number): TabEntry => ({
-  key: "pins",
-  label: "Pins",
-  count,
-  panel: { kind: "pins" },
-});
 
 const isFileTab = (
   tab: ConversationTab
@@ -77,26 +67,17 @@ export const fileTabIds = (
 
 export const conversationTabs = (
   tabs: readonly ConversationTab[],
-  pins: { readonly count: number | null } | null,
   titles: TabTitles = {}
 ): readonly TabEntry[] => {
-  const pinned =
-    pins !== null && pins.count !== null && pins.count > 0
-      ? pinsEntry(pins.count)
-      : null;
   const entryOf = (tab: ConversationTab): TabEntry | null => {
     if (isFileTab(tab)) {
       return {
         key: `${tab.kind}:${tab.fileId}`,
         label: fileLabel(tab, titles, tab.fileId),
-        count: null,
         panel: { kind: tab.kind, fileId: tab.fileId },
       };
     }
-    if (tab.kind === "files") {
-      return FILES;
-    }
-    return tab.kind === "pins" ? pinned : null;
+    return tab.kind === "files" ? FILES : null;
   };
   const seen = new Set<string>();
   const ordered = tabs.flatMap((tab): readonly TabEntry[] => {
@@ -107,10 +88,9 @@ export const conversationTabs = (
     seen.add(entry.key);
     return [entry];
   });
-  const unplaced = [FILES, pinned].flatMap((entry) =>
-    entry === null || seen.has(entry.key) ? [] : [entry]
-  );
-  return [MESSAGES, ...unplaced, ...ordered];
+  return seen.has(FILES.key)
+    ? [MESSAGES, ...ordered]
+    : [MESSAGES, FILES, ...ordered];
 };
 
 export const tabRow = (

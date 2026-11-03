@@ -16,6 +16,24 @@ const BADGE = {
 
 export type OrgBadgeSize = keyof typeof BADGE;
 
+export function OrgIcon({
+  className,
+  org,
+}: {
+  readonly className?: string;
+  readonly org: ChatOrg;
+}) {
+  return (
+    <ContactAvatar
+      className={cn("font-semibold", className)}
+      email={org.externalId}
+      image={org.iconUrl}
+      name={org.name}
+      size={16}
+    />
+  );
+}
+
 export function OrgBadge({
   className,
   org,
@@ -28,13 +46,7 @@ export function OrgBadge({
   const look = BADGE[size];
   return (
     <Badge className={className} size={size} variant="org">
-      <ContactAvatar
-        className={cn("font-semibold", look.tile)}
-        email={org.externalId}
-        image={org.iconUrl}
-        name={org.name}
-        size={16}
-      />
+      <OrgIcon className={look.tile} org={org} />
       <span
         className={cn("truncate font-medium text-ink-secondary", look.name)}
       >

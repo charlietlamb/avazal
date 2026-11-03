@@ -13,11 +13,7 @@ import {
 } from "@/chat/conversation-tabs";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useBookmarkMutations } from "@/chat/surfaces-mutations";
-import {
-  bookmarksQuery,
-  pinsQuery,
-  tabTitlesQuery,
-} from "@/chat/surfaces-queries";
+import { bookmarksQuery, tabTitlesQuery } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { useTabWarmup } from "@/chat/use-tab-warmup";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -44,13 +40,9 @@ export function ConversationTabsBar({
   const backend = useSurfacesBackend();
   const { capabilities, workspaceId } = useChatDirectory();
   const ui = useSurfacesUi();
-  const withPins = capabilities?.pins === true;
   const withBookmarks = capabilities?.bookmarks === true;
   const withTitles =
     capabilities?.canvases === true || capabilities?.lists === true;
-  const pins = useQuery(
-    pinsQuery(backend, workspaceId, conversation.id, withPins)
-  );
   const bookmarks = useQuery(
     bookmarksQuery(backend, workspaceId, conversation.id, withBookmarks)
   );
@@ -64,17 +56,11 @@ export function ConversationTabsBar({
       withTitles ? untitledFileIds(conversation.tabs) : []
     )
   );
-  const tabs = conversationTabs(
-    conversation.tabs,
-    withPins ? { count: pins.data?.messages.length ?? null } : null,
-    titles.data
-  );
+  const tabs = conversationTabs(conversation.tabs, titles.data);
   const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
   const active = panelKey(panel);
   const measured = useTabFit(
-    tabs
-      .map((tab) => `${tab.key}\u0000${tab.label}\u0000${tab.count}`)
-      .join("\n")
+    tabs.map((tab) => `${tab.key}\u0000${tab.label}`).join("\n")
   );
   const row =
     measured.fit === null
@@ -97,7 +83,6 @@ export function ConversationTabsBar({
           {row.inline.map((tab) => (
             <ConversationTab
               active={tab.key === active}
-              count={tab.count}
               icon={TAB_ICONS[tab.panel.kind]}
               key={tab.key}
               onIntent={() => warm(tab.panel)}
@@ -133,11 +118,7 @@ export function ConversationTabsBar({
               key={tab.key}
               render={<span />}
             >
-              <ConversationTabFace
-                count={tab.count}
-                icon={TAB_ICONS[tab.panel.kind]}
-                panel={tab.panel}
-              >
+              <ConversationTabFace icon={TAB_ICONS[tab.panel.kind]}>
                 {tab.label}
               </ConversationTabFace>
             </Tabs.Tab>
