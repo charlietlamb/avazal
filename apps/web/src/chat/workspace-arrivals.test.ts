@@ -14,6 +14,6 @@ test("only workspaces missing before count as added", () => {
     addedWorkspaces(
       [connection("chws_a")],
       [connection("chws_a"), connection("chws_b")]
-    ).map(({ workspace }) => workspace.id)
+    ).map(({ workspace }) => String(workspace.id))
   ).toEqual(["chws_b"]);
 });
