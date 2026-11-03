@@ -70,12 +70,19 @@ const notes = pgTable("notes", {
   orgId: text("org_id").notNull(),
   id: text("id").notNull(),
   title: bytea("title").notNull(),
+  body: bytea("body"),
 });
 
 const Notes = sealedTable(notes, {
   scope: ["orgId", orgScope],
   rowId: ["orgId", "id"],
   cells: { title: Schema.String },
+});
+
+const NoteBodies = sealedTable(notes, {
+  scope: ["orgId", orgScope],
+  rowId: ["orgId", "id"],
+  cells: { body: Schema.String },
 });
 
 describe("sealed registry", () => {
@@ -88,12 +95,12 @@ describe("sealed registry", () => {
     ]).toEqual([true, false, true, false]);
   });
 
-  test("refuses a table registered twice", () => {
+  test("refuses a sealed column registered twice", () => {
     expect(() => sealedRegistry([Notes, Notes])).toThrow(
-      "notes is registered twice"
+      "notes.title is registered twice"
     );
-    expect(sealedRegistry([Notes]).tables.map((table) => table.name)).toEqual([
-      "notes",
-    ]);
+    expect(
+      sealedRegistry([Notes, NoteBodies]).tables.map((table) => table.name)
+    ).toEqual(["notes", "notes"]);
   });
 });
