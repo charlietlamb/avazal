@@ -2,6 +2,10 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 
 const FRAME = /frame=[1-9]\d*/;
+const recordingInput =
+  process.platform === "darwin"
+    ? ["-f", "avfoundation", "-framerate", "15", "-i", "0:none"]
+    : ["-f", "x11grab", "-framerate", "15", "-i", `${process.env.DISPLAY}`];
 
 export async function recordNativeVideo(path: string) {
   const process = spawn(
@@ -10,12 +14,7 @@ export async function recordNativeVideo(path: string) {
       "-hide_banner",
       "-loglevel",
       "error",
-      "-f",
-      "avfoundation",
-      "-framerate",
-      "15",
-      "-i",
-      "0:none",
+      ...recordingInput,
       "-progress",
       "pipe:1",
       "-y",
