@@ -1,6 +1,7 @@
 import { draftPreview } from "@avazal/schema/mail-ai";
 import { parseAddress } from "@/mail/addresses";
 import type { ComposeInput } from "@/mail/compose-saver";
+import { displaySubject } from "@/mail/thread-row-text";
 
 export interface ComposeSummary {
   readonly preview: string;
@@ -25,6 +26,6 @@ const recipientsLabel = (names: readonly string[]) => {
 
 export const summarizeCompose = (draft: ComposeInput): ComposeSummary => ({
   to: recipientsLabel(draft.to.map(recipientName)),
-  subject: draft.subject.trim() || "(no subject)",
+  subject: displaySubject(draft.subject),
   preview: draftPreview(draft.body),
 });

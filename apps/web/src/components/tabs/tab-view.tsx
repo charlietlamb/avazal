@@ -25,6 +25,7 @@ import { AccountSlidersIcon } from "@/components/shell/account-menu-icons";
 import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { sectionTarget } from "@/mail/section-tabs";
+import { displaySubject } from "@/mail/thread-row-text";
 import { useThreadActions } from "@/mail/use-thread-actions";
 import { settingsEntry } from "@/settings/settings-sections";
 import type { TabIndicator } from "@/tabs/tab-indicator";
@@ -133,7 +134,7 @@ const threadView = (
 ): TabView => ({
   design: "thread-tab",
   ...withRead(indicator, markRead),
-  title: tab.subject || "(no subject)",
+  title: displaySubject(tab.subject),
   mark: <EnvelopeMark />,
   link: (props) => <MailLink {...props} go={{ thread: tab.id }} />,
 });
