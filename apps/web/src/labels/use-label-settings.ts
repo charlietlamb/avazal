@@ -8,14 +8,14 @@ import { useNavigate } from "@tanstack/react-router";
 import type {
   LabelEditTarget,
   LabelSettingsActions,
-  LabelsState,
 } from "@/labels/label-settings-state";
 import { createLabel, deleteLabel, updateLabel } from "@/mail/labels-api";
 import { labelsQuery, refreshMail } from "@/mail/mail-queries";
+import type { SettingsQuery } from "@/settings/settings-query";
 
 export function useLabelSettings(): {
   readonly actions: LabelSettingsActions;
-  readonly labels: LabelsState;
+  readonly labels: SettingsQuery<readonly SmartLabel[]>;
 } {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -34,7 +34,7 @@ export function useLabelSettings(): {
   });
 
   return {
-    labels: labelsState(query.data, query.error),
+    labels: query,
     actions: {
       edit: (target) =>
         navigate({
@@ -42,18 +42,7 @@ export function useLabelSettings(): {
           search: target === null ? {} : { edit: target },
         }),
       remove: remove.mutateAsync,
-      retry: () => refreshMail(queryClient),
       save,
     },
   };
 }
-
-const labelsState = (
-  labels: readonly SmartLabel[] | undefined,
-  error: unknown
-): LabelsState => {
-  if (labels) {
-    return { status: "ready", labels };
-  }
-  return error ? { status: "error", error } : { status: "loading" };
-};

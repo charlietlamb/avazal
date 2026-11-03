@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { Schema } from "effect";
-import { fetchOperationReceipt, operationRequest } from "./operation-request";
+import {
+  fetchOperationReceipt,
+  operationRequest,
+  PENDING_OPERATIONS_KEY,
+} from "./operation-request";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 let values: Map<string, string>;
@@ -10,18 +14,7 @@ beforeEach(() => {
     configurable: true,
     value: {
       getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        values.set(key, value);
-        Object.defineProperty(localStorage, key, {
-          configurable: true,
-          enumerable: true,
-          value,
-        });
-      },
-      removeItem: (key: string) => {
-        values.delete(key);
-        Reflect.deleteProperty(localStorage, key);
-      },
+      setItem: (key: string, value: string) => values.set(key, value),
     },
   });
 });
@@ -30,6 +23,8 @@ afterEach(() => {
     Object.defineProperty(globalThis, "localStorage", original);
   }
 });
+const pendingIds = (): string[] =>
+  Object.values(JSON.parse(values.get(PENDING_OPERATIONS_KEY) ?? "{}"));
 const decode = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));
 
 test("lost responses reuse the durable request ID across callers; confirmed new intent gets a new ID", async () => {
@@ -58,11 +53,11 @@ test("lost responses reuse the durable request ID across callers; confirmed new 
         decode
       );
     await expect(call()).rejects.toThrow();
-    expect(values.size).toBe(1);
-    expect([...values.keys()].join()).not.toContain("private-canary");
+    expect(pendingIds().length).toBe(1);
+    expect(values.get(PENDING_OPERATIONS_KEY)).not.toContain("private-canary");
     await expect(call()).resolves.toEqual({ id: "S1" });
     expect(ids[0]).toBe(ids[1]);
-    expect(values.size).toBe(0);
+    expect(pendingIds().length).toBe(0);
     await call();
     expect(ids[2]).not.toBe(ids[1]);
   } finally {
@@ -96,12 +91,12 @@ test("uncertain and malformed responses retain the receipt; definitive rejection
   try {
     const call = () => operationRequest("/v1/chat/test", "POST", {}, decode);
     await expect(call()).rejects.toThrow();
-    expect(values.size).toBe(1);
-    const id = [...values.values()][0];
+    expect(pendingIds().length).toBe(1);
+    const id = pendingIds()[0];
     await expect(call()).rejects.toThrow();
-    expect([...values.values()][0]).toBe(id);
+    expect(pendingIds()[0]).toBe(id);
     await expect(call()).rejects.toThrow();
-    expect(values.size).toBe(0);
+    expect(pendingIds().length).toBe(0);
   } finally {
     fetch.mockRestore();
   }
@@ -137,18 +132,14 @@ test("late rejected receipt clears the blocked intent and permits a corrected re
     await expect(
       operationRequest("/v1/chat/test", "POST", { name: "duplicate" }, decode)
     ).rejects.toThrow();
-    id = [...values.values()][0] ?? "";
-    expect(
-      Object.keys(localStorage).some((key) =>
-        key.startsWith("avazal:operation:")
-      )
-    ).toBe(true);
+    id = pendingIds()[0] ?? "";
+    expect(pendingIds()).toEqual([id]);
     const receipt = await fetchOperationReceipt("workspace", id);
     expect(receipt.outcome).toEqual({
       _tag: "Rejected",
       reason: "Name already exists",
     });
-    expect(values.size).toBe(0);
+    expect(pendingIds().length).toBe(0);
     await expect(
       operationRequest("/v1/chat/test", "POST", { name: "corrected" }, decode)
     ).resolves.toEqual({ id: "created" });
@@ -208,10 +199,10 @@ test("a late duplicate response cannot erase the next intent's durable receipt",
     expect(replies[2]?.id).not.toBe(replies[0]?.id);
     replies[1]?.resolve(Response.json({ id: "first" }));
     await duplicate;
-    expect([...values.values()]).toEqual([replies[2]?.id ?? ""]);
+    expect(pendingIds()).toEqual([replies[2]?.id ?? ""]);
     replies[2]?.reject(new TypeError("response lost"));
     await expect(next).rejects.toThrow();
-    expect([...values.values()]).toEqual([replies[2]?.id ?? ""]);
+    expect(pendingIds()).toEqual([replies[2]?.id ?? ""]);
   } finally {
     fetch.mockRestore();
   }

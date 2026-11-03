@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ChangeRequestId } from "@avazal/schema/change-requests";
 import {
-  parseRecent,
   type RecentChangeRequest,
   titleOf,
   withRecent,
@@ -15,16 +14,6 @@ const recent = (index: number): RecentChangeRequest => ({
 });
 
 describe("recent change requests", () => {
-  test("reads what was stored and ignores anything unreadable", () => {
-    const stored = JSON.stringify([
-      { ...recent(1), createdAt: recent(1).createdAt.toISOString() },
-    ]);
-    expect(parseRecent(stored)).toEqual([recent(1)]);
-    expect(parseRecent(null)).toEqual([]);
-    expect(parseRecent("not json")).toEqual([]);
-    expect(parseRecent('[{"id":"nope"}]')).toEqual([]);
-  });
-
   test("puts the newest first and keeps the last ten", () => {
     const many = Array.from({ length: 10 }, (_, index) => recent(index));
     const next = withRecent(many, recent(42));

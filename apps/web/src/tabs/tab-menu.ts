@@ -1,26 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { createStore, useStore } from "@/lib/external-store";
 
-const listeners = new Set<() => void>();
-let open = false;
+const open = createStore(false);
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
+export const setTabMenuOpen = open.set;
 
-export const setTabMenuOpen = (next: boolean) => {
-  if (open === next) {
-    return;
-  }
-  open = next;
-  for (const listener of listeners) {
-    listener();
-  }
-};
-
-export const useTabMenuOpen = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => open,
-    () => false
-  );
+export const useTabMenuOpen = () => useStore(open);

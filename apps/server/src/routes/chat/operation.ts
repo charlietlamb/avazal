@@ -1,9 +1,11 @@
-import { randomUUID } from "node:crypto";
 import { ChatOperations } from "@avazal/chat/chat-operations";
 import { Rejected } from "@avazal/chat/errors";
 import { WriteContext, type WriteError } from "@avazal/chat-sync/write-context";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import type { OperationHeaders } from "@avazal/schema/chat-operation-result";
+import {
+  newOperationId,
+  type OperationHeaders,
+} from "@avazal/schema/chat-operation-result";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Effect, type Schema } from "effect";
 
@@ -28,7 +30,7 @@ export const journaled = <A, I>(
     const now = yield* Clock.currentTimeMillis;
     return yield* operations.execute(
       writer.viewer,
-      headers?.["x-avazal-operation-id"] ?? `${now}_${randomUUID()}`,
+      headers?.["x-avazal-operation-id"] ?? newOperationId(now),
       action,
       { target, command },
       schema,

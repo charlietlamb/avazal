@@ -1,3 +1,4 @@
+import { hasModifier, isPlainEnter, type KeyPress } from "@/lib/modifier-keys";
 import { type Address, formatAddress, parseAddress } from "@/mail/addresses";
 
 const sameEmail = (left: string, right: string) =>
@@ -56,26 +57,12 @@ export const withRecipient = (
     ? recipients
     : [...recipients, formatAddress(contact)];
 
-export interface KeyPress {
-  readonly altKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly key: string;
-  readonly metaKey: boolean;
-  readonly shiftKey: boolean;
-}
-
 export type RecipientKeyAction =
   | { readonly kind: "ignore" }
   | { readonly kind: "reject" }
   | { readonly kind: "set"; readonly recipients: readonly string[] };
 
 const IGNORE: RecipientKeyAction = { kind: "ignore" };
-
-const isBareKey = (press: KeyPress) =>
-  !(press.metaKey || press.ctrlKey || press.altKey || press.shiftKey);
-
-export const isPlainEnter = (press: KeyPress) =>
-  press.key === "Enter" && isBareKey(press);
 
 export const recipientKeyAction = (
   press: KeyPress,
@@ -105,7 +92,7 @@ export const suggestionMove = (
   index: number | null,
   count: number
 ): SuggestionMove | null => {
-  if (count === 0 || !isBareKey(press)) {
+  if (count === 0 || hasModifier(press)) {
     return null;
   }
   if (press.key === "Escape") {

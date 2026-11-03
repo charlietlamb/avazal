@@ -6,6 +6,7 @@ import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 import { ApiError } from "@/lib/api";
+import { createStore } from "@/lib/external-store";
 
 const DELAY_MS = 700;
 const PROGRESS_STEPS = 5;
@@ -15,30 +16,6 @@ const wait = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-export interface SentStore {
-  readonly add: (message: ChatMessage) => void;
-  readonly messages: () => readonly ChatMessage[];
-  readonly subscribe: (listener: () => void) => () => void;
-}
-
-const createSentStore = (): SentStore => {
-  let current: readonly ChatMessage[] = [];
-  const listeners = new Set<() => void>();
-  return {
-    messages: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    add: (message) => {
-      current = [...current, message];
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-  };
-};
 
 const MINUTE_MS = 60_000;
 
@@ -51,9 +28,9 @@ export const fixtureBackend = ({
   readonly now: Date;
   readonly scheduled: readonly ScheduledMessage[];
 }) => {
-  const sent = createSentStore();
+  const sent = createStore<readonly ChatMessage[]>([]);
   const clock = () =>
-    new Date(now.getTime() + (sent.messages().length + 1) * MINUTE_MS);
+    new Date(now.getTime() + (sent.get().length + 1) * MINUTE_MS);
   let queue = scheduled;
   const backend: ComposerBackend = {
     typing: async () => undefined,
@@ -93,7 +70,7 @@ export const fixtureBackend = ({
                 rootPreview: null,
               },
       };
-      sent.add(message);
+      sent.set([...sent.get(), message]);
       return message;
     },
     schedule: async (conversationId, body) => {

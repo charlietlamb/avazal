@@ -8,6 +8,7 @@ import { LabelColorMenu } from "@/components/labels/label-color-menu";
 import { descriptionValidator, nameValidator } from "@/labels/label-form";
 import type { LabelSaveError } from "@/labels/label-save-error";
 import type { LabelForm } from "@/labels/use-label-form";
+import { submitOnModEnter } from "@/lib/modifier-keys";
 
 export const LABEL_FORM = "label-editor";
 
@@ -96,13 +97,7 @@ export function LabelEditRow({
                 onChange={(event) => field.handleChange(event.target.value)}
                 onKeyDown={(event) => {
                   cancelOnEscape(event);
-                  if (
-                    event.key === "Enter" &&
-                    (event.metaKey || event.ctrlKey)
-                  ) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
+                  submitOnModEnter(event);
                 }}
                 placeholder="Say what belongs and what doesn't. Avazal reads this to decide."
                 rows={1}

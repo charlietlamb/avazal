@@ -16,8 +16,8 @@ import {
 } from "@avazal/schema/outbox";
 import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
-import { Option, Schema } from "effect";
-import { ApiError, isNotFound, jsonBody, request } from "@/lib/api";
+import { Schema } from "effect";
+import { apiErrorBody, isNotFound, jsonBody, request } from "@/lib/api";
 import type { ComposeInput } from "@/mail/compose-saver";
 
 const COMPOSE_PATH = "/v1/mail/compose";
@@ -27,7 +27,7 @@ const decodeDrafts = Schema.decodeUnknownSync(Schema.Array(ComposeDraft));
 const decodeAccepted = Schema.decodeUnknownSync(SendAccepted);
 const encodeOptions = Schema.encodeSync(SendOptions);
 const decodeSenders = Schema.decodeUnknownSync(ComposeSenders);
-const decodeProblem = Schema.decodeUnknownOption(
+const problemOf = apiErrorBody(
   Schema.Union(
     NoMailbox,
     InvalidRecipients,
@@ -105,11 +105,6 @@ export const fetchComposeSenders = async (
   const response = await request(`/v1/mail/send-as${query}`, { signal });
   return decodeSenders(await response.json());
 };
-
-const problemOf = (error: unknown) =>
-  error instanceof ApiError
-    ? Option.getOrNull(decodeProblem(error.body))
-    : null;
 
 export const composeProblem = (error: unknown) => {
   const problem = problemOf(error);

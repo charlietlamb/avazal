@@ -2,6 +2,7 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { ImportSettings } from "@avazal/schema/chat-import-settings";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import { fetchSidebar } from "@/chat/chat-api";
+import { chatKeys } from "@/chat/chat-keys";
 import { fetchChannelDirectory } from "@/chat/directory-api";
 import { fetchImportSettings } from "@/chat/workspace-api";
 
@@ -9,7 +10,7 @@ const IMPORT_POLL_MS = 5000;
 
 export const importSettingsQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: ["chat", workspaceId, "import-settings"],
+    queryKey: chatKeys.importSettings(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => fetchImportSettings(workspaceId, signal)
       : skipToken,
@@ -19,7 +20,7 @@ export const importSettingsQuery = (workspaceId: ChatWorkspaceId | null) =>
 
 export const allConversationsQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: ["chat", workspaceId, "sidebar-all"],
+    queryKey: chatKeys.sidebarAll(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => fetchSidebar(workspaceId, signal, "all")
       : skipToken,
@@ -27,7 +28,7 @@ export const allConversationsQuery = (workspaceId: ChatWorkspaceId | null) =>
 
 export const unjoinedChannelsQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: ["chat", workspaceId, "import-unjoined"],
+    queryKey: chatKeys.importUnjoined(workspaceId),
     queryFn: workspaceId
       ? () => fetchChannelDirectory(workspaceId, "")
       : skipToken,

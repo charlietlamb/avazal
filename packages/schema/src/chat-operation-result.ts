@@ -6,6 +6,8 @@ export const OperationId = Schema.String.pipe(
     /^\d{13}_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
   )
 );
+export const newOperationId = (now: number) => `${now}_${crypto.randomUUID()}`;
+export const operationStartedAt = (id: string) => Number(id.split("_")[0]);
 export const OPERATION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const OperationHeaders = Schema.Struct({

@@ -7,8 +7,8 @@ import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import type {
   LabelEditTarget,
   LabelSettingsActions,
-  LabelsState,
 } from "@/labels/label-settings-state";
+import type { SettingsQuery } from "@/settings/settings-query";
 
 const PLACEHOLDER_LABELS = [1, 2, 3].map(
   (index) =>
@@ -29,15 +29,15 @@ export function LabelSettings({
 }: {
   readonly actions: LabelSettingsActions;
   readonly editing: LabelEditTarget | null;
-  readonly labels: LabelsState;
+  readonly labels: SettingsQuery<readonly SmartLabel[]>;
 }) {
-  if (labels.status === "ready") {
+  if (labels.data !== undefined) {
     return (
       <LabelSettingsEditor
         actions={actions}
         editing={editing}
         key={editing ?? "idle"}
-        labels={labels.labels}
+        labels={labels.data}
       />
     );
   }
@@ -52,11 +52,7 @@ export function LabelSettings({
             ))}
           </LabelList>
         }
-        query={{
-          data: undefined,
-          error: labels.status === "error" ? labels.error : null,
-          refetch: actions.retry,
-        }}
+        query={labels}
       >
         {ignore}
       </SettingsQueryState>

@@ -1,5 +1,6 @@
 import type { SmartLabelId, ThreadDetail } from "@avazal/schema/mail-ai";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { optimisticMutation } from "@/data/mutate";
 import { putThreadLabel } from "@/mail/labels-api";
 import { refreshMail, threadQuery } from "@/mail/mail-queries";
 import { type LabelChoice, withThreadLabel } from "@/mail/thread-labels";
@@ -12,24 +13,20 @@ interface LabelInput {
 
 export function useThreadLabel() {
   const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: ({ detail, labelId, choice }: LabelInput) =>
-      putThreadLabel(detail.thread.id, labelId, choice),
-    onMutate: ({ detail, labelId, choice }) => {
-      const key = threadQuery(detail.thread.id).queryKey;
-      const previous = queryClient.getQueryData(key);
-      queryClient.setQueryData(key, (current) =>
-        current ? withThreadLabel(current, labelId, choice) : current
-      );
-      return { key, previous };
-    },
-    onError: (_error, _input, context) => {
-      if (context) {
-        queryClient.setQueryData(context.key, context.previous);
-      }
-    },
-    onSettled: () => refreshMail(queryClient),
-  });
+  const mutation = useMutation(
+    optimisticMutation<LabelInput>(queryClient, {
+      run: ({ detail, labelId, choice }) =>
+        putThreadLabel(detail.thread.id, labelId, choice),
+      scope: ({ detail }) => [threadQuery(detail.thread.id).queryKey],
+      patch: ({ detail, labelId, choice }) =>
+        queryClient.setQueryData(
+          threadQuery(detail.thread.id).queryKey,
+          (current) =>
+            current ? withThreadLabel(current, labelId, choice) : current
+        ),
+      settle: () => refreshMail(queryClient),
+    })
+  );
   return {
     setLabel: (
       detail: ThreadDetail,

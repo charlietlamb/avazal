@@ -1,4 +1,5 @@
 import type { MessageTarget, MessageUi } from "@/chat/message-ui-store";
+import { hasCommandModifier, type KeyPress } from "@/lib/modifier-keys";
 
 export type ChatKeyCommand = "react" | "thread" | "escape";
 
@@ -9,17 +10,10 @@ const KEYMAP: Readonly<Record<string, ChatKeyCommand>> = {
   escape: "escape",
 };
 
-export interface ChatKeyPress {
-  readonly altKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly key: string;
-  readonly metaKey: boolean;
-}
-
-export const chatCommand = (press: ChatKeyPress): ChatKeyCommand | null =>
-  press.metaKey || press.ctrlKey || press.altKey
-    ? null
-    : (KEYMAP[press.key.toLowerCase()] ?? null);
+export const chatCommand = (
+  press: Omit<KeyPress, "shiftKey">
+): ChatKeyCommand | null =>
+  hasCommandModifier(press) ? null : (KEYMAP[press.key.toLowerCase()] ?? null);
 
 export const commandTarget = (
   command: Exclude<ChatKeyCommand, "escape">,

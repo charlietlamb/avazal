@@ -1,7 +1,7 @@
 import type { LabelSettingsState } from "@/components/dev/dev-states";
+import { fixtureQuery } from "@/components/dev/fixture-query";
 import {
   fixtureEditing,
-  fixtureLabelsState,
   initialLabels,
 } from "@/components/dev/label-settings-fixtures";
 import { LabelSettingsToolbar } from "@/components/dev/label-settings-toolbar";
@@ -24,7 +24,7 @@ export function LabelSettingsPreview({
         <LabelSettings
           actions={actions}
           editing={fixtureEditing(state, edit)}
-          labels={fixtureLabelsState(state, labels)}
+          labels={fixtureQuery(state, labels)}
         />
       </SettingsPreviewFrame>
       <LabelSettingsToolbar state={state} />

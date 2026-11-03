@@ -4,6 +4,7 @@ import {
   PREVIEW_TEXT,
   PREVIEW_TITLE,
 } from "@/components/new-tab/recent-card";
+import { displaySubject } from "@/mail/thread-row-text";
 
 export function MailPreview({
   detail,
@@ -26,7 +27,7 @@ export function MailPreview({
             ) : null}
           </span>
           <span className={PREVIEW_TITLE}>
-            {detail.thread.subject || "(no subject)"}
+            {displaySubject(detail.thread.subject)}
           </span>
           <span className={PREVIEW_TEXT}>{detail.thread.snippet}</span>
         </>

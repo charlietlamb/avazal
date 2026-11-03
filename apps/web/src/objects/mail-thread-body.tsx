@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ThreadMessages } from "@/components/mail/thread-messages";
 import { threadQuery } from "@/mail/mail-queries";
 import { PLACEHOLDER_THREAD } from "@/mail/placeholder-rows";
+import { displaySubject } from "@/mail/thread-row-text";
 import { seedDetail } from "@/mail/thread-seed";
 
 const PLACEHOLDER = seedDetail(PLACEHOLDER_THREAD);
@@ -33,7 +34,7 @@ export function MailThreadBody({ threadId }: { readonly threadId: string }) {
       <SkeletonScope loading={query.data === undefined}>
         <div className="flex flex-col gap-3 px-5 pt-4 pb-5">
           <h2 className="font-semibold text-ink text-title [overflow-wrap:anywhere]">
-            {detail.thread.subject || "(no subject)"}
+            {displaySubject(detail.thread.subject)}
           </h2>
           <ThreadMessages
             messages={detail.messages}

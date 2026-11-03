@@ -1,8 +1,7 @@
 import type { Conversation, Member } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
-import { useSyncExternalStore } from "react";
-import { createListeners } from "@/chat/listeners";
+import { createStore, useStore } from "@/lib/external-store";
 
 export type EditField = "name" | "topic" | "purpose";
 
@@ -38,37 +37,26 @@ export type ChannelDialog =
   | { readonly kind: "archive"; readonly conversation: Conversation }
   | { readonly kind: "unarchive"; readonly conversation: Conversation };
 
-let current: ChannelDialog | null = null;
+const current = createStore<ChannelDialog | null>(null);
 let returnFocusTo: HTMLElement | null = null;
-const { notify, subscribe } = createListeners();
-
-const set = (next: ChannelDialog | null) => {
-  current = next;
-  notify();
-};
 
 export const openChannelDialog = (
   dialog: ChannelDialog,
   returnFocus: HTMLElement | null = null
 ) => {
-  if (current === null) {
+  if (current.get() === null) {
     returnFocusTo =
       returnFocus ??
       (document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null);
   }
-  set(dialog);
+  current.set(dialog);
 };
 
-export const closeChannelDialog = () => set(null);
+export const closeChannelDialog = () => current.set(null);
 
 export const restoreChannelDialogFocus = () =>
-  current === null ? (returnFocusTo ?? true) : false;
+  current.get() === null ? (returnFocusTo ?? true) : false;
 
-export const useChannelDialog = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => current,
-    () => null
-  );
+export const useChannelDialog = () => useStore(current);

@@ -5,6 +5,7 @@ import {
   use,
   useSyncExternalStore,
 } from "react";
+import { createListeners } from "@/lib/external-store";
 import {
   INITIAL_UI,
   type MailUiAction,
@@ -38,7 +39,7 @@ export interface MailUiStore {
 
 export const createMailUiStore = (): MailUiStore => {
   let state = INITIAL_UI;
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
   return {
     getState: () => state,
     dispatch: (action) => {
@@ -47,14 +48,9 @@ export const createMailUiStore = (): MailUiStore => {
         return;
       }
       state = next;
-      for (const listener of listeners) {
-        listener();
-      }
+      notify();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
   };
 };
 

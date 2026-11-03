@@ -1,9 +1,6 @@
-import { Option, Schema } from "effect";
-import {
-  readStoredValue,
-  storeValue,
-  useStoredValue,
-} from "@/lib/use-stored-value";
+import { Schema } from "effect";
+import { useStore } from "@/lib/external-store";
+import { storedStore } from "@/lib/stored-schema";
 
 const STORAGE_KEY = "avazal:chat-emoji-uses";
 const SHOWN = 8;
@@ -19,32 +16,27 @@ const DEFAULT_FREQUENT: readonly string[] = [
   "joy",
 ];
 
-const Uses = Schema.parseJson(
-  Schema.Record({ key: Schema.String, value: Schema.Number })
-);
-const decodeUses = Schema.decodeUnknownOption(Uses);
-
 type EmojiUses = Readonly<Record<string, number>>;
 
-const usesOf = (raw: string | null): EmojiUses =>
-  raw === null ? {} : Option.getOrElse(decodeUses(raw), () => ({}));
+const NO_USES: EmojiUses = {};
 
-export const rankEmoji = (uses: EmojiUses): readonly string[] => {
-  const used = Object.entries(uses)
+const uses = storedStore(
+  STORAGE_KEY,
+  Schema.Record({ key: Schema.String, value: Schema.Number }),
+  NO_USES
+);
+
+export const rankEmoji = (counts: EmojiUses): readonly string[] => {
+  const used = Object.entries(counts)
     .toSorted(([a, left], [b, right]) => right - left || a.localeCompare(b))
     .map(([name]) => name);
   return [...new Set([...used, ...DEFAULT_FREQUENT])].slice(0, SHOWN);
 };
 
 export const recordEmoji = (name: string) => {
-  const uses = usesOf(readStoredValue(STORAGE_KEY));
-  storeValue(
-    STORAGE_KEY,
-    JSON.stringify({ ...uses, [name]: (uses[name] ?? 0) + 1 })
-  );
+  const current = uses.get();
+  uses.set({ ...current, [name]: (current[name] ?? 0) + 1 });
 };
 
-export function useFrequentEmoji(): readonly string[] {
-  const { value } = useStoredValue(STORAGE_KEY, null);
-  return rankEmoji(usesOf(value));
-}
+export const useFrequentEmoji = (): readonly string[] =>
+  rankEmoji(useStore(uses));

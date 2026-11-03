@@ -10,7 +10,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
-import { createListeners } from "@/chat/listeners";
+import { createListeners } from "@/lib/external-store";
 
 export type OutboxStatus =
   | { readonly _tag: "Sending" }

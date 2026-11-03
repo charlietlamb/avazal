@@ -6,7 +6,7 @@ import {
   publishDocument,
   refreshDocument,
 } from "@/documents/document-sync-api";
-import { documentQuery } from "@/documents/documents-queries";
+import { DOCUMENTS_KEY, documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { ApiError } from "@/lib/api";
 
@@ -26,7 +26,12 @@ export function useDocumentPublish(
     meta: INLINE_ERRORS,
   });
   const operation = useQuery({
-    queryKey: ["documents", document.node.id, "operation", publish.data?.id],
+    queryKey: [
+      ...DOCUMENTS_KEY,
+      document.node.id,
+      "operation",
+      publish.data?.id,
+    ],
     enabled: publish.data !== undefined,
     queryFn: ({ signal }) => {
       if (!publish.data) {
