@@ -38,6 +38,10 @@ export const chatKeys = {
   preferences: [ROOT, "preferences"] as const,
   olderMessages: (conversationId: ConversationRef) =>
     [ROOT, "older-messages", conversationId] as const,
+  threadImport: (
+    conversationId: ExternalId | null,
+    rootId: ExternalId | null
+  ) => ["chat-thread-import", conversationId, rootId] as const,
   workspace,
   sidebar: (workspaceId: WorkspaceRef) =>
     [...workspace(workspaceId), SIDEBAR] as const,

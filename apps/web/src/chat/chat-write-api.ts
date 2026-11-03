@@ -1,4 +1,5 @@
 import {
+  ChatLink,
   type MessageActionRequest,
   type ReadRequest,
   ScheduledMessage,
@@ -30,9 +31,7 @@ const decodeScheduledList = Schema.decodeUnknownSync(
   Schema.Array(ScheduledMessage)
 );
 const decodeUploaded = Schema.decodeUnknownSync(UploadedFile);
-const decodeLink = Schema.decodeUnknownSync(
-  Schema.Struct({ url: Schema.String })
-);
+const decodeLink = Schema.decodeUnknownSync(ChatLink);
 
 export type SendBody = Partial<SendMessageRequest> & {
   readonly content: RichText;
