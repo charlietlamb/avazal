@@ -66,7 +66,7 @@ Devboxes are private to their creator unless created with workspace access, and 
 
 - Sign-in spec on this Mac with private Postgres 17 and moto, random ports, guard on: pass.
 - Bare Ubuntu 24.04 container, running as root with no Docker inside: `setup.sh` from scratch, then the web sign-in spec: pass.
-- Whole web suite on private services: 409 passed, 82 failed, 6 skipped. Sampled failures (`18-tab-overflow`, `03-comparison`, `22-message-types`) are product or snapshot failures; see Known failures.
+- Whole web suite on private services: 409 passed, 82 failed, 6 skipped. The 33 failures in `18-tab-overflow`, `03-comparison` and `22-message-types` fail identically on Postgres 18.3 and LocalStack 4.9 with the guard off; see Known failures.
 - Contract tier against the real Gmail and Calendar APIs: pass. Reported shape differences depend on the data (the real mailbox has multipart messages).
 - From an empty `HOME` with only the three Infisical variables: session bootstrap, Namespace federation, then `mac.ts` on the new `avazal-e2e-mac`. Fresh macOS setup, stack and visible Electron ran end to end and returned screenshots and traces.
 - Linux Electron needed two product fixes: `app.setActivationPolicy` is now called only on macOS, and the web build's preview server binds `127.0.0.1` so the desktop SPA prerender works where `localhost` resolves to IPv6.
