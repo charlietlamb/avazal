@@ -28,7 +28,9 @@
         "e2e/playwright.config.ts",
         "e2e/specs/**/*.spec.ts",
         "bench/playwright.config.ts",
-        "bench/*.bench.ts"
+        "bench/*.bench.ts",
+        "e2e/real-slack/capture.ts",
+        "e2e/real-slack/check.ts"
       ],
       "project": ["src/**", "e2e/**", "bench/**", "test/**"],
       "ignoreDependencies": ["electron-builder"]

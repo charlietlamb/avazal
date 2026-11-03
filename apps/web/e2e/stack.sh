@@ -33,6 +33,9 @@ cleanup() {
   if [ -z "${E2E_KEEP_DB:-}" ] && [ -n "${ADMIN_URL:-}" ]; then
     psql "$ADMIN_URL" -qc "DROP DATABASE IF EXISTS $DATABASE WITH (FORCE)" >/dev/null 2>&1 || true
   fi
+  if [ -n "${E2E_LOG_DIR:-}" ]; then
+    mkdir -p "$E2E_LOG_DIR" && cp "$WORK"/*.log "$E2E_LOG_DIR"/ 2>/dev/null || true
+  fi
   services_down
   rm -rf "$WORK"
 }
@@ -83,9 +86,10 @@ LOCALSTACK="$LOCALSTACK_URL"
 
 export DATABASE_URL="$DB_URL"
 export BETTER_AUTH_SECRET="e2e-secret-e2e-secret-e2e-secret-e2e"
-export BETTER_AUTH_URL="http://127.0.0.1:$WEB_PORT"
+WEB_HOST="${E2E_WEB_HOST:-127.0.0.1}"
+export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
 export AUTH_SERVER_URL="http://127.0.0.1:$SERVER_PORT"
-export AUTH_TRUSTED_ORIGINS="http://127.0.0.1:$WEB_PORT"
+export AUTH_TRUSTED_ORIGINS="http://$WEB_HOST:$WEB_PORT"
 export GOOGLE_CLIENT_ID=e2e GOOGLE_CLIENT_SECRET=e2e
 export ANTHROPIC_API_KEY=e2e-unused TYPESAFE_API_KEY=e2e-unused
 export TYPESAFE_API_URL="http://127.0.0.1:$GMAIL_CONTROL_PORT/jev/v1/systemone"
@@ -100,9 +104,9 @@ export MAIL_UNDO_SECONDS="${E2E_UNDO_SECONDS:-5}"
 export MAIL_SEND_RETRY_BASE="${E2E_SEND_RETRY_BASE:-2 seconds}"
 export RAMP_START_PER_DAY="${E2E_RAMP_PER_DAY:-3}" RAMP_WORKDAY_START_HOUR=0
 export WORKER_ENABLED=true MAIL_LOCAL_SCHEDULES=false DEV_SANDBOX=true
-export SLACK_REDIRECT_URL=""
+export SLACK_REDIRECT_URL="${SLACK_REDIRECT_URL:-}"
 export HOST=127.0.0.1 PORT="$SERVER_PORT"
-export E2E_WEB_URL="http://127.0.0.1:$WEB_PORT"
+export E2E_WEB_URL="http://$WEB_HOST:$WEB_PORT"
 GMAIL_URL="http://127.0.0.1:$GMAIL_PORT"
 export GMAIL_API_URL="$GMAIL_URL" GMAIL_TOKEN_URL="$GMAIL_URL/token"
 export GOOGLE_REVOKE_URL="$GMAIL_URL/revoke"

@@ -82,12 +82,16 @@ Devboxes are private to their creator unless created with workspace access, and 
 - Hidden desktop suite after that fix: 40 passed, 3 failed, 3 skipped. Failing: `13-tab-navigation` (closing the last tabs leaves 1 to 2 tabs) and `15-navigation-cancellation` (leaving a stalled conversation does not cancel the native API request).
 - 66 pre-existing web failures (tab overflow 28, visual snapshots 14, picker alignment 4, chat fuzz/load/history, message types, comparison, perf budgets, landing) are listed in `apps/web/e2e/quarantine.txt` and excluded from default runs; `E2E_QUARANTINE=only bun run test:e2e` runs them. Fix one, delete its line.
 
+## Real-Slack tier
+
+Built 3 November 2026. A person signs in once per test user with `bun apps/desktop/e2e/real-slack/capture.ts parity`; the script saves cookies, user agent and the Slack web client token, refuses any account other than the test user, and the state is stored in Infisical as `SLACK_PARITY_STATE`. The session was accepted from a Mac and from Devin's data-center IP without revocation.
+
+`bun run test:real-slack` (spec `apps/desktop/e2e/specs/20-real-slack.spec.ts`, tag `@real-slack`) checks the session, starts the stack on `localhost:3015` with the Avazal Dev Slack app (`SLACK_DEV_APP_CLIENT_ID`/`SECRET`), signs the QA desktop app in, loads the session into `persist:slack`, connects the workspace through Slack OAuth in a browser holding the session (one "Allow" click), sets the workspace import mode to all channels (owner connects default to selected channels), waits for `#parity` to sync, has Jim Bob post through the API and waits for it in Avazal, sends a reply from Avazal's composer and reads it back through the API, then deletes both messages. Four consecutive local runs passed in 27-40 seconds.
+
 ## Blockers
 
-1. Slack Avazal E2E app (`A0CEF0ZJKQE` in `avazal.slack.com`) exists with user scopes and redirect `http://127.0.0.1:53683/callback`. Its client id and secret must be copied into Infisical `avazal` `dev` `/e2e` as `SLACK_E2E_CLIENT_ID` and `SLACK_E2E_CLIENT_SECRET` by a person; reading them off the settings page is blocked for agents. It was also installed for Charlie automatically when created; that token is unused.
-2. Slack shows a reCAPTCHA to automated email-code sign-in from a headless browser (seen 3 November 2026). Jim Bob's install and Parity Tester's first session therefore need one human sign-in each, and T3 must reuse stored sessions rather than log in per run. The Gmail token can still read Slack codes for a person completing that sign-in.
-3. T3 specs (Avazal QA connected to the real workspace) are not written. They need the server-side Slack OAuth against the Avazal Dev app on port 3015 and the two items above.
-4. GitHub Actions is blocked by billing.
+1. Cursor is not set up.
+2. GitHub Actions is blocked by billing.
 
 ## Risks
 

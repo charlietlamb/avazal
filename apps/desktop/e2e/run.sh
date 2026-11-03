@@ -15,10 +15,12 @@ fi
 ELECTRON_EXEC_PATH="$(bash "$DESKTOP/scripts/dev-app.sh" qa)"
 export ELECTRON_EXEC_PATH
 export E2E_RUN="${E2E_RUN:-desktop_$$}"
-export SLACK_CLIENT_ID=e2e SLACK_CLIENT_SECRET=e2e
-export SLACK_API_URL="http://127.0.0.1:9/slack/api"
-export SLACK_AUTHORIZATION_URL="http://127.0.0.1:9/slack/authorize"
-export SLACK_TOKEN_URL="http://127.0.0.1:9/slack/token"
+if [[ -z "${E2E_REAL_SLACK:-}" ]]; then
+  export SLACK_CLIENT_ID=e2e SLACK_CLIENT_SECRET=e2e
+  export SLACK_API_URL="http://127.0.0.1:9/slack/api"
+  export SLACK_AUTHORIZATION_URL="http://127.0.0.1:9/slack/authorize"
+  export SLACK_TOKEN_URL="http://127.0.0.1:9/slack/token"
+fi
 BUILD_NODE_OPTIONS="${NODE_OPTIONS:-}"
 if [[ "$BUILD_NODE_OPTIONS" != *max-old-space-size* ]]; then
   BUILD_NODE_OPTIONS="${BUILD_NODE_OPTIONS:+$BUILD_NODE_OPTIONS }--max-old-space-size=8192"
