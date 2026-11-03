@@ -3,7 +3,7 @@ import {
   type AttachmentUploadRequest,
 } from "@avazal/schema/attachment";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const ATTACHMENTS_PATH = "/v1/mail/attachments";
 

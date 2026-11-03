@@ -1,7 +1,7 @@
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import type { DialogState } from "@/components/dev/chat-dialog-scenes";
 import { FIXTURE_DIRECTORY_BACKEND as base } from "@/components/dev/chat-directory-backend";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 export function dialogResult<A>(
   state: DialogState,
@@ -11,7 +11,7 @@ export function dialogResult<A>(
     return new Promise(() => undefined);
   }
   if (state === "failed") {
-    return Promise.reject(new MailRequestError("/v1/chat/preview", 500));
+    return Promise.reject(new ApiError("/v1/chat/preview", 500));
   }
   return operation();
 }

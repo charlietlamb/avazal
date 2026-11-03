@@ -3,7 +3,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { request } from "@/mail/mail-api";
+import { request } from "@/lib/api";
 
 export const json = async (path: string, init?: RequestInit) =>
   (await request(path, init)).json();

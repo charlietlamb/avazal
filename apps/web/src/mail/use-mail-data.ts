@@ -5,8 +5,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { isNotFound } from "@/lib/api";
 import { freshestRow } from "@/mail/cached-thread-row";
-import { isNotFound } from "@/mail/mail-api";
 import { inboxQuery, refreshMail, threadQuery } from "@/mail/mail-queries";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import type { MailView } from "@/mail/mail-view";

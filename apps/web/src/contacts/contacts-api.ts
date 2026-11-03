@@ -16,8 +16,8 @@ import {
 import { Schema } from "effect";
 import { STREAMED } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { jsonBody, request } from "@/lib/api";
 import type { Address } from "@/mail/addresses";
-import { jsonBody, request } from "@/mail/mail-api";
 
 const CONTACTS_PATH = "/v1/contacts";
 const CONTACTS_STALE_MS = 60_000;

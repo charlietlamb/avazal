@@ -22,7 +22,7 @@ import {
   messagePath,
   workspacePath,
 } from "@/chat/chat-http";
-import { jsonBody, MailRequestError, request } from "@/mail/mail-api";
+import { ApiError, jsonBody, request } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
 const decodeMessage = Schema.decodeUnknownSync(ChatMessage);
@@ -191,7 +191,7 @@ const postForm = (
         return;
       }
       reject(
-        new MailRequestError(
+        new ApiError(
           path,
           xhr.status,
           body,
@@ -199,7 +199,7 @@ const postForm = (
         )
       );
     };
-    xhr.onerror = () => reject(new MailRequestError(path, 0));
+    xhr.onerror = () => reject(new ApiError(path, 0));
     xhr.send(form);
   });
 

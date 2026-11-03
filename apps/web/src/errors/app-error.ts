@@ -30,8 +30,8 @@ import {
   SendNeedsConfirmation,
 } from "@avazal/schema/send-errors";
 import { Option, Schema } from "effect";
+import { ApiError } from "@/lib/api";
 import { AuthRequestError } from "@/lib/auth-client";
-import { MailRequestError } from "@/mail/mail-api";
 
 const Context = {
   message: Schema.NullOr(Schema.String),
@@ -218,7 +218,7 @@ const unknownError = (message: string | null): AppError => ({
 });
 
 export const toAppError = (error: unknown): AppError => {
-  if (error instanceof MailRequestError) {
+  if (error instanceof ApiError) {
     const byStatus = () =>
       fromStatus(error.status, { message: null, traceId: error.traceId });
     const fromServer = Option.getOrElse(

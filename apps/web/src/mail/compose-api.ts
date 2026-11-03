@@ -17,13 +17,8 @@ import {
 import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Option, Schema } from "effect";
+import { ApiError, isNotFound, jsonBody, request } from "@/lib/api";
 import type { ComposeInput } from "@/mail/compose-saver";
-import {
-  isNotFound,
-  jsonBody,
-  MailRequestError,
-  request,
-} from "@/mail/mail-api";
 
 const COMPOSE_PATH = "/v1/mail/compose";
 
@@ -112,7 +107,7 @@ export const fetchComposeSenders = async (
 };
 
 const problemOf = (error: unknown) =>
-  error instanceof MailRequestError
+  error instanceof ApiError
     ? Option.getOrNull(decodeProblem(error.body))
     : null;
 

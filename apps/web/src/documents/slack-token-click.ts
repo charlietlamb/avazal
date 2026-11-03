@@ -1,4 +1,5 @@
 import { readSlackToken, type SlackToken } from "@/documents/slack-tokens";
+import { isPlainClick } from "@/lib/plain-click";
 
 export type SlackTokenTarget =
   | { readonly kind: "member"; readonly id: string }
@@ -45,9 +46,7 @@ const tokenAt = (target: EventTarget | null) => {
 export const openSlackTokenOnClick =
   (open: (target: SlackTokenTarget) => boolean) => (event: TokenClick) => {
     const raw = tokenAt(event.target);
-    const plain =
-      event.button === 0 &&
-      !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+    const plain = isPlainClick(event);
     const target = raw === null ? null : slackTokenTarget(readSlackToken(raw));
     if (target !== null && plain && open(target)) {
       event.preventDefault();

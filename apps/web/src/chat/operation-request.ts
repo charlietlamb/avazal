@@ -4,7 +4,7 @@ import {
   OperationReceipt,
 } from "@avazal/schema/chat-operation-result";
 import { Option, Schema } from "effect";
-import { jsonBody, MailRequestError, request } from "@/mail/mail-api";
+import { ApiError, jsonBody, request } from "@/lib/api";
 
 const forgetConfirmedReceipt = (id: string) => {
   for (const key of Object.keys(localStorage)) {
@@ -79,7 +79,7 @@ export const operationRequest = async <A>(
     if (typeof error === "object" && error !== null) {
       receipts.set(error, id);
     }
-    if (error instanceof MailRequestError) {
+    if (error instanceof ApiError) {
       const failure = rejected(error.body);
       if (
         Option.isSome(failure) &&

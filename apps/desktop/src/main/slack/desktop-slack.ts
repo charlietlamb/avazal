@@ -117,7 +117,6 @@ export const makeDesktopSlack = ({
 
   return {
     onApiResult,
-    syncSnapshots,
     sync: (force: boolean) => {
       syncSnapshots();
       withImport((slack) => slack.refresh(force));

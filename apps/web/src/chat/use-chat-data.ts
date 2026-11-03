@@ -26,7 +26,7 @@ import { slackImporter } from "@/chat/slack-importer";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
-import { isNotFound } from "@/mail/mail-api";
+import { isNotFound } from "@/lib/api";
 
 const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
   data === undefined ? null : data.items.length;

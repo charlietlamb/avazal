@@ -3,6 +3,7 @@ import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { List } from "@avazal/ui/components/list";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsLane } from "@/components/settings/settings-lane";
@@ -24,7 +25,7 @@ export function MailboxRow({
   readonly onReimport: () => Promise<unknown>;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const [reimporting, setReimporting] = useState(false);
+  const reimport = useMutation({ mutationFn: onReimport });
   const view = mailboxRowView(mailbox);
   return (
     <>
@@ -47,15 +48,12 @@ export function MailboxRow({
             <span className="flex items-center gap-1.5">
               {REIMPORTABLE.has(mailbox.status) ? (
                 <Button
-                  disabled={reimporting}
-                  onClick={async () => {
-                    setReimporting(true);
-                    await onReimport().finally(() => setReimporting(false));
-                  }}
+                  disabled={reimport.isPending}
+                  onClick={() => reimport.mutate()}
                   size="mail"
                   variant="line"
                 >
-                  {reimporting ? "Re-importing…" : "Re-import"}
+                  {reimport.isPending ? "Re-importing…" : "Re-import"}
                 </Button>
               ) : null}
               <Button

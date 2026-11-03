@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 import { toThreadState } from "@/mail/use-mail-data";
 
 const THREAD = "mthr_1";
-const serverError = new MailRequestError(`/v1/mail/threads/${THREAD}`, 500);
+const serverError = new ApiError(`/v1/mail/threads/${THREAD}`, 500);
 
 test("a thread still on its first attempt is loading", () => {
   expect(
@@ -53,7 +53,7 @@ test("a missing thread is reported as gone", () => {
       THREAD,
       {
         data: undefined,
-        error: new MailRequestError(`/v1/mail/threads/${THREAD}`, 404),
+        error: new ApiError(`/v1/mail/threads/${THREAD}`, 404),
         failureReason: null,
       },
       null

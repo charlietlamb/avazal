@@ -1,7 +1,7 @@
 import type { ChatRejected } from "@avazal/schema/chat-api";
 import type { OutboxStatus } from "@/chat/composer/outbox";
 import { reasonOf, rejectionOf } from "@/chat/surface-errors";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const SERVER_ERROR = 500;
 const NETWORK_FAILURE = /^(Failed to fetch|Load failed|NetworkError)/;
@@ -19,7 +19,7 @@ export const failureReason = (error: unknown, service: string) => {
   if (error instanceof TypeError && NETWORK_FAILURE.test(error.message)) {
     return UNREACHABLE;
   }
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return "Something went wrong";
   }
   const rejected = rejectionOf(error);
@@ -51,7 +51,7 @@ export const sendFailureStatus = (
   error: unknown,
   service: string
 ): SendFailureStatus => {
-  if (!(error instanceof MailRequestError)) {
+  if (!(error instanceof ApiError)) {
     return UNCONFIRMED;
   }
   const rejected = rejectionOf(error);

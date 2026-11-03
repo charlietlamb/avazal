@@ -5,7 +5,7 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const DELAY_MS = 700;
 const PROGRESS_STEPS = 5;
@@ -60,7 +60,7 @@ export const fixtureBackend = ({
     send: async (conversationId: ConversationId, body) => {
       await wait(DELAY_MS);
       if (plainText(body.content).toLowerCase().includes(FAIL_WORD)) {
-        throw new MailRequestError("/dev/send", 502);
+        throw new ApiError("/dev/send", 502);
       }
       const at = clock();
       const message: ChatMessage = {
@@ -122,7 +122,7 @@ export const fixtureBackend = ({
         options.onProgress?.((step + 1) / PROGRESS_STEPS);
       }
       if (name.toLowerCase().includes(FAIL_WORD)) {
-        throw new MailRequestError("/dev/upload", 500);
+        throw new ApiError("/dev/upload", 500);
       }
       return {
         fileId: ExternalId.make(`F${Date.now()}`),

@@ -11,8 +11,8 @@ import {
 import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
 import { labelEditorMode } from "@/labels/label-editor-mode";
 import { labelSaveError } from "@/labels/label-save-error";
+import { ApiError } from "@/lib/api";
 import { nextLabelColor } from "@/mail/label-colors";
-import { MailRequestError } from "@/mail/mail-api";
 import { withLabel, withThreadLabel } from "@/mail/thread-labels";
 
 describe("labelEditorMode", () => {
@@ -56,9 +56,7 @@ describe("labelSaveError", () => {
   });
 
   test("an untagged conflict asks to retry", () => {
-    expect(
-      labelSaveError(new MailRequestError("/v1/mail/labels", 409))
-    ).toEqual({
+    expect(labelSaveError(new ApiError("/v1/mail/labels", 409))).toEqual({
       message: "Couldn't save. Check your connection and try again.",
       onName: false,
     });

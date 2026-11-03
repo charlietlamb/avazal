@@ -19,7 +19,7 @@ import {
 import { Schema } from "effect";
 import { conversationPath, json, workspacePath } from "@/chat/chat-http";
 import { fileUrl } from "@/chat/file-urls";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const decodeFiles = Schema.decodeUnknownSync(FilesPage);
 const decodeHuddles = Schema.decodeUnknownSync(HuddlesPage);

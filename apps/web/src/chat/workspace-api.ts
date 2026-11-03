@@ -13,7 +13,7 @@ import {
 } from "@avazal/schema/chat-sidebar-sections";
 import { Schema } from "effect";
 import { json, workspacePath } from "@/chat/chat-http";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 export const disconnectChatAccount = async (accountId: ChatAccountId) => {
   const response = await request(`/v1/chat/accounts/${accountId}`, {

@@ -1,6 +1,6 @@
 import { Hold, type HoldExpiry } from "@avazal/schema/holds";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const PATH = "/v1/scheduling/holds";
 

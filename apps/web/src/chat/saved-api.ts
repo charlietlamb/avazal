@@ -18,7 +18,7 @@ import {
 import { MessageList } from "@avazal/schema/chat-surfaces";
 import { Schema } from "effect";
 import { json, workspacePath } from "@/chat/chat-http";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const decodeDrafts = Schema.decodeUnknownSync(DraftsPage);
 const decodeDraft = Schema.decodeUnknownSync(ChatDraft);
