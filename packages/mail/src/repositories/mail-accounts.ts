@@ -49,6 +49,11 @@ export interface SendingMailbox {
   readonly userId: string;
 }
 
+export interface MailboxScope {
+  readonly organizationId: string;
+  readonly userId?: string;
+}
+
 export interface MailAccountsShape {
   readonly applySignal: (
     accountId: MailAccountId,
@@ -86,7 +91,7 @@ export interface MailAccountsShape {
     now: Date
   ) => Effect.Effect<boolean>;
   readonly sendingMailboxes: (
-    owner?: Session
+    scope?: MailboxScope
   ) => Effect.Effect<readonly SendingMailbox[]>;
   readonly status: (
     accountId: MailAccountId
@@ -249,7 +254,7 @@ export const MailAccountsLive = Layer.effect(
           Effect.withSpan("MailAccounts.recordGrant"),
           Effect.annotateLogs({ accountId })
         ),
-      sendingMailboxes: (owner) =>
+      sendingMailboxes: (scope) =>
         query(() =>
           db
             .select({
@@ -266,12 +271,12 @@ export const MailAccountsLive = Layer.effect(
               and(
                 isNotNull(mailAccount.email),
                 ne(mailAccount.status, "Disconnected"),
-                owner
-                  ? and(
-                      eq(mailAccount.organizationId, owner.organizationId),
-                      eq(mailAccount.userId, owner.userId)
-                    )
-                  : undefined
+                scope
+                  ? eq(mailAccount.organizationId, scope.organizationId)
+                  : undefined,
+                scope?.userId === undefined
+                  ? undefined
+                  : eq(mailAccount.userId, scope.userId)
               )
             )
             .orderBy(asc(mailAccount.createdAt), asc(mailAccount.id))
