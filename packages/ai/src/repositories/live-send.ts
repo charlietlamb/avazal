@@ -1,11 +1,11 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailOutbox } from "@avazal/db/schema";
 import { MailOutbox } from "@avazal/mail/sealed-tables";
 import { LiveSend } from "@avazal/schema/mail-ai";
 import type { HeldReason, OutboxSource } from "@avazal/schema/outbox";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 type Db = typeof Database.Service;
 
@@ -32,28 +32,31 @@ export const liveSend = (db: Db, source: OutboxSource, sourceId: string) =>
     .limit(1)
     .then(([row]) => (row === undefined ? undefined : decodeLiveSend(row)));
 
-export const heldSend = async (
+export const heldSend = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   source: OutboxSource,
   sourceId: string
-): Promise<HeldReason | null> => {
-  const [latest] = await db
-    .select({
-      id: mailOutbox.id,
-      accountId: mailOutbox.accountId,
-      status: mailOutbox.status,
-      lastError: mailOutbox.lastError,
-    })
-    .from(mailOutbox)
-    .where(
-      and(eq(mailOutbox.source, source), eq(mailOutbox.sourceId, sourceId))
-    )
-    .orderBy(desc(mailOutbox.createdAt))
-    .limit(1);
-  if (latest?.status !== "failed") {
-    return null;
-  }
-  const [opened] = await sealed.open(MailOutbox, [latest]);
-  return opened?.lastError?._tag === "Held" ? opened.lastError.reason : null;
-};
+): Effect.Effect<HeldReason | null> =>
+  Effect.gen(function* () {
+    const [latest] = yield* Effect.promise(() =>
+      db
+        .select({
+          id: mailOutbox.id,
+          accountId: mailOutbox.accountId,
+          status: mailOutbox.status,
+          lastError: mailOutbox.lastError,
+        })
+        .from(mailOutbox)
+        .where(
+          and(eq(mailOutbox.source, source), eq(mailOutbox.sourceId, sourceId))
+        )
+        .orderBy(desc(mailOutbox.createdAt))
+        .limit(1)
+    );
+    if (latest?.status !== "failed") {
+      return null;
+    }
+    const [opened] = yield* sealed.open(MailOutbox, [latest]);
+    return opened?.lastError?._tag === "Held" ? opened.lastError.reason : null;
+  });

@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailComposeDraft, user } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
@@ -11,7 +11,7 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { formatAddress, Recipient } from "@avazal/schema/recipient";
 import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { freeToSend } from "./outbox-link";
 
 type Db = typeof Database.Service;
@@ -52,42 +52,45 @@ type StoredCompose = Pick<
   keyof typeof draftColumns | "accountId"
 >;
 
-const openDrafts = async (
-  sealed: SealedTablesAsync,
+const openDrafts = (
+  sealed: SealedTablesShape,
   rows: readonly StoredCompose[]
 ) =>
-  (await sealed.open(ComposeDrafts, rows)).map(
-    ({ fromAddress, ...row }) =>
-      new ComposeDraft(decodeDraft({ ...row, from: fromAddress }))
+  Effect.map(sealed.open(ComposeDrafts, rows), (opened) =>
+    opened.map(
+      ({ fromAddress, ...row }) =>
+        new ComposeDraft(decodeDraft({ ...row, from: fromAddress }))
+    )
   );
 
-const firstDraft = async (
-  sealed: SealedTablesAsync,
+const firstDraft = (
+  sealed: SealedTablesShape,
   rows: readonly StoredCompose[]
-) => (await openDrafts(sealed, rows))[0];
+) => Effect.map(openDrafts(sealed, rows), (drafts) => drafts[0]);
 
-const sealFields = async (
-  sealed: SealedTablesAsync,
+const sealFields = (
+  sealed: SealedTablesShape,
   draft: { readonly accountId: string; readonly id: ComposeDraftId },
   fields: ComposeFields
-) => {
-  const [cells] = await sealed.seal(ComposeDrafts, [
-    {
-      ...draft,
-      fromAddress: fields.from,
-      to: fields.to.map(formatAddress),
-      cc: fields.cc.map(formatAddress),
-      bcc: fields.bcc.map(formatAddress),
-      subject: fields.subject,
-      body: fields.body,
-      attachments: fields.attachments,
-    },
-  ]);
-  if (cells === undefined) {
-    throw new Error("compose draft was not sealed");
-  }
-  return cells;
-};
+) =>
+  Effect.gen(function* () {
+    const [cells] = yield* sealed.seal(ComposeDrafts, [
+      {
+        ...draft,
+        fromAddress: fields.from,
+        to: fields.to.map(formatAddress),
+        cc: fields.cc.map(formatAddress),
+        bcc: fields.bcc.map(formatAddress),
+        subject: fields.subject,
+        body: fields.body,
+        attachments: fields.attachments,
+      },
+    ]);
+    if (cells === undefined) {
+      return yield* Effect.die(new Error("compose draft was not sealed"));
+    }
+    return cells;
+  });
 
 const ownedBy = (owner: Session) =>
   and(
@@ -101,19 +104,18 @@ export const ownedDraft = (owner: Session, id: ComposeDraftId) =>
 const listed = (owner: Session) =>
   and(ownedBy(owner), freeToSend(mailComposeDraft.outboxId));
 
-export const listComposeDrafts = async (
+export const listComposeDrafts = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   owner: Session
 ) =>
-  openDrafts(
-    sealed,
-    await db
+  Effect.promise(() =>
+    db
       .select(draftColumns)
       .from(mailComposeDraft)
       .where(listed(owner))
       .orderBy(desc(mailComposeDraft.updatedAt), asc(mailComposeDraft.id))
-  );
+  ).pipe(Effect.flatMap((rows) => openDrafts(sealed, rows)));
 
 export const countComposeDrafts = (db: Db, owner: Session) =>
   db
@@ -122,19 +124,15 @@ export const countComposeDrafts = (db: Db, owner: Session) =>
     .where(listed(owner))
     .then(([row]) => row?.total ?? 0);
 
-export const findComposeDraft = async (
+export const findComposeDraft = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   owner: Session,
   id: ComposeDraftId
 ) =>
-  firstDraft(
-    sealed,
-    await db
-      .select(draftColumns)
-      .from(mailComposeDraft)
-      .where(ownedDraft(owner, id))
-  );
+  Effect.promise(() =>
+    db.select(draftColumns).from(mailComposeDraft).where(ownedDraft(owner, id))
+  ).pipe(Effect.flatMap((rows) => firstDraft(sealed, rows)));
 
 export const senderMailbox = (
   db: Db,
@@ -165,61 +163,67 @@ export const senderMailbox = (
           })
     );
 
-export const insertComposeDraft = async (
+export const insertComposeDraft = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   owner: Session,
   draft: NewComposeDraft
-) => {
-  const cells = await sealFields(sealed, draft, draft.fields);
-  const rows = await db
-    .insert(mailComposeDraft)
-    .values({
-      ...cells,
-      organizationId: owner.organizationId,
-      userId: owner.userId,
-      createdAt: draft.now,
-      updatedAt: draft.now,
-    })
-    .returning(draftColumns);
-  const [inserted] = await openDrafts(sealed, rows);
-  if (inserted === undefined) {
-    throw new Error("compose draft was not inserted");
-  }
-  return inserted;
-};
+) =>
+  Effect.gen(function* () {
+    const cells = yield* sealFields(sealed, draft, draft.fields);
+    const rows = yield* Effect.promise(() =>
+      db
+        .insert(mailComposeDraft)
+        .values({
+          ...cells,
+          organizationId: owner.organizationId,
+          userId: owner.userId,
+          createdAt: draft.now,
+          updatedAt: draft.now,
+        })
+        .returning(draftColumns)
+    );
+    const [inserted] = yield* openDrafts(sealed, rows);
+    if (inserted === undefined) {
+      return yield* Effect.die(new Error("compose draft was not inserted"));
+    }
+    return inserted;
+  });
 
-export const saveComposeDraft = async (
+export const saveComposeDraft = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   owner: Session,
   id: ComposeDraftId,
   fields: ComposeFields,
   now: Date
-) => {
-  const [stored] = await db
-    .select({ accountId: mailComposeDraft.accountId })
-    .from(mailComposeDraft)
-    .where(ownedDraft(owner, id));
-  if (stored === undefined) {
-    return;
-  }
-  const { accountId, ...cells } = await sealFields(
-    sealed,
-    { id, accountId: stored.accountId },
-    fields
-  );
-  return firstDraft(
-    sealed,
-    await db
-      .update(mailComposeDraft)
-      .set({ ...cells, updatedAt: now })
-      .where(
-        and(ownedDraft(owner, id), eq(mailComposeDraft.accountId, accountId))
-      )
-      .returning(draftColumns)
-  );
-};
+) =>
+  Effect.gen(function* () {
+    const [stored] = yield* Effect.promise(() =>
+      db
+        .select({ accountId: mailComposeDraft.accountId })
+        .from(mailComposeDraft)
+        .where(ownedDraft(owner, id))
+    );
+    if (stored === undefined) {
+      return;
+    }
+    const { accountId, ...cells } = yield* sealFields(
+      sealed,
+      { id, accountId: stored.accountId },
+      fields
+    );
+    const rows = yield* Effect.promise(() =>
+      db
+        .update(mailComposeDraft)
+        .set({ ...cells, updatedAt: now })
+        .where(
+          and(ownedDraft(owner, id), eq(mailComposeDraft.accountId, accountId))
+        )
+        .returning(draftColumns)
+    );
+    return yield* firstDraft(sealed, rows);
+  });
 
 export const removeComposeDraft = (
   db: Db,

@@ -1,5 +1,4 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
@@ -11,7 +10,7 @@ import {
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
-import { Context, DateTime, Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer, Runtime } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { SEED_LABELS } from "../domain/seed-labels";
 import { type LabelsWrite, writeLabels } from "./label-assignments";
@@ -83,7 +82,7 @@ export const LabelStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const sealedAsync = yield* sealedTablesAsync;
+    const run = Runtime.runPromise(yield* Effect.runtime<never>());
     const fromSender = (label: { accountId: string; senderEmail: string }) =>
       sealed.lookup(
         MailMessages,
@@ -91,8 +90,8 @@ export const LabelStoreLive = Layer.effect(
         label.accountId,
         label.senderEmail
       );
-    const query = <A>(name: string, run: () => Promise<A>) =>
-      Effect.promise(run).pipe(Effect.withSpan(`LabelStore.${name}`));
+    const query = <A>(name: string, use: () => Promise<A>) =>
+      Effect.promise(use).pipe(Effect.withSpan(`LabelStore.${name}`));
 
     const seeded = (owner: Session) =>
       Effect.gen(function* () {
@@ -100,15 +99,17 @@ export const LabelStoreLive = Layer.effect(
           Effect.map(newLabelId, (id) => ({ ...seed, id }))
         );
         const at = yield* DateTime.nowAsDate;
-        yield* query("seed", () =>
-          seedLabels(db, sealedAsync, owner, seeds, at)
+        yield* seedLabels(db, sealed, owner, seeds, at).pipe(
+          Effect.withSpan("LabelStore.seed")
         );
       });
 
     const list = (owner: Session) =>
       Effect.zipRight(
         seeded(owner),
-        query("list", () => listLabels(db, sealedAsync, owner.userId))
+        listLabels(db, sealed, owner.userId).pipe(
+          Effect.withSpan("LabelStore.list")
+        )
       ).pipe(Effect.annotateLogs({ userId: owner.userId }));
 
     return LabelStore.of({
@@ -127,30 +128,36 @@ export const LabelStoreLive = Layer.effect(
           yield* seeded(owner);
           const label = { ...input, id: yield* newLabelId };
           const at = yield* DateTime.nowAsDate;
-          return yield* query("create", () =>
-            createLabel(db, sealedAsync, owner, label, at)
+          return yield* createLabel(db, sealed, run, owner, label, at).pipe(
+            Effect.withSpan("LabelStore.create")
           );
         }).pipe(Effect.annotateLogs({ userId: owner.userId })),
       update: (owner, labelId, input) =>
         Effect.gen(function* () {
           yield* seeded(owner);
           const at = yield* DateTime.nowAsDate;
-          return yield* query("update", () =>
-            updateLabel(db, sealedAsync, owner, { ...input, id: labelId }, at)
-          );
+          return yield* updateLabel(
+            db,
+            sealed,
+            run,
+            owner,
+            { ...input, id: labelId },
+            at
+          ).pipe(Effect.withSpan("LabelStore.update"));
         }).pipe(Effect.annotateLogs({ labelId })),
       remove: (owner, labelId) =>
         query("remove", () => removeLabel(db, owner.userId, labelId)).pipe(
           Effect.annotateLogs({ labelId })
         ),
       senderOverrides: (accountId, senderEmail) =>
-        query("senderOverrides", () =>
-          senderLabelOverrides(db, sealedAsync, accountId, senderEmail)
-        ).pipe(Effect.annotateLogs({ accountId })),
+        senderLabelOverrides(db, sealed, accountId, senderEmail).pipe(
+          Effect.withSpan("LabelStore.senderOverrides"),
+          Effect.annotateLogs({ accountId })
+        ),
       writeSenderLabel: (write) =>
         Effect.flatMap(fromSender(write), (sender) =>
-          query("writeSenderLabel", () =>
-            writeSenderLabel(db, sealedAsync, sender, write)
+          writeSenderLabel(db, sealed, sender, write).pipe(
+            Effect.withSpan("LabelStore.writeSenderLabel")
           )
         ).pipe(
           Effect.annotateLogs({
@@ -160,8 +167,8 @@ export const LabelStoreLive = Layer.effect(
         ),
       clearSenderLabel: (clear) =>
         Effect.flatMap(fromSender(clear), (sender) =>
-          query("clearSenderLabel", () =>
-            clearSenderLabel(db, sealedAsync, sender, clear)
+          clearSenderLabel(db, sealed, sender, clear).pipe(
+            Effect.withSpan("LabelStore.clearSenderLabel")
           )
         ).pipe(
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),

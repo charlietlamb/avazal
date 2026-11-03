@@ -1,37 +1,37 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage, senderOverride } from "@avazal/db/schema";
 import { isInbound } from "@avazal/mail/provider-labels";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, type SQL, sql } from "drizzle-orm";
+import { Effect } from "effect";
 import { SenderOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
 
 const isSender = (
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   accountId: string,
   senderEmail: string
 ) => sealed.lookup(SenderOverrides, "senderLookup", accountId, senderEmail);
 
-export const overrideAction = async (
+export const overrideAction = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   accountId: string,
   senderEmail: string
-) => {
-  const [row] = await db
-    .select({ action: senderOverride.action })
-    .from(senderOverride)
-    .where(
-      and(
-        eq(senderOverride.accountId, accountId),
-        await isSender(sealed, accountId, senderEmail)
-      )
+) =>
+  Effect.gen(function* () {
+    const sender = yield* isSender(sealed, accountId, senderEmail);
+    const [row] = yield* Effect.promise(() =>
+      db
+        .select({ action: senderOverride.action })
+        .from(senderOverride)
+        .where(and(eq(senderOverride.accountId, accountId), sender))
     );
-  return row?.action;
-};
+    return row?.action;
+  });
 
 export const accountOrganization = (
   db: Db,
@@ -58,45 +58,51 @@ export interface OverrideWrite {
   readonly senderEmail: string;
 }
 
-export const writeOverride = async (
+export const writeOverride = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   write: OverrideWrite
-) => {
-  if (write.action === null) {
-    await db
-      .delete(senderOverride)
-      .where(
-        and(
-          eq(senderOverride.accountId, write.accountId),
-          await isSender(sealed, write.accountId, write.senderEmail)
-        )
+) =>
+  Effect.gen(function* () {
+    const action = write.action;
+    if (action === null) {
+      const sender = yield* isSender(
+        sealed,
+        write.accountId,
+        write.senderEmail
       );
-    return;
-  }
-  const [cells] = await sealed.seal(SenderOverrides, [
-    {
-      organizationId: write.organizationId,
-      accountId: write.accountId,
-      senderEmail: write.senderEmail,
-    },
-  ]);
-  if (cells === undefined) {
-    return;
-  }
-  await db
-    .insert(senderOverride)
-    .values({
-      ...cells,
-      action: write.action,
-      createdAt: write.now,
-      updatedAt: write.now,
-    })
-    .onConflictDoUpdate({
-      target: [senderOverride.accountId, senderOverride.senderLookup],
-      set: { action: write.action, updatedAt: write.now },
-    });
-};
+      yield* Effect.promise(() =>
+        db
+          .delete(senderOverride)
+          .where(and(eq(senderOverride.accountId, write.accountId), sender))
+      );
+      return;
+    }
+    const [cells] = yield* sealed.seal(SenderOverrides, [
+      {
+        organizationId: write.organizationId,
+        accountId: write.accountId,
+        senderEmail: write.senderEmail,
+      },
+    ]);
+    if (cells === undefined) {
+      return;
+    }
+    yield* Effect.promise(() =>
+      db
+        .insert(senderOverride)
+        .values({
+          ...cells,
+          action,
+          createdAt: write.now,
+          updatedAt: write.now,
+        })
+        .onConflictDoUpdate({
+          target: [senderOverride.accountId, senderOverride.senderLookup],
+          set: { action, updatedAt: write.now },
+        })
+    );
+  });
 
 const OPEN_THREAD_LIMIT = 200;
 

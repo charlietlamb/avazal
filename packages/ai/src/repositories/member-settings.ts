@@ -1,8 +1,9 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { memberSettings } from "@avazal/db/schema";
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { and, eq } from "drizzle-orm";
+import { Effect } from "effect";
 import { AiMemberSettings } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -30,43 +31,46 @@ const settingsColumns = {
   aiInstructions: memberSettings.aiInstructions,
 };
 
-export const readSettings = async (
+export const readSettings = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   owner: SettingsOwner
-): Promise<AiSettings> => {
-  const rows = await db
-    .select(settingsColumns)
-    .from(memberSettings)
-    .where(ownSettings(owner));
-  const [row] = await sealed.open(AiMemberSettings, rows);
-  return {
-    draftsEnabled: row?.aiDraftsEnabled ?? false,
-    instructions: row?.aiInstructions ?? "",
-  };
-};
+): Effect.Effect<AiSettings> =>
+  Effect.gen(function* () {
+    const rows = yield* Effect.promise(() =>
+      db.select(settingsColumns).from(memberSettings).where(ownSettings(owner))
+    );
+    const [row] = yield* sealed.open(AiMemberSettings, rows);
+    return {
+      draftsEnabled: row?.aiDraftsEnabled ?? false,
+      instructions: row?.aiInstructions ?? "",
+    };
+  });
 
-export const writeSettings = async (
+export const writeSettings = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   owner: SettingsOwner,
   settings: AiSettings,
   now: Date
-) => {
-  const [cells] = await sealed.seal(AiMemberSettings, [
-    { ...owner, aiInstructions: settings.instructions },
-  ]);
-  if (cells === undefined) {
+) =>
+  Effect.gen(function* () {
+    const [cells] = yield* sealed.seal(AiMemberSettings, [
+      { ...owner, aiInstructions: settings.instructions },
+    ]);
+    if (cells === undefined) {
+      return settings;
+    }
+    const values = {
+      aiDraftsEnabled: settings.draftsEnabled,
+      aiInstructions: cells.aiInstructions,
+      updatedAt: now,
+    };
+    yield* Effect.promise(() =>
+      db
+        .insert(memberSettings)
+        .values({ ...owner, ...values, createdAt: now })
+        .onConflictDoUpdate({ target: settingsTarget, set: values })
+    );
     return settings;
-  }
-  const values = {
-    aiDraftsEnabled: settings.draftsEnabled,
-    aiInstructions: cells.aiInstructions,
-    updatedAt: now,
-  };
-  await db
-    .insert(memberSettings)
-    .values({ ...owner, ...values, createdAt: now })
-    .onConflictDoUpdate({ target: settingsTarget, set: values });
-  return settings;
-};
+  });

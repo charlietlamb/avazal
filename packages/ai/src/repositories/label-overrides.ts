@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import {
   mailMessage,
@@ -10,7 +10,7 @@ import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import { isInbound } from "@avazal/mail/provider-labels";
 import { LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
 import { and, eq, type SQL, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { classifiedEvent } from "./label-assignments";
 import { SmartLabelOverrides } from "./sealed-tables";
@@ -22,32 +22,38 @@ const decodeLabelId = Schema.decodeUnknownSync(SmartLabelId);
 const ALWAYS_PROBABILITY = 1;
 
 const isSender = (
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   accountId: string,
   senderEmail: string
 ) => sealed.lookup(SmartLabelOverrides, "senderLookup", accountId, senderEmail);
 
-export const senderLabelOverrides = async (
+export const senderLabelOverrides = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   accountId: string,
   senderEmail: string
-): Promise<LabelOverrides> => {
-  const sender = await isSender(sealed, accountId, senderEmail);
-  return db
-    .select({
-      labelId: smartLabelOverride.labelId,
-      mode: smartLabelOverride.mode,
-    })
-    .from(smartLabelOverride)
-    .where(and(eq(smartLabelOverride.accountId, accountId), sender))
-    .then(
-      (rows) =>
-        new Map(
-          rows.map((row) => [decodeLabelId(row.labelId), decodeMode(row.mode)])
+): Effect.Effect<LabelOverrides> =>
+  Effect.gen(function* () {
+    const sender = yield* isSender(sealed, accountId, senderEmail);
+    return yield* Effect.promise(() =>
+      db
+        .select({
+          labelId: smartLabelOverride.labelId,
+          mode: smartLabelOverride.mode,
+        })
+        .from(smartLabelOverride)
+        .where(and(eq(smartLabelOverride.accountId, accountId), sender))
+        .then(
+          (rows) =>
+            new Map(
+              rows.map((row) => [
+                decodeLabelId(row.labelId),
+                decodeMode(row.mode),
+              ])
+            )
         )
     );
-};
+  });
 
 interface SenderLabel {
   readonly accountId: MailAccountId;
@@ -69,92 +75,98 @@ const senderMessages = (fromSender: SQL, write: SenderLabel) =>
       AND ${isInbound(mailMessage.providerLabels)}
       AND ${fromSender}`;
 
-export const writeSenderLabel = async (
+export const writeSenderLabel = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   fromSender: SQL,
   write: SenderLabelWrite
-) => {
-  const [cells] = await sealed.seal(SmartLabelOverrides, [
-    {
-      labelId: write.labelId,
-      accountId: write.accountId,
-      organizationId: write.organizationId,
-      senderEmail: write.senderEmail,
-    },
-  ]);
-  if (cells === undefined) {
-    return 0;
-  }
-  return db.transaction(async (tx) => {
-    await lockAccount(tx, write.accountId);
-    await tx
-      .insert(smartLabelOverride)
-      .values({
-        ...cells,
-        mode: write.mode,
-        createdAt: write.now,
-        updatedAt: write.now,
-      })
-      .onConflictDoUpdate({
-        target: [
-          smartLabelOverride.labelId,
-          smartLabelOverride.accountId,
-          smartLabelOverride.senderLookup,
-        ],
-        set: { mode: write.mode, updatedAt: write.now },
-      });
-    const changed =
-      write.mode === "always"
-        ? await tx
-            .insert(smartLabelAssignment)
-            .select(
-              sql`SELECT m.id, ${write.labelId}, ${write.organizationId}, ${ALWAYS_PROBABILITY}
+) =>
+  Effect.gen(function* () {
+    const [cells] = yield* sealed.seal(SmartLabelOverrides, [
+      {
+        labelId: write.labelId,
+        accountId: write.accountId,
+        organizationId: write.organizationId,
+        senderEmail: write.senderEmail,
+      },
+    ]);
+    if (cells === undefined) {
+      return 0;
+    }
+    return yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await lockAccount(tx, write.accountId);
+        await tx
+          .insert(smartLabelOverride)
+          .values({
+            ...cells,
+            mode: write.mode,
+            createdAt: write.now,
+            updatedAt: write.now,
+          })
+          .onConflictDoUpdate({
+            target: [
+              smartLabelOverride.labelId,
+              smartLabelOverride.accountId,
+              smartLabelOverride.senderLookup,
+            ],
+            set: { mode: write.mode, updatedAt: write.now },
+          });
+        const changed =
+          write.mode === "always"
+            ? await tx
+                .insert(smartLabelAssignment)
+                .select(
+                  sql`SELECT m.id, ${write.labelId}, ${write.organizationId}, ${ALWAYS_PROBABILITY}
                 FROM (${senderMessages(fromSender, write)}) m`
-            )
-            .onConflictDoNothing()
-            .returning({ messageId: smartLabelAssignment.messageId })
-        : await tx
-            .delete(smartLabelAssignment)
-            .where(
-              and(
-                eq(smartLabelAssignment.labelId, write.labelId),
-                sql`${smartLabelAssignment.messageId} IN (${senderMessages(fromSender, write)})`
-              )
-            )
-            .returning({ messageId: smartLabelAssignment.messageId });
-    await appendEvents(
-      tx,
-      { accountId: write.accountId, organizationId: write.organizationId },
-      changed.map(({ messageId }) =>
-        classifiedEvent(write.accountId, messageId)
-      ),
-      write.now
+                )
+                .onConflictDoNothing()
+                .returning({ messageId: smartLabelAssignment.messageId })
+            : await tx
+                .delete(smartLabelAssignment)
+                .where(
+                  and(
+                    eq(smartLabelAssignment.labelId, write.labelId),
+                    sql`${smartLabelAssignment.messageId} IN (${senderMessages(fromSender, write)})`
+                  )
+                )
+                .returning({ messageId: smartLabelAssignment.messageId });
+        await appendEvents(
+          tx,
+          { accountId: write.accountId, organizationId: write.organizationId },
+          changed.map(({ messageId }) =>
+            classifiedEvent(write.accountId, messageId)
+          ),
+          write.now
+        );
+        return changed.length;
+      })
     );
-    return changed.length;
   });
-};
 
-export const clearSenderLabel = async (
+export const clearSenderLabel = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   fromSender: SQL,
   clear: SenderLabel
-) => {
-  const sender = await isSender(sealed, clear.accountId, clear.senderEmail);
-  return db.transaction(async (tx) => {
-    await tx
-      .delete(smartLabelOverride)
-      .where(
-        and(
-          eq(smartLabelOverride.labelId, clear.labelId),
-          eq(smartLabelOverride.accountId, clear.accountId),
-          sender
-        )
-      );
-    const rows = await tx.execute<{ id: string }>(
-      sql`${senderMessages(fromSender, clear)} ORDER BY ${mailMessage.internalDate} DESC LIMIT ${RELABEL_LIMIT}`
+) =>
+  Effect.gen(function* () {
+    const sender = yield* isSender(sealed, clear.accountId, clear.senderEmail);
+    return yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await tx
+          .delete(smartLabelOverride)
+          .where(
+            and(
+              eq(smartLabelOverride.labelId, clear.labelId),
+              eq(smartLabelOverride.accountId, clear.accountId),
+              sender
+            )
+          );
+        const rows = await tx.execute<{ id: string }>(
+          sql`${senderMessages(fromSender, clear)} ORDER BY ${mailMessage.internalDate} DESC LIMIT ${RELABEL_LIMIT}`
+        );
+        return rows.rows.map((row) => row.id);
+      })
     );
-    return rows.rows.map((row) => row.id);
   });
-};

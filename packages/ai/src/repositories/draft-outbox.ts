@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailDraft } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
@@ -8,8 +8,10 @@ import type { Attachment } from "@avazal/schema/attachment";
 import type { DraftId, DraftRecipients } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import { and, eq, ne } from "drizzle-orm";
+import { Effect } from "effect";
 import { appendDraftEvent } from "./draft-events";
 import { freeToSend } from "./outbox-link";
+import type { RunEffect } from "./run-effect";
 
 type Db = typeof Database.Service;
 
@@ -42,47 +44,51 @@ const linked = (ref: DraftOutboxRef) =>
 const unsent = (ref: DraftOutboxRef) =>
   and(linked(ref), ne(mailDraft.statusTag, "Sent"));
 
-export const attachDraftOutbox = async (
+export const attachDraftOutbox = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   attach: DraftOutboxAttach
-) => {
-  const [cells] = await sealed.seal(MailDrafts, [
-    {
-      id: attach.id,
-      accountId: attach.accountId,
-      editedBody: attach.body,
-      attachments: attach.attachments,
-      recipients: attach.recipients,
-    },
-  ]);
-  if (cells === undefined) {
-    return false;
-  }
-  const rows = await db
-    .update(mailDraft)
-    .set({
-      outboxId: attach.outboxId,
-      sendEdited: attach.edited,
-      editedBody: cells.editedBody,
-      attachments: cells.attachments,
-      recipients: cells.recipients,
-    })
-    .where(
-      and(
-        eq(mailDraft.id, attach.id),
-        eq(mailDraft.statusTag, "Ready"),
-        eq(mailDraft.messageId, attach.messageId),
-        freeToSend(mailDraft.outboxId)
-      )
-    )
-    .returning({ id: mailDraft.id });
-  return rows.length > 0;
-};
+) =>
+  Effect.gen(function* () {
+    const [cells] = yield* sealed.seal(MailDrafts, [
+      {
+        id: attach.id,
+        accountId: attach.accountId,
+        editedBody: attach.body,
+        attachments: attach.attachments,
+        recipients: attach.recipients,
+      },
+    ]);
+    if (cells === undefined) {
+      return false;
+    }
+    const rows = yield* Effect.promise(() =>
+      db
+        .update(mailDraft)
+        .set({
+          outboxId: attach.outboxId,
+          sendEdited: attach.edited,
+          editedBody: cells.editedBody,
+          attachments: cells.attachments,
+          recipients: cells.recipients,
+        })
+        .where(
+          and(
+            eq(mailDraft.id, attach.id),
+            eq(mailDraft.statusTag, "Ready"),
+            eq(mailDraft.messageId, attach.messageId),
+            freeToSend(mailDraft.outboxId)
+          )
+        )
+        .returning({ id: mailDraft.id })
+    );
+    return rows.length > 0;
+  });
 
 export const completeDraftSend = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
+  run: RunEffect,
   ref: DraftOutboxRef
 ) =>
   db.transaction(async (tx) => {
@@ -96,9 +102,9 @@ export const completeDraftSend = (
     const accountId = toMailAccountId(draft.accountId);
     await lockAccount(tx, accountId);
     const status = { _tag: "Sent" as const, edited: draft.edited };
-    const [cells] = await sealed.seal(MailDrafts, [
-      { id: ref.id, accountId, status },
-    ]);
+    const [cells] = await run(
+      sealed.seal(MailDrafts, [{ id: ref.id, accountId, status }])
+    );
     if (cells === undefined) {
       return;
     }

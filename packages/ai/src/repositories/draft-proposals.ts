@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
@@ -6,8 +6,9 @@ import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import { DraftId, type ProposedSlot } from "@avazal/schema/mail-ai";
 import type { ProposedSlots } from "@avazal/schema/meeting";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
+import type { RunEffect } from "./run-effect";
 
 type Db = typeof Database.Service;
 
@@ -26,57 +27,63 @@ const decodeDraftId = Schema.decodeUnknownSync(DraftId);
 
 const isReady = eq(mailDraft.statusTag, "Ready");
 
-export const openProposals = async (
+export const openProposals = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   accountId: string
-) => {
-  const rows = await db
-    .select({
-      id: mailDraft.id,
-      accountId: mailDraft.accountId,
-      organizationId: mailDraft.organizationId,
-      threadId: mailDraft.threadId,
-      userId: mailAccount.userId,
-      proposedSlots: mailDraft.proposedSlots,
-    })
-    .from(mailDraft)
-    .innerJoin(mailAccount, eq(mailAccount.id, mailDraft.accountId))
-    .where(
-      and(
-        eq(mailDraft.accountId, accountId),
-        isReady,
-        isNotNull(mailDraft.proposedSlots)
-      )
+) =>
+  Effect.gen(function* () {
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({
+          id: mailDraft.id,
+          accountId: mailDraft.accountId,
+          organizationId: mailDraft.organizationId,
+          threadId: mailDraft.threadId,
+          userId: mailAccount.userId,
+          proposedSlots: mailDraft.proposedSlots,
+        })
+        .from(mailDraft)
+        .innerJoin(mailAccount, eq(mailAccount.id, mailDraft.accountId))
+        .where(
+          and(
+            eq(mailDraft.accountId, accountId),
+            isReady,
+            isNotNull(mailDraft.proposedSlots)
+          )
+        )
     );
-  const opened = await sealed.open(MailDrafts, rows);
-  return opened.flatMap((row): OpenProposal[] =>
-    row.proposedSlots === null
-      ? []
-      : [
-          {
-            ...row,
-            id: decodeDraftId(row.id),
-            accountId: toMailAccountId(row.accountId),
-            proposedSlots: row.proposedSlots,
-          },
-        ]
-  );
-};
+    const opened = yield* sealed.open(MailDrafts, rows);
+    return opened.flatMap((row): OpenProposal[] =>
+      row.proposedSlots === null
+        ? []
+        : [
+            {
+              ...row,
+              id: decodeDraftId(row.id),
+              accountId: toMailAccountId(row.accountId),
+              proposedSlots: row.proposedSlots,
+            },
+          ]
+    );
+  });
 
 export const markTaken = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
+  run: RunEffect,
   write: TakenWrite
 ) =>
   db.transaction(async (tx) => {
-    const [cells] = await sealed.seal(MailDrafts, [
-      {
-        id: write.draft.id,
-        accountId: write.draft.accountId,
-        proposedSlots: { ...write.draft.proposedSlots, taken: write.taken },
-      },
-    ]);
+    const [cells] = await run(
+      sealed.seal(MailDrafts, [
+        {
+          id: write.draft.id,
+          accountId: write.draft.accountId,
+          proposedSlots: { ...write.draft.proposedSlots, taken: write.taken },
+        },
+      ])
+    );
     if (cells === undefined) {
       return false;
     }
