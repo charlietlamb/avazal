@@ -2,23 +2,13 @@ import {
   CreateQueueCommand,
   DeleteQueueCommand,
   GetQueueAttributesCommand,
-  SQSClient,
+  type SQSClient,
 } from "@aws-sdk/client-sqs";
-import { Config, Context, Effect, Layer, Random } from "effect";
+import { Context, Effect, Layer } from "effect";
+import { localstackSqs, localstackUrl, randomSuffix } from "./localstack";
 
 export const TEST_QUEUE_PREFIX = "test-";
 export const MAX_RECEIVES = 5;
-
-export const localstackUrl = Config.string("LOCALSTACK_URL").pipe(
-  Config.withDefault("http://127.0.0.1:4566")
-);
-
-export const localstackClient = (endpoint: string) =>
-  new SQSClient({
-    endpoint,
-    region: "us-east-2",
-    credentials: { accessKeyId: "test", secretAccessKey: "test" },
-  });
 
 export interface TestQueueShape {
   readonly client: SQSClient;
@@ -66,10 +56,10 @@ export const makeTestQueue = (kind: TestQueueKind) =>
   Effect.gen(function* () {
     const endpoint = yield* localstackUrl;
     const client = yield* Effect.acquireRelease(
-      Effect.sync(() => localstackClient(endpoint)),
+      Effect.sync(() => localstackSqs(endpoint)),
       (client) => Effect.sync(() => client.destroy())
     );
-    const suffix = (yield* Random.nextIntBetween(0, 2 ** 31)).toString(36);
+    const suffix = yield* randomSuffix;
     const fifo = kind === "fifo";
     const name = (base: string) =>
       `${TEST_QUEUE_PREFIX}${base}${fifo ? ".fifo" : ""}`;

@@ -1,4 +1,4 @@
-import { localstackUrl } from "@avazal/testing/test-queue";
+import { localstackOptions, localstackUrl } from "@avazal/testing/localstack";
 import {
   CreateKeyCommand,
   KMSClient,
@@ -9,11 +9,7 @@ import { ConfigProvider, Effect, Layer } from "effect";
 const MIN_PENDING_DAYS = 7;
 
 const localstackKms = (endpoint: string) =>
-  new KMSClient({
-    endpoint,
-    region: "us-east-2",
-    credentials: { accessKeyId: "test", secretAccessKey: "test" },
-  });
+  new KMSClient(localstackOptions(endpoint));
 
 export const TestKmsKey = Layer.unwrapScoped(
   Effect.gen(function* () {

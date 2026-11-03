@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
+import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestBucket } from "@avazal/testing/test-bucket";
-import { localstackUrl } from "@avazal/testing/test-queue";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { Effect, Either } from "effect";
 import { Files } from "files-sdk";
@@ -22,13 +22,7 @@ test(
                 new Files({
                   adapter: s3({
                     bucket: bucket.bucket,
-                    endpoint,
-                    forcePathStyle: true,
-                    region: "us-east-2",
-                    credentials: {
-                      accessKeyId: "test",
-                      secretAccessKey: "test",
-                    },
+                    ...localstackS3Options(endpoint),
                   }),
                   retries: 0,
                 })

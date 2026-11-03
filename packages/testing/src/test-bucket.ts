@@ -3,20 +3,17 @@ import {
   DeleteBucketCommand,
   DeleteObjectsCommand,
   ListObjectsV2Command,
-  S3Client,
+  type S3Client,
 } from "@aws-sdk/client-s3";
-import { Effect, Random } from "effect";
-import { localstackUrl } from "./test-queue";
+import { Effect } from "effect";
+import {
+  LOCALSTACK_REGION,
+  localstackS3,
+  localstackUrl,
+  randomSuffix,
+} from "./localstack";
 
 export const TEST_BUCKET_PREFIX = "test-";
-
-export const localstackS3 = (endpoint: string) =>
-  new S3Client({
-    endpoint,
-    forcePathStyle: true,
-    region: "us-east-2",
-    credentials: { accessKeyId: "test", secretAccessKey: "test" },
-  });
 
 export interface TestBucketShape {
   readonly bucket: string;
@@ -44,14 +41,14 @@ export const makeTestBucket = Effect.gen(function* () {
     Effect.sync(() => localstackS3(endpoint)),
     (created) => Effect.sync(() => created.destroy())
   );
-  const suffix = (yield* Random.nextIntBetween(0, 2 ** 31)).toString(36);
+  const suffix = yield* randomSuffix;
   const bucket = yield* Effect.acquireRelease(
     Effect.promise(async () => {
       const name = `${TEST_BUCKET_PREFIX}${suffix}`;
       await client.send(
         new CreateBucketCommand({
           Bucket: name,
-          CreateBucketConfiguration: { LocationConstraint: "us-east-2" },
+          CreateBucketConfiguration: { LocationConstraint: LOCALSTACK_REGION },
         })
       );
       return name;
