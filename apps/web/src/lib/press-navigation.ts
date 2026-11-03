@@ -12,7 +12,7 @@ interface Here {
 const pathOf = ({ pathname, search, hash }: Here) =>
   `${pathname}${search}${hash}`;
 
-export const pressedHref = (event: MouseEvent, here: Here) => {
+export const pressedLink = (event: MouseEvent, here: Here) => {
   const target = event.target as Partial<Element> | null;
   if (
     event.button !== PRIMARY_BUTTON ||
@@ -37,5 +37,5 @@ export const pressedHref = (event: MouseEvent, here: Here) => {
     return null;
   }
   const href = pathOf(link);
-  return href === pathOf(here) ? null : href;
+  return href === pathOf(here) ? null : { href, link };
 };
