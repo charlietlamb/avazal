@@ -14,6 +14,7 @@
     "perf:sync": "bash scripts/perf/sync-lane.sh",
     "perf:fake-gmail": "bun scripts/perf/fake-gmail.ts",
     "perf:connect-fake": "bun scripts/perf/connect-fake.ts",
+    "perf:seed-contacts": "bun scripts/perf/seed-contacts.ts",
     "e2e:fake-gmail": "bun scripts/e2e/ai-fake-gmail.ts",
     "e2e:first-run": "bun scripts/e2e/first-run-fake-gmail.ts",
     "e2e:stack-gmail": "bun scripts/e2e/stack-gmail-fake.ts",
