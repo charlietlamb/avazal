@@ -3,13 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Option } from "effect";
 import { useEffect } from "react";
 import { fetchChatEvents } from "@/chat/chat-api";
-import { parseHint, staleKeys } from "@/chat/chat-feed";
 import {
-  refreshChat,
-  refreshWorkspace,
-  sidebarQuery,
-} from "@/chat/chat-queries";
-import { parsePresenceEvent, parseTypingEvent } from "@/chat/realtime-api";
+  parseHint,
+  parsePresenceEvent,
+  parseTypingEvent,
+  staleKeys,
+} from "@/chat/chat-feed";
+import { chatKeys } from "@/chat/chat-keys";
+import { refreshChat, refreshWorkspace } from "@/chat/chat-queries";
 import { realtimeStore } from "@/chat/realtime-store";
 import { reconnectDelay } from "@/mail/mail-event-source";
 
@@ -86,7 +87,7 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
 
     const refreshReads = () =>
       queryClient
-        .invalidateQueries({ queryKey: sidebarQuery(workspaceId).queryKey })
+        .invalidateQueries({ queryKey: chatKeys.sidebar(workspaceId) })
         .catch(() => undefined);
 
     open();

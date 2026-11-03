@@ -1,11 +1,11 @@
 import type { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { TypingSignal } from "@/chat/chat-feed";
 import {
   EMPTY_REALTIME,
   MOST_WATCHED,
   nextTypingExpiry,
   type RealtimeState,
-  type TypingSignal,
   withPresences,
   withTyping,
 } from "@/chat/realtime-model";

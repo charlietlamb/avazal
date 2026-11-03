@@ -6,12 +6,12 @@ import {
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { clock12, weekdayClock } from "@avazal/ui/lib/time-label";
-import { laterKeyOf } from "@/chat/later-cache";
 import {
   REMINDER_PRESETS,
   type ReminderPreset,
   reminderAt,
 } from "@/chat/later-reminders";
+import { messageKeyOf } from "@/chat/message-key";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -53,7 +53,7 @@ export function RemindItem() {
               className={MESSAGE_MENU_ROW}
               key={preset}
               onClick={() => {
-                later.set(laterKeyOf(state.message), { remindAt: at });
+                later.set(messageKeyOf(state.message), { remindAt: at });
                 actions?.setOverlay("menu", false);
               }}
             >

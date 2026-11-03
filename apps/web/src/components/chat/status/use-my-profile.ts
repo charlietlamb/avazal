@@ -1,6 +1,6 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
@@ -34,12 +34,12 @@ export const useMeMutation = <Input>(
       );
       client
         .invalidateQueries({
-          queryKey: [...workspaceKey(workspaceId), "directory"],
+          queryKey: chatKeys.directory(workspaceId),
         })
         .catch(() => undefined);
       client
         .invalidateQueries({
-          queryKey: [...workspaceKey(workspaceId), "sidebar"],
+          queryKey: chatKeys.sidebar(workspaceId),
         })
         .catch(() => undefined);
     },

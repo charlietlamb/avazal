@@ -3,7 +3,8 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { DraftKey, DraftsPage } from "@avazal/schema/chat-saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { scheduledQuery, workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
+import { scheduledQuery } from "@/chat/chat-queries";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { patchChatSearch } from "@/chat/chat-view";
 import { useChatWrite } from "@/chat/composer/chat-write";
@@ -100,7 +101,7 @@ export function useSavedLists(
     onSuccess: (_message, item) => {
       dropScheduled(item);
       queryClient
-        .invalidateQueries({ queryKey: [...workspaceKey(workspaceId), "sent"] })
+        .invalidateQueries({ queryKey: chatKeys.sent(workspaceId) })
         .catch(() => undefined);
     },
     onError: failed("Couldn't send the scheduled message"),

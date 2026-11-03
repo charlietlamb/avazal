@@ -1,7 +1,6 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   type ActivityDoneKey,
-  type ActivityDonePage,
   type DoneIndex,
   doneIndex,
 } from "@avazal/schema/chat-saved";
@@ -9,11 +8,12 @@ import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
 import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withDone, withoutDone } from "@/chat/activity-done-cache";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { activityDoneQuery } from "@/chat/saved-queries";
 import { CheckIcon } from "@/components/mail/nav-icons";
+import { optimisticMutation } from "@/data/mutate";
 
 const DONE_TOAST_MS = 6000;
 
@@ -37,39 +37,24 @@ export function useActivityDone(
   const queryClient = useQueryClient();
   const query = activityDoneQuery(workspaceId, backend);
   const { data } = useQuery(query);
+  const optimistic = optimisticMutation<DoneRequest>(queryClient, {
+    run: ({ done, key }) =>
+      done ? backend.markActivityDone(key) : backend.undoActivityDone(key),
+    scope: () => [query.queryKey, chatKeys.activity(workspaceId)],
+    patch: ({ done, key }) =>
+      queryClient.setQueryData(query.queryKey, (page) =>
+        done ? withDone(page, key, new Date()) : withoutDone(page, key)
+      ),
+  });
   const mutation = useMutation({
-    mutationFn: async ({ done, key }: DoneRequest) => {
-      if (done) {
-        await backend.markActivityDone(key);
-        return;
-      }
-      await backend.undoActivityDone(key);
-    },
-    onMutate: async ({ done, key }) => {
-      await queryClient.cancelQueries({ queryKey: query.queryKey });
-      const previous = queryClient.getQueryData<ActivityDonePage>(
-        query.queryKey
-      );
-      queryClient.setQueryData(
-        query.queryKey,
-        done ? withDone(previous, key, new Date()) : withoutDone(previous, key)
-      );
-      return { previous };
-    },
-    onError: (_error, { done }, context) => {
-      queryClient.setQueryData(query.queryKey, context?.previous);
+    ...optimistic,
+    onError: (error, request, snapshot) => {
+      optimistic.onError(error, request, snapshot);
       showChatFailure(
         "activity-done-failed",
-        done ? "Couldn't mark done" : "Couldn't undo"
+        request.done ? "Couldn't mark done" : "Couldn't undo"
       );
     },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: query.queryKey }),
-        queryClient.invalidateQueries({
-          queryKey: [...workspaceKey(workspaceId), "activity"],
-        }),
-      ]),
   });
   const markDone = (key: ActivityDoneKey, label: string) => {
     const id = toastId(key);

@@ -21,7 +21,6 @@ import {
 } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { useCanvasWarmup } from "@/chat/use-canvas-warmup";
-import { usePinsSync } from "@/chat/use-pins-sync";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
@@ -60,7 +59,6 @@ export function ConversationTabsBar({
   const bookmarks = useQuery(
     bookmarksQuery(backend, workspaceId, conversation.id, withBookmarks)
   );
-  usePinsSync(workspaceId, conversation.id, withPins);
   const service = capabilities?.linkOut?.label ?? "The chat service";
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
   const titles = useQuery(

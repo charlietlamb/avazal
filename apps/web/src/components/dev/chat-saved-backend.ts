@@ -13,7 +13,7 @@ import {
   type LaterState,
 } from "@avazal/schema/chat-saved";
 import { chatBoard } from "@avazal/testing/chat-boards";
-import { laterKeyOf } from "@/chat/later-cache";
+import { messageKeyOf } from "@/chat/message-key";
 import type { SavedBackend } from "@/chat/saved-backend";
 import {
   conversationIdOf,
@@ -181,7 +181,7 @@ const messageOf = (key: LaterKey) =>
     .flatMap((entry) =>
       entry.messages.map((message) => fixtureMessage(entry, message))
     )
-    .find((message) => sameLater(key, laterKeyOf(message))) ?? null;
+    .find((message) => sameLater(key, messageKeyOf(message))) ?? null;
 
 export const createFixtureSavedBackend = (
   fixture: SavedFixture

@@ -1,7 +1,7 @@
 import type { ActivityPage, MessagePage } from "@avazal/schema/chat-api";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { plainText } from "@avazal/schema/chat-rich-text";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import {
@@ -11,7 +11,7 @@ import {
   type Members,
   speakerOf,
 } from "@/chat/chat-directory";
-import { workspaceKey } from "@/chat/chat-queries";
+import { isActivityKey, isMessagesKey, isWorkspaceKey } from "@/chat/chat-keys";
 import type { ChatView } from "@/chat/chat-view";
 import { chatViewLink } from "@/chat/chat-view-link";
 import { shortcodeText } from "@/chat/emoji";
@@ -36,27 +36,27 @@ const focusedPlace = (view: ChatView): FocusedPlace | null =>
     ? { conversationId: view.conversationId, threadRootId: view.threadId }
     : null;
 
-const cachedCandidates = (
-  queryClient: QueryClient,
-  base: readonly unknown[]
-): readonly NoticeCandidate[] => [
-  ...queryClient
-    .getQueriesData<ActivityPage>({ queryKey: [...base, "activity"] })
-    .flatMap(([, page]) =>
-      (page?.items ?? []).map((item) => ({
-        kind: item.kind,
-        message: item.message,
-      }))
-    ),
-  ...queryClient
-    .getQueriesData<MessagePage>({ queryKey: [...base, "messages"] })
-    .flatMap(([, page]) =>
-      (page?.messages ?? []).map((message) => ({
-        kind: "message" as const,
-        message,
-      }))
-    ),
-];
+const candidatesIn = (
+  queryKey: QueryKey,
+  data: unknown
+): readonly NoticeCandidate[] => {
+  if (data === undefined) {
+    return [];
+  }
+  if (isActivityKey(queryKey)) {
+    return (data as ActivityPage).items.map((item) => ({
+      kind: item.kind,
+      message: item.message,
+    }));
+  }
+  if (isMessagesKey(queryKey)) {
+    return (data as MessagePage).messages.map((message) => ({
+      kind: "message" as const,
+      message,
+    }));
+  }
+  return [];
+};
 
 const placeOf = (
   directory: ChatDirectory,
@@ -95,7 +95,6 @@ export function useChatNotifications({
     if (workspaceId === null) {
       return;
     }
-    const base = workspaceKey(workspaceId);
     const show = (decision: NoticeDecision) => {
       const current = latest.current;
       const members = current.directory.members;
@@ -117,7 +116,7 @@ export function useChatNotifications({
         link.open
       );
     };
-    const evaluate = () => {
+    const evaluate = (candidates: readonly NoticeCandidate[]) => {
       const current = latest.current;
       const context: NotifyContext = {
         focused: focusedPlace(current.view),
@@ -127,10 +126,7 @@ export function useChatNotifications({
         seen: seen.current,
         since: since.current,
       };
-      for (const decision of noticesFor(
-        cachedCandidates(queryClient, base),
-        context
-      )) {
+      for (const decision of noticesFor(candidates, context)) {
         seen.current.add(decision.message.id);
         show(decision);
       }
@@ -139,9 +135,9 @@ export function useChatNotifications({
       if (
         event.type === "updated" &&
         event.action.type === "success" &&
-        event.query.queryKey[1] === workspaceId
+        isWorkspaceKey(event.query.queryKey, workspaceId)
       ) {
-        evaluate();
+        evaluate(candidatesIn(event.query.queryKey, event.query.state.data));
       }
     });
   }, [router, queryClient, workspaceId]);

@@ -4,7 +4,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { queryOptions } from "@tanstack/react-query";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -20,8 +20,7 @@ export const tasksKey = ({
   workspaceId,
   conversationId,
   fileId,
-}: TaskSourceKey) =>
-  [...workspaceKey(workspaceId), "tasks", conversationId, fileId] as const;
+}: TaskSourceKey) => chatKeys.tasks(workspaceId, conversationId, fileId);
 
 export const taskViewKey = (key: TaskSourceKey) =>
   [...tasksKey(key), "view"] as const;

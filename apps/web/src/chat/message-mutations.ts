@@ -1,12 +1,10 @@
 import type { ReadCursor } from "@avazal/schema/chat";
 import type {
-  ActivityPage,
   MessageActionRequest,
   MessagePage,
   ReadRequest,
   SidebarPage,
   ThreadPage,
-  ThreadsPage,
 } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
@@ -21,7 +19,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import { copyWithNotice } from "@/chat/chat-toasts";
 import {
   deleteMessage,
@@ -36,24 +34,20 @@ import {
 import {
   cursorAt,
   edited,
-  type MessageRef,
   type MessageUpdate,
+  messageScope,
+  patchCachedMessage,
   pinnedAs,
   reacted,
-  refOf,
   tombstoned,
   unreadCount,
   unreadTarget,
-  updateActivityPage,
-  updateMessagePage,
-  updateThreadPage,
-  updateThreadsPage,
   withPin,
   withReadCursor,
   withSidebarUnread,
 } from "@/chat/message-cache";
+import { messageKeyOf } from "@/chat/message-key";
 import { openExternal } from "@/chat/provider-links";
-import { pinsKey } from "@/chat/surfaces-queries";
 import { optimisticMutation } from "@/data/mutate";
 
 interface ReadTarget {
@@ -97,42 +91,17 @@ export function useMessageMutations(
   me: ExternalId | null
 ): MessageActions {
   const queryClient = useQueryClient();
-  const base = workspaceKey(workspaceId);
-  const messagesKey = (conversationId: ConversationId) => [
-    ...base,
-    "messages",
-    conversationId,
-  ];
-  const sidebarKey = [...base, "sidebar"];
-  const messageScope = (message: ChatMessage): readonly QueryKey[] => [
-    messagesKey(message.conversationId),
-    [...base, "replies", message.conversationId],
-    [...base, "threads"],
-    [...base, "activity"],
-  ];
+  const messagesKey = (conversationId: ConversationId) =>
+    chatKeys.messages(workspaceId, conversationId);
+  const sidebarKey = chatKeys.sidebar(workspaceId);
+  const scopeOf = (message: ChatMessage) =>
+    messageScope(workspaceId, message.conversationId);
   const readScope = ({ body }: ReadVars): readonly QueryKey[] => [
     messagesKey(body.conversationId),
     sidebarKey,
   ];
-
-  const patchMessage = (ref: MessageRef, update: MessageUpdate) => {
-    queryClient.setQueriesData<MessagePage>(
-      { queryKey: messagesKey(ref.conversationId) },
-      (page) => page && updateMessagePage(page, ref, update)
-    );
-    queryClient.setQueriesData<ThreadPage>(
-      { queryKey: [...base, "replies", ref.conversationId] },
-      (page) => page && updateThreadPage(page, ref, update)
-    );
-    queryClient.setQueriesData<ThreadsPage>(
-      { queryKey: [...base, "threads"] },
-      (page) => page && updateThreadsPage(page, ref, update)
-    );
-    queryClient.setQueriesData<ActivityPage>(
-      { queryKey: [...base, "activity"] },
-      (page) => page && updateActivityPage(page, ref, update)
-    );
-  };
+  const patchMessage = (message: ChatMessage, update: MessageUpdate) =>
+    patchCachedMessage(queryClient, workspaceId, messageKeyOf(message), update);
 
   const messageMutation = <Vars extends { readonly message: ChatMessage }>(
     run: (vars: Vars) => Promise<unknown>,
@@ -140,11 +109,11 @@ export function useMessageMutations(
   ) =>
     optimisticMutation<Vars>(queryClient, {
       run,
-      scope: ({ message }) => messageScope(message),
+      scope: ({ message }) => scopeOf(message),
       patch: (vars) => {
         const next = update(vars);
         if (next !== null) {
-          patchMessage(refOf(vars.message), next);
+          patchMessage(vars.message, next);
         }
       },
     });
@@ -184,13 +153,13 @@ export function useMessageMutations(
       run: ({ message, pinned }) =>
         setPinned(message.conversationId, message.id, pinned),
       scope: ({ message }) => [
-        ...messageScope(message),
-        pinsKey(workspaceId, message.conversationId),
+        ...scopeOf(message),
+        chatKeys.pins(workspaceId, message.conversationId),
       ],
       patch: ({ message, pinned }) => {
-        patchMessage(refOf(message), pinnedAs(pinned));
+        patchMessage(message, pinnedAs(pinned));
         queryClient.setQueryData<MessageList>(
-          pinsKey(workspaceId, message.conversationId),
+          chatKeys.pins(workspaceId, message.conversationId),
           (pins) => pins && withPin(pins, message, pinned)
         );
       },
@@ -241,7 +210,7 @@ export function useMessageMutations(
     }) => runMessageAction(message.conversationId, message.id, request),
     onSettled: (_data, _error, { message }) =>
       Promise.all(
-        messageScope(message).map((queryKey) =>
+        scopeOf(message).map((queryKey) =>
           queryClient.invalidateQueries({ queryKey })
         )
       ),
@@ -267,12 +236,9 @@ export function useMessageMutations(
     const page =
       rootId === null
         ? undefined
-        : queryClient.getQueryData<ThreadPage>([
-            ...base,
-            "replies",
-            message.conversationId,
-            rootId,
-          ]);
+        : queryClient.getQueryData<ThreadPage>(
+            chatKeys.replies(workspaceId, message.conversationId, rootId)
+          );
     return page === undefined ? [] : [page.root, ...page.replies];
   };
 

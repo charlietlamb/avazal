@@ -21,10 +21,10 @@ import {
   withBookmark,
   withoutBookmark,
 } from "@/chat/bookmark-cache";
+import { chatKeys } from "@/chat/chat-keys";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { bookmarksKey } from "@/chat/surfaces-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const snapshotOf = async <T>(
@@ -62,7 +62,7 @@ export function useBookmarkMutations(
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const notice = failureNotice(service);
-  const queryKey = bookmarksKey(workspaceId, conversationId);
+  const queryKey = chatKeys.bookmarks(workspaceId, conversationId);
   const setList = (update: (list: BookmarkList) => BookmarkList) =>
     queryClient.setQueryData<BookmarkList>(
       queryKey,
