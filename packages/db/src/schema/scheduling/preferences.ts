@@ -1,12 +1,7 @@
+import type { WeeklyRange } from "@avazal/schema/scheduling";
 import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
 import { instant } from "../columns";
-
-interface StoredRange {
-  readonly day: string;
-  readonly end: number;
-  readonly start: number;
-}
 
 export const schedulingPreferences = pgTable("scheduling_preferences", {
   userId: text("user_id")
@@ -14,9 +9,11 @@ export const schedulingPreferences = pgTable("scheduling_preferences", {
     .references(() => user.id, { onDelete: "cascade" }),
   timeZone: text("time_zone").notNull(),
   workingHours: jsonb("working_hours")
-    .$type<readonly StoredRange[]>()
+    .$type<readonly (typeof WeeklyRange.Encoded)[]>()
     .notNull(),
-  focusBlocks: jsonb("focus_blocks").$type<readonly StoredRange[]>().notNull(),
+  focusBlocks: jsonb("focus_blocks")
+    .$type<readonly (typeof WeeklyRange.Encoded)[]>()
+    .notNull(),
   meetingMinutes: integer("meeting_minutes").notNull(),
   bufferMinutes: integer("buffer_minutes").notNull(),
   minimumNoticeMinutes: integer("minimum_notice_minutes").notNull(),

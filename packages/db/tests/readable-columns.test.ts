@@ -18,10 +18,10 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
-  "ai_settings.user_id": ID,
-  "ai_settings.organization_id": ID,
   "member_departures.organization_id": ID,
   "member_departures.user_id": ID,
+  "member_settings.organization_id": ID,
+  "member_settings.user_id": ID,
   "calendar_calendars.id": ID,
   "calendar_calendars.organization_id": ID,
   "calendar_calendars.account_id": ID,
@@ -153,8 +153,6 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_orgs.workspace_id": ID,
   "chat_orgs.external_id": "Slack org id",
   "chat_orgs.organization_id": ID,
-  "chat_preferences.user_id": ID,
-  "chat_preferences.organization_id": ID,
   "chat_task_views.user_id": ID,
   "chat_task_views.organization_id": ID,
   "chat_task_views.source_key": "Slack list id, keys the view",

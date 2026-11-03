@@ -25,7 +25,6 @@ const CHAT_TABLES = [
   "chat_messages",
   "chat_operation",
   "chat_orgs",
-  "chat_preferences",
   "chat_presence",
   "chat_rate_budgets",
   "chat_reactions",
@@ -240,9 +239,7 @@ it.layer(TestDatabase)("chat tables", (it) => {
       const counts = yield* Effect.forEach(
         CHAT_TABLES.filter(
           (table) =>
-            table !== "chat_deliveries" &&
-            table !== "chat_rate_budgets" &&
-            table !== "chat_preferences"
+            table !== "chat_deliveries" && table !== "chat_rate_budgets"
         ),
         (table) => Effect.map(count(table), (n) => [table, n] as const)
       );

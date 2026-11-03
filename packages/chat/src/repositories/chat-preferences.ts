@@ -2,7 +2,7 @@ import { orgScope } from "@avazal/crypto/scope";
 import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { chatPreferences } from "@avazal/db/schema";
+import { memberSettings } from "@avazal/db/schema";
 import type {
   ChatPreferences,
   ChatPreferencesPatch,
@@ -12,10 +12,10 @@ import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
 
-export const Preferences = sealedTable(chatPreferences, {
+export const Preferences = sealedTable(memberSettings, {
   scope: ["organizationId", orgScope],
-  rowId: ["userId"],
-  cells: { preferences: Schema.Unknown },
+  rowId: ["organizationId", "userId"],
+  cells: { chatPreferences: Schema.Unknown },
 });
 
 export interface ChatPreferencesStoreShape {
@@ -40,17 +40,21 @@ export const ChatPreferencesStoreLive = Layer.effect(
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
           db
-            .select()
-            .from(chatPreferences)
+            .select({
+              organizationId: memberSettings.organizationId,
+              userId: memberSettings.userId,
+              chatPreferences: memberSettings.chatPreferences,
+            })
+            .from(memberSettings)
             .where(
               and(
-                eq(chatPreferences.userId, session.userId),
-                eq(chatPreferences.organizationId, session.organizationId)
+                eq(memberSettings.organizationId, session.organizationId),
+                eq(memberSettings.userId, session.userId)
               )
             )
         );
         const [row] = yield* sealed.open(Preferences, rows);
-        return row?.preferences;
+        return row?.chatPreferences ?? undefined;
       });
 
     const get = (session: Session) =>
@@ -69,23 +73,20 @@ export const ChatPreferencesStoreLive = Layer.effect(
         );
         const [row] = yield* sealed.seal(Preferences, [
           {
-            userId: session.userId,
             organizationId: session.organizationId,
-            preferences,
-            updatedAt,
+            userId: session.userId,
+            chatPreferences: preferences,
           },
         ]);
         if (row !== undefined) {
+          const values = { chatPreferences: row.chatPreferences, updatedAt };
           yield* Effect.promise(() =>
             db
-              .insert(chatPreferences)
-              .values(row)
+              .insert(memberSettings)
+              .values({ ...row, ...values, createdAt: updatedAt })
               .onConflictDoUpdate({
-                target: [
-                  chatPreferences.userId,
-                  chatPreferences.organizationId,
-                ],
-                set: row,
+                target: [memberSettings.organizationId, memberSettings.userId],
+                set: values,
               })
           );
         }

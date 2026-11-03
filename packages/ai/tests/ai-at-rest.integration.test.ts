@@ -23,7 +23,7 @@ const SENDER = `${canary("-sender")}@fund.example`;
 const NOW = new Date("2026-10-21T12:00:00.000Z");
 
 const TABLES = [
-  "ai_settings",
+  "member_settings",
   "smart_labels",
   "sender_overrides",
   "smart_label_overrides",

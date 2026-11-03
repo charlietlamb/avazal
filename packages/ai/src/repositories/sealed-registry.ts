@@ -1,13 +1,13 @@
 import type { AnySealedTable } from "@avazal/crypto/sealed-table";
 import {
-  AiSettingsTable,
+  AiMemberSettings,
   SenderOverrides,
   SmartLabelOverrides,
   SmartLabels,
 } from "./sealed-tables";
 
 export const AiSealedTables: readonly AnySealedTable[] = [
-  AiSettingsTable,
+  AiMemberSettings,
   SmartLabels,
   SenderOverrides,
   SmartLabelOverrides,

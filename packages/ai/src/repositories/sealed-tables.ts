@@ -1,17 +1,17 @@
 import { mailScope, orgScope } from "@avazal/crypto/scope";
 import { sealedTable } from "@avazal/crypto/sealed-table";
 import {
-  aiSettings,
+  memberSettings,
   senderOverride,
   smartLabel,
   smartLabelOverride,
 } from "@avazal/db/schema";
 import { Schema } from "effect";
 
-export const AiSettingsTable = sealedTable(aiSettings, {
+export const AiMemberSettings = sealedTable(memberSettings, {
   scope: ["organizationId", orgScope],
-  rowId: ["userId"],
-  cells: { instructions: Schema.NullOr(Schema.String) },
+  rowId: ["organizationId", "userId"],
+  cells: { aiInstructions: Schema.NullOr(Schema.String) },
 });
 
 export const SmartLabels = sealedTable(smartLabel, {

@@ -29,16 +29,16 @@ import {
   writeGenerated,
 } from "./draft-rows";
 import {
-  readSettings,
-  type SettingsOwner,
-  writeSettings,
-} from "./draft-settings";
-import {
   type DraftEdit,
   type StatusWrite,
   saveDraftEdit,
   writeStatus,
 } from "./draft-status-writes";
+import {
+  readSettings,
+  type SettingsOwner,
+  writeSettings,
+} from "./member-settings";
 import { type OwnerReply, ownerReplies } from "./owner-replies";
 
 export interface DraftStoreShape {
