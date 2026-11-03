@@ -8,6 +8,7 @@ import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 import { changeRequestErrorText } from "@/change-requests/change-request-error";
 import type { useStartChangeRequest } from "@/change-requests/use-start-change-request";
+import { submitOnModEnter } from "@/lib/modifier-keys";
 
 const ready = (prompt: string) =>
   prompt.trim().length >= CHANGE_REQUEST_MIN_LENGTH;
@@ -43,12 +44,7 @@ export function ChangeRequestForm({
             maxLength={CHANGE_REQUEST_MAX_LENGTH}
             onBlur={field.handleBlur}
             onChange={(event) => field.handleChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
+            onKeyDown={submitOnModEnter}
             placeholder="Describe a change to Avazal…"
             value={field.state.value}
           />

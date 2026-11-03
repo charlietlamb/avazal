@@ -19,7 +19,7 @@ import {
 import { toAppError } from "@/errors/app-error";
 import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
-import { isPlainEnter } from "@/mail/compose-recipients";
+import { isPlainEnter } from "@/lib/modifier-keys";
 import {
   type DraftSegment,
   emptyGapIds,
