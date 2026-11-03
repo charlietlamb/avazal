@@ -38,7 +38,8 @@
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts",
     "./chat-object-kind": "./src/repositories/chat-object-kind.ts",
-    "./viewer": "./src/repositories/viewer.ts"
+    "./viewer": "./src/repositories/viewer.ts",
+    "./traced-query": "./src/repositories/traced-query.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",

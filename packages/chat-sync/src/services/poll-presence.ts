@@ -1,3 +1,4 @@
+import { ChatStore } from "@avazal/chat/chat-store";
 import { dueForPoll } from "@avazal/chat/presence";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
 import { Database } from "@avazal/db/client";
@@ -31,6 +32,7 @@ export const PresencePollLive = Layer.effect(
     const db = yield* Database;
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const budgets = yield* RateBudgets;
 
@@ -87,7 +89,7 @@ export const PresencePollLive = Layer.effect(
         );
         yield* Option.match(page, {
           onNone: () => Effect.void,
-          onSome: ({ changes }) => access.apply(workspaceId, changes),
+          onSome: ({ changes }) => chatStore.apply(workspaceId, changes),
         });
         yield* Effect.logInfo("presence polled").pipe(
           Effect.annotateLogs({ members: due.length })

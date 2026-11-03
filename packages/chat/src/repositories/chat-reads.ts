@@ -6,7 +6,6 @@ import {
   chatEmoji,
   chatMembership,
   chatMessage,
-  chatSyncState,
   chatThreadState,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -44,19 +43,31 @@ import {
   inArray,
   isNotNull,
   isNull,
-  ne,
-  or,
   sql,
 } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { messageKey } from "../domain/message-key";
 import { operationsOf } from "../domain/operation-availability";
 import { newRepliesAfter } from "../domain/thread-unread";
 import { activityHits } from "./activity";
 import { conversationDetail, workspaceOrgs } from "./conversation-detail";
 import { findMember, searchMembers, visibleFile } from "./directory";
 import { titleGroup, titleGroups } from "./group-titles";
-import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import {
+  hydrateMessages,
+  loadMembers,
+  membersOf,
+  referencedMembers,
+} from "./hydrate";
 import { MemberNames, MemberNamesLive } from "./member-names";
+import {
+  anchorRow,
+  historyState,
+  type StreamCursor,
+  streamPage,
+  threadRepliesOf,
+  threadRows,
+} from "./message-stream";
 import {
   type ConversationRow,
   conversationFromRow,
@@ -65,246 +76,17 @@ import {
 } from "./rows";
 import { ChatConversations, ChatWorkspaces } from "./sealed-tables";
 import { sidebarSectionsOf } from "./sidebar-sections";
-import type { Db } from "./tx";
-import {
-  type ConversationViewer,
-  mentionTargetsFor,
-  type Viewer,
-  viewerIn,
-  viewerOf,
-} from "./viewer";
+import { mentionedIn, unreadOf } from "./sidebar-unread";
+import { syncProgress } from "./sync-progress";
+import { tracedQuery } from "./traced-query";
+import { mentionTargetsFor, type Viewer, viewerIn, viewerOf } from "./viewer";
 
-const PAGE = 50;
 const THREADS = 20;
 const THREAD_PREVIEW = 3;
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeSync(ExternalId);
 const toAccountStatus = Schema.decodeUnknownSync(ChatAccountStatus);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-
-const keyOf = (conversationId: string, messageId: string) =>
-  `${conversationId}\u0000${messageId}`;
-
-export interface StreamCursor {
-  readonly after?: ExternalId;
-  readonly around?: ExternalId;
-  readonly before?: ExternalId;
-  readonly limit?: number;
-}
-
-const inStream = and(
-  or(
-    isNull(chatMessage.threadRootId),
-    eq(chatMessage.threadRootId, chatMessage.externalId),
-    eq(chatMessage.isBroadcast, true)
-  ),
-  or(isNull(chatMessage.deletedAt), gt(chatMessage.replyCount, 0))
-);
-
-export const UNREAD_CAP = 100;
-
-const unreadOf = (
-  viewer: { readonly memberId: string },
-  extra = sql`true`
-) => sql<number>`(
-  select count(*)::int from (
-    select 1 from ${chatMessage}
-    where ${chatMessage.conversationId} = ${chatConversation.id}
-      and ${chatMessage.sentAt} > coalesce(${chatMembership.lastReadAt}, '-infinity'::timestamptz)
-      and ${chatMessage.authorExternalId} is distinct from ${viewer.memberId}
-      and ${chatMessage.deletedAt} is null
-      and (${chatMessage.threadRootId} is null or ${chatMessage.threadRootId} = ${chatMessage.externalId} or ${chatMessage.isBroadcast})
-      and ${extra}
-    limit ${UNREAD_CAP}
-  ) capped
-)`;
-
-const mentionedIn = (targets: readonly string[]) =>
-  sql`exists (
-    select 1 from chat_mentions mn
-    where mn.conversation_id = ${chatMessage.conversationId}
-      and mn.message_id = ${chatMessage.externalId}
-      and mn.target in (${sql.join(
-        targets.map((target) => sql`${target}`),
-        sql`, `
-      )})
-  )`;
-
-const anchorOf = async (db: Db, conversationId: string, messageId: string) => {
-  const [anchor] = await db
-    .select({ sentAt: chatMessage.sentAt, externalId: chatMessage.externalId })
-    .from(chatMessage)
-    .where(
-      and(
-        eq(chatMessage.conversationId, conversationId),
-        eq(chatMessage.externalId, messageId)
-      )
-    );
-  return anchor;
-};
-
-type Anchor = NonNullable<Awaited<ReturnType<typeof anchorOf>>>;
-
-const pageFrom = async (
-  db: Db,
-  conversationId: string,
-  direction: "older" | "newer",
-  anchor: Anchor | undefined,
-  inclusive: boolean,
-  limit: number
-) => {
-  const comparison = direction === "older" ? sql`<` : sql`>`;
-  const bound =
-    anchor === undefined
-      ? undefined
-      : sql`(${chatMessage.sentAt}, ${chatMessage.externalId}) ${comparison}${inclusive ? sql`=` : sql``} (${anchor.sentAt}::timestamptz, ${anchor.externalId})`;
-  const order =
-    direction === "older"
-      ? [desc(chatMessage.sentAt), desc(chatMessage.externalId)]
-      : [asc(chatMessage.sentAt), asc(chatMessage.externalId)];
-  const rows = await db
-    .select()
-    .from(chatMessage)
-    .where(and(eq(chatMessage.conversationId, conversationId), inStream, bound))
-    .orderBy(...order)
-    .limit(limit + 1);
-  const more = rows.length > limit;
-  const page = rows.slice(0, limit);
-  return {
-    rows: direction === "older" ? page.reverse() : page,
-    more,
-  };
-};
-
-const NO_PAGE = { rows: [], hasOlder: false, hasNewer: false } as const;
-
-const streamPage = async (
-  db: Db,
-  viewer: ConversationViewer,
-  cursor: StreamCursor
-) => {
-  const limit = cursor.limit ?? PAGE;
-  const conversationId = viewer.conversation.id;
-  const messageId = cursor.after ?? cursor.around ?? cursor.before;
-  if (messageId === undefined) {
-    const latest = await pageFrom(
-      db,
-      conversationId,
-      "older",
-      undefined,
-      false,
-      limit
-    );
-    return { rows: latest.rows, hasOlder: latest.more, hasNewer: false };
-  }
-  const anchor = await anchorOf(db, conversationId, messageId);
-  if (anchor === undefined) {
-    return NO_PAGE;
-  }
-  if (cursor.after !== undefined) {
-    const newer = await pageFrom(
-      db,
-      conversationId,
-      "newer",
-      anchor,
-      false,
-      limit
-    );
-    return { rows: newer.rows, hasOlder: true, hasNewer: newer.more };
-  }
-  if (cursor.around !== undefined) {
-    const half = Math.floor(limit / 2);
-    const older = await pageFrom(
-      db,
-      conversationId,
-      "older",
-      anchor,
-      true,
-      half
-    );
-    const newer = await pageFrom(
-      db,
-      conversationId,
-      "newer",
-      anchor,
-      false,
-      half
-    );
-    return {
-      rows: [...older.rows, ...newer.rows],
-      hasOlder: older.more,
-      hasNewer: newer.more,
-    };
-  }
-  const older = await pageFrom(
-    db,
-    conversationId,
-    "older",
-    anchor,
-    false,
-    limit
-  );
-  return { rows: older.rows, hasOlder: older.more, hasNewer: true };
-};
-
-const historyState = async (
-  db: Db,
-  conversation: {
-    readonly id: string;
-    readonly workspaceId: string;
-    readonly latestMessageAt: Date | null;
-  }
-) => {
-  const [state] = await db
-    .select({
-      progressAt: chatSyncState.backfillProgressAt,
-      completedAt: chatSyncState.backfillCompletedAt,
-      pageToken: chatSyncState.backfillPageToken,
-    })
-    .from(chatSyncState)
-    .where(
-      and(
-        eq(chatSyncState.workspaceId, conversation.workspaceId),
-        eq(chatSyncState.resource, `conversation:${conversation.id}`)
-      )
-    )
-    .limit(1);
-  if (state?.completedAt) {
-    return { importing: false, cut: state.pageToken !== null };
-  }
-  if (state?.pageToken) {
-    return { importing: true, cut: false };
-  }
-  const reached =
-    state?.progressAt != null || conversation.latestMessageAt !== null;
-  return { importing: !reached, cut: false };
-};
-
-const threadRows = async (db: Db, conversationId: string, rootId: string) =>
-  db
-    .select()
-    .from(chatMessage)
-    .where(
-      and(
-        eq(chatMessage.conversationId, conversationId),
-        eq(chatMessage.threadRootId, rootId),
-        ne(chatMessage.externalId, rootId)
-      )
-    )
-    .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
-
-const anchorRow = async (db: Db, conversationId: string, messageId: string) => {
-  const [row] = await db
-    .select()
-    .from(chatMessage)
-    .where(
-      and(
-        eq(chatMessage.conversationId, conversationId),
-        eq(chatMessage.externalId, messageId)
-      )
-    );
-  return row;
-};
 
 export interface ChatReadsShape {
   readonly activity: (
@@ -365,67 +147,7 @@ export class ChatReads extends Context.Tag("@avazal/chat/ChatReads")<
   ChatReadsShape
 >() {}
 
-const syncProgress = async (db: Db, accountIds: readonly string[]) => {
-  const progress = await db
-    .select({
-      accountId: chatMembership.accountId,
-      conversations: sql<number>`count(*)::int`,
-      backfilled: sql<number>`count(*) filter (where ${or(
-        isNotNull(chatSyncState.backfillProgressAt),
-        isNotNull(chatConversation.latestMessageAt)
-      )})::int`,
-      complete: sql<number>`count(*) filter (where ${or(
-        isNotNull(chatSyncState.backfillCompletedAt),
-        and(
-          isNull(chatSyncState.backfillPageToken),
-          or(
-            isNotNull(chatSyncState.backfillProgressAt),
-            isNotNull(chatConversation.latestMessageAt)
-          )
-        )
-      )})::int`,
-    })
-    .from(chatMembership)
-    .innerJoin(
-      chatConversation,
-      eq(chatConversation.id, chatMembership.conversationId)
-    )
-    .leftJoin(
-      chatSyncState,
-      and(
-        eq(chatSyncState.workspaceId, chatConversation.workspaceId),
-        eq(
-          chatSyncState.resource,
-          sql`'conversation:' || ${chatConversation.id}`
-        )
-      )
-    )
-    .where(
-      and(
-        inArray(chatMembership.accountId, [...accountIds]),
-        isNull(chatMembership.leftAt)
-      )
-    )
-    .groupBy(chatMembership.accountId);
-  return new Map(
-    progress.map(
-      (row) =>
-        [
-          row.accountId,
-          {
-            conversations: row.conversations,
-            backfilled: row.backfilled,
-            complete: row.complete,
-          },
-        ] as const
-    )
-  );
-};
-
-const traced =
-  (name: string) =>
-  <A>(run: () => Promise<A>) =>
-    Effect.promise(run).pipe(Effect.withSpan(`ChatReads.${name}`));
+const traced = tracedQuery("ChatReads");
 
 export const ChatReadsLive = Layer.effect(
   ChatReads,
@@ -725,7 +447,10 @@ export const ChatReadsLive = Layer.effect(
             hits.map((entry) => entry.row)
           );
           const byKey = new Map(
-            hydrated.map((item) => [keyOf(item.conversationId, item.id), item])
+            hydrated.map((item) => [
+              messageKey(item.conversationId, item.id),
+              item,
+            ])
           );
           const conversationIds = [
             ...new Set(hits.map((entry) => entry.row.conversationId)),
@@ -740,7 +465,7 @@ export const ChatReadsLive = Layer.effect(
           return Option.some<ActivityPage>({
             items: hits.flatMap((entry) => {
               const message = byKey.get(
-                keyOf(entry.row.conversationId, entry.row.externalId)
+                messageKey(entry.row.conversationId, entry.row.externalId)
               );
               return message === undefined
                 ? []
@@ -816,41 +541,79 @@ export const ChatReadsLive = Layer.effect(
             )
             .orderBy(desc(chatMessage.latestReplyAt))
             .limit(THREADS);
-          const pages = await Promise.all(
-            roots.map(async (root) => {
-              const all = await threadRows(
-                db,
-                root.message.conversationId,
-                root.message.externalId
-              );
-              const page = await threadPage(
-                viewer.accountId,
-                workspaceId,
-                root.message,
-                all.slice(-THREAD_PREVIEW)
-              );
-              return (
-                page && {
-                  ...page,
-                  newReplies: newRepliesAfter(
-                    all,
-                    root.message.externalId,
-                    root.lastReadId,
-                    viewer.memberId
-                  ),
-                }
-              );
-            })
+          const replies = await threadRepliesOf(
+            db,
+            roots.map((root) => root.message)
           );
+          const previews = roots.map((root) => {
+            const all =
+              replies.get(
+                messageKey(root.message.conversationId, root.message.externalId)
+              ) ?? [];
+            return { root, all, shown: all.slice(-THREAD_PREVIEW) };
+          });
+          const hydrated = new Map(
+            (
+              await hydrateMessages(
+                db,
+                sealed,
+                viewer.accountId,
+                previews.flatMap(({ root, shown }) => [root.message, ...shown])
+              )
+            ).map((message) => [
+              messageKey(message.conversationId, message.id),
+              message,
+            ])
+          );
+          const hydratedOf = (row: MessageRow) =>
+            hydrated.get(messageKey(row.conversationId, row.externalId));
+          const memberById = new Map(
+            (
+              await loadMembers(
+                db,
+                sealed,
+                workspaceId,
+                [...hydrated.values()].flatMap(referencedMembers)
+              )
+            ).map((found) => [found.externalId, found])
+          );
+          const pages = previews.flatMap(({ root, all, shown }) => {
+            const hydratedRoot = hydratedOf(root.message);
+            if (hydratedRoot === undefined) {
+              return [];
+            }
+            const hydratedReplies = shown.flatMap(
+              (row) => hydratedOf(row) ?? []
+            );
+            const referenced = new Set(
+              [hydratedRoot, ...hydratedReplies].flatMap(referencedMembers)
+            );
+            return [
+              {
+                root: hydratedRoot,
+                replies: hydratedReplies,
+                members: [...memberById.values()].filter((found) =>
+                  referenced.has(found.externalId)
+                ),
+                missingReplies:
+                  (hydratedRoot.thread?.replyCount ?? 0) >
+                  hydratedReplies.length,
+                newReplies: newRepliesAfter(
+                  all,
+                  root.message.externalId,
+                  root.lastReadId,
+                  viewer.memberId
+                ),
+              },
+            ];
+          });
           const conversations = new Map(
             (await conversationsOf(roots.map((root) => root.conversation))).map(
               (conversation) => [conversation.id, conversation]
             )
           );
           return Option.some<ThreadsPage>({
-            threads: pages.flatMap((page) =>
-              page === undefined ? [] : [page]
-            ),
+            threads: pages,
             conversations: await titleGroups(db, sealed, viewer.memberId, [
               ...conversations.values(),
             ]),

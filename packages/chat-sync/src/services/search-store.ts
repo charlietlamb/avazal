@@ -203,12 +203,30 @@ export const SearchStoreLive = Layer.effect(
       );
 
     return SearchStore.of({
-      isAccountSeeded,
-      markAccountSeeded,
-      oldestStored,
-      progress,
-      record,
-      seededConversations,
+      isAccountSeeded: (workspaceId, accountId) =>
+        isAccountSeeded(workspaceId, accountId).pipe(
+          Effect.withSpan("SearchStore.isAccountSeeded")
+        ),
+      markAccountSeeded: (workspace, accountId) =>
+        markAccountSeeded(workspace, accountId).pipe(
+          Effect.withSpan("SearchStore.markAccountSeeded")
+        ),
+      oldestStored: (conversationId) =>
+        oldestStored(conversationId).pipe(
+          Effect.withSpan("SearchStore.oldestStored")
+        ),
+      progress: (workspaceId, conversationId) =>
+        progress(workspaceId, conversationId).pipe(
+          Effect.withSpan("SearchStore.progress")
+        ),
+      record: (workspace, conversationId, next) =>
+        record(workspace, conversationId, next).pipe(
+          Effect.withSpan("SearchStore.record")
+        ),
+      seededConversations: (workspaceId) =>
+        seededConversations(workspaceId).pipe(
+          Effect.withSpan("SearchStore.seededConversations")
+        ),
     });
   })
 );
