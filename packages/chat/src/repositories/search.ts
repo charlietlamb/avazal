@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import {
   chatConversation,
   chatFile,
@@ -14,7 +14,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { searchMembers } from "./directory";
 import { fileTextQuery } from "./file-text";
 import { titleGroups } from "./group-titles";
@@ -37,131 +37,137 @@ const visibleTo = (viewer: Viewer) =>
     isNull(chatMembership.leftAt)
   );
 
-export const searchFiles = async (
+export const searchFiles = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   viewer: Viewer,
   text: string
-): Promise<readonly FileHit[]> => {
-  const query = fileTextQuery(text);
-  if (query === null) {
-    return [];
-  }
-  const match = await sealed.match(ChatFiles, viewer.workspace.id, query);
-  const rows = await db
-    .selectDistinctOn([chatFile.externalId], {
-      file: chatFile,
-      conversationId: chatMessageFile.conversationId,
-      sharedBy: chatMessage.authorExternalId,
-      sharedAt: chatMessage.sentAt,
-    })
-    .from(chatFile)
-    .innerJoin(
-      chatMessageFile,
-      and(
-        eq(chatMessageFile.workspaceId, chatFile.workspaceId),
-        eq(chatMessageFile.fileExternalId, chatFile.externalId)
+): Effect.Effect<readonly FileHit[]> =>
+  Effect.gen(function* () {
+    const query = fileTextQuery(text);
+    if (query === null) {
+      return [];
+    }
+    const match = yield* sealed.match(ChatFiles, viewer.workspace.id, query);
+    const rows = yield* Effect.promise(() =>
+      db
+        .selectDistinctOn([chatFile.externalId], {
+          file: chatFile,
+          conversationId: chatMessageFile.conversationId,
+          sharedBy: chatMessage.authorExternalId,
+          sharedAt: chatMessage.sentAt,
+        })
+        .from(chatFile)
+        .innerJoin(
+          chatMessageFile,
+          and(
+            eq(chatMessageFile.workspaceId, chatFile.workspaceId),
+            eq(chatMessageFile.fileExternalId, chatFile.externalId)
+          )
+        )
+        .innerJoin(
+          chatMessage,
+          and(
+            eq(chatMessage.conversationId, chatMessageFile.conversationId),
+            eq(chatMessage.externalId, chatMessageFile.messageId)
+          )
+        )
+        .innerJoin(
+          chatMembership,
+          eq(chatMembership.conversationId, chatMessageFile.conversationId)
+        )
+        .where(
+          and(
+            eq(chatFile.workspaceId, viewer.workspace.id),
+            isNull(chatFile.deletedAt),
+            visibleTo(viewer),
+            match
+          )
+        )
+        .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
+        .limit(FILE_CANDIDATES)
+    );
+    const opened = yield* sealed.open(
+      ChatFiles,
+      rows.map(({ file, ...shared }) => ({ ...file, shared }))
+    );
+    return opened
+      .filter((row) => ChatFiles.matches(row, query))
+      .map(
+        ({ shared, ...file }): FileHit => ({
+          file: fileFromRow(file),
+          conversationId: toConversationId(shared.conversationId),
+          sharedBy:
+            shared.sharedBy === null ? null : toExternalId(shared.sharedBy),
+          sharedAt: shared.sharedAt,
+        })
       )
-    )
-    .innerJoin(
-      chatMessage,
-      and(
-        eq(chatMessage.conversationId, chatMessageFile.conversationId),
-        eq(chatMessage.externalId, chatMessageFile.messageId)
+      .toSorted(
+        (left, right) =>
+          (right.sharedAt?.getTime() ?? 0) - (left.sharedAt?.getTime() ?? 0)
       )
-    )
-    .innerJoin(
-      chatMembership,
-      eq(chatMembership.conversationId, chatMessageFile.conversationId)
-    )
-    .where(
-      and(
-        eq(chatFile.workspaceId, viewer.workspace.id),
-        isNull(chatFile.deletedAt),
-        visibleTo(viewer),
-        match
-      )
-    )
-    .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
-    .limit(FILE_CANDIDATES);
-  const opened = await sealed.open(
-    ChatFiles,
-    rows.map(({ file, ...shared }) => ({ ...file, shared }))
-  );
-  return opened
-    .filter((row) => ChatFiles.matches(row, query))
-    .map(
-      ({ shared, ...file }): FileHit => ({
-        file: fileFromRow(file),
-        conversationId: toConversationId(shared.conversationId),
-        sharedBy:
-          shared.sharedBy === null ? null : toExternalId(shared.sharedBy),
-        sharedAt: shared.sharedAt,
-      })
-    )
-    .toSorted(
-      (left, right) =>
-        (right.sharedAt?.getTime() ?? 0) - (left.sharedAt?.getTime() ?? 0)
-    )
-    .slice(0, SIDE_LIMIT);
-};
+      .slice(0, SIDE_LIMIT);
+  });
 
 const containsText = (needle: string, values: readonly (string | null)[]) =>
   values.some((value) => value?.toLowerCase().includes(needle) ?? false);
 
-export const searchChannels = async (
+export const searchChannels = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   viewer: Viewer,
   text: string
-): Promise<readonly Conversation[]> => {
-  const needle = text.trim().toLowerCase();
-  if (needle === "") {
-    return [];
-  }
-  const rows = await db
-    .select({ conversation: chatConversation })
-    .from(chatMembership)
-    .innerJoin(
-      chatConversation,
-      eq(chatConversation.id, chatMembership.conversationId)
-    )
-    .where(
-      and(
-        visibleTo(viewer),
-        eq(chatConversation.workspaceId, viewer.workspace.id),
-        inArray(chatConversation.kind, CHANNEL_KINDS)
-      )
+): Effect.Effect<readonly Conversation[]> =>
+  Effect.gen(function* () {
+    const needle = text.trim().toLowerCase();
+    if (needle === "") {
+      return [];
+    }
+    const rows = yield* Effect.promise(() =>
+      db
+        .select({ conversation: chatConversation })
+        .from(chatMembership)
+        .innerJoin(
+          chatConversation,
+          eq(chatConversation.id, chatMembership.conversationId)
+        )
+        .where(
+          and(
+            visibleTo(viewer),
+            eq(chatConversation.workspaceId, viewer.workspace.id),
+            inArray(chatConversation.kind, CHANNEL_KINDS)
+          )
+        )
     );
-  const opened = await sealed.open(
-    ChatConversations,
-    rows.map((row) => row.conversation)
-  );
-  const matched = opened
-    .map(conversationFromRow)
-    .filter((conversation) =>
-      containsText(needle, [
-        conversation.name,
-        conversation.topic,
-        conversation.purpose,
-      ])
-    )
-    .toSorted((left, right) =>
-      (left.name ?? "").localeCompare(right.name ?? "")
-    )
-    .slice(0, SIDE_LIMIT);
-  return titleGroups(db, sealed, viewer.memberId, matched);
-};
+    const opened = yield* sealed.open(
+      ChatConversations,
+      rows.map((row) => row.conversation)
+    );
+    const matched = opened
+      .map(conversationFromRow)
+      .filter((conversation) =>
+        containsText(needle, [
+          conversation.name,
+          conversation.topic,
+          conversation.purpose,
+        ])
+      )
+      .toSorted((left, right) =>
+        (left.name ?? "").localeCompare(right.name ?? "")
+      )
+      .slice(0, SIDE_LIMIT);
+    return yield* titleGroups(db, sealed, viewer.memberId, matched);
+  });
 
 export const searchPeople = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   viewer: Viewer,
   names: readonly MemberName[],
   text: string
-): Promise<readonly Member[]> =>
+): Effect.Effect<readonly Member[]> =>
   text === ""
-    ? Promise.resolve([])
+    ? Effect.succeed([])
     : searchMembers(
         db,
         sealed,

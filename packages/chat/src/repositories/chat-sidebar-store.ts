@@ -1,5 +1,4 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { chatSidebarImport, chatSidebarSection } from "@avazal/db/schema";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
@@ -55,7 +54,6 @@ export const ChatSidebarStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const sealedAsync = yield* sealedTablesAsync;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
 
     const persist = async (
@@ -100,7 +98,7 @@ export const ChatSidebarStoreLive = Layer.effect(
     ) =>
       locked(owner.accountId, async (tx, at) => {
         const next = update(
-          await sidebarSectionsOf(tx, sealedAsync, owner.accountId)
+          await run(sidebarSectionsOf(tx, sealed, owner.accountId))
         );
         return Either.isLeft(next)
           ? Either.left(next.left)

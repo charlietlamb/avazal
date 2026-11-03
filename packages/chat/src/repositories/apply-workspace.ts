@@ -23,27 +23,29 @@ export const upsertMember = async (
   change: ChatChangeOf<"MemberUpserted">
 ) => {
   const member = change.member;
-  const [columns] = await context.sealed.seal(ChatMembers, [
-    {
-      workspaceId: context.workspaceId,
-      externalId: member.externalId,
-      orgExternalId: member.orgExternalId,
-      kind: member.kind,
-      name: member.name,
-      displayName: member.displayName,
-      title: member.title,
-      email: member.email,
-      avatarUrl: member.avatarUrl,
-      pronouns: member.pronouns,
-      fields: member.fields,
-      timeZone: member.timeZone,
-      status: member.status,
-      isDeleted: member.deleted,
-      isGuest: member.guest,
-      isAdmin: member.admin,
-      syncedAt: context.now,
-    },
-  ]);
+  const [columns] = await context.run(
+    context.sealed.seal(ChatMembers, [
+      {
+        workspaceId: context.workspaceId,
+        externalId: member.externalId,
+        orgExternalId: member.orgExternalId,
+        kind: member.kind,
+        name: member.name,
+        displayName: member.displayName,
+        title: member.title,
+        email: member.email,
+        avatarUrl: member.avatarUrl,
+        pronouns: member.pronouns,
+        fields: member.fields,
+        timeZone: member.timeZone,
+        status: member.status,
+        isDeleted: member.deleted,
+        isGuest: member.guest,
+        isAdmin: member.admin,
+        syncedAt: context.now,
+      },
+    ])
+  );
   if (columns === undefined) {
     return;
   }
@@ -61,17 +63,19 @@ export const upsertOrg = async (
   context: ApplyContext,
   change: ChatChangeOf<"OrgUpserted">
 ) => {
-  const [columns] = await context.sealed.seal(ChatOrgs, [
-    {
-      workspaceId: context.workspaceId,
-      externalId: change.org.externalId,
-      name: change.org.name,
-      domain: change.org.domain,
-      iconUrl: change.org.iconUrl,
-      isHome: change.org.isHome,
-      syncedAt: context.now,
-    },
-  ]);
+  const [columns] = await context.run(
+    context.sealed.seal(ChatOrgs, [
+      {
+        workspaceId: context.workspaceId,
+        externalId: change.org.externalId,
+        name: change.org.name,
+        domain: change.org.domain,
+        iconUrl: change.org.iconUrl,
+        isHome: change.org.isHome,
+        syncedAt: context.now,
+      },
+    ])
+  );
   if (columns === undefined) {
     return;
   }
@@ -122,23 +126,25 @@ export const upsertFile = async (
   change: ChatChangeOf<"FileUpserted">
 ) => {
   const file = change.file;
-  const [columns] = await context.sealed.seal(ChatFiles, [
-    {
-      workspaceId: context.workspaceId,
-      externalId: file.id,
-      name: file.name,
-      title: file.title,
-      urlPrivate: change.source.url,
-      thumbUrl: change.source.thumbUrl,
-      mimeType: file.mimeType,
-      fileType: file.fileType,
-      mode: file.mode,
-      size: file.size,
-      width: file.imageSize?.width ?? null,
-      height: file.imageSize?.height ?? null,
-      access: file.access,
-    },
-  ]);
+  const [columns] = await context.run(
+    context.sealed.seal(ChatFiles, [
+      {
+        workspaceId: context.workspaceId,
+        externalId: file.id,
+        name: file.name,
+        title: file.title,
+        urlPrivate: change.source.url,
+        thumbUrl: change.source.thumbUrl,
+        mimeType: file.mimeType,
+        fileType: file.fileType,
+        mode: file.mode,
+        size: file.size,
+        width: file.imageSize?.width ?? null,
+        height: file.imageSize?.height ?? null,
+        access: file.access,
+      },
+    ])
+  );
   if (columns === undefined) {
     return;
   }
@@ -230,19 +236,21 @@ export const setUsergroups = async (
   if (change.usergroups.length === 0) {
     return;
   }
-  const rows = await context.sealed.seal(
-    ChatUsergroups,
-    change.usergroups.map((group) => ({
-      workspaceId: context.workspaceId,
-      externalId: group.externalId,
-      organizationId: context.organizationId,
-      handle: group.handle,
-      name: group.name,
-      description: group.description,
-      memberExternalIds: [...group.memberIds],
-      disabled: group.disabled ?? false,
-      syncedAt: context.now,
-    }))
+  const rows = await context.run(
+    context.sealed.seal(
+      ChatUsergroups,
+      change.usergroups.map((group) => ({
+        workspaceId: context.workspaceId,
+        externalId: group.externalId,
+        organizationId: context.organizationId,
+        handle: group.handle,
+        name: group.name,
+        description: group.description,
+        memberExternalIds: [...group.memberIds],
+        disabled: group.disabled ?? false,
+        syncedAt: context.now,
+      }))
+    )
   );
   await context.tx
     .insert(chatUsergroup)

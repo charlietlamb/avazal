@@ -18,33 +18,35 @@ export const upsertConversation = async (
   change: ChatChangeOf<"ConversationUpserted">
 ) => {
   const fields = change.conversation;
-  const [columns] = await context.sealed.seal(ChatConversations, [
-    {
-      workspaceId: context.workspaceId,
-      externalId: fields.externalId,
-      kind: fields.kind,
-      name: fields.name,
-      topic: fields.topic,
-      purpose: fields.purpose,
-      properties: {
-        postingRestricted: fields.postingRestricted,
-        threadsRestricted: fields.threadsRestricted,
-        tabs: fields.tabs,
-        huddle: fields.huddle,
+  const [columns] = await context.run(
+    context.sealed.seal(ChatConversations, [
+      {
+        workspaceId: context.workspaceId,
+        externalId: fields.externalId,
+        kind: fields.kind,
+        name: fields.name,
+        topic: fields.topic,
+        purpose: fields.purpose,
+        properties: {
+          postingRestricted: fields.postingRestricted,
+          threadsRestricted: fields.threadsRestricted,
+          tabs: fields.tabs,
+          huddle: fields.huddle,
+        },
+        dmMemberExternalId: fields.dmMemberId,
+        shared: fields.shared,
+        isArchived: fields.archived,
+        isReadOnly: fields.readOnly,
+        ...(fields.createdBy === undefined
+          ? {}
+          : { createdBy: fields.createdBy }),
+        ...(fields.createdAt === undefined
+          ? {}
+          : { remoteCreatedAt: fields.createdAt }),
+        syncedAt: context.now,
       },
-      dmMemberExternalId: fields.dmMemberId,
-      shared: fields.shared,
-      isArchived: fields.archived,
-      isReadOnly: fields.readOnly,
-      ...(fields.createdBy === undefined
-        ? {}
-        : { createdBy: fields.createdBy }),
-      ...(fields.createdAt === undefined
-        ? {}
-        : { remoteCreatedAt: fields.createdAt }),
-      syncedAt: context.now,
-    },
-  ]);
+    ])
+  );
   if (columns === undefined) {
     return;
   }
