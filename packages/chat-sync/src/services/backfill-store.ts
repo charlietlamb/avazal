@@ -170,7 +170,7 @@ export const BackfillStoreLive = Layer.effect(
         Effect.promise(() =>
           nextFrom(candidates(workspaceId, only, since), deep)
         )
-      );
+      ).pipe(Effect.withSpan("BackfillStore.next"));
 
     const nextFrom = async (
       pool: ReturnType<typeof candidates>,
@@ -370,7 +370,7 @@ export const BackfillStoreLive = Layer.effect(
               sql`(${chatSyncState.resource} like 'conversation:%' or ${chatSyncState.resource} like 'search:%')`
             )
           )
-      ).pipe(Effect.asVoid);
+      ).pipe(Effect.asVoid, Effect.withSpan("BackfillStore.reset"));
 
     const heartbeat = (accountId: ChatAccountId) =>
       Effect.flatMap(Clock.currentTimeMillis, (millis) =>
