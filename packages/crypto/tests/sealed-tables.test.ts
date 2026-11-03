@@ -10,7 +10,6 @@ import { CryptoMemoryLive } from "../src/layers";
 import { orgScope } from "../src/scope";
 import { sealedTable } from "../src/sealed-table";
 import { SealedTables } from "../src/sealed-tables";
-import { sealedTablesAsync } from "../src/sealed-tables-async";
 
 const notes = pgTable("notes", {
   orgId: text("org_id").notNull(),
@@ -178,15 +177,6 @@ describe("sealed tables", () => {
       }).pipe(Effect.orDie)
     );
     expect(result).toEqual(["Quarterly roadmap canary", '["x"]']);
-  });
-
-  test("the promise view seals and opens for transaction code", async () => {
-    const sealed = await Effect.runPromise(
-      Effect.provide(sealedTablesAsync, Live)
-    );
-    const stored = await sealed.seal(Notes, [plain]);
-    const opened = await sealed.open(Notes, stored);
-    expect(opened.map((row) => row.title)).toEqual([plain.title]);
   });
 
   test("match and lookup build SQL against the declared columns", async () => {

@@ -4,7 +4,6 @@ import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { Keyring } from "@avazal/crypto/keyring";
 import { chatScope, mailScope, orgScope } from "@avazal/crypto/scope";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import { mailAccount, member, user } from "@avazal/db/schema";
 import { Outcome } from "@avazal/jobs";
@@ -13,7 +12,7 @@ import { MailThreads } from "@avazal/mail/sealed-tables";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, ne } from "drizzle-orm";
-import { Duration, Effect, Exit } from "effect";
+import { Duration, Effect, Exit, Runtime } from "effect";
 import { finishWhenScopeDestroyed } from "../src/worker/destroyed-scope";
 import { ApiHarness } from "./api-client";
 import {
@@ -109,7 +108,7 @@ it.live(ApiHarness, 180_000)("key lifecycle", (it) => {
         const unguarded = yield* Effect.exit(
           sealed.seal(MailThreads, sealThread(accountId))
         );
-        const asyncSealed = yield* sealedTablesAsync;
+        const run = Runtime.runPromise(yield* Effect.runtime<never>());
         const late = yield* finishWhenScopeDestroyed(
           sealed
             .seal(MailThreads, sealThread(accountId))
@@ -117,7 +116,7 @@ it.live(ApiHarness, 180_000)("key lifecycle", (it) => {
         );
         const lateInPromise = yield* finishWhenScopeDestroyed(
           Effect.promise(() =>
-            asyncSealed.seal(MailThreads, sealThread(accountId))
+            run(sealed.seal(MailThreads, sealThread(accountId)))
           ).pipe(Effect.as(Outcome.Defer(Duration.seconds(1))))
         );
         const otherDefect = yield* Effect.exit(

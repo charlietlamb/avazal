@@ -1,4 +1,3 @@
-import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import { ContactId } from "@avazal/schema/contacts";
@@ -28,6 +27,7 @@ import {
   ownerOfAccount,
   ownerOfUser,
   type Sealed,
+  sealedRows,
   type ThreadMail,
   threadMail,
   threadPage,
@@ -95,7 +95,7 @@ export const ContactProjectionLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const mailOf = yield* threadMail;
-    const sealed = yield* SealedTables;
+    const sealed = yield* sealedRows;
 
     const recompute = (contactIds: readonly string[]) =>
       Effect.gen(function* () {

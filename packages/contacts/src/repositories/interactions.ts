@@ -17,6 +17,8 @@ export type Db = typeof Database.Service;
 
 export type Sealed = typeof SealedTables.Service;
 
+export const sealedRows = SealedTables;
+
 export interface Owner {
   readonly addresses: readonly string[];
   readonly organizationId: string;
