@@ -56,6 +56,8 @@ test("leaving a stalled conversation cancels the native API request", async ({
         },
       });
     }, path);
+    await window.keyboard.press("Meta+t");
+    await expect(window.getByText("Jump back in")).toBeVisible();
     await general.click();
     await expect(
       window.getByRole("button", { name: "Close general", exact: true })
