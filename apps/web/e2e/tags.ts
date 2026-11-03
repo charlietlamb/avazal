@@ -1,13 +1,39 @@
-const QUARANTINE = /@quarantine/;
+import { existsSync, readFileSync } from "node:fs";
+
+const SEPARATOR = / › /g;
+const SPECIAL = /[.*+?^${}()|[\]\\]/g;
+const ENTRY = / › (.*)/s;
 const quarantineOnly = process.env.E2E_QUARANTINE === "only";
 const realSlack = Boolean(process.env.E2E_REAL_SLACK);
 
-export const tagFilter = (platformOnly: readonly string[] = []) => {
+const escape = (value: string) => value.replace(SPECIAL, "\\$&");
+
+const listed = (file: string | undefined) =>
+  file === undefined || !existsSync(file)
+    ? []
+    : readFileSync(file, "utf8")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== "" && !line.startsWith("#"))
+        .map((line) => {
+          const [spec = "", title = ""] = line.split(ENTRY);
+          return `${escape(spec)}.* ${escape(title.replace(SEPARATOR, " "))}`;
+        });
+
+export const tagFilter = (
+  platformOnly: readonly string[] = [],
+  quarantineFile?: string
+) => {
+  const quarantined = ["@quarantine", ...listed(quarantineFile)];
   if (quarantineOnly) {
-    return { grep: QUARANTINE, retries: 2, failOnFlakyTests: false };
+    return {
+      grep: new RegExp(quarantined.join("|")),
+      retries: 2,
+      failOnFlakyTests: false,
+    };
   }
   const excluded = [
-    "@quarantine",
+    ...quarantined,
     ...(realSlack ? [] : ["@real-slack"]),
     ...platformOnly,
   ];

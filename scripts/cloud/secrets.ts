@@ -14,29 +14,35 @@ interface RawSecret {
   readonly secretValue: string;
 }
 
-if (!(clientId && clientSecret && projectId)) {
+const proxyAuth = process.env.INFISICAL_E2E_PROXY_AUTH === "1";
+
+if (!(projectId && (proxyAuth || (clientId && clientSecret)))) {
   process.stdout.write("no Infisical e2e identity; hermetic tiers only\n");
   process.exit(0);
 }
 
-const login = await fetch(`${API}/v1/auth/universal-auth/login`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ clientId, clientSecret }),
-});
-if (!login.ok) {
-  throw new Error(`Infisical login failed with ${login.status}`);
-}
-const { accessToken } = (await login.json()) as { accessToken: string };
+const authorization = async (): Promise<Record<string, string>> => {
+  if (proxyAuth) {
+    return {};
+  }
+  const login = await fetch(`${API}/v1/auth/universal-auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clientId, clientSecret }),
+  });
+  if (!login.ok) {
+    throw new Error(`Infisical login failed with ${login.status}`);
+  }
+  const { accessToken } = (await login.json()) as { accessToken: string };
+  return { Authorization: `Bearer ${accessToken}` };
+};
 
 const readSecrets = async () => {
   const url = new URL(`${API}/v3/secrets/raw`);
   url.searchParams.set("workspaceId", projectId);
   url.searchParams.set("environment", environment);
   url.searchParams.set("secretPath", secretPath);
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  const response = await fetch(url, { headers: await authorization() });
   if (!response.ok) {
     throw new Error(
       `Infisical ${environment}${secretPath} read failed with ${response.status}`

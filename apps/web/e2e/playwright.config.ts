@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH_STATE } from "./auth-state";
 import { tagFilter } from "./tags";
@@ -9,7 +10,7 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/../golden/{arg}{ext}",
   fullyParallel: false,
   workers: 1,
-  ...tagFilter(),
+  ...tagFilter([], fileURLToPath(new URL("./quarantine.txt", import.meta.url))),
   timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
