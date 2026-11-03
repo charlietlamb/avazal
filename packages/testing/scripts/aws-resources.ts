@@ -37,22 +37,41 @@ const bucket = `${bucketPrefix}-attachments`;
 const keyAlias = "alias/avazal-data";
 
 const QUEUES = [
-  { env: "MAIL_QUEUE_URL", name: "sync.fifo", dlq: "sync-dlq.fifo", fifo: true },
+  {
+    env: "MAIL_QUEUE_URL",
+    name: "sync.fifo",
+    dlq: "sync-dlq.fifo",
+    fifo: true,
+  },
   { env: "AI_QUEUE_URL", name: "ai", dlq: "ai-dlq", fifo: false },
-  { env: "AI_BACKFILL_QUEUE_URL", name: "ai-backfill", dlq: "ai-backfill-dlq", fifo: false },
+  {
+    env: "AI_BACKFILL_QUEUE_URL",
+    name: "ai-backfill",
+    dlq: "ai-backfill-dlq",
+    fifo: false,
+  },
   { env: "OUTBOX_QUEUE_URL", name: "outbox", dlq: "outbox-dlq", fifo: false },
 ] as const;
 
-const createQueue = async (name: string, attributes: Record<string, string>) => {
+const createQueue = async (
+  name: string,
+  attributes: Record<string, string>
+) => {
   const created = await sqs.send(
-    new CreateQueueCommand({ QueueName: `${prefix}-${name}`, Attributes: attributes })
+    new CreateQueueCommand({
+      QueueName: `${prefix}-${name}`,
+      Attributes: attributes,
+    })
   );
   return created.QueueUrl ?? "";
 };
 
 const queueArn = async (url: string) => {
   const result = await sqs.send(
-    new GetQueueAttributesCommand({ QueueUrl: url, AttributeNames: ["QueueArn"] })
+    new GetQueueAttributesCommand({
+      QueueUrl: url,
+      AttributeNames: ["QueueArn"],
+    })
   );
   return result.Attributes?.QueueArn ?? "";
 };
@@ -60,12 +79,17 @@ const queueArn = async (url: string) => {
 const createQueues = async () => {
   const urls: string[] = [];
   for (const queue of QUEUES) {
-    const kind: Record<string, string> = queue.fifo ? { FifoQueue: "true" } : {};
+    const kind: Record<string, string> = queue.fifo
+      ? { FifoQueue: "true" }
+      : {};
     const dlqArn = await queueArn(await createQueue(queue.dlq, kind));
     const url = await createQueue(queue.name, {
       ...kind,
       VisibilityTimeout: "60",
-      RedrivePolicy: JSON.stringify({ deadLetterTargetArn: dlqArn, maxReceiveCount: "5" }),
+      RedrivePolicy: JSON.stringify({
+        deadLetterTargetArn: dlqArn,
+        maxReceiveCount: "5",
+      }),
     });
     urls.push(`export ${queue.env}=${url}`);
   }
@@ -90,7 +114,12 @@ const createBucket = async () => {
       Bucket: bucket,
       CORSConfiguration: {
         CORSRules: [
-          { AllowedOrigins: ["*"], AllowedMethods: ["PUT"], AllowedHeaders: ["*"], MaxAgeSeconds: 3000 },
+          {
+            AllowedOrigins: ["*"],
+            AllowedMethods: ["PUT"],
+            AllowedHeaders: ["*"],
+            MaxAgeSeconds: 3000,
+          },
         ],
       },
     })
@@ -108,25 +137,36 @@ const createKey = async () => {
       new CreateKeyCommand({ Description: "Avazal data key (e2e only)" })
     );
     await kms.send(
-      new CreateAliasCommand({ AliasName: keyAlias, TargetKeyId: created.KeyMetadata?.KeyId })
+      new CreateAliasCommand({
+        AliasName: keyAlias,
+        TargetKeyId: created.KeyMetadata?.KeyId,
+      })
     );
   }
   return [`export DATA_KMS_KEY_ID=${keyAlias}`];
 };
 
 const deleteAll = async () => {
-  const listed = await sqs.send(new ListQueuesCommand({ QueueNamePrefix: `${prefix}-` }));
+  const listed = await sqs.send(
+    new ListQueuesCommand({ QueueNamePrefix: `${prefix}-` })
+  );
   await Promise.all(
-    (listed.QueueUrls ?? []).map((url) => sqs.send(new DeleteQueueCommand({ QueueUrl: url })))
+    (listed.QueueUrls ?? []).map((url) =>
+      sqs.send(new DeleteQueueCommand({ QueueUrl: url }))
+    )
   );
   const objects = await s3
     .send(new ListObjectsV2Command({ Bucket: bucket }))
     .catch(() => undefined);
   const keys = (objects?.Contents ?? []).map((object) => ({ Key: object.Key }));
   if (keys.length > 0) {
-    await s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } }));
+    await s3.send(
+      new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } })
+    );
   }
-  await s3.send(new DeleteBucketCommand({ Bucket: bucket })).catch(() => undefined);
+  await s3
+    .send(new DeleteBucketCommand({ Bucket: bucket }))
+    .catch(() => undefined);
 };
 
 if (action === "delete") {

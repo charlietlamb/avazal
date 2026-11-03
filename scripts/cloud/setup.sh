@@ -51,6 +51,15 @@ if [ "$node_major" -lt 20 ]; then
   export PATH="$HOME/.local/bin:$PATH"
 fi
 
+if ! command -v nsc >/dev/null 2>&1; then
+  curl -fsSL https://get.namespace.so/cloud/install.sh | NS_INSTALL_DIR="$HOME/.local/bin" sh >/dev/null
+fi
+
+if [ "$(uname -s)" = Darwin ] && ! command -v pg_ctl >/dev/null 2>&1 \
+  && ! ls /opt/homebrew/opt/postgresql@*/bin/pg_ctl >/dev/null 2>&1; then
+  brew install -q postgresql@17 >/dev/null
+fi
+
 bun install --frozen-lockfile
 uvx --quiet --from "moto[server]==5.2.5" --with "waitress==3.0.2" python -c "import moto, waitress"
 

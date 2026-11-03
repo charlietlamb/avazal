@@ -29,7 +29,7 @@ const hostOf = (args) => {
     return first.path === undefined ? first.host : undefined;
   }
   if (typeof first === "string" && Number.isNaN(Number(first))) {
-    return undefined;
+    return;
   }
   return typeof second === "string" ? second : "localhost";
 };
@@ -46,7 +46,10 @@ net.Socket.prototype.connect = function guardedConnect(...args) {
 const originalFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
-  if (!["http:", "https:", "ws:", "wss:"].includes(url.protocol) || isLoopback(url.hostname.replace(/^\[|\]$/g, ""))) {
+  if (
+    !["http:", "https:", "ws:", "wss:"].includes(url.protocol) ||
+    isLoopback(url.hostname.replace(/^\[|\]$/g, ""))
+  ) {
     return originalFetch(input, init);
   }
   return Promise.reject(block(url.hostname, "fetch"));

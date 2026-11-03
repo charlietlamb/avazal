@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH_STATE } from "./auth-state";
+import { tagFilter } from "./tags";
 
 const webUrl = process.env.E2E_WEB_URL ?? "http://127.0.0.1:3075";
 
@@ -8,7 +9,7 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/../golden/{arg}{ext}",
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  ...tagFilter(),
   timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

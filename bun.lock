@@ -313,6 +313,23 @@
         "typescript": "catalog:",
       },
     },
+    "packages/contract": {
+      "name": "@avazal/contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/calendar": "workspace:*",
+        "@avazal/gmail": "workspace:*",
+        "@avazal/gmail-fake": "workspace:*",
+        "@avazal/slack": "workspace:*",
+        "@avazal/slack-fake": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/crypto": {
       "name": "@avazal/crypto",
       "version": "0.0.0",
@@ -801,6 +818,8 @@
     "@avazal/chat-sync": ["@avazal/chat-sync@workspace:packages/chat-sync"],
 
     "@avazal/contacts": ["@avazal/contacts@workspace:packages/contacts"],
+
+    "@avazal/contract": ["@avazal/contract@workspace:packages/contract"],
 
     "@avazal/crypto": ["@avazal/crypto@workspace:packages/crypto"],
 

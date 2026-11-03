@@ -1,0 +1,5 @@
+{
+  "install": "bash scripts/cloud/setup.sh",
+  "start": "bash scripts/cloud/session.sh",
+  "terminals": []
+}

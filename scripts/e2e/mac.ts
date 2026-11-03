@@ -8,7 +8,10 @@ import { createDevboxClient, type Devbox } from "@namespacelabs/sdk/devbox";
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    devbox: { type: "string", default: "avazal-dev" },
+    devbox: {
+      type: "string",
+      default: process.env.NSC_DEVBOX ?? "avazal-e2e-mac",
+    },
     grep: { type: "string", default: "@macos" },
     keep: { type: "boolean", default: false },
     out: { type: "string", default: "apps/desktop/e2e/test-results/mac" },
@@ -29,23 +32,30 @@ const stream =
   };
 
 const run = async (box: Devbox, script: string) => {
-  const result = await box.shell(`export PATH="${remotePath}"; set -e; ${script}`, {
-    onStdout: stream(process.stdout),
-    onStderr: stream(process.stderr),
-  });
+  const result = await box.shell(
+    `export PATH="${remotePath}"; set -e; ${script}`,
+    {
+      onStdout: stream(process.stdout),
+      onStderr: stream(process.stderr),
+    }
+  );
   return result.exitCode ?? 1;
 };
 
 const bundleHead = () => {
   const dir = mkdtempSync(join(tmpdir(), "avazal-mac-"));
   const path = join(dir, "head.bundle");
-  execFileSync("git", ["bundle", "create", path, "HEAD"], { cwd: root, stdio: "ignore" });
+  execFileSync("git", ["bundle", "create", path, "HEAD"], {
+    cwd: root,
+    stdio: "ignore",
+  });
   return { dir, path };
 };
 
 const testCommand = () => {
   const specs = positionals.map((spec) => JSON.stringify(spec)).join(" ");
-  const grep = values.grep === "" ? "" : `--grep ${JSON.stringify(values.grep)}`;
+  const grep =
+    values.grep === "" ? "" : `--grep ${JSON.stringify(values.grep)}`;
   return `E2E_SERVICES=private E2E_DESKTOP_VISIBLE=1 E2E_DESKTOP_RECORD=1 bun run test:e2e:desktop ${grep} ${specs}`;
 };
 
