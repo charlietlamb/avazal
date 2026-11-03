@@ -64,12 +64,13 @@ export const untitledFileIds = (
     ),
   ].slice(0, MAX_TAB_TITLES);
 
-export const canvasFileIds = (
-  tabs: readonly ConversationTab[]
+export const fileTabIds = (
+  tabs: readonly ConversationTab[],
+  kind: "canvas" | "list"
 ): readonly ExternalId[] => [
   ...new Set(
     tabs.flatMap((tab) =>
-      isFileTab(tab) && tab.kind === "canvas" ? [tab.fileId] : []
+      isFileTab(tab) && tab.kind === kind ? [tab.fileId] : []
     )
   ),
 ];

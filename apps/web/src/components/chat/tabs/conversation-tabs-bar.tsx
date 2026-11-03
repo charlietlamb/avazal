@@ -1,5 +1,4 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Tabs } from "@avazal/ui/components/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +19,7 @@ import {
   tabTitlesQuery,
 } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
-import { useCanvasWarmup } from "@/chat/use-canvas-warmup";
+import { useTabWarmup } from "@/chat/use-tab-warmup";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
@@ -81,8 +80,7 @@ export function ConversationTabsBar({
     measured.fit === null
       ? tabRow(tabs, active)
       : fitTabRow(tabs, active, measured.fit);
-  const warmCanvas = useCanvasWarmup(conversation.id);
-  const warmFor = (fileId: ExternalId) => () => warmCanvas(fileId);
+  const warm = useTabWarmup(conversation.id);
   return (
     <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">
       <div className="@container/tab-bar relative flex items-center gap-2 overflow-hidden pr-3">
@@ -102,11 +100,7 @@ export function ConversationTabsBar({
               count={tab.count}
               icon={TAB_ICONS[tab.panel.kind]}
               key={tab.key}
-              onIntent={
-                tab.panel.kind === "canvas"
-                  ? warmFor(tab.panel.fileId)
-                  : undefined
-              }
+              onIntent={() => warm(tab.panel)}
               panel={tab.panel}
             >
               {tab.label}
