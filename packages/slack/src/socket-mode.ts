@@ -1,23 +1,20 @@
 import { Transient } from "@avazal/google-sync/errors";
-import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Duration,
   Effect,
   Option,
-  Redacted,
+  type Redacted,
   Runtime,
   Schedule,
   Schema,
 } from "effect";
 import { SlackConfig } from "./config";
 import { SocketEnvelope } from "./schemas/events";
-import { ConnectionsOpen, Envelope } from "./schemas/responses";
+import { ConnectionsOpen } from "./schemas/responses";
+import { SlackWire } from "./wire";
 
 const decodeEnvelope = Schema.decodeUnknownOption(
   Schema.parseJson(SocketEnvelope)
-);
-const decodeOpen = Schema.decodeUnknownOption(
-  Schema.parseJson(Schema.extend(Envelope, ConnectionsOpen))
 );
 
 const OPEN_BACKOFF = Schedule.exponential("1 second").pipe(
@@ -28,31 +25,19 @@ const RECONNECT_DELAY = Duration.seconds(1);
 
 export type SocketHandler = (payload: unknown) => Effect.Effect<void>;
 
-const openUrl = (apiUrl: string, appToken: Redacted.Redacted) =>
-  Effect.gen(function* () {
-    const http = yield* HttpClient.HttpClient;
-    const response = yield* http
-      .execute(
-        HttpClientRequest.post(`${apiUrl}/apps.connections.open`).pipe(
-          HttpClientRequest.bearerToken(Redacted.value(appToken))
-        )
-      )
-      .pipe(
-        Effect.mapError(
-          () => new Transient({ reason: "socket mode open failed" })
-        )
-      );
-    const body = yield* response.text.pipe(
-      Effect.mapError(
-        () => new Transient({ reason: "socket mode open unread" })
-      )
-    );
-    const opened = decodeOpen(body);
-    if (Option.isNone(opened) || !opened.value.ok) {
-      return yield* new Transient({ reason: "socket mode open refused" });
-    }
-    return opened.value.url;
-  });
+const openUrl = (appToken: Redacted.Redacted) =>
+  Effect.flatMap(SlackWire, (wire) =>
+    wire.call("apps.connections.open", {}, ConnectionsOpen, {
+      token: appToken,
+      teamId: null,
+    })
+  ).pipe(
+    Effect.map(({ url }) => url),
+    Effect.mapError(
+      (error) =>
+        new Transient({ reason: `socket mode open failed: ${error._tag}` })
+    )
+  );
 
 const session = (url: string, handle: SocketHandler) =>
   Effect.gen(function* () {
@@ -102,7 +87,7 @@ export const runSocketMode = (handle: SocketHandler) =>
       );
     }
     const appToken = config.appToken.value;
-    const once = openUrl(config.apiUrl, appToken).pipe(
+    const once = openUrl(appToken).pipe(
       Effect.retry(OPEN_BACKOFF),
       Effect.flatMap((url) => session(url, handle)),
       Effect.catchAll((error) =>

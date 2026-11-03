@@ -15,10 +15,6 @@ export type CanvasSnapshot = typeof CanvasSnapshot.Type;
 
 export const CanvasStep = Schema.Union(
   Schema.TaggedStruct("Rename", { title: Schema.String }),
-  Schema.TaggedStruct("ReplaceSection", {
-    sectionId: Schema.NonEmptyString,
-    markdown: Schema.NonEmptyString,
-  }),
   Schema.TaggedStruct("ReplaceDocument", { markdown: Schema.String }),
   Schema.TaggedStruct("Append", { markdown: Schema.NonEmptyString })
 );

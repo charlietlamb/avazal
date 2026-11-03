@@ -9,7 +9,11 @@ import {
   ImCreatedEvent,
   MemberConversationEvent,
 } from "../schemas/inner-events";
-import { conversationChanges, conversationFields } from "./conversation";
+import {
+  conversationChanges,
+  conversationFields,
+  membershipSet,
+} from "./conversation";
 import {
   changesOnly,
   decoded,
@@ -19,22 +23,13 @@ import {
 import { toId } from "./ids";
 import { tsToDate } from "./ts";
 
-type MembershipState = ChatChangeOf<"MembershipSet">["state"];
-
 const membership = (
   conversationId: ExternalId,
   memberId: ExternalId,
-  state: MembershipState,
+  state: ChatChangeOf<"MembershipSet">["state"],
   eventTs: string,
   closed?: boolean
-): ChatChangeOf<"MembershipSet"> => ({
-  _tag: "MembershipSet",
-  conversationId,
-  memberId,
-  state,
-  ...(closed === undefined ? {} : { closed }),
-  at: tsToDate(eventTs),
-});
+) => membershipSet(conversationId, memberId, state, tsToDate(eventTs), closed);
 
 const created = decoded(ConversationObjectEvent, (event, context) => {
   const externalId = toId(event.channel.id);

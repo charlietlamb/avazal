@@ -33,10 +33,6 @@
       "project": ["src/**", "e2e/**", "bench/**", "test/**"],
       "ignoreDependencies": ["electron-builder"]
     },
-    "apps/slack-bridge": {
-      "entry": ["build.ts", "src/worker.ts", "popup.js", "src/**/*.test.ts"],
-      "project": ["src/**", "build.ts", "popup.js"]
-    },
     "packages/ui": {
       "ignore": [
         "src/components/ui/**",
@@ -49,7 +45,7 @@
       "project": ["infra/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/slack": {
-      "entry": ["scripts/*.ts", "bench/*.ts"]
+      "entry": ["scripts/*.ts"]
     }
   },
   "ignoreDependencies": [

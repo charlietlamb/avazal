@@ -2,7 +2,15 @@ import { expect } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Option, Redacted, Schema, TestClock } from "effect";
+import {
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+  TestClock,
+} from "effect";
 import { SlackConfig } from "../src/config";
 import { makeSlackProvider } from "../src/slack-provider";
 import { SlackWire, type SlackWireShape } from "../src/wire";
@@ -55,7 +63,7 @@ it.effect(
           .memberId
       ).toBe(ExternalId.make("fixture-user-b"));
       expect(identifies).toBe(2);
-      yield* TestClock.adjust("5 minutes");
+      yield* TestClock.adjust(Duration.millis(300_001));
       yield* provider.describeWorkspace(first);
       expect(identifies).toBe(3);
       yield* provider.revoke(first);

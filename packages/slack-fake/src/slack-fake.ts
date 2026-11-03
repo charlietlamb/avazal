@@ -1,5 +1,4 @@
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
-import { controlRoutes } from "./control-routes";
 import { DEFAULT_WORKSPACE, seedDefaultWorkspace } from "./default-workspace";
 import { emitEvent } from "./events";
 import { makeFakeState } from "./fake-state";
@@ -89,12 +88,6 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
       state.harness.throttle = unlistedThrottle();
     }
     const operations = makeOperations(state);
-    const controls = new Map(
-      [...controlRoutes(operations)].map(([name, run]) => [
-        name,
-        (body: unknown) => Runtime.runPromise(runtime)(run(body)),
-      ])
-    );
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Bun.serve<SocketData>({
@@ -105,7 +98,6 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
               {
                 state,
                 server: bunServer,
-                controls,
                 now,
                 emit: (emitted, at) => {
                   emitEvent(state, at, emitted).catch(() => undefined);

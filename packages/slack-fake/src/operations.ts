@@ -2,7 +2,7 @@ import { Clock, Duration, Effect } from "effect";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./events";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
-import { changeMembership, revokeUser, uninstallApp } from "./lifecycle";
+import { changeMembership, revokeUser } from "./lifecycle";
 import {
   editMessage,
   type FakeEvent,
@@ -72,7 +72,6 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() =>
         conversationOf(workspace, channel).lastRead.set(userId, ts)
       ),
-    addEmoji: (name, url) => configure(() => workspace.emoji.set(name, url)),
     grantToken: (userId, scopes = []) =>
       Effect.sync(() => issueToken(workspace, userId, scopes)),
     consentAs: (userId) =>
@@ -85,7 +84,6 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       }),
     scopeRequests: () => Effect.sync(() => [...state.consent.requests]),
     revoke: (userId) => emitting((now) => revokeUser(workspace, now, userId)),
-    uninstall: () => emitting((now) => uninstallApp(workspace, now)),
     rateLimit: (method, retryAfter, options = {}) =>
       at((now) => {
         const millis = Duration.toMillis(retryAfter);

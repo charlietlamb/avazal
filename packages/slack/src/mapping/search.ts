@@ -1,8 +1,11 @@
 import type {
   ProviderSearchQuery,
+  RecentRequest,
   SearchHasFilter,
   SearchMatch,
 } from "@avazal/chat/chat-provider";
+import { Option, Schema } from "effect";
+import { SearchHit } from "../schemas/responses";
 import { toId } from "./ids";
 import { mrkdwnToRichText } from "./mrkdwn";
 import { isTs, tsToDate } from "./ts";
@@ -18,6 +21,8 @@ const DAY = 86_400_000;
 
 const isoDay = (at: Date) => at.toISOString().slice(0, 10);
 
+export const decodeSearchHit = Schema.decodeUnknownOption(SearchHit);
+
 export const slackSearchQuery = (query: ProviderSearchQuery): string =>
   [
     query.text.trim(),
@@ -32,36 +37,42 @@ export const slackSearchQuery = (query: ProviderSearchQuery): string =>
     .filter((part): part is string => part !== null && part !== "")
     .join(" ");
 
-interface SlackMatch {
-  readonly channel: { readonly id: string };
-  readonly permalink?: string | undefined;
-  readonly text: string;
-  readonly ts: string;
-  readonly user?: string | undefined;
-}
+export const recentQuery = (request: RecentRequest): string =>
+  [
+    "*",
+    ...request.within.map((id) => `in:<#${id}>`),
+    ...request.excluding.map((id) => `-in:<#${id}>`),
+    ...(request.before === null
+      ? []
+      : [`before:${isoDay(new Date(request.before.at.getTime() + DAY))}`]),
+  ].join(" ");
 
-const threadOf = (permalink: string | undefined) => {
-  if (permalink === undefined) {
-    return null;
+export const threadTsOf = (permalink: string | undefined) => {
+  if (permalink === undefined || !URL.canParse(permalink)) {
+    return;
   }
-  const thread = URL.canParse(permalink)
-    ? new URL(permalink).searchParams.get("thread_ts")
-    : null;
-  return thread !== null && isTs(thread) ? toId(thread) : null;
+  const thread = new URL(permalink).searchParams.get("thread_ts");
+  return thread !== null && isTs(thread) ? thread : undefined;
 };
 
-export const searchMatch = (match: SlackMatch): SearchMatch | null => {
-  const conversationId = toId(match.channel.id);
-  const messageId = toId(match.ts);
-  if (conversationId === null || messageId === null || !isTs(messageId)) {
+export const searchMatch = (raw: unknown): SearchMatch | null => {
+  const hit = Option.getOrNull(decodeSearchHit(raw));
+  const conversationId = toId(hit?.channel.id);
+  const messageId = toId(hit?.ts);
+  if (
+    hit === null ||
+    conversationId === null ||
+    messageId === null ||
+    !isTs(messageId)
+  ) {
     return null;
   }
   return {
     conversationId,
     messageId,
     sentAt: tsToDate(messageId),
-    authorId: toId(match.user),
-    content: mrkdwnToRichText(match.text),
-    threadRootId: threadOf(match.permalink),
+    authorId: toId(hit.user),
+    content: mrkdwnToRichText(hit.text),
+    threadRootId: toId(threadTsOf(hit.permalink)),
   };
 };

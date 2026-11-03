@@ -1,4 +1,4 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange, ChatChangeOf } from "@avazal/chat/changes";
 import type {
   ConversationFields,
   ConversationKind,
@@ -68,6 +68,21 @@ export const conversationFields = (
   ...creatorOf(conversation),
 });
 
+export const membershipSet = (
+  conversationId: ExternalId,
+  memberId: ExternalId,
+  state: ChatChangeOf<"MembershipSet">["state"],
+  at: Date,
+  closed?: boolean
+): ChatChangeOf<"MembershipSet"> => ({
+  _tag: "MembershipSet",
+  conversationId,
+  memberId,
+  state,
+  ...(closed === undefined ? {} : { closed }),
+  at,
+});
+
 const membership = (
   conversationId: ExternalId,
   conversation: SlackConversation,
@@ -76,16 +91,13 @@ const membership = (
 ): readonly ChatChange[] =>
   conversation.is_member === true || isDirect(conversation)
     ? [
-        {
-          _tag: "MembershipSet",
+        membershipSet(
           conversationId,
-          memberId: self,
-          state: "joined",
-          ...(conversation.is_open === undefined
-            ? {}
-            : { closed: !conversation.is_open }),
+          self,
+          "joined",
           at,
-        },
+          conversation.is_open === undefined ? undefined : !conversation.is_open
+        ),
       ]
     : [];
 

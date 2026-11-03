@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { slackHosted } from "../src/slack-session";
+import { slackHosted } from "../src/slack-files";
 
 describe("slackHosted", () => {
   test("sends the user's token only to Slack's own file hosts", () => {
