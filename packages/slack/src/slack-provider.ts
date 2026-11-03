@@ -9,6 +9,7 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import { HttpClient } from "@effect/platform";
 import { Clock, Effect, Either, Option, Redacted, Ref, Schema } from "effect";
 import { SlackConfig } from "./config";
+import { teamIconUrl } from "./mapping/team";
 import { eventChanges } from "./mapping/to-changes";
 import { AuthTest } from "./schemas/auth-test";
 import { type EventCallback, SlackDelivery } from "./schemas/events";
@@ -81,11 +82,6 @@ export const decodeSlackDelivery = (rawBody: string): DecodedDelivery => {
       };
     }
   }
-};
-
-const iconOf = (icon: Readonly<Record<string, unknown>> | undefined) => {
-  const url = icon?.image_132 ?? icon?.image_88 ?? icon?.image_68;
-  return typeof url === "string" && icon?.image_default !== true ? url : null;
 };
 
 export const makeSlackProvider = Effect.gen(function* () {
@@ -179,7 +175,7 @@ export const makeSlackProvider = Effect.gen(function* () {
           memberId: ExternalId.make(who.user_id),
           name: team.name,
           domain: team.domain ?? null,
-          iconUrl: iconOf(team.icon),
+          iconUrl: teamIconUrl(team.icon),
           enterpriseExternalId: team.enterprise_id ?? null,
           ownAppId: Option.getOrNull(Option.map(config.appId, ExternalId.make)),
           scope: "",

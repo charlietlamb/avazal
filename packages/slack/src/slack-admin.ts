@@ -1,4 +1,3 @@
-import type { ChatChange } from "@avazal/chat/changes";
 import type {
   ChangePage,
   ChannelPage,
@@ -11,9 +10,10 @@ import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Chunk, Effect, Option, type Schema, Stream } from "effect";
 import { cursorPages, nextCursor } from "./cursor-pages";
-import { conversationChanges } from "./mapping/conversation";
+import { conversationChanges, membershipSet } from "./mapping/conversation";
 import { toId } from "./mapping/ids";
 import { searchMatch, slackSearchQuery } from "./mapping/search";
+import { teamIconUrl } from "./mapping/team";
 import {
   ConversationInfo,
   ConversationMembers,
@@ -85,11 +85,6 @@ const LIFECYCLE_METHODS: Readonly<
   close: { method: "conversations.close", settled: new Set() },
 };
 
-const iconOf = (icon: Readonly<Record<string, unknown>> | undefined) => {
-  const value = icon?.image_132 ?? icon?.image_88 ?? icon?.image_68;
-  return typeof value === "string" ? value : null;
-};
-
 const profileJson = (patch: ProfilePatch) =>
   JSON.stringify({
     ...(patch.name === undefined ? {} : { real_name: patch.name }),
@@ -127,15 +122,7 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
     Effect.gen(function* () {
       const at = yield* now;
       const memberId = yield* self;
-      const change: ChatChange = {
-        _tag: "MembershipSet",
-        conversationId,
-        memberId,
-        state,
-        ...(closed === undefined ? {} : { closed }),
-        at,
-      };
-      return [change];
+      return [membershipSet(conversationId, memberId, state, at, closed)];
     });
 
   return {
@@ -314,7 +301,7 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
                 externalId: ExternalId.make(result.team.id),
                 name: result.team.name,
                 domain: result.team.domain ?? null,
-                iconUrl: iconOf(result.team.icon),
+                iconUrl: teamIconUrl(result.team.icon),
                 isHome: false,
               },
             },
