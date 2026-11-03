@@ -1,44 +1,13 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type {
-  MessageCursor,
-  RecentMatch,
-  RecentRequest,
-} from "@avazal/chat/chat-provider";
+import type { MessageCursor, RecentMatch } from "@avazal/chat/chat-provider";
 import { Option, Schema } from "effect";
 import { SlackMessage } from "../schemas/message";
 import { messageChanges } from "./from-history";
 import { toId } from "./ids";
+import { decodeSearchHit, threadTsOf } from "./search";
 import { compareTs, isTs, tsToDate } from "./ts";
 
-const DAY = 86_400_000;
-
-const isoDay = (at: Date) => at.toISOString().slice(0, 10);
-
-export const recentQuery = (request: RecentRequest): string =>
-  [
-    "*",
-    ...request.within.map((id) => `in:<#${id}>`),
-    ...request.excluding.map((id) => `-in:<#${id}>`),
-    ...(request.before === null
-      ? []
-      : [`before:${isoDay(new Date(request.before.at.getTime() + DAY))}`]),
-  ].join(" ");
-
-const SearchHit = Schema.Struct({
-  channel: Schema.Struct({ id: Schema.String }),
-  permalink: Schema.optional(Schema.String),
-  ts: Schema.String,
-});
-const decodeHit = Schema.decodeUnknownOption(SearchHit);
 const decodeMessage = Schema.decodeUnknownOption(SlackMessage);
-
-const threadOf = (permalink: string | undefined) => {
-  if (permalink === undefined || !URL.canParse(permalink)) {
-    return;
-  }
-  const thread = new URL(permalink).searchParams.get("thread_ts");
-  return thread !== null && isTs(thread) ? thread : undefined;
-};
 
 const messageOf = (raw: object, threadTs: string | undefined) => {
   const withThread =
@@ -73,7 +42,7 @@ export interface Glimpse {
 }
 
 export const searchGlimpse = (raw: unknown): Glimpse | null => {
-  const hit = Option.getOrNull(decodeHit(raw));
+  const hit = Option.getOrNull(decodeSearchHit(raw));
   const conversationId = toId(hit?.channel.id);
   const messageId = toId(hit?.ts);
   if (
@@ -86,7 +55,7 @@ export const searchGlimpse = (raw: unknown): Glimpse | null => {
   ) {
     return null;
   }
-  const message = Option.getOrNull(messageOf(raw, threadOf(hit.permalink)));
+  const message = Option.getOrNull(messageOf(raw, threadTsOf(hit.permalink)));
   if (message === null) {
     return null;
   }

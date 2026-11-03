@@ -24,11 +24,8 @@ import {
   memberChanges,
   systemMemberChanges,
 } from "./mapping/member";
-import {
-  olderThan,
-  recentQuery,
-  searchGlimpse,
-} from "./mapping/search-glimpse";
+import { recentQuery } from "./mapping/search";
+import { olderThan, searchGlimpse } from "./mapping/search-glimpse";
 import type { AuthTest } from "./schemas/auth-test";
 import {
   ConversationInfo,
@@ -40,7 +37,7 @@ import {
   MessagePage,
   Permalink,
   PresenceInfo,
-  SearchPage,
+  SearchMessages,
   UserInfo,
   UsersList,
 } from "./schemas/responses";
@@ -271,7 +268,7 @@ export const makeSession = (
             count: request.count,
             page: request.page,
           },
-          SearchPage
+          SearchMessages
         ),
         ({ result }) => {
           const glimpses = result.messages.matches
