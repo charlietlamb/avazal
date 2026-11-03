@@ -69,3 +69,14 @@ export const jsonBody = (method: string, body: unknown): RequestInit => ({
   headers: { "content-type": "application/json" },
   body: JSON.stringify(body),
 });
+
+const tagOf = (body: unknown) =>
+  typeof body === "object" &&
+  body !== null &&
+  "_tag" in body &&
+  typeof body._tag === "string"
+    ? body._tag
+    : undefined;
+
+export const apiErrorTag = (error: unknown) =>
+  error instanceof ApiError ? tagOf(error.body) : undefined;

@@ -1,4 +1,4 @@
-import { errorTag } from "@/settings/error-tag";
+import { apiErrorTag } from "@/lib/api";
 
 export const brandDomain = (settings: {
   readonly autoJoinDomain: string | null;
@@ -6,7 +6,7 @@ export const brandDomain = (settings: {
 }) => settings.autoJoinDomain ?? settings.eligibleDomain;
 
 export const brandRefreshError = (error: unknown, domain: string | null) => {
-  const tag = errorTag(error);
+  const tag = apiErrorTag(error);
   if (tag === "BrandNotFound") {
     return `No logo found on ${domain ?? "your company's website"}.`;
   }
