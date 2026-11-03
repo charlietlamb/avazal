@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { type Browser, chromium, type Page } from "@playwright/test";
+import { AREAS } from "./areas";
 import { BUSY, observe } from "./probe";
 import {
   CALENDAR_WEEK,
@@ -423,7 +424,7 @@ const main = async () => {
   const { ready, skipped } = await partition(
     browser,
     state,
-    [...INTERACTIONS, CALENDAR_WEEK].filter(wanted)
+    [...INTERACTIONS, ...AREAS, CALENDAR_WEEK].filter(wanted)
   );
   for (const skip of skipped) {
     log(`${skip.name}: not seeded (${skip.reason})`);

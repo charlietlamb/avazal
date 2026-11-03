@@ -131,8 +131,16 @@ export const observe = () => {
         (now !== before || (now.textContent ?? null) !== beforeText)
       );
     };
+    const present = () =>
+      [...document.querySelectorAll(target.selector)].some(
+        (element) =>
+          (element !== before || element.textContent !== beforeText) &&
+          !element.closest("[data-skeleton]") &&
+          (target.text === undefined ||
+            (element.textContent ?? "").includes(target.text))
+      );
     const commits = new MutationObserver(() => {
-      if (run.inputAt !== null && run.commitAt === null && isResult()) {
+      if (run.inputAt !== null && run.commitAt === null && present()) {
         run.commitAt = performance.now();
         commits.disconnect();
       }

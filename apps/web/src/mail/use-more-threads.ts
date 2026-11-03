@@ -1,4 +1,4 @@
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { growInboxLimit, inboxLimit, mayHaveMore } from "@/mail/inbox-limits";
 import { inboxQuery } from "@/mail/mail-queries";
 import { useMailRoute } from "@/mail/mail-route";
@@ -6,8 +6,8 @@ import { useMailRoute } from "@/mail/mail-route";
 export function useMoreThreads(loaded: number) {
   const { view } = useMailRoute();
   const queryClient = useQueryClient();
-  const queryKey = inboxQuery(view).queryKey;
-  const fetching = useIsFetching({ queryKey, exact: true }) > 0;
+  const query = inboxQuery(view);
+  const fetching = useQuery({ ...query, enabled: false }).isFetching;
   return {
     loading: fetching && loaded < inboxLimit(view),
     load: () => {
@@ -15,7 +15,7 @@ export function useMoreThreads(loaded: number) {
         return;
       }
       growInboxLimit(view);
-      queryClient.refetchQueries({ queryKey, exact: true });
+      queryClient.refetchQueries({ queryKey: query.queryKey, exact: true });
     },
   };
 }
