@@ -9,6 +9,7 @@ import { desktop } from "@/lib/desktop";
 import { currentSession } from "@/lib/get-session";
 import { useDesktopBadge } from "@/lib/use-desktop-badge";
 import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
+import { usePressNavigation } from "@/lib/use-press-navigation";
 import { usePrimaryInputKey } from "@/lib/use-primary-input-key";
 import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
 import { validatePaneSearch } from "@/objects/object-pane-search";
@@ -29,6 +30,7 @@ function AuthedLayout() {
   useDesktopBadge();
   useDesktopTabKeys();
   usePrimaryInputKey();
+  usePressNavigation();
   useTabNavigation();
   useRefreshAfterLink();
   const endedHere = !(live.isPending || live.error || live.data);

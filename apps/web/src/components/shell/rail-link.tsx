@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import type { RailPath } from "@/components/shell/rail-spaces";
 import { RailTooltip } from "@/components/shell/rail-tooltip";
 import { desktop } from "@/lib/desktop";
+import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 
 const RAIL_TILE = `relative flex size-8.5 items-center justify-center rounded-md text-ink-faint outline-none transition-colors hover:bg-alpha-4 hover:text-ink-secondary ${FOCUS_RING}`;
 
@@ -44,6 +45,7 @@ export function RailLink({
       }
       trigger={
         <Link
+          {...PRESS_NAVIGATE}
           aria-current={active ? "page" : undefined}
           aria-keyshortcuts={desktop === null ? undefined : `Meta+${hint}`}
           aria-label={label}
