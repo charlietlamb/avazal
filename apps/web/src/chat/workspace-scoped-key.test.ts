@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { isWorkspaceScopedKey } from "@/chat/chat-keys";
 import {
   activityQuery,
-  isWorkspaceScopedKey,
   sidebarQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";

@@ -12,7 +12,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import { matchesMember } from "@/chat/channel-admin";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import type { SearchInput } from "@/chat/directory-api";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import { polled, STREAMED } from "@/data/policy";
@@ -24,7 +24,7 @@ export const channelDirectoryQuery = (
   workspaceId: ChatWorkspaceId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "directory", "channels"],
+    queryKey: chatKeys.directory(workspaceId, "channels"),
     queryFn: workspaceId
       ? () => backend.fetchChannelDirectory(workspaceId, "")
       : skipToken,
@@ -49,7 +49,7 @@ export const peopleDirectoryQuery = (
   workspaceId: ChatWorkspaceId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "directory", "people"],
+    queryKey: chatKeys.directory(workspaceId, "people"),
     queryFn: workspaceId
       ? () => backend.fetchDirectoryMembers(workspaceId, "")
       : skipToken,
@@ -66,7 +66,7 @@ export const usergroupsQuery = (
   workspaceId: ChatWorkspaceId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "directory", "usergroups"],
+    queryKey: chatKeys.directory(workspaceId, "usergroups"),
     queryFn: workspaceId
       ? () => backend.fetchUsergroups(workspaceId)
       : skipToken,
@@ -79,11 +79,7 @@ export const conversationMembersQuery = (
   conversationId: ConversationId | null
 ) =>
   queryOptions({
-    queryKey: [
-      ...workspaceKey(workspaceId),
-      "conversation-members",
-      conversationId,
-    ],
+    queryKey: chatKeys.conversationMembers(workspaceId, conversationId),
     queryFn: conversationId
       ? () => backend.fetchConversationMembers(conversationId)
       : skipToken,
@@ -96,7 +92,7 @@ export const profileQuery = (
   memberId: ExternalId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "profile", memberId],
+    queryKey: chatKeys.profile(workspaceId, memberId),
     queryFn:
       workspaceId && memberId
         ? () => backend.fetchProfile(workspaceId, memberId)
@@ -109,11 +105,10 @@ export const chatSearchQuery = (
   input: SearchInput | null
 ) =>
   queryOptions({
-    queryKey: [
-      ...workspaceKey(input?.workspaceId ?? null),
-      "search",
-      input === null ? null : { ...input },
-    ],
+    queryKey: chatKeys.search(
+      input?.workspaceId ?? null,
+      input === null ? null : { ...input }
+    ),
     queryFn:
       input && input.q.trim() !== ""
         ? () => backend.searchChat(input)

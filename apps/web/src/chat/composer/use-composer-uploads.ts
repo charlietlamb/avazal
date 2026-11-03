@@ -1,24 +1,16 @@
-import { ChatRejected } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { Option, Schema } from "effect";
 import type { Dispatch } from "react";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import type {
   ComposerAction,
   ComposerAttachment,
 } from "@/chat/composer/composer-state";
-import { MailRequestError } from "@/mail/mail-api";
+import { rejectionOf } from "@/chat/surface-errors";
 
-const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const PASTED_NAME = "Pasted image.png";
 
 const uploadReason = (error: unknown) =>
-  error instanceof MailRequestError
-    ? Option.match(decodeRejected(error.body), {
-        onNone: () => "Upload failed",
-        onSome: (rejected) => rejected.reason,
-      })
-    : "Upload failed";
+  rejectionOf(error)?.reason ?? "Upload failed";
 
 export function useComposerUploads(
   workspaceId: ChatWorkspaceId,

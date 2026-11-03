@@ -11,7 +11,6 @@ import type {
 import {
   keepPreviousData,
   type QueryClient,
-  type QueryKey,
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
@@ -26,21 +25,30 @@ import {
   fetchThreads,
   fetchWorkspaces,
 } from "@/chat/chat-api";
+import { chatKeys } from "@/chat/chat-keys";
 import { withLatest } from "@/chat/message-window";
+import { noteWorkspaces } from "@/chat/workspace-arrivals";
 import { isImporting, isSyncing } from "@/chat/workspace-state";
 import { polled, STREAMED } from "@/data/policy";
 import type { ErrorMeta } from "@/errors/error-policy";
 import { seedRefs } from "@/objects/ref-queries";
 
-const CHAT_KEY = ["chat"] as const;
 const SCHEDULED_STALE_MS = 30_000;
 const SYNC_POLL_MS = 2000;
 const IMPORT_POLL_MS = 15_000;
+const sortedBySendAt = (list: readonly ScheduledMessage[]) =>
+  list.toSorted(
+    (left, right) => left.sendAt.getTime() - right.sendAt.getTime()
+  );
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
 
 export const workspacesQuery = queryOptions({
-  queryKey: [...CHAT_KEY, "workspaces"],
-  queryFn: ({ signal }) => fetchWorkspaces(signal),
+  queryKey: chatKeys.workspaces,
+  queryFn: async ({ client, queryKey, signal }) => {
+    const connections = await fetchWorkspaces(signal);
+    noteWorkspaces(client.getQueryData(queryKey), connections);
+    return connections;
+  },
   ...STREAMED,
   refetchInterval: (query) => {
     const connections = query.state.data ?? [];
@@ -52,25 +60,14 @@ export const workspacesQuery = queryOptions({
 });
 
 export const chatProvidersQuery = queryOptions({
-  queryKey: [...CHAT_KEY, "providers"],
+  queryKey: chatKeys.providers,
   queryFn: ({ signal }) => fetchChatProviders(signal),
   ...STREAMED,
 });
 
-export const workspaceKey = (workspaceId: ChatWorkspaceId | null) =>
-  [...CHAT_KEY, workspaceId] as const;
-
-export const isWorkspaceScopedKey = (queryKey: QueryKey) =>
-  queryKey[0] === CHAT_KEY[0] && queryKey.length > 2;
-
-const SIDEBAR = "sidebar";
-
-export const isSidebarKey = (queryKey: QueryKey) =>
-  queryKey[0] === CHAT_KEY[0] && queryKey[2] === SIDEBAR;
-
 export const sidebarQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), SIDEBAR],
+    queryKey: chatKeys.sidebar(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => fetchSidebar(workspaceId, signal)
       : skipToken,
@@ -83,12 +80,7 @@ export const messagesQuery = (
   around?: ExternalId
 ) =>
   queryOptions({
-    queryKey: [
-      ...workspaceKey(workspaceId),
-      "messages",
-      conversationId,
-      ...(around ? [around] : []),
-    ],
+    queryKey: chatKeys.messages(workspaceId, conversationId, around),
     queryFn: conversationId
       ? async ({ client, queryKey, signal }) => {
           const page = await fetchMessages(
@@ -109,7 +101,7 @@ export const conversationQuery = (
   conversationId: ConversationId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "conversation", conversationId],
+    queryKey: chatKeys.conversation(workspaceId, conversationId),
     queryFn: conversationId
       ? ({ signal }) => fetchConversation(conversationId, signal)
       : skipToken,
@@ -123,7 +115,7 @@ export const repliesQuery = (
   rootId: ExternalId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "replies", conversationId, rootId],
+    queryKey: chatKeys.replies(workspaceId, conversationId, rootId),
     queryFn:
       conversationId && rootId
         ? async ({ client, signal }) => {
@@ -140,7 +132,7 @@ export const activityQuery = (
   tab: ActivityTab
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "activity", tab],
+    queryKey: chatKeys.activity(workspaceId, tab),
     queryFn: workspaceId
       ? ({ signal }) => fetchActivity(workspaceId, tab, signal)
       : skipToken,
@@ -150,7 +142,7 @@ export const activityQuery = (
 
 export const threadsQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "threads"],
+    queryKey: chatKeys.threads(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => fetchThreads(workspaceId, signal)
       : skipToken,
@@ -159,7 +151,7 @@ export const threadsQuery = (workspaceId: ChatWorkspaceId | null) =>
 
 export const emojiQuery = (workspaceId: ChatWorkspaceId | null) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "emoji"],
+    queryKey: chatKeys.emoji(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => fetchEmoji(workspaceId, signal)
       : skipToken,
@@ -171,15 +163,17 @@ export const scheduledQuery = (
   list: (workspaceId: ChatWorkspaceId) => Promise<readonly ScheduledMessage[]>
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "scheduled"],
+    queryKey: chatKeys.scheduled(workspaceId),
     queryFn: workspaceId ? () => list(workspaceId) : skipToken,
+    select: sortedBySendAt,
     ...polled(SCHEDULED_STALE_MS),
   });
 
 export const refreshWorkspace = (
   queryClient: QueryClient,
   workspaceId: ChatWorkspaceId
-) => queryClient.invalidateQueries({ queryKey: workspaceKey(workspaceId) });
+) =>
+  queryClient.invalidateQueries({ queryKey: chatKeys.workspace(workspaceId) });
 
 export const refreshChat = (queryClient: QueryClient) =>
-  queryClient.invalidateQueries({ queryKey: CHAT_KEY });
+  queryClient.invalidateQueries({ queryKey: chatKeys.all });

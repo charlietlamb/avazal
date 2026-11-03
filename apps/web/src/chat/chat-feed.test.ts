@@ -46,6 +46,7 @@ describe("chat feed", () => {
       ])
     ).toEqual([
       ["chat", "chws_a", "messages", "chcv_design"],
+      ["chat", "chws_a", "pins", "chcv_design"],
       ["chat", "chws_a", "sidebar"],
       ["chat", "chws_a", "activity"],
     ]);

@@ -2,7 +2,7 @@ import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
 import type { InboxPage } from "@avazal/schema/mail";
 import type { QueryClient } from "@tanstack/react-query";
 import { isDirect } from "@/chat/chat-directory";
-import { isSidebarKey } from "@/chat/chat-queries";
+import { isSidebarKey } from "@/chat/chat-keys";
 import { INBOX_KEY } from "@/mail/mail-queries";
 
 export interface BadgeParts {

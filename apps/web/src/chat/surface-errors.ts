@@ -5,11 +5,15 @@ import { MailRequestError } from "@/mail/mail-api";
 const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const TRAILING_PERIOD = /\.$/;
 
-export const rejectionReason = (error: unknown): string | null =>
+export const rejectionOf = (error: unknown): ChatRejected | null =>
   error instanceof MailRequestError
-    ? Option.getOrNull(
-        Option.map(decodeRejected(error.body), (rejected) =>
-          rejected.reason.replace(TRAILING_PERIOD, "")
-        )
-      )
+    ? Option.getOrNull(decodeRejected(error.body))
     : null;
+
+export const reasonOf = (rejected: ChatRejected) =>
+  rejected.reason.replace(TRAILING_PERIOD, "");
+
+export const rejectionReason = (error: unknown): string | null => {
+  const rejected = rejectionOf(error);
+  return rejected === null ? null : reasonOf(rejected);
+};

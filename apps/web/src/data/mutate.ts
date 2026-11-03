@@ -2,17 +2,17 @@ import type { MutationKey, QueryClient, QueryKey } from "@tanstack/react-query";
 
 type Snapshot = readonly (readonly [QueryKey, unknown])[];
 
-interface Optimistic<Vars> {
+interface Optimistic<Vars, Result> {
   readonly latestWins?: MutationKey;
   readonly patch: (vars: Vars) => void;
-  readonly run: (vars: Vars) => Promise<unknown>;
+  readonly run: (vars: Vars) => Promise<Result>;
   readonly scope: (vars: Vars) => readonly QueryKey[];
   readonly settle?: (vars: Vars) => Promise<unknown>;
 }
 
-export const optimisticMutation = <Vars>(
+export const optimisticMutation = <Vars, Result = unknown>(
   queryClient: QueryClient,
-  { latestWins, patch, run, scope, settle }: Optimistic<Vars>
+  { latestWins, patch, run, scope, settle }: Optimistic<Vars, Result>
 ) => {
   const isLatest = () =>
     latestWins === undefined ||
@@ -43,7 +43,7 @@ export const optimisticMutation = <Vars>(
         queryClient.setQueryData(queryKey, data);
       }
     },
-    onSettled: (_data: unknown, _error: unknown, vars: Vars) =>
+    onSettled: (_data: Result | undefined, _error: unknown, vars: Vars) =>
       isLatest() ? (settle ?? invalidate)(vars) : undefined,
   };
 };

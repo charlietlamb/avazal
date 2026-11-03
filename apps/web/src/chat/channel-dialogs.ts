@@ -2,6 +2,7 @@ import type { Conversation, Member } from "@avazal/schema/chat";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
 import { useSyncExternalStore } from "react";
+import { createListeners } from "@/chat/listeners";
 
 export type EditField = "name" | "topic" | "purpose";
 
@@ -39,20 +40,11 @@ export type ChannelDialog =
 
 let current: ChannelDialog | null = null;
 let returnFocusTo: HTMLElement | null = null;
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+const { notify, subscribe } = createListeners();
 
 const set = (next: ChannelDialog | null) => {
   current = next;
-  for (const listener of listeners) {
-    listener();
-  }
+  notify();
 };
 
 export const openChannelDialog = (

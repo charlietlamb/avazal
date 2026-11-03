@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { fetchMessages, fetchReplies } from "@/chat/chat-api";
+import { chatKeys } from "@/chat/chat-keys";
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -8,13 +9,11 @@ export const needsConfirmation = (entry: OutboxEntry) =>
 
 export const deliveryQuery = (entry: OutboxEntry) =>
   queryOptions({
-    queryKey: [
-      "chat",
+    queryKey: chatKeys.delivery(
       entry.workspaceId,
-      "delivery",
       entry.conversationId,
-      entry.threadRootId,
-    ],
+      entry.threadRootId
+    ),
     queryFn: async ({ signal }) =>
       entry.threadRootId === null
         ? (await fetchMessages(entry.conversationId, undefined, signal))

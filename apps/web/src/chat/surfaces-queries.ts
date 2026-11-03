@@ -4,7 +4,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { queryOptions, skipToken } from "@tanstack/react-query";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import type { FilesInput } from "@/chat/surfaces-api";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -19,7 +19,7 @@ export const huddlesQuery = (
   workspaceId: ChatWorkspaceId | null
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "huddles"],
+    queryKey: chatKeys.huddles(workspaceId),
     queryFn: workspaceId
       ? ({ signal }) => backend.fetchHuddles(workspaceId, signal)
       : skipToken,
@@ -34,11 +34,7 @@ export const conversationFilesQuery = (
   conversationId: ConversationId
 ) =>
   queryOptions({
-    queryKey: [
-      ...workspaceKey(workspaceId),
-      "conversation-files",
-      conversationId,
-    ],
+    queryKey: chatKeys.conversationFiles(workspaceId, conversationId),
     queryFn: ({ signal }) =>
       backend.fetchConversationFiles(
         conversationId,
@@ -49,11 +45,6 @@ export const conversationFilesQuery = (
     meta: INLINE_ERRORS,
   });
 
-export const pinsKey = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId
-) => [...workspaceKey(workspaceId), "pins", conversationId] as const;
-
 export const pinsQuery = (
   backend: SurfacesBackend,
   workspaceId: ChatWorkspaceId | null,
@@ -61,18 +52,13 @@ export const pinsQuery = (
   enabled: boolean
 ) =>
   queryOptions({
-    queryKey: pinsKey(workspaceId, conversationId),
+    queryKey: chatKeys.pins(workspaceId, conversationId),
     queryFn: enabled
       ? ({ signal }) => backend.fetchPins(conversationId, signal)
       : skipToken,
     staleTime: SURFACES_STALE_MS,
     meta: INLINE_ERRORS,
   });
-
-export const bookmarksKey = (
-  workspaceId: ChatWorkspaceId | null,
-  conversationId: ConversationId
-) => [...workspaceKey(workspaceId), "bookmarks", conversationId] as const;
 
 export const bookmarksQuery = (
   backend: SurfacesBackend,
@@ -81,7 +67,7 @@ export const bookmarksQuery = (
   enabled: boolean
 ) =>
   queryOptions({
-    queryKey: bookmarksKey(workspaceId, conversationId),
+    queryKey: chatKeys.bookmarks(workspaceId, conversationId),
     queryFn: enabled
       ? ({ signal }) => backend.fetchBookmarks(conversationId, signal)
       : skipToken,
@@ -96,7 +82,7 @@ export const canvasQuery = (
   fileId: ExternalId
 ) =>
   queryOptions({
-    queryKey: [...workspaceKey(workspaceId), "canvas", conversationId, fileId],
+    queryKey: chatKeys.canvas(workspaceId, conversationId, fileId),
     queryFn: ({ signal }) =>
       backend.fetchCanvas(conversationId, fileId, signal),
     staleTime: SURFACES_STALE_MS,
@@ -111,12 +97,7 @@ export const tabTitlesQuery = (
   fileIds: readonly ExternalId[]
 ) =>
   queryOptions({
-    queryKey: [
-      ...workspaceKey(workspaceId),
-      "tab-titles",
-      conversationId,
-      fileIds,
-    ],
+    queryKey: chatKeys.tabTitles(workspaceId, conversationId, fileIds),
     queryFn:
       fileIds.length === 0
         ? skipToken

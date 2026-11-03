@@ -1,11 +1,9 @@
-import { ChatRejected } from "@avazal/schema/chat-api";
-import { Option, Schema } from "effect";
+import type { ChatRejected } from "@avazal/schema/chat-api";
 import type { OutboxStatus } from "@/chat/composer/outbox";
+import { reasonOf, rejectionOf } from "@/chat/surface-errors";
 import { MailRequestError } from "@/mail/mail-api";
 
-const decodeRejected = Schema.decodeUnknownOption(ChatRejected);
 const SERVER_ERROR = 500;
-const TRAILING_PERIOD = /\.$/;
 const NETWORK_FAILURE = /^(Failed to fetch|Load failed|NetworkError)/;
 const UNREACHABLE = "Couldn't reach Avazal";
 
@@ -24,9 +22,9 @@ export const failureReason = (error: unknown, service: string) => {
   if (!(error instanceof MailRequestError)) {
     return "Something went wrong";
   }
-  const rejected = Option.getOrNull(decodeRejected(error.body));
+  const rejected = rejectionOf(error);
   if (rejected !== null) {
-    return rejected.reason.replace(TRAILING_PERIOD, "");
+    return reasonOf(rejected);
   }
   if (error.status === 0) {
     return UNREACHABLE;
@@ -43,7 +41,7 @@ const rejectedStatus = (rejected: ChatRejected): SendFailureStatus => {
   if (rejected.outcome === "unknown") {
     return UNCONFIRMED;
   }
-  const reason = rejected.reason.replace(TRAILING_PERIOD, "");
+  const reason = reasonOf(rejected);
   return rejected.reconnect === true
     ? { _tag: "Reconnect", reason }
     : { _tag: "Failed", reason };
@@ -56,7 +54,7 @@ export const sendFailureStatus = (
   if (!(error instanceof MailRequestError)) {
     return UNCONFIRMED;
   }
-  const rejected = Option.getOrNull(decodeRejected(error.body));
+  const rejected = rejectionOf(error);
   if (rejected !== null) {
     return rejectedStatus(rejected);
   }
@@ -67,12 +65,9 @@ export const sendFailureStatus = (
 };
 
 export const unconfirmedWrite = (error: unknown): string | null => {
-  if (!(error instanceof MailRequestError)) {
-    return null;
-  }
-  const rejected = Option.getOrNull(decodeRejected(error.body));
+  const rejected = rejectionOf(error);
   return rejected?.outcome === "unknown" || rejected?.outcome === "delivered"
-    ? rejected.reason.replace(TRAILING_PERIOD, "")
+    ? reasonOf(rejected)
     : null;
 };
 

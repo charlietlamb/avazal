@@ -1,9 +1,8 @@
 import {
   type BroadcastRange,
-  type Inline,
+  blockInlines,
   plainText,
   type RichText,
-  type RichTextBlock,
 } from "@avazal/schema/chat-rich-text";
 import { plural } from "@avazal/ui/lib/plural";
 
@@ -16,9 +15,6 @@ export const slashCommandOf = (content: RichText): string | null => {
   }
   return SLASH_COMMAND.exec(plainText({ blocks: [first] }))?.[0] ?? null;
 };
-
-const blockInlines = (block: RichTextBlock): readonly Inline[] =>
-  block._tag === "List" ? block.items.flat() : block.inlines;
 
 export const broadcastsOf = (content: RichText): readonly BroadcastRange[] => [
   ...new Set(

@@ -7,9 +7,6 @@ import type { ScheduleBody } from "@/chat/chat-write-api";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
-const bySendAt = (left: ScheduledMessage, right: ScheduledMessage) =>
-  left.sendAt.getTime() - right.sendAt.getTime();
-
 export function useScheduled(
   conversation: Conversation,
   threadRootId: ExternalId | null
@@ -49,13 +46,11 @@ export function useScheduled(
   });
   return {
     enabled,
-    scheduled: (list.data ?? [])
-      .filter(
-        (item) =>
-          item.conversationId === conversation.id &&
-          item.threadRootId === threadRootId
-      )
-      .toSorted(bySendAt),
+    scheduled: (list.data ?? []).filter(
+      (item) =>
+        item.conversationId === conversation.id &&
+        item.threadRootId === threadRootId
+    ),
     schedule: schedule.mutateAsync,
     cancel: cancel.mutateAsync,
     pending: schedule.isPending || cancel.isPending,

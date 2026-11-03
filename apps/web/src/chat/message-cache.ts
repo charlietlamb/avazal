@@ -6,23 +6,20 @@ import type {
   ThreadPage,
   ThreadsPage,
 } from "@avazal/schema/chat-api";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
 import type { ChatMessage, Reaction } from "@avazal/schema/chat-message";
 import { EMPTY_RICH_TEXT, type RichText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { chatKeys } from "@/chat/chat-keys";
+import { isMessageAt, type MessageKey } from "@/chat/message-key";
 import { isUnreadFor } from "@/chat/stream-items";
 
-export interface MessageRef {
-  readonly conversationId: ConversationId;
-  readonly messageId: ExternalId;
-}
-
 export type MessageUpdate = (message: ChatMessage) => ChatMessage;
-
-export const refOf = (message: ChatMessage): MessageRef => ({
-  conversationId: message.conversationId,
-  messageId: message.id,
-});
 
 const withoutMember = (
   reaction: Reaction,
@@ -96,65 +93,112 @@ export const edited =
   (content: RichText, at: Date): MessageUpdate =>
   (message) => ({ ...message, content, editedAt: at });
 
-const matches = (ref: MessageRef) => (message: ChatMessage) =>
-  message.conversationId === ref.conversationId && message.id === ref.messageId;
-
 const updateIn = (
   messages: readonly ChatMessage[],
-  ref: MessageRef,
+  key: MessageKey,
   update: MessageUpdate
-) => {
-  const isTarget = matches(ref);
-  return messages.some(isTarget)
-    ? messages.map((message) => (isTarget(message) ? update(message) : message))
-    : messages;
+): readonly ChatMessage[] => {
+  const index = messages.findIndex(isMessageAt(key));
+  const target = messages[index];
+  return target === undefined ? messages : messages.with(index, update(target));
 };
 
 const updateOne = (
   message: ChatMessage,
-  ref: MessageRef,
+  key: MessageKey,
   update: MessageUpdate
-) => (matches(ref)(message) ? update(message) : message);
+) => (isMessageAt(key)(message) ? update(message) : message);
 
 export const updateMessagePage = (
   page: MessagePage,
-  ref: MessageRef,
+  key: MessageKey,
   update: MessageUpdate
-): MessagePage => ({
-  ...page,
-  messages: updateIn(page.messages, ref, update),
-});
+): MessagePage => {
+  const messages = updateIn(page.messages, key, update);
+  return messages === page.messages ? page : { ...page, messages };
+};
 
 export const updateThreadPage = <Page extends ThreadPage>(
   page: Page,
-  ref: MessageRef,
+  key: MessageKey,
   update: MessageUpdate
-): Page => ({
-  ...page,
-  root: updateOne(page.root, ref, update),
-  replies: updateIn(page.replies, ref, update),
-});
+): Page => {
+  const root = updateOne(page.root, key, update);
+  const replies = updateIn(page.replies, key, update);
+  return root === page.root && replies === page.replies
+    ? page
+    : { ...page, root, replies };
+};
+
+const mapChanged = <Item>(
+  items: readonly Item[],
+  update: (item: Item) => Item
+): readonly Item[] => {
+  let changed = false;
+  const next = items.map((item) => {
+    const updated = update(item);
+    changed ||= updated !== item;
+    return updated;
+  });
+  return changed ? next : items;
+};
 
 export const updateThreadsPage = (
   page: ThreadsPage,
-  ref: MessageRef,
+  key: MessageKey,
   update: MessageUpdate
-): ThreadsPage => ({
-  ...page,
-  threads: page.threads.map((thread) => updateThreadPage(thread, ref, update)),
-});
+): ThreadsPage => {
+  const threads = mapChanged(page.threads, (thread) =>
+    updateThreadPage(thread, key, update)
+  );
+  return threads === page.threads ? page : { ...page, threads };
+};
 
-export const updateActivityPage = (
+const updateActivityPage = (
   page: ActivityPage,
-  ref: MessageRef,
+  key: MessageKey,
   update: MessageUpdate
-): ActivityPage => ({
-  ...page,
-  items: page.items.map((item) => ({
-    ...item,
-    message: updateOne(item.message, ref, update),
-  })),
-});
+): ActivityPage => {
+  const items = mapChanged(page.items, (item) => {
+    const message = updateOne(item.message, key, update);
+    return message === item.message ? item : { ...item, message };
+  });
+  return items === page.items ? page : { ...page, items };
+};
+
+export const messageScope = (
+  workspaceId: ChatWorkspaceId | null,
+  conversationId: ConversationId
+): readonly QueryKey[] => [
+  chatKeys.messages(workspaceId, conversationId),
+  chatKeys.replies(workspaceId, conversationId),
+  chatKeys.threads(workspaceId),
+  chatKeys.activity(workspaceId),
+];
+
+export const patchCachedMessage = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId | null,
+  key: MessageKey,
+  update: MessageUpdate
+) => {
+  queryClient.setQueriesData<MessagePage>(
+    { queryKey: chatKeys.messages(workspaceId, key.conversationId) },
+    (page) => page && updateMessagePage(page, key, update)
+  );
+  queryClient.setQueriesData<ThreadPage>(
+    { queryKey: chatKeys.replies(workspaceId, key.conversationId) },
+    (page) => page && updateThreadPage(page, key, update)
+  );
+  queryClient.setQueriesData<ThreadsPage>(
+    { queryKey: chatKeys.threads(workspaceId) },
+    (page) => page && updateThreadsPage(page, key, update)
+  );
+  queryClient.setQueriesData<ActivityPage>(
+    { queryKey: chatKeys.activity(workspaceId) },
+    (page) => page && updateActivityPage(page, key, update)
+  );
+};
 
 export const cursorAt = (message: ChatMessage): ReadCursor => ({
   conversationId: message.conversationId,

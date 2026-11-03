@@ -12,6 +12,7 @@ import {
   SidebarSection,
 } from "@avazal/schema/chat-sidebar-sections";
 import { Schema } from "effect";
+import { json, workspacePath } from "@/chat/chat-http";
 import { jsonBody, request } from "@/mail/mail-api";
 
 export const disconnectChatAccount = async (accountId: ChatAccountId) => {
@@ -29,7 +30,7 @@ export const setChatHistory = async ({
   readonly historyDays: HistoryDays;
 }) => {
   await request(
-    `/v1/chat/workspaces/${workspaceId}/history`,
+    `${workspacePath(workspaceId)}/history`,
     jsonBody("PUT", { historyDays })
   );
 };
@@ -41,9 +42,7 @@ export const fetchImportSettings = async (
   signal?: AbortSignal
 ) =>
   decodeImportSettings(
-    await (
-      await request(`/v1/chat/workspaces/${workspaceId}/import`, { signal })
-    ).json()
+    await json(`${workspacePath(workspaceId)}/import`, { signal })
   );
 
 export const setImportMode = async (
@@ -51,7 +50,7 @@ export const setImportMode = async (
   mode: ImportMode
 ) => {
   await request(
-    `/v1/chat/workspaces/${workspaceId}/import`,
+    `${workspacePath(workspaceId)}/import`,
     jsonBody("PUT", { mode })
   );
 };
@@ -62,7 +61,7 @@ export const setChannelImport = async (
   enabled: boolean
 ) => {
   await request(
-    `/v1/chat/workspaces/${workspaceId}/import/${conversationId}`,
+    `${workspacePath(workspaceId)}/import/${conversationId}`,
     jsonBody("PUT", { enabled })
   );
 };
@@ -71,11 +70,9 @@ const decodeSidebarImported = Schema.decodeUnknownSync(SidebarImported);
 
 export const resetSidebarSections = async (workspaceId: ChatWorkspaceId) =>
   decodeSidebarImported(
-    await (
-      await request(`/v1/chat/workspaces/${workspaceId}/sidebar-import/reset`, {
-        method: "POST",
-      })
-    ).json()
+    await json(`${workspacePath(workspaceId)}/sidebar-import/reset`, {
+      method: "POST",
+    })
   );
 
 const decodeSections = Schema.decodeUnknownSync(Schema.Array(SidebarSection));
@@ -85,10 +82,8 @@ export const editSidebarSections = async (
   edit: SidebarEdit
 ) =>
   decodeSections(
-    await (
-      await request(
-        `/v1/chat/workspaces/${workspaceId}/sidebar-sections`,
-        jsonBody("PATCH", Schema.encodeSync(SidebarEdit)(edit))
-      )
-    ).json()
+    await json(
+      `${workspacePath(workspaceId)}/sidebar-sections`,
+      jsonBody("PATCH", Schema.encodeSync(SidebarEdit)(edit))
+    )
   );

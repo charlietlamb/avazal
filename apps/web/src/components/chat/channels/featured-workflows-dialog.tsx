@@ -6,7 +6,7 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import { failureReason } from "@/chat/composer/send-failure";
 import {
   fetchFeaturedWorkflows,
@@ -21,11 +21,7 @@ import { startChatConnect } from "@/errors/show-error-toast";
 import { FIELD, FIELD_LABEL } from "./field-styles";
 
 const key = (conversation: Conversation) =>
-  [
-    ...workspaceKey(conversation.workspaceId),
-    "featured-workflows",
-    conversation.id,
-  ] as const;
+  chatKeys.featuredWorkflows(conversation.workspaceId, conversation.id);
 
 export function FeaturedWorkflowsDialog({
   conversation,
