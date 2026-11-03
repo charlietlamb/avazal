@@ -1,5 +1,6 @@
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import type { ChangePage } from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
@@ -17,7 +18,6 @@ import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
-import { describeWorkspace } from "./workspace-describe";
 
 const READ_REFRESH_CHUNK = 50;
 export const MEMBERS_SLICE = Duration.minutes(4);
@@ -28,6 +28,10 @@ export interface WorkspaceSyncRequest {
 }
 
 export interface WorkspaceSyncShape {
+  readonly describe: (
+    workspace: SyncWorkspace,
+    accountId: ChatAccountId
+  ) => Effect.Effect<void, SyncError>;
   readonly rosters: (
     workspaceId: ChatWorkspaceId,
     offset: number
@@ -111,9 +115,44 @@ export const WorkspaceSyncLive = Layer.effect(
   Effect.gen(function* () {
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const accounts = yield* ChatAccounts;
     const jobs = yield* ChatJobs;
     const directory = yield* DirectorySync;
+
+    const describe = (workspace: SyncWorkspace, accountId: ChatAccountId) =>
+      Effect.gen(function* () {
+        const description = yield* access.asAccount(
+          workspace,
+          accountId,
+          (_session, provider, token) => provider.describeWorkspace(token)
+        );
+        if (Option.isNone(description)) {
+          return;
+        }
+        const { externalId, name, domain, iconUrl, ownAppId } =
+          description.value;
+        yield* accounts.upsertWorkspace({
+          organizationId: workspace.organizationId,
+          provider: workspace.provider,
+          externalId,
+          name,
+          domain,
+          iconUrl,
+          ownAppId,
+          plan: null,
+          status: "live",
+        });
+        yield* chatStore.apply(workspace.id, [
+          {
+            _tag: "OrgUpserted",
+            org: { externalId, name, domain, iconUrl, isHome: true },
+          },
+        ]);
+      }).pipe(
+        Effect.withSpan("WorkspaceSync.describe"),
+        Effect.annotateLogs({ workspaceId: workspace.id })
+      );
 
     const directoryPass = (
       workspace: SyncWorkspace,
@@ -129,7 +168,7 @@ export const WorkspaceSyncLive = Layer.effect(
           (session) =>
             Effect.gen(function* () {
               const apply = (page: ChangePage) =>
-                access.apply(workspace.id, page.changes);
+                chatStore.apply(workspace.id, page.changes);
               const pausedAt = yield* drainUntil(
                 session.listMembers,
                 apply,
@@ -159,7 +198,7 @@ export const WorkspaceSyncLive = Layer.effect(
                 ...ids,
                 ...listedFor(page.changes, account.memberId),
               ]),
-              access.apply(workspace.id, page.changes)
+              chatStore.apply(workspace.id, page.changes)
             )
           )
         );
@@ -170,7 +209,7 @@ export const WorkspaceSyncLive = Layer.effect(
           memberId: account.memberId,
         });
         if (left.length > 0) {
-          yield* access.apply(workspace.id, left);
+          yield* chatStore.apply(workspace.id, left);
           yield* Effect.logInfo(
             "chat memberships the provider no longer lists left"
           ).pipe(
@@ -240,7 +279,7 @@ export const WorkspaceSyncLive = Layer.effect(
           Option.isSome(request.membersCursor) ||
           workspace.status === "connecting";
         if (Option.isNone(request.membersCursor)) {
-          yield* describeWorkspace(access, accounts, workspace, lead.id);
+          yield* describe(workspace, lead.id);
         }
         if (wholeWorkspace) {
           const pausedAt = yield* directoryPass(
@@ -304,6 +343,6 @@ export const WorkspaceSyncLive = Layer.effect(
         Effect.annotateLogs({ workspaceId, offset })
       );
 
-    return WorkspaceSync.of({ rosters, sync });
+    return WorkspaceSync.of({ describe, rosters, sync });
   })
 );

@@ -1,4 +1,5 @@
 import type { ChangePage } from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import { Database } from "@avazal/db/client";
 import {
@@ -48,6 +49,7 @@ export const DirectorySyncLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
 
     const conversationsOf = (
       account: SyncAccount,
@@ -120,7 +122,7 @@ export const DirectorySyncLive = Layer.effect(
     const sync = (workspace: SyncWorkspace, account: SyncAccount) =>
       Effect.gen(function* () {
         const apply = (page: ChangePage) =>
-          access.apply(workspace.id, page.changes);
+          chatStore.apply(workspace.id, page.changes);
         const groups = yield* conversationsOf(account, "groups");
         const orgs = yield* unknownOrgs(workspace);
         yield* access.asAccount(workspace, account.id, (session) =>
@@ -191,7 +193,7 @@ export const DirectorySyncLive = Layer.effect(
                   "channel members",
                   Effect.flatMap(
                     session.conversationMembers(conversationId),
-                    (page) => access.apply(workspace.id, page.changes)
+                    (page) => chatStore.apply(workspace.id, page.changes)
                   )
                 ),
               { discard: true }

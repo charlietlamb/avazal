@@ -3,6 +3,7 @@ import type {
   MessageCursor,
   RecentPage,
 } from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type {
   ChatWorkspaceId,
@@ -68,12 +69,13 @@ export const SearchBackfillLive = Layer.effect(
     const store = yield* SyncStore;
     const searches = yield* SearchStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
 
     const applyPage = (workspace: SyncWorkspace, page: RecentPage) =>
       Effect.zipRight(
-        access.apply(workspace.id, page.changes),
+        chatStore.apply(workspace.id, page.changes),
         members.afterApply(workspace.id, page.changes)
       );
 
