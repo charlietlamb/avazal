@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./app-actions": "./src/mapping/app-actions.ts",
-    "./budget": "./src/budget.ts",
     "./config": "./src/config.ts",
     "./mrkdwn": "./src/mapping/mrkdwn.ts",
     "./oauth-bot": "./src/oauth-bot.ts",
@@ -15,7 +14,6 @@
     "./signature": "./src/signature.ts",
     "./slack-provider": "./src/slack-provider.ts",
     "./socket-mode": "./src/socket-mode.ts",
-    "./tiers": "./src/tiers.ts",
     "./wire": "./src/wire.ts",
     "./canvas-source": "./src/canvas-source.ts",
     "./canvas-contract": "./src/canvas-contract.ts",

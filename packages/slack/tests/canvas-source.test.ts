@@ -158,8 +158,7 @@ it.live(CanvasTestLive)("Slack canvas source", (it) => {
         const { source, id, caller, base } = yield* canvasFixture();
         const local = { ...base, markdown: "# Plan\n\nLocal" };
         yield* source.applyStep(caller, id, {
-          _tag: "ReplaceSection",
-          sectionId: "section:1",
+          _tag: "ReplaceDocument",
           markdown: "Remote",
         });
         expect((yield* source.plan(caller, id, { base, local }))._tag).toBe(

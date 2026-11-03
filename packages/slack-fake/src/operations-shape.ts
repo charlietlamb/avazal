@@ -36,7 +36,6 @@ export interface SlackFakeOperations {
   readonly addConversation: (
     input: FakeConversationInput
   ) => Effect.Effect<string>;
-  readonly addEmoji: (name: string, url: string) => Effect.Effect<void>;
   readonly addUser: (input: FakeUserInput) => Effect.Effect<SlackUserJson>;
   readonly addUsergroup: (input: FakeUsergroup) => Effect.Effect<void>;
   readonly consentAs: (userId: string) => Effect.Effect<void>;
@@ -108,7 +107,6 @@ export interface SlackFakeOperations {
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
   readonly surfaces: FakeSurfaceOperations;
   readonly throttleHistory: (on: boolean) => Effect.Effect<void>;
-  readonly uninstall: () => Effect.Effect<Envelope>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;
   readonly user: (id: string) => Effect.Effect<SlackUserJson | undefined>;
 }

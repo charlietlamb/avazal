@@ -147,9 +147,6 @@ export const SlackCanvasSourceLive = Layer.effect(
             }
           : {
               operation: step._tag === "Append" ? "insert_at_end" : "replace",
-              ...(step._tag === "ReplaceSection"
-                ? { section_id: step.sectionId }
-                : {}),
               document_content: { type: "markdown", markdown: step.markdown },
             };
       return wire
