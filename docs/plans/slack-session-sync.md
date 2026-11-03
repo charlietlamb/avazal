@@ -82,7 +82,8 @@ throwaway harnesses.
   agnostic. The controller is the only part that changes.
 - The in-page reader (paginate `subscriptions.thread.getTimestamps`, map to the
   snapshot, drop zero `last_read`) is small and the same in every host.
-- `apps/slack-bridge` stays as a dev harness only.
+- The `apps/slack-bridge` Chrome extension dev harness was removed; the desktop
+  bridge is the only transport.
 
 ## Open questions before building
 
