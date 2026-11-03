@@ -74,6 +74,7 @@ Devboxes are private to their creator unless created with workspace access, and 
 ## Known failures (not caused by this work)
 
 - Fixed: desktop sign-in and web `26-desktop-handoff` failed because the specs sent `com.avazal.desktop://` links while source builds and the Vite dev web app use `com.avazal.desktop.dev` (since c2867cae). Specs now build links with the scheme the stack runs with.
+- Hidden desktop suite after that fix: 40 passed, 3 failed, 3 skipped. Failing: `13-tab-navigation` (closing the last tabs leaves 1 to 2 tabs) and `15-navigation-cancellation` (leaving a stalled conversation does not cancel the native API request).
 - The 82 web failures include tab overflow at 1760 and 1920 px, comparison and visual snapshots, and message-type rendering. Each needs triage into a fix or `@quarantine`.
 
 ## Blockers
