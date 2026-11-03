@@ -40,6 +40,6 @@ export default defineConfig({
         },
       ],
     }),
-    viteReact(),
+    viteReact({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
   ],
 });
