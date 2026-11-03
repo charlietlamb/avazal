@@ -7,6 +7,10 @@ description: Run Avazal's end-to-end validation from a cloud agent session (Clau
 
 Runbook and history: `docs/development/cloud-e2e.md`. This skill is the short version.
 
+## Starting a cloud session
+
+Start Claude Code cloud sessions from the repo checkout (`~/Documents/avazal/core` or a `core-*` worktree, remote `charlietlamb/avazal`), never from `~/Documents/avazal`. That parent folder is not a git repository, so the app refuses with "No GitHub remote configured". Agents starting a session pass `cwd` set to the checkout and pick the `avazal-e2e` environment; from claude.ai/code pick the `charlietlamb/avazal` repository.
+
 ## Bootstrap
 
 Run once per session, from the repo root:
