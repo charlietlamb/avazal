@@ -4,11 +4,10 @@ import {
   ComposeFields,
 } from "@avazal/schema/mail-ai";
 import { Schema } from "effect";
+import { SAVE_DEBOUNCE_MS } from "@/mail/draft-autosave";
 
 export type ComposeInput = typeof ComposeFields.Encoded;
 export const composeInput = Schema.encodeSync(ComposeFields);
-
-const SAVE_DEBOUNCE_MS = 600;
 
 export interface ComposeStore {
   readonly create: (fields: ComposeInput) => Promise<ComposeDraft>;

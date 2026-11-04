@@ -1,4 +1,4 @@
-const SAVE_DEBOUNCE_MS = 600;
+export const SAVE_DEBOUNCE_MS = 600;
 
 const keyOf = (value: unknown) => JSON.stringify(value);
 
