@@ -33,7 +33,7 @@ const HANDS = /^🙌 \d+$/;
 const LOAD = /^load-10k( \d+)?$/;
 const ACTIVITY = /^Activity/;
 const NEWEST = "Bulk message 9999 ";
-const OLDER = "Bulk message 97";
+const OLDER = "Bulk message 98";
 const LAST_MESSAGE = "article:last-of-type";
 const THREAD_PANE = "[aria-label=Thread]";
 
@@ -89,6 +89,23 @@ const unreact = async (page: Page) => {
     await pressed.first().click({ timeout: STEP_MS });
     await settle(page);
   }
+};
+
+const DEVICE_CACHE = "avazal-device-cache";
+const BLANK = "/favicon-dev.svg";
+
+const forgetCachedHistory = async (page: Page) => {
+  await page.goto(BLANK, { timeout: STEP_MS });
+  await page.evaluate(
+    (name) =>
+      new Promise((resolve) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = resolve;
+        request.onerror = resolve;
+        request.onblocked = resolve;
+      }),
+    DEVICE_CACHE
+  );
 };
 
 const loadSeeded = async (page: Page) => {
@@ -252,6 +269,7 @@ export const CHAT: readonly Interaction[] = [
     name: "chat history jump to top",
     seeded: loadSeeded,
     setup: async (page) => {
+      await forgetCachedHistory(page);
       await open(page, "/chat", CHAT_SIDEBAR);
       await openConversation(page, LOAD);
       await message(page, NEWEST).click({ timeout: STEP_MS });

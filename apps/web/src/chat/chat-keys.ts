@@ -50,6 +50,11 @@ export const chatKeys = {
     conversationId?: ConversationRef,
     around?: ExternalId
   ) => messages(workspaceId, conversationId, around),
+  olderPage: (
+    workspaceId: WorkspaceRef,
+    conversationId: ConversationId,
+    before: ExternalId
+  ) => messages(workspaceId, conversationId, { before }),
   conversation: within("conversation"),
   replies: (
     workspaceId: WorkspaceRef,
