@@ -36,10 +36,7 @@ const isCalendarJob = Schema.is(CalendarJob);
 const isChatJob = Schema.is(ChatJob);
 const isKeyJob = Schema.is(KeyJob);
 
-const groupOfJob = (job: typeof WorkerJob.Type) => {
-  if (isKeyJob(job)) {
-    return keyGroupOf(job);
-  }
+const groupOfJob = (job: Exclude<typeof WorkerJob.Type, KeyJob>) => {
   if (isChatJob(job)) {
     return chatGroupOf(job);
   }
