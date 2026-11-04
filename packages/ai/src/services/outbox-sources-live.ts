@@ -1,13 +1,11 @@
 import { Billing } from "@avazal/billing/billing";
 import { OutboxSources, type Settlement } from "@avazal/mail/outbox-sources";
-import { ComposeDraftId, DraftId } from "@avazal/schema/mail-ai";
-import { Clock, Effect, Layer, Option, Schema } from "effect";
+import type { ComposeDraftId, DraftId } from "@avazal/schema/mail-ai";
+import { Clock, Effect, Layer, Option } from "effect";
+import { composeSourceId, draftSourceId } from "../domain/outbox-source-id";
 import { ComposeStore } from "../repositories/compose-store";
 import { DraftStore } from "../repositories/draft-store";
 import { makeOutboxHolds } from "./outbox-holds";
-
-const decodeDraftId = Schema.decodeUnknownOption(DraftId);
-const decodeComposeId = Schema.decodeUnknownOption(ComposeDraftId);
 
 const make = Effect.gen(function* () {
   const drafts = yield* DraftStore;
@@ -39,10 +37,10 @@ const make = Effect.gen(function* () {
     function* (settlement: Settlement) {
       const target =
         settlement.source === "draft"
-          ? Option.map(decodeDraftId(settlement.sourceId), (id) =>
+          ? Option.map(draftSourceId(settlement.sourceId), (id) =>
               settleDraft(settlement, id)
             )
-          : Option.map(decodeComposeId(settlement.sourceId), (id) =>
+          : Option.map(composeSourceId(settlement.sourceId), (id) =>
               settleCompose(settlement, id)
             );
       if (Option.isNone(target)) {

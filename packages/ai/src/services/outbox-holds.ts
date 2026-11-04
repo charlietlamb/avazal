@@ -1,12 +1,11 @@
 import type { OutboxEntry } from "@avazal/mail/outbox-domain";
 import { SendGuard, type SendGuardShape } from "@avazal/mail/send-guard";
-import { DraftId } from "@avazal/schema/mail-ai";
+import type { DraftId } from "@avazal/schema/mail-ai";
 import type { HeldReason } from "@avazal/schema/outbox";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 import { draftHeldReason } from "../domain/held-reason";
+import { draftSourceId } from "../domain/outbox-source-id";
 import { DraftStore } from "../repositories/draft-store";
-
-const decodeDraftId = Schema.decodeUnknownOption(DraftId);
 
 export const guardHeldReason = (guard: SendGuardShape, entry: OutboxEntry) =>
   guard
@@ -47,7 +46,7 @@ export const makeOutboxHolds = Effect.gen(function* () {
 
   const sourceHold = (entry: OutboxEntry) =>
     entry.source === "draft"
-      ? Option.match(decodeDraftId(entry.sourceId), {
+      ? Option.match(draftSourceId(entry.sourceId), {
           onNone: () => Effect.succeedSome<HeldReason>("draftChanged"),
           onSome: (id) => draftHold(entry, id),
         })

@@ -1,12 +1,12 @@
 import { Outbox } from "@avazal/mail/outbox";
 import type { AlreadySent, OutboxNotFound } from "@avazal/mail/outbox-domain";
-import { ComposeDraftId, DraftId } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { RestoredDraft } from "@avazal/schema/outbox-api";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { ComposeNotFound } from "../domain/compose-errors";
 import { DraftNotFound } from "../domain/draft-errors";
+import { composeSourceId, draftSourceId } from "../domain/outbox-source-id";
 import { ComposeStore } from "../repositories/compose-store";
 import { DraftStore } from "../repositories/draft-store";
 import { makeThreadDraft } from "./thread-draft";
@@ -30,14 +30,10 @@ export class SendUndo extends Context.Tag("@avazal/ai/SendUndo")<
 >() {}
 
 const composeIdOf = (sourceId: string) =>
-  Schema.decodeUnknown(ComposeDraftId)(sourceId).pipe(
-    Effect.mapError(() => new ComposeNotFound())
-  );
+  composeSourceId(sourceId).pipe(Effect.mapError(() => new ComposeNotFound()));
 
 const draftIdOf = (sourceId: string) =>
-  Schema.decodeUnknown(DraftId)(sourceId).pipe(
-    Effect.mapError(() => new DraftNotFound())
-  );
+  draftSourceId(sourceId).pipe(Effect.mapError(() => new DraftNotFound()));
 
 const make = Effect.gen(function* () {
   const outbox = yield* Outbox;
