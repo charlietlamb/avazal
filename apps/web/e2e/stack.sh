@@ -140,7 +140,9 @@ wait_for "server" "curl -sf -m 10 http://127.0.0.1:$SERVER_PORT/healthz >/dev/nu
 
 if [ "${E2E_WEB_MODE:-dev}" = "production" ]; then
   (cd apps/web && bun x vite build >"$WORK/build.log" 2>&1)
-  (cd apps/web && HOST=127.0.0.1 PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} bun .output/server/index.mjs >"$WORK/web.log" 2>&1) &
+  # Production runs the build on Node; Bun never emits "close" on a node:http response, so proxied event streams would leak.
+  WEB_RUNTIME="$(command -v node || command -v bun)"
+  (cd apps/web && HOST=127.0.0.1 PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} "$WEB_RUNTIME" .output/server/index.mjs >"$WORK/web.log" 2>&1) &
 else
   (cd apps/web && PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$WORK/web.log" 2>&1) &
 fi
