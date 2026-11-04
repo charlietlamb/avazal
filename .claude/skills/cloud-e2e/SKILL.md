@@ -52,6 +52,20 @@ Prefer the smallest spec set that covers the change; the full web suite takes 40
 - When the session expires, `test:slack-session` says so. A person recaptures it on a Mac with `bun apps/desktop/e2e/real-slack/capture.ts parity` (email code, never Google sign-in; the script refuses any account but the test user), then stores `.e2e/slack-parity-state.json` as `SLACK_PARITY_STATE` and deletes the file.
 - `E2E_LOG_DIR=<dir>` keeps the stack's server, web and fake logs after a run.
 
+## Landing on main
+
+Sessions Charlie started land their own work on `main` once confident, with no PR, then keep moving. Change request sessions never do this: they run teammates' text and always stop at a PR.
+
+1. Confident means `bun run fix`, `check`, `typecheck`, `knip` and `test` pass, the smallest e2e tier covering the change passes, and a test proves the behaviour. Otherwise open a PR and say why.
+2. Rebase with `git fetch origin main && git rebase origin/main`. Rerun the checks if the rebase brought in changes to the same area.
+3. Leave any migration listed in `packages/db/drizzle/data-loss.json` to Charlie: it needs a backup first (`docs/runbooks/deploy-server.md`). Open a PR and stop.
+4. Vercel ships web on every push to `main`, and pushes do not deploy the API. If the change has a migration or the web needs new API behaviour, deploy the branch first: `gh workflow run deploy-server.yml --ref <branch>`, watch the run, and confirm `https://api.avazal.com/healthz/deep` reports `ok` with the commit as `revision`. The workflow runs migrations and rolls back the service on failure, but not the migration, so migrations must work with the API already running: add, don't rename or drop.
+5. Push with `git push origin HEAD:main`. Never force. If rejected, rebase, rerun the checks and push again, then redeploy if step 4 applied.
+6. If the API changed and step 4 did not apply, deploy now: `gh workflow run deploy-server.yml --ref main`, and check `healthz/deep` the same way. If the deploy can't be dispatched from this session, say the API still needs deploying. When that happens before step 5, stop instead of pushing.
+7. Validate on `main`: check `healthz/deep` and rerun the smallest covering spec from a fresh `origin/main`.
+8. If something broke, `git revert` the commit, push and redeploy. Never reset `main`. Fix migrations forward.
+9. Report the commit, migrations, deploy and what was validated, then carry on.
+
 ## Rules
 
 - Never print secret values. List keys with `grep -oE "^[A-Za-z0-9_]+=" .e2e/e2e.env`; values can span lines.
