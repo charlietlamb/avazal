@@ -21,11 +21,14 @@ export type LinkTitles = typeof LinkTitles.Type;
 export const LINK_ICON_PATH = "/v1/links/icon";
 export const LINK_IMAGE_PATH = "/v1/links/image";
 
+export const ColorScheme = Schema.Literal("light", "dark");
+export type ColorScheme = typeof ColorScheme.Type;
+
 const LinkUrl = Schema.String.pipe(Schema.maxLength(MAX_URL_LENGTH));
 
 export const LinkIconParams = Schema.Struct({
   url: LinkUrl,
-  scheme: Schema.optionalWith(Schema.Literal("light", "dark"), {
+  scheme: Schema.optionalWith(ColorScheme, {
     default: () => "light",
   }),
 });

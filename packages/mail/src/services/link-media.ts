@@ -1,5 +1,6 @@
+import type { ColorScheme } from "@avazal/schema/link-titles-api";
 import { Cache, Context, Data, Duration, Effect, Layer, Option } from "effect";
-import { type ColorScheme, pageIcons, pageImage } from "../domain/page-media";
+import { pageIcons, pageImage } from "../domain/page-media";
 import {
   ImageUnavailable,
   imageUrl,

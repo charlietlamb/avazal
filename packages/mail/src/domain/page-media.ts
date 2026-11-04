@@ -1,10 +1,9 @@
-import { Option } from "effect";
+import type { ColorScheme } from "@avazal/schema/link-titles-api";
+import { Option, Schema } from "effect";
+import { attribute, metaContent } from "./html-attributes";
 import { imageUrl } from "./remote-image";
 
-export type ColorScheme = "light" | "dark";
-
 const LINK_TAG = /<link\b[^>]*>/gi;
-const META_TAG = /<meta\b[^>]*>/gi;
 const IMAGE_META = new Set(["og:image", "og:image:url", "twitter:image"]);
 const CLEANSHOT_MEDIA =
   /window\.cleanshotCloudMedia\s*=\s*JSON\.parse\('(.+?)'\)/;
@@ -12,14 +11,6 @@ const JS_ESCAPE = /\\(u[0-9a-fA-F]{4}|.)/g;
 const WHITESPACE = /\s+/;
 const SVG = /\.svg(?:$|[?#])/i;
 const GOOGLE_FAVICONS = "https://www.google.com/s2/favicons?sz=64&domain=";
-
-const attribute = (tag: string, name: string): string | null => {
-  const match = new RegExp(
-    `\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
-    "i"
-  ).exec(tag);
-  return match?.[1] ?? match?.[2] ?? match?.[3] ?? null;
-};
 
 const absolute = (href: string, base: URL) =>
   imageUrl(href.replaceAll("&amp;", "&"), base).pipe(
@@ -78,42 +69,19 @@ const unescapeJs = (text: string) =>
       : escaped
   );
 
-const cleanshotImage = (html: string): string | null => {
-  const raw = CLEANSHOT_MEDIA.exec(html)?.[1];
-  if (raw === undefined) {
-    return null;
-  }
-  try {
-    const media: unknown = JSON.parse(unescapeJs(raw));
-    return typeof media === "object" &&
-      media !== null &&
-      "is_image" in media &&
-      media.is_image === true &&
-      "media_url" in media &&
-      typeof media.media_url === "string"
-      ? media.media_url
-      : null;
-  } catch {
-    return null;
-  }
-};
+const CleanshotMedia = Schema.parseJson(
+  Schema.Struct({ is_image: Schema.Literal(true), media_url: Schema.String })
+);
+const decodeCleanshotMedia = Schema.decodeUnknownOption(CleanshotMedia);
 
-const metaImage = (html: string) => {
-  for (const tag of html.match(META_TAG) ?? []) {
-    const key = (
-      attribute(tag, "property") ??
-      attribute(tag, "name") ??
-      ""
-    ).toLowerCase();
-    const content = attribute(tag, "content");
-    if (IMAGE_META.has(key) && content !== null && content !== "") {
-      return content;
-    }
-  }
-  return null;
-};
+const cleanshotImage = (html: string): string | null =>
+  Option.fromNullable(CLEANSHOT_MEDIA.exec(html)?.[1]).pipe(
+    Option.flatMap((raw) => decodeCleanshotMedia(unescapeJs(raw))),
+    Option.map((media) => media.media_url),
+    Option.getOrNull
+  );
 
 export const pageImage = (html: string, page: URL): string | null => {
-  const found = cleanshotImage(html) ?? metaImage(html);
+  const found = cleanshotImage(html) ?? metaContent(html, IMAGE_META);
   return found === null ? null : absolute(found, page);
 };

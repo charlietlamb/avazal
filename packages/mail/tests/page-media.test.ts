@@ -66,6 +66,15 @@ describe("pageImage", () => {
     ).toBe("https://brief.example.com/thumb.jpg?a=1&b=2");
   });
 
+  test("falls back to og:image when the CleanShot data is malformed", () => {
+    expect(
+      pageImage(
+        `<script>window.cleanshotCloudMedia = JSON.parse('{not json')</script><meta property="og:image" content="/thumb.png">`,
+        share
+      )
+    ).toBe("https://cleanshot.com/thumb.png");
+  });
+
   test("resolves a relative og:image and returns nothing without one", () => {
     expect(
       pageImage(`<meta name="twitter:image" content="/card.png">`, DOCS)

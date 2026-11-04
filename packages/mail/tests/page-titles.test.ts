@@ -65,6 +65,15 @@ describe("pageTitle", () => {
     ).toBe("Q&A — notes");
   });
 
+  test("keeps apostrophes and quotes inside the og:title", () => {
+    expect(
+      pageTitle(`<meta property="og:title" content="Bob's Burgers — Home">`)
+    ).toBe("Bob's Burgers — Home");
+    expect(
+      pageTitle(`<meta name='twitter:title' content='Say "hi" today'>`)
+    ).toBe('Say "hi" today');
+  });
+
   test("falls back to the title tag and collapses whitespace", () => {
     expect(pageTitle("<title>\n  Pricing   brief \n</title>")).toBe(
       "Pricing brief"

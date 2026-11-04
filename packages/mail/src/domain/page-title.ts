@@ -1,9 +1,8 @@
+import { metaContent } from "./html-attributes";
 import { decodeEntities } from "./html-entities";
 
 const MAX_TITLE = 200;
-const OG_TITLE =
-  /<meta[^>]+(?:property|name)=["'](?:og:title|twitter:title)["'][^>]*>/i;
-const CONTENT = /content=["']([^"']*)["']/i;
+const TITLE_META = new Set(["og:title", "twitter:title"]);
 const TITLE = /<title[^>]*>([\s\S]*?)<\/title>/i;
 const WHITESPACE = /\s+/g;
 const clean = (raw: string | undefined) => {
@@ -16,13 +15,9 @@ const clean = (raw: string | undefined) => {
   return text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE - 1)}…` : text;
 };
 
-export const pageTitle = (html: string): string | null => {
-  const og = OG_TITLE.exec(html)?.[0];
-  return (
-    clean(og === undefined ? undefined : CONTENT.exec(og)?.[1]) ??
-    clean(TITLE.exec(html)?.[1])
-  );
-};
+export const pageTitle = (html: string): string | null =>
+  clean(metaContent(html, TITLE_META) ?? undefined) ??
+  clean(TITLE.exec(html)?.[1]);
 
 export const isHtml = (contentType: string | null) => {
   const type = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
