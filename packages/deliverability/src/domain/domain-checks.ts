@@ -2,7 +2,8 @@ import type { HealthItem } from "@avazal/schema/deliverability";
 import { dkimHost, dkimItem } from "./dkim";
 import { dmarcHost, dmarcItem } from "./dmarc";
 import { answerOf, type DnsAnswers, type Lookup, lookupKey } from "./dns";
-import { evaluateSpf, spfItem } from "./spf";
+import { evaluateSpf } from "./spf";
+import { spfItem } from "./spf-item";
 
 const MANAGED_BY_GOOGLE = new Set(["gmail.com", "googlemail.com"]);
 

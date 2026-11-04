@@ -6,7 +6,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Chunk, Effect, Layer, Option, Schema, Stream } from "effect";
 import type {
   Compliance,
   MetricDefinition,
@@ -23,6 +23,7 @@ import {
 import { PostmasterConfig } from "./postmaster-config";
 
 const SCOPE_INSUFFICIENT = "ACCESS_TOKEN_SCOPE_INSUFFICIENT";
+const MAX_STATS_PAGES = 50;
 
 const GoogleDate = Schema.Struct({
   year: Schema.Number,
@@ -298,20 +299,17 @@ export const GooglePostmasterLive = Layer.effect(
           return (yield* getDomain(accountId, domain)) ?? "unverified";
         }).pipe(Effect.withSpan("GooglePostmaster.verify")),
       stats: (accountId, domain, { dates, metrics }) =>
-        Effect.gen(function* () {
-          const stats: PostmasterStat[] = [];
-          let pageToken: string | undefined;
-          do {
-            const page = yield* statsPage(accountId, domain, {
-              dates,
-              metrics,
-              pageToken,
-            });
-            stats.push(...page.stats);
-            pageToken = page.next;
-          } while (pageToken !== undefined);
-          return stats;
-        }).pipe(Effect.withSpan("GooglePostmaster.stats")),
+        Stream.paginateEffect(undefined as string | undefined, (pageToken) =>
+          Effect.map(
+            statsPage(accountId, domain, { dates, metrics, pageToken }),
+            (page) => [page.stats, Option.fromNullable(page.next)] as const
+          )
+        ).pipe(
+          Stream.take(MAX_STATS_PAGES),
+          Stream.runCollect,
+          Effect.map((pages) => Chunk.toReadonlyArray(pages).flat()),
+          Effect.withSpan("GooglePostmaster.stats")
+        ),
       compliance: (accountId, domain) =>
         Effect.gen(function* () {
           const response = yield* authorized(

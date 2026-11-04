@@ -119,7 +119,14 @@ export const SendVerdictsLive = Layer.effect(
           return true;
         }
         return (yield* resolver.resolve("a", domain)).length > 0;
-      }).pipe(Effect.orElseSucceed(() => true));
+      }).pipe(
+        Effect.catchAll((error) =>
+          Effect.logDebug("recipient domain lookup failed").pipe(
+            Effect.annotateLogs({ domain, reason: error.reason }),
+            Effect.as(true)
+          )
+        )
+      );
 
     const unreachable = (draft: VerdictDraft) =>
       Effect.gen(function* () {

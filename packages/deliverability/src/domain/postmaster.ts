@@ -80,7 +80,7 @@ export interface PostmasterStat {
   readonly value: number;
 }
 
-export const isoDate = (at: Date) => at.toISOString().slice(0, 10);
+const isoDate = (at: Date) => at.toISOString().slice(0, 10);
 
 export const statsDates = (now: Date): readonly string[] =>
   Array.from({ length: STATS_DAYS }, (_, index) =>
