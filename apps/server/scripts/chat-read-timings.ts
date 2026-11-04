@@ -11,7 +11,7 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, desc, eq } from "drizzle-orm";
-import { Console, Duration, Effect, Layer, Schema } from "effect";
+import { Console, Duration, Effect, Layer, Option, Schema } from "effect";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { percentile } from "./perf/percentile";
 
@@ -75,12 +75,15 @@ const program = Effect.gen(function* () {
   );
   const conversationId = Schema.decodeUnknownSync(ConversationId)(busiest?.id);
   const page = yield* reads.messages(session, conversationId, {});
-  const root = page.pipe((value) =>
-    value._tag === "Some"
-      ? (value.value.messages.find(
+  const root = page.pipe(
+    Option.flatMap((value) =>
+      Option.fromNullable(
+        value.messages.find(
           (message) => (message.thread?.replyCount ?? 0) > 0
-        ) ?? value.value.messages.at(0))
-      : undefined
+        ) ?? value.messages.at(0)
+      )
+    ),
+    Option.getOrUndefined
   );
   yield* timed("sidebar", reads.sidebar(session, workspaceId));
   yield* timed("stream page", reads.messages(session, conversationId, {}));
