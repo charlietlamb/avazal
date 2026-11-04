@@ -159,6 +159,7 @@ export const makeSandboxSession =
       setPresence: () => Effect.void,
       setStatus: () => Effect.void,
       send,
+      sentMessage: () => unavailable,
       edit: (conversationId, messageId, content) =>
         Effect.map(sandboxNow, (editedAt): readonly ChatChange[] => [
           {

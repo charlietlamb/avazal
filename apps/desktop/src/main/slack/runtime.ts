@@ -6,6 +6,7 @@ import { channelSectionsTask } from "./slack-channel-sections";
 import { followedThreadsTask } from "./slack-followed-threads";
 import { FAILED_RESPONSE } from "./slack-http";
 import { SlackLiveLayer } from "./slack-live";
+import { SlackSendLive } from "./slack-send";
 import { slackSocketLayer } from "./slack-socket";
 import { SlackTransport } from "./slack-transport";
 import { slackSnapshotSyncLayer } from "./snapshot-sync";
@@ -45,6 +46,7 @@ export const makeSlackRuntime = (
   return ManagedRuntime.make(
     Layer.mergeAll(
       SlackImportLive,
+      SlackSendLive,
       slackSnapshotSyncLayer([followedThreadsTask, channelSectionsTask]),
       SlackLiveLayer.pipe(
         Layer.provide(slackSocketLayer((url) => view.socketHeaders(url)))

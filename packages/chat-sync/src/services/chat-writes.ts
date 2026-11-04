@@ -1,4 +1,5 @@
 import { ChatLookups } from "@avazal/chat/chat-lookups";
+import type { SentMessage } from "@avazal/chat/chat-provider";
 import { ChatScheduledMetadata } from "@avazal/chat/chat-scheduled-metadata";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
@@ -6,6 +7,7 @@ import type {
   ForwardRequest,
   MessageActionRequest,
   ReadRequest,
+  RecordSentRequest,
   ScheduledMessage,
   ScheduleMessageRequest,
   SendMessageRequest,
@@ -19,7 +21,8 @@ import {
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
+import { CLOCK_SKEW } from "../domain/message-trust";
 import { contentUpdate } from "./content-update";
 import {
   type ConversationWriter,
@@ -73,6 +76,11 @@ export interface ChatWritesShape {
     on: boolean
   ) => Write<void>;
   readonly read: (session: Session, request: ReadRequest) => Write<void>;
+  readonly recordSent: (
+    session: Session,
+    conversationId: ConversationId,
+    request: RecordSentRequest
+  ) => Write<ChatMessage>;
   readonly remove: (session: Session, target: MessageTarget) => Write<void>;
   readonly schedule: (
     session: Session,
@@ -167,18 +175,8 @@ export const ChatWritesLive = Layer.effect(
             )
       );
 
-    const sendIn = (writer: ConversationWriter, request: SendMessageRequest) =>
+    const landed = (writer: ConversationWriter, sent: SentMessage) =>
       Effect.gen(function* () {
-        const sent = yield* writer.run((session) =>
-          session.send(writer.conversationExternalId, {
-            content: request.content,
-            broadcast: request.broadcast,
-            fileIds: request.fileIds,
-            ...(request.threadRootId === undefined
-              ? {}
-              : { threadRootId: request.threadRootId }),
-          })
-        );
         yield* store.apply(writer.workspaceId, sent.changes);
         return yield* stored(writer, sent.messageId).pipe(
           Effect.orElseFail(
@@ -190,6 +188,54 @@ export const ChatWritesLive = Layer.effect(
           )
         );
       });
+
+    const sendIn = (writer: ConversationWriter, request: SendMessageRequest) =>
+      Effect.flatMap(
+        writer.run((session) =>
+          session.send(writer.conversationExternalId, {
+            content: request.content,
+            broadcast: request.broadcast,
+            fileIds: request.fileIds,
+            ...(request.threadRootId === undefined
+              ? {}
+              : { threadRootId: request.threadRootId }),
+          })
+        ),
+        (sent) => landed(writer, sent)
+      );
+
+    const sentBy = (writer: ConversationWriter, sent: SentMessage) =>
+      Effect.gen(function* () {
+        const latest =
+          (yield* Clock.currentTimeMillis) + Duration.toMillis(CLOCK_SKEW);
+        const own = sent.changes.some(
+          (change) =>
+            change._tag === "MessageUpserted" &&
+            change.message.id === sent.messageId &&
+            change.message.author._tag === "Member" &&
+            change.message.author.memberId === writer.viewer.memberId &&
+            change.message.sentAt.getTime() <= latest
+        );
+        return own
+          ? sent
+          : yield* new Rejected({ reason: "That message wasn't sent by you" });
+      });
+
+    const recordSent: ChatWritesShape["recordSent"] = (
+      session,
+      conversationId,
+      request
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* context.inConversation(session, conversationId);
+        const sent = yield* writer.run((chat) =>
+          chat.sentMessage(writer.conversationExternalId, request.message)
+        );
+        return yield* landed(writer, yield* sentBy(writer, sent));
+      }).pipe(
+        Effect.withSpan("ChatWrites.recordSent"),
+        Effect.annotateLogs({ conversationId })
+      );
 
     const send: ChatWritesShape["send"] = (session, conversationId, request) =>
       Effect.flatMap(
@@ -532,6 +578,7 @@ export const ChatWritesLive = Layer.effect(
 
     return ChatWrites.of({
       send,
+      recordSent,
       edit,
       remove,
       react,

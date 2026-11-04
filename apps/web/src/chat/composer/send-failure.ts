@@ -12,6 +12,8 @@ export type SendFailureStatus = Extract<
   { readonly _tag: "Failed" | "Reconnect" | "Unconfirmed" | "Unsynced" }
 >;
 
+export class SentNotStored extends Error {}
+
 const UNCONFIRMED: SendFailureStatus = { _tag: "Unconfirmed" };
 const UNSYNCED: SendFailureStatus = { _tag: "Unsynced" };
 
@@ -51,6 +53,9 @@ export const sendFailureStatus = (
   error: unknown,
   service: string
 ): SendFailureStatus => {
+  if (error instanceof SentNotStored) {
+    return UNSYNCED;
+  }
   if (!(error instanceof ApiError)) {
     return UNCONFIRMED;
   }

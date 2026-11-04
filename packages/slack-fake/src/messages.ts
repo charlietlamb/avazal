@@ -58,6 +58,18 @@ export const findMessage = (conversation: FakeConversation, ts: string) => {
   return message;
 };
 
+export const sentBefore = (
+  conversation: FakeConversation,
+  user: string,
+  clientMessageId: string
+) =>
+  [conversation.messages, ...conversation.replies.values()]
+    .flat()
+    .find(
+      (message) =>
+        message.user === user && message.client_msg_id === clientMessageId
+    );
+
 export const threadRootOf = (conversation: FakeConversation, ts: string) => {
   const root = conversation.messages.find((message) => message.ts === ts);
   if (root === undefined) {

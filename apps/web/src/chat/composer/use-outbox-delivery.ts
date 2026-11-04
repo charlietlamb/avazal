@@ -23,7 +23,9 @@ import {
   resendOnReconnect,
 } from "@/chat/composer/outbox-delivery";
 import { sendFailureStatus } from "@/chat/composer/send-failure";
+import { sendThroughSession } from "@/chat/composer/session-send";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { desktop } from "@/lib/desktop";
 
 export const land = (
   queryClient: QueryClient,
@@ -47,7 +49,7 @@ export const land = (
 
 export function useOutboxDelivery(): OutboxDelivery {
   const { backend, outbox } = useChatWrite();
-  const { capabilities } = useChatDirectory();
+  const { capabilities, conversations } = useChatDirectory();
   const queryClient = useQueryClient();
   const service = capabilities?.linkOut?.label ?? "The chat service";
   return createOutboxDelivery({
@@ -58,15 +60,23 @@ export function useOutboxDelivery(): OutboxDelivery {
     needsReconnect: () => {
       queryClient.invalidateQueries({ queryKey: workspacesQuery.queryKey });
     },
-    send: (entry) =>
-      backend.send(entry.conversationId, {
-        content: entry.content,
-        broadcast: entry.broadcast,
-        fileIds: entry.files.map((file) => file.fileId),
-        ...(entry.threadRootId === null
-          ? {}
-          : { threadRootId: entry.threadRootId }),
-      }),
+    send: sendThroughSession({
+      call: desktop?.call,
+      record: backend.recordSent,
+      target: (entry) =>
+        [...conversations.values()].find(
+          (conversation) => conversation.id === entry.conversationId
+        ) ?? null,
+      send: (entry) =>
+        backend.send(entry.conversationId, {
+          content: entry.content,
+          broadcast: entry.broadcast,
+          fileIds: entry.files.map((file) => file.fileId),
+          ...(entry.threadRootId === null
+            ? {}
+            : { threadRootId: entry.threadRootId }),
+        }),
+    }),
     landed: (entry, message) => {
       settle(entry.id, message.id);
       land(queryClient, entry, message);

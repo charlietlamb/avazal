@@ -13,7 +13,7 @@ import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth";
 import { config } from "./config";
 import { type CookieJar, openCookieJar } from "./cookie-jar";
 import { deviceCacheKey } from "./device-cache-key";
-import { handleInvokes, handleReads } from "./ipc";
+import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
@@ -174,6 +174,7 @@ const start = async () => {
     })
   );
   handleReads({ deviceCacheKey });
+  handleCalls({ sendSlackMessage: slack.send });
   handleInvokes({
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),

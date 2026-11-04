@@ -5,6 +5,10 @@ import type {
   SlackTypingRequest,
   SlackWorkspaceRef,
 } from "@avazal/schema/desktop";
+import type {
+  SlackSendOutcome,
+  SlackSendRequest,
+} from "@avazal/schema/desktop-slack-send";
 import { Cause, Effect, type Layer, type ManagedRuntime, Stream } from "effect";
 import type { ApiResult } from "../protocol";
 import { gateFullSync } from "./full-sync-gate";
@@ -14,6 +18,7 @@ import { ImportApi } from "./import-api";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
 import { SlackLive } from "./slack-live";
+import { SlackSend } from "./slack-send";
 import { SlackSnapshotSync } from "./snapshot-sync";
 import type { SlackView } from "./view";
 
@@ -71,6 +76,22 @@ export const makeDesktopSlack = ({
     ]);
   };
 
+  const NO_RUNTIME: SlackSendOutcome = {
+    _tag: "NotSent",
+    reason: "Slack on this device is not ready",
+  };
+
+  const send = (request: SlackSendRequest) =>
+    Effect.runPromise(
+      Effect.flatMap(ready, (slackRuntime) =>
+        Effect.tryPromise(() =>
+          slackRuntime.runPromise(
+            Effect.flatMap(SlackSend, (sender) => sender.send(request))
+          )
+        )
+      ).pipe(Effect.orElseSucceed(() => NO_RUNTIME))
+    );
+
   const withImport = (use: (slack: SlackImportShape) => Effect.Effect<void>) =>
     run(Effect.flatMap(SlackImport, use));
 
@@ -125,6 +146,7 @@ export const makeDesktopSlack = ({
       withImport((slack) => slack.refresh(force));
       withLive((live) => live.connect);
     },
+    send,
     typing: (request: SlackTypingRequest) =>
       withLive((live) => live.typing(request)),
     importHistory: (request: SlackHistoryRequest) =>

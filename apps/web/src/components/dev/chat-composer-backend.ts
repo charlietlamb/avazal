@@ -34,6 +34,7 @@ export const fixtureBackend = ({
   let queue = scheduled;
   const backend: ComposerBackend = {
     typing: async () => undefined,
+    recordSent: () => Promise.reject(new ApiError("/dev/sent", 404)),
     send: async (conversationId: ConversationId, body) => {
       await wait(DELAY_MS);
       if (plainText(body.content).toLowerCase().includes(FAIL_WORD)) {

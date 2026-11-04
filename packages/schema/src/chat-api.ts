@@ -440,6 +440,11 @@ export const SendMessageRequest = Schema.Struct({
 });
 export type SendMessageRequest = typeof SendMessageRequest.Type;
 
+export const RecordSentRequest = Schema.Struct({
+  message: Schema.Unknown,
+});
+export type RecordSentRequest = typeof RecordSentRequest.Type;
+
 export const ScheduleMessageRequest = Schema.Struct({
   ...SendMessageRequest.fields,
   sendAt: Schema.Date,
@@ -504,6 +509,17 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
     )
       .setPath(ConversationPath)
       .setPayload(SendMessageRequest)
+      .addSuccess(ChatMessage, { status: 201 })
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "recordSent",
+      "/v1/chat/conversations/:conversationId/messages/sent"
+    )
+      .setPath(ConversationPath)
+      .setPayload(RecordSentRequest)
       .addSuccess(ChatMessage, { status: 201 })
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)

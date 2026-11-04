@@ -7,6 +7,7 @@
     "./app-actions": "./src/mapping/app-actions.ts",
     "./config": "./src/config.ts",
     "./mrkdwn": "./src/mapping/mrkdwn.ts",
+    "./post-params": "./src/mapping/post-params.ts",
     "./oauth-bot": "./src/oauth-bot.ts",
     "./oauth": "./src/oauth.ts",
     "./rich-text": "./src/mapping/rich-text.ts",

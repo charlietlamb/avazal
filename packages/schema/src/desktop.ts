@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { SlackSendOutcome, SlackSendRequest } from "./desktop-slack-send";
 
 export const SignInFlow = Schema.Literal("signIn", "addAccount");
 export type SignInFlow = typeof SignInFlow.Type;
@@ -111,6 +112,19 @@ export const DesktopRead = {
 } as const;
 export type DesktopRead = {
   readonly [K in keyof typeof DesktopRead]: (typeof DesktopRead)[K]["Type"];
+};
+
+export const DesktopCall = {
+  sendSlackMessage: { input: SlackSendRequest, output: SlackSendOutcome },
+} as const;
+export type DesktopCallInput = {
+  readonly [K in keyof typeof DesktopCall]: (typeof DesktopCall)[K]["input"]["Type"];
+};
+export type DesktopCallRequest = {
+  readonly [K in keyof typeof DesktopCall]: (typeof DesktopCall)[K]["input"]["Encoded"];
+};
+export type DesktopCallOutput = {
+  readonly [K in keyof typeof DesktopCall]: (typeof DesktopCall)[K]["output"]["Type"];
 };
 
 export const DesktopEvent = {
