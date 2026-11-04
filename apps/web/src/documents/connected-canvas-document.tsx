@@ -11,26 +11,30 @@ import { cn } from "@avazal/ui/lib/utils";
 import { ArrowSquareOutIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { useCanvasEditors } from "@/documents/canvas-activity";
 import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasOutline } from "@/documents/canvas-outline";
+import { CanvasPeople } from "@/documents/canvas-people";
+import { CanvasRemoteMarks } from "@/documents/canvas-remote-marks";
+import { CanvasSyncStatus } from "@/documents/canvas-sync-status";
 import { CanvasUnavailable } from "@/documents/canvas-unavailable";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
-import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
 import { downloadMarkdown } from "@/documents/download-markdown";
 import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
+import { useCanvasLive } from "@/documents/use-canvas-live";
 import { useDocumentForm } from "@/documents/use-document-form";
+import { useRemoteLanding } from "@/documents/use-remote-landing";
+import { useReplacedToast } from "@/documents/use-replaced-toast";
 
 export function ConnectedCanvasDocument({
   available = true,
-  checking = false,
   initial,
 }: {
   readonly available?: boolean;
-  readonly checking?: boolean;
   readonly initial: Document;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -41,24 +45,17 @@ export function ConnectedCanvasDocument({
   const document = query.data;
   const session = useDocumentForm(document);
   const [mode, setMode] = useState<DocumentMode>("edit");
-  let status = "Synced with Slack";
-  if (session.markdown !== document.markdown) {
-    status = "Draft saved";
-  }
-  if (session.dirty) {
-    status = "Unsaved changes";
-  }
-  if (session.save.isPending) {
-    status = "Saving…";
-  }
-  if (session.save.isError) {
-    status = "Couldn't save";
-  }
-  const saved = !(
-    session.dirty ||
-    session.save.isPending ||
-    session.save.isError
-  );
+  const marksRef = useRef<HTMLDivElement>(null);
+  const live = useCanvasLive(document, session);
+  const { editing, people } = useCanvasEditors(document.source?.remoteId);
+  const editor = editing[0]?.memberId;
+  const landing = useRemoteLanding(document.markdown, session.markdown);
+  useReplacedToast({
+    document,
+    editor: people[0]?.memberId,
+    onRestored: (result) => session.accept(result),
+    operation: live.operation,
+  });
   if (query.isError) {
     return (
       <CanvasUnavailable
@@ -72,27 +69,14 @@ export function ConnectedCanvasDocument({
   }
   const actions = (
     <>
-      <DocumentSyncStatus
-        checking={checking}
-        document={document}
-        localStatus={status}
-        markdown={session.markdown}
-        saved={saved}
-      />
-      {session.save.isError ? (
-        <Button
-          onClick={() => session.save.mutate(session.markdown)}
-          size="compact-sm"
-          variant="quiet"
-        >
-          Retry save
-        </Button>
-      ) : null}
+      <CanvasPeople editing={editing} people={people} />
+      <CanvasSyncStatus state={live.state} />
       <DocumentConflict
         document={document}
         markdown={session.markdown}
         onResolved={session.accept}
-        saved={saved}
+        paused={live.paused}
+        saved={live.saved}
       />
       <DocumentModeSwitch mode={mode} onMode={setMode} />
       <CopyButton
@@ -153,13 +137,21 @@ export function ConnectedCanvasDocument({
         markdown={session.markdown}
         workspaceId={document.source?.workspaceId}
       >
-        <DocumentView
-          key={session.editorKey}
-          layout="canvas"
-          markdown={session.markdown}
-          mode={mode}
-          onChange={session.change}
-        />
+        <div className="relative flex flex-1 flex-col" ref={marksRef}>
+          <DocumentView
+            key={session.editorKey}
+            layout="canvas"
+            markdown={session.markdown}
+            mode={mode}
+            onChange={session.change}
+          />
+          <CanvasRemoteMarks
+            container={marksRef}
+            editor={editor}
+            landing={landing}
+            markdown={session.markdown}
+          />
+        </div>
       </SlackDocumentDirectory>
     </CanvasFrame>
   );

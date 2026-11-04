@@ -29,7 +29,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^(#{1,3}) (.*)$/;
 const LIST = /^\s*(?:[-*+]|\d+[.)])\s/;
 
-export const fakeCanvasBlocks = (markdown: string): string[] => {
+const fakeCanvasBlocks = (markdown: string): string[] => {
   const blocks: string[] = [];
   let current: string[] = [];
   let fenced = false;

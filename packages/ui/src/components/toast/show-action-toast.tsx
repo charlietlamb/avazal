@@ -4,6 +4,7 @@ import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import type { ReactElement } from "react";
 
 export interface ActionToast {
+  readonly action?: string;
   readonly detail: string;
   readonly duration: number;
   readonly icon: ReactElement;
@@ -13,6 +14,7 @@ export interface ActionToast {
 }
 
 export const showActionToast = ({
+  action = "Undo",
   detail,
   duration,
   icon,
@@ -31,7 +33,7 @@ export const showActionToast = ({
             {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
           </Toast.Text>
           <Toast.Action onClick={onUndo}>
-            Undo
+            {action}
             <Kbd>Z</Kbd>
           </Toast.Action>
         </Toast.Body>

@@ -4,6 +4,7 @@ import { Option } from "effect";
 import { useEffect } from "react";
 import { fetchChatEvents } from "@/chat/chat-api";
 import {
+  parseCanvasEvent,
   parseHint,
   parsePresenceEvent,
   parseTypingEvent,
@@ -12,6 +13,8 @@ import {
 import { chatKeys } from "@/chat/chat-keys";
 import { refreshChat, refreshWorkspace } from "@/chat/chat-queries";
 import { realtimeStore } from "@/chat/realtime-store";
+import { canvasActivity } from "@/documents/canvas-activity";
+import { DOCUMENTS_KEY } from "@/documents/documents-queries";
 import { reconnectDelay } from "@/mail/mail-event-source";
 
 const CLOSED = 2;
@@ -65,6 +68,14 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
       );
       next.addEventListener("typing", (message) =>
         Option.map(parseTypingEvent(message.data), realtimeStore.typing)
+      );
+      next.addEventListener("canvas", (message) =>
+        Option.map(parseCanvasEvent(message.data), (event) => {
+          canvasActivity.seen(event.fileId, event.memberId);
+          queryClient
+            .invalidateQueries({ queryKey: DOCUMENTS_KEY })
+            .catch(() => undefined);
+        })
       );
       next.addEventListener("resync", () => {
         cursor = null;

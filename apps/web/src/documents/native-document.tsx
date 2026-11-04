@@ -1,13 +1,14 @@
 import type { Document, FileNode } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
 import { useState } from "react";
+import { CanvasSyncStatus } from "@/documents/canvas-sync-status";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { DocumentHeader } from "@/documents/document-header";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
-import { DocumentSyncStatus } from "@/documents/document-sync-status";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
+import { useCanvasLive } from "@/documents/use-canvas-live";
 import { useDocumentForm } from "@/documents/use-document-form";
 
 export function NativeDocument({
@@ -23,6 +24,7 @@ export function NativeDocument({
 }) {
   const [mode, setMode] = useState<DocumentMode>("edit");
   const state = useDocumentForm(document);
+  const live = useCanvasLive(document, state);
   let status =
     document.source !== null && document.draft !== null
       ? "Draft saved"
@@ -58,14 +60,7 @@ export function NativeDocument({
           document.source === null ? (
             <DocumentSaveIndicator status={status} />
           ) : (
-            <DocumentSyncStatus
-              document={document}
-              localStatus={status}
-              markdown={state.markdown}
-              saved={
-                !(state.dirty || state.save.isPending || state.save.isError)
-              }
-            />
+            <CanvasSyncStatus state={live.state} />
           )
         }
         trail={fileAncestors(nodes, document.node.id)}
@@ -74,7 +69,8 @@ export function NativeDocument({
           document={document}
           markdown={state.markdown}
           onResolved={state.accept}
-          saved={!(state.dirty || state.save.isPending || state.save.isError)}
+          paused={live.paused}
+          saved={live.saved}
         />
       </DocumentHeader>
       {state.save.isError || (state.incoming && state.dirty) ? (

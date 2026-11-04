@@ -361,6 +361,19 @@ The shared `Toast` in the panel stack: done icon, title "Your paragraph was repl
 
 Parked until their APIs land. First PR: sync status, Slack people, Editing in Slack, Restore. Second PR: Avazal carets and Viewing or Editing presence. Board 38 and the "Automatic publishing" section above still describe the earlier flow where they differ; this section wins.
 
+Built in the first PR (5 November):
+
+- **Sync status:** all five states. Reconnect uses the Failed slot with the label "Reconnect Slack to sync" and a Reconnect action. The board has no state for this.
+- **Paused:** opens the existing version chooser. The trigger shows the `Pause` icon in the 28px slot, then "Sync paused".
+- **Slack people:** Slack editors seen in the last two minutes. Anyone who edited in the last 15s reads "Editing in Slack" in the popover; everyone else reads "In Slack".
+- **Restore toast:** uses the shared action toast with a Restore label. The Files screen now has a panel toast host too.
+
+Still open, with the boards needed:
+
+- **Editing in Slack marker:** it marks only the first changed block. Edits to several blocks need a board.
+- **Canvases opened from Files:** they don't receive the live `canvas` event, because the chat event stream only runs on the chat page. They pick up Slack edits from the 15s document refresh instead.
+- **Live merge:** a Slack edit merged into the editor while you type re-mounts the editor, so the caret moves. PR 2's Yjs work fixes this; until then, the board should show where the caret lands.
+
 ## Compact density · 4 November 2026
 
 Charlie chose Option B on Paper Charlie 2 → "Avazal chat · compact" (C0–C8), measured against Slack with the same `#team` content. The boards it replaced are on "Avazal run · superseded". Message text is 14 / 20 (`--text-message`), matching the composer. Rows are `px-6`, 6px top and bottom, 4px before a follow-up. Avatars are 32px, radius 8, with an 8px gap. Extras sit 4px below the text. Reactions and thread summaries are 22px, the add reaction button 28px wide, and quiet day dividers 32px. Thread root is `py-2`, replies `pt-1.5 pb-0.5`. The channel header, tabs and composer don't change. Sidebar rows are 26px with no gap, section labels 28px, sections 12px apart (`sidebar-spec.md`).

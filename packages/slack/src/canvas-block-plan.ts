@@ -11,7 +11,7 @@ import {
 } from "./canvas-merge";
 import { slackEditMarkdown } from "./canvas-profile";
 
-export type CanvasBlockStep =
+type CanvasBlockStep =
   | {
       readonly _tag: "ReplaceBlock";
       readonly id: string;

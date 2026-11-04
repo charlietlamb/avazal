@@ -10,7 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
-import { PauseCircleIcon } from "@phosphor-icons/react";
+import { PauseIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { resolveDocumentDraft } from "@/documents/document-sync-api";
 import { documentQuery, documentsQuery } from "@/documents/documents-queries";
@@ -20,9 +20,11 @@ export function DocumentConflict({
   document,
   markdown,
   onResolved,
+  paused,
   saved,
 }: {
   readonly document: Document;
+  readonly paused: boolean;
   readonly markdown: string;
   readonly saved: boolean;
   readonly onResolved: (document: Document, expectedMarkdown: string) => void;
@@ -54,10 +56,7 @@ export function DocumentConflict({
       onResolved(result, variables.expectedMarkdown);
     },
   });
-  if (
-    !(document.source && document.draft) ||
-    document.draft.baseRevisionId === document.node.revisionId
-  ) {
+  if (!(paused && document.source && document.draft)) {
     return null;
   }
   return (
@@ -68,16 +67,18 @@ export function DocumentConflict({
             <PopoverTrigger
               render={
                 <Button
-                  aria-label="Sync paused"
-                  className="text-ink-secondary"
-                  size="icon-xs"
-                  variant="quiet"
+                  className="gap-0.5 px-0 font-normal text-ink-muted text-xs"
+                  size="compact-sm"
+                  variant="bare"
                 />
               }
             />
           }
         >
-          <PauseCircleIcon aria-hidden="true" className="size-4" />
+          <span className="flex size-7 items-center justify-center text-icon [&_svg]:size-3.75">
+            <PauseIcon aria-hidden="true" />
+          </span>
+          Sync paused
         </TooltipTrigger>
         <TooltipContent>Sync paused · edited in two places</TooltipContent>
       </Tooltip>

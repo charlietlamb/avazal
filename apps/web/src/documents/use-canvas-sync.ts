@@ -10,13 +10,10 @@ import { DOCUMENTS_KEY, documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { ApiError } from "@/lib/api";
 
-const IGNORE = () => undefined;
+const SYNC_DELAY_MS = 900;
+const RETRY_FAILED_MS = 30_000;
 
-export function useDocumentPublish(
-  document: Document,
-  markdown: string,
-  saved: boolean
-) {
+export function useCanvasSync(document: Document, paused: boolean) {
   const client = useQueryClient();
   const publish = useMutation({
     mutationFn: publishDocument,
@@ -63,57 +60,65 @@ export function useDocumentPublish(
     }
   }, [state, operation.data?.id]);
   const draft = document.draft;
-  const conflict =
+  const stale =
     draft !== null && draft.baseRevisionId !== document.node.revisionId;
   const pending =
     publish.isPending ||
     state === "queued" ||
     state === "applying" ||
-    refresh.isPending;
-  const rejectedAsConflict =
-    state === "conflict" &&
-    draft?.generation === publish.variables?.expectedGeneration;
-  const blocked =
-    rejectedAsConflict ||
     state === "unknown" ||
-    state === "failed" ||
+    refresh.isPending;
+  const failed =
     publish.isError ||
+    state === "failed" ||
     operation.isError ||
     refresh.isError;
-  const publishable =
+  const conflict =
+    state === "conflict" &&
+    draft !== null &&
+    draft.generation === publish.variables?.expectedGeneration;
+  const ready =
     document.source?.canWrite === true &&
     draft !== null &&
-    saved &&
-    markdown === draft.markdown &&
-    !(pending || blocked || conflict);
-  const publishDraft = () => {
-    if (!publishable) {
+    !(stale || paused || pending || failed || conflict);
+  const send = useEffectEvent((fresh: boolean) => {
+    if (draft === null) {
       return;
     }
-    refresh.mutateAsync().then((latest) => {
-      const latestDraft = latest.draft;
-      if (
-        latestDraft === null ||
-        latestDraft.baseRevisionId !== latest.node.revisionId
-      ) {
-        return;
-      }
-      publish.mutate({
-        id: latest.node.id,
-        expectedGeneration: latestDraft.generation,
-        idempotencyKey: `publish:${latestDraft.revisionId}`,
-        bodyWrite: "replace-document",
-      });
-    }, IGNORE);
+    publish.mutate({
+      id: document.node.id,
+      expectedGeneration: draft.generation,
+      idempotencyKey: fresh
+        ? crypto.randomUUID()
+        : `publish:${draft.revisionId}`,
+      bodyWrite: "replace-document",
+    });
+  });
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+    const timer = setTimeout(() => send(false), SYNC_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [ready, draft?.revisionId]);
+  const retry = () => {
+    refresh.reset();
+    send(true);
   };
+  const retryLater = useEffectEvent(retry);
+  useEffect(() => {
+    if (!failed) {
+      return;
+    }
+    const timer = setTimeout(retryLater, RETRY_FAILED_MS);
+    return () => clearTimeout(timer);
+  }, [failed]);
   return {
     conflict,
-    operation,
+    failed,
+    operation: operation.data,
     pending,
-    publish,
-    publishable,
-    publishDraft,
-    refresh,
-    state,
+    retry,
+    stale,
   };
 }

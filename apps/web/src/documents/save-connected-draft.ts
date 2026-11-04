@@ -1,23 +1,29 @@
-import type { Document } from "@avazal/schema/documents";
+import type { Document, DocumentRevisionId } from "@avazal/schema/documents";
 import { fetchDocument, saveDocumentDraft } from "@/documents/documents-api";
 import { hasStatus } from "@/lib/api";
 
-const write = (base: Document, markdown: string) => {
-  const baseRevisionId = base.draft?.baseRevisionId ?? base.node.revisionId;
+const write = (
+  document: Document,
+  baseRevisionId: DocumentRevisionId | null,
+  markdown: string
+) => {
   if (baseRevisionId === null) {
     throw new Error("This document has no saved revision.");
   }
   return saveDocumentDraft({
-    id: base.node.id,
+    id: document.node.id,
     baseRevisionId,
-    expectedGeneration: base.draft?.generation ?? 0,
+    expectedGeneration: document.draft?.generation ?? 0,
     markdown,
   });
 };
 
+const baseOf = (document: Document) =>
+  document.draft?.baseRevisionId ?? document.node.revisionId;
+
 export async function saveConnectedDraft(base: Document, markdown: string) {
   try {
-    return await write(base, markdown);
+    return await write(base, baseOf(base), markdown);
   } catch (error) {
     if (!hasStatus(error, 409)) {
       throw error;
@@ -26,12 +32,15 @@ export async function saveConnectedDraft(base: Document, markdown: string) {
     const sameDraft =
       base.draft !== null &&
       current.draft?.revisionId === base.draft.revisionId;
-    const published =
-      current.draft === null &&
-      current.markdown === (base.draft?.markdown ?? base.markdown);
-    if (!(sameDraft || published)) {
-      throw error;
+    if (sameDraft) {
+      return write(current, baseOf(current), markdown);
     }
-    return write(current, markdown);
+    if (current.draft === null && base.draft !== null) {
+      return write(current, base.draft.baseRevisionId, markdown);
+    }
+    if (current.draft === null && current.markdown === base.markdown) {
+      return write(current, current.node.revisionId, markdown);
+    }
+    throw error;
   }
 }

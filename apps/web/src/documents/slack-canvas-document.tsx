@@ -53,7 +53,6 @@ export function SlackCanvasDocument({
       <div className="contents" hidden={document.isError}>
         <ConnectedCanvasDocument
           available={!document.isError}
-          checking={document.isFetching}
           initial={document.data}
           key={document.data.node.id}
         />

@@ -154,6 +154,7 @@ export const canvasMethods: MethodFamily = {
       event: {
         type: "file_change",
         file_id: canvas.id,
+        user_id: caller.userId,
         event_ts: String(context.now / 1000),
       },
       userIds: [caller.userId],

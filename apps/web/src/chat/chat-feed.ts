@@ -30,12 +30,18 @@ const TypingEvent = Schema.Struct({
 });
 export type TypingSignal = typeof TypingEvent.Type;
 
+const CanvasEvent = Schema.Struct({
+  fileId: Schema.String,
+  memberId: Schema.NullOr(Schema.String),
+});
+
 const parseEvent = <A, I>(schema: Schema.Schema<A, I>) =>
   Schema.decodeUnknownOption(Schema.parseJson(schema));
 
 export const parseHint = parseEvent(ChangedHint);
 export const parsePresenceEvent = parseEvent(PresenceEvent);
 export const parseTypingEvent = parseEvent(TypingEvent);
+export const parseCanvasEvent = parseEvent(CanvasEvent);
 
 const keysFor = (workspaceId: ChatWorkspaceId) => {
   const sidebar = chatKeys.sidebar(workspaceId);

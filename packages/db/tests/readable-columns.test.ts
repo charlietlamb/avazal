@@ -261,6 +261,8 @@ const READABLE: Readonly<Record<string, string>> = {
     "explicit append-only or replace-document policy tag",
   "document_sync_operations.plan_key":
     "server-generated org/document/operation ids referencing an encrypted plan; no steps or content",
+  "document_sync_operations.replaced_revision_id":
+    "id of the kept revision holding the Slack version a write replaced, not its content",
   "google_sync_states.account_id": ID,
   "google_sync_states.resource": "sync resource name",
   "google_sync_states.organization_id": ID,

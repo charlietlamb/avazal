@@ -1,5 +1,7 @@
 import { expect } from "bun:test";
 import { CanvasChanges } from "@avazal/chat-sync/canvas-changes";
+import { ChatSync } from "@avazal/chat-sync/chat-sync";
+import { ingestPayloads } from "@avazal/chat-sync/ingest-payload";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount, chatMembership } from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat-ids";
@@ -10,6 +12,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { CanvasChangesLive } from "../src/adapters/canvas-changes";
 import { ApiHarness, apiClient } from "./api-client";
+import { openStream } from "./chat-stream";
 import { SLACK } from "./chat-write-harness";
 import { documentFixture } from "./document-feature-harness";
 import { signUpWithSession } from "./worker-harness";
@@ -52,6 +55,60 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
               request.params.canvas_id === f.fileId
           )
         ).toHaveLength(2);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a Slack file_change refreshes the canvas and tells open clients who edited it",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-event");
+        yield* f.fake.setAutoEvents(false);
+        const stream = yield* openStream(
+          "/v1/chat/events",
+          f.session.jar.header()
+        );
+        expect(yield* stream.next).toBe(": connected\nretry: 3000");
+        yield* f.editRemote("Edited in Slack");
+        const deliveryId = "Ev0CANVASCHANGE";
+        const envelope = {
+          type: "event_callback",
+          team_id: "T0FAKE",
+          event_id: deliveryId,
+          event_time: 1_793_800_000,
+          event: {
+            type: "file_change",
+            file_id: f.fileId,
+            user_id: "U0CBEDITOR",
+            file: { id: f.fileId },
+            event_ts: "1793800000.000100",
+          },
+        };
+        const sealedPayload = yield* (yield* ingestPayloads).seal(
+          { workspaceId: f.workspaceId, deliveryId },
+          JSON.stringify(envelope)
+        );
+        yield* (yield* ChatSync)
+          .handle({
+            _tag: "ChatIngest",
+            workspaceId: f.workspaceId,
+            provider: "slack",
+            deliveryId,
+            sealedPayload,
+          })
+          .pipe(Effect.provide(CanvasChangesLive));
+        expect((yield* f.read()).markdown).toBe("Edited in Slack");
+        let frame = yield* stream.next;
+        while (frame !== "" && !frame.startsWith("event: canvas")) {
+          frame = yield* stream.next;
+        }
+        expect(frame).toBe(
+          `event: canvas\ndata: ${JSON.stringify({
+            workspaceId: f.workspaceId,
+            fileId: f.fileId,
+            memberId: "U0CBEDITOR",
+          })}`
+        );
       }).pipe(Effect.scoped)
   );
 

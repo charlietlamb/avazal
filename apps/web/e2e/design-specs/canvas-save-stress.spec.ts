@@ -87,9 +87,6 @@ async function canvas(
 
 const canvasHeader = (page: Page) => page.locator(".canvas-document > header");
 
-const publishButton = (page: Page) =>
-  page.getByRole("button", { name: "Publish to Slack", exact: true });
-
 for (const width of [375, 768, 1440]) {
   test(`Canvas header stays above the scrolling document at ${width}px`, async ({
     page,
@@ -136,7 +133,10 @@ test("Slow save keeps newer typing through reload", async ({ page }) => {
     .click();
   const source = page.getByRole("textbox", { name: "Markdown document" });
   await source.fill("First revision");
-  await expect(page.getByText("Saving…", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-sync-state]").first()).toHaveAttribute(
+    "data-sync-state",
+    "Syncing"
+  );
   await source.fill("Latest revision 👩🏽‍💻");
   await expect
     .poll(() => state.document.draft?.markdown)
@@ -153,18 +153,14 @@ test("Failed save retains content and offers an explicit retry", async ({
 }) => {
   const state = await canvas(page, { fail: true });
   await state.rich.fill("Keep my unsaved changes");
-  await expect(page.getByRole("button", { name: "Retry save" })).toBeVisible();
+  await expect(page.getByText("Couldn't sync", { exact: true })).toBeVisible();
   await expect(state.rich).toContainText("Keep my unsaved changes");
   state.recover();
-  await page.getByRole("button", { name: "Retry save" }).click();
-  await expect(
-    page.getByText("Not published to Slack", { exact: true })
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect
     .poll(() => state.document.draft?.markdown)
     .toContain("Keep my unsaved changes");
-  await expect(publishButton(page)).toBeVisible();
-  expect(state.publishes()).toBe(0);
+  await expect(page.getByText("Couldn't sync", { exact: true })).toHaveCount(0);
 });
 
 for (const seed of [7, 31, 101]) {
@@ -226,40 +222,33 @@ for (const seed of [7, 31, 101]) {
     await page.reload();
     await expect(state.rich).toHaveText("");
     expect(state.saves()).toBe(5);
-    expect(state.publishes()).toBe(0);
   });
 }
 
 for (const operation of ["unknown", "failed", "conflict"]) {
-  test(`Publish ${operation} preserves the draft and never reports success`, async ({
+  test(`Sync ${operation} preserves the draft and never reports success`, async ({
     page,
   }) => {
     const state = await canvas(page, { operation });
     await state.rich.fill("My draft");
-    await expect(
-      page.getByText("Not published to Slack", { exact: true })
-    ).toBeVisible();
     await expect
       .poll(() => state.document.draft?.markdown.trim())
       .toBe("My draft");
-    expect(state.publishes()).toBe(0);
-    await publishButton(page).click();
-    await expect.poll(() => state.publishes()).toBe(1);
-    await expect(
-      page.getByText(
-        {
-          conflict: "Sync paused · edited in two places",
-          unknown: "Sync paused · waiting for Slack confirmation",
-          failed: "Saved · couldn't sync",
-        }[operation] ?? "",
-        { exact: true }
-      )
-    ).toBeVisible();
+    await expect.poll(() => state.publishes(), { timeout: 15_000 }).toBe(1);
+    const status = page.locator("[data-sync-state]").first();
+    if (operation === "conflict") {
+      await expect(
+        page.getByRole("button", { name: "Sync paused", exact: true })
+      ).toBeVisible();
+    } else {
+      await expect(status).toHaveAttribute(
+        "data-sync-state",
+        operation === "failed" ? "Failed" : "Syncing"
+      );
+    }
     await expect(state.rich).toContainText("My draft");
-    await expect(
-      page.getByText("Synced with Slack", { exact: true })
-    ).toHaveCount(0);
-    await expect(publishButton(page)).toHaveCount(0);
+    await expect(status).not.toHaveAttribute("data-sync-state", "Synced");
+    await page.waitForTimeout(2500);
     expect(state.publishes()).toBe(1);
   });
 }
@@ -281,10 +270,6 @@ test("Draft autosave keeps the editor instance, caret and scrolled position", as
   const position = await scroll.evaluate((el) => el.scrollTop);
   const toolbar = await canvasHeader(page).boundingBox();
   await expect.poll(() => state.document.draft?.markdown).toContain("Tail");
-  await expect(
-    page.getByText("Not published to Slack", { exact: true })
-  ).toBeVisible();
-  expect(state.publishes()).toBe(0);
   expect(await scroll.evaluate((el) => el.scrollTop)).toBe(position);
   expect(await canvasHeader(page).boundingBox()).toEqual(toolbar);
   await expect(state.rich).toHaveAttribute("data-qa-instance", "retained");

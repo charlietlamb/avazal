@@ -1,6 +1,6 @@
 # Canvas live sync
 
-Status: research, 4 November 2026. Nothing is built yet. Decisions are listed at the end and need Charlie's answers before Phase 2.
+Status: PR 1 built on 5 November 2026: block-level auto-sync, live Slack refresh, sync status, Slack people, Editing in Slack and Restore. PR 2 (Yjs, Avazal carets and presence) is next. The original research follows.
 
 Goal: remove "Publish to Slack". Edits in Avazal reach Slack on their own, edits in Slack reach Avazal within seconds, and people can see who else is working in a canvas.
 

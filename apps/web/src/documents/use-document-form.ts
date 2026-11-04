@@ -8,6 +8,8 @@ import { documentQuery, documentsQuery } from "@/documents/documents-queries";
 import { saveConnectedDraft } from "@/documents/save-connected-draft";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
+const MAX_UNSAVED_MS = 5000;
+
 const versionOf = (document: Document) =>
   `${document.node.revisionId}:${document.draft?.revisionId ?? ""}`;
 
@@ -58,6 +60,16 @@ export function useDocumentForm(document: Document) {
   const field = useField({ form, name: "markdown" });
   const markdown = useStore(form.store, (state) => state.values.markdown);
   const dirty = markdown !== saved;
+  useEffect(() => {
+    if (!dirty || document.source === null) {
+      return;
+    }
+    const timer = setTimeout(
+      () => save.mutate(form.state.values.markdown),
+      MAX_UNSAVED_MS
+    );
+    return () => clearTimeout(timer);
+  }, [dirty, document.source, form, save.mutate]);
   const incoming = versionOf(document) !== versionOf(accepted.current);
   useEffect(() => {
     if (versionOf(document) === versionOf(accepted.current)) {
