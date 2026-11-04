@@ -7,9 +7,10 @@ import type {
 import { keyGlyphs, type ModKey } from "@avazal/ui/lib/key-glyphs";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type CommandId, keysFor, labelFor } from "@/mail/keymap";
-import { type MailView, viewTitle } from "@/mail/mail-view";
-import { MOVE_TARGETS, TAB_ORDER, TABS } from "@/mail/tabs";
+import { LISTED_VIEWS, type MailView, viewTitle } from "@/mail/mail-view";
+import { MOVE_TARGETS, TABS } from "@/mail/tabs";
 import { threadSender, threadSubject } from "@/mail/thread-row-text";
+import { threadTabOf } from "@/mail/thread-tab";
 import type { ThreadTab } from "@/tabs/tab-model";
 
 export type ActionIcon =
@@ -127,12 +128,7 @@ export const menuThreads = (
           threadId: thread.id,
           view,
           subject: threadSubject(thread),
-          tab: {
-            id: thread.id,
-            subject: thread.subject,
-            from: thread.from,
-            fromEmail: thread.fromEmail,
-          },
+          tab: threadTabOf(thread),
           meta: `${threadSender(thread)} · ${viewTitle(view, null)}`,
         },
       ];
@@ -140,12 +136,7 @@ export const menuThreads = (
   );
 };
 
-export const SEARCHED_VIEWS: readonly MailView[] = [
-  ...TAB_ORDER.map((tab) => ({ tab })),
-  { folder: "drafts" },
-];
-
 export const toViewThreads = (
   results: readonly UseQueryResult<InboxPage>[]
 ): readonly ViewThreads[] =>
-  SEARCHED_VIEWS.map((view, index) => ({ view, page: results[index]?.data }));
+  LISTED_VIEWS.map((view, index) => ({ view, page: results[index]?.data }));

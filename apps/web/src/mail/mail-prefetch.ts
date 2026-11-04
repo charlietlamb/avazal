@@ -8,13 +8,12 @@ import {
   scheduledQuery,
   threadQuery,
 } from "@/mail/mail-queries";
-import { isInFolder, isScheduledView, type MailView } from "@/mail/mail-view";
-import { TAB_ORDER } from "@/mail/tabs";
-
-const PREFETCHED_VIEWS: readonly MailView[] = [
-  ...TAB_ORDER.map((tab) => ({ tab })),
-  { folder: "drafts" },
-];
+import {
+  isInFolder,
+  isScheduledView,
+  LISTED_VIEWS,
+  type MailView,
+} from "@/mail/mail-view";
 
 const isView = (target: MailTarget): target is MailView =>
   ["tab", "label", "folder", "scheduled"].some((key) => key in target);
@@ -52,7 +51,7 @@ export function usePrefetchTabs(ready: boolean) {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (ready) {
-      for (const view of PREFETCHED_VIEWS) {
+      for (const view of LISTED_VIEWS) {
         prefetchView(queryClient, view);
       }
     }
