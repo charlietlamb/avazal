@@ -1,8 +1,6 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import {
-  InlineTextFormElement,
-  InlineTextSave,
-} from "@/components/settings/inline-text-row";
+import { FormSaveActions } from "@/components/settings/form-save-actions";
+import { InlineTextFormElement } from "@/components/settings/inline-text-row";
 import {
   ProfileDetails,
   type ProfileUser,
@@ -35,7 +33,7 @@ function ProfileForm({
   });
   return (
     <SettingsSection
-      actions={<InlineTextSave disabled={loading} form={form} id={FORM_ID} />}
+      actions={<FormSaveActions disabled={loading} form={form} id={FORM_ID} />}
       description="How you appear in Avazal and how you sign in."
       section="profile"
     >
