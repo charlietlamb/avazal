@@ -1,7 +1,7 @@
 import { Auth } from "@avazal/auth";
 import { createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
-import { Cause, Effect, Runtime } from "effect";
+import { Effect, Runtime } from "effect";
 import { ensureTestOrg } from "../../dev/seed/test-org";
 
 export const DEV_SIGN_IN_PATH = "/api/dev/sign-in";
@@ -32,20 +32,24 @@ export const makeDevSignIn = Effect.gen(function* () {
     }
   );
 
-  return async (request: Request) => {
-    try {
-      return await signIn({
-        method: "POST",
-        request,
-        headers: request.headers,
-        asResponse: true,
-        context: { ...(await auth.$context) },
-      });
-    } catch (error) {
-      await Runtime.runPromise(runtime)(
-        Effect.logError("dev sign-in failed", Cause.die(error))
-      );
-      return Response.json({ error: SEED_FAILED }, { status: 503 });
-    }
-  };
+  return (request: Request) =>
+    Runtime.runPromise(runtime)(
+      Effect.tryPromise(() =>
+        auth.$context.then((context) =>
+          signIn({
+            method: "POST",
+            request,
+            headers: request.headers,
+            asResponse: true,
+            context: { ...context },
+          })
+        )
+      ).pipe(
+        Effect.catchAllCause((cause) =>
+          Effect.logError("dev sign-in failed", cause).pipe(
+            Effect.as(Response.json({ error: SEED_FAILED }, { status: 503 }))
+          )
+        )
+      )
+    );
 });
