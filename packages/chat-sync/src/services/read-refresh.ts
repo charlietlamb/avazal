@@ -1,13 +1,26 @@
 import { ChatReads } from "@avazal/chat/chat-reads";
 import type { SidebarPage } from "@avazal/schema/chat-api";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer, Option, Ref } from "effect";
+import {
+  Clock,
+  Config,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Ref,
+} from "effect";
 import { ChatJobs } from "./chat-jobs";
 
 const REFRESH_EVERY_MS = 20_000;
 const MOST_CONVERSATIONS = 20;
 
 export interface ReadRefreshShape {
+  readonly confirmMemberships: (
+    session: Session,
+    page: SidebarPage
+  ) => Effect.Effect<void>;
   readonly lookUnread: (
     session: Session,
     page: SidebarPage
@@ -46,14 +59,17 @@ export const ReadRefreshLive = Layer.effect(
     const reads = yield* ChatReads;
     const jobs = yield* ChatJobs;
     const lastAsked = yield* Ref.make(new Map<string, Asked>());
+    const membershipsEvery = yield* Config.duration(
+      "CHAT_MEMBERSHIP_CHECK_EVERY"
+    ).pipe(Config.withDefault(Duration.minutes(5)), Effect.orDie);
 
-    const due = (key: string) =>
+    const due = (key: string, everyMs = REFRESH_EVERY_MS) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
         Ref.modify(
           lastAsked,
           (asked): readonly [Option.Option<number>, Map<string, Asked>] => {
             const last = asked.get(key);
-            if (last !== undefined && now - last.at < REFRESH_EVERY_MS) {
+            if (last !== undefined && now - last.at < everyMs) {
               return [Option.none(), asked];
             }
             const offset = last?.offset ?? 0;
@@ -66,6 +82,44 @@ export const ReadRefreshLive = Layer.effect(
             ];
           }
         )
+      );
+
+    const activeConnection = (session: Session, page: SidebarPage) =>
+      Effect.map(reads.workspaces(session), (connections) =>
+        Option.fromNullable(
+          connections.find(
+            (candidate) =>
+              candidate.workspace.id === page.workspace.id &&
+              candidate.account.status === "active"
+          )
+        )
+      );
+
+    const confirmMemberships = (session: Session, page: SidebarPage) =>
+      Effect.gen(function* () {
+        const asked = yield* due(
+          `memberships:${session.userId}:${page.workspace.id}`,
+          Duration.toMillis(membershipsEvery)
+        );
+        if (Option.isNone(asked)) {
+          return;
+        }
+        const connection = yield* activeConnection(session, page);
+        if (Option.isNone(connection)) {
+          return;
+        }
+        yield* jobs.enqueue({
+          _tag: "ChatSyncMemberships",
+          workspaceId: page.workspace.id,
+          accountId: connection.value.account.id,
+        });
+      }).pipe(
+        Effect.catchTag("Transient", (error) =>
+          Effect.logWarning("membership check not enqueued").pipe(
+            Effect.annotateLogs({ reason: error.reason })
+          )
+        ),
+        Effect.withSpan("ReadRefresh.confirmMemberships")
       );
 
     const lookUnread = (session: Session, page: SidebarPage) =>
@@ -81,17 +135,13 @@ export const ReadRefreshLive = Layer.effect(
           return;
         }
         const conversationIds = unreadWindow(unreadIds(page), offset.value);
-        const connection = (yield* reads.workspaces(session)).find(
-          (candidate) =>
-            candidate.workspace.id === page.workspace.id &&
-            candidate.account.status === "active"
-        );
-        if (connection === undefined) {
+        const connection = yield* activeConnection(session, page);
+        if (Option.isNone(connection)) {
           return;
         }
         yield* jobs.enqueue({
           _tag: "ChatRefreshReads",
-          accountId: connection.account.id,
+          accountId: connection.value.account.id,
           conversationIds,
         });
       }).pipe(
@@ -103,6 +153,6 @@ export const ReadRefreshLive = Layer.effect(
         Effect.withSpan("ReadRefresh.lookUnread")
       );
 
-    return ReadRefresh.of({ lookUnread });
+    return ReadRefresh.of({ confirmMemberships, lookUnread });
   })
 );

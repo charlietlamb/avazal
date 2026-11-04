@@ -88,18 +88,22 @@ const membership = (
   conversation: SlackConversation,
   self: ExternalId,
   at: Date
-): readonly ChatChange[] =>
-  conversation.is_member === true || isDirect(conversation)
-    ? [
-        membershipSet(
-          conversationId,
-          self,
-          "joined",
-          at,
-          conversation.is_open === undefined ? undefined : !conversation.is_open
-        ),
-      ]
+): readonly ChatChange[] => {
+  if (conversation.is_member === true || isDirect(conversation)) {
+    return [
+      membershipSet(
+        conversationId,
+        self,
+        "joined",
+        at,
+        conversation.is_open === undefined ? undefined : !conversation.is_open
+      ),
+    ];
+  }
+  return conversation.is_member === false
+    ? [membershipSet(conversationId, self, "left", at)]
     : [];
+};
 
 const readCursor = (
   conversationId: ExternalId,

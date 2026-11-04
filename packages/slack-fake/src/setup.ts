@@ -8,6 +8,7 @@ import type {
 export interface FakeConversationInput {
   readonly archived?: boolean;
   readonly creator?: string;
+  readonly externalHost?: string;
   readonly id: string;
   readonly isGeneral?: boolean;
   readonly kind: FakeConversationKind;
@@ -35,6 +36,7 @@ export const addConversation = (
     archived: input.archived ?? false,
     created: Math.floor(now / 1000),
     creator: input.creator ?? input.members[0] ?? "",
+    externalHost: input.externalHost ?? null,
     id: input.id,
     isGeneral: input.isGeneral ?? false,
     kind: input.kind,

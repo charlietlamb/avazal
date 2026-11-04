@@ -60,6 +60,7 @@ import {
   referencedMembers,
 } from "./hydrate";
 import { MemberNames, MemberNamesLive } from "./member-names";
+import { joinedMembership } from "./membership";
 import {
   anchorRow,
   historyState,
@@ -282,8 +283,7 @@ export const ChatReadsLive = Layer.effect(
                 .where(
                   and(
                     eq(chatMembership.accountId, viewer.accountId),
-                    isNull(chatMembership.leftAt),
-                    eq(chatMembership.preview, false),
+                    joinedMembership,
                     scope === "imported" &&
                       viewer.workspace.importMode === "selected"
                       ? eq(chatConversation.importEnabled, true)

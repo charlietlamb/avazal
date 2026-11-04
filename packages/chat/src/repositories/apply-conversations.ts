@@ -4,14 +4,16 @@ import {
   chatMembership,
   chatThreadState,
 } from "@avazal/db/schema";
-import { ConversationId } from "@avazal/schema/chat-ids";
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { ChatAccountId, ConversationId } from "@avazal/schema/chat-ids";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import { type ApplyContext, accountsOf } from "./apply-context";
+import { joinedMembership } from "./membership";
 import { ChatConversations } from "./sealed-tables";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
+const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 
 export const upsertConversation = async (
   context: ApplyContext,
@@ -165,6 +167,67 @@ const dropIfOrphaned = async (
   context.emit({ _tag: "conversation.removed", conversationId });
 };
 
+const flagsOf = (change: ChatChangeOf<"MembershipSet">) => ({
+  ...(change.muted === undefined ? {} : { muted: change.muted }),
+  ...(change.closed === undefined ? {} : { closed: change.closed }),
+});
+
+const join = async (
+  context: ApplyContext,
+  conversationId: ConversationId,
+  change: ChatChangeOf<"MembershipSet">
+) => {
+  const flags = flagsOf(change);
+  for (const accountId of accountsOf(context, change.memberId)) {
+    await context.tx
+      .insert(chatMembership)
+      .values({
+        accountId,
+        conversationId,
+        organizationId: context.organizationId,
+        leftAt: null,
+        ...flags,
+      })
+      .onConflictDoUpdate({
+        target: [chatMembership.accountId, chatMembership.conversationId],
+        set: { leftAt: null, preview: false, ...flags },
+      });
+    context.emit({ _tag: "membership.changed", conversationId, accountId });
+  }
+};
+
+const leave = async (
+  context: ApplyContext,
+  conversationId: ConversationId,
+  change: ChatChangeOf<"MembershipSet">
+) => {
+  const accountIds = accountsOf(context, change.memberId);
+  if (accountIds.length === 0) {
+    return;
+  }
+  const left = await context.tx
+    .update(chatMembership)
+    .set({ leftAt: change.at, ...flagsOf(change) })
+    .where(
+      and(
+        eq(chatMembership.conversationId, conversationId),
+        inArray(chatMembership.accountId, [...accountIds]),
+        joinedMembership
+      )
+    )
+    .returning({ accountId: chatMembership.accountId });
+  for (const { accountId } of left) {
+    context.emit({
+      _tag: "membership.changed",
+      conversationId,
+      accountId: toAccountId(accountId),
+    });
+  }
+  if (left.length > 0) {
+    await dropIfOrphaned(context, conversationId);
+  }
+};
+
 export const setMembership = async (
   context: ApplyContext,
   change: ChatChangeOf<"MembershipSet">
@@ -173,34 +236,11 @@ export const setMembership = async (
   if (conversationId === undefined) {
     return;
   }
-  const flags = {
-    ...(change.muted === undefined ? {} : { muted: change.muted }),
-    ...(change.closed === undefined ? {} : { closed: change.closed }),
-  };
-  for (const accountId of accountsOf(context, change.memberId)) {
-    const leftAt = change.state === "left" ? change.at : null;
-    await context.tx
-      .insert(chatMembership)
-      .values({
-        accountId,
-        conversationId,
-        organizationId: context.organizationId,
-        leftAt,
-        ...flags,
-      })
-      .onConflictDoUpdate({
-        target: [chatMembership.accountId, chatMembership.conversationId],
-        set: {
-          leftAt,
-          ...flags,
-          ...(change.state === "joined" ? { preview: false } : {}),
-        },
-      });
-    context.emit({ _tag: "membership.changed", conversationId, accountId });
-  }
-  if (change.state === "left") {
-    await dropIfOrphaned(context, conversationId);
-  }
+  await (change.state === "joined" ? join : leave)(
+    context,
+    conversationId,
+    change
+  );
 };
 
 export const setReadCursor = async (

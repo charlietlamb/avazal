@@ -95,6 +95,8 @@ const ChatSyncHandlerLive = Layer.effect(
           reconcile.reconcile(conversationId).pipe(dropWhenStale(queuedAt)),
         ChatRefreshReads: ({ accountId, conversationIds }) =>
           reconcile.refreshReads(accountId, conversationIds),
+        ChatSyncMemberships: ({ workspaceId, accountId }) =>
+          workspaces.memberships(workspaceId, accountId),
         ChatPollPresence: ({ workspaceId }) => presence.poll(workspaceId),
         ChatSyncRosters: ({ workspaceId, offset }) =>
           workspaces.rosters(workspaceId, offset ?? 0),

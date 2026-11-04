@@ -34,6 +34,10 @@ export interface WorkspaceSyncShape {
     workspace: SyncWorkspace,
     accountId: ChatAccountId
   ) => Effect.Effect<void, SyncError>;
+  readonly memberships: (
+    workspaceId: ChatWorkspaceId,
+    accountId: ChatAccountId
+  ) => Effect.Effect<void, SyncError>;
   readonly rosters: (
     workspaceId: ChatWorkspaceId,
     offset: number
@@ -201,6 +205,24 @@ export const WorkspaceSyncLive = Layer.effect(
         }
       });
 
+    const memberships = (
+      workspaceId: ChatWorkspaceId,
+      accountId: ChatAccountId
+    ) =>
+      Effect.gen(function* () {
+        const workspace = yield* store.workspace(workspaceId);
+        const account = (yield* store.activeAccounts(workspaceId)).find(
+          (candidate) => candidate.id === accountId
+        );
+        if (Option.isNone(workspace) || account === undefined) {
+          return;
+        }
+        yield* syncConversations(workspace.value, account);
+      }).pipe(
+        Effect.withSpan("WorkspaceSync.memberships"),
+        Effect.annotateLogs({ workspaceId, accountId })
+      );
+
     const refreshReads = (account: SyncAccount) =>
       Effect.gen(function* () {
         const conversations = yield* store.accountConversations(account.id);
@@ -326,6 +348,6 @@ export const WorkspaceSyncLive = Layer.effect(
         Effect.annotateLogs({ workspaceId, offset })
       );
 
-    return WorkspaceSync.of({ describe, rosters, sync });
+    return WorkspaceSync.of({ describe, memberships, rosters, sync });
   })
 );

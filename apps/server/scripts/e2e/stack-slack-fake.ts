@@ -10,6 +10,31 @@ const FAKE_PORT = Number(process.argv[2] ?? 3079);
 const CONTROL_PORT = Number(process.argv[3] ?? 3080);
 
 const RANDOM = "C0RANDOM";
+const PARTNER_TEAM = "T0PARTNER";
+const SHARED_JOINED = "C0PARTNER";
+const SHARED_UNJOINED = "C0OUTSIDE";
+
+interface MembershipInput {
+  readonly channel: string;
+  readonly silent?: boolean;
+  readonly user: string;
+}
+
+const changeMembership = async (
+  { fake, request, run }: ControlInput,
+  joined: boolean
+) => {
+  const input = (await request.json()) as MembershipInput;
+  const membership = { channel: input.channel, user: input.user };
+  await run(
+    Effect.gen(function* () {
+      yield* fake.setAutoEvents(input.silent !== true);
+      yield* joined ? fake.join(membership) : fake.leave(membership);
+      yield* fake.setAutoEvents(true);
+    })
+  );
+  return "ok";
+};
 
 type Run = <A>(effect: Effect.Effect<A, never, SlackFake>) => Promise<A>;
 
@@ -39,6 +64,8 @@ const ROUTES: Readonly<
         url.searchParams.get("ts") ?? ""
       )
     )) ?? null,
+  "POST /join": (input) => changeMembership(input, true),
+  "POST /leave": (input) => changeMembership(input, false),
   "POST /token": async ({ fake, request, run }) => {
     const { user } = (await request.json()) as { readonly user: string };
     return run(fake.grantToken(user));
@@ -68,6 +95,25 @@ const seed = Effect.gen(function* () {
     channel: RANDOM,
     user: DEFAULT_WORKSPACE.bob,
     text: "Anyone up for lunch?",
+  });
+  yield* fake.addConversation({
+    id: SHARED_JOINED,
+    kind: "public_channel",
+    name: "acme-partner",
+    members: [DEFAULT_WORKSPACE.alice, DEFAULT_WORKSPACE.bob],
+    externalHost: PARTNER_TEAM,
+  });
+  yield* fake.addConversation({
+    id: SHARED_UNJOINED,
+    kind: "public_channel",
+    name: "acme-outside",
+    members: [DEFAULT_WORKSPACE.bob],
+    externalHost: PARTNER_TEAM,
+  });
+  yield* fake.post({
+    channel: SHARED_UNJOINED,
+    user: DEFAULT_WORKSPACE.bob,
+    text: "Partner kickoff notes",
   });
 });
 
