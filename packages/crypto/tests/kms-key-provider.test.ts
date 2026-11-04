@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { regionalKeyId } from "../src/kms-key-provider";
+import { isRetryable, regionalKeyId } from "../src/kms-key-provider";
 
 describe("kms key ids", () => {
   test("a multi-region key is read through the replica in the server's region", () => {
@@ -21,5 +21,15 @@ describe("kms key ids", () => {
     expect(regionalKeyId("alias/avazal-data", "us-west-2")).toBe(
       "alias/avazal-data"
     );
+  });
+
+  test("only errors that could pass on a retry are retried", () => {
+    const named = (name: string) => Object.assign(new Error(name), { name });
+    expect(isRetryable(named("ThrottlingException"))).toBe(true);
+    expect(isRetryable(named("KMSInternalException"))).toBe(true);
+    expect(isRetryable(new Error("socket hang up"))).toBe(true);
+    expect(isRetryable(named("AccessDeniedException"))).toBe(false);
+    expect(isRetryable(named("InvalidCiphertextException"))).toBe(false);
+    expect(isRetryable(named("NotFoundException"))).toBe(false);
   });
 });

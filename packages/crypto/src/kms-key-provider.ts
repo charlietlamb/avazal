@@ -3,7 +3,15 @@ import {
   GenerateDataKeyCommand,
   KMSClient,
 } from "@aws-sdk/client-kms";
-import { Config, Effect, Layer, Option, Redacted, Schedule } from "effect";
+import {
+  Config,
+  Effect,
+  Layer,
+  Option,
+  Predicate,
+  Redacted,
+  Schedule,
+} from "effect";
 import { KeyUnavailable } from "./errors";
 import { KeyProvider } from "./key-provider";
 import type { KeyScope } from "./scope";
@@ -18,6 +26,23 @@ const RETRY = Schedule.exponential("100 millis").pipe(
   Schedule.jittered,
   Schedule.intersect(Schedule.recurs(3))
 );
+
+const PERMANENT = new Set([
+  "AccessDeniedException",
+  "DisabledException",
+  "IncorrectKeyException",
+  "InvalidCiphertextException",
+  "InvalidKeyUsageException",
+  "KMSInvalidStateException",
+  "NotFoundException",
+]);
+
+export const isRetryable = (cause: unknown) =>
+  !(
+    Predicate.hasProperty(cause, "name") &&
+    Predicate.isString(cause.name) &&
+    PERMANENT.has(cause.name)
+  );
 
 const context = (scope: KeyScope) => ({ scope });
 
@@ -62,7 +87,12 @@ export const KmsKeyProviderLive = Layer.scoped(
       Effect.tryPromise({
         try: run,
         catch: (cause) => new KeyUnavailable({ reason, cause }),
-      }).pipe(Effect.retry(RETRY));
+      }).pipe(
+        Effect.retry({
+          schedule: RETRY,
+          while: (error) => isRetryable(error.cause),
+        })
+      );
 
     return KeyProvider.of({
       generate: (scope) =>
