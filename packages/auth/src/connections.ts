@@ -69,39 +69,46 @@ const fromAuthApi =
       )
     );
 
-const readRefreshToken = async (
-  auth: Pick<AuthInstance, "$context">,
-  ref: ConnectionRef
-) => {
-  const context = await auth.$context;
-  const stored = await context.internalAdapter.findAccountByProviderId(
-    ref.accountId,
-    ref.providerId
-  );
-  if (stored === null || stored.userId !== ref.userId) {
-    return new ConnectionNotFound();
-  }
-  return stored.refreshToken
-    ? Redacted.make(
-        await symmetricDecrypt({
-          key: context.secretConfig,
-          data: stored.refreshToken,
-        })
-      )
-    : new TokenUnavailable({ reason: "no refresh token" });
-};
+const errorName = (cause: unknown) =>
+  cause instanceof Error ? cause.name : typeof cause;
 
-const fromStoredRefreshToken =
-  (auth: Pick<AuthInstance, "$context">): TokenRequest =>
-  (ref) =>
-    Effect.tryPromise({
-      try: () => readRefreshToken(auth, ref),
-      catch: () => new TokenUnavailable({ reason: "refresh token unreadable" }),
-    }).pipe(
-      Effect.flatMap((found) =>
-        Redacted.isRedacted(found) ? Effect.succeed(found) : Effect.fail(found)
+const unreadable =
+  (step: string) =>
+  <A>(work: () => Promise<A>) =>
+    Effect.tryPromise({ try: work, catch: (cause) => cause }).pipe(
+      Effect.catchAll((cause) =>
+        Effect.logWarning("refresh token unreadable").pipe(
+          Effect.annotateLogs({ step, error: errorName(cause) }),
+          Effect.zipRight(
+            new TokenUnavailable({ reason: "refresh token unreadable" })
+          )
+        )
       )
     );
+
+export const fromStoredRefreshToken =
+  (auth: Pick<AuthInstance, "$context">): TokenRequest =>
+  (ref) =>
+    Effect.gen(function* () {
+      const context = yield* unreadable("context")(() => auth.$context);
+      const stored = yield* unreadable("lookup")(() =>
+        context.internalAdapter.findAccountByProviderId(
+          ref.accountId,
+          ref.providerId
+        )
+      );
+      if (stored === null || stored.userId !== ref.userId) {
+        return yield* new ConnectionNotFound();
+      }
+      const sealed = stored.refreshToken;
+      if (!sealed) {
+        return yield* new TokenUnavailable({ reason: "no refresh token" });
+      }
+      const plain = yield* unreadable("decrypt")(() =>
+        symmetricDecrypt({ key: context.secretConfig, data: sealed })
+      );
+      return Redacted.make(plain);
+    });
 
 export const ConnectionsLive = Layer.effect(
   Connections,
