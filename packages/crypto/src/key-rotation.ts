@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { DataKeyId } from "./data-key-id";
 import type { KeyDestroyed, KeyUnavailable } from "./errors";
 import { Keyring } from "./keyring";
@@ -7,6 +7,7 @@ import { type OldKey, planRotation, RotationStep } from "./rotation-plan";
 import { KeyScope } from "./scope";
 import type { ScopeKeys } from "./scope-keys";
 import { holdsScope, type SealedRegistry } from "./sealed-registry";
+import type { AnySealedTable } from "./sealed-table";
 import { referencesKey, resealBatch } from "./table-reseal";
 
 export const RotationTicket = Schema.Struct({
@@ -43,34 +44,44 @@ export const KeyRotationLive = (registry: SealedRegistry) =>
       const tablesOf = (scope: KeyScope) =>
         registry.tables.filter((spec) => holdsScope(spec.scope[1], scope));
 
-      const reseal = (ticket: RotationTicket, keys: ScopeKeys, limit: number) =>
-        Effect.promise(async () => {
-          let resealed = 0;
-          for (const spec of tablesOf(ticket.scope)) {
-            let batch = -1;
-            while (batch !== 0 && resealed < limit) {
-              batch = await resealBatch(
+      const resealTable = (
+        spec: AnySealedTable,
+        ticket: RotationTicket,
+        keys: ScopeKeys,
+        budget: { readonly limit: number; readonly resealed: number }
+      ) =>
+        Effect.iterate(
+          { resealed: budget.resealed, batch: -1 },
+          {
+            while: ({ resealed, batch }) =>
+              batch !== 0 && resealed < budget.limit,
+            body: ({ resealed }) =>
+              resealBatch(
                 db,
                 spec,
                 keys,
                 ticket.keyId,
-                limit - resealed
-              );
-              resealed += batch;
-            }
+                budget.limit - resealed
+              ).pipe(
+                Effect.map((batch) => ({ resealed: resealed + batch, batch }))
+              ),
           }
-          return resealed;
-        });
+        ).pipe(
+          Effect.map(({ resealed }) => resealed),
+          Effect.annotateLogs({ table: spec.name })
+        );
+
+      const reseal = (ticket: RotationTicket, keys: ScopeKeys, limit: number) =>
+        Effect.reduce(tablesOf(ticket.scope), 0, (resealed, spec) =>
+          resealTable(spec, ticket, keys, { limit, resealed })
+        );
 
       const referenced = (ticket: RotationTicket) =>
-        Effect.promise(async () => {
-          for (const spec of tablesOf(ticket.scope)) {
-            if (await referencesKey(db, spec, ticket.scope, ticket.keyId)) {
-              return true;
-            }
-          }
-          return false;
-        });
+        Effect.exists(tablesOf(ticket.scope), (spec) =>
+          referencesKey(db, spec, ticket.scope, ticket.keyId).pipe(
+            Effect.annotateLogs({ table: spec.name })
+          )
+        );
 
       const oldKeyOf = (ticket: RotationTicket, keys: ScopeKeys, now: Date) =>
         Effect.gen(function* () {
@@ -78,14 +89,15 @@ export const KeyRotationLive = (registry: SealedRegistry) =>
             const current: OldKey = { _tag: "Current" };
             return current;
           }
-          const retired = (yield* keyring.retiredBy(now)).find(
-            (key) => key.id === ticket.keyId
+          const retired = Option.filter(
+            yield* keyring.retiredKey(ticket.keyId),
+            (key) => key.retiredAt <= now
           );
           const live = keys.live.some((key) => key.id === ticket.keyId);
           const old: OldKey =
-            retired === undefined || !live
+            Option.isNone(retired) || !live
               ? { _tag: "Gone" }
-              : { _tag: "Retired", retiredAt: retired.retiredAt };
+              : { _tag: "Retired", retiredAt: retired.value.retiredAt };
           return old;
         });
 

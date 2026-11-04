@@ -9,7 +9,7 @@ import {
   Schedule,
 } from "effect";
 import { DataKeyId } from "./data-key-id";
-import { DataKeyStore } from "./data-key-store";
+import { type DataKeyRow, DataKeyStore } from "./data-key-store";
 import { KeyDestroyed, type KeyUnavailable, OpenError } from "./errors";
 import type { KeyMaterial } from "./key-material";
 import { summarizeCause } from "./log-redaction";
@@ -40,6 +40,9 @@ export interface KeyringShape {
     id: DataKeyId
   ) => Effect.Effect<KeyMaterial, KeyError | OpenError>;
   readonly retiredBy: (at: Date) => Effect.Effect<readonly RetiredKey[]>;
+  readonly retiredKey: (
+    id: DataKeyId
+  ) => Effect.Effect<Option.Option<RetiredKey>>;
   readonly rotate: (scope: KeyScope) => Effect.Effect<ScopeKeys, KeyError>;
 }
 
@@ -47,6 +50,17 @@ export class Keyring extends Context.Tag("@avazal/crypto/Keyring")<
   Keyring,
   KeyringShape
 >() {}
+
+const retiredKeyOf = (row: DataKeyRow): RetiredKey[] =>
+  row.retiredAt === null
+    ? []
+    : [
+        {
+          id: DataKeyId.make(row.id),
+          scope: parseKeyScope(row.scope),
+          retiredAt: row.retiredAt,
+        },
+      ];
 
 export const KeyringLive = Layer.scoped(
   Keyring,
@@ -171,25 +185,29 @@ export const KeyringLive = Layer.scoped(
 
     const retiredBy = (at: Date) =>
       store.retiredBy(at).pipe(
-        Effect.map((rows) =>
-          rows.flatMap((row): RetiredKey[] =>
-            row.retiredAt === null
-              ? []
-              : [
-                  {
-                    id: DataKeyId.make(row.id),
-                    scope: parseKeyScope(row.scope),
-                    retiredAt: row.retiredAt,
-                  },
-                ]
-          )
-        ),
+        Effect.map((rows) => rows.flatMap(retiredKeyOf)),
         Effect.withSpan("Keyring.retiredBy")
       );
+
+    const retiredKey = (id: DataKeyId) =>
+      store
+        .byId(id)
+        .pipe(
+          Effect.map(
+            Option.flatMap((row) =>
+              row.destroyedAt === null
+                ? Option.fromNullable(retiredKeyOf(row)[0])
+                : Option.none()
+            )
+          ),
+          Effect.withSpan("Keyring.retiredKey"),
+          Effect.annotateLogs({ id })
+        );
 
     return Keyring.of({
       forScope,
       retiredBy,
+      retiredKey,
       create,
       keyById,
       rotate,

@@ -9,6 +9,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
+import { Effect } from "effect";
 import { LOOKUP_KEY_ID_OFFSET } from "./blind-index";
 import { type DataKeyId, KEY_ID_BYTES, keyIdBytes } from "./data-key-id";
 import { ENVELOPE_KEY_ID_OFFSET } from "./envelope";
@@ -95,41 +96,49 @@ const writeRow = async (
     .where(byRowId(spec, stored));
 };
 
+const orDie = <A>(work: () => Promise<A>) =>
+  Effect.tryPromise({ try: work, catch: (cause) => cause }).pipe(Effect.orDie);
+
 export const resealBatch = (
   db: Db,
   spec: AnySealedTable,
   keys: ScopeKeys,
   keyId: DataKeyId,
   limit: number
-): Promise<number> =>
-  db.transaction(async (tx) => {
-    const stored: Row[] = await tx
-      .select()
-      .from(spec.table)
-      .where(rowsOnKey(spec, keys.scope, keyId))
-      .limit(limit)
-      .for("update", { skipLocked: true });
-    for (const row of stored) {
-      const scoped = { ...row, [spec.scope[0]]: scopeIdOf(keys.scope) };
-      const resealed = sealRow(spec, keys, openRow(spec, keys, scoped));
-      await writeRow(tx, spec, row, resealed);
-    }
-    return stored.length;
-  });
+): Effect.Effect<number> =>
+  orDie(() =>
+    db.transaction(async (tx) => {
+      const stored: Row[] = await tx
+        .select()
+        .from(spec.table)
+        .where(rowsOnKey(spec, keys.scope, keyId))
+        .limit(limit)
+        .for("update", { skipLocked: true });
+      for (const row of stored) {
+        const scoped = { ...row, [spec.scope[0]]: scopeIdOf(keys.scope) };
+        const resealed = sealRow(spec, keys, openRow(spec, keys, scoped));
+        await writeRow(tx, spec, row, resealed);
+      }
+      return stored.length;
+    })
+  ).pipe(Effect.withSpan("TableReseal.resealBatch"));
 
-export const referencesKey = async (
+export const referencesKey = (
   db: Db,
   spec: AnySealedTable,
   scope: KeyScope,
   keyId: DataKeyId
-): Promise<boolean> => {
-  const [found] = await db
-    .select({ one: sql`1` })
-    .from(spec.table)
-    .where(rowsOnKey(spec, scope, keyId))
-    .limit(1);
-  return found !== undefined;
-};
+): Effect.Effect<boolean> =>
+  orDie(() =>
+    db
+      .select({ one: sql`1` })
+      .from(spec.table)
+      .where(rowsOnKey(spec, scope, keyId))
+      .limit(1)
+  ).pipe(
+    Effect.map(([found]) => found !== undefined),
+    Effect.withSpan("TableReseal.referencesKey")
+  );
 
 export const sampleRows = (
   db: Db,
