@@ -5,6 +5,7 @@ import { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";
 import { HistoryNudge } from "@avazal/chat-sync/history-nudge";
 import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
 import { AvazalApi } from "@avazal/schema/avazal-api";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
 import {
   HttpApiBuilder,
@@ -19,9 +20,20 @@ import {
   fileOptions,
   fileResponse,
   fileTag,
-  messageCursor,
   notModified,
 } from "./file-response";
+
+const messageCursor = (urlParams: {
+  readonly after?: ExternalId | undefined;
+  readonly around?: ExternalId | undefined;
+  readonly before?: ExternalId | undefined;
+  readonly limit?: number | undefined;
+}) => ({
+  ...(urlParams.before === undefined ? {} : { before: urlParams.before }),
+  ...(urlParams.after === undefined ? {} : { after: urlParams.after }),
+  ...(urlParams.around === undefined ? {} : { around: urlParams.around }),
+  ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
+});
 
 export const ChatReadLive = HttpApiBuilder.group(
   AvazalApi,

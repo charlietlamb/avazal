@@ -3,7 +3,6 @@ import type {
   FileVariant,
   StoredFile,
 } from "@avazal/chat/chat-provider";
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { HttpServerResponse } from "@effect/platform";
 import {
@@ -79,15 +78,3 @@ export const fileResponse = (input: {
     },
   });
 };
-
-export const messageCursor = (urlParams: {
-  readonly after?: ExternalId | undefined;
-  readonly around?: ExternalId | undefined;
-  readonly before?: ExternalId | undefined;
-  readonly limit?: number | undefined;
-}) => ({
-  ...(urlParams.before === undefined ? {} : { before: urlParams.before }),
-  ...(urlParams.after === undefined ? {} : { after: urlParams.after }),
-  ...(urlParams.around === undefined ? {} : { around: urlParams.around }),
-  ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
-});
