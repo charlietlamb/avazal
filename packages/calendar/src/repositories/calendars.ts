@@ -18,6 +18,7 @@ import {
   not,
   notExists,
   notInArray,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -37,6 +38,17 @@ export const cursorColumns = (cursor: CalendarCursor | null) => ({
   syncWindowStart: cursor?.windowStart ?? null,
   syncWindowEnd: cursor?.windowEnd ?? null,
 });
+
+/* A sync may only replace the cursor it started from; a clear or a newer
+   cursor written meanwhile wins. */
+export const cursorUnchanged = (cursor: CalendarCursor | undefined) =>
+  cursor
+    ? eq(calendarCalendar.syncToken, cursor.syncToken)
+    : or(
+        isNull(calendarCalendar.syncToken),
+        isNull(calendarCalendar.syncWindowStart),
+        isNull(calendarCalendar.syncWindowEnd)
+      );
 
 export interface CalendarAccount {
   readonly accountId: string;

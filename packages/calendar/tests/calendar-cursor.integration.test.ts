@@ -17,16 +17,26 @@ const HOUR_MS = 3_600_000;
 const FIRST = Date.parse("2026-04-16T09:00:00Z");
 
 const outage = { laterPages: false };
+const hooks: { beforeSyncTokenQuery: Effect.Effect<void> } = {
+  beforeSyncTokenQuery: Effect.void,
+};
 
 const LaterPagesFail = Layer.effect(
   CalendarProvider,
   Effect.map(makeGoogleCalendar, (google) =>
     CalendarProvider.of({
       ...google,
-      events: (accountId, calendarId, query, pageToken) =>
-        outage.laterPages && Option.isSome(pageToken)
-          ? Effect.fail(new RateLimited({ retryAfter: Duration.seconds(30) }))
-          : google.events(accountId, calendarId, query, pageToken),
+      events: (accountId, calendarId, query, pageToken) => {
+        if (outage.laterPages && Option.isSome(pageToken)) {
+          return Effect.fail(
+            new RateLimited({ retryAfter: Duration.seconds(30) })
+          );
+        }
+        const listed = google.events(accountId, calendarId, query, pageToken);
+        return query._tag === "SyncToken"
+          ? Effect.zipRight(hooks.beforeSyncTokenQuery, listed)
+          : listed;
+      },
     })
   )
 );
@@ -41,7 +51,7 @@ const stored = (accountId: string) =>
     )
   ).pipe(Effect.map(([row]) => row?.events ?? 0));
 
-it.layer(calendarHarness(LaterPagesFail))("calendar window reset", (it) => {
+it.layer(calendarHarness(LaterPagesFail))("calendar cursor", (it) => {
   it.effect(
     "a reset listing that fails on a later page keeps every event",
     () =>
@@ -81,5 +91,31 @@ it.layer(calendarHarness(LaterPagesFail))("calendar window reset", (it) => {
         expect(yield* stored(accountId)).toBe(EVENTS);
         expect((yield* calendars.list(accountId))[0]?.cursor).toBeDefined();
       })
+  );
+
+  it.effect("a sync never writes back a cursor cleared while it ran", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse("2026-04-15T12:00:00Z"));
+      const fake = yield* GmailFake;
+      const { accountId } = yield* connectAccount("cal-cleared");
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      yield* sync.backfill(accountId);
+      const [calendar] = yield* calendars.list(accountId);
+      if (calendar === undefined) {
+        return yield* Effect.dieMessage("calendar not stored");
+      }
+
+      yield* fake.calendar.addEvent(fake.emailAddress, {
+        summary: "Added while extending",
+        start: { dateTime: "2026-04-17T09:00:00Z" },
+        end: { dateTime: "2026-04-17T10:00:00Z" },
+      });
+      hooks.beforeSyncTokenQuery = calendars.clearCursor(calendar);
+      yield* sync.sync(accountId, calendar.googleId, "push");
+      hooks.beforeSyncTokenQuery = Effect.void;
+
+      expect((yield* calendars.list(accountId))[0]?.cursor).toBeUndefined();
+    })
   );
 });

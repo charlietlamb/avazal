@@ -11,7 +11,7 @@ import {
 } from "@avazal/db/schema";
 import type { SyncBatch } from "@avazal/google-sync/sync-resource";
 import { makeId } from "@avazal/ids";
-import { notifyAccountChanged } from "@avazal/mail/event-log";
+import { notifyAccountChanged, type Tx } from "@avazal/mail/event-log";
 import { viewerAccountIds } from "@avazal/mail/viewer";
 import type { Attendee } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
@@ -22,6 +22,7 @@ import type { CalendarEventChange } from "../domain/calendar-event";
 import {
   type CalendarCursor,
   cursorColumns,
+  cursorUnchanged,
   type StoredCalendar,
 } from "./calendars";
 import { storedEventTime, storedEventTimeColumns } from "./event-time-columns";
@@ -112,6 +113,27 @@ const toView = (row: EventRow): CalendarEventView[] => {
 /* A full window listing can hold thousands of events, and Postgres caps
    one statement at 65535 bind parameters. */
 const INSERT_CHUNK = 1000;
+
+const writeCursor = async (
+  tx: Tx,
+  calendar: StoredCalendar,
+  cursor: Option.Option<CalendarCursor>
+) => {
+  if (Option.isNone(cursor)) {
+    return false;
+  }
+  const written = await tx
+    .update(calendarCalendar)
+    .set(cursorColumns(cursor.value))
+    .where(
+      and(
+        eq(calendarCalendar.id, calendar.id),
+        cursorUnchanged(calendar.cursor)
+      )
+    )
+    .returning({ id: calendarCalendar.id });
+  return written.length === 0;
+};
 
 const UPDATED_COLUMNS = [
   "etag",
@@ -247,7 +269,7 @@ export const CalendarEventsLive = Layer.effect(
                   holdId: sql<string>`(select ${calendarHold.id} from ${calendarHold} where ${calendarHold.id} = ${row.holdId})`,
                 }
           );
-          yield* Effect.promise(() =>
+          const cursorSuperseded = yield* Effect.promise(() =>
             db.transaction(async (tx) => {
               const scoped = eq(calendarEvent.calendarId, calendar.id);
               if (batch.reset) {
@@ -272,19 +294,20 @@ export const CalendarEventsLive = Layer.effect(
                     ),
                   });
               }
-              if (Option.isSome(batch.cursor)) {
-                await tx
-                  .update(calendarCalendar)
-                  .set(cursorColumns(batch.cursor.value))
-                  .where(eq(calendarCalendar.id, calendar.id));
-              }
+              const superseded = await writeCursor(tx, calendar, batch.cursor);
               await notifyAccountChanged(tx, {
                 kind: "calendar",
                 accountId: calendar.accountId,
                 organizationId: calendar.organizationId,
               });
+              return superseded;
             })
           );
+          if (cursorSuperseded) {
+            yield* Effect.logInfo("calendar cursor changed during sync").pipe(
+              Effect.annotateLogs({ calendarId: calendar.googleId })
+            );
+          }
         }).pipe(
           Effect.withSpan("CalendarEvents.apply"),
           Effect.annotateLogs({
