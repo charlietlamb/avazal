@@ -13,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasOutline } from "@/documents/canvas-outline";
+import { CanvasUnavailable } from "@/documents/canvas-unavailable";
 import { DocumentConflict } from "@/documents/document-conflict";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
@@ -24,9 +25,11 @@ import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
 import { useDocumentForm } from "@/documents/use-document-form";
 
 export function ConnectedCanvasDocument({
+  available = true,
   checking = false,
   initial,
 }: {
+  readonly available?: boolean;
   readonly checking?: boolean;
   readonly initial: Document;
 }) {
@@ -58,9 +61,13 @@ export function ConnectedCanvasDocument({
   );
   if (query.isError) {
     return (
-      <p className="p-10 text-ink-muted" role="alert">
-        This canvas is unavailable. Reconnect Slack and try again.
-      </p>
+      <CanvasUnavailable
+        error={query.error}
+        name={document.node.name}
+        onRetry={() => query.refetch()}
+        retrying={query.isFetching}
+        url={document.source?.url ?? null}
+      />
     );
   }
   const actions = (
@@ -135,7 +142,7 @@ export function ConnectedCanvasDocument({
   );
   return (
     <CanvasFrame
-      actions={actions}
+      actions={available ? actions : null}
       label={document.node.name}
       outline={
         <CanvasOutline enabled={mode !== "markdown"} scrollRef={scrollRef} />

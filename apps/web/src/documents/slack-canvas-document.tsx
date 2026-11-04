@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
 import { CanvasLoading } from "@/documents/canvas-loading";
+import { CanvasUnavailable } from "@/documents/canvas-unavailable";
 import { ConnectedCanvasDocument } from "@/documents/connected-canvas-document";
 
 export function SlackCanvasDocument({
@@ -41,13 +42,17 @@ export function SlackCanvasDocument({
   return (
     <>
       {document.isError ? (
-        <p className="p-10 text-ink-muted" role="alert">
-          This canvas isn't available. Your unsaved edits are retained while
-          access is checked.
-        </p>
+        <CanvasUnavailable
+          error={document.error}
+          name={document.data.node.name}
+          onRetry={() => document.refetch()}
+          retrying={document.isFetching}
+          url={document.data.source?.url ?? null}
+        />
       ) : null}
       <div className="contents" hidden={document.isError}>
         <ConnectedCanvasDocument
+          available={!document.isError}
           checking={document.isFetching}
           initial={document.data}
           key={document.data.node.id}

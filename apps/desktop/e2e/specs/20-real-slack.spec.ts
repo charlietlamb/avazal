@@ -261,6 +261,39 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
       }
     });
 
+    await test.step("the channel canvas another member created opens", async () => {
+      const info = await jimBob("conversations.info", { channel: CHANNEL_ID });
+      const tabs = (
+        info.channel as {
+          readonly properties?: {
+            readonly tabs?: readonly {
+              readonly type: string;
+              readonly data?: { readonly file_id?: string };
+            }[];
+          };
+        }
+      ).properties?.tabs;
+      const fileId = tabs?.find((tab) => tab.type === "canvas")?.data?.file_id;
+      expect(fileId).toBeDefined();
+      const opened = await window.evaluate(
+        async (input) => {
+          const response = await fetch("/v1/documents/slack/connect", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(input),
+          });
+          const body = await response.json();
+          return {
+            status: response.status,
+            markdown: typeof body.markdown === "string",
+            source: body.source?.remoteId,
+          };
+        },
+        { conversationId, fileId }
+      );
+      expect(opened).toEqual({ status: 200, markdown: true, source: fileId });
+    });
+
     await test.step("a Slack message from Jim Bob appears in Avazal", async () => {
       const inbound = `Inbound ${RUN}`;
       const posted = await jimBob("chat.postMessage", {

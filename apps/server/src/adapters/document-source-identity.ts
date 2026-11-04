@@ -2,10 +2,10 @@ import { Membership } from "@avazal/auth/membership";
 import { ChatLookups, type Viewer } from "@avazal/chat/chat-lookups";
 import { ChatTokens } from "@avazal/chat-sync/chat-tokens";
 import { Database } from "@avazal/db/client";
-import { account, chatAccount } from "@avazal/db/schema";
+import { account, chatAccount, chatConversation } from "@avazal/db/schema";
 import {
   ChatWorkspaceId,
-  ConversationId,
+  type ConversationId,
   type ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { DocumentSourceRef } from "@avazal/schema/document-sync";
@@ -57,36 +57,58 @@ export const DocumentSourceIdentityLive = Layer.effect(
       viewer.workspace.provider === "slack" &&
       viewer.workspace.organizationId === member.organizationId &&
       viewer.workspace.status === "live";
-    const viewerFor = (member: Member, source: DocumentSourceRef) =>
+    const workspaceViewer = (member: Member, workspaceId: ChatWorkspaceId) =>
       Effect.gen(function* () {
         yield* memberStillExists(member);
-        const selected =
-          source.conversationId === null
-            ? yield* Schema.decodeUnknown(ChatWorkspaceId)(
-                source.workspaceId
-              ).pipe(
-                Effect.orElseFail(notFound),
-                Effect.flatMap((id) => lookups.workspaceViewer(member, id))
-              )
-            : yield* Schema.decodeUnknown(ConversationId)(
-                source.conversationId
-              ).pipe(
-                Effect.orElseFail(notFound),
-                Effect.flatMap((id) => lookups.conversationViewer(member, id))
-              );
-        if (Option.isNone(selected) || source.provider !== "slack") {
+        const viewer = yield* lookups.workspaceViewer(member, workspaceId);
+        if (Option.isNone(viewer) || !validViewer(member, viewer.value)) {
           return yield* notFound();
         }
-        const viewer = selected.value;
+        return viewer.value;
+      });
+    const viewerFor = (member: Member, source: DocumentSourceRef) =>
+      Effect.gen(function* () {
+        const workspaceId = yield* Schema.decodeUnknown(ChatWorkspaceId)(
+          source.workspaceId
+        ).pipe(Effect.orElseFail(notFound));
+        const viewer = yield* workspaceViewer(member, workspaceId);
         if (
-          !validViewer(member, viewer) ||
-          viewer.workspace.id !== source.workspaceId ||
+          source.provider !== "slack" ||
           viewer.workspace.externalId !== source.remoteWorkspaceId
         ) {
           return yield* notFound();
         }
         return viewer;
       });
+    const conversationWorkspace = (
+      member: Member,
+      conversationId: ConversationId
+    ) =>
+      Effect.tryPromise({
+        try: () =>
+          db
+            .select({ workspaceId: chatConversation.workspaceId })
+            .from(chatConversation)
+            .where(
+              and(
+                eq(chatConversation.id, conversationId),
+                eq(chatConversation.organizationId, member.organizationId)
+              )
+            )
+            .limit(1),
+        catch: () =>
+          new DocumentStorageFailed({
+            reason: "Could not find the Slack conversation",
+          }),
+      }).pipe(
+        Effect.flatMap(([row]) =>
+          row === undefined
+            ? Effect.fail(notFound())
+            : Schema.decodeUnknown(ChatWorkspaceId)(row.workspaceId).pipe(
+                Effect.orElseFail(notFound)
+              )
+        )
+      );
     const resolve: typeof DocumentSourceIdentity.Service.resolve = (
       member,
       source
@@ -139,14 +161,11 @@ export const DocumentSourceIdentityLive = Layer.effect(
       fileId
     ) =>
       Effect.gen(function* () {
-        yield* memberStillExists(member);
-        const viewer = yield* lookups.conversationViewer(
+        const workspaceId = yield* conversationWorkspace(
           member,
           conversationId
         );
-        if (Option.isNone(viewer) || !validViewer(member, viewer.value)) {
-          return yield* notFound();
-        }
+        const viewer = yield* workspaceViewer(member, workspaceId);
         if (!fileId.trim()) {
           return yield* new DocumentInvalid({
             reason: "Choose a Slack canvas",
@@ -154,8 +173,8 @@ export const DocumentSourceIdentityLive = Layer.effect(
         }
         return {
           provider: "slack",
-          workspaceId: viewer.value.workspace.id,
-          remoteWorkspaceId: viewer.value.workspace.externalId,
+          workspaceId: viewer.workspace.id,
+          remoteWorkspaceId: viewer.workspace.externalId,
           remoteObjectId: fileId,
           conversationId,
         };

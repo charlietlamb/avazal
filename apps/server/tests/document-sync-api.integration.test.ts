@@ -1,12 +1,13 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
-import { account, chatAccount } from "@avazal/db/schema";
+import { account, chatAccount, chatMembership } from "@avazal/db/schema";
 import { DocumentOperation } from "@avazal/schema/document-sync";
 import { Document } from "@avazal/schema/documents";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
+import { SLACK } from "./chat-write-harness";
 import { documentFixture } from "./document-feature-harness";
 import { signUpWithSession } from "./worker-harness";
 
@@ -178,6 +179,46 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
         expect((yield* f.publish(1, "scope-denied")).status).toBe(422);
         expect((yield* f.read()).source?.canWrite).toBe(false);
         expect(yield* f.readRemote).toBe("Initial");
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "reopens a canvas when Avazal's channel membership is stale but Slack still allows it",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-stale-membership");
+        yield* f.draft(f.document, "Unsaved local edit");
+        const general = f.conversationOf(SLACK.general);
+        const db = yield* Database;
+        yield* Effect.promise(() =>
+          db
+            .update(chatMembership)
+            .set({ leftAt: new Date() })
+            .where(eq(chatMembership.conversationId, general))
+        );
+        const reopened = yield* f.call("/v1/documents/slack/connect", {
+          method: "POST",
+          body: JSON.stringify({ conversationId: general, fileId: f.fileId }),
+        });
+        expect(reopened.status).toBe(200);
+        const document = yield* Schema.decodeUnknown(Document)(reopened.body);
+        expect(document.node.id).toBe(f.document.node.id);
+        expect(document.draft?.markdown).toBe("Unsaved local edit");
+        expect((yield* f.call(f.path)).status).toBe(200);
+        const foreign = yield* apiClient(
+          yield* signUpWithSession("document-stale-foreign")
+        );
+        const outsider = yield* foreign("/v1/documents/slack/connect", {
+          method: "POST",
+          body: JSON.stringify({ conversationId: general, fileId: f.fileId }),
+        });
+        expect(outsider.status).toBe(404);
+        yield* f.fake.revoke(f.memberId);
+        const revoked = yield* f.call("/v1/documents/slack/connect", {
+          method: "POST",
+          body: JSON.stringify({ conversationId: general, fileId: f.fileId }),
+        });
+        expect(revoked.status).toBe(404);
       }).pipe(Effect.scoped)
   );
 

@@ -8,6 +8,7 @@ import { Button } from "@avazal/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
 import { DocumentHistory } from "@/documents/document-history";
@@ -21,12 +22,14 @@ export const Route = createFileRoute("/dev/document-sync")({
   ssr: false,
   validateSearch: (search) => ({
     source: search.source === true || search.source === "true",
+    tabBar: search.tabBar === true || search.tabBar === "true",
   }),
   component: DocumentSyncFixture,
 });
 function DocumentSyncFixture() {
   useFixtureSidebarData();
-  const { source } = Route.useSearch();
+  const { source, tabBar } = Route.useSearch();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const id = DocumentId.make(source ? "doc_source" : "doc_native");
   const document = useQuery(documentQuery(id));
   const [dialog, setDialog] = useState<
@@ -51,13 +54,23 @@ function DocumentSyncFixture() {
         <Button onClick={() => setDialog("properties")} size="sm">
           Document properties fixture
         </Button>
-        {source ? (
-          <SlackCanvasDocument
-            conversationId={ConversationId.make("chcv_qa")}
-            fallback={<p>Source unavailable</p>}
-            fileId={ExternalId.make("FTEST")}
-            workspaceId={ChatWorkspaceId.make("chws_qa")}
+        {tabBar ? (
+          <div
+            aria-label="Tab actions fixture"
+            className="flex items-center justify-end gap-1"
+            ref={setSlot}
+            role="toolbar"
           />
+        ) : null}
+        {source ? (
+          <TabActionsSlot value={tabBar ? slot : null}>
+            <SlackCanvasDocument
+              conversationId={ConversationId.make("chcv_qa")}
+              fallback={<p>Source unavailable</p>}
+              fileId={ExternalId.make("FTEST")}
+              workspaceId={ChatWorkspaceId.make("chws_qa")}
+            />
+          </TabActionsSlot>
         ) : (
           <OpenDocument
             id={id}
