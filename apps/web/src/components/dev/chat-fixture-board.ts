@@ -164,6 +164,7 @@ export const fixtureRow = (
         ).length,
     muted: entry.muted,
     closed: false,
+    groupMemberIds: entry.fields.kind === "group" ? entry.memberIds : undefined,
   };
 };
 

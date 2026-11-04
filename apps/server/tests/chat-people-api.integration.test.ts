@@ -267,12 +267,14 @@ it.live(ChatApiHarness, 180_000)(
         const sidebar = yield* call(
           `/v1/chat/sidebar?workspaceId=${workspaceId}`
         );
-        expect(
-          sidebar.body.rows.find(
-            (row: { readonly conversation: { readonly id: string } }) =>
-              row.conversation.id === group.body.id
-          )?.conversation.name
-        ).toBe("Alice, Bob");
+        const groupRow = sidebar.body.rows.find(
+          (row: { readonly conversation: { readonly id: string } }) =>
+            row.conversation.id === group.body.id
+        );
+        expect(groupRow?.conversation.name).toBe("Alice, Bob");
+        expect(groupRow?.groupMemberIds).toEqual(
+          expect.arrayContaining([SLACK.alice, SLACK.bob])
+        );
       }).pipe(Effect.scoped)
     );
 

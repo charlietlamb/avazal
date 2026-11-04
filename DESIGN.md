@@ -269,7 +269,7 @@ Below `sm` the action and status lanes drop their fixed widths and wrap under th
 | `status` | 24px, `bg-selected`, `border`, `rounded-sm`, 12px medium `ink-secondary`, with a `Badge.Dot` | Settings status lanes. `Badge.Dot` `tone`: `ok`, `busy` (pulsing), `warning`, `error`, `neutral` (`StatusTone`). Health states map in `apps/web/src/settings/health-view.ts` (`HEALTH_STATE_VIEW`), mailbox sync in `settings/mailbox-row.ts`. |
 | `app` | 16px `rounded-tile` `chip`, 10 / 12 semibold `ink-muted`, "APP" | Chat app authors, DM header, search results |
 | `chip` | `alpha-4` + 1px `border` ring, `rounded-sm`, medium `ink-muted`; `size` `sm` 18px 11 / 14, `md` 20px 12 / 16 | "you", "Pending" beside chat titles |
-| `org` | The same outline; `size` `sm` 16px `rounded-tile`, `md` 20px `rounded-sm` | `OrgBadge` (`chat/org-badge.tsx`) puts the org tile and name inside |
+| `org` | The same outline; `size` `sm` 16px `rounded-tile`, `md` 20px `rounded-sm` | `OrgBadge` (`chat/org-badge.tsx`) puts the org tile and name inside. Message avatars and sidebar DM rows use the bare tile instead: `OrgCorner` (`chat/org-corner.tsx`) |
 | `state` | 18px `rounded-tile`, 11 / 14 medium; `tone` `ai`, `waiting`, `attention`, `neutral` | Mail row chips (`mail/row-chip.tsx`) |
 | `file` | 22px square, 7px semibold extension; `tone` `pdf`, `sheet`, `neutral` | Mail attachment chips (`mail/file-badge.tsx` maps the extension) |
 

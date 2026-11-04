@@ -4,7 +4,7 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { MemberLink } from "@/components/chat/member-link";
 import { useMessage } from "@/components/chat/message/message-context";
-import { OrgIcon } from "@/components/chat/org-badge";
+import { OrgCorner } from "@/components/chat/org-corner";
 
 const AVATAR = "mt-px rounded-item";
 
@@ -28,15 +28,7 @@ export function MessageAvatar({
     >
       <ChatAvatar size={size} speaker={meta.speaker} />
       {org === null ? null : (
-        <span
-          className="absolute -right-0.75 -bottom-0.75 flex"
-          title={org.name}
-        >
-          <OrgIcon
-            className="size-2.5 rounded-2xs text-badge leading-2 outline-[1.5px] outline-panel"
-            org={org}
-          />
-        </span>
+        <OrgCorner org={org} size="message" title={org.name} />
       )}
     </MemberLink>
   );

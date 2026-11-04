@@ -253,6 +253,12 @@
   box-shadow: var(--avatar-edge);
 }
 
+@utility avatar-corner-cut {
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M0 0h18v10h-5a3 3 0 0 0-3 3v5H0z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
 @utility border-thin {
   border-style: solid;
   border-width: 0.5px;

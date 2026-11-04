@@ -2,49 +2,23 @@ import type { SidebarRow } from "@avazal/schema/chat-api";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { memo, type ReactNode } from "react";
-import { externalOrg, orgsById } from "@/chat/channel-admin";
+import { memo } from "react";
+import { orgsById, rowExternalOrgs } from "@/chat/channel-admin";
 import {
   conversationSpeaker,
   conversationTitle,
   isChannel,
   isDirect,
-  type Speaker,
 } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
 import type { RowSync } from "@/chat/workspace-state";
 import { ChannelRowCount } from "@/components/chat/channels/channel-row-count";
-import { ChannelRowIcon } from "@/components/chat/channels/channel-row-icon";
 import { SidebarChannelMenu } from "@/components/chat/channels/sidebar-channel-menu";
 import { SidebarDirectMenu } from "@/components/chat/channels/sidebar-direct-menu";
-import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
-import { OrgBadge } from "@/components/chat/org-badge";
-
-const leadingOf = (
-  row: SidebarRow,
-  speaker: Speaker | null,
-  avatars: boolean
-): ReactNode => {
-  if (speaker === null) {
-    return <ChannelRowIcon conversation={row.conversation} />;
-  }
-  if (avatars) {
-    return (
-      <ChatAvatar
-        className="rounded-xs text-2xs"
-        size="row"
-        speaker={speaker}
-      />
-    );
-  }
-  return (
-    <span className="flex w-4 shrink-0 justify-center">
-      <span className="size-2 rounded-full ring-1 ring-ink-faint ring-inset" />
-    </span>
-  );
-};
+import { SidebarRowCompany } from "@/components/chat/sidebar-row-company";
+import { SidebarRowLeading } from "@/components/chat/sidebar-row-leading";
 
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
@@ -65,10 +39,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       ? ""
       : weekStamp(conversation.latestMessageAt, now);
   const speaker = conversationSpeaker(conversation, members, me);
-  const org =
-    conversation.dmMemberId === null
-      ? null
-      : externalOrg(members.get(conversation.dmMemberId), orgsById(orgs));
+  const companies = direct ? rowExternalOrgs(row, members, orgsById(orgs)) : [];
   const button = (
     <SidebarItem.Button
       active={active}
@@ -88,11 +59,16 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         />
       }
     >
-      {leadingOf(row, speaker, dmAvatars)}
+      <SidebarRowLeading
+        avatars={dmAvatars}
+        conversation={conversation}
+        org={companies[0] ?? null}
+        speaker={speaker}
+      />
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
         <span
           className={cn(
-            "min-w-14 flex-1 truncate",
+            "flex-1 truncate",
             conversation.shared === "pending" && "text-ink-subtle"
           )}
         >
@@ -101,16 +77,9 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         {conversation.kind === "self" ? (
           <span className="font-normal text-ink-faint text-xs">you</span>
         ) : null}
-        {org === null ? null : (
-          <OrgBadge
-            className="max-w-14 shrink self-center"
-            org={org}
-            size="sm"
-          />
-        )}
       </span>
       {direct ? (
-        <SidebarItem.Slot className="w-14" variant="time">
+        <SidebarItem.Slot className="w-auto" variant="time">
           {latestLabel}
         </SidebarItem.Slot>
       ) : (
@@ -130,7 +99,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
         </SidebarChannelMenu>
       ) : (
         <SidebarDirectMenu conversation={conversation}>
-          {button}
+          <SidebarRowCompany orgs={companies}>{button}</SidebarRowCompany>
         </SidebarDirectMenu>
       )}
     </SidebarItem>

@@ -63,7 +63,7 @@ Owner: `apps/web/src/components/chat/chat-sidebar-row.tsx`, `channels/channel-ro
 | Element | Value |
 |---|---|
 | Leading | 16px avatar (`ChatAvatar size="xs"`, 4px `rounded-tile`, `avatar-edge`), initials 9 / 12 medium at `avatar-ink`. With avatars off, a 8px hollow `ink-faint` ring. |
-| Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs; external org as `OrgBadge size="sm"` (16px: 12px org tile + 11 / 14 medium `ink-secondary` on `alpha-4` with a `border` ring; one badge with the conversation header, section 4). |
+| Name | 13 / 16 `font-book` (450) `ink-muted`; unread semibold `ink`. "you" 12 / 16 regular `ink-faint` after self DMs. External company is a corner tile on the avatar plus a row tooltip, see "DM company marker" below. |
 | Time | 28px slot (`w-7`), right-aligned, 11 / 14 regular `ink-faint`, `tabular-nums`, clips with an ellipsis ("Oct…"). |
 
 ## 14 · Channel right-click
@@ -127,9 +127,10 @@ Sync percent: `sync.backfilled / sync.conversations` (what `SyncCard` already us
 | R11–13 rows | `GET /v1/chat/sidebar` → `SidebarPage { workspace, rows[], members[], orgs[] }`; `SidebarRow { conversation, unread, mentions, muted, closed }`; `conversation.kind` (channel, private, dm, group, self), `name`, `shared`, `latestMessageAt`. Nav counts: Activity unread total from the same rows, drafts from `GET /v1/chat/drafts`. Preferences (DMs tab, avatars) from `GET /v1/chat/preferences`. | None. |
 | R14 right-click | Row state above; link from `GET /v1/chat/conversations/:id/link`. | Mark as read `POST /v1/realtime/read`; Leave `POST /v1/chat/conversations/:id/leave` (`chat-channels-api.ts`, action `leave`). Mute is a Slack link-out. |
 | R15 Channels +, Browse, Create | Browse: `GET /v1/chat/workspaces/:ws/conversations` (directory). | Join `POST /v1/chat/conversations/:id/join`; Create `POST /v1/chat/workspaces/:ws/conversations`. |
+| DM company marker (122) | `SidebarPage.orgs[]`: `ChatOrg { name, domain, iconUrl, isHome }`; `Member.orgExternalId`; `conversation.dmMemberId`, `SidebarRow.groupMemberIds`. | None. |
 | R17 connection | `GET /v1/chat/workspaces` (status, `sync.backfilled / sync.conversations`), account status. | Reimport `POST …/workspaces/:ws/reimport`; Disconnect `DEL /v1/chat/accounts/:accountId`; connect starts the Slack OAuth link. |
 
-Gaps: mute (no write API, link-out), which conversation is syncing now (spinner goes on the first unsynced row).
+Gaps: mute (no write API, link-out), which conversation is syncing now (spinner goes on the first unsynced row). `ChatOrg.iconUrl` can be null, so the corner tile falls back to a colour with no letter at 8px. Tooltip domain needs `ChatOrg.domain`, which can be null.
 
 ## Verification
 
@@ -142,3 +143,15 @@ Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0
 ## Compact density · 4 November 2026
 
 Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B. Counts are unchanged until Charlie decides on mentions only.
+
+## DM company marker · Option A built, 4 November 2026
+
+Paper Charlie 2 → "Sidebar org badge", S1–S3, dark and light. Charlie picked A, the corner tile like Slack. Index row 122. S2 and S3 still draw Option B's company text; the tile, cut-out and tooltip values hold, the text doesn't ship.
+
+| Option | Row | Trade-off |
+|---|---|---|
+| A · Corner tile (chosen) | Tile on the avatar, name alone | Cleanest. Company only in the tooltip. |
+| B · Tile + quiet company | Tile, name, then company 12 / 16 `ink-faint`, no chip | Company shows only when it fits whole. |
+| C · Second line | Name over company, 38px | Always readable. Breaks the 26px compact rows. |
+
+Values: `OrgCorner size="row"` (`chat/org-corner.tsx`, shared with `MessageAvatar`): 8px tile, 2px radius, no letter, 3px past the avatar's bottom right corner. The 1.5px cut-out is `avatar-corner-cut`, a mask on the avatar, so the row's real fill shows through on hover and selected with no colour to match. Name takes the full row and truncates only when it alone doesn't fit. Date slot hugs its text instead of the fixed `w-14`, right edge unchanged. Group DMs use the first external company from `SidebarRow.groupMemberIds`. Avatars off: a 12px tile replaces the 8px ring, in the same 18px slot. Tooltip on the row (`sidebar-row-company.tsx`, 600ms default delay): tile, company, then domain, or "+1" when a group has several companies. `OrgBadge` stays for headers, profiles and members.

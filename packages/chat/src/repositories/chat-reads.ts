@@ -52,6 +52,7 @@ import type { StoredFile } from "../ports/chat-provider";
 import { activityHits } from "./activity";
 import { conversationDetail, workspaceOrgs } from "./conversation-detail";
 import { findMember, searchMembers, visibleFile } from "./directory";
+import { groupMemberIds } from "./group-members";
 import { titleGroup, titleGroups } from "./group-titles";
 import {
   hydrateMessages,
@@ -307,16 +308,15 @@ export const ChatReadsLive = Layer.effect(
               viewer.memberId,
               opened.map(conversationFromRow)
             );
-            const members = yield* loadMembers(
-              db,
-              sealed,
-              workspaceId,
-              conversations.flatMap((conversation) =>
+            const groupMembers = yield* groupMemberIds(db, conversations);
+            const members = yield* loadMembers(db, sealed, workspaceId, [
+              ...conversations.flatMap((conversation) =>
                 conversation.dmMemberId === null
                   ? []
                   : [conversation.dmMemberId]
-              )
-            );
+              ),
+              ...[...groupMembers.values()].flat(),
+            ]);
             return Option.some<SidebarPage>({
               workspace: workspaceFromRow(workspace),
               rows: opened.flatMap(({ membership }, index) => {
@@ -333,6 +333,7 @@ export const ChatReadsLive = Layer.effect(
                     mentions: direct ? membership.unread : membership.mentioned,
                     muted: membership.muted,
                     closed: membership.closed,
+                    groupMemberIds: groupMembers.get(conversation.id),
                   },
                 ];
               }),

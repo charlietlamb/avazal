@@ -15,6 +15,7 @@ import {
   memberGroups,
   orgsById,
   postingLines,
+  rowExternalOrgs,
 } from "@/chat/channel-admin";
 
 const workspaceId = ChatWorkspaceId.make("chws_autumn");
@@ -95,6 +96,27 @@ describe("external members", () => {
   test("only members of a non-home org are external", () => {
     expect(externalOrg(ana, orgs)?.name).toBe("Northwind");
     expect(externalOrg(maya, orgs)).toBeNull();
+  });
+
+  test("a sidebar row collects companies from its DM and group members", () => {
+    const members = new Map(
+      [charlie, ana, maya].map((entry) => [entry.externalId, entry] as const)
+    );
+    const names = (
+      dmMemberId: ExternalId | null,
+      groupMemberIds?: readonly ExternalId[]
+    ) =>
+      rowExternalOrgs(
+        { conversation: { dmMemberId }, groupMemberIds },
+        members,
+        orgs
+      ).map((entry) => entry.name);
+    expect(names(ana.externalId)).toEqual(["Northwind"]);
+    expect(names(maya.externalId)).toEqual([]);
+    expect(names(null, [charlie.externalId, ana.externalId])).toEqual([
+      "Northwind",
+    ]);
+    expect(names(null)).toEqual([]);
   });
 
   test("members split into the home org and each external org", () => {

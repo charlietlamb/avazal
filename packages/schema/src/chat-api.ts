@@ -114,6 +114,7 @@ export const SidebarRow = Schema.Struct({
   mentions: Schema.NonNegativeInt,
   muted: Schema.Boolean,
   closed: Schema.Boolean,
+  groupMemberIds: Schema.optional(Schema.Array(ExternalId)),
 });
 export type SidebarRow = typeof SidebarRow.Type;
 
