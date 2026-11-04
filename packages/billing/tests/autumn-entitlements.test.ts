@@ -5,7 +5,7 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import { Effect, Layer, Option, Redacted } from "effect";
-import { Billing } from "../src/ports/billing";
+import { Billing, BillingUnavailable } from "../src/ports/billing";
 import { AutumnBillingLive } from "../src/services/autumn-billing";
 import { AutumnConfig } from "../src/services/autumn-config";
 
@@ -60,5 +60,47 @@ describe("AutumnBilling.entitled", () => {
   test("treats an Autumn failure as not entitled", async () => {
     const { entitled } = autumn(() => new Response("{}", { status: 500 }));
     expect(await entitled("org_yes")).toBe(false);
+  });
+});
+
+describe("AutumnBilling without a secret key", () => {
+  test("every workspace has access, nothing is tracked and there is no account", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const billing = yield* Billing;
+        const customer = { id: "org_unconfigured" };
+        return {
+          entitled: yield* billing.entitled(customer, "change_requests"),
+          access: yield* billing.hasAccess(customer),
+          registered: yield* billing.register(customer),
+          tracked: yield* billing.track(customer, "emails"),
+          account: yield* Effect.flip(billing.account(customer)),
+        };
+      }).pipe(
+        Effect.provide(
+          AutumnBillingLive.pipe(
+            Layer.provide(
+              Layer.mergeAll(
+                Layer.succeed(
+                  HttpClient.HttpClient,
+                  HttpClient.make(() => Effect.die("no request expected"))
+                ),
+                Layer.succeed(AutumnConfig, {
+                  apiUrl: "https://autumn.test",
+                  secretKey: Option.none(),
+                })
+              )
+            )
+          )
+        )
+      )
+    );
+    expect(result).toEqual({
+      entitled: false,
+      access: true,
+      registered: undefined,
+      tracked: undefined,
+      account: new BillingUnavailable({ reason: "Autumn is not configured" }),
+    });
   });
 });

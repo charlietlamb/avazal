@@ -37,14 +37,13 @@ export class Billing extends Context.Tag("@avazal/billing/Billing")<
   BillingShape
 >() {}
 
-export const BillingOff = Layer.succeed(
-  Billing,
+export const billingOff = (reason: string) =>
   Billing.of({
     entitled: () => Effect.succeed(false),
     hasAccess: () => Effect.succeed(true),
     register: () => Effect.void,
     track: () => Effect.void,
-    account: () =>
-      Effect.fail(new BillingUnavailable({ reason: "Billing is off" })),
-  })
-);
+    account: () => Effect.fail(new BillingUnavailable({ reason })),
+  });
+
+export const BillingOff = Layer.succeed(Billing, billingOff("Billing is off"));

@@ -25,6 +25,7 @@ import {
   Billing,
   type BillingCustomer,
   BillingUnavailable,
+  billingOff,
 } from "../ports/billing";
 import { AutumnConfig } from "./autumn-config";
 
@@ -82,7 +83,7 @@ export const accountOf = (
     plan: active ? { id: active.id, name: active.name } : null,
     usage: USAGE_FEATURES.map((feature) => {
       const balance = customer.features[feature];
-      // Autumn keeps no running balance for unlimited features, so their usage comes from event totals.
+      /* Autumn keeps no running balance for unlimited features. */
       return balance === undefined || balance.unlimited
         ? { feature, used: total[feature]?.sum ?? 0, limit: null }
         : { feature, used: balance.usage, limit: balance.included_usage };
@@ -101,15 +102,6 @@ const accessTtl = (exit: Exit.Exit<boolean, unknown>) => {
   return exit.value ? GRANTED_TTL : PENDING_TTL;
 };
 
-const unconfigured = Billing.of({
-  entitled: () => Effect.succeed(false),
-  hasAccess: () => Effect.succeed(true),
-  register: () => Effect.void,
-  track: () => Effect.void,
-  account: () =>
-    Effect.fail(new BillingUnavailable({ reason: "Autumn is not configured" })),
-});
-
 export const AutumnBillingLive = Layer.effect(
   Billing,
   Effect.gen(function* () {
@@ -118,7 +110,7 @@ export const AutumnBillingLive = Layer.effect(
       yield* Effect.logWarning(
         "Autumn is not configured, usage is not tracked"
       );
-      return unconfigured;
+      return billingOff("Autumn is not configured");
     }
     const secretKey = config.secretKey.value;
     const http = (yield* HttpClient.HttpClient).pipe(

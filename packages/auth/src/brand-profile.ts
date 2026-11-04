@@ -75,9 +75,8 @@ const tone = (hex: string): Tone => {
 
 type Monochrome = "dark" | "light";
 
-// A one-colour black or white glyph vanishes on a matching theme, so the
-// client inverts it there instead of boxing it in a tile. Logos without
-// known colours (often SVGs that adapt to the theme themselves) are left be.
+/* A one-colour black or white glyph vanishes on a matching theme, so the
+   client inverts it there. Logos without known colours often adapt themselves. */
 const monochrome = (colors: readonly BrandColor[]): Monochrome | null => {
   const tones = new Set(colors.map(({ hex }) => tone(hex)));
   const [only] = tones;
@@ -125,7 +124,6 @@ export interface NewWorkspace {
   readonly name: string;
 }
 
-// Only the workspace Avazal named after the creator's company gets its brand.
 export const brandableDomain = ({ email, name }: NewWorkspace) => {
   const domain = joinableDomain(email);
   return domain &&

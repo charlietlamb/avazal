@@ -17,12 +17,8 @@ const sessionTokenOf = (returned: unknown) => {
 const deviceSessionCookieName = (sessionCookie: string, token: string) =>
   `${sessionCookie}_multi-${token.toLowerCase()}`;
 
-/**
- * multi-session only lists sessions it saw being created. This adds the
- * current session to the device list on `get-session`, so sessions from before
- * the plugin (or minted outside the auth router, like dev sign-in) survive an
- * "Add account".
- */
+/* multi-session only lists sessions it saw created, so sessions from before
+   the plugin or from dev sign-in would be lost on "Add account". */
 export const rememberDeviceSession = () =>
   ({
     id: "remember-device-session",
