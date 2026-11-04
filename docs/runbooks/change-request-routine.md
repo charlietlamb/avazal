@@ -106,7 +106,9 @@ Fix failures your change caused and rerun. If a failure comes from the environme
 ## Pull request
 
 - Stage only the files you changed (`git add <paths>`, never `git add -A`), then commit with a short, plain message describing the change. The pre-commit hook reruns every check, so give the commit the same long timeout and never skip the hook.
-- Push the branch and open a pull request against `main`.
+- Run `git fetch origin main` and rebase onto `origin/main`, so the pull request has no conflicts. Rerun the checks if the rebase brought in changes to the same area.
+- Push the branch and open a pull request against `main`, marked ready for review, not as a draft, so it can be merged as it stands.
+- Never merge it, enable auto-merge, or push to `main`. Charlie reviews and merges every pull request.
 - Title: what changed, in plain words (e.g. "Add Copy link to the message menu").
 - Body:
   - `Change request: <id from the payload>`
