@@ -4,7 +4,7 @@ import { Context, DateTime, Effect, Layer } from "effect";
 import { ReadyMessages } from "../ports/ready-messages";
 import { MailStore } from "../repositories/mail-store";
 import { notifyReady } from "./hydrate-messages";
-import { MailJobs } from "./mail-jobs";
+import { enqueueBestEffort, MailJobs } from "./mail-jobs";
 
 export interface ThreadActionsShape {
   readonly apply: (
@@ -39,15 +39,11 @@ export const ThreadActionsLive = Layer.effect(
             return false;
           }
           if (applied.needsPush) {
-            yield* jobs
-              .enqueue({ _tag: "PushChanges", accountId: applied.accountId })
-              .pipe(
-                Effect.catchAll((error) =>
-                  Effect.logWarning(
-                    "push enqueue failed, sweep will retry"
-                  ).pipe(Effect.annotateLogs({ reason: error.reason }))
-                )
-              );
+            yield* enqueueBestEffort(
+              jobs,
+              { _tag: "PushChanges", accountId: applied.accountId },
+              "push enqueue failed, sweep will retry"
+            );
           }
           yield* notifyReady(applied.accountId, applied.ready, "realtime").pipe(
             Effect.provideService(ReadyMessages, ready)

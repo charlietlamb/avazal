@@ -17,6 +17,21 @@ export class MailJobs extends Context.Tag("@avazal/mail/MailJobs")<
   MailJobsShape
 >() {}
 
+export const enqueueBestEffort = (
+  jobs: MailJobsShape,
+  job: MailJob,
+  message: string
+) =>
+  jobs
+    .enqueue(job)
+    .pipe(
+      Effect.catchAll((error) =>
+        Effect.logWarning(message).pipe(
+          Effect.annotateLogs({ reason: error.reason })
+        )
+      )
+    );
+
 export const MailJobsLive = Layer.effect(
   MailJobs,
   Effect.gen(function* () {

@@ -25,7 +25,7 @@ import {
 } from "../domain/errors";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { DisconnectMailbox } from "./disconnect-mailbox";
-import { MailJobs } from "./mail-jobs";
+import { enqueueBestEffort, MailJobs } from "./mail-jobs";
 import { MailboxReconnects } from "./mailbox-reconnects";
 
 const IdTokenClaims = Schema.parseJson(
@@ -74,26 +74,18 @@ export const ConnectMailboxLive = Layer.effect(
     const reconnects = yield* MailboxReconnects;
     const disconnects = yield* DisconnectMailbox;
     const backfill = (accountId: MailAccountId) =>
-      jobs
-        .enqueue({ _tag: "BackfillPage", accountId, phase: "headers" })
-        .pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("backfill enqueue failed").pipe(
-              Effect.annotateLogs({ accountId, reason: error.reason })
-            )
-          )
-        );
+      enqueueBestEffort(
+        jobs,
+        { _tag: "BackfillPage", accountId, phase: "headers" },
+        "backfill enqueue failed"
+      ).pipe(Effect.annotateLogs({ accountId }));
 
     const checkSendingDomain = (accountId: MailAccountId) =>
-      jobs
-        .enqueue({ _tag: "CheckSendingDomains", accountId })
-        .pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("sending domain check enqueue failed").pipe(
-              Effect.annotateLogs({ accountId, reason: error.reason })
-            )
-          )
-        );
+      enqueueBestEffort(
+        jobs,
+        { _tag: "CheckSendingDomains", accountId },
+        "sending domain check enqueue failed"
+      ).pipe(Effect.annotateLogs({ accountId }));
 
     const onAccountLinked = (
       account: LinkedAccount,
