@@ -41,15 +41,7 @@ import type { Session } from "@avazal/schema/principal";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import {
-  type ConfigError,
-  Duration,
-  Effect,
-  Layer,
-  Match,
-  Option,
-} from "effect";
-import { decodeAiJob } from "../src/domain/jobs";
+import { type ConfigError, Duration, Effect, Layer, Option } from "effect";
 import type { DraftPrompt } from "../src/domain/prompt";
 import { type AiStore, AiStoreLive } from "../src/repositories/ai-store";
 import { ComposeStoreLive } from "../src/repositories/compose-store";
@@ -58,10 +50,11 @@ import {
   DraftStoreLive,
 } from "../src/repositories/draft-store";
 import { LabelStoreLive } from "../src/repositories/label-store";
+import { runAiJob } from "../src/services/ai-jobs";
 import { AiQueue } from "../src/services/ai-queue";
-import { Classifier, ClassifierLive } from "../src/services/classify";
+import { type Classifier, ClassifierLive } from "../src/services/classify";
 import { makeDraftModelScripted } from "../src/services/draft-model-scripted";
-import { DraftReply, DraftReplyLive } from "../src/services/draft-reply";
+import { DraftReplyLive } from "../src/services/draft-reply";
 import {
   type DraftTrigger,
   DraftTriggerLive,
@@ -256,8 +249,6 @@ export const runWorkers = Effect.gen(function* () {
   const mailQueue = yield* JobQueue;
   const aiQueue = yield* AiQueue;
   const mailSync = yield* MailSync;
-  const classifier = yield* Classifier;
-  const drafts = yield* DraftReply;
   yield* Effect.forkScoped(
     mailQueue.consume((delivery) =>
       Effect.gen(function* () {
@@ -270,18 +261,7 @@ export const runWorkers = Effect.gen(function* () {
     )
   );
   yield* Effect.forEach(Object.values(aiQueue), (lane) =>
-    Effect.forkScoped(
-      lane.consume((delivery) =>
-        Effect.gen(function* () {
-          const job = yield* decodeAiJob(delivery.body);
-          yield* Match.valueTags(job, {
-            Classify: (classify) => classifier.classify(classify),
-            Draft: (draft) => drafts.run(draft),
-          });
-          return Outcome.Done();
-        })
-      )
-    )
+    Effect.forkScoped(lane.consume(runAiJob))
   );
 });
 
