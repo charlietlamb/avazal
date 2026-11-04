@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect";
 
-const RATE_LIMIT_REASONS = new Set([
+const RATE_LIMIT_REASONS: ReadonlySet<string> = new Set([
   "rateLimitExceeded",
   "userRateLimitExceeded",
   "quotaExceeded",
@@ -9,6 +9,7 @@ const RATE_LIMIT_REASONS = new Set([
 
 const ErrorBody = Schema.Struct({
   error: Schema.Struct({
+    message: Schema.optional(Schema.String),
     errors: Schema.optionalWith(
       Schema.Array(Schema.Struct({ reason: Schema.optional(Schema.String) })),
       { default: () => [] }
@@ -16,7 +17,9 @@ const ErrorBody = Schema.Struct({
   }),
 });
 
-const decodeErrorBody = Schema.decodeUnknownOption(Schema.parseJson(ErrorBody));
+export const decodeErrorBody = Schema.decodeUnknownOption(
+  Schema.parseJson(ErrorBody)
+);
 
 export const errorReasons = (body: string): readonly string[] =>
   decodeErrorBody(body).pipe(

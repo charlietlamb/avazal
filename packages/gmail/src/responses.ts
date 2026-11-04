@@ -1,26 +1,23 @@
 import { RateLimited, Transient } from "@avazal/google-sync/errors";
 import { retryAfter as retryAfterHeader } from "@avazal/google-sync/google-api";
+import {
+  decodeErrorBody,
+  errorReasons,
+  isRateLimited,
+} from "@avazal/google-sync/google-failure";
 import { Rejected } from "@avazal/mail/errors";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
-import { ErrorBody } from "./wire";
 
 class NotFound extends Schema.TaggedError<NotFound>()("NotFound", {}) {}
 
 const RETRY_AFTER = /Retry after (\S+)/;
-const RATE_LIMIT_REASONS = new Set([
-  "rateLimitExceeded",
-  "userRateLimitExceeded",
-  "RESOURCE_EXHAUSTED",
-]);
 const DEFAULT_RETRY = Duration.minutes(1);
-
-const decodeError = Schema.decodeUnknownOption(Schema.parseJson(ErrorBody));
 
 const retryAfter = (body: string, header: string | undefined) =>
   Effect.gen(function* () {
-    const stamp = decodeError(body).pipe(
+    const stamp = decodeErrorBody(body).pipe(
       Option.flatMapNullable(
-        ({ error }) => error.message.match(RETRY_AFTER)?.[1]
+        ({ error }) => error.message?.match(RETRY_AFTER)?.[1]
       ),
       Option.map((iso) => Date.parse(iso)),
       Option.filter((at) => !Number.isNaN(at))
@@ -33,25 +30,7 @@ const retryAfter = (body: string, header: string | undefined) =>
   });
 
 const isRateLimit = (status: number, body: string) =>
-  status === 429 ||
-  (status === 403 &&
-    decodeError(body).pipe(
-      Option.exists(({ error }) =>
-        error.errors.some((entry) => RATE_LIMIT_REASONS.has(entry.reason ?? ""))
-      )
-    ));
-
-const errorReasons = (body: string): string =>
-  decodeError(body).pipe(
-    Option.map(({ error }) =>
-      error.errors.flatMap((entry) => (entry.reason ? [entry.reason] : []))
-    ),
-    Option.filter((reasons) => reasons.length > 0),
-    Option.match({
-      onNone: () => "unknown",
-      onSome: (reasons) => reasons.join(" | "),
-    })
-  );
+  isRateLimited(status, errorReasons(body));
 
 const NOT_REJECTIONS = new Set([401, 404, 408, 429]);
 
@@ -83,7 +62,7 @@ export const failureFor = (
       yield* Effect.logWarning("gmail rate limited").pipe(
         Effect.annotateLogs({
           status,
-          reasons: errorReasons(body),
+          reasons: errorReasons(body).join(" | ") || "unknown",
         })
       );
       return yield* new RateLimited({

@@ -119,15 +119,3 @@ export type SendAsEntry = (typeof SendAsList.Type)["sendAs"][number];
 export const SentList = Schema.Struct({
   messages: Schema.optionalWith(Schema.Array(Sent), { default: () => [] }),
 });
-
-export const ErrorBody = Schema.Struct({
-  error: Schema.Struct({
-    code: Schema.Number,
-    message: Schema.String,
-    errors: Schema.optionalWith(
-      Schema.Array(Schema.Struct({ reason: Schema.optional(Schema.String) })),
-      { default: () => [] }
-    ),
-  }),
-});
-export type ErrorBody = typeof ErrorBody.Type;

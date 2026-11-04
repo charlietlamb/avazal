@@ -15,6 +15,7 @@ describe("google failures", () => {
   test("only treats quota reasons as rate limits", () => {
     expect(isRateLimited(429, [])).toBe(true);
     expect(isRateLimited(403, ["userRateLimitExceeded"])).toBe(true);
+    expect(isRateLimited(403, ["quotaExceeded"])).toBe(true);
     expect(isRateLimited(403, ["accessNotConfigured"])).toBe(false);
     expect(isRateLimited(403, [])).toBe(false);
   });

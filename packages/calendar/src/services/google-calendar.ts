@@ -1,5 +1,9 @@
 import { RateLimited, Transient } from "@avazal/google-sync/errors";
 import { authorizedClient, retryAfter } from "@avazal/google-sync/google-api";
+import {
+  errorReasons,
+  isRateLimited,
+} from "@avazal/google-sync/google-failure";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import {
@@ -20,7 +24,6 @@ import {
   Stream,
 } from "effect";
 import { GoogleEvent } from "../domain/calendar-event";
-import { errorReasons, isRateLimited } from "../domain/google-failure";
 import {
   type CalendarError,
   CalendarProvider,

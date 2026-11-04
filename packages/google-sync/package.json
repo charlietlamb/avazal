@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./errors": "./src/domain/errors.ts",
+    "./google-failure": "./src/domain/google-failure.ts",
     "./sync-resource": "./src/domain/sync-resource.ts",
     "./sync-runner": "./src/services/sync-runner.ts",
     "./google-api": "./src/services/google-api.ts"
