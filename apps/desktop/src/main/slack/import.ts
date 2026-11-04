@@ -198,7 +198,11 @@ export const SlackImportLive = Layer.scoped(
     yield* queue.start(runJob);
     yield* Effect.forkScoped(
       gate
-        .withPermitsIfAvailable(1)(refreshAll(false))
+        .withPermitsIfAvailable(1)(
+          Effect.catchAllDefect(refreshAll(false), (defect) =>
+            Effect.logError("slack import refresh died", defect)
+          )
+        )
         .pipe(
           Effect.repeat(Schedule.spaced(REFRESH_EVERY)),
           Effect.delay(REFRESH_EVERY)

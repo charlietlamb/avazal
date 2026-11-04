@@ -122,7 +122,14 @@ export const slackSnapshotSyncLayer = (tasks: readonly SnapshotTask[]) =>
         runners,
         ({ every, run }) =>
           Effect.forkScoped(
-            Effect.forever(Effect.zipRight(Effect.sleep(every), run))
+            Effect.forever(
+              Effect.zipRight(
+                Effect.sleep(every),
+                Effect.catchAllDefect(run, (defect) =>
+                  Effect.logError("slack snapshot sync died", defect)
+                )
+              )
+            )
           ),
         { discard: true }
       );

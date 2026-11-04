@@ -79,6 +79,16 @@ export const makeImportQueue = (lanes: ImportLanes) =>
         () => STM.commit(TRef.update(busy, (n) => n - 1))
       );
 
+    const survive = (effect: Effect.Effect<void>, job: ImportJob) =>
+      Effect.catchAllDefect(effect, (defect) =>
+        Effect.logError("slack import task died", defect).pipe(
+          Effect.annotateLogs({
+            work: job.task._tag,
+            conversationId: job.task.conversationId,
+          })
+        )
+      );
+
     const takeUrgent = TPriorityQueue.take(urgent);
     const takeAny = STM.orElse(takeUrgent, () => TQueue.take(background));
 
@@ -89,7 +99,7 @@ export const makeImportQueue = (lanes: ImportLanes) =>
           STM.commit(STM.tap(take, () => TRef.update(busy, (n) => n + 1))).pipe(
             Effect.flatMap((job) =>
               (claims(job) ? release(keyOf(job.task)) : Effect.void).pipe(
-                Effect.zipRight(work(job)),
+                Effect.zipRight(survive(work(job), job)),
                 Effect.ensuring(STM.commit(TRef.update(busy, (n) => n - 1)))
               )
             )

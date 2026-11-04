@@ -4,6 +4,7 @@ import type { ImportApi } from "./import-api";
 import { SlackPacerLive } from "./pacer";
 import { channelSectionsTask } from "./slack-channel-sections";
 import { followedThreadsTask } from "./slack-followed-threads";
+import { FAILED_RESPONSE } from "./slack-http";
 import { SlackLiveLayer } from "./slack-live";
 import { slackSocketLayer } from "./slack-socket";
 import { SlackTransport } from "./slack-transport";
@@ -21,7 +22,13 @@ const transportLayer = (view: SlackView) =>
   Layer.succeed(
     SlackTransport,
     SlackTransport.of({
-      post: (method, body) => Effect.promise(() => view.post(method, body)),
+      post: (method, body) =>
+        Effect.tryPromise(() => view.post(method, body)).pipe(
+          Effect.tapError((error) =>
+            Effect.logError("slack api request threw", error)
+          ),
+          Effect.orElseSucceed(() => FAILED_RESPONSE)
+        ),
       token: (teamId) => lookup(() => view.token(teamId)),
       refresh: (teamId) => lookup(() => view.refresh(teamId)),
     })

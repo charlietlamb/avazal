@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { Deferred, Effect, Option } from "effect";
+import { Deferred, Effect, Logger, LogLevel, Option, Ref } from "effect";
 import { makeImportQueue } from "./import-queue";
 import { FOCUS, HOT, ImportTask } from "./import-task";
 
@@ -62,5 +62,44 @@ describe("import queue", () => {
       })
     );
     expect(offered).toEqual([true, true, false]);
+  });
+
+  test("a lane keeps working after a job dies", async () => {
+    const runs = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const queue = yield* makeImportQueue({ urgent: 1, background: 0 });
+          const count = yield* Ref.make(0);
+          const second = yield* Deferred.make<void>();
+          yield* queue.offer({ task: history, rank: HOT, background: false });
+          yield* queue.offer({
+            task: ImportTask.History({
+              workspaceId: "chws_1",
+              conversationId: ExternalId.make("C2"),
+            }),
+            rank: HOT,
+            background: false,
+            done: second,
+          });
+          yield* queue.start((job) =>
+            Effect.flatMap(
+              Ref.updateAndGet(count, (n) => n + 1),
+              (n) =>
+                n === 1
+                  ? Effect.die("boom")
+                  : Option.match(job.done, {
+                      onNone: () => Effect.void,
+                      onSome: (deferred) =>
+                        Deferred.succeed(deferred, undefined),
+                    })
+            )
+          );
+          yield* Deferred.await(second);
+          yield* queue.idle;
+          return yield* Ref.get(count);
+        })
+      ).pipe(Logger.withMinimumLogLevel(LogLevel.None))
+    );
+    expect(runs).toBe(2);
   });
 });

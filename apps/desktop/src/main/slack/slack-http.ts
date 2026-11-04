@@ -6,7 +6,7 @@ import type { SlackResponse } from "./slack-transport";
 const SLACK_API = "https://app.slack.com/api/";
 const API_TIMEOUT_MS = 10_000;
 
-const FAILED: SlackResponse = {
+export const FAILED_RESPONSE: SlackResponse = {
   ok: false,
   status: 0,
   json: null,
@@ -106,7 +106,7 @@ export const slackApiPost = async (
     timeoutMs: API_TIMEOUT_MS,
   });
   if (response === null) {
-    return FAILED;
+    return FAILED_RESPONSE;
   }
   return {
     ok: response.status >= 200 && response.status < 300,
