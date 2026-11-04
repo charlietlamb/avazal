@@ -13,6 +13,8 @@ const SHELL = "_shell.html";
 const API_PREFIXES = ["/api/", "/v1/"];
 const DROPPED_REQUEST_HEADERS = ["cookie", "origin", "host", "referer"];
 const IMMUTABLE = "public, max-age=31536000, immutable";
+const NO_STORE = "no-store";
+const CHAT_FILE = /^\/v1\/chat\/workspaces\/[^/]+\/files\/[^/]+$/;
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -57,6 +59,9 @@ export const contentSecurityPolicy = (devOrigin: string | undefined) =>
 
 export const isApiPath = (pathname: string) =>
   API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+export const apiCacheControl = (pathname: string, upstream: string | null) =>
+  upstream !== null && CHAT_FILE.test(pathname) ? upstream : NO_STORE;
 
 export const resolveAsset = (root: string, pathname: string) => {
   const decoded = decodeURIComponent(pathname);
@@ -149,7 +154,10 @@ const forwardToApi =
     });
     const out = new Headers(response.headers);
     out.delete("set-cookie");
-    out.set("cache-control", "no-store");
+    out.set(
+      "cache-control",
+      apiCacheControl(url.pathname, response.headers.get("cache-control"))
+    );
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

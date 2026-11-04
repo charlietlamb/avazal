@@ -31,6 +31,7 @@ interface HistoryThrottle {
 export interface Harness {
   readonly emitted: Envelope[];
   readonly failures: Failure[];
+  fileLatencyMs: number;
   latencyMs: number;
   readonly limits: Map<string, RateLimit>;
   readonly requests: FakeRequestLog[];
@@ -53,6 +54,7 @@ const ANY_METHOD = "*";
 export const makeHarness = (): Harness => ({
   emitted: [],
   failures: [],
+  fileLatencyMs: 0,
   latencyMs: 0,
   limits: new Map(),
   requests: [],

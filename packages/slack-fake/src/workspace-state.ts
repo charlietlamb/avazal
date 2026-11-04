@@ -94,12 +94,25 @@ export interface FakeScheduled {
   readonly user: string;
 }
 
+export interface FakePreview {
+  readonly height: number;
+  readonly thumb: {
+    readonly bytes: ArrayBuffer;
+    readonly height: number;
+    readonly kind: "image" | "video";
+    readonly mimeType: string;
+    readonly width: number;
+  };
+  readonly width: number;
+}
+
 export interface FakeFile {
   bytes: ArrayBuffer | undefined;
   readonly created: number;
   readonly id: string;
   mimeType: string | undefined;
   readonly name: string;
+  readonly preview?: FakePreview;
   readonly shares: Map<string, { ts: string; thread_ts?: string }[]>;
   readonly snippetType: string | undefined;
   title: string;

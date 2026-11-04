@@ -1,4 +1,5 @@
 import { SlackError } from "./params";
+import { previewJson } from "./preview";
 import type { FakeFile, JsonObject, WorkspaceState } from "./workspace-state";
 
 const EXTENSION = /\.([a-z0-9]+)$/i;
@@ -64,6 +65,7 @@ export const fileJson = (
   url_private_download: `${origin}/files-pri/${file.id}?download=1`,
   permalink: `https://${workspace.team.domain}.slack.com/files/${file.user}/${file.id}`,
   shares: sharesJson(workspace, file),
+  ...previewJson(origin, file),
 });
 
 export const receiveUpload = async (
@@ -82,29 +84,44 @@ export const receiveUpload = async (
 
 const RANGE = /^bytes=(\d+)-(\d*)$/;
 
+const bodyOf = (workspace: WorkspaceState, id: string, thumb: boolean) => {
+  const file = workspace.files.get(id);
+  if (thumb) {
+    return file?.preview?.thumb;
+  }
+  return file?.bytes === undefined
+    ? undefined
+    : {
+        bytes: file.bytes,
+        mimeType: file.mimeType ?? "application/octet-stream",
+      };
+};
+
 export const serveFile = (
   workspace: WorkspaceState,
   id: string,
-  range: string | null = null
+  range: string | null = null,
+  thumb = false
 ) => {
-  const file = workspace.files.get(id);
-  if (file?.bytes === undefined) {
+  const body = bodyOf(workspace, id, thumb);
+  if (body === undefined) {
     return new Response("not found", { status: 404 });
   }
-  const contentType = file.mimeType ?? "application/octet-stream";
+  const { bytes, mimeType } = body;
   const match = range === null ? null : RANGE.exec(range);
   if (match === null) {
-    return new Response(file.bytes, {
-      headers: { "content-type": contentType },
+    return new Response(bytes, {
+      headers: { "accept-ranges": "bytes", "content-type": mimeType },
     });
   }
-  const size = file.bytes.byteLength;
+  const size = bytes.byteLength;
   const start = Number(match[1]);
   const end = Math.min(size - 1, match[2] ? Number(match[2]) : size - 1);
-  return new Response(file.bytes.slice(start, end + 1), {
+  return new Response(bytes.slice(start, end + 1), {
     status: 206,
     headers: {
-      "content-type": contentType,
+      "accept-ranges": "bytes",
+      "content-type": mimeType,
       "content-range": `bytes ${start}-${end}/${size}`,
     },
   });

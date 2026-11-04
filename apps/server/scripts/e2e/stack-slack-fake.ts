@@ -4,7 +4,7 @@ import {
   type SlackFakeShape,
 } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
-import { Console, Effect, Layer } from "effect";
+import { Console, Duration, Effect, Layer } from "effect";
 
 const FAKE_PORT = Number(process.argv[2] ?? 3079);
 const CONTROL_PORT = Number(process.argv[3] ?? 3080);
@@ -35,6 +35,23 @@ const changeMembership = async (
   );
   return "ok";
 };
+
+interface MediaRequest {
+  readonly channel: string;
+  readonly height: number;
+  readonly mimeType: string;
+  readonly name: string;
+  readonly path: string;
+  readonly text?: string;
+  readonly thumb?: {
+    readonly height: number;
+    readonly kind: "image" | "video";
+    readonly path: string;
+    readonly width: number;
+  };
+  readonly user: string;
+  readonly width: number;
+}
 
 type Run = <A>(effect: Effect.Effect<A, never, SlackFake>) => Promise<A>;
 
@@ -87,6 +104,44 @@ const ROUTES: Readonly<
   "POST /token": async ({ fake, request, run }) => {
     const { user } = (await request.json()) as { readonly user: string };
     return run(fake.grantToken(user));
+  },
+  "POST /latency": async ({ fake, request, run }) => {
+    const { apiMs, fileMs } = (await request.json()) as {
+      readonly apiMs: number;
+      readonly fileMs: number;
+    };
+    await run(fake.setLatency(Duration.millis(apiMs)));
+    await run(fake.setFileLatency(Duration.millis(fileMs)));
+    return { apiMs, fileMs };
+  },
+  "POST /media": async ({ fake, request, run }) => {
+    const input = (await request.json()) as MediaRequest;
+    const bytes = await Bun.file(input.path).arrayBuffer();
+    const thumb = input.thumb;
+    const shared = await run(
+      fake.shareMedia(fake.baseUrl, {
+        bytes,
+        channel: input.channel,
+        mimeType: input.mimeType,
+        name: input.name,
+        user: input.user,
+        ...(input.text === undefined ? {} : { text: input.text }),
+        ...(thumb === undefined
+          ? {}
+          : {
+              preview: {
+                width: input.width,
+                height: input.height,
+                thumb: {
+                  ...thumb,
+                  bytes: await Bun.file(thumb.path).arrayBuffer(),
+                  mimeType: "image/jpeg",
+                },
+              },
+            }),
+      })
+    );
+    return { channel: shared.channel, fileId: shared.fileId, ts: shared.ts };
   },
   "POST /post": async ({ fake, request, run }) => {
     const input = (await request.json()) as {

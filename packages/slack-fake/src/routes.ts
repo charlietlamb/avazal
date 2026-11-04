@@ -161,6 +161,25 @@ const upgradeSocket = (deps: RouteDeps, request: Request, url: URL) => {
     : new Response("upgrade failed", { status: 400 });
 };
 
+const FILE_PATHS = ["/files-pri/", "/files-tmb/"] as const;
+
+const downloadFile = async (
+  { state }: RouteDeps,
+  request: Request,
+  url: URL,
+  prefix: (typeof FILE_PATHS)[number]
+) => {
+  if (state.harness.fileLatencyMs > 0) {
+    await Bun.sleep(state.harness.fileLatencyMs);
+  }
+  return serveFile(
+    state.workspace,
+    url.pathname.slice(prefix.length),
+    request.headers.get("range"),
+    prefix === "/files-tmb/"
+  );
+};
+
 export const handle = (
   deps: RouteDeps,
   request: Request
@@ -176,12 +195,9 @@ export const handle = (
       request
     );
   }
-  if (url.pathname.startsWith("/files-pri/")) {
-    return serveFile(
-      deps.state.workspace,
-      url.pathname.slice("/files-pri/".length),
-      request.headers.get("range")
-    );
+  const filePath = FILE_PATHS.find((prefix) => url.pathname.startsWith(prefix));
+  if (filePath !== undefined) {
+    return downloadFile(deps, request, url, filePath);
   }
   if (url.pathname === "/socket") {
     return upgradeSocket(deps, request, url);

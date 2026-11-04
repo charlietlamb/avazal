@@ -48,6 +48,25 @@ Each interaction reports two times:
 - **Tried and reverted:** removing `ssr: false` from `/_authed/settings` cut settings FCP from about 208 to 68 ms, but keystrokes typed during hydration were lost (`15-settings-auth` catches it). Only server-render a route once its inputs survive hydration.
 - Page changes were already fast (tab switch about 20 ms, thread open about 50 ms from cache) and CLS was 0 everywhere; the existing prefetch-on-hover/focus/cursor and keep-previous-data rules are what hold that.
 
+## Media benchmark
+
+`bun run perf:media` (from `apps/web`) times chat images and videos end to end on the production build with the Slack fake (`E2E_SLACK_PORT`, default 3091):
+
+- seeds a small and a large photo and a short and a long video into `#general` (ffmpeg makes them once in `$PERF_MEDIA_DIR`, default the system temp folder), each with a Slack-style thumb or poster and dimensions;
+- adds Slack latency (`PERF_SLACK_API_MS`, default 150, and `PERF_SLACK_FILE_MS`, default 80) and throttles the browser (`PERF_CLIENT_RTT_MS` 40, `PERF_CLIENT_MBPS` 50);
+- runs each pass in a fresh on-disk Chromium profile and prints medians for cold view, play and seek, the full-size image, a repeat view, a warm reload and a warm full-size image, with kB received, media requests and `files.info` calls per phase.
+
+`PERF_RUNS` and `PERF_OUT` work as above; `PERF_OUT` is rewritten after every run. Reading the numbers:
+
+- The stack is HTTP/1.1, so six connections per host queue behind the app's own prefetches. Vercel serves HTTP/2, so absolute numbers are pessimistic; compare before and after on the same machine.
+- "Playable" starts as soon as the cold view is measured, so it depends on how far the `preload="metadata"` fetch got. Trust `files.info` calls, seek time and the warm rows over it.
+- A run that stalls (a fresh profile sometimes never shows the sidebar) is skipped after 8 minutes and logged; say how many runs counted.
+- On small cloud VMs the production build needs `NODE_OPTIONS=--max-old-space-size=8192`.
+
+### Where the time went (2026-11)
+
+- **Desktop `no-store`.** The Electron proxy forced `no-store` on every API response, so media refetched after every reload. Chat file bodies now keep the API's cache policy; everything else stays `no-store`.
+
 ## Bundle analysis
 
 1. `cd apps/web && bun x vite build --sourcemap` (or temporarily set `build.sourcemap`), then sum `sourcesContent` lengths per package from the client `.map` files to see what each chunk carries.

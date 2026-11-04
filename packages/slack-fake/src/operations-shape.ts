@@ -3,6 +3,7 @@ import type { FakeAgentInput, FakeAppMention } from "./agents";
 import type { ScopeRequest } from "./consent";
 import type { Envelope, FakeDelivery } from "./events";
 import type { FakeRequestLog } from "./harness";
+import type { FakeMediaInput } from "./media";
 import type { FakePostInput } from "./messages";
 import type { FakeReactionInput } from "./reactions";
 import type { FakeUserInput } from "./render";
@@ -102,12 +103,19 @@ export interface SlackFakeOperations {
   readonly scheduled: () => Effect.Effect<readonly FakeScheduled[]>;
   readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
   readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
+  readonly setFileLatency: (
+    latency: Duration.DurationInput
+  ) => Effect.Effect<void>;
   readonly setLastRead: (
     channel: string,
     userId: string,
     ts: string
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
+  readonly shareMedia: (
+    origin: string,
+    input: FakeMediaInput
+  ) => Effect.Effect<FakePosted & { readonly fileId: string }>;
   readonly surfaces: FakeSurfaceOperations;
   readonly throttleHistory: (on: boolean) => Effect.Effect<void>;
   readonly unreact: (input: FakeReactionInput) => Effect.Effect<Envelope>;

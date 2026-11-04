@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { contentSecurityPolicy, isApiPath, resolveAsset } from "./protocol";
+import {
+  apiCacheControl,
+  contentSecurityPolicy,
+  isApiPath,
+  resolveAsset,
+} from "./protocol";
 
 const ROOT = "/app/renderer";
 
@@ -9,6 +14,20 @@ describe("app protocol", () => {
     expect(isApiPath("/api/auth/get-session")).toBe(true);
     expect(isApiPath("/inbox")).toBe(false);
     expect(isApiPath("/v1mail")).toBe(false);
+  });
+
+  test("only chat file bodies keep the API's cache policy", () => {
+    const immutable = "private, max-age=604800, immutable";
+    expect(
+      apiCacheControl("/v1/chat/workspaces/chws_1/files/F1", immutable)
+    ).toBe(immutable);
+    expect(apiCacheControl("/v1/chat/workspaces/chws_1/files/F1", null)).toBe(
+      "no-store"
+    );
+    expect(apiCacheControl("/v1/chat/workspaces/chws_1/files", immutable)).toBe(
+      "no-store"
+    );
+    expect(apiCacheControl("/v1/chat/sidebar", immutable)).toBe("no-store");
   });
 
   test("serves files inside the bundle only", () => {
