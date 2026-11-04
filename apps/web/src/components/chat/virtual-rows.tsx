@@ -1,18 +1,17 @@
 import type { ReactNode } from "react";
-import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
+import type { StreamWindow } from "@/components/chat/use-stream-virtualizer";
 
 export function VirtualRows({
   linked,
   renderRow,
-  virtualizer,
+  stream: { rows, size, virtualizer },
 }: {
   readonly linked?: number;
   readonly renderRow: (index: number) => ReactNode;
-  readonly virtualizer: StreamVirtualizer;
+  readonly stream: StreamWindow;
 }) {
-  const rows = virtualizer.getVirtualItems();
   const before = rows[0]?.start ?? 0;
-  const after = virtualizer.getTotalSize() - (rows.at(-1)?.end ?? 0);
+  const after = size - (rows.at(-1)?.end ?? 0);
   return (
     <div
       className="flex flex-col"

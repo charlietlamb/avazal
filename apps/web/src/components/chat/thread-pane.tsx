@@ -65,7 +65,7 @@ export function ThreadPane({
   const content = useRef<HTMLDivElement>(null);
   const search = useSearch({ strict: false });
   const replies = loading ? [] : thread.replies;
-  const virtualizer = useStreamVirtualizer({
+  const stream = useStreamVirtualizer({
     keys: [...replies, ...pending.messages].map((message) =>
       rowKey(message.id)
     ),
@@ -78,7 +78,7 @@ export function ThreadPane({
     resetKey: `${conversation.id}:${thread.root.id}`,
     scroller,
     target,
-    virtualizer,
+    virtualizer: stream.virtualizer,
   });
   const root = loading ? (
     <MessageLoading />
@@ -175,7 +175,7 @@ export function ThreadPane({
                   />
                 );
               }}
-              virtualizer={virtualizer}
+              stream={stream}
             />
           </div>
         </SidePane.Body>

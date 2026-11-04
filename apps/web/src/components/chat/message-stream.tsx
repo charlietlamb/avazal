@@ -75,7 +75,7 @@ export function MessageStream({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
-  const virtualizer = useStreamVirtualizer({
+  const stream = useStreamVirtualizer({
     anchorTo: "end",
     keys: items.map((item) => item.key),
     scroller,
@@ -89,13 +89,13 @@ export function MessageStream({
     resetKey: `${conversation.id}:${targetMessage ?? "latest"}`,
     scroller,
     target,
-    virtualizer,
+    virtualizer: stream.virtualizer,
   });
   const line = useUnreadLine({
     atBottom,
     conversationId: conversation.id,
     items,
-    virtualizer,
+    virtualizer: stream.virtualizer,
   });
   const edge = loading ? (
     <MessageLoading />
@@ -173,7 +173,7 @@ export function MessageStream({
                 />
               );
             }}
-            virtualizer={virtualizer}
+            stream={stream}
           />
           {footer ? (
             <div className="sticky bottom-0 z-10 mt-1 bg-[linear-gradient(to_top,var(--color-panel)_34px,transparent_34px)]">
