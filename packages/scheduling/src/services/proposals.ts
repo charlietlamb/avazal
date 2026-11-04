@@ -1,5 +1,4 @@
 import { localMidnight } from "@avazal/calendar/event-time";
-import { Database } from "@avazal/db/client";
 import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import type { MeetingRequest, ProposedSlots } from "@avazal/schema/meeting";
 import type { SlotRequest, TimeZone } from "@avazal/schema/scheduling";
@@ -9,10 +8,7 @@ import { DAY, MINUTE } from "../domain/interval";
 import { slotLabel } from "../domain/slot-label";
 import { takenSlots } from "../domain/taken-slots";
 import { instantAt } from "../domain/weekly-range";
-import {
-  calendarAccount,
-  readGmailAccounts,
-} from "../repositories/calendar-busy";
+import { calendarAccountOf } from "../repositories/calendar-accounts";
 import { Availability, type AvailabilityShape } from "./availability";
 
 const MAX_DAYS = 31;
@@ -116,7 +112,7 @@ export const makeProposals = ({
                 (slot.end.getTime() - slot.start.getTime()) / MINUTE,
                 []
               ),
-              // Holds are ours; only a real meeting books an offered time.
+              /* Holds are ours; only a real meeting books an offered time. */
               { holds: "free" }
             )
             .pipe(Effect.map(({ slots }) => slots)),
@@ -133,13 +129,13 @@ export const makeProposals = ({
 export const ProposalsLive = Layer.effect(
   Proposals,
   Effect.gen(function* () {
-    const db = yield* Database;
+    const accountsOf = yield* calendarAccountOf;
     return Proposals.of(
       makeProposals({
         availability: yield* Availability,
         hasCalendar: (userId) =>
-          Effect.promise(() => readGmailAccounts(db, userId)).pipe(
-            Effect.map((accounts) => calendarAccount(accounts) !== undefined)
+          Effect.map(accountsOf(userId), ({ calendar }) =>
+            Option.isSome(calendar)
           ),
       })
     );

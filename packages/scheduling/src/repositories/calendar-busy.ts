@@ -12,7 +12,6 @@ import {
   mailAccount,
 } from "@avazal/db/schema";
 import type { Attendee } from "@avazal/schema/calendar";
-import { hasCapability } from "@avazal/schema/deliverability";
 import { LiveHoldState } from "@avazal/schema/holds";
 import type { Interval } from "@avazal/schema/scheduling";
 import {
@@ -35,28 +34,6 @@ type Db = typeof Database.Service;
 
 const connected = ne(mailAccount.status, "Disconnected");
 const isoDate = (millis: number) => new Date(millis).toISOString().slice(0, 10);
-
-export const readGmailAccounts = (db: Db, userId: string) =>
-  db
-    .select({
-      id: mailAccount.id,
-      email: mailAccount.email,
-      scope: mailAccount.scope,
-    })
-    .from(mailAccount)
-    .where(
-      and(
-        eq(mailAccount.userId, userId),
-        eq(mailAccount.provider, "gmail"),
-        connected
-      )
-    );
-
-export const calendarAccount = <
-  A extends { readonly scope: Parameters<typeof hasCapability>[0] },
->(
-  accounts: readonly A[]
-) => accounts.find(({ scope }) => hasCapability(scope, "calendar"));
 
 const declinedBySelf = (attendees: readonly Attendee[]) =>
   attendees.some(
@@ -167,11 +144,12 @@ export const calendarBusy: Effect.Effect<
   const sealed = yield* SealedTables;
   return (userId, window) =>
     Effect.gen(function* () {
-      const [events, holds] = yield* Effect.promise(() =>
-        Promise.all([
-          readSyncedEvents(db, userId, window),
-          readUnsyncedHolds(db, userId, window),
-        ])
+      const [events, holds] = yield* Effect.all(
+        [
+          Effect.promise(() => readSyncedEvents(db, userId, window)),
+          Effect.promise(() => readUnsyncedHolds(db, userId, window)),
+        ],
+        { concurrency: "unbounded" }
       );
       const opened = yield* sealed.open(CalendarEventsTable, events);
       return [...opened.flatMap(busyOfEvent), ...holdBusy(holds)];

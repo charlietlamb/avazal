@@ -65,6 +65,7 @@ const releaseAll = (
     const { release } = makeHoldRelease(calendar, (row, changes) =>
       Effect.sync(() => {
         seen.settled.push(`${row.state}->${changes.state}`);
+        return true;
       })
     );
     yield* releaseAccountHolds(() => Effect.succeed(rows), release)(ACCOUNT);
@@ -94,6 +95,25 @@ describe("releasing an account's holds", () => {
       );
       expect(seen.deleted).toEqual(["avheld@etag-held"]);
       expect(seen.settled).toEqual(["Held->Released"]);
+    })
+  );
+});
+
+describe("settling a hold", () => {
+  it.effect("reports a write that lost to a concurrent state change", () =>
+    Effect.gen(function* () {
+      const calendar: Pick<CalendarProviderShape, "deleteEvent"> = {
+        deleteEvent: () => Effect.void,
+      };
+      const applied = (wins: boolean) =>
+        makeHoldRelease(calendar, () => Effect.succeed(wins)).settle(
+          holdIn("Held", "etag-held"),
+          "Confirmed"
+        );
+      expect({
+        won: yield* applied(true),
+        lost: yield* applied(false),
+      }).toEqual({ won: true, lost: false });
     })
   );
 });

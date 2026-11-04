@@ -8,15 +8,18 @@ import type { MailboxRelease } from "@avazal/mail/disconnect-mailbox";
 import { type HoldStateTag, isLiveHold } from "@avazal/schema/holds";
 import { DateTime, Effect } from "effect";
 import { moveHold, releasedState } from "../domain/hold";
-import { type HoldRow, holdRows, writeHoldState } from "../repositories/holds";
+import {
+  type HoldRow,
+  type HoldWrite,
+  holdRows,
+  writeHoldState,
+} from "../repositories/holds";
 
-type HoldWrite = Pick<HoldRow, "state" | "updatedAt"> &
-  Partial<Pick<HoldRow, "etag">>;
-
+/* Resolves false when the row left `row.state` before this write landed. */
 export type WriteHoldState = (
   row: HoldRow,
   changes: HoldWrite
-) => Effect.Effect<void>;
+) => Effect.Effect<boolean>;
 
 export type ReleaseHolds = (
   rows: readonly HoldRow[],
@@ -37,7 +40,13 @@ export const makeHoldRelease = (
     Effect.gen(function* () {
       const state = yield* Effect.orDie(moveHold(row.state, to));
       const updatedAt = yield* DateTime.nowAsDate;
-      yield* write(row, { state, ...changes, updatedAt });
+      const applied = yield* write(row, { state, ...changes, updatedAt });
+      if (!applied) {
+        yield* Effect.logWarning("hold state changed concurrently").pipe(
+          Effect.annotateLogs({ holdId: row.id, from: row.state, to: state })
+        );
+      }
+      return applied;
     });
 
   const release: ReleaseHolds = (rows, to) =>

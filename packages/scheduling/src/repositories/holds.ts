@@ -140,7 +140,7 @@ const unseenHoldsWhere = (db: Db, accountId: string) =>
     )
   );
 
-// One row per draft slot: an ended hold makes way, a live or confirmed one wins.
+/* One row per draft slot: an ended hold makes way, a live or confirmed one wins. */
 const requestHold = (db: Db, hold: typeof calendarHold.$inferInsert) =>
   db.transaction(async (tx) => {
     const sameSlot = and(
@@ -155,15 +155,16 @@ const requestHold = (db: Db, hold: typeof calendarHold.$inferInsert) =>
     return row;
   });
 
-export const writeHoldState = (
-  db: Db,
-  row: HoldRow,
-  changes: Pick<HoldRow, "state" | "updatedAt"> & Partial<Pick<HoldRow, "etag">>
-) =>
+export type HoldWrite = Pick<HoldRow, "state" | "updatedAt"> &
+  Partial<Pick<HoldRow, "etag">>;
+
+export const writeHoldState = (db: Db, row: HoldRow, changes: HoldWrite) =>
   db
     .update(calendarHold)
     .set(changes)
-    .where(and(eq(calendarHold.id, row.id), eq(calendarHold.state, row.state)));
+    .where(and(eq(calendarHold.id, row.id), eq(calendarHold.state, row.state)))
+    .returning({ id: calendarHold.id })
+    .then((rows) => rows.length > 0);
 
 export interface HoldRowsShape {
   readonly account: (accountId: string) => Effect.Effect<readonly HoldRow[]>;

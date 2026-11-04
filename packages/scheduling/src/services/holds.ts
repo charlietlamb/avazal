@@ -13,10 +13,7 @@ import type { ProposedSlot } from "@avazal/schema/mail-ai";
 import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
 import { holdEventId, holdTitle } from "../domain/hold";
 import { Preferences } from "../preferences";
-import {
-  calendarAccount,
-  readGmailAccounts,
-} from "../repositories/calendar-busy";
+import { calendarAccountOf } from "../repositories/calendar-accounts";
 import {
   type HoldRow,
   holdRows,
@@ -83,6 +80,7 @@ export const HoldsLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const drafts = yield* ownedDrafts;
+    const accountsOf = yield* calendarAccountOf;
     const holds = yield* holdRows;
     const calendar = yield* CalendarProvider;
     const preferences = yield* Preferences;
@@ -91,12 +89,11 @@ export const HoldsLive = Layer.effect(
 
     const holdCalendar = (userId: string) =>
       Effect.gen(function* () {
-        const account = calendarAccount(
-          yield* Effect.promise(() => readGmailAccounts(db, userId))
-        );
-        if (account === undefined) {
+        const { calendar: found } = yield* accountsOf(userId);
+        if (Option.isNone(found)) {
           return yield* unavailable("NoCalendar");
         }
+        const account = found.value;
         const googleCalendarId =
           (yield* Effect.promise(() =>
             readPrimaryCalendarId(db, account.id)
@@ -178,7 +175,7 @@ export const HoldsLive = Layer.effect(
               );
           });
 
-        // Every slot gets its attempt before the first defect is raised.
+        /* Every slot gets its attempt before the first defect is raised. */
         const placed = yield* Effect.forEach(
           slots,
           (slot) => Effect.exit(place(slot)),
@@ -215,7 +212,7 @@ export const HoldsLive = Layer.effect(
           })
           .pipe(
             Effect.map((written) => written.etag),
-            // A retry after Google took the invite but we lost the reply.
+            /* A retry after Google took the invite but we lost the reply. */
             Effect.catchTag("EventChanged", () =>
               calendar
                 .event(row.accountId, row.googleCalendarId, event.id)

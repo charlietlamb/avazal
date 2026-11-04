@@ -2,7 +2,6 @@ import {
   type BusyRange,
   CalendarProvider,
 } from "@avazal/calendar/calendar-provider";
-import { Database } from "@avazal/db/client";
 import type {
   HoldVisibility,
   Interval,
@@ -15,11 +14,8 @@ import { type Busy, busyOf } from "../domain/busy";
 import { findFreeSlots } from "../domain/find-free-slots";
 import { rankSlots } from "../domain/rank-slots";
 import { Preferences } from "../preferences";
-import {
-  calendarAccount,
-  calendarBusy,
-  readGmailAccounts,
-} from "../repositories/calendar-busy";
+import { calendarAccountOf } from "../repositories/calendar-accounts";
+import { calendarBusy } from "../repositories/calendar-busy";
 
 const SUGGESTION_LIMIT = 3;
 
@@ -48,7 +44,7 @@ const hardBusy = (ranges: readonly BusyRange[]): Busy[] =>
 export const AvailabilityLive = Layer.effect(
   Availability,
   Effect.gen(function* () {
-    const db = yield* Database;
+    const accountsOf = yield* calendarAccountOf;
     const preferences = yield* Preferences;
     const calendar = yield* CalendarProvider;
     const busyFor = yield* calendarBusy;
@@ -77,22 +73,23 @@ export const AvailabilityLive = Layer.effect(
     return Availability.of({
       suggest: (userId, request, options) =>
         Effect.gen(function* () {
-          const [stored, accounts, local, now] = yield* Effect.all(
-            [
-              preferences.get(userId, Option.none()),
-              Effect.promise(() => readGmailAccounts(db, userId)),
-              busyFor(userId, request.window),
-              Clock.currentTimeMillis,
-            ],
-            { concurrency: "unbounded" }
-          );
+          const [stored, { accounts, calendar: calendarAccount }, local, now] =
+            yield* Effect.all(
+              [
+                preferences.get(userId, Option.none()),
+                accountsOf(userId),
+                busyFor(userId, request.window),
+                Clock.currentTimeMillis,
+              ],
+              { concurrency: "unbounded" }
+            );
           const rules = { ...stored, holds: options?.holds ?? stored.holds };
           const { coworkers, external } = splitAttendees(
             request.attendees,
             accounts.flatMap(({ email }) => (email ? [email] : []))
           );
           const checked = yield* coworkerBusy(
-            Option.fromNullable(calendarAccount(accounts)?.id),
+            Option.map(calendarAccount, ({ id }) => id),
             coworkers,
             request.window
           );
