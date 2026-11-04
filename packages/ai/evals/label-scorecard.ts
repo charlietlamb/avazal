@@ -1,4 +1,4 @@
-import type { Bar, CaseResult } from "./classify-scorecard";
+import { type Bar, type CaseResult, ratio } from "./classify-scorecard";
 
 const F1_BAR = 0.8;
 
@@ -7,8 +7,6 @@ export const isLabelCase = (result: Pick<CaseResult, "case">) =>
 
 const expectedLabels = (result: CaseResult) =>
   result.case.expected.labels ?? [];
-
-const ratio = (hits: number, total: number) => (total === 0 ? 1 : hits / total);
 
 const labelBar = (results: readonly CaseResult[], name: string): Bar => {
   const expected = (r: CaseResult) => expectedLabels(r).includes(name);

@@ -1,9 +1,9 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { SmartLabelId } from "@avazal/schema/mail-ai";
 import { Effect, Schema } from "effect";
 import type { AskedLabel } from "../src/domain/label-questions";
 import { EvalLabel } from "./classify-case";
+import { readJson } from "./load-cases";
 
 export type LabelSetName = "labels-standard" | "labels-extended";
 
@@ -22,10 +22,8 @@ const evalLabelId = (name: string) =>
 export const NO_LABELS: EvalLabelSet = { labels: [], nameOf: (id) => id };
 
 export const loadLabelSet = (set: LabelSetName) =>
-  Effect.promise(() =>
-    readFile(join(import.meta.dir, "classify", `${set}.json`), "utf8")
-  ).pipe(
-    Effect.flatMap((text) => decodeLabels(JSON.parse(text))),
+  readJson(join(import.meta.dir, "classify", `${set}.json`)).pipe(
+    Effect.flatMap(decodeLabels),
     Effect.map((labels): EvalLabelSet => {
       const asked = labels.map((label) => ({
         id: evalLabelId(label.name),

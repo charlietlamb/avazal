@@ -1,5 +1,6 @@
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
-import { Effect } from "effect";
+import { Config, Effect } from "effect";
+import { quantile } from "../evals/classify-scorecard";
 import {
   classifyAndDraft,
   deliverReply,
@@ -7,8 +8,6 @@ import {
 } from "../tests/draft-seed";
 import { model, pipelineHarness } from "../tests/pipeline-harness";
 import { grantCalendar, meetingRequest } from "../tests/scheduling-seed";
-
-const RUNS = Number(process.env.BENCH_RUNS ?? "10");
 
 const FIXTURES = {
   plain: "Can you send over the signed term sheet by Friday?",
@@ -18,16 +17,6 @@ const FIXTURES = {
 
 type Fixture = keyof typeof FIXTURES;
 
-const scripted = model as { scriptMeeting?: (...outputs: unknown[]) => void };
-
-const percentile = (values: readonly number[], fraction: number) => {
-  const sorted = [...values].sort((left, right) => left - right);
-  return (
-    sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] ??
-    0
-  );
-};
-
 const draftOnce = (fixture: Fixture, run: number) =>
   Effect.gen(function* () {
     const slug = `bench-${fixture}-${run}`;
@@ -35,7 +24,7 @@ const draftOnce = (fixture: Fixture, run: number) =>
     yield* grantCalendar(seeded);
     yield* deliverReply(seeded, `${slug}-m2`, FIXTURES[fixture]);
     if (fixture === "scheduling") {
-      scripted.scriptMeeting?.({ _tag: "Object", value: meetingRequest() });
+      model.scriptMeeting({ _tag: "Object", value: meetingRequest() });
     }
     const started = performance.now();
     const { results } = yield* classifyAndDraft(
@@ -49,18 +38,19 @@ const draftOnce = (fixture: Fixture, run: number) =>
   });
 
 const bench = Effect.gen(function* () {
+  const runs = yield* Config.integer("BENCH_RUNS").pipe(Config.withDefault(10));
   yield* draftOnce("plain", -1);
   for (const fixture of Object.keys(FIXTURES) as Fixture[]) {
     const times: number[] = [];
-    for (let run = 0; run < RUNS; run++) {
+    for (let run = 0; run < runs; run++) {
       times.push(yield* draftOnce(fixture, run));
     }
     yield* Effect.log(
       `bench:draft ${JSON.stringify({
         fixture,
-        runs: RUNS,
-        p50: Math.round(percentile(times, 0.5)),
-        p95: Math.round(percentile(times, 0.95)),
+        runs,
+        p50: Math.round(quantile(times, 0.5)),
+        p95: Math.round(quantile(times, 0.95)),
       })}`
     );
   }

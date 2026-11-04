@@ -15,7 +15,7 @@ const CLASSIFY_FILES = [
   "injection.json",
 ] as const;
 
-const readJson = (path: string) =>
+export const readJson = (path: string) =>
   Effect.promise(() => readFile(path, "utf8")).pipe(
     Effect.map((text) => JSON.parse(text) as unknown)
   );
