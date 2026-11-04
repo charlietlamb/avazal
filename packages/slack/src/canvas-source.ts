@@ -224,6 +224,10 @@ export const SlackCanvasSourceLive = Layer.effect(
               remote,
               steps: planned.steps,
               expected: { title: remote.title, markdown: planned.expected },
+              alternative: {
+                title: remote.title,
+                markdown: planned.alternative,
+              },
               overwritten: planned.overwritten,
             } as const);
       });

@@ -26,6 +26,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import {
   type DocumentDatabase,
+  type DocumentTransaction,
   lockOrganization,
   requireNode,
 } from "./repository";
@@ -39,6 +40,42 @@ const activeOperation = alias(
   documentSyncOperation,
   "active_document_operation"
 );
+
+interface FinishOptions {
+  readonly rebase?: boolean;
+  readonly replaced?: RevisionInsert;
+}
+
+const rebaseLater = async (
+  tx: DocumentTransaction,
+  op: OperationRow,
+  documentId: string,
+  revisionId: string
+) => {
+  await tx
+    .update(documentSyncOperation)
+    .set({ baseRevisionId: revisionId })
+    .where(
+      and(
+        eq(documentSyncOperation.documentId, documentId),
+        eq(documentSyncOperation.actorId, op.actorId),
+        eq(documentSyncOperation.baseRevisionId, op.baseRevisionId),
+        eq(documentSyncOperation.state, "queued"),
+        gt(documentSyncOperation.draftGeneration, op.draftGeneration)
+      )
+    );
+  await tx
+    .update(documentDraft)
+    .set({ baseRevisionId: revisionId })
+    .where(
+      and(
+        eq(documentDraft.documentId, documentId),
+        eq(documentDraft.authorId, op.actorId),
+        eq(documentDraft.baseRevisionId, op.baseRevisionId),
+        gt(documentDraft.generation, op.draftGeneration)
+      )
+    );
+};
 
 const matching = (op: OperationRow) =>
   and(
@@ -221,7 +258,8 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     op: OperationRow,
     revision: RevisionInsert,
     now: Date,
-    outcome: "verified" | "conflict" = "verified"
+    outcome: "verified" | "conflict" = "verified",
+    { rebase = true, replaced }: FinishOptions = {}
   ) =>
     db.transaction(async (tx) => {
       await lockOrganization(tx, op.organizationId);
@@ -234,19 +272,13 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       }
       const node = await requireNode(tx, op.organizationId, op.documentId);
       await tx.insert(documentRevision).values(revision);
+      if (replaced) {
+        await tx.insert(documentRevision).values(replaced);
+      }
       if (outcome === "verified") {
-        await tx
-          .update(documentSyncOperation)
-          .set({ baseRevisionId: revision.id })
-          .where(
-            and(
-              eq(documentSyncOperation.documentId, node.id),
-              eq(documentSyncOperation.actorId, op.actorId),
-              eq(documentSyncOperation.baseRevisionId, op.baseRevisionId),
-              eq(documentSyncOperation.state, "queued"),
-              gt(documentSyncOperation.draftGeneration, op.draftGeneration)
-            )
-          );
+        if (rebase) {
+          await rebaseLater(tx, op, node.id, revision.id);
+        }
         await tx
           .update(fileNode)
           .set({
@@ -260,17 +292,6 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           .set({ baseRevisionId: revision.id, refreshedAt: now })
           .where(eq(documentBinding.documentId, node.id));
         await tx
-          .update(documentDraft)
-          .set({ baseRevisionId: revision.id })
-          .where(
-            and(
-              eq(documentDraft.documentId, node.id),
-              eq(documentDraft.authorId, op.actorId),
-              eq(documentDraft.baseRevisionId, op.baseRevisionId),
-              gt(documentDraft.generation, op.draftGeneration)
-            )
-          );
-        await tx
           .delete(documentDraft)
           .where(
             and(
@@ -283,7 +304,12 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       }
       await tx
         .update(documentSyncOperation)
-        .set({ state: outcome, leaseUntil: null, updatedAt: now })
+        .set({
+          state: outcome,
+          leaseUntil: null,
+          updatedAt: now,
+          replacedRevisionId: replaced?.id ?? null,
+        })
         .where(matching(op));
     }),
   due: (now: Date) =>

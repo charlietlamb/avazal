@@ -207,6 +207,7 @@ export const documentSyncOperation = pgTable(
       .notNull()
       .default("append-only"),
     planKey: text("plan_key"),
+    replacedRevisionId: text("replaced_revision_id"),
     nextStep: integer("next_step").notNull().default(0),
     attempts: integer("attempts").notNull().default(0),
     fence: integer("fence").notNull().default(0),

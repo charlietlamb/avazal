@@ -1,0 +1,1 @@
+ALTER TABLE "document_sync_operations" ADD COLUMN "replaced_revision_id" text;

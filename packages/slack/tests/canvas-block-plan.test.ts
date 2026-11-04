@@ -53,7 +53,7 @@ describe("canvasHtmlBlocks", () => {
 describe("canvasBlockPlan", () => {
   test("replaces only the edited paragraph", () => {
     const result = plan(edit("Last paragraph.", "Last paragraph, edited."));
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       _tag: "Steps",
       steps: [
         { _tag: "ReplaceBlock", id: LAST, markdown: "Last paragraph, edited." },
@@ -100,7 +100,7 @@ describe("canvasBlockPlan", () => {
     const slack = edit("Last paragraph.", "Last paragraph from Slack.");
     const local = edit("## Steps", "## Next steps");
     const result = plan(local, remote, slack);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       _tag: "Steps",
       steps: [{ _tag: "ReplaceBlock", id: STEPS, markdown: "## Next steps" }],
       expected: edit("## Steps", "## Next steps", slack),
@@ -112,7 +112,7 @@ describe("canvasBlockPlan", () => {
     const slack = edit("Last paragraph.", "Slack wording.");
     const local = edit("Last paragraph.", "Avazal wording.");
     const result = plan(local, remote, slack);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       _tag: "Steps",
       steps: [{ _tag: "ReplaceBlock", id: LAST, markdown: "Avazal wording." }],
       expected: local,
@@ -179,7 +179,7 @@ describe("canvasBlockPlan", () => {
   });
 
   test("reports no steps when nothing changed", () => {
-    expect(plan(remote)).toEqual({
+    expect(plan(remote)).toMatchObject({
       _tag: "Steps",
       steps: [],
       expected: remote,

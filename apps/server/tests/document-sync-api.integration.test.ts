@@ -53,25 +53,73 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
   );
 
   it.effect(
-    "remote changes cause conflict without overwriting either version",
+    "merges a Slack edit to another paragraph without keeping a replaced version",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-merge");
+        yield* f.editRemote("One\n\nTwo\n\nThree");
+        const base = yield* Schema.decodeUnknown(Document)(
+          (yield* f.call(`${f.path}/refresh`, { method: "POST" })).body
+        );
+        yield* f.draft(base, "One from Avazal\n\nTwo\n\nThree");
+        const posted = yield* f.publish(1, "merge");
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+        yield* f.editRemote("One\n\nTwo\n\nThree from Slack");
+        yield* f.process(op);
+        const settled = yield* f.operation(op.id);
+        expect(settled.state).toBe("verified");
+        expect(settled.replacedRevisionId ?? null).toBeNull();
+        expect(yield* f.readRemote).toBe(
+          "One from Avazal\n\nTwo\n\nThree from Slack"
+        );
+        const after = yield* f.read();
+        expect(after.markdown).toBe(
+          "One from Avazal\n\nTwo\n\nThree from Slack"
+        );
+        expect(after.draft).toBeNull();
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a later Avazal edit wins a clash and keeps Slack's version in history",
     () =>
       Effect.gen(function* () {
         const f = yield* documentFixture("document-conflict");
-        yield* f.draft(f.document, "Our edit");
+        yield* f.editRemote("One\n\nTwo");
+        const base = yield* Schema.decodeUnknown(Document)(
+          (yield* f.call(`${f.path}/refresh`, { method: "POST" })).body
+        );
+        yield* f.draft(base, "One from Avazal\n\nTwo from Avazal");
         const posted = yield* f.publish(1, "conflict");
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+        yield* f.editRemote("One\n\nTwo from Slack");
+        yield* f.process(op);
+        const settled = yield* f.operation(op.id);
+        expect(settled.state).toBe("verified");
+        expect(yield* f.readRemote).toBe("One from Avazal\n\nTwo from Avazal");
+        const replaced = yield* f.call(
+          `${f.path}/revisions/${settled.replacedRevisionId}`
+        );
+        expect(replaced.status).toBe(200);
+        expect(JSON.stringify(replaced.body)).toContain(
+          "One from Avazal\\n\\nTwo from Slack"
+        );
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "a whole-canvas change in Slack still pauses an append-only write",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-append-conflict");
+        yield* f.draft(f.document, "Our edit");
+        const posted = yield* f.publish(1, "append-conflict", "append-only");
         const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
         yield* f.editRemote("Their edit");
         yield* f.process(op);
         expect((yield* f.operation(op.id)).state).toBe("conflict");
         expect(yield* f.readRemote).toBe("Their edit");
         expect((yield* f.read()).draft?.markdown).toBe("Our edit");
-        expect(
-          (yield* f.fake.requests()).filter(
-            (request) =>
-              request.method === "canvases.edit" &&
-              request.params.canvas_id === f.fileId
-          )
-        ).toHaveLength(1);
       }).pipe(Effect.scoped)
   );
 

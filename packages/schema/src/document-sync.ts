@@ -36,6 +36,7 @@ export const DocumentWritePlan = Schema.Union(
     remote: DocumentSnapshot,
     steps: Schema.Array(DocumentSourceStep),
     expected: Schema.optional(DocumentSnapshot),
+    alternative: Schema.optional(DocumentSnapshot),
     overwritten: Schema.optional(Schema.Boolean),
   }),
   Schema.TaggedStruct("Unchanged", { remote: DocumentSnapshot }),
@@ -67,6 +68,7 @@ export const DocumentOperation = Schema.Struct({
   state: DocumentOperationState,
   nextStep: Schema.Int,
   revisionId: DocumentRevisionId,
+  replacedRevisionId: Schema.optional(Schema.NullOr(DocumentRevisionId)),
   updatedAt: Schema.String,
 });
 export type DocumentOperation = typeof DocumentOperation.Type;

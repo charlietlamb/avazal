@@ -18,6 +18,7 @@
     "./wire": "./src/wire.ts",
     "./canvas-source": "./src/canvas-source.ts",
     "./canvas-contract": "./src/canvas-contract.ts",
+    "./canvas-merge": "./src/canvas-merge.ts",
     "./canvas-fences": "./src/canvas-fences.ts",
     "./canvas-images": "./src/canvas-images.ts",
     "./canvas-real": "./tests/fixtures/canvas-real.json",

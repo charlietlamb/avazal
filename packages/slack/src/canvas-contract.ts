@@ -41,6 +41,7 @@ export const CanvasPlan = Schema.Union(
     remote: CanvasSnapshot,
     steps: Schema.Array(CanvasStep),
     expected: Schema.optional(CanvasSnapshot),
+    alternative: Schema.optional(CanvasSnapshot),
     overwritten: Schema.optional(Schema.Boolean),
   })
 );

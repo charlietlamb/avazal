@@ -23,8 +23,11 @@ const StoredPlan = Schema.parseJson(
   Schema.Struct({
     expected: DocumentSnapshot,
     steps: Schema.Array(DocumentSourceStep),
+    merged: Schema.optional(Schema.Boolean),
+    alternative: Schema.optional(DocumentSnapshot),
   })
 );
+type Settled = Pick<typeof StoredPlan.Type, "merged" | "alternative">;
 export const publishExecution = Effect.gen(function* () {
   const db = yield* Database;
   const providers = yield* DocumentProviders;
@@ -40,18 +43,32 @@ export const publishExecution = Effect.gen(function* () {
     actor: Member,
     op: OperationRow,
     snapshot: typeof DocumentSnapshot.Type,
-    outcome: "verified" | "conflict" = "verified"
+    outcome: "verified" | "conflict" = "verified",
+    { merged = false, alternative }: Settled = {}
   ) =>
     Effect.gen(function* () {
+      const id = Schema.decodeUnknownSync(DocumentId)(op.documentId);
       const revision = yield* prepare(
         actor,
-        Schema.decodeUnknownSync(DocumentId)(op.documentId),
+        id,
         snapshot.markdown,
         op.baseRevisionId,
         "remote"
       );
+      const replaced =
+        alternative === undefined
+          ? undefined
+          : yield* prepare(
+              actor,
+              id,
+              alternative.markdown,
+              op.baseRevisionId,
+              "remote"
+            );
       const time = yield* DateTime.nowAsDate;
-      yield* databaseCall(() => ops.finish(op, revision, time, outcome));
+      yield* databaseCall(() =>
+        ops.finish(op, revision, time, outcome, { rebase: !merged, replaced })
+      );
     });
   const dispatch = (
     actor: Member,
@@ -100,7 +117,7 @@ export const publishExecution = Effect.gen(function* () {
         }
         const result = yield* providers.verify(actor, binding, plan.expected);
         if (result.matches) {
-          yield* settle(actor, op, result.snapshot);
+          yield* settle(actor, op, result.snapshot, "verified", plan);
         } else {
           yield* settle(actor, op, result.snapshot, "conflict");
         }
@@ -141,8 +158,14 @@ export const publishExecution = Effect.gen(function* () {
           return yield* settle(actor, op, plan.remote);
         case "Ready":
           return yield* apply(actor, binding, op, {
-            expected,
+            expected: plan.expected ?? expected,
             steps: plan.steps,
+            merged:
+              plan.expected !== undefined &&
+              plan.expected.markdown !== localMarkdown,
+            ...(plan.overwritten && plan.alternative
+              ? { alternative: plan.alternative }
+              : {}),
           });
         default:
           return plan satisfies never;
@@ -206,7 +229,7 @@ export const publishExecution = Effect.gen(function* () {
       }
       const result = yield* providers.verify(actor, binding, plan.expected);
       if (result.matches) {
-        yield* settle(actor, op, result.snapshot);
+        yield* settle(actor, op, result.snapshot, "verified", plan);
       } else {
         yield* mark(op, "unknown");
       }

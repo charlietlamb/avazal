@@ -19,6 +19,19 @@ export type BindingRow = typeof documentBinding.$inferSelect;
 export type OperationRow = typeof documentSyncOperation.$inferSelect;
 export type RevisionInsert = typeof documentRevision.$inferInsert;
 export const activeStates: DocumentOperationState[] = ["applying", "unknown"];
+const idle = (db: DocumentDatabase) =>
+  notExists(
+    db
+      .select({ id: documentSyncOperation.id })
+      .from(documentSyncOperation)
+      .where(
+        and(
+          eq(documentSyncOperation.documentId, documentBinding.documentId),
+          inArray(documentSyncOperation.state, activeStates)
+        )
+      )
+  );
+
 export const makeSyncRepository = (db: DocumentDatabase) => ({
   find: async (org: string, source: DocumentSourceRef) =>
     (
@@ -41,7 +54,8 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
       .where(
         and(
           eq(documentBinding.workspaceId, workspaceId),
-          eq(documentBinding.remoteObjectId, remoteObjectId)
+          eq(documentBinding.remoteObjectId, remoteObjectId),
+          idle(db)
         )
       )
       .limit(100),
@@ -55,20 +69,7 @@ export const makeSyncRepository = (db: DocumentDatabase) => ({
             isNull(documentBinding.refreshedAt),
             lt(documentBinding.refreshedAt, new Date(now.getTime() - 30_000))
           ),
-          notExists(
-            db
-              .select({ id: documentSyncOperation.id })
-              .from(documentSyncOperation)
-              .where(
-                and(
-                  eq(
-                    documentSyncOperation.documentId,
-                    documentBinding.documentId
-                  ),
-                  inArray(documentSyncOperation.state, activeStates)
-                )
-              )
-          )
+          idle(db)
         )
       )
       .orderBy(
