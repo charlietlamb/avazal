@@ -95,14 +95,3 @@ export const recipientLabel = (to: readonly string[]) => {
     ? name
     : `${firstName(name)} and ${rest.length} more`;
 };
-
-const canUndo = (send: TrackedSend, now: number) =>
-  send.phase._tag === "Undoable" && now < send.undoUntil.getTime();
-
-export const latestUndoable = (
-  sends: Iterable<TrackedSend>,
-  now: number
-): TrackedSend | undefined =>
-  [...sends]
-    .filter((send) => canUndo(send, now))
-    .sort((a, b) => b.undoUntil.getTime() - a.undoUntil.getTime())[0];

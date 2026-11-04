@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { zonedInstant } from "@avazal/schema/zoned-time";
-import { presetTime, scheduledFor, sendsAt } from "@/mail/schedule-label";
+import { presetTime, scheduledFor } from "@/mail/schedule-label";
 
 const NOW = new Date("2026-10-19T10:00:00Z");
 
@@ -24,18 +24,6 @@ describe("schedule labels", () => {
       presetTime(new Date("2026-10-19T22:00:00Z"), NOW, "America/New_York"),
       presetTime(new Date("2026-10-20T12:00:00Z"), NOW, "America/New_York"),
     ]).toEqual(["6:00 PM", "Tue 8:00 AM"]);
-  });
-
-  test("sendsAt carries the zone abbreviation for that instant", () => {
-    expect([
-      sendsAt(new Date("2026-10-31T12:00:00Z"), "America/New_York"),
-      sendsAt(new Date("2026-11-02T13:00:00Z"), "America/New_York"),
-      sendsAt(new Date("2026-10-26T08:00:00Z"), "Europe/London"),
-    ]).toEqual([
-      "Sends Sat, Oct 31 at 8:00 AM EDT",
-      "Sends Mon, Nov 2 at 8:00 AM EST",
-      "Sends Mon, Oct 26 at 8:00 AM GMT",
-    ]);
   });
 });
 

@@ -2,12 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { InboxPage } from "@avazal/schema/mail";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
-import {
-  alreadyApplied,
-  findThreadRow,
-  PAGE_EDITS,
-  withoutThread,
-} from "@/mail/inbox-edits";
+import { alreadyApplied, PAGE_EDITS, withoutThread } from "@/mail/inbox-edits";
 import type { MailView } from "@/mail/mail-view";
 
 const pageFor = (view: MailView): InboxPage => {
@@ -17,6 +12,9 @@ const pageFor = (view: MailView): InboxPage => {
   }
   return inbox.page;
 };
+
+const rowOf = (page: InboxPage, threadId: string) =>
+  page.threads.find((thread) => thread.id === threadId) ?? null;
 
 const needsReply = pageFor({ tab: "needs_reply" });
 const waiting = pageFor({ tab: "waiting" });
@@ -30,10 +28,7 @@ const summary = (page: InboxPage) => ({
 
 describe("withoutThread", () => {
   test("drops an archived thread with a draft and its counts from its own tab", () => {
-    const row = findThreadRow(
-      [waiting, needsReply],
-      needsReply.threads[0]?.id ?? ""
-    );
+    const row = rowOf(needsReply, needsReply.threads[0]?.id ?? "");
     expect(row?.subject).toBe("Partner meeting next week?");
     expect(row && summary(withoutThread(needsReply, row))).toEqual({
       subjects: [
@@ -54,7 +49,7 @@ describe("withoutThread", () => {
   });
 
   test("updates the counts on pages of other tabs that do not list the thread", () => {
-    const row = findThreadRow([needsReply], needsReply.threads[0]?.id ?? "");
+    const row = rowOf(needsReply, needsReply.threads[0]?.id ?? "");
     expect(row && summary(withoutThread(waiting, row))).toEqual({
       subjects: ["Re: Usage-based pricing questions", "Data room access"],
       counts: { needs_reply: 5, waiting: 2, updates: 4, other: 2 },
@@ -65,10 +60,6 @@ describe("withoutThread", () => {
       ],
       drafts: 3,
     });
-  });
-
-  test("finds no row for a thread no page lists", () => {
-    expect(findThreadRow([needsReply, waiting], "mthr_gone")).toBeNull();
   });
 });
 
@@ -110,7 +101,7 @@ describe("read state edits", () => {
 
   test("marking unread again restores the page", () => {
     const read = unreadRow && PAGE_EDITS.markRead(needsReply, unreadRow);
-    const readRow = read && findThreadRow([read], unreadRow?.id ?? "");
+    const readRow = read && rowOf(read, unreadRow?.id ?? "");
     expect(
       read && readRow && unreadSummary(PAGE_EDITS.markUnread(read, readRow))
     ).toEqual(unreadSummary(needsReply));
