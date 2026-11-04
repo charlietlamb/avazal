@@ -34,8 +34,9 @@ function FullSyncRow({
       (view.action === "turn_off"
         ? turnOffFullSync(connection)
         : signInToSlack(connection, view.action === "switch")
-      ).catch(() => undefined),
-    retry: false,
+      ).catch((error: unknown) =>
+        console.error("Slack Full sync failed", error)
+      ),
   });
   return (
     <List.Row>
