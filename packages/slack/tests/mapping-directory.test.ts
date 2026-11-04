@@ -127,7 +127,48 @@ describe("conversationChanges", () => {
           shared: "pending",
         },
       },
+      {
+        _tag: "MembershipSet",
+        conversationId: id("C0CBPUBLIC"),
+        memberId: SELF,
+        state: "left",
+        at: AT,
+      },
     ]);
+  });
+
+  test.each([
+    [{ is_ext_shared: true, is_shared: true }, "external"],
+    [{ is_private: true }, "none"],
+  ] as const)("Slack's not-a-member answer leaves %#", (shape, shared) => {
+    const changes = conversationChanges(
+      conversation({ id: "C0CBNOTIN", name: "x", is_member: false, ...shape }),
+      SELF,
+      AT
+    );
+    expect(changes.at(0)).toMatchObject({
+      _tag: "ConversationUpserted",
+      conversation: { shared },
+    });
+    expect(changes.slice(1)).toEqual([
+      {
+        _tag: "MembershipSet",
+        conversationId: id("C0CBNOTIN"),
+        memberId: SELF,
+        state: "left",
+        at: AT,
+      },
+    ]);
+  });
+
+  test("no membership answer changes nothing", () => {
+    expect(
+      conversationChanges(
+        conversation({ id: "C0CBUNSURE", name: "x" }),
+        SELF,
+        AT
+      ).map((change) => change._tag)
+    ).toEqual(["ConversationUpserted"]);
   });
 
   test.each([

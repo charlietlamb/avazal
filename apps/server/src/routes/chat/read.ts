@@ -35,7 +35,12 @@ export const ChatReadLive = HttpApiBuilder.group(
             const page = yield* found(
               reads.sidebar(member, urlParams.workspaceId, urlParams.scope)
             );
-            yield* Effect.forkDaemon(refresh.lookUnread(member, page));
+            yield* Effect.forkDaemon(
+              Effect.zipRight(
+                refresh.confirmMemberships(member, page),
+                refresh.lookUnread(member, page)
+              )
+            );
             return page;
           }).pipe(
             Effect.withSpan("ChatReadApi.sidebar"),

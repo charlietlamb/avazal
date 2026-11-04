@@ -1,3 +1,4 @@
+import { joinedMembership } from "@avazal/chat/membership";
 import { tracedQuery } from "@avazal/chat/traced-query";
 import { Database } from "@avazal/db/client";
 import {
@@ -333,8 +334,8 @@ export const SyncStoreLive = Layer.effect(
           memberConversations().where(
             and(
               eq(chatMembership.accountId, accountId),
-              eq(chatMembership.preview, false),
-              activeMembership
+              joinedMembership,
+              eq(chatAccount.status, "active")
             )
           )
         ).pipe(

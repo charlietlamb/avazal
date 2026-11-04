@@ -28,6 +28,7 @@ import { findMember } from "./directory";
 import { titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { MemberNames, MemberNamesLive } from "./member-names";
+import { isJoined } from "./membership";
 import {
   messageCounts,
   messageSearch,
@@ -179,10 +180,11 @@ export const ChatDirectoryLive = Layer.effect(
         if (row === undefined) {
           return Option.none<ReachableConversation>();
         }
-        const joined =
-          row.membershipAccount !== null &&
-          row.membershipLeftAt === null &&
-          row.membershipPreview !== true;
+        const joined = isJoined({
+          accountId: row.membershipAccount,
+          leftAt: row.membershipLeftAt,
+          preview: row.membershipPreview,
+        });
         const visible = joined || row.conversation.kind === "channel";
         return visible
           ? Option.some<ReachableConversation>({
@@ -248,10 +250,7 @@ export const ChatDirectoryLive = Layer.effect(
                     externalId,
                     {
                       conversation,
-                      joined:
-                        membership.accountId !== null &&
-                        membership.leftAt === null &&
-                        membership.preview !== true,
+                      joined: isJoined(membership),
                     },
                   ] as const,
                 ];
@@ -294,10 +293,7 @@ export const ChatDirectoryLive = Layer.effect(
         );
         return opened
           .flatMap(({ membership, ...conversation }): ChannelEntry[] => {
-            const joined =
-              membership.accountId !== null &&
-              membership.leftAt === null &&
-              membership.preview !== true;
+            const joined = isJoined(membership);
             return joined || conversation.kind === "channel"
               ? [
                   {

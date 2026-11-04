@@ -42,6 +42,10 @@ export const ChatJob = Schema.Union(
     accountId: ChatAccountId,
     conversationIds: Schema.Array(ConversationId),
   }),
+  Schema.TaggedStruct("ChatSyncMemberships", {
+    workspaceId: ChatWorkspaceId,
+    accountId: ChatAccountId,
+  }),
   Schema.TaggedStruct("ChatPollPresence", { workspaceId: ChatWorkspaceId }),
   Schema.TaggedStruct("ChatSyncRosters", {
     workspaceId: ChatWorkspaceId,
@@ -82,6 +86,7 @@ export const chatGroupOf = (job: ChatJob) => {
     case "ChatPollPresence":
       return `chat:${job.workspaceId}:presence`;
     case "ChatWorkspaceSync":
+    case "ChatSyncMemberships":
       return `chat:${job.workspaceId}:sync`;
     case "ChatResolveMembers":
       return `chat:${job.workspaceId}:resolve`;
