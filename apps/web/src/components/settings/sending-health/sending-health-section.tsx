@@ -6,6 +6,7 @@ import { DomainHealthBlock } from "@/components/settings/sending-health/domain-h
 import { RecheckButton } from "@/components/settings/sending-health/recheck-button";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { permissionToast } from "@/errors/connect-copy";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { PLACEHOLDER_HEALTH } from "@/settings/health-placeholder";
 import {
@@ -14,10 +15,16 @@ import {
   SENDING_HEALTH_DESCRIPTION,
 } from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
-import { usePermissionResult } from "@/settings/use-permission-result";
+import {
+  type ConnectFailure,
+  useConnectResultToast,
+} from "@/settings/use-connect-result-toast";
 import { useSendingHealthActions } from "@/settings/use-sending-health";
 
 const NOOP = () => undefined;
+
+const postmasterResultToast = ({ error }: ConnectFailure) =>
+  permissionToast(error, "postmaster");
 
 function DomainList({
   actions,
@@ -60,7 +67,10 @@ function DomainList({
 export function SendingHealthSection() {
   const query = useQuery(sendingHealthQuery);
   const actions = useSendingHealthActions();
-  usePermissionResult();
+  useConnectResultToast(
+    "/_authed/settings/sending-health",
+    postmasterResultToast
+  );
   const checkable = checkableDomains(query.data ?? []);
   return (
     <SettingsSection
