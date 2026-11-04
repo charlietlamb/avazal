@@ -1,7 +1,7 @@
-import { Conversation, Member, type MemberStatus } from "@avazal/schema/chat";
+import { Conversation, Member, MemberStatus } from "@avazal/schema/chat";
 import {
   ConversationDetail,
-  type DndRequest,
+  DndRequest,
   MemberProfile,
   type PresenceRequest,
   type ProfileRequest,
@@ -39,13 +39,8 @@ const decodeUsergroups = Schema.decodeUnknownSync(UsergroupPage);
 const decodeProfile = Schema.decodeUnknownSync(MemberProfile);
 const decodeSearch = Schema.decodeUnknownSync(SearchPage);
 const encodeSearch = Schema.encodeSync(SearchParams);
-const encodeStatus = Schema.encodeSync(
-  Schema.Struct({
-    emoji: Schema.NullOr(Schema.String),
-    text: Schema.String,
-    expiresAt: Schema.NullOr(Schema.Date),
-  })
-);
+const encodeStatus = Schema.encodeSync(MemberStatus);
+const encodeDnd = Schema.encodeSync(DndRequest);
 
 export const fetchChannelDirectory = async (
   workspaceId: ChatWorkspaceId,
@@ -173,9 +168,7 @@ export const setMyStatus = (
 ) => putMe(workspaceId, "status", encodeStatus(status));
 
 export const setMyDnd = (workspaceId: ChatWorkspaceId, body: DndRequest) =>
-  putMe(workspaceId, "dnd", {
-    until: body.until === null ? null : body.until.toISOString(),
-  });
+  putMe(workspaceId, "dnd", encodeDnd(body));
 
 export const setMyPresence = (
   workspaceId: ChatWorkspaceId,

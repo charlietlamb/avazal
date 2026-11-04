@@ -24,12 +24,14 @@ import {
 import { Authentication } from "./principal";
 
 const path = Schema.Struct({ id: DocumentId });
+
+export const DocumentNodes = Schema.Struct({ nodes: Schema.Array(FileNode) });
+export const DocumentHistory = Schema.Struct({
+  revisions: Schema.Array(DocumentRevision),
+});
+
 export class DocumentsApi extends HttpApiGroup.make("documents")
-  .add(
-    HttpApiEndpoint.get("list", "/v1/documents").addSuccess(
-      Schema.Struct({ nodes: Schema.Array(FileNode) })
-    )
-  )
+  .add(HttpApiEndpoint.get("list", "/v1/documents").addSuccess(DocumentNodes))
   .add(
     HttpApiEndpoint.get("read", "/v1/documents/:id")
       .setPath(path)
@@ -67,7 +69,7 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
   .add(
     HttpApiEndpoint.get("history", "/v1/documents/:id/history")
       .setPath(path)
-      .addSuccess(Schema.Struct({ revisions: Schema.Array(DocumentRevision) }))
+      .addSuccess(DocumentHistory)
   )
   .add(
     HttpApiEndpoint.post("connectSlack", "/v1/documents/slack/connect")

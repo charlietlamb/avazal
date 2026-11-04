@@ -2,7 +2,6 @@ import {
   type CreateDocument,
   Document,
   type DocumentId,
-  DocumentRevision,
   DocumentRevisionContent,
   type DocumentRevisionId,
   FileNode,
@@ -11,16 +10,14 @@ import {
   type SaveDocument,
   type SaveDocumentDraft,
 } from "@avazal/schema/documents";
-import { Schema } from "effect";
+import { DocumentHistory, DocumentNodes } from "@avazal/schema/documents-api";
 import { jsonBody, request, requestJson } from "@/lib/api";
 
 const ROOT = "/v1/documents";
 const path = (id: DocumentId) => `${ROOT}/${encodeURIComponent(id)}`;
-const Nodes = Schema.Struct({ nodes: Schema.Array(FileNode) });
-const History = Schema.Struct({ revisions: Schema.Array(DocumentRevision) });
 
 export const fetchDocuments = async (signal?: AbortSignal) =>
-  (await requestJson(Nodes, ROOT, { signal })).nodes;
+  (await requestJson(DocumentNodes, ROOT, { signal })).nodes;
 export const fetchDocument = (id: DocumentId, signal?: AbortSignal) =>
   requestJson(Document, path(id), { signal });
 export const createDocument = (input: CreateDocument) =>
@@ -40,7 +37,9 @@ export const archiveDocument = async (
 export const fetchDocumentHistory = async (
   id: DocumentId,
   signal?: AbortSignal
-) => (await requestJson(History, `${path(id)}/history`, { signal })).revisions;
+) =>
+  (await requestJson(DocumentHistory, `${path(id)}/history`, { signal }))
+    .revisions;
 export const fetchDocumentRevision = (
   id: DocumentId,
   revisionId: DocumentRevisionId,

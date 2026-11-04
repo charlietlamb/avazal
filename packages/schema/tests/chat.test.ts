@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Either, Schema } from "effect";
-import { Conversation, Workspace } from "../src/chat";
-import { SendMessageRequest } from "../src/chat-api";
+import { Conversation, MemberStatus, Workspace } from "../src/chat";
+import { DndRequest, SendMessageRequest } from "../src/chat-api";
 import { Attachment, ChatMessage } from "../src/chat-message";
 import { previewText } from "../src/chat-rich-text";
 
@@ -167,4 +167,25 @@ test("a send request fills broadcast and files with defaults", () => {
       content: { blocks: [] },
     })
   ).toEqual({ content: { blocks: [] }, broadcast: false, fileIds: [] });
+});
+
+test("me updates encode dates as ISO strings and keep nulls", () => {
+  const at = new Date("2026-11-04T09:30:00.000Z");
+  expect(Schema.encodeSync(DndRequest)({ until: at })).toEqual({
+    until: "2026-11-04T09:30:00.000Z",
+  });
+  expect(Schema.encodeSync(DndRequest)({ until: null })).toEqual({
+    until: null,
+  });
+  expect(
+    Schema.encodeSync(MemberStatus)({
+      emoji: null,
+      text: "Lunch",
+      expiresAt: at,
+    })
+  ).toEqual({
+    emoji: null,
+    text: "Lunch",
+    expiresAt: "2026-11-04T09:30:00.000Z",
+  });
 });
