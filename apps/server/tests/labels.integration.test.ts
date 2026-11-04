@@ -3,33 +3,15 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
-import { Effect, Layer } from "effect";
-import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
+import { Effect } from "effect";
 import { makeFetch } from "../src/app";
-import {
-  accountState,
-  connectWithSession,
-  events,
-  WorkerHarness,
-} from "./worker-harness";
+import { ApiHarness } from "./api-client";
+import { accountState, connectWithSession, events } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 const LABEL_ID = /^slbl_/;
 
-const Harness = WorkerHarness.pipe(
-  Layer.provideMerge(
-    Layer.succeed(
-      PushVerifier,
-      makePushVerifier({
-        jwksUrl: "http://127.0.0.1:9/certs",
-        audience: "unused",
-        serviceAccount: "unused",
-      })
-    )
-  )
-);
-
-it.live(Harness, 60_000)("labels api", (it) => {
+it.live(ApiHarness, 60_000)("labels api", (it) => {
   it.effect(
     "manages labels, applies one to a thread, and filters the inbox by it",
     () =>

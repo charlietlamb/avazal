@@ -17,8 +17,8 @@ import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Layer } from "effect";
-import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
+import { UnusedPushVerifier } from "./api-client";
 import { withOpenedSubjects } from "./sealed-mail";
 import {
   classifyingWorkerHarness,
@@ -48,17 +48,10 @@ const answers = (request: {
   );
 };
 
-const NoPush = Layer.succeed(
-  PushVerifier,
-  makePushVerifier({
-    jwksUrl: "http://127.0.0.1:9/certs",
-    audience: "unused",
-    serviceAccount: "unused",
-  })
-);
-
 const harness = (jev: ReturnType<typeof makeJevMemory>) =>
-  classifyingWorkerHarness(jev.layer).pipe(Layer.provideMerge(NoPush));
+  classifyingWorkerHarness(jev.layer).pipe(
+    Layer.provideMerge(UnusedPushVerifier)
+  );
 
 interface Seeded {
   readonly ask: number;

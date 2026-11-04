@@ -3,32 +3,14 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
-import { Effect, Layer } from "effect";
-import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
+import { Effect } from "effect";
 import { makeFetch } from "../src/app";
-import {
-  accountState,
-  connectWithSession,
-  events,
-  WorkerHarness,
-} from "./worker-harness";
+import { ApiHarness } from "./api-client";
+import { accountState, connectWithSession, events } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 
-const Harness = WorkerHarness.pipe(
-  Layer.provideMerge(
-    Layer.succeed(
-      PushVerifier,
-      makePushVerifier({
-        jwksUrl: "http://127.0.0.1:9/certs",
-        audience: "unused",
-        serviceAccount: "unused",
-      })
-    )
-  )
-);
-
-it.live(Harness, 60_000)("inbox threads", (it) => {
+it.live(ApiHarness, 60_000)("inbox threads", (it) => {
   it.effect("lists tabbed threads, opens a thread, and skips a sender", () =>
     Effect.gen(function* () {
       const fake = yield* GmailFake;

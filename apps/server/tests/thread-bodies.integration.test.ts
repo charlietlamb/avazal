@@ -10,31 +10,14 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq, inArray } from "drizzle-orm";
-import { Effect, Layer } from "effect";
-import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
+import { Effect } from "effect";
 import { makeFetch } from "../src/app";
+import { ApiHarness } from "./api-client";
 import { threadsOf } from "./sealed-mail";
-import {
-  accountState,
-  connectWithSession,
-  WorkerHarness,
-} from "./worker-harness";
+import { accountState, connectWithSession } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 const DATE_LINE = /^Date: /;
-
-const Harness = WorkerHarness.pipe(
-  Layer.provideMerge(
-    Layer.succeed(
-      PushVerifier,
-      makePushVerifier({
-        jwksUrl: "http://127.0.0.1:9/certs",
-        audience: "unused",
-        serviceAccount: "unused",
-      })
-    )
-  )
-);
 
 const utf8 = (text: string) => Buffer.from(text).toString("base64url");
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString("base64url");
@@ -44,7 +27,7 @@ interface OpenedMessage {
   readonly text: string;
 }
 
-it.live(Harness, 60_000)("thread bodies on open", (it) => {
+it.live(ApiHarness, 60_000)("thread bodies on open", (it) => {
   it.effect("fetches a missing body on open and refetches stale formats", () =>
     Effect.gen(function* () {
       const fake = yield* GmailFake;
@@ -145,7 +128,7 @@ it.live(Harness, 60_000)("thread bodies on open", (it) => {
   );
 });
 
-it.live(Harness, 60_000)("received attachments", (it) => {
+it.live(ApiHarness, 60_000)("received attachments", (it) => {
   it.effect(
     "lists received attachments without inline images, downloads one, and forwards it",
     () =>

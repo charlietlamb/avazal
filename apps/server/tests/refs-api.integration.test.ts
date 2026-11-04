@@ -7,29 +7,14 @@ import { gmailMessageUrl } from "@avazal/schema/refs/parsers/gmail";
 import { googleEventUrl } from "@avazal/schema/refs/parsers/google-calendar";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
-import { Effect, Layer } from "effect";
-import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
-import { apiClient } from "./api-client";
+import { Effect } from "effect";
+import { ApiHarness, apiClient } from "./api-client";
 import {
   accountState,
   connectWithSession,
   events,
   signUpWithSession,
-  WorkerHarness,
 } from "./worker-harness";
-
-const Harness = WorkerHarness.pipe(
-  Layer.provideMerge(
-    Layer.succeed(
-      PushVerifier,
-      makePushVerifier({
-        jwksUrl: "http://127.0.0.1:9/certs",
-        audience: "unused",
-        serviceAccount: "unused",
-      })
-    )
-  )
-);
 
 const MESSAGE_ID = "<pricing-1@example.com>";
 
@@ -40,7 +25,7 @@ interface Summary {
   readonly url: string;
 }
 
-it.live(Harness, 90_000)("refs api", (it) => {
+it.live(ApiHarness, 90_000)("refs api", (it) => {
   it.effect(
     "resolves provider and Avazal links to the viewer's own objects and nothing for anyone else",
     () =>

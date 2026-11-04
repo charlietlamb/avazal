@@ -22,34 +22,19 @@ import {
   Cause,
   Duration,
   Effect,
-  Layer,
   Logger,
   TestClock,
   TestContext,
 } from "effect";
-import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
-import { accountState, workerHarness } from "./worker-harness";
+import { apiHarness } from "./api-client";
+import { accountState } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 const WEB = "http://localhost:3005";
 const REPLY_SUBJECT = "Re: Pilot contract redlines";
-
-const harness = (enabled: boolean) =>
-  workerHarness({ enabled }).pipe(
-    Layer.provideMerge(
-      Layer.succeed(
-        PushVerifier,
-        makePushVerifier({
-          jwksUrl: "http://127.0.0.1:9/certs",
-          audience: "unused",
-          serviceAccount: "unused",
-        })
-      )
-    )
-  );
 
 const devSignIn = Effect.gen(function* () {
   const fetch = yield* makeFetch;
@@ -296,7 +281,7 @@ const replyTarget = (owner: Session) =>
     };
   });
 
-it.live(harness(true), 60_000)("sandbox jobs", (it) => {
+it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
   it.effect("dev sign-in seeds the test org and opens its session", () =>
     Effect.gen(function* () {
       const signedIn = yield* devSignIn;
@@ -458,7 +443,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
   );
 });
 
-it.live(harness(false), 60_000)("sandbox disabled", (it) => {
+it.live(apiHarness({ enabled: false }), 60_000)("sandbox disabled", (it) => {
   it.effect("dev sign-in is not registered", () =>
     Effect.gen(function* () {
       const signedIn = yield* devSignIn;
@@ -493,7 +478,7 @@ it.live(harness(false), 60_000)("sandbox disabled", (it) => {
   );
 });
 
-it.live(harness(true), 60_000)("dev sign-in sessions", (it) => {
+it.live(apiHarness({ enabled: true }), 60_000)("dev sign-in sessions", (it) => {
   it.effect(
     "a dev sign-in on another device leaves this device's sessions listed",
     () =>
