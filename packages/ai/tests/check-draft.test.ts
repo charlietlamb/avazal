@@ -178,6 +178,33 @@ describe("checkDraft with proposed slots", () => {
     );
   });
 
+  test("rejects prompt wording about the owner", () => {
+    expect(
+      ruleWith(
+        "The owner's calendar is free at these times:\n\n{{times}}\n\nOlive"
+      )
+    ).toBe("third_person_owner");
+    expect(ruleWith("The owner will join the call.\n\nOlive")).toBe(
+      "third_person_owner"
+    );
+  });
+
+  test("allows the owner the thread is talking about", () => {
+    const aboutOwner = {
+      ...offered,
+      texts: ["Has the owner of the venue replied?"],
+    };
+    const rule = (body: string) =>
+      Either.match(checkDraft(new Draft({ body, gaps: [] }), aboutOwner), {
+        onLeft: (failure) => failure.rule,
+        onRight: () => "ok",
+      });
+    expect(rule("Yes, the owner replied.\n\nOlive")).toBe("ok");
+    expect(rule("The owner\u2019s calendar is free.\n\nOlive")).toBe(
+      "third_person_owner"
+    );
+  });
+
   test("rejects a time that was not offered", () => {
     expect(ruleWith("How about Tuesday at 4pm?\n\nOlive")).toBe(
       "assumed_availability"

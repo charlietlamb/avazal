@@ -188,6 +188,8 @@ describe("draftPrompt", () => {
       "<times>\n- Tue 27 Oct 3pm GMT / 11am EDT\n- Thu 29 Oct 10am GMT / 6am EDT\n</times>"
     );
     expect(offered.user).toContain("write the token {{times}} on its own line");
+    expect(offered.user).toContain("Introduce them in the first person");
+    expect(offered.user).not.toContain("The owner's calendar");
     expect(draftPrompt({ ...base, offeredTimes: [] }).user).not.toContain(
       "<times>"
     );
