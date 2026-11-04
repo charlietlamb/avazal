@@ -10,35 +10,12 @@ import {
   Redacted,
   Runtime,
   Schedule,
-  Schema,
   type Scope,
   Stream,
 } from "effect";
 import { Client } from "pg";
+import { decodeHintPayload, type HintPayload } from "../domain/hint-payload";
 import { MAIL_EVENTS_CHANNEL } from "../repositories/events";
-
-const Notification = Schema.parseJson(
-  Schema.Union(
-    Schema.Struct({
-      kind: Schema.Literal("calendar"),
-      accountId: Schema.String,
-      organizationId: Schema.String,
-      userId: Schema.String,
-    }),
-    Schema.Struct({
-      kind: Schema.Literal("contacts"),
-      organizationId: Schema.String,
-      userId: Schema.String,
-    }),
-    Schema.Struct({
-      accountId: Schema.String,
-      organizationId: Schema.String,
-      userId: Schema.String,
-      seq: Schema.Number,
-    })
-  )
-);
-type Notification = typeof Notification.Type;
 
 export type MailHintSignal =
   | {
@@ -50,11 +27,10 @@ export type MailHintSignal =
   | { readonly _tag: "ContactsChanged" }
   | { readonly _tag: "Resync" };
 
-type Published = Notification | { readonly _tag: "Resync" };
+type Published = HintPayload | { readonly _tag: "Resync" };
 
 const RESYNC: Published = { _tag: "Resync" };
 
-const decodeNotification = Schema.decodeUnknownOption(Notification);
 const HINT_BUFFER = 1024;
 
 export interface MailHintsShape {
@@ -76,10 +52,15 @@ export const MailHintsLive = Layer.scoped(
     const runtime = yield* Effect.runtime<never>();
     const listening = yield* Deferred.make<void>();
     const publish = (payload: string | undefined) =>
-      Option.match(decodeNotification(payload), {
-        onNone: () => undefined,
-        onSome: (hint) => Runtime.runFork(runtime)(PubSub.publish(hub, hint)),
-      });
+      Runtime.runFork(runtime)(
+        Option.match(decodeHintPayload(payload), {
+          onNone: () =>
+            Effect.logWarning("mail hint dropped").pipe(
+              Effect.annotateLogs({ channel: MAIL_EVENTS_CHANNEL })
+            ),
+          onSome: (hint) => Effect.asVoid(PubSub.publish(hub, hint)),
+        })
+      );
 
     const listen = Effect.acquireRelease(
       Effect.promise(async () => {

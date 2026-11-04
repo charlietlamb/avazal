@@ -20,6 +20,7 @@
     "./cursor": "./src/domain/cursor.ts",
     "./errors": "./src/domain/errors.ts",
     "./events": "./src/domain/events.ts",
+    "./hint-payload": "./src/domain/hint-payload.ts",
     "./event-log": "./src/repositories/events.ts",
     "./mail-accounts": "./src/repositories/mail-accounts.ts",
     "./connect-mailbox": "./src/services/connect-mailbox.ts",

@@ -7,6 +7,7 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
+import { encodeHintPayload } from "@avazal/mail/hint-payload";
 import { MailThreads } from "@avazal/mail/sealed-tables";
 import {
   type ContactDetail,
@@ -364,7 +365,7 @@ export const notifyContactsChanged = (
   owner: { readonly organizationId: string; readonly userId: string }
 ) =>
   db.execute(
-    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${JSON.stringify({
+    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${encodeHintPayload({
       kind: "contacts",
       organizationId: owner.organizationId,
       userId: owner.userId,

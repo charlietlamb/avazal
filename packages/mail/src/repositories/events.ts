@@ -11,6 +11,10 @@ import {
   transition,
 } from "../domain/account";
 import { MailEvent } from "../domain/events";
+import {
+  encodeUnstampedAccountHint,
+  type UnstampedAccountHint,
+} from "../domain/hint-payload";
 
 type Db = typeof Database.Service;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -71,15 +75,9 @@ export const appendEvents = async (
 };
 
 /* Stamps the owning user so hint subscribers can scope to org + user. */
-export const notifyAccountChanged = (
-  tx: Tx,
-  hint: {
-    readonly accountId: string;
-    readonly organizationId: string;
-  } & ({ readonly seq: number } | { readonly kind: "calendar" })
-) =>
+export const notifyAccountChanged = (tx: Tx, hint: UnstampedAccountHint) =>
   tx.execute(
-    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, (${JSON.stringify(hint)}::jsonb || jsonb_build_object('userId', ${mailAccount.userId}))::text) FROM ${mailAccount} WHERE ${eq(mailAccount.id, hint.accountId)}`
+    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, (${encodeUnstampedAccountHint(hint)}::jsonb || jsonb_build_object('userId', ${mailAccount.userId}))::text) FROM ${mailAccount} WHERE ${eq(mailAccount.id, hint.accountId)}`
   );
 
 export const lockAccount = (tx: Tx, accountId: MailAccountId) =>
