@@ -1,16 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, TestClock, TestContext } from "effect";
 import { DataKeyStore } from "../src/data-key-store";
-import {
-  FLUSH_SEALS_AT,
-  Keyring,
-  KeyringLive,
-  ROTATE_AFTER_SEALS,
-} from "../src/keyring";
+import { FLUSH_SEALS_AT, Keyring, KeyringLive } from "../src/keyring";
 import { MemoryDataKeyStoreLive } from "../src/memory-data-key-store";
 import { MemoryKeyProviderLive } from "../src/memory-key-provider";
 import { orgScope } from "../src/scope";
 import { sealBytes } from "../src/scope-keys";
+import { ROTATE_AFTER_SEALS } from "../src/seal-accounting";
 
 const Live = KeyringLive.pipe(
   Layer.provideMerge(Layer.merge(MemoryDataKeyStoreLive, MemoryKeyProviderLive))
@@ -26,6 +22,39 @@ const run = <A, E>(effect: Effect.Effect<A, E, Keyring | DataKeyStore>) =>
   );
 
 const SCOPE = orgScope("org_one");
+
+const ReserveDiesOnce = Layer.effect(
+  DataKeyStore,
+  Effect.map(DataKeyStore, (store) => {
+    let calls = 0;
+    return DataKeyStore.of({
+      ...store,
+      reserveSeals: (id, count) => {
+        calls += 1;
+        return calls === 1
+          ? Effect.die(new Error("connection reset"))
+          : store.reserveSeals(id, count);
+      },
+    });
+  })
+).pipe(Layer.provide(MemoryDataKeyStoreLive));
+
+const runWithFlakyStore = <A, E>(
+  effect: Effect.Effect<A, E, Keyring | DataKeyStore>
+) =>
+  Effect.runPromise(
+    effect.pipe(
+      Effect.provide(
+        KeyringLive.pipe(
+          Layer.provideMerge(
+            Layer.merge(ReserveDiesOnce, MemoryKeyProviderLive)
+          )
+        )
+      ),
+      Effect.scoped,
+      Effect.provide(TestContext.TestContext)
+    )
+  );
 
 describe("keyring", () => {
   test("concurrent callers share one load and one key", async () => {
@@ -178,5 +207,26 @@ describe("keyring", () => {
       })
     );
     expect(result).toEqual({ retired: true, error: "KeyDestroyed" });
+  });
+
+  test("the sweep keeps flushing and wiping after a seal flush dies", async () => {
+    const result = await runWithFlakyStore(
+      Effect.gen(function* () {
+        const keyring = yield* Keyring;
+        const store = yield* DataKeyStore;
+        const first = yield* keyring.forScope(SCOPE);
+        sealBytes(first, "a", Buffer.from("x"));
+        yield* TestClock.adjust(Duration.minutes(1));
+        sealBytes(first, "a", Buffer.from("x"));
+        yield* TestClock.adjust(Duration.minutes(1));
+        const [row] = yield* store.scopeKeys(SCOPE);
+        yield* TestClock.adjust(Duration.minutes(20));
+        return {
+          reservedAfterRetry: row?.sealsReserved,
+          wiped: !first.current.state.live,
+        };
+      })
+    );
+    expect(result).toEqual({ reservedAfterRetry: 1, wiped: true });
   });
 });

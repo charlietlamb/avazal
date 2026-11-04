@@ -1,4 +1,5 @@
 import {
+  type Cause,
   Clock,
   Context,
   Duration,
@@ -11,13 +12,14 @@ import { DataKeyId } from "./data-key-id";
 import { DataKeyStore } from "./data-key-store";
 import { KeyDestroyed, type KeyUnavailable, OpenError } from "./errors";
 import type { KeyMaterial } from "./key-material";
+import { summarizeCause } from "./log-redaction";
 import { type KeyScope, parseKeyScope } from "./scope";
 import { makeScopeCache } from "./scope-cache";
-import type { ScopeKeys, SealCounter } from "./scope-keys";
+import type { ScopeKeys } from "./scope-keys";
 import { makeScopeLoader } from "./scope-loader";
+import { makeSealAccounting } from "./seal-accounting";
 
 export const KEY_TTL = Duration.minutes(15);
-export const ROTATE_AFTER_SEALS = 2 ** 30;
 export const FLUSH_SEALS_AT = 2 ** 12;
 const SWEEP_EVERY = Duration.minutes(1);
 
@@ -46,33 +48,21 @@ export class Keyring extends Context.Tag("@avazal/crypto/Keyring")<
   KeyringShape
 >() {}
 
-interface Counted {
-  readonly counter: SealCounter;
-  readonly scope: KeyScope;
-}
-
 export const KeyringLive = Layer.scoped(
   Keyring,
   Effect.gen(function* () {
     const store = yield* DataKeyStore;
-    const counters = new Map<DataKeyId, Counted>();
     const scopesOfKeys = new Map<DataKeyId, KeyScope>();
-    const counterOf = (id: DataKeyId, scope: KeyScope) => {
-      const known = counters.get(id);
-      if (known !== undefined) {
-        return known.counter;
-      }
-      const counted: Counted = { scope, counter: { pending: 0 } };
-      counters.set(id, counted);
-      return counted.counter;
-    };
-    const loader = yield* makeScopeLoader(counterOf);
+    const accounting = yield* makeSealAccounting(store, (scope) =>
+      rotate(scope)
+    );
+    const loader = yield* makeScopeLoader(accounting.counterOf);
     const cache = yield* makeScopeCache(
       (scope) => loader.load(scope, "first-key-only"),
       KEY_TTL
     );
 
-    const rotate = (scope: KeyScope) =>
+    const rotate = (scope: KeyScope): Effect.Effect<ScopeKeys, KeyError> =>
       Effect.gen(function* () {
         const next = yield* loader.newKey(scope);
         const rotated = yield* store.rotate(scope, next.createdAt, next);
@@ -84,35 +74,14 @@ export const KeyringLive = Layer.scoped(
         Effect.annotateLogs({ scope })
       );
 
-    const flush = (id: DataKeyId) =>
-      Effect.gen(function* () {
-        const counted = counters.get(id);
-        const taken = counted?.counter.pending ?? 0;
-        if (counted === undefined || taken === 0) {
-          return;
-        }
-        counted.counter.pending -= taken;
-        const total = yield* store.reserveSeals(id, taken);
-        if (total > ROTATE_AFTER_SEALS) {
-          counters.delete(id);
-          yield* rotate(counted.scope);
-        }
-      });
+    const logSweepFailure = (cause: Cause.Cause<unknown>) =>
+      Effect.logWarning("key sweep failed").pipe(
+        Effect.annotateLogs({ error: summarizeCause(cause) })
+      );
 
-    const flushAll = Effect.suspend(() =>
-      Effect.forEach([...counters.keys()], (id) =>
-        flush(id).pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("seal count flush failed").pipe(
-              Effect.annotateLogs({ id, error: error._tag })
-            )
-          )
-        )
-      )
-    );
-
-    yield* Effect.addFinalizer(() => flushAll);
-    yield* Effect.all([cache.sweep, flushAll]).pipe(
+    yield* Effect.addFinalizer(() => accounting.flushAll);
+    yield* Effect.all([cache.sweep, accounting.flushAll]).pipe(
+      Effect.catchAllCause(logSweepFailure),
       Effect.repeat(Schedule.spaced(SWEEP_EVERY)),
       Effect.forkScoped
     );
@@ -122,7 +91,10 @@ export const KeyringLive = Layer.scoped(
         Effect.flatMap((keys) =>
           keys.seals.pending < FLUSH_SEALS_AT
             ? Effect.succeed(keys)
-            : Effect.zipRight(flush(keys.current.id), cache.get(scope))
+            : Effect.zipRight(
+                accounting.flush(keys.current.id),
+                cache.get(scope)
+              )
         ),
         Effect.withSpan("Keyring.forScope"),
         Effect.annotateLogs({ scope })
@@ -171,7 +143,7 @@ export const KeyringLive = Layer.scoped(
         const at = new Date(yield* Clock.currentTimeMillis);
         const destroyed = yield* store.destroyScope(scope, at);
         for (const id of destroyed) {
-          counters.delete(id);
+          accounting.forget(id);
         }
         yield* cache.invalidate(scope, "immediate");
         yield* Effect.logInfo("scope keys destroyed").pipe(
@@ -188,7 +160,7 @@ export const KeyringLive = Layer.scoped(
         const scope = yield* scopeOfKey(id);
         const at = new Date(yield* Clock.currentTimeMillis);
         yield* store.destroyKey(id, at);
-        counters.delete(id);
+        accounting.forget(id);
         if (Option.isSome(scope)) {
           yield* cache.invalidate(scope.value, "graceful");
         }
