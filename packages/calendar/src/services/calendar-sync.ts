@@ -40,7 +40,7 @@ const sameHash = (token: string | undefined, hash: string | null) =>
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
 
-// One day after a window listing, its far edge is a day short of 180 days.
+/* One day after a window listing, its far edge is a day short of 180 days. */
 const EXTEND_BEFORE = Duration.days(179);
 
 export interface CalendarSyncShape {
@@ -93,24 +93,29 @@ export const CalendarSyncLive = Layer.effect(
     const job = (
       accountId: string,
       name: string,
-      body: (account: CalendarAccount) => Effect.Effect<void, CalendarError>
+      body: (account: CalendarAccount) => JobResult
     ): JobResult =>
       Effect.gen(function* () {
         const account = yield* calendars.account(accountId);
         if (account?.active) {
-          yield* body(account).pipe(
-            withSyncSignals(resources.signals(account))
-          );
+          yield* body(account);
         }
       }).pipe(
         Effect.withSpan(`CalendarSync.${name}`),
         Effect.annotateLogs({ accountId })
       );
 
-    const withCalendar = (
+    const signalled =
+      (
+        body: (account: CalendarAccount) => Effect.Effect<void, CalendarError>
+      ) =>
+      (account: CalendarAccount) =>
+        body(account).pipe(withSyncSignals(resources.signals(account)));
+
+    const withCalendar = <E>(
       account: CalendarAccount,
       calendarId: string,
-      body: (calendar: StoredCalendar) => Effect.Effect<void, CalendarError>
+      body: (calendar: StoredCalendar) => Effect.Effect<void, E>
     ) =>
       Effect.flatMap(
         calendars.find(account.accountId, calendarId),
@@ -119,29 +124,33 @@ export const CalendarSyncLive = Layer.effect(
 
     return CalendarSync.of({
       backfill: (accountId) =>
-        job(accountId, "backfill", (account) =>
-          Effect.gen(function* () {
-            const entries = yield* provider.calendars(accountId);
-            const at = yield* DateTime.nowAsDate;
-            const stored = yield* calendars.replaceList(account, entries, at);
-            yield* resources.projectMeetings(accountId, at);
-            yield* Effect.forEach(
-              stored.filter((calendar) => calendar.selected),
-              (calendar) => {
-                const resource = resources.forCalendar(account, calendar);
-                return runner
-                  .syncNow(resource, "push")
-                  .pipe(
-                    Effect.zipRight(
-                      calendar.watchExpiresAt === null
-                        ? resource.watch
-                        : Effect.void
-                    )
-                  );
-              },
-              { discard: true }
-            );
-          })
+        job(
+          accountId,
+          "backfill",
+          signalled((account) =>
+            Effect.gen(function* () {
+              const entries = yield* provider.calendars(accountId);
+              const at = yield* DateTime.nowAsDate;
+              const stored = yield* calendars.replaceList(account, entries, at);
+              yield* resources.projectMeetings(accountId, at);
+              yield* Effect.forEach(
+                stored.filter((calendar) => calendar.selected),
+                (calendar) => {
+                  const resource = resources.forCalendar(account, calendar);
+                  return runner
+                    .syncNow(resource, "push")
+                    .pipe(
+                      Effect.zipRight(
+                        calendar.watchExpiresAt === null
+                          ? resource.watch
+                          : Effect.void
+                      )
+                    );
+                },
+                { discard: true }
+              );
+            })
+          )
         ),
       sync: (accountId, calendarId, trigger) =>
         job(accountId, "sync", (account) =>
@@ -150,11 +159,15 @@ export const CalendarSyncLive = Layer.effect(
           )
         ),
       renewWatch: (accountId, calendarId) =>
-        job(accountId, "renewWatch", (account) =>
-          withCalendar(
-            account,
-            calendarId,
-            (calendar) => resources.forCalendar(account, calendar).watch
+        job(
+          accountId,
+          "renewWatch",
+          signalled((account) =>
+            withCalendar(
+              account,
+              calendarId,
+              (calendar) => resources.forCalendar(account, calendar).watch
+            )
           )
         ),
       notify: (push) =>
