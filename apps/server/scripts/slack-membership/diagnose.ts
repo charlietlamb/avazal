@@ -65,7 +65,9 @@ const program = Effect.gen(function* () {
   };
   const preferences = yield* (yield* ChatPreferencesStore).get(owner);
   const snapshot = yield* (yield* ChatSidebarStore).snapshot(accountId);
-  const slack = slackReads(yield* (yield* ChatTokens).accessToken(accountId));
+  const slack = yield* slackReads(
+    yield* (yield* ChatTokens).accessToken(accountId)
+  );
   const self = yield* slack.self;
   const sources: Sources = {
     memberOf: yield* slack.memberOf,

@@ -1,37 +1,49 @@
-import { Data, Duration, Effect, Redacted, Schedule } from "effect";
+import { SlackConversation } from "@avazal/slack/conversation";
+import {
+  Config,
+  Data,
+  Duration,
+  Effect,
+  Redacted,
+  Schedule,
+  Schema,
+} from "effect";
 
-const SLACK_API = process.env.SLACK_API_URL ?? "https://slack.com/api";
+const slackApi = Config.string("SLACK_API_URL").pipe(
+  Config.withDefault("https://slack.com/api")
+);
 const PAGE = 200;
 const TYPES = "public_channel,private_channel";
 
-export interface SlackChannel {
-  readonly connected_team_ids?: readonly string[];
-  readonly context_team_id?: string;
-  readonly conversation_host_id?: string;
-  readonly id: string;
-  readonly is_archived?: boolean;
-  readonly is_ext_shared?: boolean;
-  readonly is_frozen?: boolean;
-  readonly is_member?: boolean;
-  readonly is_open?: boolean;
-  readonly is_org_shared?: boolean;
-  readonly is_pending_ext_shared?: boolean;
-  readonly is_private?: boolean;
-  readonly is_shared?: boolean;
-  readonly last_read?: string;
-  readonly name?: string;
-  readonly pending_connected_team_ids?: readonly string[];
-}
+const TeamIds = Schema.optional(Schema.Array(Schema.String));
 
-interface SlackReply {
-  readonly channel?: SlackChannel;
-  readonly channels?: readonly SlackChannel[];
-  readonly error?: string;
-  readonly members?: readonly string[];
-  readonly ok: boolean;
-  readonly response_metadata?: { readonly next_cursor?: string };
-  readonly user_id?: string;
-}
+const SlackChannel = SlackConversation.pipe(
+  Schema.extend(
+    Schema.Struct({
+      is_frozen: Schema.optional(Schema.Boolean),
+      conversation_host_id: Schema.optional(Schema.String),
+      context_team_id: Schema.optional(Schema.String),
+      connected_team_ids: TeamIds,
+      pending_connected_team_ids: TeamIds,
+    })
+  )
+);
+export type SlackChannel = typeof SlackChannel.Type;
+
+const SlackReply = Schema.Struct({
+  ok: Schema.Boolean,
+  error: Schema.optional(Schema.String),
+  channel: Schema.optional(SlackChannel),
+  channels: Schema.optional(Schema.Array(SlackChannel)),
+  members: Schema.optional(Schema.Array(Schema.String)),
+  response_metadata: Schema.optional(
+    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
+  ),
+  user_id: Schema.optional(Schema.String),
+});
+type SlackReply = typeof SlackReply.Type;
+
+const decodeReply = Schema.decodeUnknown(SlackReply);
 
 class SlackRefused extends Data.TaggedError("SlackRefused")<{
   readonly error: string;
@@ -44,10 +56,10 @@ const busyRetry = Schedule.spaced(Duration.seconds(15)).pipe(
   Schedule.intersect(Schedule.recurs(8))
 );
 
-export const slackReads = (token: Redacted.Redacted<string>) => {
+const readsAt = (api: string, token: Redacted.Redacted<string>) => {
   const call = (method: string, params: Record<string, string>) =>
     Effect.tryPromise(() =>
-      fetch(`${SLACK_API}/${method}`, {
+      fetch(`${api}/${method}`, {
         method: "POST",
         headers: { authorization: `Bearer ${Redacted.value(token)}` },
         body: new URLSearchParams(params),
@@ -57,7 +69,10 @@ export const slackReads = (token: Redacted.Redacted<string>) => {
       Effect.flatMap((response) =>
         response.status === 429
           ? Effect.fail(new SlackBusy())
-          : Effect.promise(() => response.json() as Promise<SlackReply>)
+          : Effect.promise(() => response.json()).pipe(
+              Effect.flatMap(decodeReply),
+              Effect.orDie
+            )
       ),
       Effect.retry({
         schedule: busyRetry,
@@ -133,3 +148,6 @@ export const slackReads = (token: Redacted.Redacted<string>) => {
       ),
   };
 };
+
+export const slackReads = (token: Redacted.Redacted<string>) =>
+  Effect.map(slackApi, (api) => readsAt(api, token));
