@@ -100,10 +100,11 @@ const makeSealedTables = Effect.gen(function* () {
       new Set(scopes),
       (scope) =>
         keyring.forScope(scope).pipe(
-          Effect.map((keys) => [scope, keys] as const),
-          Effect.catchTag("KeyDestroyed", () =>
-            Effect.succeed([scope, undefined] as const)
+          Effect.map((keys): ScopeKeys | KeyDestroyed => keys),
+          Effect.catchTag("KeyDestroyed", (destroyed) =>
+            Effect.succeed(destroyed)
           ),
+          Effect.map((keys) => [scope, keys] as const),
           Effect.orDie
         ),
       { concurrency: "unbounded" }
@@ -113,8 +114,8 @@ const makeSealedTables = Effect.gen(function* () {
     Effect.map(keysFor(rows.map(spec.scopeOf)), (loaded) =>
       rows.map((row) => {
         const keys = loaded.get(spec.scopeOf(row));
-        if (keys === undefined) {
-          throw new KeyDestroyed({ keyId: spec.scopeOf(row) });
+        if (keys === undefined || keys instanceof KeyDestroyed) {
+          throw keys ?? new KeyDestroyed({ keyId: spec.scopeOf(row) });
         }
         return sealRow(spec, keys, row) as Sealed<
           typeof spec.table,
@@ -129,7 +130,7 @@ const makeSealedTables = Effect.gen(function* () {
     Effect.map(keysFor(rows.map(spec.scopeOf)), (loaded) =>
       rows.flatMap((row) => {
         const keys = loaded.get(spec.scopeOf(row));
-        if (keys === undefined) {
+        if (keys === undefined || keys instanceof KeyDestroyed) {
           return [];
         }
         try {
@@ -151,7 +152,11 @@ const makeSealedTables = Effect.gen(function* () {
   ) =>
     Effect.map(keysFor([scope]), (loaded) => {
       const keys = loaded.get(scope);
-      return (keys === undefined ? undefined : use(keys)) ?? NOTHING;
+      return (
+        (keys === undefined || keys instanceof KeyDestroyed
+          ? undefined
+          : use(keys)) ?? NOTHING
+      );
     });
 
   return SealedTables.of({

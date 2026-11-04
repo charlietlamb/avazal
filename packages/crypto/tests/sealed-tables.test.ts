@@ -3,8 +3,9 @@ import { bytea } from "@avazal/db/columns";
 import { parseSearchQuery } from "@avazal/schema/search-query";
 import { integer, pgTable, text } from "drizzle-orm/pg-core";
 import { PgDialect } from "drizzle-orm/pg-core/dialect";
-import { Effect, Schema } from "effect";
+import { Cause, Effect, Exit, Schema } from "effect";
 import { Cipher } from "../src/cipher";
+import { KeyDestroyed } from "../src/errors";
 import { Keyring } from "../src/keyring";
 import { CryptoMemoryLive } from "../src/layers";
 import { orgScope } from "../src/scope";
@@ -115,6 +116,23 @@ describe("sealed tables", () => {
       })
     );
     expect(opened.map((row) => row.orgId)).toEqual(["org_b"]);
+  });
+
+  test("sealing into a destroyed scope dies with the destroyed key id", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const sealed = yield* SealedTables;
+        const keys = yield* (yield* Keyring).forScope(orgScope("org_a"));
+        yield* (yield* Keyring).destroy(orgScope("org_a"));
+        const exit = yield* Effect.exit(sealed.seal(Notes, [plain]));
+        const defect = Exit.isFailure(exit)
+          ? Cause.squash(exit.cause)
+          : undefined;
+        return { keyId: keys.current.id, defect };
+      }).pipe(Effect.provide(Live))
+    );
+    expect(result.defect).toBeInstanceOf(KeyDestroyed);
+    expect(result.defect).toMatchObject({ keyId: result.keyId });
   });
 
   test("a row moved to another id fails to open", async () => {
