@@ -1,12 +1,12 @@
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { Button } from "@avazal/ui/components/button";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { authClient, signOut } from "@/lib/auth-client";
+import { signOut, useSessionUser } from "@/lib/auth-client";
 
 export function Waitlist() {
   const router = useRouter();
-  const { data } = authClient.useSession();
+  const user = useSessionUser();
   useEffect(() => {
     const recheck = () => router.invalidate();
     window.addEventListener("focus", recheck);
@@ -18,17 +18,19 @@ export function Waitlist() {
       title="You're on the list"
     >
       <div className="flex flex-col items-center gap-2.5">
-        <button
-          className={buttonVariants({ variant: "outline", size: "lg" })}
-          onClick={() => signOut()}
-          type="button"
+        <Button
+          onClick={() =>
+            signOut().catch((error: unknown) =>
+              console.error("Sign out failed", error)
+            )
+          }
+          size="lg"
+          variant="outline"
         >
           Sign out
-        </button>
-        {data ? (
-          <p className="text-ink-faint text-xs">
-            Signed in as {data.user.email}
-          </p>
+        </Button>
+        {user ? (
+          <p className="text-ink-faint text-xs">Signed in as {user.email}</p>
         ) : null}
       </div>
     </AuthFrame>
