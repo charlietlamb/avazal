@@ -6,8 +6,8 @@ import { Presence } from "@avazal/schema/chat";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Match, Schema, Stream } from "effect";
+import { found } from "../../http/api-errors";
 import { hintStream, sessionCheck, sseResponse } from "../../http/hint-stream";
-import { found } from "./chat-errors";
 
 const encodePresences = Schema.encodeSync(Schema.Array(Presence));
 

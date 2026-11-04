@@ -6,7 +6,7 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { found } from "./chat-errors";
+import { found } from "../../http/api-errors";
 
 const messageLogs = (key: {
   readonly conversationId: string;

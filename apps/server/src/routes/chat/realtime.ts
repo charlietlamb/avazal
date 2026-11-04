@@ -5,7 +5,7 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
-import { found } from "./chat-errors";
+import { found } from "../../http/api-errors";
 
 export const RealtimeLive = HttpApiBuilder.group(
   AvazalApi,

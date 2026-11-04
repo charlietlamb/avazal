@@ -10,15 +10,12 @@ import {
   HttpServerResponse,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { notFound } from "../../http/api-errors";
 import {
   contentDisposition,
   SANDBOXED_FILE_HEADERS,
 } from "../../http/content-disposition";
-import {
-  attachmentsTooLarge,
-  gmailFailures,
-  notFound,
-} from "./provider-errors";
+import { attachmentsTooLarge, gmailFailures } from "./provider-errors";
 
 const OCTET_STREAM = "application/octet-stream";
 

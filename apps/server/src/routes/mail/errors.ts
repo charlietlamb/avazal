@@ -21,10 +21,10 @@ import { AlreadySent } from "@avazal/schema/outbox-api";
 import { InvalidSender } from "@avazal/schema/send-as";
 import { HttpApiError } from "@effect/platform";
 import { Effect, Match } from "effect";
+import { notFound } from "../../http/api-errors";
 import {
   gmailFailures,
   invalidSendTime,
-  notFound,
   sendFailures,
 } from "./provider-errors";
 

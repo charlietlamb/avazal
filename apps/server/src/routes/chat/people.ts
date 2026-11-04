@@ -14,7 +14,8 @@ import { UsergroupWriteResult } from "@avazal/schema/chat-usergroups";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Schema } from "effect";
-import { answered, found } from "./chat-errors";
+import { found } from "../../http/api-errors";
+import { answered } from "./chat-errors";
 import { journaled } from "./operation";
 
 export const ChatPeopleLive = HttpApiBuilder.group(

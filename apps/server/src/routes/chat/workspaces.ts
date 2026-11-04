@@ -11,16 +11,10 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
-import {
-  HttpApiBuilder,
-  HttpApiError,
-  HttpServerRequest,
-} from "@effect/platform";
+import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { found, notFound } from "../../http/api-errors";
 import { requirePermission } from "../../http/permit";
-import { found } from "./chat-errors";
-
-const notFound = () => Effect.fail(new HttpApiError.NotFound());
 
 export const ChatWorkspacesLive = HttpApiBuilder.group(
   AvazalApi,

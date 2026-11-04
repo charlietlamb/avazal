@@ -2,11 +2,10 @@ import type { StoredEventDetail } from "@avazal/calendar/calendar-events";
 import { CalendarReads } from "@avazal/calendar/calendar-reads";
 import { ContactBook } from "@avazal/contacts/contact-book";
 import { AvazalApi } from "@avazal/schema/avazal-api";
-import { ServerUnreachable } from "@avazal/schema/errors";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Option } from "effect";
-import { dependencyUnreachable } from "./mail/provider-errors";
+import { dependencyUnreachable, unreachable } from "../http/api-errors";
 
 const otherPeople = ({ attendees, organizer }: StoredEventDetail) => {
   const mine = new Set(
@@ -24,12 +23,9 @@ const otherPeople = ({ attendees, organizer }: StoredEventDetail) => {
   ];
 };
 
-const calendarUnreachable = () =>
-  Effect.fail(
-    new ServerUnreachable({
-      message: "Google Calendar is not reachable right now",
-    })
-  );
+const calendarUnreachable = unreachable(
+  "Google Calendar is not reachable right now"
+);
 
 export const CalendarLive = HttpApiBuilder.group(
   AvazalApi,

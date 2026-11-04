@@ -4,6 +4,7 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
+import { found } from "../http/api-errors";
 
 export const ContactsLive = HttpApiBuilder.group(
   AvazalApi,
@@ -27,10 +28,7 @@ export const ContactsLive = HttpApiBuilder.group(
         .handle("detail", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
             book.detail(member, path.contactId)
-          ).pipe(
-            Effect.flatMap(Effect.mapError(() => new HttpApiError.NotFound())),
-            Effect.withSpan("ContactsApi.detail")
-          )
+          ).pipe(found, Effect.withSpan("ContactsApi.detail"))
         )
         .handle("update", ({ path, payload }) =>
           Effect.gen(function* () {

@@ -3,7 +3,7 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { dependencyUnreachable, notFound } from "./provider-errors";
+import { dependencyUnreachable, notFound } from "../../http/api-errors";
 
 export const LabelsLive = HttpApiBuilder.group(
   AvazalApi,

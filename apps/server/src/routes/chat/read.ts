@@ -12,8 +12,9 @@ import {
   HttpServerRequest,
 } from "@effect/platform";
 import { Effect, Option } from "effect";
+import { found } from "../../http/api-errors";
 import { messageUrls, withRefs } from "../../refs/with-refs";
-import { answered, chatRejected, found } from "./chat-errors";
+import { answered, chatRejected } from "./chat-errors";
 import {
   fileOptions,
   fileResponse,
