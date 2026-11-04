@@ -14,6 +14,7 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import { serverClock } from "@avazal/schema/format-date";
 import { resolveAppAction } from "@avazal/slack/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
+import { plain } from "@avazal/testing/chat-board-builders";
 import { Clock, Effect, Option, Ref } from "effect";
 import { makeSandboxSurfaces } from "./chat-sandbox-surfaces";
 
@@ -25,10 +26,6 @@ const empty: ChangePage = { changes: [], next: Option.none() };
 const unavailable = Effect.fail(
   new Rejected({ reason: "Not available in the sandbox" })
 );
-
-const plain = (text: string): RichText => ({
-  blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
-});
 
 interface SandboxState {
   readonly files: ReadonlyMap<string, ChatFile>;
@@ -140,8 +137,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
         Effect.succeed(
           `https://sandbox.avazal.local/archives/${conversationId}/p${messageId.replace(".", "")}`
         ),
-      openDm: () =>
-        Effect.fail(new Rejected({ reason: "Not available in the sandbox" })),
+      openDm: () => unavailable,
       listChannels: () => Effect.succeed({ ...empty, memberCounts: new Map() }),
       createConversation: (request) =>
         Effect.gen(function* () {
