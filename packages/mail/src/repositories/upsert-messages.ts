@@ -48,20 +48,19 @@ const storedState = async (
   return new Map(opened.map((row) => [row.providerMessageId, row]));
 };
 
-const latestPerKey = <A>(
-  items: readonly A[],
-  key: (item: A) => string,
-  isNewer: (candidate: A, current: A) => boolean
-) => {
-  const latest = new Map<string, A>();
+const firstPerKey = <A>(items: readonly A[], key: (item: A) => string) => {
+  const first = new Map<string, A>();
   for (const item of items) {
-    const current = latest.get(key(item));
-    if (!current || isNewer(item, current)) {
-      latest.set(key(item), item);
+    if (!first.has(key(item))) {
+      first.set(key(item), item);
     }
   }
-  return [...latest.values()];
+  return [...first.values()];
 };
+
+const lastPerKey = <A>(items: readonly A[], key: (item: A) => string) => [
+  ...new Map(items.map((item) => [key(item), item] as const)).values(),
+];
 
 const storedThreads = async (
   tx: Tx,
@@ -87,10 +86,9 @@ const upsertThreads = async (
   account: Account,
   rows: readonly { header: ProviderMessage; ids: NewIds }[]
 ) => {
-  const firstPerThread = latestPerKey(
+  const firstPerThread = firstPerKey(
     rows,
-    (row) => row.header.providerThreadId,
-    () => false
+    (row) => row.header.providerThreadId
   );
   const known = await storedThreads(
     tx,
@@ -256,13 +254,12 @@ export const upsertMessages = async (
   now: Date,
   needsBody: boolean
 ) => {
-  const rows = latestPerKey(
+  const rows = lastPerKey(
     headers.flatMap((header, index) => {
       const ids = newIds[index];
       return ids === undefined ? [] : [{ header, ids }];
     }),
-    (row) => row.header.providerMessageId,
-    () => true
+    (row) => row.header.providerMessageId
   );
   if (rows.length === 0) {
     return [];

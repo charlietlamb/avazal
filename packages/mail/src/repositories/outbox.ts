@@ -134,17 +134,19 @@ const updatedEvent = (row: OutboxRow): MailEvent => ({
   attempts: row.attempts,
 });
 
-const recordUpdate = async (tx: Tx, row: OutboxRow, now: Date) => {
-  await appendEvents(
-    tx,
-    {
-      accountId: toMailAccountId(row.accountId),
-      organizationId: row.organizationId,
-    },
-    [updatedEvent(row)],
-    now
-  );
-  return row;
+const recordUpdates = async (tx: Tx, rows: readonly OutboxRow[], now: Date) => {
+  for (const row of rows) {
+    await appendEvents(
+      tx,
+      {
+        accountId: toMailAccountId(row.accountId),
+        organizationId: row.organizationId,
+      },
+      [updatedEvent(row)],
+      now
+    );
+  }
+  return rows;
 };
 
 const held = (lease: Lease) =>
@@ -201,7 +203,7 @@ export const OutboxRepositoryLive: Layer.Layer<
             .set({ ...set, updatedAt: now })
             .where(where)
             .returning();
-          return Promise.all(updated.map((row) => recordUpdate(tx, row, now)));
+          return recordUpdates(tx, updated, now);
         })
       );
 
@@ -235,9 +237,7 @@ export const OutboxRepositoryLive: Layer.Layer<
                       values.map((row) => ({ ...row, status: "scheduled" }))
                     )
                     .returning();
-                  return Promise.all(
-                    rows.map((row) => recordUpdate(tx, row, entry.now))
-                  );
+                  return recordUpdates(tx, rows, entry.now);
                 })
               )
             ),
