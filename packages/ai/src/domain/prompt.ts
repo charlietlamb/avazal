@@ -110,7 +110,7 @@ const offeredTimes = (times: readonly string[]) =>
     ? []
     : [
         `<times>\n${times.map((time) => `- ${time}`).join("\n")}\n</times>`,
-        `The owner's calendar is free at the times above. To offer them, write the token ${TIMES_TOKEN} on its own line where the times belong; it is replaced with exactly this list. Never write a day or time the owner can make yourself, and leave no gap for availability.`,
+        `These are open times to offer. Introduce them in the first person, such as "Here are some times that work for me:", then write the token ${TIMES_TOKEN} on its own line where the times belong; it is replaced with exactly this list. Never write a day or time yourself, and leave no gap for availability.`,
       ];
 
 export const draftPrompt = (input: PromptInput): DraftPrompt => {

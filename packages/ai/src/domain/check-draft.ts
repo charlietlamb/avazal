@@ -10,6 +10,7 @@ export const DraftRule = Schema.Literal(
   "deferred_answer",
   "assumed_availability",
   "inexact_times",
+  "third_person_owner",
   "url_shortener",
   "fake_reply",
   "hidden_text"
@@ -34,6 +35,8 @@ export const RULE_FEEDBACK: Readonly<Record<DraftRule, string>> = {
     'it said the owner can make a proposed day or time ("I can make Tuesday", "I\'m free on the 4th", "Tuesday works"), even with a gap after it. The owner\'s availability is not in the thread, so the gap must hold the whole availability answer and sit before the day: write "I\'m {{gap:1}} for the meeting on Tuesday" or "On Tuesday I\'m {{gap:1}}". Never write "I can make", "I\'m free", "I\'m available" or "works" next to the day',
   inexact_times:
     "it wrote a meeting time itself. Write the token {{times}} on its own line where the offered times go, since it becomes the exact list, and name no other day or time",
+  third_person_owner:
+    'it called the person writing "the owner", copying these instructions. Write in the first person, as "I" and "my calendar"',
   url_shortener:
     "it used a link shortener. Spam filters distrust shortened links, so never use bit.ly, tinyurl or similar",
   fake_reply:
@@ -183,6 +186,14 @@ const inexactTimes = (body: string, sources: CheckSources) =>
   sources.offeredTimes.length > 0 &&
   timesOfDay(withoutLabels(body, sources.offeredTimes)).length > 0;
 
+const OWNER_MENTION = /\bthe owner\b/i;
+const OWNER_CALENDAR =
+  /\bthe owner(?:['\u2019]s)? (?:calendar|schedule|availability|is free|is available|can make)\b/i;
+
+const narratesOwner = (body: string, corpus: string) =>
+  OWNER_CALENDAR.test(body) ||
+  (OWNER_MENTION.test(body) && !OWNER_MENTION.test(corpus));
+
 const RULES: readonly {
   readonly rule: DraftRule;
   readonly breaks: (
@@ -210,6 +221,10 @@ const RULES: readonly {
     breaks: assumesAvailability,
   },
   { rule: "inexact_times", breaks: inexactTimes },
+  {
+    rule: "third_person_owner",
+    breaks: (body, _, corpus) => narratesOwner(body, corpus),
+  },
 ];
 
 export const checkDraft = (
