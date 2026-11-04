@@ -19,12 +19,19 @@ const rfc5322Date = (date: Date) => date.toUTCString().replace("GMT", "+0000");
 const boundaryFor = (messageId: MessageId, prefix: "" | "mixed_") =>
   `=_avz_${prefix}${messageId.slice(1, -1).replace(NOT_BOUNDARY, "_")}`;
 
+type MultipartSubtype = "alternative" | "mixed";
+
+const multipartType = (subtype: MultipartSubtype, boundary: string) =>
+  `multipart/${subtype}; boundary="${boundary}"`;
+
+const textType = (contentType: string) => `${contentType}; charset=UTF-8`;
+
 const multipart = (
-  subtype: "alternative" | "mixed",
+  subtype: MultipartSubtype,
   boundary: string,
   parts: readonly (readonly string[])[]
 ) => [
-  `Content-Type: multipart/${subtype}; boundary="${boundary}"`,
+  `Content-Type: ${multipartType(subtype, boundary)}`,
   "",
   ...parts.flatMap((lines) => [`--${boundary}`, ...lines]),
   `--${boundary}--`,
@@ -33,7 +40,7 @@ const multipart = (
 const textPart = (contentType: string, content: string) => {
   const body = encodeBody(content);
   return [
-    `Content-Type: ${contentType}; charset=UTF-8`,
+    `Content-Type: ${textType(contentType)}`,
     `Content-Transfer-Encoding: ${body.encoding}`,
     "",
     body.text,
@@ -55,6 +62,16 @@ const contentLines = (email: ResolvedEmail) =>
         bodyLines(email),
         ...email.attachments.map(attachmentPart),
       ]);
+
+export const topContentType = (email: ResolvedEmail) => {
+  if (email.attachments.length > 0) {
+    return multipartType("mixed", boundaryFor(email.messageId, "mixed_"));
+  }
+  if (email.body.html !== undefined) {
+    return multipartType("alternative", boundaryFor(email.messageId, ""));
+  }
+  return textType("text/plain");
+};
 
 const optional = (name: string, value: string | undefined) =>
   value === undefined || value.trim() === ""

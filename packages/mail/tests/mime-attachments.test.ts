@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { AttachmentKey } from "@avazal/schema/attachment";
 import { EmailAddress } from "@avazal/schema/recipient";
-import { encodeMime } from "../src/domain/mime";
+import { encodeMime, topContentType } from "../src/domain/mime";
 import {
   type AttachmentFile,
   MessageId,
@@ -33,6 +33,7 @@ const email = (overrides: Partial<ResolvedEmail>): ResolvedEmail => ({
 });
 
 const DATE = new Date("2026-10-19T09:58:00.000Z");
+const TOP_CONTENT_TYPE = /^Content-Type: (.+)$/m;
 
 const content = (raw: string) => raw.split("MIME-Version: 1.0\r\n")[1];
 
@@ -150,5 +151,17 @@ describe("encodeMime attachments", () => {
 
     expect(lines.slice(0, -1).every((line) => line.length === 76)).toBe(true);
     expect(Buffer.from(lines.join(""), "base64")).toEqual(Buffer.from(bytes));
+  });
+
+  test("topContentType matches the top Content-Type header", () => {
+    for (const sample of [
+      email({}),
+      email({ body: { text: "Attached.", html: "<p>Attached.</p>" } }),
+      email({ attachments: [file("a.pdf", Buffer.from("x"))] }),
+    ]) {
+      expect(topContentType(sample)).toBe(
+        encodeMime(sample, DATE).match(TOP_CONTENT_TYPE)?.[1] ?? ""
+      );
+    }
   });
 });
