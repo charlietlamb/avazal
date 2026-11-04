@@ -27,6 +27,7 @@ import { BunRuntime } from "@effect/platform-bun";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Console, Duration, Effect, Layer, Redacted, Schema } from "effect";
+import { percentile } from "./percentile";
 
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -145,15 +146,6 @@ const QUERY_CLASSES = [
   "in channel",
   "from relevant",
 ];
-
-const percentile = (samples: readonly number[], p: number) => {
-  const sorted = [...samples].sort((a, b) => a - b);
-  return (
-    sorted[
-      Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))
-    ] ?? 0
-  );
-};
 
 type Viewer = Parameters<ChatDirectoryShape["search"]>[0];
 
@@ -308,11 +300,11 @@ const program = Effect.gen(function* () {
   }
   for (const [kind, times] of byClass) {
     yield* Console.log(
-      `[${LABEL}]   ${kind.padEnd(14)} p50 ${percentile(times, 50).toFixed(2)}ms p95 ${percentile(times, 95).toFixed(2)}ms`
+      `[${LABEL}]   ${kind.padEnd(14)} p50 ${percentile(times, 0.5).toFixed(2)}ms p95 ${percentile(times, 0.95).toFixed(2)}ms`
     );
   }
   yield* Console.log(
-    `[${LABEL}] search over ${MESSAGES} messages, ${QUERIES} queries: p50 ${percentile(samples, 50).toFixed(2)}ms p95 ${percentile(samples, 95).toFixed(2)}ms p99 ${percentile(samples, 99).toFixed(2)}ms, ${hits} hits`
+    `[${LABEL}] search over ${MESSAGES} messages, ${QUERIES} queries: p50 ${percentile(samples, 0.5).toFixed(2)}ms p95 ${percentile(samples, 0.95).toFixed(2)}ms p99 ${percentile(samples, 0.99).toFixed(2)}ms, ${hits} hits`
   );
 });
 

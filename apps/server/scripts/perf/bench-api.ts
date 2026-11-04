@@ -6,6 +6,7 @@ import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/interval";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../../tests/api-client";
 import { connectWithCalendar } from "../../tests/worker-harness";
+import { percentile } from "./percentile";
 
 const WARMUP = 30;
 const RUNS = 200;
@@ -153,11 +154,8 @@ if (!isScenario(name)) {
   process.exit(2);
 }
 const { budgetMs, timings } = await Effect.runPromise(SCENARIOS[name]);
-const sorted = timings.toSorted((a, b) => a - b);
-const percentile = (q: number) =>
-  sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
-const p95 = percentile(0.95);
+const p95 = percentile(timings, 0.95);
 console.log(
-  `${name}: p50 ${percentile(0.5).toFixed(1)}ms p95 ${p95.toFixed(1)}ms max ${percentile(1).toFixed(1)}ms (budget ${budgetMs}ms)`
+  `${name}: p50 ${percentile(timings, 0.5).toFixed(1)}ms p95 ${p95.toFixed(1)}ms max ${percentile(timings, 1).toFixed(1)}ms (budget ${budgetMs}ms)`
 );
 process.exit(p95 > budgetMs ? 1 : 0);

@@ -1,4 +1,5 @@
 import { browserSession, type CookieJar } from "@avazal/testing/auth-session";
+import { percentile } from "./percentile";
 
 const env = (name: string) => {
   const value = process.env[name];
@@ -155,13 +156,6 @@ const deliver = async (subject: string) =>
   (await fetch(`${FAKE_CONTROL}/deliver?subject=${subject}`).then((response) =>
     response.json()
   )) as { historyId: number; internalDate: number };
-
-const percentile = (values: number[], p: number) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return (
-    sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0
-  );
-};
 
 process.on("exit", () => server?.kill(9));
 await startServer();

@@ -13,6 +13,7 @@ import { BunRuntime } from "@effect/platform-bun";
 import { and, desc, eq } from "drizzle-orm";
 import { Console, Duration, Effect, Layer, Schema } from "effect";
 import { TEST_OWNER } from "../src/dev/seed/people";
+import { percentile } from "./perf/percentile";
 
 const BUDGET_MS = 20;
 const RUNS = 5;
@@ -30,8 +31,7 @@ const timed = <A>(label: string, run: Effect.Effect<A>) =>
       const [elapsed] = yield* Effect.timed(run);
       samples.push(Duration.toMillis(elapsed));
     }
-    const median =
-      [...samples].sort((a, b) => a - b)[Math.floor(RUNS / 2)] ?? 0;
+    const median = percentile(samples, 0.5);
     yield* Console.log(
       `${median <= BUDGET_MS ? "ok  " : "SLOW"} ${label.padEnd(28)} median ${median.toFixed(1)}ms`
     );
