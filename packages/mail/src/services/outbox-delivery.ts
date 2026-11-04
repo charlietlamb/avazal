@@ -9,10 +9,9 @@ import {
   Option,
   Schedule,
 } from "effect";
-import type { ProviderError } from "../domain/errors";
 import { needsRecheck, type OutboxEntry } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
-import { MailProvider } from "../ports/mail-provider";
+import { MailProvider, type ProviderError } from "../ports/mail-provider";
 import { OutboxSources } from "../ports/outbox-sources";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { type Lease, OutboxRepository } from "../repositories/outbox";
@@ -20,9 +19,7 @@ import { AttachmentStore } from "./attachment-store";
 import { OutboxConfig } from "./outbox-config";
 import { makeSettle } from "./outbox-settle";
 
-type SendError = Exclude<ProviderError, { readonly _tag: "CursorExpired" }>;
-
-const describe = Match.type<SendError>().pipe(
+const describe = Match.type<ProviderError>().pipe(
   Match.tagsExhaustive({
     RateLimited: () => "rate limited",
     Transient: ({ reason }) => reason,
@@ -33,7 +30,7 @@ const describe = Match.type<SendError>().pipe(
 
 const ATTACHMENT_CONCURRENCY = 4;
 
-const retryFloor = Match.type<SendError>().pipe(
+const retryFloor = Match.type<ProviderError>().pipe(
   Match.tag("RateLimited", ({ retryAfter }) => retryAfter),
   Match.orElse(() => Duration.zero)
 );
@@ -76,7 +73,7 @@ export const makeDelivery = Effect.gen(function* () {
   const retry = (
     entry: OutboxEntry,
     lease: Lease,
-    error: SendError,
+    error: ProviderError,
     now: Date
   ) =>
     Effect.gen(function* () {
