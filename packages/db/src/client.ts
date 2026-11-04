@@ -1,5 +1,5 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { Context, Effect, Layer, Redacted } from "effect";
+import { Context, Effect, Layer, Redacted, Runtime } from "effect";
 import { Pool } from "pg";
 import { DatabaseConfig } from "./config";
 import { schema } from "./schema";
@@ -13,11 +13,22 @@ export const DatabaseLive = Layer.scoped(
   Database,
   Effect.gen(function* () {
     const config = yield* DatabaseConfig;
+    const runtime = yield* Effect.runtime<never>();
     const pool = yield* Effect.acquireRelease(
-      Effect.sync(
-        () => new Pool({ connectionString: Redacted.value(config.url) })
-      ),
-      (pool) => Effect.promise(() => pool.end()).pipe(Effect.orDie)
+      Effect.sync(() => {
+        const created = new Pool({
+          connectionString: Redacted.value(config.url),
+        });
+        created.on("error", (error) =>
+          Runtime.runFork(runtime)(
+            Effect.logWarning("Database.pool idle client error").pipe(
+              Effect.annotateLogs({ error: String(error) })
+            )
+          )
+        );
+        return created;
+      }),
+      (pool) => Effect.promise(() => pool.end())
     );
 
     return drizzle(pool, { schema });
