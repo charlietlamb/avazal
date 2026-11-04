@@ -13,6 +13,7 @@ import type { ImportMode } from "@avazal/schema/chat";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import type { Session } from "@avazal/testing/auth-session";
 import { id } from "@avazal/testing/chat-board-builders";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";
@@ -32,9 +33,7 @@ export const SLACK = DEFAULT_WORKSPACE;
 
 const NOT_ID = /[^A-Z0-9]/g;
 
-const linkSlack = (
-  session: Effect.Effect.Success<ReturnType<typeof signUpWithSession>>
-) =>
+export const linkSlack = (session: Session) =>
   Effect.promise(async () => {
     const started = await session.post("/api/auth/oauth2/link", {
       providerId: "slack",

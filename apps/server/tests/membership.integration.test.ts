@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import {
+  chatAccount,
   invitation,
   mailAccount,
   member,
@@ -10,6 +11,7 @@ import {
   user,
 } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
+import { SlackFake } from "@avazal/slack-fake";
 import {
   browserSession,
   type Session,
@@ -19,6 +21,7 @@ import { it } from "@avazal/testing/effect-test";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "./api-client";
+import { linkSlack } from "./chat-write-harness";
 import { openWorkspace, signUpAndOpen } from "./worker-harness";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
@@ -86,6 +89,17 @@ const departures = (organizationId: string) =>
         .select({ userId: memberDeparture.userId })
         .from(memberDeparture)
         .where(eq(memberDeparture.organizationId, organizationId))
+    )
+  );
+
+const chatAccountsOf = (userId: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ id: chatAccount.id })
+        .from(chatAccount)
+        .where(eq(chatAccount.userId, userId))
+        .then((rows) => rows.length)
     )
   );
 
@@ -166,7 +180,7 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
   );
 
   it.effect(
-    "leaving records the departure and disconnects their mailboxes",
+    "leaving records the departure and disconnects their mailboxes and Slack",
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
@@ -176,6 +190,16 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
           "lee@leave.test",
           "member"
         );
+        const slack = yield* SlackFake;
+        yield* slack.addUser({
+          id: "U0LEAVER",
+          name: "lee",
+          realName: "Lee",
+          email: "lee@leave.test",
+        });
+        yield* slack.consentAs("U0LEAVER");
+        yield* linkSlack(leaver.session);
+        const chatAccountsBefore = yield* chatAccountsOf(leaver.userId);
         const mailboxId = toMailAccountId("macc_leaver");
         yield* Effect.promise(() =>
           db.insert(mailAccount).values({
@@ -203,15 +227,18 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
             .from(mailAccount)
             .where(eq(mailAccount.id, mailboxId))
         );
+        const chatAccountsAfter = yield* chatAccountsOf(leaver.userId);
 
         expect({
           left: left.status,
           departures: yield* departures(organizationId),
           mailbox: mailbox?.status,
+          chatAccounts: [chatAccountsBefore, chatAccountsAfter],
         }).toEqual({
           left: 200,
           departures: [{ userId: leaver.userId }],
           mailbox: "Disconnected",
+          chatAccounts: [1, 0],
         });
       }).pipe(Effect.scoped)
   );
