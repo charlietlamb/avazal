@@ -49,7 +49,15 @@ const harness = (watching: boolean, page = 2) => {
     }
   );
   const sent = () => updates.map(({ outboxId }) => String(outboxId));
-  return { feed, fetched, sent, failing, failures, log };
+  return {
+    feed: feed.hint,
+    resume: feed.resume,
+    fetched,
+    sent,
+    failing,
+    failures,
+    log,
+  };
 };
 
 describe("makeMailFeed", () => {
@@ -104,6 +112,33 @@ describe("makeMailFeed", () => {
     expect(failures).toEqual([
       { _tag: "thread.action_failed", threadId: "mthr_1", action: "archive" },
     ]);
+  });
+
+  test("resume delivers the update a failed catch-up missed", async () => {
+    const { feed, resume, sent, failing } = harness(true);
+    failing.next = 1;
+    await expect(feed(hint(10))).rejects.toThrow("502");
+    await resume();
+
+    expect(sent().slice(0, 2)).toEqual(["mout_5", "mout_10"]);
+  });
+
+  test("resume reads past a stale cursor until a page comes back empty", async () => {
+    const { feed, resume, fetched, sent } = harness(true);
+    await feed(hint(4));
+    await resume();
+
+    expect(fetched.slice(0, 3)).toEqual([0, 2, 4]);
+    expect(fetched.at(-1)).toBe(130);
+    expect(sent()).toHaveLength(26);
+  });
+
+  test("resume reads nothing while no send is being watched", async () => {
+    const { feed, resume, fetched } = harness(false);
+    await feed(hint(3));
+    await resume();
+
+    expect(fetched).toEqual([]);
   });
 
   test("only follows the cursor while no send is being watched", async () => {

@@ -45,41 +45,78 @@ export const makeMailFeed = (
   const cursors = new Map<string, number>();
   const queues = new Map<string, Promise<unknown>>();
 
-  const catchUp = async (accountId: string, target: number) => {
-    let after =
-      cursors.get(accountId) ?? Math.max(0, target - FIRST_HINT_LOOKBACK);
-    if (!listener.watching()) {
-      cursors.set(accountId, Math.max(after, target));
-      return;
+  const deliver = ({ events }: EventPage) => {
+    for (const event of events) {
+      Option.map(decodeEvent(event.payload), (decoded) =>
+        decoded._tag === "outbox.updated"
+          ? listener.updated(decoded)
+          : listener.failed(decoded)
+      );
     }
+  };
+
+  const readUntil = async (accountId: string, from: number, target: number) => {
+    let after = from;
+    cursors.set(accountId, after);
     while (after < target) {
-      const { events } = await fetchEvents(accountId, after);
-      for (const event of events) {
-        Option.map(decodeEvent(event.payload), (decoded) =>
-          decoded._tag === "outbox.updated"
-            ? listener.updated(decoded)
-            : listener.failed(decoded)
-        );
+      const page = await fetchEvents(accountId, after);
+      deliver(page);
+      const last = page.events.at(-1)?.seq;
+      if (last === undefined) {
+        cursors.set(accountId, Number.isFinite(target) ? target : after);
+        return;
       }
-      after = events.at(-1)?.seq ?? target;
+      after = last;
       cursors.set(accountId, after);
     }
   };
 
-  return (data: unknown) => {
-    const hint = Option.getOrNull(decodeHint(data));
-    if (hint === null) {
+  const catchUp = (accountId: string, target: number) => {
+    const after =
+      cursors.get(accountId) ?? Math.max(0, target - FIRST_HINT_LOOKBACK);
+    if (!listener.watching()) {
+      cursors.set(accountId, Math.max(after, target));
       return Promise.resolve();
     }
-    const run = (queues.get(hint.accountId) ?? Promise.resolve())
+    return readUntil(accountId, after, target);
+  };
+
+  const enqueue = (accountId: string, task: () => Promise<void>) => {
+    const run = (queues.get(accountId) ?? Promise.resolve())
       .catch(() => undefined)
-      .then(() => catchUp(hint.accountId, hint.seq));
-    queues.set(hint.accountId, run);
+      .then(task);
+    queues.set(accountId, run);
     return run;
+  };
+
+  return {
+    hint: (data: unknown) => {
+      const hint = Option.getOrNull(decodeHint(data));
+      if (hint === null) {
+        return Promise.resolve();
+      }
+      return enqueue(hint.accountId, () => catchUp(hint.accountId, hint.seq));
+    },
+    resume: async () => {
+      if (!listener.watching()) {
+        return;
+      }
+      await Promise.all(
+        [...cursors.keys()].map((accountId) =>
+          enqueue(accountId, () =>
+            readUntil(
+              accountId,
+              cursors.get(accountId) ?? 0,
+              Number.POSITIVE_INFINITY
+            )
+          )
+        )
+      );
+    },
   };
 };
 
-export const mailHint = makeMailFeed(
+export const mailFeed = makeMailFeed(
   {
     failed: ({ threadId }) => {
       if (threadActionWatch.watches(threadId)) {

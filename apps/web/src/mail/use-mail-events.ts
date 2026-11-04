@@ -2,8 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-api";
-import { connectMailEvents } from "@/mail/mail-event-source";
-import { mailHint } from "@/mail/mail-feed";
+import { connectMailEvents, reconnectDelay } from "@/mail/mail-event-source";
+import { mailFeed } from "@/mail/mail-feed";
 import { mailRefresher } from "@/mail/refresh-after-actions";
 
 const CLOCK_TICK_MS = 60_000;
@@ -20,15 +20,33 @@ export function useMailEvents() {
       refreshCalendar(queryClient);
       mail.refresh();
     };
+    let retries = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const resume = () => {
+      retry = undefined;
+      mailFeed.resume().then(() => {
+        retries = 0;
+      }, retryLater);
+    };
+    const retryLater = (error: unknown) => {
+      console.error("Mail event catch-up failed", error);
+      if (retry === undefined) {
+        retry = setTimeout(resume, reconnectDelay(retries, Math.random()));
+        retries += 1;
+      }
+    };
     const close = connectMailEvents({
       create: () => new EventSource("/v1/mail/events"),
       onCalendarChanged: () => refreshCalendar(queryClient),
       onContactsChanged: () =>
         queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
-      onOpen: refresh,
+      onOpen: () => {
+        refresh();
+        resume();
+      },
       onMessage: (data) => {
         refresh();
-        mailHint(data).catch(() => undefined);
+        mailFeed.hint(data).catch(retryLater);
       },
       random: Math.random,
       setTimer: (run, delay) => setTimeout(run, delay),
@@ -37,6 +55,7 @@ export function useMailEvents() {
     return () => {
       clearInterval(tick);
       mail.close();
+      clearTimeout(retry);
       close();
     };
   }, [queryClient]);
