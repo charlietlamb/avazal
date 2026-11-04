@@ -11,6 +11,8 @@
     "./calendars": "./src/repositories/calendars.ts",
     "./calendar-events": "./src/repositories/events.ts",
     "./event-time-columns": "./src/repositories/event-time-columns.ts",
+    "./calendar-config": "./src/services/calendar-config.ts",
+    "./calendar-wire": "./src/domain/calendar-wire.ts",
     "./google-calendar": "./src/services/google-calendar.ts",
     "./calendar-sync": "./src/services/calendar-sync.ts",
     "./calendar-channels": "./src/services/calendar-channels.ts",

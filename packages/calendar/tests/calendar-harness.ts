@@ -15,12 +15,10 @@ import { Clock, Duration, Effect, Layer, Option } from "effect";
 import type { CalendarJob } from "../src/domain/jobs";
 import { CalendarsLive } from "../src/repositories/calendars";
 import { CalendarEventsLive } from "../src/repositories/events";
+import { CalendarConfig } from "../src/services/calendar-config";
 import { CalendarJobs } from "../src/services/calendar-jobs";
 import { CalendarSyncLive } from "../src/services/calendar-sync";
-import {
-  CalendarConfig,
-  GoogleCalendarLive,
-} from "../src/services/google-calendar";
+import { GoogleCalendarLive } from "../src/services/google-calendar";
 
 const connections = makeConnectionsMemory();
 

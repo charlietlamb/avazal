@@ -1,14 +1,5 @@
-import { RateLimited, Transient } from "@avazal/google-sync/errors";
-import {
-  authorizedClient,
-  decodeGoogleJson,
-  logGoogleFailure,
-  retryAfter,
-} from "@avazal/google-sync/google-api";
-import {
-  errorReasons,
-  isRateLimited,
-} from "@avazal/google-sync/google-failure";
+import { Transient } from "@avazal/google-sync/errors";
+import { authorizedClient } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import {
@@ -16,19 +7,15 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import {
-  Chunk,
-  Config,
-  Context,
-  Duration,
-  Effect,
-  identity,
-  Layer,
-  Option,
-  Schema,
-  Stream,
-} from "effect";
+import { Chunk, Effect, identity, Layer, Option, Schema, Stream } from "effect";
 import { GoogleEvent } from "../domain/calendar-event";
+import {
+  CalendarList,
+  Channel,
+  EventsList,
+  FreeBusy,
+  Written,
+} from "../domain/calendar-wire";
 import {
   type CalendarError,
   CalendarProvider,
@@ -36,81 +23,14 @@ import {
   type EventsQuery,
   SyncTokenExpired,
 } from "../ports/calendar-provider";
+import { CalendarConfig } from "./calendar-config";
+import { readCalendarResponse } from "./calendar-response";
 
 const CALENDAR_PATH = "/calendar/v3";
 const PAGE_SIZE = 250;
-const DEFAULT_RETRY_AFTER = Duration.seconds(30);
-
-export interface CalendarConfigShape {
-  readonly apiUrl: string;
-  readonly requestTimeout: Duration.Duration;
-  readonly webhookUrl: Option.Option<string>;
-}
-
-export class CalendarConfig extends Context.Tag(
-  "@avazal/calendar/CalendarConfig"
-)<CalendarConfig, CalendarConfigShape>() {}
-
-export const CalendarConfigLive = Layer.effect(
-  CalendarConfig,
-  Config.all({
-    apiUrl: Config.string("GOOGLE_CALENDAR_API_URL").pipe(
-      Config.withDefault("https://www.googleapis.com")
-    ),
-    requestTimeout: Config.duration("GOOGLE_CALENDAR_REQUEST_TIMEOUT").pipe(
-      Config.withDefault(Duration.seconds(30))
-    ),
-    webhookUrl: Config.option(Config.string("GOOGLE_CALENDAR_WEBHOOK_URL")),
-  })
-);
-
-export const CalendarList = Schema.Struct({
-  items: Schema.Array(
-    Schema.Struct({
-      id: Schema.String,
-      summary: Schema.optional(Schema.String),
-      summaryOverride: Schema.optional(Schema.String),
-      timeZone: Schema.optional(Schema.String),
-      primary: Schema.optional(Schema.Boolean),
-      selected: Schema.optional(Schema.Boolean),
-      backgroundColor: Schema.optional(Schema.String),
-    })
-  ),
-  nextPageToken: Schema.optional(Schema.String),
-});
-
-export const EventsList = Schema.Struct({
-  items: Schema.Array(GoogleEvent),
-  nextPageToken: Schema.optional(Schema.String),
-  nextSyncToken: Schema.optional(Schema.String),
-});
-
-const FreeBusy = Schema.Struct({
-  calendars: Schema.Record({
-    key: Schema.String,
-    value: Schema.Struct({
-      busy: Schema.optionalWith(
-        Schema.Array(Schema.Struct({ start: Schema.Date, end: Schema.Date })),
-        { default: () => [] }
-      ),
-      errors: Schema.optionalWith(Schema.Array(Schema.Unknown), {
-        default: () => [],
-      }),
-    }),
-  }),
-});
-
-const Channel = Schema.Struct({
-  id: Schema.String,
-  resourceId: Schema.String,
-  expiration: Schema.NumberFromString,
-});
-
-const Written = Schema.Struct({ id: Schema.String, etag: Schema.String });
 
 const GONE = new Set([404, 410]);
 const ETAG_MISMATCH = 412;
-const UNREADABLE = "calendar response unreadable";
 
 const queryParams = (query: EventsQuery, pageToken: Option.Option<string>) => ({
   maxResults: String(PAGE_SIZE),
@@ -144,39 +64,6 @@ export const makeGoogleCalendar = Effect.gen(function* () {
     request: HttpClientRequest.HttpClientRequest
   ) => client(accountId as MailAccountId, request);
 
-  const read = <A, I>(
-    schema: Schema.Schema<A, I>,
-    response: HttpClientResponse.HttpClientResponse
-  ) =>
-    Effect.gen(function* () {
-      if (response.status === 429 || response.status === 403) {
-        const reasons = errorReasons(
-          yield* Effect.orElseSucceed(response.text, () => "")
-        );
-        if (!isRateLimited(response.status, reasons)) {
-          return yield* new Transient({
-            reason: `calendar responded ${response.status} ${reasons.join(" | ") || "forbidden"}`,
-          });
-        }
-        return yield* new RateLimited({
-          retryAfter: yield* retryAfter(
-            response.headers["retry-after"],
-            DEFAULT_RETRY_AFTER
-          ),
-        });
-      }
-      if (response.status >= 300) {
-        return yield* new Transient({
-          reason: `calendar responded ${response.status}`,
-        });
-      }
-      const body = yield* response.text.pipe(
-        Effect.tapError(logGoogleFailure(UNREADABLE)),
-        Effect.mapError(() => new Transient({ reason: UNREADABLE }))
-      );
-      return yield* decodeGoogleJson(schema, body, UNREADABLE);
-    });
-
   const eventsUrl = (calendarId: string) =>
     `${api}/calendars/${encodeURIComponent(calendarId)}/events`;
   const eventUrl = (calendarId: string, eventId: string) =>
@@ -204,7 +91,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       Effect.flatMap((response) =>
         GONE.has(response.status)
           ? Effect.succeedNone
-          : Effect.asSome(read(GoogleEvent, response))
+          : Effect.asSome(readCalendarResponse(GoogleEvent, response))
       )
     );
 
@@ -225,9 +112,9 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           )
         );
         if (response.status !== 409) {
-          return yield* read(Written, response);
+          return yield* readCalendarResponse(Written, response);
         }
-        return yield* read(
+        return yield* readCalendarResponse(
           Written,
           yield* authorized(
             accountId,
@@ -257,7 +144,9 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           )
         ).pipe(
           Effect.flatMap(
-            unlessChanged(eventId, (written) => read(Written, written))
+            unlessChanged(eventId, (written) =>
+              readCalendarResponse(Written, written)
+            )
           )
         );
       }).pipe(Effect.withSpan("CalendarProvider.respond")),
@@ -294,7 +183,9 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         )
       ).pipe(
         Effect.flatMap(
-          unlessChanged(event.id, (response) => read(Written, response))
+          unlessChanged(event.id, (response) =>
+            readCalendarResponse(Written, response)
+          )
         ),
         Effect.withSpan("CalendarProvider.patchEvent")
       ),
@@ -311,7 +202,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           unlessChanged(event.id, (response) =>
             response.status < 300 || GONE.has(response.status)
               ? Effect.void
-              : Effect.asVoid(read(Schema.Unknown, response))
+              : Effect.asVoid(readCalendarResponse(Schema.Unknown, response))
           )
         ),
         Effect.withSpan("CalendarProvider.deleteEvent")
@@ -324,7 +215,9 @@ export const makeGoogleCalendar = Effect.gen(function* () {
             HttpClientRequest.setUrlParams(pageToken ? { pageToken } : {})
           )
         ).pipe(
-          Effect.flatMap((response) => read(CalendarList, response)),
+          Effect.flatMap((response) =>
+            readCalendarResponse(CalendarList, response)
+          ),
           Effect.map(
             (page) =>
               [
@@ -342,14 +235,14 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       Effect.gen(function* () {
         const response = yield* authorized(
           accountId,
-          HttpClientRequest.get(
-            `${api}/calendars/${encodeURIComponent(calendarId)}/events`
-          ).pipe(HttpClientRequest.setUrlParams(queryParams(query, pageToken)))
+          HttpClientRequest.get(eventsUrl(calendarId)).pipe(
+            HttpClientRequest.setUrlParams(queryParams(query, pageToken))
+          )
         );
         if (response.status === 410) {
           return yield* new SyncTokenExpired();
         }
-        const page = yield* read(EventsList, response);
+        const page = yield* readCalendarResponse(EventsList, response);
         return {
           items: page.items,
           nextPageToken: Option.fromNullable(page.nextPageToken),
@@ -362,9 +255,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
     watch: (accountId, calendarId, channel) =>
       authorized(
         accountId,
-        HttpClientRequest.post(
-          `${api}/calendars/${encodeURIComponent(calendarId)}/events/watch`
-        ).pipe(
+        HttpClientRequest.post(`${eventsUrl(calendarId)}/watch`).pipe(
           HttpClientRequest.bodyUnsafeJson({
             id: channel.id,
             type: "web_hook",
@@ -373,7 +264,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           })
         )
       ).pipe(
-        Effect.flatMap((response) => read(Channel, response)),
+        Effect.flatMap((response) => readCalendarResponse(Channel, response)),
         Effect.map((created) => ({
           id: created.id,
           resourceId: created.resourceId,
@@ -392,7 +283,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           })
         )
       ).pipe(
-        Effect.flatMap((response) => read(FreeBusy, response)),
+        Effect.flatMap((response) => readCalendarResponse(FreeBusy, response)),
         Effect.map(
           ({ calendars }) =>
             new Map(

@@ -32,7 +32,7 @@ import {
 } from "../repositories/calendars";
 import { CalendarEvents } from "../repositories/events";
 import { makeCalendarChannels } from "./calendar-channels";
-import { CalendarConfig } from "./google-calendar";
+import { CalendarConfig } from "./calendar-config";
 
 const DAY_MS = 86_400_000;
 const DAYS_BACK = 30;

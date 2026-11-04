@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { CalendarList, EventsList } from "@avazal/calendar/google-calendar";
+import { CalendarList, EventsList } from "@avazal/calendar/calendar-wire";
 import {
   HistoryList,
   Message,

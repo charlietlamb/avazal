@@ -1,6 +1,6 @@
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationBrandLive } from "@avazal/auth/organization-brand";
-import { CalendarConfigLive } from "@avazal/calendar/google-calendar";
+import { CalendarConfigLive } from "@avazal/calendar/calendar-config";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";

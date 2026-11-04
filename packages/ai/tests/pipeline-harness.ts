@@ -1,9 +1,7 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { BillingOff } from "@avazal/billing/billing";
-import {
-  CalendarConfig,
-  GoogleCalendarLive,
-} from "@avazal/calendar/google-calendar";
+import { CalendarConfig } from "@avazal/calendar/calendar-config";
+import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
