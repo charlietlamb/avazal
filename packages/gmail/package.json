@@ -20,7 +20,9 @@
     "probe": "bun --env-file=../../.env --env-file=../../.env.local run scripts/probe.ts"
   },
   "dependencies": {
+    "@avazal/google-sync": "workspace:*",
     "@avazal/mail": "workspace:*",
+    "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "effect": "catalog:",
     "iconv-lite": "catalog:"
@@ -32,8 +34,6 @@
     "@avazal/db": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail-fake": "workspace:*",
-    "@avazal/google-sync": "workspace:*",
-    "@avazal/schema": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
