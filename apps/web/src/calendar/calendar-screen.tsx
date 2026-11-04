@@ -18,6 +18,7 @@ import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
 import { EventPane } from "@/calendar/event-pane";
 import { EventSelectionContext } from "@/calendar/event-selection";
+import { settlingPollMs } from "@/calendar/settling-poll";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
@@ -57,8 +58,6 @@ export interface CalendarScreenProps extends CalendarPlace {
   readonly user: SidebarUserInfo | null;
 }
 
-const SETTLING_POLL_MS = 1000;
-
 export function CalendarScreen({
   date,
   eventId,
@@ -78,7 +77,7 @@ export function CalendarScreen({
     ...calendarsQuery(),
     refetchInterval: (query) =>
       connected === true && query.state.data?.length === 0
-        ? SETTLING_POLL_MS
+        ? settlingPollMs(query.state.dataUpdateCount)
         : false,
   });
   const queryClient = useQueryClient();
