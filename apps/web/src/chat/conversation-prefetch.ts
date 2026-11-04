@@ -207,9 +207,10 @@ const warmConversations = async (
   sidebar: SidebarPage
 ) => {
   for (const conversationId of conversationsWorthWarming(sidebar)) {
-    await prefetchMessages(queryClient, workspace.id, conversationId).catch(
-      () => undefined
-    );
+    await Promise.all([
+      prefetchMessages(queryClient, workspace.id, conversationId),
+      warmTabs(queryClient, workspace, conversationId),
+    ]).catch(() => undefined);
   }
 };
 
