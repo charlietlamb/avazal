@@ -1,5 +1,5 @@
 import { URL_SHORTENER_HOSTS } from "@avazal/schema/deliverability";
-import type { Draft } from "@avazal/schema/mail-ai";
+import { type Draft, GAP_TOKEN } from "@avazal/schema/mail-ai";
 import { Either, Schema } from "effect";
 
 export const DraftRule = Schema.Literal(
@@ -55,7 +55,6 @@ export interface CheckSources {
   readonly texts: readonly string[];
 }
 
-const GAP_TOKEN = /\{\{gap:\d+\}\}/g;
 const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
 const PHONE = /\+?\d[\d\s().-]{6,}\d/;
 const NUMBER = /\d+(?:[.,:]\d+)*/g;

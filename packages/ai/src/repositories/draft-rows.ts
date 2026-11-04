@@ -2,7 +2,7 @@ import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import { lockAccount, type Tx } from "@avazal/mail/event-log";
+import { lockAccount, type RunEffect, type Tx } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
 import {
@@ -15,7 +15,6 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { acceptsGenerated, isOpen } from "../domain/draft-write";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
-import type { RunEffect } from "./run-effect";
 import { sealOne } from "./seal-one";
 
 type Db = typeof Database.Service;

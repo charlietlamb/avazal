@@ -1,4 +1,5 @@
 import { stripQuotedAndSignature, truncate } from "./excerpt";
+import { stripMarkup } from "./neutralize";
 
 const THREAD_MESSAGES = 10;
 const LATEST_CHARS = 3000;
@@ -11,17 +12,8 @@ export interface PromptMessage {
   readonly text: string;
 }
 
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
-const HTML_TAG = /<\/?[a-z][^>]*>/gi;
-const ZERO_WIDTH = /[​-‍⁠﻿]/g;
-
 export const asData = (text: string) =>
-  text
-    .replace(HTML_COMMENT, " ")
-    .replace(HTML_TAG, " ")
-    .replace(ZERO_WIDTH, "")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+  stripMarkup(text).replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 export const asAttribute = (text: string) => asData(text).replaceAll('"', "'");
 

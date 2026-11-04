@@ -1,11 +1,11 @@
 import {
   type DraftStatus,
   draftPreview,
+  GAP_TOKEN,
   gapTokenIds,
   type ThreadDraftSummary,
 } from "@avazal/schema/mail-ai";
 
-const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
 const WHITESPACE = /\s+/g;
 
 const fillGaps = (body: string, values: Readonly<Record<string, string>>) =>

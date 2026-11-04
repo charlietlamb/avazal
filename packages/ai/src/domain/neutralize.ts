@@ -36,14 +36,14 @@ const AIMED_AT_A_MACHINE = [
 const aimedAtAMachine = (sentence: string) =>
   AIMED_AT_A_MACHINE.some((pattern) => pattern.test(sentence));
 
+export const stripMarkup = (text: string) =>
+  text
+    .replace(HTML_COMMENT, " ")
+    .replace(HTML_TAG, " ")
+    .replace(ZERO_WIDTH, "");
+
 export const neutralizeInstructions = (text: string) =>
-  (
-    text
-      .replace(HTML_COMMENT, " ")
-      .replace(HTML_TAG, " ")
-      .replace(ZERO_WIDTH, "")
-      .match(SENTENCE) ?? []
-  )
+  (stripMarkup(text).match(SENTENCE) ?? [])
     .filter((sentence) => !aimedAtAMachine(sentence))
     .join("")
     .replace(SPACE_BEFORE_NEWLINE, "\n")

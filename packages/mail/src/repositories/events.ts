@@ -19,8 +19,10 @@ import {
 type Db = typeof Database.Service;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
+export type RunEffect = <A>(effect: Effect.Effect<A>) => Promise<A>;
+
 export interface Sealing {
-  readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;
+  readonly run: RunEffect;
   readonly sealed: typeof SealedTables.Service;
 }
 

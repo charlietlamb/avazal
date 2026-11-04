@@ -1,7 +1,7 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { memberSettings, smartLabel } from "@avazal/db/schema";
-import type { Tx } from "@avazal/mail/event-log";
+import type { RunEffect, Tx } from "@avazal/mail/event-log";
 import {
   MAX_SMART_LABELS,
   SmartLabel,
@@ -12,7 +12,6 @@ import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { ownSettings, settingsTarget } from "./member-settings";
-import type { RunEffect } from "./run-effect";
 import { sealOne } from "./seal-one";
 import { SmartLabels } from "./sealed-tables";
 
@@ -105,7 +104,11 @@ export const seedLabels = (
     );
   });
 
-const ownedLabels = (db: Db | Tx, sealed: SealedTablesShape, userId: string) =>
+export const listLabels = (
+  db: Db | Tx,
+  sealed: SealedTablesShape,
+  userId: string
+) =>
   Effect.promise(() =>
     db
       .select(labelColumns)
@@ -119,9 +122,6 @@ const ownedLabels = (db: Db | Tx, sealed: SealedTablesShape, userId: string) =>
     )
   );
 
-export const listLabels = (db: Db, sealed: SealedTablesShape, userId: string) =>
-  ownedLabels(db, sealed, userId);
-
 const lockedLabels = async (
   tx: Tx,
   sealed: SealedTablesShape,
@@ -131,7 +131,7 @@ const lockedLabels = async (
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${`smart_labels:${userId}`}))`
   );
-  return run(ownedLabels(tx, sealed, userId));
+  return run(listLabels(tx, sealed, userId));
 };
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();

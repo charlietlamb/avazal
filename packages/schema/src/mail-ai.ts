@@ -148,7 +148,7 @@ export const Gap = Schema.Struct({
 });
 export type Gap = typeof Gap.Type;
 
-const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
+export const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
 
 export const gapTokenIds = (body: string): readonly number[] =>
   [...body.matchAll(GAP_TOKEN)].map((match) => Number(match[1]));
