@@ -38,8 +38,6 @@ const seedRecipient = (who: Person) =>
 
 const WATCH_LIFETIME = Duration.days(7);
 
-const query = <A>(run: () => Promise<A>) => Effect.promise(run);
-
 export const upsertIdentity = (now: Date) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -48,7 +46,7 @@ export const upsertIdentity = (now: Date) =>
       organization: makeId("org"),
       member: makeId("mem"),
     });
-    return yield* query(() =>
+    return yield* Effect.promise(() =>
       db.transaction(async (tx) => {
         const [owner] = await tx
           .insert(user)
@@ -99,7 +97,7 @@ const resetMail = (owner: Session) =>
   Effect.gen(function* () {
     const db = yield* Database;
     yield* refuseRealConnections(owner.organizationId);
-    yield* query(() =>
+    yield* Effect.promise(() =>
       db.transaction(async (tx) => {
         await tx
           .delete(mailAccount)
@@ -220,7 +218,7 @@ export const seedTestOrg = seedOrgWith(SEED_CASES);
 
 const seededOwner = Effect.gen(function* () {
   const db = yield* Database;
-  const [row] = yield* query(() =>
+  const [row] = yield* Effect.promise(() =>
     db
       .select({
         userId: user.id,
@@ -251,7 +249,7 @@ const seededOwner = Effect.gen(function* () {
 const opensUnderCurrentKeys = (owner: Session) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const [sealed] = yield* query(() =>
+    const [sealed] = yield* Effect.promise(() =>
       db
         .select({ threadId: mailMessage.threadId })
         .from(mailMessageBody)
