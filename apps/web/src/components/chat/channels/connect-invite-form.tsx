@@ -5,7 +5,7 @@ import { Checkbox } from "@avazal/ui/components/checkbox";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
 import { Schema } from "effect";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { FIELD, FIELD_INPUT, FIELD_LABEL } from "./field-styles";
 
 export function ConnectInviteForm({

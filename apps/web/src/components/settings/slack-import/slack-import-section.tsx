@@ -1,10 +1,10 @@
 import type { ImportMode } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { SettingsNotice } from "@/components/settings/settings-notice";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { ChannelImportList } from "@/components/settings/slack-import/channel-import-list";
@@ -14,23 +14,6 @@ const MODE_LABELS: Record<ImportMode, string> = {
   all: "All channels",
   selected: "Only channels I pick",
 };
-
-function Notice({
-  description,
-  title,
-}: {
-  readonly description: string;
-  readonly title: string;
-}) {
-  return (
-    <EmptyState variant="boxed">
-      <EmptyState.Content>
-        <EmptyState.Title>{title}</EmptyState.Title>
-        <EmptyState.Description>{description}</EmptyState.Description>
-      </EmptyState.Content>
-    </EmptyState>
-  );
-}
 
 export function SlackImportSection() {
   const slackImport = useSlackImport();
@@ -44,7 +27,7 @@ export function SlackImportSection() {
   const body = () => {
     if (slackImport.organization.data !== undefined && !slackImport.manager) {
       return (
-        <Notice
+        <SettingsNotice
           description="Only workspace owners and admins can change which channels are imported."
           title="Admins only"
         />
@@ -52,7 +35,7 @@ export function SlackImportSection() {
     }
     if (workspaceId === null) {
       return (
-        <Notice
+        <SettingsNotice
           description="Connect Slack from the chat rail to choose which channels Avazal imports."
           title="No Slack workspace"
         />

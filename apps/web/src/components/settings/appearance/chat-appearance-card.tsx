@@ -5,7 +5,7 @@ import type {
 } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
 

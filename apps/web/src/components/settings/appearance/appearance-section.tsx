@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { ChatAppearanceCard } from "@/components/settings/appearance/chat-appearance-card";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { SettingsSection } from "@/components/settings/settings-section";

@@ -1,7 +1,7 @@
 import { List } from "@avazal/ui/components/list";
 import { reminderClock, reminderTimes } from "@/chat/reminder-times";
 import { useNotificationPrefs } from "@/components/chat/prefs/notification-prefs-context";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsLane } from "@/components/settings/settings-lane";
 
 export function ReminderTimeRow() {
