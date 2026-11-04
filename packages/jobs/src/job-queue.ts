@@ -4,6 +4,7 @@ import {
   DeleteMessageCommand,
   type Message,
   ReceiveMessageCommand,
+  SendMessageBatchCommand,
   SendMessageCommand,
   type SQSClient,
 } from "@aws-sdk/client-sqs";
@@ -28,6 +29,7 @@ import {
 } from "./job-queue-config";
 import { SqsClient } from "./sqs-client";
 import {
+  batchEntries,
   deferUntilOf,
   groupOf,
   isFifoQueue,
@@ -45,6 +47,8 @@ const RECEIVE_BACKOFF = Schedule.exponential("1 second").pipe(
   Schedule.jittered
 );
 const RESEND_AFTER_RECEIVES = 3;
+const SEND_BATCH_SIZE = 10;
+const SEND_BATCH_CONCURRENCY = 4;
 
 export interface Envelope {
   readonly body: string;
@@ -78,6 +82,9 @@ export interface JobQueueShape {
     handle: (delivery: Delivery) => Effect.Effect<Outcome, unknown, R>
   ) => Effect.Effect<void, never, R>;
   readonly send: (envelope: Envelope) => Effect.Effect<void, JobQueueError>;
+  readonly sendBatch: (
+    envelopes: readonly Envelope[]
+  ) => Effect.Effect<void, JobQueueError>;
 }
 
 export class JobQueue extends Context.Tag("@avazal/jobs/JobQueue")<
@@ -142,21 +149,54 @@ export const makeJobQueue = (
         )
       ).pipe(Effect.asVoid);
 
+    const outgoing = (envelope: Envelope, now: number): OutgoingMessage => {
+      const delay =
+        envelope.delaySeconds === undefined
+          ? undefined
+          : delaySeconds(envelope.delaySeconds);
+      return {
+        ...envelope,
+        delaySeconds: delay,
+        deferUntil:
+          fifo && delay !== undefined && delay > 0
+            ? now + delay * 1000
+            : undefined,
+      };
+    };
+
     const enqueue = (envelope: Envelope) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        send(outgoing(envelope, now))
+      );
+
+    const sendChunk = (envelopes: readonly Envelope[]) =>
       Effect.gen(function* () {
-        const delay =
-          envelope.delaySeconds === undefined
-            ? undefined
-            : delaySeconds(envelope.delaySeconds);
         const now = yield* Clock.currentTimeMillis;
-        yield* send({
-          ...envelope,
-          delaySeconds: delay,
-          deferUntil:
-            fifo && delay !== undefined && delay > 0
-              ? now + delay * 1000
-              : undefined,
-        });
+        const output = yield* sqs("send batch failed", (abortSignal) =>
+          client.send(
+            new SendMessageBatchCommand({
+              QueueUrl,
+              Entries: batchEntries(
+                QueueUrl,
+                envelopes.map((envelope) => outgoing(envelope, now))
+              ),
+            }),
+            { abortSignal }
+          )
+        );
+        const failed = output.Failed ?? [];
+        if (failed.length > 0) {
+          return yield* new JobQueueError({
+            reason: "send batch failed",
+            cause: failed.map((entry) => entry.Code),
+          });
+        }
+      });
+
+    const enqueueBatch = (envelopes: readonly Envelope[]) =>
+      Effect.forEach(Arr.chunksOf(envelopes, SEND_BATCH_SIZE), sendChunk, {
+        concurrency: SEND_BATCH_CONCURRENCY,
+        discard: true,
       });
 
     const heartbeat = (message: Message) =>
@@ -322,6 +362,11 @@ export const makeJobQueue = (
         enqueue(envelope).pipe(
           Effect.withSpan("JobQueue.send"),
           Effect.annotateLogs({ groupId: envelope.groupId })
+        ),
+      sendBatch: (envelopes) =>
+        enqueueBatch(envelopes).pipe(
+          Effect.withSpan("JobQueue.sendBatch"),
+          Effect.annotateLogs({ envelopes: envelopes.length })
         ),
       consume: (handle) =>
         consume(handle).pipe(Effect.withSpan("JobQueue.consume")),

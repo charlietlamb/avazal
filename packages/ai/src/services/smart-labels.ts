@@ -27,10 +27,7 @@ export interface SmartLabelsShape {
   readonly create: (
     owner: Session,
     input: SmartLabelInput
-  ) => Effect.Effect<
-    SmartLabel,
-    LabelLimitReached | LabelNameTaken | Transient
-  >;
+  ) => Effect.Effect<SmartLabel, LabelLimitReached | LabelNameTaken>;
   readonly list: (owner: Session) => Effect.Effect<readonly SmartLabel[]>;
   readonly preview: (
     owner: Session,
@@ -44,7 +41,7 @@ export interface SmartLabelsShape {
     owner: Session,
     labelId: SmartLabelId,
     input: SmartLabelInput
-  ) => Effect.Effect<SmartLabel, LabelNotFound | LabelNameTaken | Transient>;
+  ) => Effect.Effect<SmartLabel, LabelNotFound | LabelNameTaken>;
 }
 
 export class SmartLabels extends Context.Tag("@avazal/ai/SmartLabels")<
@@ -107,7 +104,12 @@ export const SmartLabelsLive = Layer.effect(
       Effect.gen(function* () {
         const result = yield* Effect.flatMap(write, saved);
         if (asksDifferently(result.previous, result.label)) {
-          yield* backfill(owner);
+          yield* backfill(owner).pipe(
+            Effect.tapErrorCause((cause) =>
+              Effect.logWarning("smart label backfill not queued", cause)
+            ),
+            Effect.ignore
+          );
         }
         return result.label;
       }).pipe(Effect.provide(services));

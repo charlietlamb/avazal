@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { localstackSqs, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestQueue } from "@avazal/testing/test-queue";
-import { Duration, Effect, Layer } from "effect";
+import { Array as Arr, Duration, Effect, Layer } from "effect";
 import {
   type Delivery,
   delaySeconds,
@@ -104,6 +104,33 @@ it.live(StandardQueue)("JobQueue on a standard queue", (it) => {
         expect([-3, 0, 1.2, 900, 1200].map(delaySeconds)).toEqual([
           0, 0, 2, 900, 900,
         ]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "sends a batch larger than one SQS call and delivers every message",
+    () =>
+      Effect.gen(function* () {
+        const queue = yield* JobQueue;
+        const sent = Arr.range(1, 23).map((index) => `batch-${index}`);
+        const seen: string[] = [];
+        yield* queue.sendBatch(
+          sent.map((body) => ({ groupId: "acct", deduplicationId: body, body }))
+        );
+        yield* Effect.forkScoped(
+          queue.consume((delivery) =>
+            Effect.sync(() => {
+              seen.push(delivery.body);
+              return Outcome.Done();
+            })
+          )
+        );
+        const start = Date.now();
+        while (seen.length < sent.length && Date.now() - start < 15_000) {
+          yield* Effect.sleep(Duration.millis(100));
+        }
+
+        expect([...seen].sort()).toEqual([...sent].sort());
       }).pipe(Effect.scoped)
   );
 

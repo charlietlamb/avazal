@@ -21,19 +21,13 @@ export const LabelsApiLive = HttpApiBuilder.group(
         .handle("create", ({ payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             labels.create(member, payload)
-          ).pipe(
-            Effect.catchTag("Transient", dependencyUnreachable),
-            Effect.withSpan("LabelsApi.create")
-          )
+          ).pipe(Effect.withSpan("LabelsApi.create"))
         )
         .handle("update", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             labels.update(member, path.labelId, payload)
           ).pipe(
-            Effect.catchTags({
-              LabelNotFound: notFound,
-              Transient: dependencyUnreachable,
-            }),
+            Effect.catchTag("LabelNotFound", notFound),
             Effect.withSpan("LabelsApi.update"),
             Effect.annotateLogs({ labelId: path.labelId })
           )
