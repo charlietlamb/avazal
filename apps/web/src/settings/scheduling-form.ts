@@ -1,8 +1,4 @@
-import {
-  type TimeZone,
-  type Weekday,
-  WeeklyRange,
-} from "@avazal/schema/scheduling";
+import { TimeZone, type Weekday, WeeklyRange } from "@avazal/schema/scheduling";
 import { plural } from "@avazal/ui/lib/plural";
 import { Either, Option, ParseResult, Schema } from "effect";
 
@@ -138,8 +134,8 @@ export const BUFFER_OPTIONS = [0, 5, 10, 15, 30] as const;
 export const NOTICE_OPTIONS = [0, 60, 120, 240, 480, 1440, 2880] as const;
 
 export const timeZoneOptions = (current: TimeZone): readonly TimeZone[] =>
-  [...new Set(["UTC", current, ...Intl.supportedValuesOf("timeZone")])].sort(
-    (a, b) => a.localeCompare(b)
-  ) as TimeZone[];
+  [...new Set(["UTC", current, ...Intl.supportedValuesOf("timeZone")])]
+    .filter(Schema.is(TimeZone))
+    .sort((a, b) => a.localeCompare(b));
 
 export const timeZoneLabel = (zone: string) => zone.replaceAll("_", " ");
