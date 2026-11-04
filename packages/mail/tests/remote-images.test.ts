@@ -1,4 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { once } from "node:events";
+import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
 import { Effect, Either } from "effect";
 import { isPublicAddress } from "../src/domain/remote-image";
 import { makeRemoteImages } from "../src/services/remote-images";
@@ -37,7 +40,20 @@ const server: ReturnType<typeof Bun.serve> = Bun.serve({
   },
 });
 
-afterAll(() => server.stop(true));
+const trickled: IncomingMessage[] = [];
+const trickle = createServer((request, response) => {
+  trickled.push(request);
+  response.writeHead(200, { "content-type": "image/png" });
+  response.write(PNG);
+});
+trickle.listen(0);
+const tricklePort = () => (trickle.address() as AddressInfo).port;
+
+afterAll(() => {
+  server.stop(true);
+  trickle.closeAllConnections();
+  trickle.close();
+});
 
 const ADDRESSES: Record<string, readonly string[]> = {
   localhost: ["127.0.0.1"],
@@ -135,6 +151,23 @@ describe("RemoteImages", () => {
     for (const path of ["/page", "/svg", "/huge", "/nope"]) {
       expect(Either.isLeft(await fetchImage(path))).toBe(true);
     }
+  });
+
+  test("closes the connection when a slow body is interrupted", async () => {
+    const result = await Effect.runPromise(
+      images
+        .fetch(`http://localhost:${tricklePort()}/slow.png`)
+        .pipe(Effect.timeout("200 millis"), Effect.either)
+    );
+    expect(Either.isLeft(result)).toBe(true);
+    const [request] = trickled;
+    if (request === undefined) {
+      throw new Error("trickle server saw no request");
+    }
+    if (!request.socket.destroyed) {
+      await once(request.socket, "close");
+    }
+    expect(request.socket.destroyed).toBe(true);
   });
 
   test("refuses non-http urls", async () => {

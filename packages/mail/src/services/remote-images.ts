@@ -6,7 +6,6 @@ import {
   type RemoteImage,
 } from "../domain/remote-image";
 import {
-  discard,
   header,
   makePublicHttp,
   type PublicHttpOptions,
@@ -55,17 +54,20 @@ export const makeRemoteImages = (
       const declared = Number(header(response, "content-length") ?? 0);
       const ok = status >= 200 && status < 300;
       if (!ok || Option.isNone(contentType) || declared > MAX_BYTES) {
-        yield* discard(response);
         return yield* unavailable(`unusable response ${status}`);
       }
       const bytes = yield* Effect.tryPromise({
         try: () => readCapped(response, MAX_BYTES),
-        catch: () => unavailable("too large"),
+        catch: () => unavailable("read failed"),
       });
-      return { bytes, contentType: contentType.value };
+      if (Option.isNone(bytes)) {
+        return yield* unavailable("too large");
+      }
+      return { bytes: bytes.value, contentType: contentType.value };
     },
     (effect, raw) =>
       effect.pipe(
+        Effect.scoped,
         Effect.timeoutFail({
           duration: TIMEOUT,
           onTimeout: () => unavailable("timed out"),

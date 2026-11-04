@@ -2,7 +2,6 @@ import { Duration, Effect, Option } from "effect";
 import { isHtml } from "../domain/page-title";
 import { imageUrl } from "../domain/remote-image";
 import {
-  discard,
   header,
   makePublicHttp,
   type PublicHttpOptions,
@@ -38,7 +37,6 @@ export const makePageHtml = (options: PublicHttpOptions) => {
         status >= 300 ||
         !isHtml(header(response, "content-type"))
       ) {
-        yield* discard(response);
         return null;
       }
       const bytes = yield* Effect.tryPromise(() =>
@@ -49,6 +47,7 @@ export const makePageHtml = (options: PublicHttpOptions) => {
         url: responseUrl(response, url.value),
       };
     }).pipe(
+      Effect.scoped,
       Effect.timeout(TIMEOUT),
       Effect.orElseSucceed(() => null),
       Effect.withSpan("PageHtml.fetch")

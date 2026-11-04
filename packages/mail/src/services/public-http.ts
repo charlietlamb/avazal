@@ -34,13 +34,13 @@ export const header = (response: IncomingMessage, name: string) => {
   return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
 };
 
-export const discard = (response: IncomingMessage) =>
+const discard = (response: IncomingMessage) =>
   Effect.sync(() => response.destroy());
 
 export const readCapped = async (
   response: IncomingMessage,
   maxBytes: number
-) => {
+): Promise<Option.Option<Uint8Array>> => {
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of response) {
@@ -48,11 +48,11 @@ export const readCapped = async (
     size += bytes.byteLength;
     if (size > maxBytes) {
       response.destroy();
-      throw new Error("too large");
+      return Option.none();
     }
     chunks.push(bytes);
   }
-  return new Uint8Array(Buffer.concat(chunks));
+  return Option.some(new Uint8Array(Buffer.concat(chunks)));
 };
 
 export const readPrefix = async (
@@ -152,5 +152,12 @@ export const makePublicHttp = (
       return yield* open(next.value, redirects + 1);
     });
 
-  return { open };
+  const openScoped = (url: URL) =>
+    Effect.uninterruptibleMask((restore) =>
+      restore(open(url)).pipe(
+        Effect.tap((response) => Effect.addFinalizer(() => discard(response)))
+      )
+    );
+
+  return { open: openScoped };
 };
