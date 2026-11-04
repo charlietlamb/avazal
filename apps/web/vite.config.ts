@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
+import reactCompiler from "babel-plugin-react-compiler";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
@@ -44,6 +45,10 @@ export default defineConfig({
         },
       ],
     }),
-    viteReact({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
+    viteReact({
+      babel: (id, { ssr }) => ({
+        plugins: ssr || !id.endsWith(".tsx") ? [] : [reactCompiler],
+      }),
+    }),
   ],
 });
