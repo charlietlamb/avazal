@@ -6,6 +6,11 @@
       "outputs": [".output/**", ".vercel/output/**", "dist/**", ".nitro/**"],
       "env": ["AUTH_SERVER_URL", "BETTER_AUTH_URL"]
     },
+    "@avazal/desktop#build": {
+      "dependsOn": ["^build", "@avazal/web#build"],
+      "outputs": [".output/**", ".vercel/output/**", "dist/**", ".nitro/**"],
+      "env": ["AUTH_SERVER_URL", "BETTER_AUTH_URL"]
+    },
     "dev": {
       "cache": false,
       "persistent": true,
