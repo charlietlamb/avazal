@@ -1,4 +1,5 @@
 import type {
+  RecordSentRequest,
   ScheduledMessage,
   TypingRequest,
   UploadedFile,
@@ -14,6 +15,7 @@ import { createContext, use, useSyncExternalStore } from "react";
 import {
   cancelScheduled,
   fetchScheduled,
+  recordSentMessage,
   type ScheduleBody,
   type SendBody,
   scheduleMessage,
@@ -26,6 +28,10 @@ import { createOutbox, type Outbox } from "@/chat/composer/outbox";
 import { sendTyping } from "@/chat/realtime-api";
 
 export interface ComposerBackend {
+  readonly recordSent: (
+    conversationId: ConversationId,
+    body: RecordSentRequest
+  ) => Promise<ChatMessage>;
   readonly schedule: (
     conversationId: ConversationId,
     body: ScheduleBody
@@ -64,6 +70,7 @@ export interface ChatWrite {
 }
 
 const API_BACKEND: ComposerBackend = {
+  recordSent: recordSentMessage,
   schedule: scheduleMessage,
   scheduled: fetchScheduled,
   send: sendMessage,

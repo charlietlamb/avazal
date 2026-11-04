@@ -1,6 +1,7 @@
 import {
   DESKTOP_BRIDGE,
   type DesktopBridge,
+  desktopCallChannel,
   desktopChannel,
   desktopReadChannel,
 } from "@avazal/schema/desktop-bridge";
@@ -10,6 +11,8 @@ const bridge: DesktopBridge = {
   invoke: (channel, input) =>
     ipcRenderer.invoke(desktopChannel(channel), input),
   read: (channel) => ipcRenderer.invoke(desktopReadChannel(channel)),
+  call: (channel, input) =>
+    ipcRenderer.invoke(desktopCallChannel(channel), input),
   on: (channel, listener) => {
     const forward = (
       _event: Electron.IpcRendererEvent,

@@ -37,6 +37,8 @@ export interface FakeChannel {
   readonly unread?: boolean;
 }
 
+export type PostOutcome = "posted" | "response_lost" | "refused";
+
 export interface FakeSlackOptions {
   readonly channels: readonly FakeChannel[];
   readonly enterpriseId?: string;
@@ -45,6 +47,7 @@ export interface FakeSlackOptions {
     readonly root: string;
   }[];
   readonly memberId?: string;
+  readonly postOutcomes?: readonly PostOutcome[];
   readonly rateLimitFirst?: number;
   readonly sections?: readonly Readonly<Record<string, unknown>>[];
   readonly signedOut?: boolean;
@@ -83,6 +86,27 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   const calls: { method: string; params: Record<string, string> }[] = [];
   const token = "xoxc-1";
   let rateLimited = options.rateLimitFirst ?? 0;
+  const outcomes = [...(options.postOutcomes ?? [])];
+  const posts: Record<string, string>[] = [];
+
+  const postMessage = (params: Record<string, string>): SlackResponse => {
+    const outcome = outcomes.shift() ?? "posted";
+    if (outcome === "refused") {
+      return slackError("not_in_channel");
+    }
+    const earlier = posts.findIndex(
+      (post) => post.client_msg_id === params.client_msg_id
+    );
+    const index = earlier === -1 ? posts.push(params) - 1 : earlier;
+    if (outcome === "response_lost") {
+      return { ok: false, status: 0, json: null, retryAfterMs: null };
+    }
+    return ok({
+      channel: params.channel,
+      ts: ts(900 + index),
+      message: { type: "message", ts: ts(900 + index), user: memberId },
+    });
+  };
 
   const history = (params: Record<string, string>) => {
     const channel = channels.get(params.channel ?? "");
@@ -152,6 +176,8 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
             has_unreads: channel.unread === true,
           })),
         });
+      case "chat.postMessage":
+        return postMessage(params);
       case "conversations.history":
         return history(params);
       case "conversations.replies":
@@ -193,6 +219,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     teamId,
     memberId,
     calls,
+    posts,
     transport,
     channel: (id: string) => channels.get(id),
     post: (id: string, messageTs: string) => {

@@ -15,10 +15,9 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Clock, Effect, Option, Ref, Schedule, Schema, Stream } from "effect";
 import { cursorPages } from "./cursor-pages";
-import { fallbackText } from "./mapping/fallback-text";
 import { messageChanges } from "./mapping/from-history";
 import { mrkdwnToRichText } from "./mapping/mrkdwn";
-import { toRichTextBlock } from "./mapping/to-rich-text-block";
+import { messageParams, threadParams } from "./mapping/post-params";
 import type { SlackFile } from "./schemas/file";
 import { SlackMessage } from "./schemas/message";
 import {
@@ -35,6 +34,7 @@ import type { SlackMethod } from "./tiers";
 import type { Params, WireError } from "./wire";
 
 const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
+const decodeSent = Schema.decodeUnknownOption(SlackMessage);
 
 const SHARE_LOOKUPS = 6;
 const SHARE_DELAY = "400 millis";
@@ -117,20 +117,6 @@ export const mapWriteError = (error: WireError): ChatWriteError =>
     ? new Rejected({ reason: REASONS[error.error] ?? error.error })
     : error;
 
-const messageParams = (content: RichText) => ({
-  text: fallbackText(content),
-  blocks:
-    content.blocks.length === 0
-      ? undefined
-      : JSON.stringify([toRichTextBlock(content)]),
-});
-
-const threadParams = (request: SendRequest) => ({
-  thread_ts: request.threadRootId,
-  reply_broadcast:
-    request.threadRootId !== undefined && request.broadcast ? true : undefined,
-});
-
 const nowTs = Effect.map(Clock.currentTimeMillis, (millis) =>
   (millis / 1000).toFixed(6)
 );
@@ -159,7 +145,13 @@ export const makeWrites = (
   deps: WriteDeps
 ): Pick<
   ChatSession,
-  "send" | "edit" | "schedule" | "scheduled" | "unschedule" | "upload"
+  | "send"
+  | "sentMessage"
+  | "edit"
+  | "schedule"
+  | "scheduled"
+  | "unschedule"
+  | "upload"
 > => {
   const { call } = deps;
 
@@ -271,6 +263,23 @@ export const makeWrites = (
         )
       : sharedFiles(conversationId, request, [first, ...rest]);
   };
+
+  const sentMessage = (conversationId: ExternalId, raw: unknown) =>
+    Option.match(decodeSent(raw), {
+      onNone: () =>
+        Effect.fail(
+          new Rejected({ reason: "Slack's copy of the message can't be read" })
+        ),
+      onSome: (message) =>
+        Effect.succeed<SentMessage>({
+          messageId: ExternalId.make(message.ts),
+          changes: messageChanges(conversationId, message),
+        }),
+    }).pipe(
+      Effect.withSpan("SlackWrites.sentMessage", {
+        attributes: { conversationId },
+      })
+    );
 
   const edit = (
     conversationId: ExternalId,
@@ -404,5 +413,5 @@ export const makeWrites = (
       return ExternalId.make(result.file_id);
     });
 
-  return { send, edit, schedule, scheduled, unschedule, upload };
+  return { send, sentMessage, edit, schedule, scheduled, unschedule, upload };
 };

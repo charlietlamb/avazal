@@ -53,6 +53,11 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
             writes.send(member, path.conversationId, payload)
           ).pipe(answered("ChatWriteApi.send"), Effect.annotateLogs(path))
         )
+        .handle("recordSent", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            writes.recordSent(member, path.conversationId, payload)
+          ).pipe(answered("ChatWriteApi.recordSent"), Effect.annotateLogs(path))
+        )
         .handle("edit", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             writes.edit(member, path, payload.content)

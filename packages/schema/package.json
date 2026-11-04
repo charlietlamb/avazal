@@ -22,6 +22,7 @@
     "./slack-link": "./src/slack-link.ts",
     "./desktop": "./src/desktop.ts",
     "./desktop-bridge": "./src/desktop-bridge.ts",
+    "./desktop-slack-send": "./src/desktop-slack-send.ts",
     "./errors": "./src/errors.ts",
     "./outbox": "./src/outbox.ts",
     "./outbox-api": "./src/outbox-api.ts",

@@ -390,6 +390,10 @@ export interface ChatSession {
     conversationId: ExternalId,
     request: SendRequest
   ) => Write<SentMessage>;
+  readonly sentMessage: (
+    conversationId: ExternalId,
+    message: unknown
+  ) => Write<SentMessage>;
   readonly setDnd: (until: Date | null) => Write<void>;
   readonly setPhoto?: (request: ProfilePhotoRequest) => Write<void>;
   readonly setPresence: (state: "auto" | "away") => Write<void>;

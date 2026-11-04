@@ -198,4 +198,61 @@ describe("SlackFake agents", () => {
         expect(yield* fake.appMentions()).toEqual([]);
       })
     ));
+
+  test("an agent that ignores apps skips posts made through an app token but answers the same mention from the person's session", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* fake.addAgent({
+          id: AGENT,
+          name: "agent",
+          reply: "pong",
+          ignoresApps: true,
+        });
+        yield* fake.join({ channel: GENERAL, user: AGENT });
+        const viaApp = yield* fake.grantBotToken("A0AVAZAL", "U0ALICE");
+        const session = yield* fake.grantToken("U0ALICE");
+        const params = {
+          channel: GENERAL,
+          text: `<@${AGENT}> ping`,
+          blocks: mentionBlocks(AGENT, " ping"),
+        };
+
+        const tagged = yield* call("chat.postMessage", params, viaApp);
+        expect(tagged.body.message.app_id).toBe("A0AVAZAL");
+        expect(yield* fake.appMentions()).toEqual([]);
+
+        const plain = yield* call("chat.postMessage", params, session);
+        expect(plain.body.message.app_id).toBeUndefined();
+        expect((yield* fake.appMentions()).map((m) => m.ts)).toEqual([
+          plain.body.ts,
+        ]);
+      })
+    ));
+
+  test("a repeated client_msg_id posts once and returns the first message", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* withAgent(true);
+        const params = {
+          channel: GENERAL,
+          text: `<@${AGENT}> ping`,
+          blocks: mentionBlocks(AGENT, " ping"),
+          client_msg_id: "pending-1",
+        };
+        const first = yield* call("chat.postMessage", params, token);
+        const again = yield* call("chat.postMessage", params, token);
+        const conversation = yield* fake.conversation(GENERAL);
+
+        expect(again.body.ts).toBe(first.body.ts);
+        expect(first.body.message.client_msg_id).toBe("pending-1");
+        expect(
+          conversation?.messages.filter(
+            (message) => message.client_msg_id === "pending-1"
+          ).length
+        ).toBe(1);
+        expect((yield* fake.appMentions()).length).toBe(1);
+      })
+    ));
 });

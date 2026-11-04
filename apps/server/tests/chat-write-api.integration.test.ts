@@ -232,6 +232,74 @@ it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
       }).pipe(Effect.scoped)
   );
 
+  it.effect(
+    "a message sent through the member's Slack session is read back from Slack and stored",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const { call, conversationOf, memberId } =
+          yield* connectSlack("chat-record-sent");
+        const general = conversationOf(SLACK.general);
+        const sent = yield* fake.post({
+          channel: SLACK.general,
+          user: memberId,
+          text: "<@U0BOB> from my session",
+        });
+        const recorded = yield* call(
+          `/v1/chat/conversations/${general}/messages/sent`,
+          json("POST", { message: sent.message })
+        );
+        expect([
+          recorded.status,
+          recorded.body.id,
+          recorded.body.author,
+        ]).toEqual([201, sent.ts, { _tag: "Member", memberId }]);
+        expect((yield* storedRow(general, sent.ts))?.threadRootId).toBeNull();
+
+        const reply = yield* fake.reply({
+          channel: SLACK.general,
+          user: memberId,
+          text: "in the thread",
+          threadTs: sent.ts,
+        });
+        const threaded = yield* call(
+          `/v1/chat/conversations/${general}/messages/sent`,
+          json("POST", { message: reply.message })
+        );
+        expect([threaded.status, threaded.body.id]).toEqual([201, reply.ts]);
+        expect((yield* storedRow(general, reply.ts))?.threadRootId).toBe(
+          sent.ts
+        );
+
+        const bobs = yield* fake.post({
+          channel: SLACK.general,
+          user: SLACK.bob,
+          text: "not yours",
+        });
+        const foreign = yield* call(
+          `/v1/chat/conversations/${general}/messages/sent`,
+          json("POST", { message: bobs.message })
+        );
+        expect([foreign.status, foreign.body]).toEqual([
+          422,
+          { _tag: "ChatRejected", reason: "That message wasn't sent by you" },
+        ]);
+
+        const future = yield* call(
+          `/v1/chat/conversations/${general}/messages/sent`,
+          json("POST", {
+            message: { ...sent.message, ts: "9999999999.000100" },
+          })
+        );
+        expect(future.status).toBe(422);
+        const garbage = yield* call(
+          `/v1/chat/conversations/${general}/messages/sent`,
+          json("POST", { message: { hello: "world" } })
+        );
+        expect(garbage.status).toBe(422);
+      }).pipe(Effect.scoped)
+  );
+
   it.effect("an uploaded file is shared when a message sends with it", () =>
     Effect.gen(function* () {
       const fake = yield* SlackFake;

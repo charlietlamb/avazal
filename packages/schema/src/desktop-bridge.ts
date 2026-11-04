@@ -1,4 +1,9 @@
-import type { DesktopEvent, DesktopInvoke, DesktopRead } from "./desktop";
+import type {
+  DesktopCallRequest,
+  DesktopEvent,
+  DesktopInvoke,
+  DesktopRead,
+} from "./desktop";
 
 export const DESKTOP_SCHEME = "com.avazal.desktop";
 
@@ -31,7 +36,13 @@ export const desktopChannel = (name: string) => `avazal:${name}`;
 
 export const desktopReadChannel = (name: string) => `avazal:read:${name}`;
 
+export const desktopCallChannel = (name: string) => `avazal:call:${name}`;
+
 export interface DesktopBridge {
+  readonly call?: <K extends keyof DesktopCallRequest>(
+    channel: K,
+    input: DesktopCallRequest[K]
+  ) => Promise<unknown>;
   readonly invoke: <K extends keyof DesktopInvoke>(
     channel: K,
     input: DesktopInvoke[K]

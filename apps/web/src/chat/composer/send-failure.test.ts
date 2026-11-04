@@ -3,6 +3,7 @@ import {
   failureReason,
   notSentLine,
   type SendFailureStatus,
+  SentNotStored,
   sendFailureStatus,
   unconfirmedWrite,
 } from "@/chat/composer/send-failure";
@@ -94,6 +95,14 @@ describe("sendFailureStatus", () => {
         "Slack"
       )._tag
     ).toBe("Unconfirmed");
+  });
+});
+
+describe("a message Slack accepted but Avazal hasn't stored", () => {
+  test("is delivered and waiting to sync, never shown as not sent", () => {
+    expect(sendFailureStatus(new SentNotStored(), "Slack")).toEqual({
+      _tag: "Unsynced",
+    });
   });
 });
 

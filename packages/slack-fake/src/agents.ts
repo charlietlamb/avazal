@@ -3,6 +3,7 @@ import type { SlackMessageJson, WorkspaceState } from "./workspace-state";
 
 export interface FakeAgentInput {
   readonly id: string;
+  readonly ignoresApps?: boolean;
   readonly name: string;
   readonly reply: string;
 }
@@ -68,6 +69,7 @@ export const answerMentions = (
     if (
       agent === undefined ||
       input.user === agentId ||
+      (agent.ignoresApps === true && posted.message.bot_id !== undefined) ||
       !conversation.members.has(agentId)
     ) {
       return [];

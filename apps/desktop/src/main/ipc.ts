@@ -1,6 +1,11 @@
-import type { DesktopRead } from "@avazal/schema/desktop";
-import { DesktopInvoke } from "@avazal/schema/desktop";
+import type {
+  DesktopCallInput,
+  DesktopCallOutput,
+  DesktopRead,
+} from "@avazal/schema/desktop";
+import { DesktopCall, DesktopInvoke } from "@avazal/schema/desktop";
 import {
+  desktopCallChannel,
   desktopChannel,
   desktopReadChannel,
 } from "@avazal/schema/desktop-bridge";
@@ -44,5 +49,27 @@ export const handleReads = (reads: Reads) => {
       }
       return reads[channel]();
     });
+  }
+};
+
+type Calls = {
+  readonly [K in keyof DesktopCallInput]: (
+    input: DesktopCallInput[K]
+  ) => Promise<DesktopCallOutput[K]>;
+};
+
+export const handleCalls = (calls: Calls) => {
+  for (const channel of Object.keys(calls) as (keyof DesktopCallInput)[]) {
+    const decode = Schema.decodeUnknownSync(DesktopCall[channel].input);
+    const encode = Schema.encodeSync(DesktopCall[channel].output);
+    ipcMain.handle(
+      desktopCallChannel(channel),
+      async (event, input: unknown) => {
+        if (!isAppUrl(event.senderFrame?.url ?? "")) {
+          throw new Error("Blocked a desktop call from outside the app");
+        }
+        return encode(await calls[channel](decode(input)));
+      }
+    );
   }
 };

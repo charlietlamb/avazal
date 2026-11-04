@@ -1,5 +1,5 @@
 import { answerMentions } from "../agents";
-import { type FakePostInput, postMessage } from "../messages";
+import { type FakePostInput, postMessage, sentBefore } from "../messages";
 import {
   flagParam,
   type Params,
@@ -72,6 +72,14 @@ export const chatMethods: MethodFamily = {
     if (text === "" && blocks === undefined) {
       throw new SlackError("no_text");
     }
+    const clientMessageId = textParam(params, "client_msg_id");
+    const earlier =
+      clientMessageId === undefined
+        ? undefined
+        : sentBefore(conversation, caller.userId, clientMessageId);
+    if (earlier !== undefined) {
+      return { channel: conversation.id, ts: earlier.ts, message: earlier };
+    }
     const threadTs = textParam(params, "thread_ts");
     const input: FakePostInput = {
       channel: conversation.id,
@@ -80,9 +88,14 @@ export const chatMethods: MethodFamily = {
       ...(blocks === undefined ? {} : { blocks }),
       ...(threadTs === undefined ? {} : { threadTs }),
       broadcast: flagParam(params, "reply_broadcast"),
-      ...(caller.appId === undefined
-        ? {}
-        : { extra: appAuthor(caller.appId, caller.userId, params) }),
+      extra: {
+        ...(caller.appId === undefined
+          ? {}
+          : appAuthor(caller.appId, caller.userId, params)),
+        ...(clientMessageId === undefined
+          ? {}
+          : { client_msg_id: clientMessageId }),
+      },
     };
     const posted = postMessage(state.workspace, now, input);
     emit(posted.emitted);

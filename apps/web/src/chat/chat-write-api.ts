@@ -2,6 +2,7 @@ import {
   ChatLink,
   type MessageActionRequest,
   type ReadRequest,
+  type RecordSentRequest,
   ScheduledMessage,
   type ScheduleMessageRequest,
   type SendMessageRequest,
@@ -46,6 +47,17 @@ export const sendMessage = async (
   decodeMessage(
     await json(
       `${conversationPath(conversationId)}/messages`,
+      jsonBody("POST", body)
+    )
+  );
+
+export const recordSentMessage = async (
+  conversationId: ConversationId,
+  body: RecordSentRequest
+) =>
+  decodeMessage(
+    await json(
+      `${conversationPath(conversationId)}/messages/sent`,
       jsonBody("POST", body)
     )
   );
