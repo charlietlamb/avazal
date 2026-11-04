@@ -8,6 +8,7 @@ import type {
   FeaturedWorkflowCommand,
 } from "@avazal/schema/chat-featured-workflows";
 import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatFile } from "@avazal/schema/chat-message";
 import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type {
@@ -33,7 +34,7 @@ import {
   type Redacted,
   type Stream,
 } from "effect";
-import type { ChatChange } from "../domain/changes";
+import type { ChatChange, FileSource } from "../domain/changes";
 import {
   type ChatProviderError,
   type ChatWriteError,
@@ -193,6 +194,11 @@ export interface MemberStatusRequest {
 
 export type FileVariant = "thumb" | "full";
 
+export interface StoredFile {
+  readonly file: ChatFile;
+  readonly source: FileSource;
+}
+
 export interface FileBody {
   readonly bytes: Stream.Stream<Uint8Array, ChatProviderError>;
   readonly contentLength: number | null;
@@ -308,7 +314,7 @@ export interface ChatSession {
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant,
-    range?: string
+    options: { readonly range?: string; readonly source?: FileSource }
   ) => Write<FileBody>;
   readonly history: (
     conversationId: ExternalId,

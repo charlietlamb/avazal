@@ -149,5 +149,10 @@ export const visibleFile = (
       ChatFiles,
       rows.map((row) => row.file)
     );
-    return file === undefined ? undefined : fileFromRow(file);
+    return file === undefined
+      ? undefined
+      : {
+          file: fileFromRow(file),
+          source: { url: file.urlPrivate, thumbUrl: file.thumbUrl },
+        };
   });

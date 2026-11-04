@@ -14,7 +14,13 @@ import {
 import { Effect, Option } from "effect";
 import { messageUrls, withRefs } from "../../refs/with-refs";
 import { answered, chatRejected, found } from "./chat-errors";
-import { fileRange, fileResponse, messageCursor } from "./file-response";
+import {
+  fileOptions,
+  fileResponse,
+  fileTag,
+  messageCursor,
+  notModified,
+} from "./file-response";
 
 export const ChatReadLive = HttpApiBuilder.group(
   AvazalApi,
@@ -119,22 +125,23 @@ export const ChatReadLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const member = yield* CurrentMember;
             const request = yield* HttpServerRequest.HttpServerRequest;
-            const [file, body] = yield* Effect.all(
-              [
-                reads.file(member, path.workspaceId, path.fileId),
-                surfaces
-                  .fileBody(
-                    member,
-                    path.workspaceId,
-                    path.fileId,
-                    urlParams.variant,
-                    fileRange(urlParams.variant, request.headers.range)
-                  )
-                  .pipe(Effect.either),
-              ],
-              { concurrency: "unbounded" }
+            const stored = Option.getOrNull(
+              yield* reads.file(member, path.workspaceId, path.fileId)
             );
-            const meta = Option.getOrNull(file);
+            const tag = fileTag(path.fileId, urlParams.variant);
+            if (stored !== null && request.headers["if-none-match"] === tag) {
+              return notModified(tag);
+            }
+            const body = yield* surfaces
+              .fileBody(
+                member,
+                path.workspaceId,
+                path.fileId,
+                urlParams.variant,
+                fileOptions(urlParams.variant, request.headers.range, stored)
+              )
+              .pipe(Effect.either);
+            const meta = stored?.file ?? null;
             if (body._tag === "Right") {
               return fileResponse({
                 body: body.right,

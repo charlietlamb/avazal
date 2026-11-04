@@ -68,6 +68,7 @@ const rawGet = (
         contentType: response.headers.get("content-type"),
         disposition: response.headers.get("content-disposition"),
         cache: response.headers.get("cache-control"),
+        etag: response.headers.get("etag"),
         range: response.headers.get("content-range"),
         text: await response.text(),
       };
@@ -418,7 +419,8 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
             status: 200,
             contentType: "image/png",
             disposition: `inline; filename="zebra.png"; filename*=UTF-8''zebra.png`,
-            cache: "private, max-age=300",
+            cache: "private, max-age=604800, immutable",
+            etag: `"${image}:full"`,
             range: null,
             text: "png-bytes!",
           },

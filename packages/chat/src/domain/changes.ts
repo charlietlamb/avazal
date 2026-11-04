@@ -133,6 +133,8 @@ export const FileSource = Schema.Struct({
   thumbUrl: Schema.NullOr(Schema.String),
 });
 
+export type FileSource = typeof FileSource.Type;
+
 export const FileUpserted = Schema.TaggedStruct("FileUpserted", {
   file: ChatFile,
   source: FileSource,

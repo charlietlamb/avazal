@@ -1,4 +1,4 @@
-import type { ChatChange } from "@avazal/chat/changes";
+import type { ChatChange, FileSource } from "@avazal/chat/changes";
 import type { FileBody, FileVariant } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import {
@@ -86,7 +86,7 @@ export interface ChatSurfacesShape {
     workspaceId: ChatWorkspaceId,
     fileId: ExternalId,
     variant: FileVariant,
-    range?: string
+    options: { readonly range?: string; readonly source?: FileSource }
   ) => Surface<FileBody>;
   readonly files: (
     session: Session,
@@ -359,10 +359,10 @@ export const ChatSurfacesLive = Layer.effect(
       workspaceId,
       fileId,
       variant,
-      range
+      options
     ) =>
       Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
-        writer.run((chat) => chat.fileStream(fileId, variant, range))
+        writer.run((chat) => chat.fileStream(fileId, variant, options))
       ).pipe(Effect.withSpan("ChatSurfaces.fileBody"));
 
     const files: ChatSurfacesShape["files"] = (session, workspaceId, query) =>

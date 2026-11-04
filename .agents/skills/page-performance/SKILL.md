@@ -65,6 +65,8 @@ Each interaction reports two times:
 
 ### Where the time went (2026-11)
 
+- **`files.info` before every byte.** Each thumb, poster and video range request called `files.info` first. It is tier 4, paced at one call per 600 ms per Slack workspace for all users, so media in a channel appeared one at a time and a playing video starved every other image; waits past 10 s failed as rate limited. The file route now reads the sealed `url_private` and `thumb_url` it already stores and falls back to `files.info` only when they are missing or Slack refuses them.
+- **Five-minute cache.** Whole file bodies (images, thumbs, posters) are immutable per file and variant, so they are `private, max-age=604800, immutable` with an `ETag` of `"<fileId>:<variant>"`; a matching `If-None-Match` answers 304 after the membership check without calling Slack. Video byte ranges (206) keep `private, max-age=300` and no `ETag`: with validators Chromium writes ranges into its HTTP cache and a seek waited on the entry the first range was still filling, adding about 600 ms per seek.
 - **Desktop `no-store`.** The Electron proxy forced `no-store` on every API response, so media refetched after every reload. Chat file bodies now keep the API's cache policy; everything else stays `no-store`.
 
 ## Bundle analysis

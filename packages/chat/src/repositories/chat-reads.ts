@@ -32,7 +32,6 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import type { ChatFile } from "@avazal/schema/chat-message";
 import type { Session } from "@avazal/schema/principal";
 import {
   and,
@@ -49,6 +48,7 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { messageKey } from "../domain/message-key";
 import { operationsOf } from "../domain/operation-availability";
 import { newRepliesAfter } from "../domain/thread-unread";
+import type { StoredFile } from "../ports/chat-provider";
 import { activityHits } from "./activity";
 import { conversationDetail, workspaceOrgs } from "./conversation-detail";
 import { findMember, searchMembers, visibleFile } from "./directory";
@@ -125,7 +125,7 @@ export interface ChatReadsShape {
     session: Session,
     workspaceId: ChatWorkspaceId,
     fileId: ExternalId
-  ) => Effect.Effect<Option.Option<ChatFile>>;
+  ) => Effect.Effect<Option.Option<StoredFile>>;
   readonly member: (
     session: Session,
     workspaceId: ChatWorkspaceId,

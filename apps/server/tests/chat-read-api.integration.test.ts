@@ -450,7 +450,7 @@ it.live(ChatApiHarness, 90_000)("chat read api", (it) => {
         const stranger = yield* signedIn("chat-files-stranger");
         const reads = yield* ChatReads;
         const notes = yield* reads.file(owner, workspaceId, id("F0CALLNOTES"));
-        expect(Option.map(notes, (file) => file.title)).toEqual(
+        expect(Option.map(notes, ({ file }) => file.title)).toEqual(
           Option.some("Harbor PM — call notes.pdf")
         );
         expect(
