@@ -52,7 +52,7 @@ const PullResponse = Schema.Struct({
   ),
 });
 
-export interface GmailPullConfigShape {
+interface GmailPullConfigShape {
   readonly apiUrl: string;
   readonly credentials: Redacted.Redacted<string>;
   readonly subscription: string;
