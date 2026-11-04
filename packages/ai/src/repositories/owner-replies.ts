@@ -1,8 +1,9 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailMessageBody } from "@avazal/db/schema";
+import { isSent } from "@avazal/mail/provider-labels";
 import { MailBodies, MailMessages } from "@avazal/mail/sealed-tables";
-import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, lt, ne, or } from "drizzle-orm";
 import { Effect } from "effect";
 
 type Db = typeof Database.Service;
@@ -47,7 +48,7 @@ const sentPage = (
       and(
         eq(mailMessage.accountId, accountId),
         ne(mailMessage.threadId, excludeThreadId),
-        sql`'SENT' = ANY(${mailMessage.providerLabels})`,
+        isSent(mailMessage.providerLabels),
         before === undefined
           ? undefined
           : or(

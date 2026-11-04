@@ -1,7 +1,7 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailMessage, senderOverride } from "@avazal/db/schema";
-import { isInbound } from "@avazal/mail/provider-labels";
+import { hasLabel, isInbound } from "@avazal/mail/provider-labels";
 import type { SenderOverride } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, type SQL, sql } from "drizzle-orm";
@@ -122,7 +122,7 @@ export const latestInboundFromSender = (
         AND latest.from_sender
         AND EXISTS (
           SELECT 1 FROM mail_messages i
-          WHERE i.thread_id = t.id AND 'INBOX' = ANY(i.provider_labels)
+          WHERE i.thread_id = t.id AND ${hasLabel(sql`i.provider_labels`, "INBOX")}
         )
       ORDER BY t.last_message_at DESC
       LIMIT ${OPEN_THREAD_LIMIT}`

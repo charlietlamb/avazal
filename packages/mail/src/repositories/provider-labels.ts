@@ -1,6 +1,6 @@
 import { type SQLWrapper, sql } from "drizzle-orm";
 
-type ProviderLabel = "DRAFT" | "INBOX" | "SENT" | "UNREAD";
+type ProviderLabel = "DRAFT" | "INBOX" | "SENT" | "SPAM" | "UNREAD";
 
 export const hasLabel = (labels: SQLWrapper, label: ProviderLabel) =>
   sql`${sql.raw(`'${label}'`)} = ANY(${labels})`;
