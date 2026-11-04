@@ -47,7 +47,7 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| Row | `px-6 py-1.5`, 8px gap, 32px avatar `rounded-md` 1px `avatar-edge`. A message followed by a grouped follow-up has no bottom padding; a follow-up is `pt-1`, and the last in a group adds `pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
+| Row | `px-6 py-1.5`, 8px gap, 32px avatar `rounded-md` 1px `avatar-edge`, set 1px below the name row (`mt-px`) so the name sits a touch higher, as in Slack. A message followed by a grouped follow-up has no bottom padding; a follow-up is `pt-1`, and the last in a group adds `pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
 | Header | `h-5`, `gap-1.5`: name 14 / 20 semibold `ink`, `Badge variant="app"`, 12 / 16 `ink-muted` 12-hour time, `(edited)` 12 / 16 `ink-muted`. |
 | Column gaps | header→body none; with extras (files, reactions, thread, blocks) `mt-1`; rich blocks inside the body `gap-1.5`. |
 | Gutter time | follow-up rows: 32px slot, 10 / 12 `ink-muted` right-aligned, `h-5` centred, visible on hover only. |

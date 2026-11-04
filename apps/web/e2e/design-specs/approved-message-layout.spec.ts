@@ -33,6 +33,15 @@ for (const theme of ["light", "dark"] as const) {
       "height",
       "32px"
     );
+    const drop = await messages.first().evaluate((row) => {
+      const header = row.querySelector("[data-message-header]");
+      const avatar = row.querySelector("a[aria-label^='Open'] > *");
+      return (
+        (avatar?.getBoundingClientRect().top ?? 0) -
+        (header?.getBoundingClientRect().top ?? 0)
+      );
+    });
+    expect(drop).toBe(1);
     await page.screenshot({ path: info.outputPath(`stream-${theme}.png`) });
     await page.goto("/dev/chat?conversation=chcv_c0design&state=channel-empty");
     await expect(page.getByRole("heading", { name: beginning })).toBeVisible();

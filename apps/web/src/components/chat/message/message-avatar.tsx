@@ -6,7 +6,7 @@ import { MemberLink } from "@/components/chat/member-link";
 import { useMessage } from "@/components/chat/message/message-context";
 import { OrgIcon } from "@/components/chat/org-badge";
 
-const AVATAR = "-mt-px rounded-item";
+const AVATAR = "mt-px rounded-item";
 
 export function MessageAvatar() {
   const { meta, state } = useMessage();
