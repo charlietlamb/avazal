@@ -1,4 +1,6 @@
 import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { mailEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
@@ -17,6 +19,7 @@ interface PubSubFakeShape {
   readonly assertions: string[];
   readonly bearers: string[];
   readonly publish: (notification: object) => void;
+  readonly publishRaw: (data: string) => void;
 }
 
 class PubSubFake extends Context.Tag("PubSubFake")<
@@ -26,9 +29,10 @@ class PubSubFake extends Context.Tag("PubSubFake")<
 
 const PubSubFakeLive = Layer.scopedContext(
   Effect.gen(function* () {
-    const pending: object[] = [];
+    const pending: string[] = [];
     const state: PubSubFakeShape = {
-      publish: (notification) => pending.push(notification),
+      publish: (notification) => pending.push(JSON.stringify(notification)),
+      publishRaw: (data) => pending.push(data),
       acked: [],
       assertions: [],
       bearers: [],
@@ -57,13 +61,9 @@ const PubSubFakeLive = Layer.scopedContext(
             await Bun.sleep(100);
             const batch = pending.splice(0);
             return Response.json({
-              receivedMessages: batch.map((notification, index) => ({
+              receivedMessages: batch.map((data, index) => ({
                 ackId: `ack-${state.acked.length + index + 1}`,
-                message: {
-                  data: Buffer.from(JSON.stringify(notification)).toString(
-                    "base64"
-                  ),
-                },
+                message: { data: Buffer.from(data).toString("base64") },
               })),
             });
           },
@@ -141,6 +141,26 @@ it.live(Harness, 60_000)("gmail-pull subscriber", (it) => {
         iss: "gmail-pull@avazal-dev.iam.gserviceaccount.com",
         scope: "https://www.googleapis.com/auth/pubsub",
       });
+    })
+  );
+
+  it.effect("acks an undecodable notification without syncing anything", () =>
+    Effect.gen(function* () {
+      const pubsub = yield* PubSubFake;
+      const db = yield* Database;
+      const allEvents = Effect.promise(() =>
+        db.select({ seq: mailEvent.seq }).from(mailEvent)
+      );
+      const before = yield* allEvents;
+      const ackedBefore = pubsub.acked.length;
+
+      pubsub.publishRaw("not json");
+      yield* eventually(
+        Effect.sync(() => pubsub.acked.length),
+        (count) => count === ackedBefore + 1
+      );
+
+      expect(yield* allEvents).toEqual(before);
     })
   );
 });

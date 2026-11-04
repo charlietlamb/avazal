@@ -5,6 +5,7 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import {
+  Array as Arr,
   Clock,
   Config,
   Context,
@@ -154,13 +155,18 @@ const pullLoop = (config: GmailPullConfigShape) =>
       if (receivedMessages.length === 0) {
         return;
       }
-      yield* Effect.forEach(
-        receivedMessages.flatMap((received) =>
-          Option.toArray(decodeGmailNotification(received.message.data))
-        ),
-        notify.notify,
-        { discard: true }
+      const notifications = receivedMessages.map((received) =>
+        decodeGmailNotification(received.message.data)
       );
+      const undecodable = notifications.filter(Option.isNone).length;
+      if (undecodable > 0) {
+        yield* Effect.logWarning("gmail pull payload undecodable").pipe(
+          Effect.annotateLogs({ undecodable })
+        );
+      }
+      yield* Effect.forEach(Arr.getSomes(notifications), notify.notify, {
+        discard: true,
+      });
       yield* post("acknowledge", {
         ackIds: receivedMessages.map((received) => received.ackId),
       });
