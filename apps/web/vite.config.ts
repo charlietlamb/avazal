@@ -10,13 +10,18 @@ const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
 const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 
+const WORKSPACE_PACKAGE = /^@avazal\//;
+
+const compiles = (command: string, id: string, ssr = false) =>
+  command === "build" && !ssr && id.endsWith(".tsx");
+
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
   "./src/routes/desktop/*.tsx",
   "./src/components/desktop/*.{ts,tsx}",
 ];
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.VITE_BUILD_ID": JSON.stringify(String(Date.now())),
   },
@@ -27,7 +32,7 @@ export default defineConfig({
     ...(desktop ? { hmr: { host: "localhost", port, clientPort: port } } : {}),
   },
   preview: { host: "127.0.0.1" },
-  ssr: { noExternal: [/^@avazal\//] },
+  ssr: { noExternal: [WORKSPACE_PACKAGE] },
   ...(readableBuild ? { build: { minify: false } } : {}),
   plugins: [
     tailwindcss(),
@@ -47,8 +52,8 @@ export default defineConfig({
     }),
     viteReact({
       babel: (id, { ssr }) => ({
-        plugins: ssr || !id.endsWith(".tsx") ? [] : [reactCompiler],
+        plugins: compiles(command, id, ssr) ? [reactCompiler] : [],
       }),
     }),
   ],
-});
+}));
