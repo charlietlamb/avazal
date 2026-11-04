@@ -11,7 +11,7 @@ import { ContactAvatar } from "@/contacts/contact-avatar";
 import { useSessionUser } from "@/lib/auth-client";
 import { memberAccess } from "@/settings/member-access";
 import type { FullOrganization } from "@/settings/settings-queries";
-import type { MemberActions } from "@/settings/use-members";
+import { type MemberActions, useRevokingInvites } from "@/settings/use-members";
 
 const INVITE_EXPIRY = "Expire after 48 hours";
 
@@ -67,6 +67,7 @@ export function MemberLists({
   readonly workspace: FullOrganization | null;
 }) {
   const me = useSessionUser()?.id ?? "";
+  const revoking = useRevokingInvites();
   const pending = (workspace?.invitations ?? []).filter(
     (invitation) => invitation.status === "pending"
   );
@@ -105,6 +106,7 @@ export function MemberLists({
             onRevoke={
               manager ? () => actions.cancelInvite(invitation.id) : null
             }
+            revoking={revoking.has(invitation.id)}
           />
         ))}
       </SettingsCard>

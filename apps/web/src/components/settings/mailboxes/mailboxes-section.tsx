@@ -19,18 +19,23 @@ import {
   type ConnectFailure,
   useConnectResultToast,
 } from "@/settings/use-connect-result-toast";
-import { useMailboxActions } from "@/settings/use-mailbox-actions";
+import {
+  useMailboxActions,
+  useReimporting,
+} from "@/settings/use-mailbox-actions";
 
 function MailboxesCard({
   mailboxes,
   onConnect,
   onDisconnect,
   onReimport,
+  reimporting,
 }: {
   readonly mailboxes: readonly ConnectedMailbox[];
   readonly onConnect: () => void;
   readonly onDisconnect: (mailbox: ConnectedMailbox) => Promise<unknown>;
-  readonly onReimport: (mailbox: ConnectedMailbox) => Promise<unknown>;
+  readonly onReimport: (mailbox: ConnectedMailbox) => void;
+  readonly reimporting: ReadonlySet<string>;
 }) {
   return (
     <SettingsCard title="Mailboxes" trailing={`${mailboxes.length} connected`}>
@@ -41,6 +46,7 @@ function MailboxesCard({
           onDisconnect={() => onDisconnect(mailbox)}
           onReconnect={onConnect}
           onReimport={() => onReimport(mailbox)}
+          reimporting={reimporting.has(mailbox.id)}
         />
       ))}
     </SettingsCard>
@@ -53,11 +59,13 @@ const connectResultToast = ({ capability, error }: ConnectFailure) =>
 const NOOP = () => undefined;
 const RESOLVED = () => Promise.resolve();
 const PLACEHOLDER = [PLACEHOLDER_MAILBOX];
+const NONE: ReadonlySet<string> = new Set();
 
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
   const health = useQuery(sendingHealthQuery);
   const { connect, disconnect, reimport } = useMailboxActions();
+  const reimporting = useReimporting();
   useConnectResultToast(
     "/_authed/settings/mailboxes",
     connectResultToast,
@@ -82,7 +90,8 @@ export function MailboxesSection() {
             mailboxes={PLACEHOLDER}
             onConnect={NOOP}
             onDisconnect={RESOLVED}
-            onReimport={RESOLVED}
+            onReimport={NOOP}
+            reimporting={NONE}
           />
         }
         query={{
@@ -116,6 +125,7 @@ export function MailboxesSection() {
                   : Promise.resolve()
               }
               onReimport={(mailbox) => reimport(mailbox.id)}
+              reimporting={reimporting}
             />
           )
         }
