@@ -13,6 +13,7 @@ const member = (displayName: string | null): Member => ({
   title: null,
   email: null,
   avatarUrl: null,
+  avatarImages: [],
   timeZone: null,
   pronouns: null,
   fields: [],

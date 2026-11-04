@@ -82,6 +82,7 @@ const seedCanaries = Effect.gen(function* () {
         title: canary("membertitle"),
         email: `maya.${CANARY}@acme.test`,
         avatarUrl: canary("memberavatar"),
+        avatarImages: [{ url: canary("memberphoto"), width: 1024 }],
         timeZone: "Europe/London",
         pronouns: canary("memberpronouns"),
         fields: [{ label: "Team", value: canary("memberfield") }],

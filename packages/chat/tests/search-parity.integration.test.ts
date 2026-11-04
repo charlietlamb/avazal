@@ -52,6 +52,7 @@ const member = (externalId: string): ChatChange => ({
     title: null,
     email: null,
     avatarUrl: null,
+    avatarImages: [],
     timeZone: null,
     pronouns: null,
     fields: [],

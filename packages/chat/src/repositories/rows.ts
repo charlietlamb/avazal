@@ -94,6 +94,7 @@ export const memberFromRow = (row: OpenedMember): Member =>
     title: row.title,
     email: row.email,
     avatarUrl: row.avatarUrl,
+    avatarImages: row.avatarImages ?? [],
     pronouns: row.pronouns,
     fields: row.fields,
     timeZone: row.timeZone,

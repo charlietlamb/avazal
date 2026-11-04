@@ -64,7 +64,11 @@ export function PhotoDialog({
               }}
             />
           ) : (
-            <MemberPhoto className="size-70 rounded-lg" member={member} />
+            <MemberPhoto
+              className="size-70 rounded-lg"
+              member={member}
+              width={280}
+            />
           )}
         </div>
         <input

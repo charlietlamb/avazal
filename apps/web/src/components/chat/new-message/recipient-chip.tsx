@@ -13,6 +13,7 @@ export function RecipientChip({
       <MemberPhoto
         className="size-4 shrink-0 rounded-tile text-3xs leading-3"
         member={member}
+        width={16}
       />
       <span className="min-w-0 truncate font-medium text-ink text-xs">
         {member.name}

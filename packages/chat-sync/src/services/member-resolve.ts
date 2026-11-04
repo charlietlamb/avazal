@@ -4,13 +4,18 @@ import { referencedMemberIds } from "@avazal/chat/member-refs";
 import { Database } from "@avazal/db/client";
 import { chatMember, chatOrg } from "@avazal/db/schema";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { Chunk, Context, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "./chat-jobs";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore } from "./sync-store";
 
 const BATCH = 25;
+
+const hasCurrentAvatar = or(
+  isNull(chatMember.avatarUrl),
+  isNotNull(chatMember.avatarImages)
+);
 const LOOKUPS = 8;
 
 export interface MemberResolveShape {
@@ -56,7 +61,8 @@ export const MemberResolveLive = Layer.effect(
           .where(
             and(
               eq(chatMember.workspaceId, workspaceId),
-              inArray(chatMember.externalId, ids)
+              inArray(chatMember.externalId, ids),
+              hasCurrentAvatar
             )
           )
       ).pipe(

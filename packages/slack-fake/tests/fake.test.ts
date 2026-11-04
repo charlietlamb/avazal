@@ -115,4 +115,17 @@ describe("SlackFake web API", () => {
         expect([recovered.status, recovered.body.ok]).toEqual([200, true]);
       })
     ));
+
+  test("users.info returns a distinct url for every avatar size", () =>
+    run(
+      Effect.gen(function* () {
+        const token = yield* aliceToken;
+        const { body } = yield* call("users.info", { user: "U0BOB" }, token);
+        const sizes = [24, 32, 48, 72, 192, 512, 1024, "original"];
+        const urls = sizes.map((size) => body.user.profile[`image_${size}`]);
+
+        expect(new Set(urls).size).toBe(sizes.length);
+        expect(body.user.profile.image_1024).toEndWith("U0BOB_1024.png");
+      })
+    ));
 });

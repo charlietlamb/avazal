@@ -82,6 +82,7 @@ export function EditProfileDialog({
             <MemberPhoto
               className="size-16 rounded-lg text-lead"
               member={member}
+              width={64}
             />
             <Button
               onClick={() => setEditingPhoto(true)}

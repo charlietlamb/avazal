@@ -470,6 +470,13 @@
       "when": 1793714821171,
       "tag": "0066_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1793791144286,
+      "tag": "0067_chat_member_avatar_images",
+      "breakpoints": true
     }
   ]
 }

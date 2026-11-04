@@ -44,6 +44,11 @@ export const ChatPeopleLive = HttpApiBuilder.group(
             Effect.flatMap((viewer) =>
               found(directory.profile(viewer, path.memberId))
             ),
+            Effect.tap(({ member }) =>
+              member.avatarUrl !== null && member.avatarImages.length === 0
+                ? resolver.request(path.workspaceId, [path.memberId])
+                : Effect.void
+            ),
             Effect.withSpan("ChatPeopleApi.member"),
             Effect.annotateLogs(path)
           )

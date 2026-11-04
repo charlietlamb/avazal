@@ -286,6 +286,9 @@ describe("memberChanges", () => {
       title: "Design lead",
       email: "maya@example.com",
       avatarUrl: "https://avatars.slack-edge.com/maya_72.png",
+      avatarImages: [
+        { url: "https://avatars.slack-edge.com/maya_72.png", width: 72 },
+      ],
       timeZone: "Europe/London",
       pronouns: "she/her",
       fields: [
@@ -303,9 +306,81 @@ describe("memberChanges", () => {
     });
   });
 
+  const UPLOAD = "https://avatars.slack-edge.com/2026-10-23/1239_ba81f5ce";
+  const uploaded = (sizes: readonly (number | "original")[]) =>
+    Object.fromEntries(
+      sizes.map((size) => [`image_${size}`, `${UPLOAD}_${size}.png`])
+    );
+  const GRAVATAR = "https://secure.gravatar.com/avatar/52bd30b6.jpg";
+  const gravatar = Object.fromEntries(
+    [24, 32, 48, 72, 192, 512].map((size) => [
+      `image_${size}`,
+      `${GRAVATAR}?s=${size}&d=https%3A%2F%2Fa.slack-edge.com%2Fava_0010-${size}.png`,
+    ])
+  );
+  const widths = (raw: Parameters<typeof member>[0]) =>
+    member(raw)?.avatarImages.map(({ url, width }) => [width, url]);
+
+  test("an uploaded photo keeps every size up to 1024 and the small url", () => {
+    const raw = {
+      id: "U0CBQ8M13UN",
+      profile: uploaded([24, 32, 48, 72, 192, 512, 1024, "original"]),
+    };
+    expect(member(raw)?.avatarUrl).toBe(`${UPLOAD}_192.png`);
+    expect(widths(raw)).toEqual([
+      [72, `${UPLOAD}_72.png`],
+      [192, `${UPLOAD}_192.png`],
+      [512, `${UPLOAD}_512.png`],
+      [1024, `${UPLOAD}_1024.png`],
+    ]);
+  });
+
+  test("an upload smaller than 1024 uses its original as the largest size", () => {
+    expect(
+      widths({
+        id: "U0CBSMALL",
+        profile: uploaded([24, 72, 192, 512, "original"]),
+      })
+    ).toEqual([
+      [72, `${UPLOAD}_72.png`],
+      [192, `${UPLOAD}_192.png`],
+      [512, `${UPLOAD}_512.png`],
+      [1024, `${UPLOAD}_original.png`],
+    ]);
+  });
+
+  test("a default gravatar and a bot stop at 512", () => {
+    for (const raw of [
+      { id: "U0CBM391DGD", profile: gravatar },
+      { id: "U0CBQCDCYVC", is_bot: true, profile: gravatar },
+    ]) {
+      expect(widths(raw)?.at(-1)).toEqual([512, gravatar.image_512]);
+      expect(member(raw)?.avatarUrl).toBe(gravatar.image_192);
+    }
+  });
+
+  test("an external Slack Connect user keeps their sizes", () => {
+    expect(
+      member({
+        id: "U0EXTERNAL",
+        team_id: "T0NORTHWIND",
+        profile: { team: "T0NORTHWIND", ...uploaded([72, 192, 1024]) },
+      })
+    ).toMatchObject({
+      orgExternalId: id("T0NORTHWIND"),
+      avatarImages: [
+        { width: 72 },
+        { width: 192 },
+        { url: `${UPLOAD}_1024.png`, width: 1024 },
+      ],
+    });
+  });
+
   test("a bare user falls back to its id for the name", () => {
     expect(member({ id: "U0CBBARE" })).toMatchObject({
       name: "U0CBBARE",
+      avatarUrl: null,
+      avatarImages: [],
       status: null,
     });
     expect(memberChanges(user({ id: "" }))).toEqual([]);

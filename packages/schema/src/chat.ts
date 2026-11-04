@@ -170,6 +170,12 @@ export const ProfileField = Schema.Struct({
   value: Schema.String,
 });
 
+export const AvatarImage = Schema.Struct({
+  url: Schema.String,
+  width: Schema.Number,
+});
+export type AvatarImage = typeof AvatarImage.Type;
+
 export const MemberFields = Schema.Struct({
   externalId: ExternalId,
   orgExternalId: Schema.NullOr(ExternalId),
@@ -179,6 +185,9 @@ export const MemberFields = Schema.Struct({
   title: Schema.NullOr(Schema.String),
   email: Schema.NullOr(Schema.String),
   avatarUrl: Schema.NullOr(Schema.String),
+  avatarImages: Schema.optionalWith(Schema.Array(AvatarImage), {
+    default: () => [],
+  }),
   timeZone: Schema.NullOr(Schema.String),
   pronouns: Schema.NullOr(Schema.String),
   fields: Schema.Array(ProfileField),

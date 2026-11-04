@@ -27,6 +27,38 @@ const openGeneral = async (page: Page) => {
   await page.waitForTimeout(HYDRATED_MS);
 };
 
+const PHOTO = "https://avatars.slack-edge.com/2026-10-23/1239_ba81f5ce";
+const PHOTO_SIZES = [72, 192, 512, 1024] as const;
+const PHOTO_WIDTH = /_(\d+)\.png$/;
+
+const servePhotos = async (page: Page) => {
+  await page.route(`${PHOTO}_*.png`, (route) => {
+    const width = PHOTO_WIDTH.exec(route.request().url())?.[1] ?? "1";
+    return route.fulfill({
+      contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}"><rect width="100%" height="100%" fill="#7a8"/></svg>`,
+    });
+  });
+  await page.route("**/v1/chat/workspaces/*/members/U0MAYA", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        member: {
+          ...body.member,
+          avatarUrl: `${PHOTO}_192.png`,
+          avatarImages: PHOTO_SIZES.map((width) => ({
+            url: `${PHOTO}_${width}.png`,
+            width,
+          })),
+        },
+      },
+    });
+  });
+};
+
 const expectProfile = async (page: Page, memberId: string, name: string) => {
   await expect(page).toHaveURL(new RegExp(`profile=${memberId}`));
   await expect(profile(page)).toContainText(name);
@@ -37,6 +69,29 @@ test("a mention opens that person's profile", async ({ page }) => {
   await message(page, VENUE).getByRole("link", { name: "@Maya Chen" }).click();
   await expectProfile(page, "U0MAYA", "Maya Chen");
   await expect(profile(page)).toContainText("Design lead");
+});
+
+test.describe("at 2x", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("the profile photo is sharp on a Retina display", async ({ page }) => {
+    await servePhotos(page);
+    await openGeneral(page);
+    await message(page, VENUE)
+      .getByRole("link", { name: "@Maya Chen" })
+      .click();
+    await expectProfile(page, "U0MAYA", "Maya Chen");
+    const photo = profile(page).locator(`img[src^="${PHOTO}"]`);
+    await expect(photo).toBeVisible();
+    const { natural, shown } = await photo.evaluate(
+      (image: HTMLImageElement) => ({
+        natural: image.naturalWidth,
+        shown: image.getBoundingClientRect().width,
+      })
+    );
+    expect(shown).toBeGreaterThan(200);
+    expect(natural).toBeGreaterThanOrEqual(shown * 2);
+  });
 });
 
 test("an author's name and avatar open their profile", async ({ page }) => {

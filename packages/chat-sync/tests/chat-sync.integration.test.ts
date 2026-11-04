@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { encodeChatJob } from "@avazal/chat/jobs";
-import { ChatWorkspaces } from "@avazal/chat/sealed-tables";
+import { ChatMembers, ChatWorkspaces } from "@avazal/chat/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -25,6 +25,7 @@ import {
 } from "../src/repositories/ingest-payload";
 import { ChatSync } from "../src/services/chat-sync";
 import { ChatIngest } from "../src/services/ingest";
+import { MemberResolve } from "../src/services/member-resolve";
 import { Reconcile } from "../src/services/reconcile";
 import { Sweep } from "../src/services/sweep";
 import {
@@ -541,5 +542,49 @@ it.live(harness(false), 60_000)("unlisted history budget", (it) => {
           Duration.toSeconds(failure.retryAfter) > 30
       ).toBe(true);
     })
+  );
+});
+
+it.live(harness(true), 60_000)("member avatars", (it) => {
+  it.effect(
+    "a member stored with one avatar url is refetched with every size",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_avatars");
+        const db = yield* Database;
+        const sealed = yield* SealedTables;
+        const resolver = yield* MemberResolve;
+        const bobRow = and(
+          eq(chatMember.workspaceId, workspaceId),
+          eq(chatMember.externalId, bob)
+        );
+        const bobImages = Effect.flatMap(
+          Effect.promise(() =>
+            db
+              .select({
+                workspaceId: chatMember.workspaceId,
+                externalId: chatMember.externalId,
+                avatarImages: chatMember.avatarImages,
+              })
+              .from(chatMember)
+              .where(bobRow)
+          ),
+          (rows) => sealed.open(ChatMembers, rows)
+        );
+        expect((yield* bobImages)[0]?.avatarImages?.at(-1)?.url).toEndWith(
+          "U0BOB_1024.png"
+        );
+
+        yield* Effect.promise(() =>
+          db.update(chatMember).set({ avatarImages: null }).where(bobRow)
+        );
+        expect(yield* resolver.request(workspaceId, [alice, bob])).toBe(1);
+        yield* drainJobs();
+
+        expect(
+          (yield* bobImages)[0]?.avatarImages?.map((image) => image.width)
+        ).toEqual([72, 192, 512, 1024]);
+        expect(yield* resolver.request(workspaceId, [alice, bob])).toBe(0);
+      })
   );
 });

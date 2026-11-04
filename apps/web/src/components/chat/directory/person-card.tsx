@@ -29,6 +29,7 @@ export function PersonCard({
       <MemberPhoto
         className="size-50.75 rounded-md transition-opacity group-hover:opacity-90"
         member={member}
+        width={203}
       />
       <span className="flex flex-col">
         <span className="flex min-w-0 items-center gap-1.5">

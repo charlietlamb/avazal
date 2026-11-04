@@ -39,6 +39,7 @@ const partsOf = (
           <MemberPhoto
             className="size-5 rounded-item text-2xs leading-3.5"
             member={item.member}
+            width={20}
           />
         ),
         name: item.member.name,

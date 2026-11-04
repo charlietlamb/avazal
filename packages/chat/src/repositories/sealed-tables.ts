@@ -12,6 +12,7 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import {
+  AvatarImage,
   ConversationProperties,
   MemberStatus,
   ProfileField,
@@ -64,6 +65,7 @@ export const ChatMembers = sealedTable(chatMember, {
     title: OptionalText,
     email: OptionalText,
     avatarUrl: OptionalText,
+    avatarImages: Schema.NullOr(Schema.Array(AvatarImage)),
     pronouns: OptionalText,
     fields: Schema.Array(ProfileField),
     status: Schema.NullOr(MemberStatus),

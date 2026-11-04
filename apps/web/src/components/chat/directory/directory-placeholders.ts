@@ -27,6 +27,7 @@ const placeholderMember = (index: number): Member => ({
   title: pick(TITLES, index),
   email: "placeholder@example.com",
   avatarUrl: null,
+  avatarImages: [],
   timeZone: null,
   pronouns: null,
   fields: [],

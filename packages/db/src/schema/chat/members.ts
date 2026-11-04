@@ -17,6 +17,7 @@ export const chatMember = pgTable(
     title: sealed("title"),
     email: sealed("email"),
     avatarUrl: sealed("avatar_url"),
+    avatarImages: sealed("avatar_images"),
     timeZone: text("time_zone"),
     pronouns: sealed("pronouns"),
     fields: sealed("fields").notNull(),

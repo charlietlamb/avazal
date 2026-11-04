@@ -55,6 +55,7 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
           <MemberPhoto
             className="aspect-square h-auto w-full max-w-85 self-center rounded-md"
             member={member}
+            width={340}
           />
           <div className="flex flex-col gap-0.5">
             <p className="flex min-w-0 items-baseline gap-2">

@@ -108,6 +108,7 @@ export const person = (
   title,
   email: `${name.split(" ")[0]?.toLowerCase()}@useautumn.com`,
   avatarUrl: null,
+  avatarImages: [],
   timeZone: "Europe/London",
   pronouns: null,
   fields: [],

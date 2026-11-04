@@ -631,6 +631,9 @@ describe("workspace events", () => {
           title: "Design lead",
           email: "maya@example.com",
           avatarUrl: "https://avatars.slack-edge.com/maya_192.png",
+          avatarImages: [
+            { url: "https://avatars.slack-edge.com/maya_192.png", width: 192 },
+          ],
           timeZone: "Europe/London",
           pronouns: null,
           fields: [],

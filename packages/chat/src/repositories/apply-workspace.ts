@@ -35,6 +35,7 @@ export const upsertMember = async (
         title: member.title,
         email: member.email,
         avatarUrl: member.avatarUrl,
+        avatarImages: member.avatarImages,
         pronouns: member.pronouns,
         fields: member.fields,
         timeZone: member.timeZone,

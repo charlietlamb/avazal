@@ -18,6 +18,7 @@ const person = (id: string, name: string) => ({
   title: null,
   email: null,
   avatarUrl: null,
+  avatarImages: [],
   timeZone: null,
   pronouns: null,
   fields: [],

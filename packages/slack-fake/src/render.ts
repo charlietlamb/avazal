@@ -19,15 +19,17 @@ export interface FakeUserInput {
   readonly tz?: string;
 }
 
-const AVATAR_SIZES = [24, 32, 48, 72, 192, 512] as const;
+const AVATAR_SIZES = [24, 32, 48, 72, 192, 512, 1024, "original"] as const;
 
-const avatars = (id: string) =>
-  Object.fromEntries(
+const avatars = (id: string) => ({
+  ...Object.fromEntries(
     AVATAR_SIZES.map((size) => [
       `image_${size}`,
       `https://avatars.slack-edge.com/fake/${id}_${size}.png`,
     ])
-  );
+  ),
+  is_custom_image: true,
+});
 
 export const userJson = (
   team: FakeTeam,

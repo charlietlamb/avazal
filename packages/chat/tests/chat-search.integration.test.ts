@@ -44,6 +44,7 @@ const person = (
     title: null,
     email: null,
     avatarUrl: null,
+    avatarImages: [],
     timeZone: null,
     pronouns: null,
     fields: [],

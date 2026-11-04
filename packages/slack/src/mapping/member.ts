@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { SlackUser } from "../schemas/user";
+import { avatarImages, avatarUrl } from "./avatar";
 import { nonEmpty, toId } from "./ids";
 import { epochSecondsToDate } from "./ts";
 
@@ -60,7 +61,8 @@ const memberFields = (
     displayName: nonEmpty(profile.display_name),
     title: nonEmpty(profile.title),
     email: nonEmpty(profile.email),
-    avatarUrl: profile.image_192 ?? profile.image_72 ?? null,
+    avatarUrl: avatarUrl(profile),
+    avatarImages: avatarImages(profile),
     timeZone: nonEmpty(user.tz),
     pronouns: nonEmpty(profile.pronouns),
     fields: fields(profile),
@@ -87,6 +89,7 @@ const SLACK_SYSTEM: MemberFields = {
   title: null,
   email: null,
   avatarUrl: null,
+  avatarImages: [],
   timeZone: null,
   pronouns: null,
   fields: [],
