@@ -1,11 +1,4 @@
-import {
-  Config,
-  Context,
-  Redacted as EffectRedacted,
-  Layer,
-  Option,
-} from "effect";
-import type { Redacted } from "effect/Redacted";
+import { Config, Context, Layer, Option, Redacted } from "effect";
 
 const DEV_ORIGINS: readonly string[] = [
   "http://localhost:3005",
@@ -22,14 +15,14 @@ const oauthProvider = (prefix: string) =>
       Option.filter(
         ({ clientId, clientSecret }) =>
           clientId.trim().length > 0 &&
-          EffectRedacted.value(clientSecret).trim().length > 0
+          Redacted.value(clientSecret).trim().length > 0
       )
     )
   );
 
 export interface OAuthProviderCredentials {
   readonly clientId: string;
-  readonly clientSecret: Redacted<string>;
+  readonly clientSecret: Redacted.Redacted<string>;
 }
 
 export interface GmailOAuthConfig extends OAuthProviderCredentials {
@@ -49,7 +42,7 @@ export interface AuthConfigShape {
   readonly github: OAuthProviderCredentials | undefined;
   readonly gmail: GmailOAuthConfig | undefined;
   readonly google: OAuthProviderCredentials | undefined;
-  readonly secret: Redacted<string>;
+  readonly secret: Redacted.Redacted<string>;
   readonly slack?: SlackOAuthConfig | undefined;
   readonly trustedOrigins: readonly string[];
   readonly url: string;
