@@ -25,7 +25,8 @@ import { ComposeDraftId } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { Recipient } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
-import { Clock, Duration, Effect, Schema } from "effect";
+import { Cause, Clock, Duration, Effect, Option, Schema } from "effect";
+import { isKeyFailure } from "../../worker/key-defect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
 import { refuseRealConnections, sandboxMailboxes } from "./sandbox-connections";
@@ -263,10 +264,15 @@ const opensUnderCurrentKeys = (owner: Session) =>
     }
     return yield* (yield* AiStore).threadMessages(sealed.threadId).pipe(
       Effect.as(true),
-      Effect.catchAllDefect(() =>
-        Effect.logWarning(
-          "test org was sealed under keys this KMS cannot open, reseeding"
-        ).pipe(Effect.as(false))
+      Effect.catchSomeDefect((defect) =>
+        isKeyFailure(defect)
+          ? Option.some(
+              Effect.logWarning(
+                "test org was sealed under keys this KMS cannot open, reseeding",
+                Cause.die(defect)
+              ).pipe(Effect.as(false))
+            )
+          : Option.none()
       )
     );
   });

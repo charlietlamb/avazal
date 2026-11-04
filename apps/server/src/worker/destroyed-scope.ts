@@ -1,10 +1,6 @@
 import { Outcome } from "@avazal/jobs";
-import { Cause, Effect, Option, Predicate, Runtime } from "effect";
-
-const isKeyDestroyed = (defect: unknown): boolean =>
-  Predicate.isTagged(defect, "KeyDestroyed") ||
-  (Runtime.isFiberFailure(defect) &&
-    isKeyDestroyed(Cause.squash(defect[Runtime.FiberFailureCauseId])));
+import { Effect, Option } from "effect";
+import { isKeyDestroyed } from "./key-defect";
 
 export const finishWhenScopeDestroyed = <E, R>(
   job: Effect.Effect<Outcome, E, R>

@@ -339,7 +339,7 @@ it.live(harness(true), 60_000)("sandbox jobs", (it) => {
           {
             message:
               "test org was sealed under keys this KMS cannot open, reseeding",
-            cause: "",
+            cause: expect.stringContaining("OpenError"),
           },
           { message: "delivery failures recorded", cause: "" },
           { message: "delivery failures recorded", cause: "" },
