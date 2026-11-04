@@ -5,6 +5,7 @@ import {
 } from "@effect/platform";
 import { Clock, Data, Duration, Effect, Redacted, Schedule } from "effect";
 import { AuthRevoked, Transient } from "../domain/errors";
+import { TOKEN_REFRESH_FAILED } from "../domain/sync-resource";
 
 type TokenLookup<Id> = (
   accountId: Id
@@ -73,3 +74,8 @@ export const transientBackoff = (retries: number) =>
     Schedule.jittered,
     Schedule.intersect(Schedule.recurs(retries))
   );
+
+/* Token refresh failures are counted by the token policy, so retrying them
+   would trip reauth several times faster. */
+export const isRetryableTransient = (error: unknown) =>
+  error instanceof Transient && error.reason !== TOKEN_REFRESH_FAILED;

@@ -1,6 +1,7 @@
 import { Transient } from "@avazal/google-sync/errors";
 import {
   authorizedClient,
+  isRetryableTransient,
   transientBackoff,
 } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
@@ -65,7 +66,7 @@ const NOT_BOUNDARY = /[^A-Za-z0-9]+/g;
 
 const transientRetry = {
   schedule: transientBackoff(3),
-  while: (error: { readonly _tag: string }) => error._tag === "Transient",
+  while: isRetryableTransient,
 };
 
 const decodeJson = <A, I>(schema: Schema.Schema<A, I>, body: string) =>

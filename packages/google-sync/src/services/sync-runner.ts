@@ -7,19 +7,13 @@ import {
   SyncSignal,
   SyncState,
   type SyncTrigger,
-  TOKEN_REFRESH_FAILED,
 } from "../domain/sync-resource";
-import { transientBackoff } from "./google-api";
+import { isRetryableTransient, transientBackoff } from "./google-api";
 
 const RENEW_AHEAD = Duration.days(1);
 const BACKFILL_STALL = Duration.minutes(15);
 
 const retryFetch = transientBackoff(2);
-
-// Token refresh failures are counted by the token policy, so retrying them
-// here would trip reauth three times faster.
-const isRetryable = (error: unknown) =>
-  error instanceof Transient && error.reason !== TOKEN_REFRESH_FAILED;
 
 interface Tagged {
   readonly _tag: string;
@@ -64,7 +58,7 @@ const drain = <Cursor, Change, E extends Tagged>(
     first: boolean
   ): Effect.Effect<number, E> =>
     fetch(pageToken).pipe(
-      Effect.retry({ schedule: retryFetch, while: isRetryable }),
+      Effect.retry({ schedule: retryFetch, while: isRetryableTransient }),
       Effect.tap((page) =>
         apply({
           changes: page.changes,
