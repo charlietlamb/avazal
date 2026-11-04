@@ -56,6 +56,8 @@ Prefer the smallest spec set that covers the change; the full web suite takes 40
 
 Sessions Charlie started land their own work on `main` once confident, with no PR, then keep moving. Change request sessions never do this: they run teammates' text and always stop at a PR.
 
+Deploy dispatch is currently broken: the workflow's AWS user lacks `kms:DescribeKey` on `alias/avazal-data`, so it fails before touching production. Until that is fixed, steps 4 and 6 take the "can't be dispatched" path; `bash infra/deploy-server.sh` from Charlie's machine works.
+
 1. Confident means `bun run fix`, `check`, `typecheck`, `knip` and `test` pass, the smallest e2e tier covering the change passes, and a test proves the behaviour. Otherwise open a PR and say why.
 2. Rebase with `git fetch origin main && git rebase origin/main`. Rerun the checks if the rebase brought in changes to the same area.
 3. Leave any migration listed in `packages/db/drizzle/data-loss.json` to Charlie: it needs a backup first (`docs/runbooks/deploy-server.md`). Open a PR and stop.
