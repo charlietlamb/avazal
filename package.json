@@ -141,14 +141,10 @@
     "typescript": "catalog:",
     "ultracite": "catalog:"
   },
-  "description": "Bun TypeScript monorepo.",
-  "main": "index.js",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/charlietlamb/avazal.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/charlietlamb/avazal/issues"
