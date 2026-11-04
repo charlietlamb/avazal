@@ -148,7 +148,7 @@ Step 6; `rejectionReason` still wins when the server gives one.
 | Element | Value |
 |---|---|
 | Stream | `flex-col justify-end`, `pb-1`. Messages are `StreamMessage`: `px-6 pt-1.5 pb-1.5`, 8px gap, 32px avatar `rounded-md` with a 1px `avatar-edge` set 1px below the header (`mt-px`), header 20px: 14 / 20 semibold `ink` name + 12 / 16 `ink-faint` 12-hour time; body 14 / 20 `ink-body`; grouped follow-ups (`FollowUpMessage`) `pt-1` with an empty 32px gutter. |
-| Thread summary | 22px row, 8px gap: `Avatar.Stack` (20) of reply faces, "3 replies" 13 / 16 semibold `ink-menu` (not blue), "Last reply yesterday at 6:02 PM" 12 / 16 `ink-subtle`. |
+| Thread summary | 22px row across the full message width, so the whole row opens the thread, 8px gap: `Avatar.Stack` (20) of reply faces, "3 replies" 13 / 16 semibold `ink-menu` (not blue), "Last reply yesterday at 6:02 PM" 12 / 16 `ink-subtle`. |
 | Files in a message | 24px chips: `alpha-4`, 1px `chip` ring, `rounded-sm`, `pl-1.5 pr-2`, 13px kind glyph, 12 / 16 medium `ink-menu` name + `ink-subtle` size (`FileChip`, unchanged API). |
 | Reactions | `reactionPill`: own `ink/10` + `ink/25` + `ink` ("👍 3"), other `alpha-4` + `border` + `ink-muted` ("🔥 1"). |
 | Day divider | `Divider variant="quiet"`: "Yesterday", "Today", "Monday, October 26". |
