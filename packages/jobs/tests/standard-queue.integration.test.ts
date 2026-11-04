@@ -2,15 +2,15 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { localstackSqs, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestQueue } from "@avazal/testing/test-queue";
-import { Effect, Layer } from "effect";
+import { Duration, Effect, Layer } from "effect";
 import {
   type Delivery,
   delaySeconds,
-  isFifoQueue,
   JobQueue,
   makeJobQueue,
   Outcome,
 } from "../src/job-queue";
+import { isFifoQueue } from "../src/sqs-messages";
 
 const StandardQueue = Layer.scoped(
   JobQueue,
@@ -24,9 +24,6 @@ const StandardQueue = Layer.scoped(
     })
   )
 );
-
-const wait = (millis: number) =>
-  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
 
 it.live(StandardQueue)("JobQueue on a standard queue", (it) => {
   it.effect("sends without group ids and settles each message on its own", () =>
@@ -60,7 +57,7 @@ it.live(StandardQueue)("JobQueue on a standard queue", (it) => {
         ) &&
         Date.now() - start < 15_000
       ) {
-        yield* wait(100);
+        yield* Effect.sleep(Duration.millis(100));
       }
 
       const bodies = seen.map((delivery) => delivery.body).sort();
@@ -94,11 +91,11 @@ it.live(StandardQueue)("JobQueue on a standard queue", (it) => {
             })
           )
         );
-        yield* wait(1000);
+        yield* Effect.sleep(Duration.millis(1000));
         const early = received.length;
         const start = Date.now();
         while (received.length === 0 && Date.now() - start < 10_000) {
-          yield* wait(100);
+          yield* Effect.sleep(Duration.millis(100));
         }
 
         expect(early).toBe(0);

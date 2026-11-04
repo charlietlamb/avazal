@@ -11,11 +11,8 @@ import {
   DeleteQueueCommand,
   type SQSClient,
 } from "@aws-sdk/client-sqs";
-import { Effect, Layer } from "effect";
+import { Duration, Effect, Layer } from "effect";
 import { makeJobQueue, Outcome } from "../src/job-queue";
-
-const wait = (millis: number) =>
-  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
 
 const createQueue = (client: SQSClient, name: string) =>
   Effect.promise(async () => {
@@ -66,11 +63,11 @@ it.live(Layer.empty, 90_000)("JobQueue across a LocalStack restart", (it) => {
           body: "before",
         });
         while (!seen.includes("before")) {
-          yield* wait(100);
+          yield* Effect.sleep(Duration.millis(100));
         }
 
         yield* deleteQueue(client, queueUrl);
-        yield* wait(3000);
+        yield* Effect.sleep(Duration.millis(3000));
         const lostSend = yield* Effect.either(
           queue.send({ groupId: "g", deduplicationId: "b", body: "lost" })
         );
@@ -82,7 +79,7 @@ it.live(Layer.empty, 90_000)("JobQueue across a LocalStack restart", (it) => {
         });
         const start = Date.now();
         while (!seen.includes("after") && Date.now() - start < 60_000) {
-          yield* wait(200);
+          yield* Effect.sleep(Duration.millis(200));
         }
 
         expect(lostSend._tag).toBe("Left");

@@ -10,6 +10,7 @@ import {
 import {
   Array as Arr,
   Cause,
+  Clock,
   Context,
   Duration,
   Effect,
@@ -26,6 +27,15 @@ import {
   jobQueueConfig,
 } from "./job-queue-config";
 import { SqsClient } from "./sqs-client";
+import {
+  deferUntilOf,
+  groupOf,
+  isFifoQueue,
+  type OutgoingMessage,
+  receiveCountOf,
+  receiveMessageInput,
+  sendMessageInput,
+} from "./sqs-messages";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
 const MAX_DELAY_SECONDS = 900;
@@ -90,8 +100,6 @@ const visibilitySeconds = (duration: Duration.Duration) =>
     Math.max(MIN_DEFER_SECONDS, Math.ceil(Duration.toSeconds(duration)))
   );
 
-export const isFifoQueue = (queueUrl: string) => queueUrl.endsWith(".fifo");
-
 export const makeJobQueue = (
   client: SQSClient,
   config: JobQueueConfigShape
@@ -101,10 +109,7 @@ export const makeJobQueue = (
     const jobTimeout = config.jobTimeoutSeconds ?? DEFAULT_JOB_TIMEOUT_SECONDS;
     const receiveFailing = yield* Ref.make(false);
     const fifo = isFifoQueue(QueueUrl);
-    const groupOf = (message: Message) =>
-      fifo
-        ? (message.Attributes?.MessageGroupId ?? "")
-        : (message.MessageId ?? "");
+    const groupOfMessage = (message: Message) => groupOf(fifo, message);
 
     const changeVisibility = (message: Message, seconds: number) =>
       sqs("change visibility failed", (abortSignal) =>
@@ -129,25 +134,30 @@ export const makeJobQueue = (
         )
       );
 
-    const send = (envelope: Envelope) =>
+    const send = (message: OutgoingMessage) =>
       sqs("send failed", (abortSignal) =>
         client.send(
-          new SendMessageCommand({
-            QueueUrl,
-            MessageBody: envelope.body,
-            ...(fifo
-              ? {
-                  MessageGroupId: envelope.groupId,
-                  MessageDeduplicationId: envelope.deduplicationId,
-                }
-              : {}),
-            ...(fifo || envelope.delaySeconds === undefined
-              ? {}
-              : { DelaySeconds: delaySeconds(envelope.delaySeconds) }),
-          }),
+          new SendMessageCommand(sendMessageInput(QueueUrl, message)),
           { abortSignal }
         )
       ).pipe(Effect.asVoid);
+
+    const enqueue = (envelope: Envelope) =>
+      Effect.gen(function* () {
+        const delay =
+          envelope.delaySeconds === undefined
+            ? undefined
+            : delaySeconds(envelope.delaySeconds);
+        const now = yield* Clock.currentTimeMillis;
+        yield* send({
+          ...envelope,
+          delaySeconds: delay,
+          deferUntil:
+            fifo && delay !== undefined && delay > 0
+              ? now + delay * 1000
+              : undefined,
+        });
+      });
 
     const heartbeat = (message: Message) =>
       changeVisibility(message, config.visibilityTimeoutSeconds).pipe(
@@ -159,19 +169,9 @@ export const makeJobQueue = (
       );
 
     const receive = sqs("receive failed", (abortSignal) =>
-      client.send(
-        new ReceiveMessageCommand({
-          QueueUrl,
-          MaxNumberOfMessages: config.batchSize,
-          WaitTimeSeconds: config.waitTimeSeconds,
-          VisibilityTimeout: config.visibilityTimeoutSeconds,
-          MessageSystemAttributeNames: [
-            "MessageGroupId",
-            "ApproximateReceiveCount",
-          ],
-        }),
-        { abortSignal }
-      )
+      client.send(new ReceiveMessageCommand(receiveMessageInput(config)), {
+        abortSignal,
+      })
     ).pipe(
       Effect.map((output) => output.Messages ?? []),
       Effect.tap(() =>
@@ -194,21 +194,31 @@ export const makeJobQueue = (
       Effect.orDie
     );
 
-    const defer = (
-      message: Message,
-      receiveCount: number,
-      after: Duration.Duration
-    ) =>
-      receiveCount >= RESEND_AFTER_RECEIVES
-        ? Effect.zipRight(
-            send({
-              groupId: groupOf(message),
-              deduplicationId: `${message.MessageId}:${receiveCount}`,
-              body: message.Body ?? "",
-            }),
-            remove(message)
-          )
-        : changeVisibility(message, visibilitySeconds(after));
+    const defer = (message: Message, after: Duration.Duration) =>
+      Effect.gen(function* () {
+        const receiveCount = receiveCountOf(message);
+        if (receiveCount < RESEND_AFTER_RECEIVES) {
+          return yield* changeVisibility(message, visibilitySeconds(after));
+        }
+        const now = yield* Clock.currentTimeMillis;
+        yield* send({
+          groupId: groupOfMessage(message),
+          deduplicationId: `${message.MessageId}:${receiveCount}`,
+          body: message.Body ?? "",
+          delaySeconds: delaySeconds(Duration.toSeconds(after)),
+          deferUntil: now + Duration.toMillis(after),
+        });
+        yield* remove(message);
+      });
+
+    const waitingFor = (message: Message) =>
+      Effect.map(Clock.currentTimeMillis, (now) =>
+        deferUntilOf(message).pipe(
+          Option.map((until) => until - now),
+          Option.filter((remaining) => remaining > 0),
+          Option.map(Duration.millis)
+        )
+      );
 
     const consume = <R>(
       handle: (delivery: Delivery) => Effect.Effect<Outcome, unknown, R>
@@ -218,12 +228,16 @@ export const makeJobQueue = (
         beat: Fiber.RuntimeFiber<never, JobQueueError>
       ) =>
         Effect.gen(function* () {
+          const waiting = yield* waitingFor(message);
+          if (Option.isSome(waiting)) {
+            yield* Fiber.interrupt(beat);
+            yield* defer(message, waiting.value);
+            return false;
+          }
           const delivery = {
-            groupId: groupOf(message),
+            groupId: groupOfMessage(message),
             body: message.Body ?? "",
-            receiveCount: Number(
-              message.Attributes?.ApproximateReceiveCount ?? 1
-            ),
+            receiveCount: receiveCountOf(message),
           };
           const outcome = yield* Effect.interruptible(handle(delivery)).pipe(
             Effect.timeout(Duration.seconds(jobTimeout)),
@@ -247,7 +261,7 @@ export const makeJobQueue = (
             yield* remove(message);
             return true;
           }
-          yield* defer(message, delivery.receiveCount, outcome.value.after);
+          yield* defer(message, outcome.value.after);
           return false;
         });
 
@@ -289,7 +303,7 @@ export const makeJobQueue = (
             );
           }
           yield* Effect.forEach(
-            Object.values(Arr.groupBy(batch, groupOf)),
+            Object.values(Arr.groupBy(batch, groupOfMessage)),
             (group) => settleGroup(group, beats),
             { concurrency: "unbounded", discard: true }
           );
@@ -305,7 +319,7 @@ export const makeJobQueue = (
 
     return JobQueue.of({
       send: (envelope) =>
-        send(envelope).pipe(
+        enqueue(envelope).pipe(
           Effect.withSpan("JobQueue.send"),
           Effect.annotateLogs({ groupId: envelope.groupId })
         ),

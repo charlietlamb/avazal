@@ -13,9 +13,6 @@ import { TestJobQueue } from "../src/test-job-queue";
 
 const QueueLive = TestJobQueue;
 
-const wait = (millis: number) =>
-  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
-
 const until = (check: Effect.Effect<boolean>, timeoutMillis = 15_000) =>
   Effect.gen(function* () {
     const start = Date.now();
@@ -23,7 +20,7 @@ const until = (check: Effect.Effect<boolean>, timeoutMillis = 15_000) =>
       if (Date.now() - start > timeoutMillis) {
         return yield* Effect.die("condition not met in time");
       }
-      yield* wait(100);
+      yield* Effect.sleep(Duration.millis(100));
     }
   });
 
@@ -48,7 +45,7 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
           const inGroup = (perGroup.get(delivery.groupId) ?? 0) + 1;
           perGroup.set(delivery.groupId, inGroup);
           groupPeak = Math.max(groupPeak, inGroup);
-          yield* wait(150);
+          yield* Effect.sleep(Duration.millis(150));
           log.push(delivery.body);
           perGroup.set(delivery.groupId, inGroup - 1);
           running -= 1;
@@ -101,11 +98,11 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
       Effect.gen(function* () {
         const queue = yield* JobQueue;
         const { client, deadLetterQueueUrl } = yield* TestQueue;
-        let attempts = 0;
+        const attemptedAt: number[] = [];
         const handle = () =>
-          Effect.sync(() => {
-            attempts += 1;
-            return attempts <= 6
+          Effect.gen(function* () {
+            attemptedAt.push(yield* Clock.currentTimeMillis);
+            return attemptedAt.length <= 6
               ? Outcome.Defer(Duration.seconds(1))
               : Outcome.Done();
           });
@@ -113,7 +110,7 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
         yield* send("deferred", "d-many");
         yield* Effect.forkScoped(queue.consume(handle));
         yield* until(
-          Effect.sync(() => attempts >= 7),
+          Effect.sync(() => attemptedAt.length >= 7),
           30_000
         );
         const dead = yield* Effect.promise(() =>
@@ -125,9 +122,38 @@ it.live(QueueLive)("JobQueueSqs over LocalStack", (it) => {
           )
         );
 
-        expect(attempts).toBeGreaterThanOrEqual(7);
+        const gaps = attemptedAt
+          .slice(1)
+          .map((at, index) => at - (attemptedAt[index] ?? 0));
+        expect(attemptedAt.length).toBeGreaterThanOrEqual(7);
+        expect(gaps.every((gap) => gap >= 900)).toBe(true);
         expect(dead.Attributes?.ApproximateNumberOfMessages).toBe("0");
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("holds a delayed message on a FIFO queue", () =>
+    Effect.gen(function* () {
+      const queue = yield* JobQueue;
+      const sentAt = yield* Clock.currentTimeMillis;
+      const received: number[] = [];
+      yield* queue.send({
+        groupId: "fifo-delay",
+        deduplicationId: "fifo-delay",
+        delaySeconds: 2,
+        body: "later",
+      });
+      yield* Effect.forkScoped(
+        queue.consume(() =>
+          Effect.gen(function* () {
+            received.push(yield* Clock.currentTimeMillis);
+            return Outcome.Done();
+          })
+        )
+      );
+      yield* until(Effect.sync(() => received.length === 1));
+
+      expect((received[0] ?? 0) - sentAt).toBeGreaterThanOrEqual(1900);
+    }).pipe(Effect.scoped)
   );
 
   it.effect("moves a message that keeps failing to the dead-letter queue", () =>
