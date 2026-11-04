@@ -40,6 +40,7 @@ async function forward(request: Request, pathname: string) {
     headers,
     method: request.method,
     redirect: "manual",
+    signal: request.signal,
     ...(body && body.byteLength > 0 ? { body } : {}),
   }).catch(unreachable);
 }

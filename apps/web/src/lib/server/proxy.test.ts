@@ -51,4 +51,26 @@ describe("apiProxyHandlers", () => {
     expect(headers.get("x-forwarded-host")).toBe("abc.trycloudflare.com");
     expect(headers.get("host")).toBeNull();
   });
+
+  test("cancels the upstream request when the browser goes away", async () => {
+    const previous = process.env.AUTH_SERVER_URL;
+    process.env.AUTH_SERVER_URL = SERVER;
+    const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("ok")
+    );
+    const browser = new AbortController();
+    try {
+      await proxyToServer({
+        request: new Request("http://localhost:3005/v1/chat/events", {
+          signal: browser.signal,
+        }),
+      });
+      const upstream = fetchSpy.mock.calls[0]?.[1]?.signal;
+      browser.abort();
+      expect(upstream?.aborted).toBe(true);
+    } finally {
+      fetchSpy.mockRestore();
+      restoreServerUrl(previous);
+    }
+  });
 });
