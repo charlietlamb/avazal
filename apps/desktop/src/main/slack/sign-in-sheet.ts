@@ -114,6 +114,11 @@ export const makeSignInSheets = (
     return openSheet(domain);
   };
 
+  const signInFailed = (error: unknown) => {
+    console.error(`slack sign-in token failed: ${String(error)}`);
+    return false;
+  };
+
   const open = (
     { domain, email }: SlackSignInRequest,
     needed: Promise<boolean>,
@@ -134,7 +139,7 @@ export const makeSignInSheets = (
         settled = true;
         clearTimeout(timer);
         destroyWindow(window);
-        resolve(signedIn ? await arrived() : false);
+        resolve(signedIn ? await arrived().catch(signInFailed) : false);
       };
       const timer = setTimeout(() => finish(false), SIGN_IN_TIMEOUT_MS);
       const arrive = (_event: Electron.Event, url: string) => {
