@@ -1,6 +1,7 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { Option, Schema } from "effect";
 import { useSyncExternalStore } from "react";
+import { createListeners, createStore, useStore } from "@/lib/external-store";
+import { storedSchema } from "@/lib/stored-schema";
 import {
   blankTab,
   closeTab,
@@ -16,42 +17,20 @@ import {
   ThreadTabs,
 } from "@/tabs/tab-model";
 
-const STORAGE_KEY = "avazal:tabs:v1";
 const EMPTY: readonly OpenTab[] = [];
-const decodeTabs = Schema.decodeUnknownOption(Schema.parseJson(ThreadTabs));
-const listeners = new Set<() => void>();
+const stored = storedSchema("avazal:tabs:v1", ThreadTabs, EMPTY);
+const tabListeners = createListeners();
 let cache: readonly OpenTab[] | null = null;
 let persisting = true;
 let pending: { readonly from: string; readonly to: string } | null = null;
 let filling: string | null = null;
-let shownBlank: string | null = null;
+const shownBlank = createStore<string | null>(null);
 let current: string | null = null;
-let dismissed: string | null = null;
-const pageListeners = new Set<() => void>();
-
-const readStored = (): readonly OpenTab[] => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === null
-      ? EMPTY
-      : Option.getOrElse(decodeTabs(stored), () => EMPTY);
-  } catch {
-    return EMPTY;
-  }
-};
+const dismissed = createStore<string | null>(null);
 
 const snapshot = () => {
-  cache ??= readStored();
+  cache ??= stored.read();
   return cache;
-};
-
-const persist = (tabs: readonly OpenTab[]) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tabs));
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 const write = (tabs: readonly OpenTab[]) => {
@@ -60,23 +39,23 @@ const write = (tabs: readonly OpenTab[]) => {
   }
   cache = tabs;
   if (persisting) {
-    persist(tabs);
+    stored.write(tabs);
   }
-  if (shownBlank !== null && !tabs.some((tab) => tab.id === shownBlank)) {
-    showBlank(null);
+  const blank = shownBlank.get();
+  if (blank !== null && !tabs.some((tab) => tab.id === blank)) {
+    shownBlank.set(null);
   }
-  for (const listener of listeners) {
-    listener();
-  }
+  tabListeners.notify();
 };
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
+const subscribe = tabListeners.subscribe;
 
 const place = (tab: OpenTab, replace: boolean) => {
   const target = filling;
+  const alreadyOpen = snapshot().some((open) => open.id === tab.id);
+  if (target !== null && target !== tab.id && alreadyOpen) {
+    return;
+  }
   if (target === null || target === tab.id) {
     write(
       replace ? navigateTab(snapshot(), current, tab) : openTab(snapshot(), tab)
@@ -87,74 +66,44 @@ const place = (tab: OpenTab, replace: boolean) => {
   write(fillTab(snapshot(), target, tab));
 };
 
-const notifyPage = () => {
-  for (const listener of pageListeners) {
-    listener();
-  }
-};
+export const useDismissedTab = () => useStore(dismissed);
 
-const showBlank = (id: string | null) => {
-  if (id === shownBlank) {
-    return;
-  }
-  shownBlank = id;
-  notifyPage();
-};
-
-const dismiss = (id: string | null) => {
-  if (id === dismissed) {
-    return;
-  }
-  dismissed = id;
-  notifyPage();
-};
-
-export const useDismissedTab = () =>
-  useSyncExternalStore(
-    subscribePage,
-    () => dismissed,
-    () => null
-  );
-
-const subscribePage = (listener: () => void) => {
-  pageListeners.add(listener);
-  return () => pageListeners.delete(listener);
-};
-
-export const useShownBlankTab = () =>
-  useSyncExternalStore(
-    subscribePage,
-    () => shownBlank,
-    () => null
-  );
+export const useShownBlankTab = () => useStore(shownBlank);
 
 export const openBlankTab = () => {
   const tab = blankTab();
   write(openTab(snapshot(), tab));
-  showBlank(tab.id);
+  shownBlank.set(tab.id);
 };
 
-export const showBlankTab = (id: string) => showBlank(id);
+export const showBlankTab = (id: string) => shownBlank.set(id);
 
-export const hideBlankTab = () => showBlank(null);
+export const hideBlankTab = () => shownBlank.set(null);
 
 export const beforeNavigate = () => fillBlankTab();
 
-export const afterNavigate = () => dismiss(null);
+export const afterNavigate = () => {
+  dismissed.set(null);
+  const target = filling;
+  if (target !== null) {
+    setTimeout(() => dropUnfilledBlank(target), 0);
+  }
+};
+
+const dropUnfilledBlank = (target: string) => {
+  if (filling === target) {
+    filling = null;
+    write(snapshot().filter((tab) => tab.id !== target));
+  }
+};
 
 const fillBlankTab = () => {
-  const target = shownBlank;
+  const target = shownBlank.get();
   if (target === null) {
     return;
   }
-  showBlank(null);
+  shownBlank.set(null);
   filling = target;
-  setTimeout(() => {
-    if (filling === target) {
-      filling = null;
-      write(snapshot().filter((tab) => tab.id !== target));
-    }
-  }, 0);
 };
 
 export const rememberTab = (tab: ThreadTab) => {
@@ -182,13 +131,13 @@ export const openInNewTab = (tab: OpenTab) => place(tab, false);
 export const rememberOpenTab = (tab: OpenTab) => place(tab, true);
 
 export const ensureTab = (tab: OpenTab, remember: (tab: OpenTab) => void) => {
-  dismiss(null);
+  dismissed.set(null);
   remember(tab);
 };
 
 const dismissCurrent = (tabs: readonly OpenTab[]) => {
   if (current !== null && !tabs.some((tab) => tab.id === current)) {
-    dismiss(current);
+    dismissed.set(current);
   }
   write(tabs);
 };

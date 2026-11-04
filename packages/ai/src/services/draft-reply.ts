@@ -16,9 +16,9 @@ import type { TimeZone } from "@avazal/schema/scheduling";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 import { displayName } from "../domain/address";
 import { draftRecipients, recipientEmails } from "../domain/draft-recipients";
+import { draftRequest } from "../domain/draft-request";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
-import { draftPrompt } from "../domain/prompt";
 import type { PromptMessage } from "../domain/prompt-thread";
 import { shouldDraft } from "../domain/should-draft";
 import { acceptedSlot } from "../domain/slot-acceptance";
@@ -233,7 +233,6 @@ export const DraftReplyLive = Layer.effect(
           onSome: (found) => replyAlias(found, context.messages).signature,
         });
         const { thread, examples } = yield* promptParts(context, signature);
-        const instructions = context.settings.instructions;
         const today = yield* DateTime.nowAsDate;
         const proposed = yield* proposeTimes(
           context,
@@ -247,32 +246,17 @@ export const DraftReplyLive = Layer.effect(
           onSome: ({ slots }) => slots.map(({ label }) => label),
         });
         const outcome = yield* generateChecked(
-          draftPrompt({
+          draftRequest({
             owner: context.owner,
-            instructions,
+            instructions: context.settings.instructions,
             examples,
             thread,
             timeZone,
             today,
             offeredTimes,
-          }),
-          {
-            offeredTimes,
-            ownerName: context.owner.name,
-            ownerStatements: [
-              instructions,
-              ...thread
-                .filter((message) => message.fromOwner)
-                .map((message) => message.text),
-            ],
             signature,
-            texts: [
-              context.subject,
-              instructions,
-              ...thread.map((message) => message.text),
-              ...examples.map((example) => example.text),
-            ],
-          }
+            subject: context.subject,
+          })
         ).pipe(Effect.provide(model));
         const written = yield* store.writeGenerated({
           id: yield* newDraftId,
@@ -283,8 +267,6 @@ export const DraftReplyLive = Layer.effect(
           status: statusOf(outcome),
           proposedSlots: Option.getOrNull(proposed),
           model: outcome.model,
-          inputTokens: outcome.usage.inputTokens,
-          outputTokens: outcome.usage.outputTokens,
           requestedAt:
             job.requestedAt === undefined
               ? undefined

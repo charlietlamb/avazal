@@ -1,8 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import { Database } from "@avazal/db/client";
 import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Runtime } from "effect";
 import {
   type DraftContext,
   draftContext,
@@ -29,16 +28,16 @@ import {
   writeGenerated,
 } from "./draft-rows";
 import {
-  readSettings,
-  type SettingsOwner,
-  writeSettings,
-} from "./draft-settings";
-import {
   type DraftEdit,
   type StatusWrite,
   saveDraftEdit,
   writeStatus,
 } from "./draft-status-writes";
+import {
+  readSettings,
+  type SettingsOwner,
+  writeSettings,
+} from "./member-settings";
 import { type OwnerReply, ownerReplies } from "./owner-replies";
 
 export interface DraftStoreShape {
@@ -67,7 +66,7 @@ export interface DraftStoreShape {
   ) => Effect.Effect<boolean>;
   readonly settings: (owner: SettingsOwner) => Effect.Effect<AiSettings>;
   readonly writeAcceptance: (
-    write: Parameters<typeof writeAcceptance>[2]
+    write: Parameters<typeof writeAcceptance>[3]
   ) => Effect.Effect<void>;
   readonly writeGenerated: (write: GeneratedWrite) => Effect.Effect<boolean>;
   readonly writeSettings: (
@@ -88,26 +87,28 @@ export const DraftStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const sealedAsync = yield* sealedTablesAsync;
-    const query = <A>(name: string, run: () => Promise<A>) =>
-      Effect.promise(run).pipe(Effect.withSpan(`DraftStore.${name}`));
+    const run = Runtime.runPromise(yield* Effect.runtime<never>());
+    const query = <A>(name: string, use: () => Promise<A>) =>
+      Effect.promise(use).pipe(Effect.withSpan(`DraftStore.${name}`));
 
     return DraftStore.of({
       context: (scope) =>
-        draftContext(db, sealed, sealedAsync, scope).pipe(
+        draftContext(db, sealed, scope).pipe(
           Effect.withSpan("DraftStore.context"),
           Effect.annotateLogs({ threadId: scope.threadId })
         ),
       owned: (userId, id) =>
-        query("owned", () => ownedDraft(db, sealedAsync, userId, id)).pipe(
+        ownedDraft(db, sealed, userId, id).pipe(
+          Effect.withSpan("DraftStore.owned"),
           Effect.annotateLogs({ draftId: id })
         ),
       openProposals: (accountId) =>
-        query("openProposals", () =>
-          openProposals(db, sealedAsync, accountId)
-        ).pipe(Effect.annotateLogs({ accountId })),
+        openProposals(db, sealed, accountId).pipe(
+          Effect.withSpan("DraftStore.openProposals"),
+          Effect.annotateLogs({ accountId })
+        ),
       markTaken: (write) =>
-        query("markTaken", () => markTaken(db, sealedAsync, write)).pipe(
+        query("markTaken", () => markTaken(db, sealed, run, write)).pipe(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
@@ -117,11 +118,11 @@ export const DraftStoreLive = Layer.effect(
         ),
       writeAcceptance: (write) =>
         query("writeAcceptance", () =>
-          writeAcceptance(db, sealedAsync, write)
+          writeAcceptance(db, sealed, run, write)
         ).pipe(Effect.annotateLogs({ draftId: write.draft.id })),
       writeGenerated: (write) =>
         query("writeGenerated", () =>
-          writeGenerated(db, sealedAsync, write)
+          writeGenerated(db, sealed, run, write)
         ).pipe(
           Effect.annotateLogs({
             accountId: write.accountId,
@@ -129,22 +130,22 @@ export const DraftStoreLive = Layer.effect(
           })
         ),
       writeStatus: (write) =>
-        query("writeStatus", () => writeStatus(db, sealedAsync, write)).pipe(
+        query("writeStatus", () => writeStatus(db, sealed, run, write)).pipe(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       saveEdit: (draft, edit, now) =>
-        query("saveEdit", () =>
-          saveDraftEdit(db, sealedAsync, draft, edit, now)
-        ).pipe(Effect.annotateLogs({ draftId: draft.id })),
+        saveDraftEdit(db, sealed, draft, edit, now).pipe(
+          Effect.withSpan("DraftStore.saveEdit"),
+          Effect.annotateLogs({ draftId: draft.id })
+        ),
       attachOutbox: (attach) =>
-        query("attachOutbox", () =>
-          attachDraftOutbox(db, sealedAsync, attach)
-        ).pipe(
+        attachDraftOutbox(db, sealed, attach).pipe(
+          Effect.withSpan("DraftStore.attachOutbox"),
           Effect.annotateLogs({ draftId: attach.id, outboxId: attach.outboxId })
         ),
       completeSend: (ref) =>
         query("completeSend", () =>
-          completeDraftSend(db, sealedAsync, ref)
+          completeDraftSend(db, sealed, run, ref)
         ).pipe(
           Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
@@ -153,16 +154,18 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
       settings: (owner) =>
-        query("settings", () => readSettings(db, sealedAsync, owner)).pipe(
+        readSettings(db, sealed, owner).pipe(
+          Effect.withSpan("DraftStore.settings"),
           Effect.annotateLogs({
             organizationId: owner.organizationId,
             userId: owner.userId,
           })
         ),
       writeSettings: (owner, settings, now) =>
-        query("writeSettings", () =>
-          writeSettings(db, sealedAsync, owner, settings, now)
-        ).pipe(Effect.annotateLogs({ userId: owner.userId })),
+        writeSettings(db, sealed, owner, settings, now).pipe(
+          Effect.withSpan("DraftStore.writeSettings"),
+          Effect.annotateLogs({ userId: owner.userId })
+        ),
     });
   })
 );

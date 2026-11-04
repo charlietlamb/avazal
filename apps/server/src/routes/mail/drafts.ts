@@ -1,95 +1,81 @@
 import { DraftTrigger } from "@avazal/ai/draft-trigger";
 import { Drafts } from "@avazal/ai/drafts";
 import { ReplySender } from "@avazal/ai/send-reply";
-import type {
-  AiSettings,
-  DraftEditRequest,
-  DraftId,
-  ReplyRequest,
-} from "@avazal/schema/mail-ai";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { draftMissing, replyFailure } from "./draft-errors";
-import { dependencyUnreachable } from "./send-errors";
+import { replyFailure } from "./errors";
+import { dependencyUnreachable, notFound } from "./provider-errors";
 
-interface ThreadCall {
-  readonly path: { readonly threadId: string };
-}
+export const DraftsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "drafts",
+  (handlers) =>
+    Effect.gen(function* () {
+      const trigger = yield* DraftTrigger;
+      const drafts = yield* Drafts;
+      const sender = yield* ReplySender;
 
-interface DraftCall {
-  readonly path: { readonly draftId: DraftId };
-}
-
-export const requestDraft = ({ path }: ThreadCall) =>
-  Effect.gen(function* () {
-    const session = yield* CurrentMember;
-    const found = yield* (yield* DraftTrigger)
-      .request(session, path.threadId)
-      .pipe(Effect.catchTag("Transient", dependencyUnreachable));
-    if (!found) {
-      return yield* draftMissing();
-    }
-  }).pipe(
-    Effect.withSpan("DraftsApi.request"),
-    Effect.annotateLogs({ threadId: path.threadId })
-  );
-
-export const editDraft = ({
-  path,
-  payload,
-}: DraftCall & { readonly payload: DraftEditRequest }) =>
-  Effect.gen(function* () {
-    yield* (yield* Drafts).edit(yield* CurrentMember, path.draftId, payload);
-  }).pipe(
-    Effect.catchTag("DraftNotFound", draftMissing),
-    Effect.withSpan("DraftsApi.edit"),
-    Effect.annotateLogs({ draftId: path.draftId })
-  );
-
-export const discardDraft = ({ path }: DraftCall) =>
-  Effect.gen(function* () {
-    yield* (yield* Drafts).discard(yield* CurrentMember, path.draftId);
-  }).pipe(
-    Effect.catchTag("DraftNotFound", draftMissing),
-    Effect.withSpan("DraftsApi.discard"),
-    Effect.annotateLogs({ draftId: path.draftId })
-  );
-
-export const keepDraft = ({ path }: DraftCall) =>
-  Effect.gen(function* () {
-    yield* (yield* Drafts).keep(yield* CurrentMember, path.draftId);
-  }).pipe(
-    Effect.catchTag("DraftNotFound", draftMissing),
-    Effect.withSpan("DraftsApi.keep"),
-    Effect.annotateLogs({ draftId: path.draftId })
-  );
-
-export const sendReply = ({
-  path,
-  payload,
-}: ThreadCall & { readonly payload: ReplyRequest }) =>
-  Effect.gen(function* () {
-    return yield* (yield* ReplySender).reply(
-      yield* CurrentMember,
-      path.threadId,
-      payload
-    );
-  }).pipe(
-    Effect.catchAll(replyFailure),
-    Effect.withSpan("DraftsApi.reply"),
-    Effect.annotateLogs({ threadId: path.threadId })
-  );
-
-export const aiSettings = () =>
-  Effect.gen(function* () {
-    return yield* (yield* Drafts).settings(yield* CurrentMember);
-  }).pipe(Effect.withSpan("DraftsApi.settings"));
-
-export const updateAiSettings = ({
-  payload,
-}: {
-  readonly payload: AiSettings;
-}) =>
-  Effect.gen(function* () {
-    return yield* (yield* Drafts).updateSettings(yield* CurrentMember, payload);
-  }).pipe(Effect.withSpan("DraftsApi.updateSettings"));
+      return handlers
+        .handle("request", ({ path }) =>
+          Effect.gen(function* () {
+            const requested = yield* trigger
+              .request(yield* CurrentMember, path.threadId)
+              .pipe(Effect.catchTag("Transient", dependencyUnreachable));
+            if (!requested) {
+              return yield* notFound();
+            }
+          }).pipe(
+            Effect.withSpan("DraftsApi.request"),
+            Effect.annotateLogs({ threadId: path.threadId })
+          )
+        )
+        .handle("edit", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            drafts.edit(member, path.draftId, payload)
+          ).pipe(
+            Effect.catchTag("DraftNotFound", notFound),
+            Effect.withSpan("DraftsApi.edit"),
+            Effect.annotateLogs({ draftId: path.draftId })
+          )
+        )
+        .handle("discard", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            drafts.discard(member, path.draftId)
+          ).pipe(
+            Effect.catchTag("DraftNotFound", notFound),
+            Effect.withSpan("DraftsApi.discard"),
+            Effect.annotateLogs({ draftId: path.draftId })
+          )
+        )
+        .handle("keep", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            drafts.keep(member, path.draftId)
+          ).pipe(
+            Effect.catchTag("DraftNotFound", notFound),
+            Effect.withSpan("DraftsApi.keep"),
+            Effect.annotateLogs({ draftId: path.draftId })
+          )
+        )
+        .handle("reply", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            sender.reply(member, path.threadId, payload)
+          ).pipe(
+            Effect.catchAll(replyFailure),
+            Effect.withSpan("DraftsApi.reply"),
+            Effect.annotateLogs({ threadId: path.threadId })
+          )
+        )
+        .handle("settings", () =>
+          Effect.flatMap(CurrentMember, drafts.settings).pipe(
+            Effect.withSpan("DraftsApi.settings")
+          )
+        )
+        .handle("updateSettings", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            drafts.updateSettings(member, payload)
+          ).pipe(Effect.withSpan("DraftsApi.updateSettings"))
+        );
+    })
+);

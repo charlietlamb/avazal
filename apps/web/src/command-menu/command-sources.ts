@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect } from "react";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import type {
   CommandMenuContents,
@@ -8,6 +8,7 @@ import type {
   CommandSourceScope,
 } from "@/command-menu/command-menu-types";
 import type { RailSpace } from "@/components/shell/rail-spaces";
+import { createStore, useStore } from "@/lib/external-store";
 
 const SCOPE_ORDER: readonly CommandSourceScope[] = ["space", "global"];
 
@@ -35,31 +36,11 @@ export const mergeSources = (
 };
 
 const sources = new Map<string, CommandSource>();
-const listeners = new Set<() => void>();
-let contents = mergeSources([]);
+const contents = createStore(mergeSources([]));
 
-const publish = () => {
-  contents = mergeSources([...sources.values()]);
-  for (const listener of listeners) {
-    listener();
-  }
-};
+const publish = () => contents.set(mergeSources([...sources.values()]));
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-const EMPTY_CONTENTS = contents;
-
-export const useCommandMenuContents = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => contents,
-    () => EMPTY_CONTENTS
-  );
+export const useCommandMenuContents = () => useStore(contents);
 
 const NO_GROUPS: readonly CommandMenuGroup[] = [];
 

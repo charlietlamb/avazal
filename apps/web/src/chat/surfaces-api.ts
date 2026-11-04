@@ -13,16 +13,15 @@ import {
   type FileSort,
   FilesPage,
   HuddlesPage,
-  MessageList,
   TabTitles,
 } from "@avazal/schema/chat-surfaces";
 import { Schema } from "effect";
+import { conversationPath, json, workspacePath } from "@/chat/chat-http";
 import { fileUrl } from "@/chat/file-urls";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request } from "@/lib/api";
 
 const decodeFiles = Schema.decodeUnknownSync(FilesPage);
 const decodeHuddles = Schema.decodeUnknownSync(HuddlesPage);
-const decodeMessages = Schema.decodeUnknownSync(MessageList);
 const decodeBookmarks = Schema.decodeUnknownSync(BookmarkList);
 const decodeBookmark = Schema.decodeUnknownSync(Bookmark);
 const decodeCanvas = Schema.decodeUnknownSync(CanvasDocument);
@@ -34,12 +33,6 @@ export interface FilesInput {
 }
 
 export type FileVariant = "thumb" | "full";
-
-const json = async (path: string, init?: RequestInit) =>
-  (await request(path, init)).json();
-
-const conversationPath = (conversationId: ConversationId) =>
-  `/v1/chat/conversations/${conversationId}`;
 
 const bookmarkPath = (conversationId: ConversationId, bookmarkId: ExternalId) =>
   `${conversationPath(conversationId)}/bookmarks/${encodeURIComponent(bookmarkId)}`;
@@ -60,10 +53,9 @@ export const fetchFiles = async (
   signal?: AbortSignal
 ) =>
   decodeFiles(
-    await json(
-      `/v1/chat/workspaces/${workspaceId}/files?${filesParams(input)}`,
-      { signal }
-    )
+    await json(`${workspacePath(workspaceId)}/files?${filesParams(input)}`, {
+      signal,
+    })
   );
 
 export const fetchHuddles = async (
@@ -71,7 +63,7 @@ export const fetchHuddles = async (
   signal?: AbortSignal
 ) =>
   decodeHuddles(
-    await json(`/v1/chat/workspaces/${workspaceId}/huddles`, { signal })
+    await json(`${workspacePath(workspaceId)}/huddles`, { signal })
   );
 
 export const fetchConversationFiles = async (
@@ -84,14 +76,6 @@ export const fetchConversationFiles = async (
       `${conversationPath(conversationId)}/files?${filesParams(input)}`,
       { signal }
     )
-  );
-
-export const fetchPins = async (
-  conversationId: ConversationId,
-  signal?: AbortSignal
-) =>
-  decodeMessages(
-    await json(`${conversationPath(conversationId)}/pins`, { signal })
   );
 
 export const fetchBookmarks = async (

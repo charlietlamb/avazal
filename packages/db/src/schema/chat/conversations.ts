@@ -1,4 +1,5 @@
 import { ConversationKind, SharedState } from "@avazal/schema/chat";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -9,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
+import { chatAccount } from "./accounts";
 import { chatWorkspace } from "./workspaces";
 
 export const chatConversation = pgTable(
@@ -32,6 +34,16 @@ export const chatConversation = pgTable(
     remoteCreatedAt: instant("remote_created_at"),
     latestMessageAt: instant("latest_message_at"),
     syncedAt: instant("synced_at").notNull(),
+    liveSince: instant("live_since"),
+    backfillPageToken: text("backfill_page_token"),
+    backfillProgressAt: instant("backfill_progress_at"),
+    backfillCompletedAt: instant("backfill_completed_at"),
+    backfillClaimedBy: text("backfill_claimed_by").references(
+      () => chatAccount.id,
+      { onDelete: "set null" }
+    ),
+    searchProgressAt: instant("search_progress_at"),
+    searchCompletedAt: instant("search_completed_at"),
   },
   (table) => [
     sameTenant(
@@ -48,6 +60,9 @@ export const chatConversation = pgTable(
       table.latestMessageAt.desc()
     ),
     unique("chat_conversations_id_org_key").on(table.id, table.organizationId),
+    index("chat_conversations_backfill_claimed_by_idx")
+      .on(table.backfillClaimedBy)
+      .where(sql`${table.backfillClaimedBy} is not null`),
     oneOf(
       "chat_conversations_kind_check",
       table.kind,

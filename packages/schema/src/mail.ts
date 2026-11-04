@@ -47,12 +47,13 @@ export const MailHint = Schema.Struct({
 });
 export type MailHint = typeof MailHint.Type;
 
-export const StoredMailEvent = Schema.Struct({
+const StoredMailEvent = Schema.Struct({
   seq: Schema.Number,
   type: Schema.String,
   payload: Schema.Unknown,
   createdAt: Schema.Date,
 });
+export type StoredMailEvent = typeof StoredMailEvent.Type;
 
 export const MailEventPage = Schema.Struct({
   events: Schema.Array(StoredMailEvent),
@@ -81,6 +82,17 @@ export const SortProgress = Schema.Struct({
   total: Schema.Number,
 });
 export type SortProgress = typeof SortProgress.Type;
+
+export const MailAccountStatusTag = Schema.Literal(
+  "Connecting",
+  "Backfilling",
+  "Live",
+  "Degraded",
+  "ReauthRequired",
+  "Disconnected"
+);
+
+export const MailProviderId = Schema.Literal("gmail", "sandbox");
 
 export const InboxMailbox = Schema.Struct({
   id: Schema.String,

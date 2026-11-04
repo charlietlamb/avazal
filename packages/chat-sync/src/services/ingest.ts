@@ -4,10 +4,10 @@ import { ChatDeletion } from "@avazal/chat/chat-deletion";
 import type {
   ChangePage,
   ChatFollowUp,
-  ChatProviderShape,
   ChatSession,
   IngestRequest,
 } from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError, InvalidSignature } from "@avazal/chat/errors";
 import type { Transient } from "@avazal/google-sync/errors";
 import {
@@ -21,7 +21,7 @@ import { ChatJobs } from "./chat-jobs";
 import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
-import { describeWorkspace } from "./workspace-describe";
+import { WorkspaceSync } from "./workspace-sync";
 
 export interface Received {
   readonly challenge: Option.Option<string>;
@@ -33,11 +33,6 @@ export interface ChatIngestShape {
     workspaceId: ChatWorkspaceId,
     conversationId: ExternalId,
     rootId: ExternalId
-  ) => Effect.Effect<void, SyncError>;
-  readonly process: (
-    workspaceId: ChatWorkspaceId,
-    provider: ChatProviderId,
-    payload: unknown
   ) => Effect.Effect<void, SyncError>;
   readonly processSealed: (
     workspaceId: ChatWorkspaceId,
@@ -63,65 +58,28 @@ export class ChatIngest extends Context.Tag("@avazal/chat-sync/ChatIngest")<
 
 const RECONCILE_ALL_LIMIT = 50;
 
+const NOTHING_RECEIVED: Received = {
+  challenge: Option.none(),
+  enqueued: 0,
+};
+
 export const ChatIngestLive = Layer.effect(
   ChatIngest,
   Effect.gen(function* () {
     const store = yield* SyncStore;
+    const chatStore = yield* ChatStore;
     const access = yield* ProviderAccess;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
     const deletion = yield* ChatDeletion;
     const chatAccounts = yield* ChatAccounts;
     const payloads = yield* ingestPayloads;
+    const workspaces = yield* WorkspaceSync;
 
-    const receive = (
-      provider: ChatProviderId,
-      request: IngestRequest,
-      options: { readonly trusted: boolean }
-    ) =>
-      Effect.gen(function* () {
-        const chatProvider = yield* access.provider(provider);
-        if (!options.trusted) {
-          yield* chatProvider.verify(request);
-        }
-        const decoded = yield* chatProvider
-          .decode(request)
-          .pipe(Effect.orElseSucceed(() => undefined));
-        if (decoded === undefined) {
-          return { challenge: Option.none(), enqueued: 0 };
-        }
-        if (decoded.challenge !== undefined) {
-          return { challenge: Option.some(decoded.challenge), enqueued: 0 };
-        }
-        const fresh = yield* store.recordDelivery(provider, decoded.deliveryId);
-        if (!fresh) {
-          yield* Effect.logInfo("chat delivery duplicate dropped");
-          return { challenge: Option.none(), enqueued: 0 };
-        }
-        const { deliveryId } = decoded;
-        const enqueued = yield* enqueueDelivery(
-          provider,
-          decoded.workspaceExternalId,
-          deliveryId,
-          request.rawBody
-        ).pipe(
-          Effect.onError(() =>
-            store
-              .forgetDelivery(provider, deliveryId)
-              .pipe(
-                Effect.zipRight(
-                  Effect.logWarning(
-                    "chat delivery not enqueued, released for retry"
-                  )
-                )
-              )
-          )
-        );
-        return {
-          challenge: Option.none(),
-          enqueued,
-        };
-      }).pipe(Effect.withSpan("ChatIngest.receive"));
+    const decode = (provider: ChatProviderId, request: IngestRequest) =>
+      Effect.flatMap(access.provider(provider), (chatProvider) =>
+        chatProvider.decode(request).pipe(Effect.option)
+      );
 
     const enqueueDelivery = (
       provider: ChatProviderId,
@@ -150,18 +108,95 @@ export const ChatIngestLive = Layer.effect(
               Effect.logWarning(
                 "chat delivery too large for the job queue, dropped"
               ).pipe(
-                Effect.annotateLogs({
-                  workspaceId,
-                  deliveryId,
-                  bytes: error.bytes,
-                }),
+                Effect.annotateLogs({ workspaceId, bytes: error.bytes }),
                 Effect.as(0)
               )
             )
           )
         );
         return enqueued.reduce((total, count) => total + count, 0);
-      }).pipe(Effect.annotateLogs({ deliveryId }));
+      }).pipe(
+        Effect.onError(() =>
+          store
+            .forgetDelivery(provider, deliveryId)
+            .pipe(
+              Effect.zipRight(
+                Effect.logWarning(
+                  "chat delivery not enqueued, released for retry"
+                )
+              )
+            )
+        ),
+        Effect.annotateLogs({ deliveryId })
+      );
+
+    const receive = (
+      provider: ChatProviderId,
+      request: IngestRequest,
+      options: { readonly trusted: boolean }
+    ) =>
+      Effect.gen(function* () {
+        if (!options.trusted) {
+          yield* verify(provider, request);
+        }
+        const decoded = yield* decode(provider, request);
+        if (Option.isNone(decoded)) {
+          return NOTHING_RECEIVED;
+        }
+        const { challenge, deliveryId, workspaceExternalId } = decoded.value;
+        if (challenge !== undefined) {
+          return { challenge: Option.some(challenge), enqueued: 0 };
+        }
+        if (!(yield* store.recordDelivery(provider, deliveryId))) {
+          yield* Effect.logInfo("chat delivery duplicate dropped");
+          return NOTHING_RECEIVED;
+        }
+        const enqueued = yield* enqueueDelivery(
+          provider,
+          workspaceExternalId,
+          deliveryId,
+          request.rawBody
+        );
+        return { challenge: Option.none(), enqueued };
+      }).pipe(Effect.withSpan("ChatIngest.receive"));
+
+    const firstSeeing = (
+      workspace: SyncWorkspace,
+      accounts: readonly SyncAccount[],
+      fetch: (
+        session: ChatSession
+      ) => Effect.Effect<ChangePage, ChatProviderError>
+    ) =>
+      Effect.gen(function* () {
+        for (const account of accounts) {
+          const page = yield* access
+            .asAccount(workspace, account.id, fetch)
+            .pipe(Effect.catchTag("Transient", () => Effect.succeedNone));
+          if (Option.isSome(page)) {
+            yield* chatStore.apply(workspace.id, page.value.changes);
+            yield* members.afterApply(workspace.id, page.value.changes);
+            return true;
+          }
+        }
+        return false;
+      });
+
+    const fetchConversation = (
+      workspace: SyncWorkspace,
+      accounts: readonly SyncAccount[],
+      conversationId: string
+    ) =>
+      firstSeeing(workspace, accounts, (session) =>
+        session.conversationInfo(ExternalId.make(conversationId))
+      ).pipe(
+        Effect.flatMap((seen) =>
+          seen
+            ? Effect.void
+            : Effect.logWarning("no account can see conversation").pipe(
+                Effect.annotateLogs({ conversationId })
+              )
+        )
+      );
 
     const fetchUnknown = (
       workspace: SyncWorkspace,
@@ -177,160 +212,13 @@ export const ChatIngestLive = Layer.effect(
           ),
         ];
         const known = yield* store.knownConversations(workspace.id, referenced);
-        const missing = referenced.filter((id) => !known.has(id));
         yield* Effect.forEach(
-          missing,
+          referenced.filter((id) => !known.has(id)),
           (conversationId) =>
             fetchConversation(workspace, accounts, conversationId),
           { discard: true }
         );
       });
-
-    const fetchConversation = (
-      workspace: SyncWorkspace,
-      accounts: readonly SyncAccount[],
-      conversationId: string
-    ): Effect.Effect<void, SyncError> => {
-      const [account, ...rest] = accounts;
-      if (account === undefined) {
-        return Effect.logWarning("no account can see conversation").pipe(
-          Effect.annotateLogs({ conversationId })
-        );
-      }
-      return access
-        .asAccount(workspace, account.id, (session) =>
-          session.conversationInfo(ExternalId.make(conversationId))
-        )
-        .pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => fetchConversation(workspace, rest, conversationId),
-              onSome: (page) => access.apply(workspace.id, page.changes),
-            })
-          ),
-          Effect.catchTag("Transient", () =>
-            fetchConversation(workspace, rest, conversationId)
-          )
-        );
-    };
-
-    const fetchReplies = (
-      workspace: SyncWorkspace,
-      accounts: readonly SyncAccount[],
-      conversationId: ExternalId,
-      rootId: ExternalId
-    ): Effect.Effect<void, SyncError> => {
-      const [account, ...rest] = accounts;
-      if (account === undefined) {
-        return Effect.void;
-      }
-      return access
-        .asAccount(workspace, account.id, (session) =>
-          session.replies(conversationId, rootId)
-        )
-        .pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                fetchReplies(workspace, rest, conversationId, rootId),
-              onSome: (page) =>
-                Effect.zipRight(
-                  access.apply(workspace.id, page.changes),
-                  members.afterApply(workspace.id, page.changes)
-                ),
-            })
-          ),
-          Effect.catchTag("Transient", () =>
-            fetchReplies(workspace, rest, conversationId, rootId)
-          )
-        );
-    };
-
-    const firstSeeing = (
-      workspace: SyncWorkspace,
-      accounts: readonly SyncAccount[],
-      fetch: (
-        session: ChatSession
-      ) => Effect.Effect<ChangePage, ChatProviderError>
-    ): Effect.Effect<void, SyncError> => {
-      const [account, ...rest] = accounts;
-      if (account === undefined) {
-        return Effect.void;
-      }
-      return access.asAccount(workspace, account.id, fetch).pipe(
-        Effect.flatMap(
-          Option.match({
-            onNone: () => firstSeeing(workspace, rest, fetch),
-            onSome: (page) =>
-              Effect.zipRight(
-                access.apply(workspace.id, page.changes),
-                members.afterApply(workspace.id, page.changes)
-              ),
-          })
-        ),
-        Effect.catchTag("Transient", () => firstSeeing(workspace, rest, fetch))
-      );
-    };
-
-    const followUp = (
-      workspace: SyncWorkspace,
-      accounts: readonly SyncAccount[],
-      next: ChatFollowUp
-    ): Effect.Effect<void, SyncError> => {
-      switch (next._tag) {
-        case "FetchConversation":
-          return fetchConversation(workspace, accounts, next.conversationId);
-        case "FetchReplies":
-          return jobs.enqueue({
-            _tag: "ChatFetchReplies",
-            workspaceId: workspace.id,
-            conversationId: next.conversationId,
-            rootId: next.rootId,
-          });
-        case "ReconcileAll":
-          return reconcileAll(workspace);
-        case "RevokeMembers":
-          return Effect.flatMap(
-            store.accountsForMembers(workspace.id, next.memberIds),
-            (accountIds) =>
-              Effect.forEach(accountIds, chatAccounts.requireReconnect, {
-                discard: true,
-              })
-          );
-        case "Uninstalled":
-          return Effect.asVoid(deletion.deleteWorkspace(workspace.id));
-        case "FetchFile":
-          return firstSeeing(workspace, accounts, (session) =>
-            session.fileInfo(next.fileId)
-          );
-        case "FetchUsergroups":
-          return firstSeeing(workspace, accounts, (session) =>
-            session.listUsergroups()
-          );
-        case "RefreshTeam":
-          return Effect.forEach(
-            accounts.slice(0, 1),
-            (account) =>
-              describeWorkspace(access, chatAccounts, workspace, account.id),
-            { discard: true }
-          );
-        case "ReconcileConversation":
-          return Effect.flatMap(
-            store.conversationIdOf(workspace.id, next.conversationId),
-            Option.match({
-              onNone: () => Effect.void,
-              onSome: (conversationId) =>
-                jobs.enqueue({
-                  _tag: "ChatReconcile",
-                  workspaceId: workspace.id,
-                  conversationId,
-                }),
-            })
-          );
-        default:
-          return next satisfies never;
-      }
-    };
 
     const reconcileAll = (workspace: SyncWorkspace) =>
       Effect.gen(function* () {
@@ -361,42 +249,102 @@ export const ChatIngestLive = Layer.effect(
         );
       });
 
+    const followUp = (
+      workspace: SyncWorkspace,
+      accounts: readonly SyncAccount[],
+      next: ChatFollowUp
+    ): Effect.Effect<void, SyncError> => {
+      switch (next._tag) {
+        case "FetchConversation":
+          return fetchConversation(workspace, accounts, next.conversationId);
+        case "FetchReplies":
+          return jobs.enqueue({
+            _tag: "ChatFetchReplies",
+            workspaceId: workspace.id,
+            conversationId: next.conversationId,
+            rootId: next.rootId,
+          });
+        case "ReconcileAll":
+          return reconcileAll(workspace);
+        case "RevokeMembers":
+          return Effect.flatMap(
+            store.accountsForMembers(workspace.id, next.memberIds),
+            (accountIds) =>
+              Effect.forEach(accountIds, chatAccounts.requireReconnect, {
+                discard: true,
+              })
+          );
+        case "Uninstalled":
+          return Effect.asVoid(deletion.deleteWorkspace(workspace.id));
+        case "FetchFile":
+          return Effect.asVoid(
+            firstSeeing(workspace, accounts, (session) =>
+              session.fileInfo(next.fileId)
+            )
+          );
+        case "FetchUsergroups":
+          return Effect.asVoid(
+            firstSeeing(workspace, accounts, (session) =>
+              session.listUsergroups()
+            )
+          );
+        case "RefreshTeam":
+          return Effect.forEach(
+            accounts.slice(0, 1),
+            (account) => workspaces.describe(workspace, account.id),
+            { discard: true }
+          );
+        case "ReconcileConversation":
+          return Effect.flatMap(
+            store.conversationIdOf(workspace.id, next.conversationId),
+            Option.match({
+              onNone: () => Effect.void,
+              onSome: (conversationId) =>
+                jobs.enqueue({
+                  _tag: "ChatReconcile",
+                  workspaceId: workspace.id,
+                  conversationId,
+                }),
+            })
+          );
+        default:
+          return next satisfies never;
+      }
+    };
+
     const process = (
       workspaceId: ChatWorkspaceId,
       provider: ChatProviderId,
-      payload: unknown
+      payload: string
     ) =>
       Effect.gen(function* () {
         const workspace = yield* store.workspace(workspaceId);
-        if (Option.isNone(workspace) || typeof payload !== "string") {
+        if (Option.isNone(workspace)) {
           return;
         }
-        const chatProvider: ChatProviderShape =
-          yield* access.provider(provider);
-        const decoded = yield* chatProvider
-          .decode({ headers: {}, rawBody: payload })
-          .pipe(Effect.orElseSucceed(() => undefined));
-        if (decoded === undefined) {
+        const decoded = yield* decode(provider, {
+          headers: {},
+          rawBody: payload,
+        });
+        if (Option.isNone(decoded)) {
           return;
         }
+        const { changes, followUps } = decoded.value;
         const accounts = yield* store.activeAccounts(workspaceId);
-        yield* fetchUnknown(workspace.value, decoded.changes, accounts);
-        yield* access.apply(workspaceId, decoded.changes, { live: true });
-        yield* members.afterApply(workspaceId, decoded.changes);
+        yield* fetchUnknown(workspace.value, changes, accounts);
+        yield* chatStore.apply(workspaceId, changes, { live: true });
+        yield* members.afterApply(workspaceId, changes);
         yield* Effect.forEach(
-          decoded.followUps,
+          followUps,
           (next) => followUp(workspace.value, accounts, next),
           { discard: true }
         );
-      }).pipe(
-        Effect.withSpan("ChatIngest.process"),
-        Effect.annotateLogs({ workspaceId })
-      );
+      });
 
     const verify = (provider: ChatProviderId, request: IngestRequest) =>
       Effect.flatMap(access.provider(provider), (chatProvider) =>
         chatProvider.verify(request)
-      );
+      ).pipe(Effect.withSpan("ChatIngest.verify"));
 
     const processSealed = (
       workspaceId: ChatWorkspaceId,
@@ -412,10 +360,11 @@ export const ChatIngestLive = Layer.effect(
             onSome: (payload) => process(workspaceId, provider, payload),
           })
         ),
+        Effect.withSpan("ChatIngest.process"),
         Effect.annotateLogs({ workspaceId, deliveryId })
       );
 
-    const fetchRepliesJob = (
+    const fetchReplies = (
       workspaceId: ChatWorkspaceId,
       conversationId: ExternalId,
       rootId: ExternalId
@@ -429,18 +378,14 @@ export const ChatIngestLive = Layer.effect(
           return;
         }
         const accounts = yield* store.activeAccounts(workspaceId);
-        yield* fetchReplies(workspace.value, accounts, conversationId, rootId);
+        yield* firstSeeing(workspace.value, accounts, (session) =>
+          session.replies(conversationId, rootId)
+        );
       }).pipe(
         Effect.withSpan("ChatIngest.fetchReplies"),
         Effect.annotateLogs({ workspaceId })
       );
 
-    return ChatIngest.of({
-      fetchReplies: fetchRepliesJob,
-      receive,
-      process,
-      processSealed,
-      verify,
-    });
+    return ChatIngest.of({ fetchReplies, processSealed, receive, verify });
   })
 );

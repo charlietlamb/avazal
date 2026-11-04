@@ -1,55 +1,80 @@
 import type { Workspace } from "@avazal/schema/chat";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
+import type {
+  MessagePage,
+  SidebarPage,
+  SidebarRow,
+} from "@avazal/schema/chat-api";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { loadHighlighter } from "@avazal/ui/lib/code-highlight";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   conversationQuery,
   messagesQuery,
+  repliesQuery,
   sidebarQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
-import { canvasFileIds } from "@/chat/conversation-tabs";
+import { fileTabIds } from "@/chat/conversation-tabs";
 import { API_DIRECTORY_BACKEND } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
-import { bookmarksQuery, pinsQuery } from "@/chat/surfaces-queries";
+import {
+  bookmarksQuery,
+  conversationFilesQuery,
+} from "@/chat/surfaces-queries";
 import { selectConnection } from "@/chat/workspace-state";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
 import { preloadRichEditor } from "@/documents/editor-preload";
 import { whenIdle } from "@/lib/when-idle";
+import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 
 const WARM_LIMIT = 12;
+const THREAD_WARM_LIMIT = 5;
+const LANGUAGE_WARMUP = "const ready = true;";
 
-const warmCanvases = async (
-  queryClient: QueryClient,
-  workspaceId: Workspace["id"],
-  conversationId: ConversationId
-) => {
-  const { conversation } = await queryClient.ensureQueryData(
-    conversationQuery(workspaceId, conversationId)
-  );
-  for (const fileId of canvasFileIds(conversation.tabs)) {
-    await queryClient.prefetchQuery(
-      canvasDocumentQuery(
-        queryClient,
-        API_SURFACES_BACKEND,
-        workspaceId,
-        conversationId,
-        fileId
-      )
-    );
-  }
-};
-
-export const prefetchConversation = (
+const warmTabs = async (
   queryClient: QueryClient,
   { id, capabilities }: Workspace,
   conversationId: ConversationId
 ) => {
-  if (capabilities.canvases) {
+  const { conversation } = await queryClient.ensureQueryData(
+    conversationQuery(id, conversationId)
+  );
+  const canvases = capabilities.canvases
+    ? fileTabIds(conversation.tabs, "canvas")
+    : [];
+  const lists = capabilities.lists ? fileTabIds(conversation.tabs, "list") : [];
+  await Promise.all([
+    ...canvases.map((fileId) =>
+      queryClient.prefetchQuery(
+        canvasDocumentQuery(
+          queryClient,
+          API_SURFACES_BACKEND,
+          id,
+          conversationId,
+          fileId
+        )
+      )
+    ),
+    ...lists.flatMap((fileId) => {
+      const key = { workspaceId: id, conversationId, fileId };
+      return [
+        queryClient.prefetchQuery(tasksQuery(API_SURFACES_BACKEND, key)),
+        queryClient.prefetchQuery(taskViewQuery(API_SURFACES_BACKEND, key)),
+      ];
+    }),
+  ]);
+};
+
+export const prefetchConversation = (
+  queryClient: QueryClient,
+  workspace: Workspace,
+  conversationId: ConversationId
+) => {
+  const { id, capabilities } = workspace;
+  if (capabilities.canvases || capabilities.lists) {
     whenIdle(() => {
-      warmCanvases(queryClient, id, conversationId).catch(() => undefined);
+      warmTabs(queryClient, workspace, conversationId).catch(() => undefined);
     });
   }
   return Promise.all([
@@ -64,12 +89,74 @@ export const prefetchConversation = (
       )
     ),
     queryClient.prefetchQuery(
-      pinsQuery(API_SURFACES_BACKEND, id, conversationId, capabilities.pins)
-    ),
-    queryClient.prefetchQuery(
       conversationMembersQuery(API_DIRECTORY_BACKEND, id, conversationId)
     ),
   ]);
+};
+
+const latestReply = ({ thread }: MessagePage["messages"][number]) =>
+  thread?.latestReplyAt?.getTime() ?? 0;
+
+export const threadsWorthWarming = (page: MessagePage) =>
+  page.messages
+    .filter(
+      ({ id, thread }) =>
+        thread !== null && thread.rootId === id && thread.replyCount > 0
+    )
+    .toSorted((left, right) => latestReply(right) - latestReply(left))
+    .slice(0, THREAD_WARM_LIMIT)
+    .map(({ id }) => id);
+
+const warmThreads = async (
+  queryClient: QueryClient,
+  workspaceId: Workspace["id"],
+  conversationId: ConversationId
+) => {
+  const page = await queryClient.ensureQueryData(
+    messagesQuery(workspaceId, conversationId)
+  );
+  await Promise.all(
+    threadsWorthWarming(page).map((rootId) =>
+      queryClient.prefetchQuery(
+        repliesQuery(workspaceId, conversationId, rootId)
+      )
+    )
+  );
+};
+
+export const warmOpenedConversation = (
+  queryClient: QueryClient,
+  {
+    conversation,
+    workspace,
+  }: {
+    readonly conversation: ConversationId | undefined;
+    readonly workspace: string | undefined;
+  }
+) => {
+  if (conversation === undefined) {
+    return;
+  }
+  whenIdle(() => {
+    queryClient
+      .ensureQueryData(workspacesQuery)
+      .then((workspaces) => {
+        const connection = selectConnection(workspaces, workspace);
+        return connection === null
+          ? undefined
+          : Promise.all([
+              queryClient.prefetchQuery(
+                conversationFilesQuery(
+                  API_SURFACES_BACKEND,
+                  connection.workspace.id,
+                  conversation
+                )
+              ),
+              warmThreads(queryClient, connection.workspace.id, conversation),
+            ]);
+      })
+      .catch(() => undefined);
+  });
 };
 
 const latest = ({ conversation }: SidebarRow) =>
@@ -115,7 +202,11 @@ export const warmWorkspaceOnce = (
     if (workspace.capabilities.canvases) {
       preloadRichEditor();
     }
-    loadHighlighter().catch(() => undefined);
+    loadHighlighter()
+      .then(({ detectLanguage }) =>
+        whenIdle(() => detectLanguage(LANGUAGE_WARMUP))
+      )
+      .catch(() => undefined);
     queryClient
       .fetchQuery(sidebarQuery(workspace.id))
       .then((sidebar) => warmConversations(queryClient, workspace, sidebar))

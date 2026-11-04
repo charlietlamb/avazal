@@ -1,5 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import type { ChatView } from "@/chat/chat-view";
 import type { ChatWrite } from "@/chat/composer/chat-write";
@@ -13,6 +13,7 @@ import {
   sceneScheduled,
 } from "@/components/dev/chat-composer-scenes";
 import { FIXTURE_SCHEDULED } from "@/components/dev/chat-saved-backend";
+import { useStore } from "@/lib/external-store";
 
 const inStream = (message: ChatMessage) =>
   message.thread === null || message.thread.broadcast;
@@ -89,10 +90,6 @@ export function useComposerPreview(
     };
     return { sent, write };
   });
-  const sent = useSyncExternalStore(
-    preview.sent.subscribe,
-    preview.sent.messages,
-    preview.sent.messages
-  );
+  const sent = useStore(preview.sent);
   return { data: withSent(data, sent, scene), write: preview.write };
 }

@@ -39,26 +39,50 @@ export const requireNode = async (
   }
   return row;
 };
+interface AncestorRow extends Record<string, unknown> {
+  readonly archived: boolean;
+  readonly id: string;
+  readonly kind: string;
+  readonly looped: boolean;
+}
+const ancestors = (tx: DocumentTransaction, org: string, parentId: string) =>
+  tx.execute<AncestorRow>(sql`
+    with recursive chain(id, kind, parent_id, archived, depth) as (
+      select id, kind, parent_id, archived_at is not null, 0
+      from ${fileNode}
+      where organization_id = ${org} and id = ${parentId}
+      union all
+      select node.id, node.kind, node.parent_id, node.archived_at is not null, chain.depth + 1
+      from ${fileNode} node
+      join chain on node.id = chain.parent_id and node.organization_id = ${org}
+    ) cycle id set looped using path
+    select id, kind, archived, looped from chain order by depth
+  `);
 const requireParent = async (
   tx: DocumentTransaction,
   org: string,
   parentId: string | null,
   movingId?: string
 ) => {
-  let current = parentId;
-  const seen = new Set<string>();
-  while (current !== null) {
-    if (current === movingId || seen.has(current)) {
+  if (parentId === null) {
+    return;
+  }
+  const { rows } = await ancestors(tx, org, parentId);
+  if (rows.length === 0) {
+    throw new DocumentNotFound();
+  }
+  for (const row of rows) {
+    if (row.id === movingId || row.looped) {
       throw new DocumentInvalid({
         reason: "Folders cannot contain themselves",
       });
     }
-    seen.add(current);
-    const parent = await requireNode(tx, org, current);
-    if (parent.kind !== "folder") {
+    if (row.archived) {
+      throw new DocumentNotFound();
+    }
+    if (row.kind !== "folder") {
       throw new DocumentInvalid({ reason: "Parent must be a folder" });
     }
-    current = parent.parentId;
   }
 };
 export const makeDocumentRepository = (db: DocumentDatabase) => ({
@@ -111,6 +135,11 @@ export const makeDocumentRepository = (db: DocumentDatabase) => ({
           )
         )
     )[0],
+  bindings: (org: string) =>
+    db
+      .select()
+      .from(documentBinding)
+      .where(eq(documentBinding.organizationId, org)),
   binding: async (org: string, id: string) =>
     (
       await db

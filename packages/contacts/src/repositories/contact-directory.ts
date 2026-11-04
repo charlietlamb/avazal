@@ -4,7 +4,7 @@ import { contact, contactEmail } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
 import { Cache, Context, Duration, Effect, Layer } from "effect";
-import { asStrength, displayName, emailColumns } from "./contacts";
+import { displayName, emailColumns } from "./contacts";
 import { ContactEmails, Contacts } from "./sealed-tables";
 
 const DIRECTORY_TTL = Duration.seconds(30);
@@ -151,7 +151,7 @@ export const ContactDirectoryLive = Layer.effect(
             addresses: (addresses.get(row.id) ?? []).map(
               (email) => email.address
             ),
-            strengthOrder: STRENGTH_ORDER[asStrength(row.strength)],
+            strengthOrder: STRENGTH_ORDER[row.strength],
             lastInteractionAt: latest(row.lastEmailedAt, row.lastMetAt),
           })
         );

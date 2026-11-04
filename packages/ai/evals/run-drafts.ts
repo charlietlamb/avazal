@@ -55,9 +55,7 @@ const generate = (testCase: DraftCase) =>
     const calls = yield* Ref.make(0);
     const model = yield* countingModel(calls);
     const started = yield* Clock.currentTimeMillis;
-    const outcome = yield* generateChecked(input.prompt, input.sources).pipe(
-      Effect.provide(model)
-    );
+    const outcome = yield* generateChecked(input).pipe(Effect.provide(model));
     const finished = yield* Clock.currentTimeMillis;
     return {
       outcome,

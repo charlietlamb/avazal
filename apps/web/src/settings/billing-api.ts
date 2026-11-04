@@ -1,8 +1,5 @@
 import { BillingAccount } from "@avazal/schema/billing";
-import { Schema } from "effect";
-import { request } from "@/mail/mail-api";
+import { requestJson } from "@/lib/api";
 
-const decodeBillingAccount = Schema.decodeUnknownSync(BillingAccount);
-
-export const fetchBillingAccount = async (signal?: AbortSignal) =>
-  decodeBillingAccount(await (await request("/v1/billing", { signal })).json());
+export const fetchBillingAccount = (signal?: AbortSignal) =>
+  requestJson(BillingAccount, "/v1/billing", { signal });

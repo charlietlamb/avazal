@@ -50,12 +50,10 @@ const seedReadyDraft = (accountId: MailAccountId) =>
     yield* (yield* DraftStore).writeGenerated({
       accountId,
       id: DraftId.make("mdrf_compose_seed"),
-      inputTokens: 0,
       messageId: message.id,
       model: "scripted",
       now: new Date(),
       organizationId: message.organizationId,
-      outputTokens: 0,
       requestedAt: undefined,
       status: {
         _tag: "Ready",

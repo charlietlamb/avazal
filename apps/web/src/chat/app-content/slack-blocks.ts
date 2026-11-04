@@ -1,8 +1,5 @@
-import type {
-  Inline,
-  RichText,
-  RichTextBlock,
-} from "@avazal/schema/chat-rich-text";
+import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
+import { blockInlines } from "@avazal/schema/chat-rich-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type {
@@ -250,9 +247,6 @@ const imageOf = (
 
 const TRAILING_SLASH = /\/+$/;
 
-const blockInlines = (block: RichTextBlock): readonly Inline[] =>
-  block._tag === "List" ? block.items.flat() : block.inlines;
-
 const sameUrl = (a: string, b: string) =>
   a.replace(TRAILING_SLASH, "") === b.replace(TRAILING_SLASH, "");
 
@@ -318,7 +312,7 @@ const fromBlock = (block: Block): readonly AppBlock[] => {
         },
       ];
     case "table":
-      return [{ kind: "table", table: table(block) }];
+      return [{ kind: "data_table", table: table(block) }];
     case "video":
       return [
         {

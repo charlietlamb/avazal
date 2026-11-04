@@ -1,28 +1,17 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import { useSyncExternalStore } from "react";
+import { createStore, useStore } from "@/lib/external-store";
 
 const PENDING_WINDOW_MS = 600_000;
 
-let pending: ChatProviderId | null = null;
+const pending = createStore<ChatProviderId | null>(null);
 let expiry: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
 
 const set = (next: ChatProviderId | null) => {
-  pending = next;
   clearTimeout(expiry);
   if (next !== null) {
     expiry = setTimeout(() => set(null), PENDING_WINDOW_MS);
   }
-  for (const listener of listeners) {
-    listener();
-  }
+  pending.set(next);
 };
 
 export const markConnectPending = (providerId: ChatProviderId) =>
@@ -30,7 +19,6 @@ export const markConnectPending = (providerId: ChatProviderId) =>
 
 export const clearConnectPending = () => set(null);
 
-const read = () => pending;
+export const connectPending = pending.get;
 
-export const useConnectPending = (): ChatProviderId | null =>
-  useSyncExternalStore(subscribe, read, read);
+export const useConnectPending = () => useStore(pending);

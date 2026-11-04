@@ -40,7 +40,7 @@ test("encodes a batch request and decodes a batch response", () => {
   ]);
 });
 
-test("maps labels to folders and walks nested parts for bodies", () => {
+test("keeps provider labels and walks nested parts for bodies", () => {
   const message = Schema.decodeUnknownSync(Message)({
     id: "m1",
     threadId: "t1",
@@ -78,9 +78,6 @@ test("maps labels to folders and walks nested parts for bodies", () => {
     subject: "Report",
     snippet: "Hello",
     internalDate: new Date(5000),
-    folder: "sent",
-    unread: true,
-    starred: false,
   });
   expect(toBody(message)).toEqual({ text: "plain text", html: "<b>html</b>" });
 });

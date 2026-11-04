@@ -2,12 +2,7 @@ import { List } from "@avazal/ui/components/list";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { ReactNode } from "react";
 import { InlineError } from "@/components/errors/inline-error";
-
-interface QueryLike<Data> {
-  readonly data: Data | undefined;
-  readonly error: unknown;
-  readonly refetch: () => unknown;
-}
+import type { SettingsQuery } from "@/settings/settings-query";
 
 export function SettingsQueryState<Data>({
   children,
@@ -19,7 +14,7 @@ export function SettingsQueryState<Data>({
   readonly children: (data: Data) => ReactNode;
   readonly noun: string;
   readonly placeholder?: ReactNode;
-  readonly query: QueryLike<Data>;
+  readonly query: SettingsQuery<Data>;
   readonly rows?: number;
 }) {
   if (query.data !== undefined) {

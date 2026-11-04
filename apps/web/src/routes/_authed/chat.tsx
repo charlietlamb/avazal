@@ -10,6 +10,7 @@ import { chatView, validateChatSearch } from "@/chat/chat-view";
 import {
   prefetchConversation,
   preloadChat,
+  warmOpenedConversation,
   warmWorkspaceOnce,
 } from "@/chat/conversation-prefetch";
 import { useChatConnectResult } from "@/chat/use-chat-connect-result";
@@ -25,9 +26,12 @@ export const Route = createFileRoute("/_authed/chat")({
     workspace: search.workspace,
     conversation: search.conversation,
   }),
-  loader: async ({ context, deps }) => {
+  loader: async ({ context, deps, preload }) => {
     if (context.session !== "signedIn") {
       return;
+    }
+    if (!preload) {
+      warmOpenedConversation(queryClient, deps);
     }
     if (!context.isInitialLoad()) {
       preloadChat(queryClient, deps).catch(() => undefined);

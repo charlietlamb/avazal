@@ -1,6 +1,7 @@
 import { slackFileImageId } from "@avazal/slack/canvas-images";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import type { DocumentFileHref } from "@/documents/document-html";
+import { isPlainClick } from "@/lib/plain-click";
 
 export const slackImageView =
   (fileHref: () => DocumentFileHref): NodeViewConstructor =>
@@ -39,9 +40,7 @@ export const slackImageHrefAt = (
     typeof element?.closest === "function"
       ? element.closest<HTMLElement>("[data-slack-file]")
       : null;
-  const plain =
-    event.button === 0 &&
-    !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+  const plain = isPlainClick(event);
   const fileId = image?.dataset.slackFile;
   return plain && fileId !== undefined ? fileHref(fileId, "full") : null;
 };

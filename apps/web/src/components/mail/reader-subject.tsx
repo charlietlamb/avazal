@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { displaySubject } from "@/mail/thread-row-text";
 
 export function ReaderSubject({
   source = null,
@@ -14,7 +15,7 @@ export function ReaderSubject({
         className="min-w-0 flex-1 text-balance font-semibold text-ink text-subject leading-7 [overflow-wrap:anywhere]"
         data-design="subject"
       >
-        {subject || "(no subject)"}
+        {displaySubject(subject)}
       </h1>
     </div>
   );

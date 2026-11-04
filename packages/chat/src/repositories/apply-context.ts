@@ -1,4 +1,4 @@
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatAccount, chatConversation } from "@avazal/db/schema";
 import type { ChatFeedEvent } from "@avazal/schema/chat";
 import {
@@ -8,7 +8,7 @@ import {
   type ExternalId,
 } from "@avazal/schema/chat-ids";
 import { and, eq, inArray } from "drizzle-orm";
-import { Schema } from "effect";
+import { type Effect, Schema } from "effect";
 import { type ChatChange, conversationRefs } from "../domain/changes";
 import type { Tx } from "./tx";
 
@@ -22,7 +22,8 @@ export interface ApplyContext {
   readonly mintConversationId: () => ConversationId;
   readonly now: Date;
   readonly organizationId: string;
-  readonly sealed: SealedTablesAsync;
+  readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;
+  readonly sealed: typeof SealedTables.Service;
   readonly tx: Tx;
   readonly workspaceId: ChatWorkspaceId;
 }

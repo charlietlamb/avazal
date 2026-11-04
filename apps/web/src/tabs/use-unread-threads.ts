@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useCacheVersion } from "@/data/use-cache-version";
+import { freshestRow } from "@/mail/cached-thread-row";
 import { isMailKey } from "@/mail/mail-queries";
-import { freshestRow } from "@/mail/use-thread-actions";
 
 const SEPARATOR = "\n";
 

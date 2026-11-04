@@ -143,7 +143,7 @@ export const MailHintsLive = Layer.scoped(
               );
             })
           )
-        ),
+        ).pipe(Effect.withSpan("MailHints.subscribe")),
     });
   })
 );

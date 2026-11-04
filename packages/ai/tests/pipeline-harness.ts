@@ -234,7 +234,7 @@ export const connectAccount = (slug: string) =>
       })
       .pipe(Effect.flatMap(Effect.fromNullable), Effect.orDie);
     for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
-      yield* mailboxes.applySignal(accountId, { _tag: signal }, new Date(0));
+      yield* mailboxes.applySignal(accountId, { _tag: signal }, new Date());
     }
     const token = yield* Effect.promise(async () => {
       const response = await fetch(fake.tokenUrl, {

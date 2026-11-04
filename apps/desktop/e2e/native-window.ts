@@ -1,6 +1,40 @@
 import { execFileSync } from "node:child_process";
 import type { Desktop } from "./desktop";
 
+const captureWindow = async (desktop: Desktop, path: string) => {
+  if (process.platform === "darwin") {
+    const source = await desktop.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]?.getMediaSourceId()
+    );
+    const id = source?.split(":")[1];
+    if (id === undefined) {
+      throw new Error("QA window is not available for native capture");
+    }
+    execFileSync("screencapture", ["-x", "-o", "-l", id, path]);
+    return;
+  }
+  const bounds = await desktop.app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]?.getContentBounds()
+  );
+  if (bounds === undefined) {
+    throw new Error("QA window is not available for native capture");
+  }
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-f",
+    "x11grab",
+    "-video_size",
+    `${bounds.width}x${bounds.height}`,
+    "-i",
+    `${process.env.DISPLAY}+${bounds.x},${bounds.y}`,
+    "-frames:v",
+    "1",
+    "-y",
+    path,
+  ]);
+};
+
 export async function captureNativeWindow(
   desktop: Desktop,
   path: string,
@@ -21,14 +55,7 @@ export async function captureNativeWindow(
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     );
   });
-  const source = await desktop.app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]?.getMediaSourceId()
-  );
-  const id = source?.split(":")[1];
-  if (id === undefined) {
-    throw new Error("QA window is not available for native capture");
-  }
-  execFileSync("screencapture", ["-x", "-o", "-l", id, path]);
+  await captureWindow(desktop, path);
   const width = await desktop.window.evaluate(() => innerWidth);
   return desktop.app.evaluate(
     ({ nativeImage }, request) => {

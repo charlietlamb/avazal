@@ -10,6 +10,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import { createListeners } from "@/lib/external-store";
 
 export type OutboxStatus =
   | { readonly _tag: "Sending" }
@@ -65,19 +66,14 @@ export const rowKey = (messageId: ExternalId): string =>
 
 export const createOutbox = (seed: readonly OutboxEntry[] = []): Outbox => {
   let current = seed;
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
   const commit = (next: readonly OutboxEntry[]) => {
     current = next;
-    for (const listener of listeners) {
-      listener();
-    }
+    notify();
   };
   return {
     entries: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     add: (entry) => commit([...current, entry]),
     remove: (id) => commit(current.filter((entry) => entry.id !== id)),
     setStatus: (id, status) =>
@@ -201,15 +197,23 @@ export const pendingMessage = (
   deletedAt: null,
 });
 
+const sentAfter = (message: ChatMessage, at: number) =>
+  message.sentAt.getTime() > at;
+
 const appended = (
   messages: readonly ChatMessage[],
   message: ChatMessage
-): readonly ChatMessage[] =>
-  messages.some((existing) => existing.id === message.id)
-    ? messages
-    : [...messages, message].toSorted(
-        (left, right) => left.sentAt.getTime() - right.sentAt.getTime()
-      );
+): readonly ChatMessage[] => {
+  if (messages.some((existing) => existing.id === message.id)) {
+    return messages;
+  }
+  const at = message.sentAt.getTime();
+  let index = messages.length;
+  while (index > 0 && sentAfter(messages[index - 1] as ChatMessage, at)) {
+    index -= 1;
+  }
+  return messages.toSpliced(index, 0, message);
+};
 
 export const withStreamMessage = (
   page: MessagePage,

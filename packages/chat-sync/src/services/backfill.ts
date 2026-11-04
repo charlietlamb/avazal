@@ -1,4 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
+import { ChatStore } from "@avazal/chat/chat-store";
 import {
   ALL_HISTORY_STORED_DAYS,
   DEFAULT_HISTORY_DAYS,
@@ -67,6 +68,7 @@ export const BackfillLive = Layer.effect(
     const store = yield* SyncStore;
     const backfills = yield* BackfillStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
 
@@ -115,11 +117,10 @@ export const BackfillLive = Layer.effect(
           changes: [],
           next: Option.none<string>(),
         }));
-        yield* access.apply(workspaceId, fetched.changes);
+        yield* chatStore.apply(workspaceId, fetched.changes);
         yield* members.afterApply(workspaceId, fetched.changes);
         yield* backfills.record({
           conversation,
-          organizationId: workspace.value.organizationId,
           next: fetched.next,
           cutoff:
             Option.isSome(fetched.next) && pastCutoff(fetched.changes, cutoff),

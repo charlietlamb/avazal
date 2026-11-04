@@ -2,8 +2,11 @@ import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { VideoCameraIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { eventDetailQuery } from "@/calendar/calendar-queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  eventDetailQuery,
+  listedEventDetail,
+} from "@/calendar/calendar-queries";
 import {
   eventWhen,
   meetingLinkOf,
@@ -26,7 +29,11 @@ export function EventPane({
   readonly onClose: () => void;
   readonly timeZone: string;
 }) {
-  const query = useQuery(eventDetailQuery(eventId));
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    ...eventDetailQuery(eventId),
+    placeholderData: () => listedEventDetail(queryClient, eventId),
+  });
   const detail = query.data;
   const meeting = detail === undefined ? null : meetingLinkOf(detail);
   const invited =

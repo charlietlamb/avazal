@@ -2,17 +2,12 @@ import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
-import {
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-api";
-import { toAppError } from "@/errors/app-error";
-import { type ErrorMeta, handledInline } from "@/errors/error-policy";
+import type { ErrorMeta } from "@/errors/error-policy";
+import { isNotFound } from "@/lib/api";
 import {
   composeProblem,
   createComposeDraft,
@@ -35,7 +30,6 @@ import {
   RECIPIENT_ROWS,
   type RecipientRow,
 } from "@/mail/compose-send";
-import { isNotFound } from "@/mail/mail-api";
 import { patchSearch, useMailNavigate } from "@/mail/mail-navigation";
 import {
   composeQuery,
@@ -51,16 +45,11 @@ import { composeSend } from "@/mail/track-sends";
 import { useComposeAttachments } from "@/mail/use-compose-attachments";
 import { useLeaveGuard } from "@/mail/use-leave-guard";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
-import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
+import { type SendCheckSource, useGatedSend } from "@/mail/use-send-gate";
 
 type CopyRow = Exclude<RecipientRow, "to">;
 
 const NO_ATTACHMENTS: readonly AttachmentInput[] = [];
-
-interface ComposeSend {
-  readonly fields: ComposeInput;
-  readonly sendAt: Date | undefined;
-}
 
 const SEND_ERRORS: ErrorMeta = {
   inlineErrors: [
@@ -99,7 +88,6 @@ export function useComposeForm(
   const inputs = useRef<Partial<Record<RecipientRow, HTMLInputElement>>>({});
   const body = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [shown, setShown] = useState<Record<CopyRow, boolean>>({
     cc: (source?.cc.length ?? 0) > 0,
     bcc: (source?.bcc.length ?? 0) > 0,
@@ -132,7 +120,7 @@ export function useComposeForm(
         refreshMail(queryClient);
       },
       onError: (error) =>
-        setNotice(composeProblem(error) ?? "Couldn't save this draft."),
+        gated.setNotice(composeProblem(error) ?? "Couldn't save this draft."),
     })
   );
 
@@ -166,15 +154,55 @@ export function useComposeForm(
     ...fieldsOf(source),
     typed: NO_TYPED,
   } as ComposeValues;
-  const gate = useSendGate(() => composeCheck(defaultValues));
+  const gated = useGatedSend({
+    failureNotice: (error) =>
+      composeProblem(error) ?? "Couldn't send. Try again.",
+    initial: () => composeCheck(defaultValues),
+    meta: SEND_ERRORS,
+    onSent: () => {
+      saver.close();
+      refreshMail(queryClient);
+      navigate({ compose: undefined }).then(() =>
+        dispatch({ type: "composeClosed" })
+      );
+    },
+    prepare: async (fields: ComposeInput) => {
+      const id = await saver.flush(fields);
+      if (id === null) {
+        throw new Error("The draft was not saved");
+      }
+      const timeZone = browserTimeZone();
+      return {
+        source: {
+          key: JSON.stringify(fields),
+          request: () =>
+            Promise.resolve({ _tag: "compose", composeId: id, timeZone }),
+        },
+        deliver: async (options) => {
+          const accepted = await sendComposeDraft(id, {
+            ...options,
+            timeZone,
+          }).catch((error: unknown) => {
+            if (!isNotFound(error)) {
+              throw error;
+            }
+            return null;
+          });
+          if (accepted !== null) {
+            sendTracker.track(composeSend(id, fields.to, accepted, new Date()));
+          }
+        },
+      };
+    },
+  });
 
   const form = useAppForm({
     defaultValues,
     listeners: {
       onChange: ({ formApi }) => {
-        setNotice(null);
+        gated.setNotice(null);
         saver.schedule(composeFields(formApi.state.values));
-        gate.watch(composeCheck(formApi.state.values));
+        gated.watch(composeCheck(formApi.state.values));
       },
     },
   });
@@ -194,64 +222,8 @@ export function useComposeForm(
     },
   });
 
-  const send = useMutation({
-    meta: SEND_ERRORS,
-    mutationFn: async ({ fields, sendAt }: ComposeSend) => {
-      const id = await saver.flush(fields);
-      if (id === null) {
-        throw new Error("The draft was not saved");
-      }
-      const timeZone = browserTimeZone();
-      const outcome = await gate.review({
-        key: JSON.stringify(fields),
-        request: () =>
-          Promise.resolve({ _tag: "compose", composeId: id, timeZone }),
-      });
-      if (outcome.kind === "held") {
-        return outcome;
-      }
-      const options = {
-        acknowledged: outcome.acknowledged,
-        timeZone,
-        ...(sendAt === undefined ? {} : { sendAt }),
-      };
-      const accepted = await sendComposeDraft(id, options).catch(
-        (error: unknown) => {
-          if (!isNotFound(error)) {
-            throw error;
-          }
-          return null;
-        }
-      );
-      if (accepted !== null) {
-        sendTracker.track(composeSend(id, fields.to, accepted, new Date()));
-      }
-      return outcome;
-    },
-    onSuccess: (outcome) => {
-      if (outcome.kind === "held") {
-        setNotice(outcome.notice);
-        return;
-      }
-      saver.close();
-      refreshMail(queryClient);
-      navigate({ compose: undefined }).then(() =>
-        dispatch({ type: "composeClosed" })
-      );
-    },
-    onError: (error) => {
-      if (handledInline(SEND_ERRORS, toAppError(error))) {
-        setNotice(composeProblem(error) ?? "Couldn't send. Try again.");
-      }
-    },
-  });
-
   const submit = (sendAt: Date | undefined) => {
-    if (send.isPending) {
-      return;
-    }
-    if (attachments.uploading) {
-      setNotice("Wait for attachments to finish uploading.");
+    if (!gated.ready(attachments.uploading)) {
       return;
     }
     const plan = planSend(
@@ -262,7 +234,7 @@ export function useComposeForm(
       )
     );
     if (plan.kind === "blocked") {
-      setNotice(plan.message);
+      gated.setNotice(plan.message);
       inputs.current[plan.row]?.focus();
       return;
     }
@@ -270,7 +242,7 @@ export function useComposeForm(
       form.setFieldValue(row, plan.fields[row]);
     }
     form.setFieldValue("typed", NO_TYPED);
-    send.mutate({ fields: plan.fields, sendAt });
+    gated.send.mutate({ payload: plan.fields, sendAt });
   };
 
   const attemptSend = () => submit(undefined);
@@ -281,7 +253,7 @@ export function useComposeForm(
   };
 
   useImperativeHandle(editor, () => ({
-    canSend: () => !send.isPending && hasRecipient(form.state.values),
+    canSend: () => !gated.send.isPending && hasRecipient(form.state.values),
     discard,
     fillGap: () => undefined,
     focus: () => body.current?.focus(),
@@ -299,12 +271,12 @@ export function useComposeForm(
     discard,
     form,
     inputs,
-    notice,
+    notice: gated.notice,
     aliases: senders.data?.aliases,
     scheduleSend: (at: Date) => submit(at),
-    sendDialog: gate.dialog,
-    sendIssues: gate.issues,
-    sending: send.isPending,
+    sendDialog: gated.dialog,
+    sendIssues: gated.issues,
+    sending: gated.send.isPending,
     shown,
     toggle: (row: CopyRow) =>
       setShown((current) => ({ ...current, [row]: !current[row] })),

@@ -1,5 +1,4 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
-import type { SealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
 import type { Database } from "@avazal/db/client";
 import {
   mailAccount,
@@ -19,8 +18,8 @@ import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
-import { readSettings } from "./draft-settings";
 import { heldSend, liveSend } from "./live-send";
+import { readSettings } from "./member-settings";
 import {
   knownContactThreads,
   type StoredMessage,
@@ -100,64 +99,71 @@ const threadRow = (db: Db, scope: ThreadScope) =>
 
 type ThreadRow = Awaited<ReturnType<typeof threadRow>>[number];
 
-const loadContext = async (
+const loadContext = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: SealedTablesShape,
   scope: ThreadScope,
   thread: Omit<ThreadRow, "subject"> & { readonly subject: string },
   stored: readonly StoredMessage[]
-): Promise<DraftContext> => {
-  const messages = stored.map((message) => ({
-    ...message,
-    fromOwner: isFromOwner(message),
-  }));
-  const inbound = latestInbound(messages);
-  const [draft, settings] = await Promise.all([
-    draftForThread(db, sealed, scope.threadId),
-    readSettings(db, sealed, {
+): Effect.Effect<DraftContext> =>
+  Effect.gen(function* () {
+    const messages = stored.map((message) => ({
+      ...message,
+      fromOwner: isFromOwner(message),
+    }));
+    const inbound = latestInbound(messages);
+    const [draft, settings] = yield* Effect.all(
+      [
+        draftForThread(db, sealed, scope.threadId),
+        readSettings(db, sealed, {
+          organizationId: thread.organizationId,
+          userId: thread.userId,
+        }),
+      ],
+      { concurrency: "unbounded" }
+    );
+    return {
+      accountId: toMailAccountId(thread.accountId),
       organizationId: thread.organizationId,
       userId: thread.userId,
-    }),
-  ]);
-  return {
-    accountId: toMailAccountId(thread.accountId),
-    organizationId: thread.organizationId,
-    userId: thread.userId,
-    threadId: scope.threadId,
-    providerThreadId: thread.providerThreadId,
-    subject: thread.subject,
-    timeZones: {
-      saved: thread.savedTimeZone,
-      signedIn: thread.signedInTimeZone,
-    },
-    owner: {
-      email: (thread.ownerEmail ?? "").toLowerCase(),
-      name: thread.ownerName,
-    },
-    settings,
-    messages,
-    latestInboundTab: inbound ? await latestTab(db, inbound.id) : null,
-    contactThreads: inbound
-      ? await knownContactThreads(
-          db,
-          sealed,
-          {
-            accountId: thread.accountId,
-            organizationId: thread.organizationId,
-          },
-          parseAddress(inbound.fromAddress).email
-        )
-      : 0,
-    draft,
-    sending: draft ? await liveSend(db, "draft", draft.id) : undefined,
-    held: draft ? await heldSend(db, sealed, "draft", draft.id) : null,
-  };
-};
+      threadId: scope.threadId,
+      providerThreadId: thread.providerThreadId,
+      subject: thread.subject,
+      timeZones: {
+        saved: thread.savedTimeZone,
+        signedIn: thread.signedInTimeZone,
+      },
+      owner: {
+        email: (thread.ownerEmail ?? "").toLowerCase(),
+        name: thread.ownerName,
+      },
+      settings,
+      messages,
+      latestInboundTab: inbound
+        ? yield* Effect.promise(() => latestTab(db, inbound.id))
+        : null,
+      contactThreads: inbound
+        ? yield* knownContactThreads(
+            db,
+            sealed,
+            {
+              accountId: thread.accountId,
+              organizationId: thread.organizationId,
+            },
+            parseAddress(inbound.fromAddress).email
+          )
+        : 0,
+      draft,
+      sending: draft
+        ? yield* Effect.promise(() => liveSend(db, "draft", draft.id))
+        : undefined,
+      held: draft ? yield* heldSend(db, sealed, "draft", draft.id) : null,
+    };
+  });
 
 export const draftContext = (
   db: Db,
   sealed: SealedTablesShape,
-  sealedAsync: SealedTablesAsync,
   scope: ThreadScope
 ): Effect.Effect<DraftContext | undefined> =>
   Effect.gen(function* () {
@@ -168,7 +174,5 @@ export const draftContext = (
       return;
     }
     const messages = yield* threadMessages(db, sealed, scope.threadId);
-    return yield* Effect.promise(() =>
-      loadContext(db, sealedAsync, scope, thread, messages)
-    );
+    return yield* loadContext(db, sealed, scope, thread, messages);
   });

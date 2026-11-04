@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { ConversationTab } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import {
-  canvasFileIds,
   conversationTabs,
+  fileTabIds,
   fitTabRow,
   panelKey,
   type TabEntry,
@@ -22,53 +22,25 @@ const tab = (
   fileId: fileId === null ? null : ExternalId.make(fileId),
 });
 
-const labels = (
-  tabs: readonly ConversationTab[],
-  pins: boolean,
-  count: number | null = null
-) =>
-  conversationTabs(tabs, pins ? { count } : null).map((entry) =>
-    entry.count === null ? entry.label : `${entry.label} ${entry.count}`
-  );
+const labels = (tabs: readonly ConversationTab[]) =>
+  conversationTabs(tabs).map((entry) => entry.label);
 
 describe("conversationTabs", () => {
-  test("empty or unknown pin counts do not add a Pins tab", () => {
-    expect(labels([tab("pins", "Pins")], true, 0)).toEqual([
-      "Messages",
-      "Files",
-    ]);
-    expect(labels([], true, null)).toEqual(["Messages", "Files"]);
-  });
-
   test("Slack order: messages, then the channel's own tab order", () => {
     expect(
-      labels(
-        [
-          tab("list", "Q4 launch tracker", "F0LIST"),
-          tab("pins", "Pins"),
-          tab("canvas", "Pilot plan", "F0CANVAS"),
-          tab("files", "Files"),
-        ],
-        true,
-        3
-      )
-    ).toEqual([
-      "Messages",
-      "Q4 launch tracker",
-      "Pins 3",
-      "Pilot plan",
-      "Files",
-    ]);
+      labels([
+        tab("list", "Q4 launch tracker", "F0LIST"),
+        tab("pins", "Pins"),
+        tab("canvas", "Pilot plan", "F0CANVAS"),
+        tab("files", "Files"),
+      ])
+    ).toEqual(["Messages", "Q4 launch tracker", "Pilot plan", "Files"]);
   });
 
-  test("files and pins Slack does not list sit right after messages", () => {
-    expect(
-      labels([tab("canvas", "Plan", "F1"), tab("files", "Files")], true, 2)
-    ).toEqual(["Messages", "Pins 2", "Plan", "Files"]);
-    expect(labels([tab("canvas", "Plan", "F1")], true, 2)).toEqual([
+  test("files Slack does not list sits right after messages", () => {
+    expect(labels([tab("canvas", "Plan", "F1")])).toEqual([
       "Messages",
       "Files",
-      "Pins 2",
       "Plan",
     ]);
   });
@@ -81,7 +53,7 @@ describe("conversationTabs", () => {
       tab("canvas", "Named", "F4"),
     ];
     expect(
-      conversationTabs(tabs, null, { F1: "Todo", F2: null }).map(
+      conversationTabs(tabs, { F1: "Todo", F2: null }).map(
         (entry) => entry.label
       )
     ).toEqual(["Messages", "Files", "Todo", "Canvas", "List", "Named"]);
@@ -90,17 +62,14 @@ describe("conversationTabs", () => {
     );
   });
 
-  test("pins hide without the capability and duplicates collapse", () => {
+  test("duplicate file tabs collapse", () => {
     expect(
-      labels(
-        [tab("canvas", "Plan", "F1"), tab("canvas", "Plan again", "F1")],
-        false
-      )
+      labels([tab("canvas", "Plan", "F1"), tab("canvas", "Plan again", "F1")])
     ).toEqual(["Messages", "Files", "Plan"]);
   });
 
   test("file tabs carry their panel", () => {
-    const [, , canvas] = conversationTabs([tab("canvas", "Plan", "F1")], null);
+    const [, , canvas] = conversationTabs([tab("canvas", "Plan", "F1")]);
     expect(canvas?.panel).toEqual({
       kind: "canvas",
       fileId: ExternalId.make("F1"),
@@ -115,8 +84,7 @@ const entries = (count: number): readonly TabEntry[] =>
   conversationTabs(
     Array.from({ length: count - 2 }, (_, index) =>
       tab("canvas", `Canvas ${index + 1}`, `F${index + 1}`)
-    ),
-    null
+    )
   );
 
 const keys = (row: readonly TabEntry[]) => row.map((entry) => entry.key);
@@ -206,16 +174,21 @@ describe("fitTabRow", () => {
   });
 });
 
-describe("canvasFileIds", () => {
+describe("fileTabIds", () => {
+  const tabs = [
+    tab("canvas", "Plan", "F1"),
+    tab("list", "Tracker", "F2"),
+    tab("canvas", "Plan again", "F1"),
+    tab("canvas", "Missing"),
+    tab("canvas", "Notes", "F3"),
+  ];
   test("keeps each canvas file once and skips lists and empty tabs", () => {
-    expect(
-      canvasFileIds([
-        tab("canvas", "Plan", "F1"),
-        tab("list", "Tracker", "F2"),
-        tab("canvas", "Plan again", "F1"),
-        tab("canvas", "Missing"),
-        tab("canvas", "Notes", "F3"),
-      ]) as readonly string[]
-    ).toEqual(["F1", "F3"]);
+    expect(fileTabIds(tabs, "canvas") as readonly string[]).toEqual([
+      "F1",
+      "F3",
+    ]);
+  });
+  test("picks list files the same way", () => {
+    expect(fileTabIds(tabs, "list") as readonly string[]).toEqual(["F2"]);
   });
 });

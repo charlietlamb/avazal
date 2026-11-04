@@ -1,5 +1,4 @@
 import {
-  storedEventKind,
   storedEventTime,
   storedEventTimeFields,
 } from "@avazal/calendar/event-time-columns";
@@ -105,7 +104,7 @@ const busyOfEvent = (
     readonly attendees: readonly Attendee[];
     readonly availability: CalendarBusySource["availability"];
     readonly calendarTimeZone: string;
-    readonly kind: string;
+    readonly kind: CalendarBusySource["kind"];
   }
 ): CalendarBusySource[] => {
   const time = storedEventTime(row);
@@ -114,7 +113,7 @@ const busyOfEvent = (
         {
           availability: row.availability,
           declined: declinedBySelf(row.attendees),
-          kind: storedEventKind(row.kind),
+          kind: row.kind,
           time,
           timeZone: row.calendarTimeZone,
         },

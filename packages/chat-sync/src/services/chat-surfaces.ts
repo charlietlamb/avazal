@@ -183,11 +183,6 @@ export const ChatSurfacesLive = Layer.effect(
     const reads = yield* ChatSurfaceReads;
     const store = yield* ChatStore;
 
-    const apply = (writer: Writer, changes: readonly ChatChange[]) =>
-      changes.length === 0
-        ? Effect.void
-        : Effect.asVoid(store.apply(writer.workspaceId, changes));
-
     const gated = (
       session: Session,
       conversationId: ConversationId,
@@ -234,7 +229,7 @@ export const ChatSurfacesLive = Layer.effect(
         }
         const page = fetched.value;
         const before = yield* reads.pinned(writer.viewer, conversationId);
-        yield* apply(writer, [
+        yield* store.apply(writer.workspaceId, [
           ...newlyPinned(before, page.changes),
           ...unpinned(writer, before, page.changes),
         ]);

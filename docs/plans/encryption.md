@@ -102,16 +102,15 @@ Ids, foreign keys, timestamps, enums, counts, sync cursors, rate buckets and emo
 | chat_usergroups | handle, name, description | in memory |
 | chat_files | name, title, url_private, thumb_url | `search_terms` on name and title |
 | chat_orgs, chat_workspaces | name, domain, icon_url | none |
-| chat_preferences | preferences | none |
+| member_settings | chat_preferences | none |
 | mail_messages | from_address, to_address, cc_address, headers, subject, snippet | `search_terms` on subject, snippet and addresses; lookup on from_address |
 | mail_threads | subject, snippet | none |
 | mail_message_bodies | sealed_text, sealed_html, attachments. Moved from `SecretBox` to the keyring and the new format | none |
 | mail_outbox | message, last_error | none |
 | mail_events | payload, ids only like chat | none |
-| mail_labels | name | in memory |
 | mail_delivery_failures, mail_recipient_suppressions | recipient or address, diagnostic, reason | lookup on address |
 | ai_drafts, ai_compose_drafts | edited_body, subject, body, from_address, attachments, proposed_slots | none |
-| ai_settings | instructions | none |
+| member_settings | ai_instructions | none |
 | ai_smart_labels | name, description | in memory |
 | ai_sender_overrides, ai_smart_label_overrides | sender_email | lookup |
 | contacts, contact_emails, contact_interactions, people_profiles | name, company, title, photo_url, address, display_name, emails, name_override | lookup on address; autocomplete in memory, per org |
@@ -132,7 +131,7 @@ New package `packages/crypto` (Effect). Encryption is a layer under the reposito
   - `cells: { prop: Schema }`, the sealed columns. Cells that encode to a string are sealed as UTF-8, the rest as JSON of their Schema encoding. `null` stays SQL `NULL`;
   - `search: { from, text, tags? }`, the cells that feed `search_terms`;
   - `lookups: { column: { from, value } }`, the cells that feed `*_lookup` columns.
-- **`SealedTables`** service, the only way repositories touch sealed rows: `seal(table, rows)` (fills `search_terms` and lookups from the same keys in the same row, so the rotation invariant holds by construction), `open(table, rows)`, `match(table, scopeId, query, tags?)` for `search_terms`, and `lookup(table, column, scopeId, value)`. Keys are loaded once per scope per call. Rows of a destroyed scope or key are dropped on open, so callers see not-found; tampering and KMS outages are defects. `sealedTablesAsync` is the same API as promises, for repositories that work inside a Drizzle transaction. `Table.matches(cells, query, tags?)` verifies a search candidate after opening.
+- **`SealedTables`** service, the only way repositories touch sealed rows: `seal(table, rows)` (fills `search_terms` and lookups from the same keys in the same row, so the rotation invariant holds by construction), `open(table, rows)`, `match(table, scopeId, query, tags?)` for `search_terms`, and `lookup(table, column, scopeId, value)`. Keys are loaded once per scope per call. Rows of a destroyed scope or key are dropped on open, so callers see not-found; tampering and KMS outages are defects. Code inside a Drizzle transaction runs these Effects through the layer runtime (`Runtime.runPromise`). `Table.matches(cells, query, tags?)` verifies a search candidate after opening.
 - **`Cipher`**: `seal(scope, aad, bytes)` and `open(aad, sealed)` for blobs: attachment objects (`packages/mail/src/repositories/sealed-objects.ts`, decorating the plain object store), the attachment upload grant and the chat ingest job payload.
 - **`Keyring`**: key lifecycle only (`forScope`, `create`, `rotate`, `destroy`, `keyById`), over `KeyProvider` (`KmsKeyProvider` with AWS SDK v3 and LocalStack in dev and e2e, `MemoryKeyProvider` in unit tests) and `DataKeyStore`.
 - **Layers**: `CryptoLive`, `CryptoMemoryKmsLive` (integration tests) and `CryptoMemoryLive` (unit tests) provide `Keyring`, `Cipher` and `SealedTables`.
@@ -192,6 +191,17 @@ Each phase ends green: `bunx ultracite check`, `bun run typecheck`, `bun run kni
    - **Full suites.** Desktop e2e, chat web e2e and the full web e2e, compared against the same baseline used on 2026-10-25.
    - **Live sandbox Slack** (avazal.slack.com): connect, backfill, send, receive, search, then disconnect and confirm the scope key is destroyed and its rows are unreadable.
 
+## Device cache
+
+The desktop app and the web app keep a copy of the query cache on the device, so the app opens with yesterday's data and refreshes in the background (`apps/web/src/data/device-cache`).
+
+- **What is written.** Only queries that are long-lived by policy (`isLongLived` in `data/policy.ts`: `STREAMED` and `polled`) and finished successfully. Tokens, the session, Slack cookies and short-lived queries are never written. A query whose data holds anything other than plain objects, arrays and dates is skipped rather than restored wrongly.
+- **Sealing.** The whole snapshot is one AES-256-GCM blob with a fresh 12-byte IV per save, stored in IndexedDB under the user's id.
+  - Desktop: the key is 32 random bytes made in the main process, stored in `userData/device-cache.key` sealed with Electron `safeStorage` (the macOS Keychain). The renderer imports it as a non-extractable `CryptoKey`.
+  - Web: a non-extractable WebCrypto key stored in IndexedDB beside the data. This stops casual reads of the files on disk, not a script running in the page or someone with the browser profile.
+- **Lifetime.** A snapshot from another build or older than 7 days is ignored. Sign-out wipes the store, including the web key. Switching accounts forgets the remembered user, so the next launch never shows the previous account's data.
+- **Boot.** The last signed-in user is remembered in `localStorage` (id only). On launch the app restores that user's snapshot and checks the session in the background. If the session has ended or belongs to someone else, the store is wiped and the page reloads as soon as that check returns; until then the restored data is on screen. An unreachable server keeps the cached data showing, which is the offline case. Restored queries are marked stale, so every screen refetches when it mounts.
+
 ## Risks
 
 - **Losing the KMS key loses all data.** Mitigation: deletion protection, a multi-region key, and a restore drill in the runbook.
@@ -250,7 +260,7 @@ Deviations and additions, with reasons:
 
 - **Phase 2 is folded into this phase for chat.** Same reason as the phase 1 note: the schema change has to land with the code that reads it. The migration truncates every chat table (cascade from `chat_workspaces`, plus `chat_preferences`), because existing plaintext cannot be resealed in SQL. Recorded in `data-loss.json`.
 - **`chat_messages.system_kind`.** The huddles surface filtered on `system->>'_tag'`. The tag is an enum, so it stays readable in its own column with a partial index, and the sealed `system` keeps the payload.
-- **`chat_members.email_lookup` has no reader yet.** Nothing looks members up by email today. The column is written with every member and tested, ready for the first caller.
+- **`chat_members.email_lookup` was dropped.** Nothing looked members up by email; add a lookup back with its first caller.
 - **Search semantics that changed.** `or` is no longer an operator: `websearch_to_tsquery` read it as OR, the blind index reads it as an ordinary word. Prefix search with `word*` is new. File search moved from substring to word-start matching. Results and counts beyond 5 rounds of 200 candidates are approximate, and a common-word query returns the newest matches rather than ranking the whole history.
 - **`KeyUnavailable` is a defect in chat repositories.** Service signatures stay `Effect<A>`; a KMS outage surfaces as a 500 rather than a typed error on every chat endpoint.
 - **`NullableCodec` carries a `nullable: true` marker.** Without it `SealedCells` typed non-null codecs as nullable (method bivariance), so inserts into `NOT NULL` columns did not typecheck. `sealedRow` also gained `openSome` for opening a subset of columns, used by in-memory filtering and search verification.
@@ -283,7 +293,6 @@ Deviations and additions, with reasons:
 - **Not sealed in this phase.** `mail_accounts.email` and `status_reason`, and the `domain` of `sending_health.changed` events, are not in the plan's table; they name the mailbox itself, not its content. The AI-owned tables (`mail_drafts`, `ai_*`, sender and label overrides), contacts, calendar and scheduling are phase 5; their readers of mail tables were updated now.
 - **Test harness gotcha.** The keyring's sweep fiber repeats every minute. When the crypto layer is built under a `TestClock` and a test then calls `TestClock.setTime` to a far date, the clock replays every sweep in between and the test hangs. Harnesses build the crypto layer outside `TestContext` (`packages/scheduling/tests/crypto-layer.ts` uses `Effect.withClock` around `Layer.build`).
 - **Web e2e helpers still read plaintext.** `apps/web/e2e/support.ts` (`sentThreadId`, `outboxRows`) and `specs/09-attachments.spec.ts`, `specs/15-thread-attachments.spec.ts` query `mail_messages.subject`, `mail_threads.subject` and `mail_outbox.message` with SQL. They need to go through the API or open rows with the keyring before the web e2e suite runs again. The upload interception in `09-attachments.spec.ts` already points at the new server path.
-- **Label names equal their provider ids today.** Synced labels are the folder, `unread` and `starred` tags, so the sealed `mail_labels.name` holds the same value as the readable `provider_label_id`. Nothing reads `labelCells` yet; the seal matters once real Gmail label names are stored.
 - **S3 metadata stays readable.** Objects keep `ContentType` and the plaintext size as metadata; both are metadata the plan accepts.
 
 Tests: `apps/server/tests/mail-at-rest.integration.test.ts` seeds canaries through gmail-fake sync, compose send, a server-side upload, a forward, a bounce, a scheduled send and a failed send. It scans every `mail_*` table as text and hex and every object in the test bucket, then reads each value back through the API and repositories; it also covers `rfc822_lookup` threading, `from_lookup` in any case, suppression and failure lookups, and asserts that mail events and every recorded SQS job body contain only ids, enums and dates. `packages/ai/tests/sealed-mail-reads.integration.test.ts` covers the rewritten thread facts, spam rescue, sender lookups and owner replies. `packages/deliverability/tests/repositories.integration.test.ts` checks failures and suppressions at rest and case-insensitive lookups. `packages/mail/tests/s3-attachment-store.integration.test.ts` checks sealed objects, copy and the upload limit. `packages/chat-sync/tests/chat-sync.integration.test.ts` asserts the queued `ChatIngest` job does not contain the message text (it fails when the payload is enqueued unsealed).
@@ -319,7 +328,7 @@ Tests: `message-merge.test.ts` (equal version paths) and `chat-store.integration
 
 Sealing moved behind one declaration per table and one accessor, so encryption reads like middleware and business logic never sees it.
 
-- `sealedTable` declarations: `packages/chat/src/repositories/sealed-tables.ts` (messages, conversations, members, usergroups, files, orgs, workspaces), `packages/mail/src/repositories/sealed-tables.ts` (messages, threads, bodies, outbox, labels), and in-file declarations for chat drafts and preferences and mail failures and suppressions. `SealedTables` (and `sealedTablesAsync` for Drizzle transactions) is the only seal, open, search and lookup path. Blobs (attachment objects and upload grants in `packages/mail/src/repositories/sealed-objects.ts`, the chat ingest payload in `packages/chat-sync/src/repositories/ingest-payload.ts`) go through `Cipher`.
+- `sealedTable` declarations: `packages/chat/src/repositories/sealed-tables.ts` (messages, conversations, members, usergroups, files, orgs, workspaces), `packages/mail/src/repositories/sealed-tables.ts` (messages, threads, bodies, outbox, labels), and in-file declarations for chat drafts and preferences and mail failures and suppressions. `SealedTables` is the only seal, open, search and lookup path; transaction code runs its Effects through the layer runtime. Blobs (attachment objects and upload grants in `packages/mail/src/repositories/sealed-objects.ts`, the chat ingest payload in `packages/chat-sync/src/repositories/ingest-payload.ts`) go through `Cipher`.
 - Deleted: `sealed-column.ts` (`sealedRow`, `sealedText`, `sealedJson`, `nullable`, `cellAad`), `scoped-keyring.ts`, the three `sealed-rows.ts` files with their row id builders and `sealMessage`/`messageIndex`, `blind-sql`'s unused `sealedWith`, every `keys: ScopeKeys` parameter and every `tryOpen`. `@avazal/crypto` no longer exports `blind-index`, `blind-sql`, `scope-keys`, `data-key-store*`, `key-provider`, `memory-key-provider` or `errors`.
 - Services that held crypto logic now call repositories: contacts (`contactDetails`, `threadMail`), scheduling (`ownedDrafts`), ai (`makeForwardSource`), mail's sandbox provider (`MailStore.sentByRfc822Id`), the attachment store (`sealedStorage`) and chat-sync ingest. The import boundary test passes.
 
@@ -329,7 +338,6 @@ Accessor extensions, each with a test in `packages/crypto/tests/sealed-tables.te
 - **Row ids may name a lookup column**, which `seal` derives first and the associated data hex-encodes (failures and suppressions).
 - **The scope key need not be a column** (`mail_message_bodies` and `chat_drafts` have no account or workspace column; callers put it in the row).
 - **Lookup columns are typed** on sealed rows, so inserts into `NOT NULL` lookup columns typecheck, and `open` types a `NULL` cell (left joins) as `| null`.
-- **`sealedTablesAsync`**, the same four calls as promises bound to the layer runtime, for chat's apply path and promise-based readers.
 
 Behaviour changes, by design of the accessor: rows of a destroyed scope or key are dropped on read (callers see not-found) instead of failing the request; an ingest job whose workspace key was destroyed is dropped with a log line; contact detail leaves out threads of a destroyed mailbox scope; `ownedDraft` returns `NoDraft` in that case. Search verification opens all four message cells instead of content alone.
 
@@ -347,7 +355,7 @@ Declarations, scopes and associated-data row ids:
 |---|---|---|---|---|---|
 | `MailDrafts` (`mail_drafts`) | `@avazal/mail/sealed-drafts` | `mail:<accountId>` | `id` | status (it holds the generated body), edited_body, attachments, proposed_slots, acceptance | none |
 | `ComposeDrafts` (`mail_compose_drafts`) | `@avazal/mail/sealed-drafts` | `mail:<accountId>` | `id` | to, cc, bcc, subject, body, from_address, attachments | none |
-| `AiSettingsTable` (`ai_settings`) | `@avazal/ai/sealed-tables` | `org:<organizationId>` | `user_id` | instructions | none |
+| `AiMemberSettings` (`member_settings`) | `@avazal/ai/sealed-tables` | `org:<organizationId>` | `organization_id/user_id` | ai_instructions | none |
 | `SmartLabels` | `@avazal/ai/sealed-tables` | `org:` | `id` | name, description | in memory |
 | `SenderOverrides`, `SmartLabelOverrides` | `@avazal/ai/sealed-tables` | `mail:<accountId>` | `account_id/hex(sender_lookup)`, `label_id/account_id/hex(sender_lookup)` | sender_email | `sender_lookup` (primary key) |
 | `Contacts` | `@avazal/contacts/sealed-tables` | `org:` | `id` | name, company, title, photo_url, name_override | in memory |
@@ -385,7 +393,7 @@ Tests: `packages/contacts/tests/contacts-at-rest.integration.test.ts` (contacts,
 Disconnecting destroys keys at once, and a rotation job re-seals a scope in batches under the jobs queue.
 
 - **Crypto-shredding.** `ChatDeletion` moved to `packages/chat/src/repositories/chat-deletion.ts` (it was database code under `services/`) and destroys `chat:<workspaceId>` whenever it deletes a workspace: on `deleteWorkspace`, and in `revokeAccount` when the last account leaves. A workspace other users still have connected keeps its key. `MailAccounts.detach` became `MailAccounts.remove`, which clears the auth link and destroys `mail:<accountId>`; mail rows stay in place, sealed and no longer openable, and reconnecting creates a new mailbox id with a fresh key. Deleting an organization runs better-auth's `beforeDeleteOrganization`, which calls the new `OrganizationDeletion` hook (`packages/auth/src/organization-deletion.ts`). Its implementation, `packages/keys/src/repositories/organization-keys.ts`, destroys `org:<id>` and every chat and mail scope of the organization before the cascade removes them.
-- **Late jobs.** `apps/server/src/worker/destroyed-scope.ts` turns a `KeyDestroyed` defect (thrown directly by `SealedTables.seal`, or wrapped in a `FiberFailure` by `sealedTablesAsync`) into `Done` with a log line, so jobs for a destroyed scope finish instead of retrying into the DLQ. Reads already drop rows of destroyed scopes.
+- **Late jobs.** `apps/server/src/worker/destroyed-scope.ts` turns a `KeyDestroyed` defect (thrown directly by `SealedTables.seal`, or wrapped in a `FiberFailure` when transaction code runs it through `Runtime.runPromise`) into `Done` with a log line, so jobs for a destroyed scope finish instead of retrying into the DLQ. Reads already drop rows of destroyed scopes.
 - **Registry.** Every `sealedTable` declaration is listed once per package (`ChatSealedTables`, `MailSealedTables` with `MailSealedBlobs`, `DeliverabilitySealedTables`, `AiSealedTables`, `ContactsSealedTables` and `SchedulingSealedTables`, each in `src/repositories/sealed-registry.ts`; `CalendarHolds` is now exported) and composed in `packages/keys/src/repositories/sealed-registry.ts` with `sealedRegistry(tables, blobs)`, which refuses a table registered twice. Adding an area is one spread in that file. `SealedTable` gained `name`, and its `search.text`, `search.tags`, `lookups.value` and `matches` are method signatures, so a declaration is assignable to `AnySealedTable` without casts.
 - **Generic re-seal** (`packages/crypto/src/table-reseal.ts`). A row is on key K when any sealed cell has K at envelope bytes 2 to 17, or any lookup starts with K. The scope column narrows the scan where the table has one (`mail_message_bodies` and `chat_drafts` rely on the key id alone, which is unique to its scope). Each batch is one transaction: `SELECT … FOR UPDATE SKIP LOCKED LIMIT n`, open with every live key, seal with the current key (search terms and lookups re-derived in the same row), and `UPDATE` by the old row id columns. When a lookup is part of the row id (failures, suppressions) the row id changes; if a row with the new id already exists, written under the new key during the rotation, the old row is deleted instead.
 - **`KeyRotation`** (`packages/crypto/src/key-rotation.ts`, layer `KeyRotationLive(registry)`). `start(scope)` rotates and returns the ticket `{ scope, keyId }` of the old key. `step(ticket, limit)` re-seals up to `limit` rows, then asks `planRotation` (`rotation-plan.ts`, pure): keep going while rows were re-sealed, wait 30 s while only locked rows remain, finish without destroying when a sealed blob store holds the scope, wait until 2 x `KEY_TTL` after retirement, then `destroyKey`. A destroyed scope, a destroyed old key or a key that is still current finishes at once. `Keyring` gained `retiredBy(at)` (inclusive) for the retirement time and the sweep.

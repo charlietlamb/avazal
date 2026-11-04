@@ -5,7 +5,8 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
+import { createStore } from "@/lib/external-store";
 
 const DELAY_MS = 700;
 const PROGRESS_STEPS = 5;
@@ -15,30 +16,6 @@ const wait = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-export interface SentStore {
-  readonly add: (message: ChatMessage) => void;
-  readonly messages: () => readonly ChatMessage[];
-  readonly subscribe: (listener: () => void) => () => void;
-}
-
-const createSentStore = (): SentStore => {
-  let current: readonly ChatMessage[] = [];
-  const listeners = new Set<() => void>();
-  return {
-    messages: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    add: (message) => {
-      current = [...current, message];
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-  };
-};
 
 const MINUTE_MS = 60_000;
 
@@ -51,16 +28,16 @@ export const fixtureBackend = ({
   readonly now: Date;
   readonly scheduled: readonly ScheduledMessage[];
 }) => {
-  const sent = createSentStore();
+  const sent = createStore<readonly ChatMessage[]>([]);
   const clock = () =>
-    new Date(now.getTime() + (sent.messages().length + 1) * MINUTE_MS);
+    new Date(now.getTime() + (sent.get().length + 1) * MINUTE_MS);
   let queue = scheduled;
   const backend: ComposerBackend = {
     typing: async () => undefined,
     send: async (conversationId: ConversationId, body) => {
       await wait(DELAY_MS);
       if (plainText(body.content).toLowerCase().includes(FAIL_WORD)) {
-        throw new MailRequestError("/dev/send", 502);
+        throw new ApiError("/dev/send", 502);
       }
       const at = clock();
       const message: ChatMessage = {
@@ -93,7 +70,7 @@ export const fixtureBackend = ({
                 rootPreview: null,
               },
       };
-      sent.add(message);
+      sent.set([...sent.get(), message]);
       return message;
     },
     schedule: async (conversationId, body) => {
@@ -122,7 +99,7 @@ export const fixtureBackend = ({
         options.onProgress?.((step + 1) / PROGRESS_STEPS);
       }
       if (name.toLowerCase().includes(FAIL_WORD)) {
-        throw new MailRequestError("/dev/upload", 500);
+        throw new ApiError("/dev/upload", 500);
       }
       return {
         fileId: ExternalId.make(`F${Date.now()}`),

@@ -90,16 +90,6 @@ const providerLabels = (thread: SeedThread, written: WrittenMessage) => {
   ];
 };
 
-const folderOf = (thread: SeedThread, written: WrittenMessage) => {
-  if (written.fromOwner) {
-    return "sent" as const;
-  }
-  if (thread.spam === true) {
-    return "spam" as const;
-  }
-  return thread.archived === true ? ("archive" as const) : ("inbox" as const);
-};
-
 const toHeader = (
   thread: SeedThread,
   providerThreadId: string,
@@ -116,10 +106,7 @@ const toHeader = (
     cc: addresses(written.message.cc),
     subject: previous === undefined ? thread.subject : `Re: ${thread.subject}`,
     snippet: written.body.snippet,
-    folder: folderOf(thread, written),
     labelIds: providerLabels(thread, written),
-    unread: written.message.unread === true,
-    starred: false,
     internalDate: written.at,
     headers: {
       "message-id": messageIdHeader(written),
@@ -177,8 +164,6 @@ const writeDraft = (
       messageId: answered.messageId,
       status,
       model: SEED_MODEL,
-      inputTokens: 0,
-      outputTokens: 0,
       requestedAt: undefined,
       now: answered.at,
     });
@@ -203,7 +188,6 @@ const writeDraft = (
 const classify = (
   mailbox: SeedMailbox,
   thread: SeedThread,
-  threadId: string,
   inbound: readonly WrittenMessage[]
 ) =>
   Effect.gen(function* () {
@@ -216,7 +200,6 @@ const classify = (
       ai.writeClassification({
         accountId: mailbox.account.accountId,
         organizationId: mailbox.account.organizationId,
-        threadId,
         classification: new Classification({
           messageId: written.messageId,
           labels,
@@ -293,7 +276,7 @@ export const writeThread = (mailbox: SeedMailbox, thread: SeedThread) =>
       })
     );
     const inbound = written.filter(({ fromOwner }) => !fromOwner);
-    yield* classify(mailbox, thread, threadId, inbound);
+    yield* classify(mailbox, thread, inbound);
     if (thread.draft !== undefined) {
       yield* writeDraft(mailbox, threadId, inbound, thread.draft);
     }

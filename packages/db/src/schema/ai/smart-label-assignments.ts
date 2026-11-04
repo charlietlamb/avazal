@@ -6,7 +6,7 @@ import {
   real,
   text,
 } from "drizzle-orm/pg-core";
-import { instant, organizationId, sameTenant } from "../columns";
+import { organizationId, sameTenant } from "../columns";
 import { mailMessage } from "../mail/messages";
 import { smartLabel } from "./smart-labels";
 
@@ -17,7 +17,6 @@ export const smartLabelAssignment = pgTable(
     labelId: text("label_id").notNull(),
     organizationId: organizationId(),
     probability: real("probability").notNull(),
-    assignedAt: instant("assigned_at").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.messageId, table.labelId] }),

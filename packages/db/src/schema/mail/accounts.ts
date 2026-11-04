@@ -1,8 +1,17 @@
-import { index, pgTable, text, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { MailAccountStatusTag, MailProviderId } from "@avazal/schema/mail";
+import {
+  bigint,
+  index,
+  integer,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { account } from "../auth/accounts";
 import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
-import { instant } from "../columns";
+import { instant, oneOf } from "../columns";
 
 export const mailAccount = pgTable(
   "mail_accounts",
@@ -23,6 +32,9 @@ export const mailAccount = pgTable(
     statusReason: text("status_reason"),
     scope: text("scope"),
     permissionRequestedAt: instant("permission_requested_at"),
+    eventSeq: bigint("event_seq", { mode: "number" }).notNull().default(0),
+    tokenFailures: integer("token_failures").notNull().default(0),
+    tokenFailingSince: instant("token_failing_since"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
@@ -33,5 +45,15 @@ export const mailAccount = pgTable(
     index("mail_accounts_provider_email_idx").on(table.provider, table.email),
     index("mail_accounts_status_idx").on(table.status),
     index("mail_accounts_user_idx").on(table.userId),
+    oneOf(
+      "mail_accounts_status_check",
+      table.status,
+      MailAccountStatusTag.literals
+    ),
+    oneOf(
+      "mail_accounts_provider_check",
+      table.provider,
+      MailProviderId.literals
+    ),
   ]
 );

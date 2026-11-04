@@ -11,7 +11,6 @@ export const DocumentSourceRef = Schema.Struct({
   workspaceId: Schema.String,
   remoteWorkspaceId: Schema.String,
   remoteObjectId: Schema.String,
-  connectionId: Schema.String,
   conversationId: Schema.NullOr(Schema.String),
 });
 export type DocumentSourceRef = typeof DocumentSourceRef.Type;

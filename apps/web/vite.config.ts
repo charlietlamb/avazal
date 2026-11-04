@@ -12,16 +12,20 @@ const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
   "./src/routes/desktop/*.tsx",
-  "./src/components/desktop/desktop-handoff.tsx",
+  "./src/components/desktop/*.{ts,tsx}",
 ];
 
 export default defineConfig({
+  define: {
+    "import.meta.env.VITE_BUILD_ID": JSON.stringify(String(Date.now())),
+  },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port,
     warmup: { clientFiles: HANDOFF_MODULES, ssrFiles: HANDOFF_MODULES },
     ...(desktop ? { hmr: { host: "localhost", port, clientPort: port } } : {}),
   },
+  preview: { host: "127.0.0.1" },
   ssr: { noExternal: [/^@avazal\//] },
   ...(readableBuild ? { build: { minify: false } } : {}),
   plugins: [

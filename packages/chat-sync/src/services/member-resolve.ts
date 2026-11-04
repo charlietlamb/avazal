@@ -1,4 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
+import { ChatStore } from "@avazal/chat/chat-store";
 import { referencedMemberIds } from "@avazal/chat/member-refs";
 import { Database } from "@avazal/db/client";
 import { chatMember, chatOrg } from "@avazal/db/schema";
@@ -37,6 +38,7 @@ export const MemberResolveLive = Layer.effect(
     const db = yield* Database;
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
 
     const missing = (
@@ -162,7 +164,7 @@ export const MemberResolveLive = Layer.effect(
           onNone: () => [],
           onSome: (found) => found.flatMap((page) => page.changes),
         });
-        yield* access.apply(workspaceId, changes);
+        yield* chatStore.apply(workspaceId, changes);
         const orgs = yield* missingOrgs(workspaceId, changes);
         const orgPages = yield* access.asAccount(
           workspace.value,
@@ -183,7 +185,7 @@ export const MemberResolveLive = Layer.effect(
               { concurrency: LOOKUPS }
             )
         );
-        yield* access.apply(
+        yield* chatStore.apply(
           workspaceId,
           Option.getOrElse(orgPages, () => []).flat()
         );

@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
-import { conversationsWorthWarming } from "@/chat/conversation-prefetch";
+import type {
+  MessagePage,
+  SidebarPage,
+  SidebarRow,
+} from "@avazal/schema/chat-api";
+import {
+  conversationsWorthWarming,
+  threadsWorthWarming,
+} from "@/chat/conversation-prefetch";
 
 const row = (
   id: string,
@@ -48,5 +55,35 @@ describe("conversationsWorthWarming", () => {
       "chcv_new",
       "chcv_old",
     ]);
+  });
+});
+
+const message = (
+  id: string,
+  thread: { rootId: string; replyCount: number; latest: string } | null
+) => ({
+  id,
+  thread:
+    thread === null
+      ? null
+      : {
+          rootId: thread.rootId,
+          replyCount: thread.replyCount,
+          latestReplyAt: new Date(thread.latest),
+        },
+});
+
+describe("threadsWorthWarming", () => {
+  test("keeps thread roots with replies, latest reply first", () => {
+    const page = {
+      messages: [
+        message("m1", { rootId: "m1", replyCount: 2, latest: "2026-10-01" }),
+        message("m2", null),
+        message("m3", { rootId: "m3", replyCount: 0, latest: "2026-11-01" }),
+        message("m4", { rootId: "m1", replyCount: 2, latest: "2026-11-01" }),
+        message("m5", { rootId: "m5", replyCount: 1, latest: "2026-11-02" }),
+      ],
+    } as unknown as MessagePage;
+    expect<readonly string[]>(threadsWorthWarming(page)).toEqual(["m5", "m1"]);
   });
 });

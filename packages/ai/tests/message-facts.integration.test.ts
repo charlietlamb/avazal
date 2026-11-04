@@ -4,7 +4,7 @@ import {
   insertContacts,
 } from "@avazal/contacts/sealed-seed";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
@@ -26,7 +26,7 @@ it.live(Harness, 60_000)("knownContactThreads", (it) => {
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
-        const sealed = yield* sealedTablesAsync;
+        const sealed = yield* SealedTables;
         const { accountId, organizationId, userId } =
           yield* seedAccount("known-sender");
         const other = yield* seedAccount("other-user");
@@ -63,14 +63,7 @@ it.live(Harness, 60_000)("knownContactThreads", (it) => {
         yield* seed("cnt_gone", userId, "gone@fund.example", true);
         yield* seed("cnt_theirs", other.userId, "ben@fund.example");
         const count = (email: string) =>
-          Effect.promise(() =>
-            knownContactThreads(
-              db,
-              sealed,
-              { accountId, organizationId },
-              email
-            )
-          );
+          knownContactThreads(db, sealed, { accountId, organizationId }, email);
 
         expect({
           maya: yield* count("MAYA@fund.example"),

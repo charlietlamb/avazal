@@ -23,7 +23,7 @@ const SENDER = `${canary("-sender")}@fund.example`;
 const NOW = new Date("2026-10-21T12:00:00.000Z");
 
 const TABLES = [
-  "ai_settings",
+  "member_settings",
   "smart_labels",
   "sender_overrides",
   "smart_label_overrides",
@@ -133,8 +133,6 @@ it.live(LabelHarness, 60_000)("ai rows at rest", (it) => {
           threadId,
           messageId,
           model: "test",
-          inputTokens: 1,
-          outputTokens: 1,
           now: NOW,
           requestedAt: undefined,
           status: {

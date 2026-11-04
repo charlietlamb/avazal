@@ -2,6 +2,7 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type { AppBlock, AppCard, AppControl, DataCell } from "./app-content";
+import { columnAlign } from "./data-table-view";
 import { ChartSchema } from "./slack-chart";
 import { control } from "./slack-elements";
 import { plainRich, richText, TextObject } from "./slack-text";
@@ -199,21 +200,27 @@ export const richBlock = (
       };
     case "data_visualization":
       return { kind: "chart", title: block.title, chart: block.chart };
-    case "data_table":
+    case "data_table": {
+      const rows = block.rows.map((row) =>
+        row.map((cell) => cellOf(cell, block.block_id ?? null))
+      );
       return {
         kind: "data_table",
         table: {
+          align: columnAlign(
+            rows,
+            Math.max(0, ...rows.map((row) => row.length))
+          ),
           caption: block.caption,
           pageSize: Math.max(
             1,
             Math.min(100, Math.floor(block.page_size ?? 5))
           ),
           rowHeader: block.row_header_column_index ?? 0,
-          rows: block.rows.map((row) =>
-            row.map((cell) => cellOf(cell, block.block_id ?? null))
-          ),
+          rows,
         },
       };
+    }
     case "container":
       return {
         kind: "container",

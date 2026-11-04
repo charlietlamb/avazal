@@ -7,6 +7,7 @@ import type { MailAccountId } from "../domain/account";
 import { type MailMessageId, toMailMessageId } from "../domain/events";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { appendEvents, lockAccount } from "./events";
+import { refreshThreadFacts } from "./thread-summaries";
 import { viewerAccountIds } from "./viewer";
 
 type Db = typeof Database.Service;
@@ -66,6 +67,7 @@ export const applyThreadAction = (
         .update(mailMessage)
         .set({ providerLabels: labelsAfter(action) })
         .where(inArray(mailMessage.id, targets));
+      await refreshThreadFacts(tx, [threadId]);
       await tx
         .insert(mailPendingChange)
         .values(

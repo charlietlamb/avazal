@@ -41,7 +41,7 @@ Deferred from `docs/plans/ai-drafting.md`, roughly in priority order. Product sp
 
 - [ ] Reminders, H to remind me.
 - [ ] A send scheduled more than 30 days out loses its attachments to the bucket lifecycle rule and fails with "An attachment is no longer available". Extend the lifecycle or copy objects on schedule.
-- [ ] Compute tabs in SQL. The inbox query loads every inbox thread for the organization and filters in code, which will not hold for large mailboxes. Add an index for the unclassified sweep at the same time.
+- [ ] Compute tabs in SQL. Per-thread facts are now derived columns on `mail_threads` and the unclassified sweep has its index, but the inbox still loads every inbox thread and picks tabs in code: the tab depends on the sender override and on whether the owner's last message addressed someone else, and both live in sealed columns. Moving it needs a readable owner-sent-last flag on the thread and a sender-override join on a shared blind index.
 - [ ] Pin the resolved address in the image proxy. `RemoteImages` checks every resolved address is public, then `fetch` resolves again, so a DNS rebind between the two can still reach a private host.
 - [ ] Support application default credentials in the Gmail pull subscriber. It only takes a service account key in `GMAIL_PULL_CREDENTIALS`.
 - [ ] Move the settings pages into the mail app shell. They still use the old dashboard header.

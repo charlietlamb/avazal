@@ -27,7 +27,6 @@ const targets = (action: keyof typeof ACTION_EFFECTS, thread: typeof THREAD) =>
 
 const header = (labelIds: readonly string[]): ProviderMessage => ({
   cc: "",
-  folder: "inbox",
   from: "ada@example.com",
   headers: {},
   internalDate: new Date(0),
@@ -35,10 +34,8 @@ const header = (labelIds: readonly string[]): ProviderMessage => ({
   providerMessageId: "gmail-1",
   providerThreadId: "thread-1",
   snippet: "",
-  starred: false,
   subject: "Plans",
   to: "me@example.com",
-  unread: labelIds.includes("UNREAD"),
 });
 
 describe("thread action targets", () => {
@@ -62,8 +59,8 @@ describe("withPendingActions", () => {
       withPendingActions(header(["INBOX"]), ["markUnread"]).labelIds,
       withPendingActions(stale, []),
     ]).toEqual([
-      { ...stale, labelIds: ["INBOX", "STARRED"], unread: false },
-      { ...stale, labelIds: ["STARRED"], unread: false, folder: "archive" },
+      { ...stale, labelIds: ["INBOX", "STARRED"] },
+      { ...stale, labelIds: ["STARRED"] },
       ["INBOX", "UNREAD"],
       stale,
     ]);
@@ -82,8 +79,8 @@ describe("unarchive", () => {
       targets("unarchive", archived),
       targets("unarchive", THREAD),
       withPendingActions(header(["UNREAD"]), ["unarchive"]).labelIds,
-      withPendingActions(header([]), ["archive", "unarchive"]).folder,
-    ]).toEqual([["first", "latest"], [], ["UNREAD", "INBOX"], "inbox"]);
+      withPendingActions(header([]), ["archive", "unarchive"]).labelIds,
+    ]).toEqual([["first", "latest"], [], ["UNREAD", "INBOX"], ["INBOX"]]);
   });
 
   test("never pulls trashed, spam or draft messages back into the inbox", () => {
@@ -114,17 +111,14 @@ describe("not spam", () => {
   test("targets every spam message and moves it to the inbox", () => {
     expect(targets("notSpam", spam)).toEqual(["spam", "other"]);
     expect(
-      withPendingActions({ ...header(["SPAM", "UNREAD"]), folder: "spam" }, [
-        "notSpam",
-      ])
-    ).toMatchObject({ labelIds: ["UNREAD", "INBOX"], folder: "inbox" });
+      withPendingActions(header(["SPAM", "UNREAD"]), ["notSpam"])
+    ).toMatchObject({ labelIds: ["UNREAD", "INBOX"] });
   });
 
   test("an echo of the provider's own change leaves the labels as they are", () => {
     const moved = header(["UNREAD", "INBOX"]);
     expect(withPendingActions(moved, ["notSpam"])).toMatchObject({
       labelIds: ["UNREAD", "INBOX"],
-      folder: "inbox",
     });
   });
 });

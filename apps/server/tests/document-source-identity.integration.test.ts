@@ -23,7 +23,7 @@ import { Effect, Layer, Option, Redacted } from "effect";
 import {
   DocumentSourceIdentity,
   DocumentSourceIdentityLive,
-} from "../src/document-source-identity";
+} from "../src/adapters/document-source-identity";
 
 const members = new Map<string, Member>();
 const connections = makeConnectionsMemory();
@@ -97,8 +97,6 @@ const seed = (slug: string) =>
         accountId: chatId,
         conversationId,
         organizationId: member.organizationId,
-        workspaceId,
-        joinedAt: now,
       });
     });
     connections.control.grant(providerAccountId, `test-token-${slug}`);
@@ -107,7 +105,6 @@ const seed = (slug: string) =>
       workspaceId,
       remoteWorkspaceId,
       remoteObjectId: `F${slug}`,
-      connectionId: "not-an-authority",
       conversationId,
     };
     return {
@@ -133,7 +130,7 @@ it.live(Live)("document source identity", (it) => {
           f.conversationId,
           ExternalId.make("Fidentity")
         );
-        expect(source).toEqual({ ...f.source, connectionId: f.chatId });
+        expect(source).toEqual(f.source);
         const result = yield* identity.resolve(f.member, f.source);
         expect(result.canWrite).toBe(true);
         expect(Redacted.value(result.caller.token)).toBe("test-token-identity");

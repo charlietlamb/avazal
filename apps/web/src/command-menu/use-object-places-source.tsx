@@ -20,6 +20,9 @@ import { useObjectSearch } from "@/search/use-object-search";
 
 const OBJECT_LIMIT = 20;
 
+const listedKeys = (results: Parameters<typeof toViewThreads>[0]) =>
+  new Set(menuThreads(toViewThreads(results)).map(({ key }) => key));
+
 export function useObjectPlacesSource() {
   const wanted = useCommandMenuWanted();
   const text = useCommandMenuQuery();
@@ -30,8 +33,7 @@ export function useObjectPlacesSource() {
       ...inboxQuery(view),
       enabled: wanted,
     })),
-    combine: (results) =>
-      new Set(menuThreads(toViewThreads(results)).map(({ key }) => key)),
+    combine: listedKeys,
   });
   useCommandSource({
     scope: "global",

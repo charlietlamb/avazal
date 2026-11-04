@@ -1,97 +1,52 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
+import { createStore, useStore } from "@/lib/external-store";
 
 interface CommandMenuState {
   readonly app: CommandMenuApp;
+  readonly inlineMenus: number;
   readonly open: boolean;
   readonly query: string;
 }
 
-const CLOSED: CommandMenuState = { app: "all", open: false, query: "" };
+const CLOSED = { app: "all", open: false, query: "" } as const;
 
-let state = CLOSED;
-let inlineMenus = 0;
+const menu = createStore<CommandMenuState>({ ...CLOSED, inlineMenus: 0 });
 let inlineToggle: (() => void) | null = null;
-const listeners = new Set<() => void>();
 
-const notify = () => {
-  for (const listener of listeners) {
-    listener();
+const update = (patch: Partial<CommandMenuState>) => {
+  const current = menu.get();
+  const changed = Object.entries(patch).some(
+    ([key, value]) => current[key as keyof CommandMenuState] !== value
+  );
+  if (changed) {
+    menu.set({ ...current, ...patch });
   }
 };
 
-const set = (next: CommandMenuState) => {
-  if (
-    next.app === state.app &&
-    next.open === state.open &&
-    next.query === state.query
-  ) {
-    return;
-  }
-  state = next;
-  notify();
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-const openCommandMenu = () => set({ ...CLOSED, open: true });
-
-export const closeCommandMenu = () => set(CLOSED);
+export const closeCommandMenu = () => update(CLOSED);
 
 export const toggleCommandMenu = () => {
-  if (!state.open && inlineToggle !== null) {
+  const { open } = menu.get();
+  if (!open && inlineToggle !== null) {
     inlineToggle();
     return;
   }
-  if (state.open) {
-    closeCommandMenu();
-    return;
-  }
-  openCommandMenu();
+  update(open ? CLOSED : { ...CLOSED, open: true });
 };
 
-export const setCommandMenuQuery = (query: string) => set({ ...state, query });
+export const setCommandMenuQuery = (query: string) => update({ query });
 
-export const setCommandMenuApp = (app: CommandMenuApp) =>
-  set({ ...state, app });
+export const setCommandMenuApp = (app: CommandMenuApp) => update({ app });
 
-export const useCommandMenuOpen = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => state.open,
-    () => false
-  );
+export const useCommandMenuOpen = () => useStore(menu, (state) => state.open);
 
-export const useCommandMenuQuery = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => state.query,
-    () => ""
-  );
+export const useCommandMenuQuery = () => useStore(menu, (state) => state.query);
 
-export const useCommandMenuApp = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => state.app,
-    () => CLOSED.app
-  );
+export const useCommandMenuApp = () => useStore(menu, (state) => state.app);
 
 export const useCommandMenuWanted = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => state.open || inlineMenus > 0,
-    () => false
-  );
+  useStore(menu, (state) => state.open || state.inlineMenus > 0);
 
 export const useInlineCommandMenu = ({
   open,
@@ -117,11 +72,7 @@ export const useInlineCommandMenu = ({
     if (!open) {
       return;
     }
-    inlineMenus += 1;
-    notify();
-    return () => {
-      inlineMenus -= 1;
-      notify();
-    };
+    update({ inlineMenus: menu.get().inlineMenus + 1 });
+    return () => update({ inlineMenus: menu.get().inlineMenus - 1 });
   }, [open]);
 };

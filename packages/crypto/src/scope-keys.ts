@@ -1,6 +1,6 @@
 import { keyIdFromBytes } from "./data-key-id";
 import { envelopeKeyId, openEnvelope, sealEnvelope } from "./envelope";
-import { KeyDestroyed, OpenError, SealError } from "./errors";
+import { KeyDestroyed, OpenError } from "./errors";
 import { type KeyMaterial, liveKey } from "./key-material";
 import type { KeyScope } from "./scope";
 
@@ -16,21 +16,12 @@ export interface ScopeKeys {
   readonly seals: SealCounter;
 }
 
-const evictedForSeal = () =>
-  new SealError({ reason: "key material was evicted" });
-const evictedForOpen = () =>
-  new OpenError({ reason: "key material was evicted" });
-
 export const sealBytes = (
   keys: ScopeKeys,
   aad: string,
   plaintext: Uint8Array
 ): Uint8Array => {
-  const contentKey = liveKey(
-    keys.current,
-    keys.current.content,
-    evictedForSeal
-  );
+  const contentKey = liveKey(keys.current, keys.current.content, "seal");
   keys.seals.pending += 1;
   return sealEnvelope(contentKey, keys.current.idBytes, aad, plaintext);
 };
@@ -54,9 +45,5 @@ export const openBytes = (
   sealed: Uint8Array
 ): Uint8Array => {
   const material = sealingKeyOf(keys, sealed);
-  return openEnvelope(
-    liveKey(material, material.content, evictedForOpen),
-    aad,
-    sealed
-  );
+  return openEnvelope(liveKey(material, material.content, "open"), aad, sealed);
 };

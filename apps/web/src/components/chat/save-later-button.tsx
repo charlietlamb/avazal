@@ -5,7 +5,7 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import { laterKeyOf } from "@/chat/later-cache";
+import { messageKeyOf } from "@/chat/message-key";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SaveForLaterIcon } from "@/components/chat/chat-icons";
@@ -28,7 +28,7 @@ export function SaveLaterButton({
         aria-pressed={saved}
         className={cn(className, saved && "text-ink [&_path]:fill-current")}
         onClick={() =>
-          saved ? later.remove(laterKeyOf(message)) : later.save(message)
+          saved ? later.remove(messageKeyOf(message)) : later.save(message)
         }
       >
         <SaveForLaterIcon />

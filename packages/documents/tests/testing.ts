@@ -1,5 +1,7 @@
+import { Database } from "@avazal/db/client";
+import { chatWorkspace } from "@avazal/db/schema";
+import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestBucket } from "@avazal/testing/test-bucket";
-import { localstackUrl } from "@avazal/testing/test-queue";
 import { Effect, Layer } from "effect";
 import { Files } from "files-sdk";
 import { s3 } from "files-sdk/s3";
@@ -20,10 +22,7 @@ export const TestDocumentContentStore = Layer.scoped(
           new Files({
             adapter: s3({
               bucket,
-              endpoint,
-              forcePathStyle: true,
-              region: "us-east-2",
-              credentials: { accessKeyId: "test", secretAccessKey: "test" },
+              ...localstackS3Options(endpoint),
             }),
             retries: 0,
           })
@@ -33,6 +32,21 @@ export const TestDocumentContentStore = Layer.scoped(
     return yield* makeDocumentContentStore(files);
   })
 );
+export const seedChatWorkspace = (organizationId: string, id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(chatWorkspace).values({
+        id,
+        organizationId,
+        provider: "slack",
+        externalId: `T${id}`,
+        name: new Uint8Array(),
+        status: "live",
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      })
+    )
+  );
 export const TestDocuments = DocumentsLive.pipe(
   Layer.provideMerge(TestDocumentContentStore),
   Layer.provide(DocumentSourceAccessDenied)

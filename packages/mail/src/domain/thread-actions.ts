@@ -1,9 +1,5 @@
 import type { ThreadAction } from "@avazal/schema/mail-ai";
-import type {
-  Folder,
-  ProviderMessage,
-  SemanticOp,
-} from "../ports/mail-provider";
+import type { ProviderMessage, SemanticOp } from "../ports/mail-provider";
 
 type ChangeField = "unread" | "inbox";
 
@@ -110,18 +106,6 @@ const labelsAfter = (
   return [...kept, ...add];
 };
 
-const folderAfter = (header: ProviderMessage, labelIds: readonly string[]) => {
-  if (labelIds.includes("SPAM")) {
-    return "spam";
-  }
-  if (labelIds.includes("INBOX")) {
-    return "inbox";
-  }
-  return header.folder === "inbox" || header.folder === "spam"
-    ? "archive"
-    : header.folder;
-};
-
 export const withPendingActions = (
   header: ProviderMessage,
   actions: readonly ThreadAction[]
@@ -129,12 +113,5 @@ export const withPendingActions = (
   if (actions.length === 0) {
     return header;
   }
-  const labelIds = actions.reduce(labelsAfter, header.labelIds);
-  const folder: Folder = folderAfter(header, labelIds);
-  return {
-    ...header,
-    labelIds,
-    unread: labelIds.includes("UNREAD"),
-    folder,
-  };
+  return { ...header, labelIds: actions.reduce(labelsAfter, header.labelIds) };
 };

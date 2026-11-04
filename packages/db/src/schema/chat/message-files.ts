@@ -5,7 +5,8 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
-import { organizationId } from "../columns";
+import { organizationId, sameTenant } from "../columns";
+import { chatConversation } from "./conversations";
 import { chatMessage } from "./messages";
 
 export const chatMessageFile = pgTable(
@@ -24,12 +25,13 @@ export const chatMessageFile = pgTable(
     }),
     foreignKey({
       name: "chat_message_files_message_fk",
-      columns: [table.conversationId, table.messageId, table.organizationId],
-      foreignColumns: [
-        chatMessage.conversationId,
-        chatMessage.externalId,
-        chatMessage.organizationId,
-      ],
+      columns: [table.conversationId, table.messageId],
+      foreignColumns: [chatMessage.conversationId, chatMessage.externalId],
     }).onDelete("cascade"),
+    sameTenant(
+      "chat_message_files_conversation_fk",
+      [table.conversationId, table.organizationId],
+      [chatConversation.id, chatConversation.organizationId]
+    ),
   ]
 );

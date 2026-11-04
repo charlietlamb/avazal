@@ -1,3 +1,9 @@
+import { DocumentBodyWrite } from "@avazal/schema/document-sync";
+import {
+  DocumentOperationState,
+  DocumentRevisionOrigin,
+  FileNodeKind,
+} from "@avazal/schema/documents";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -10,6 +16,9 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import { organization } from "../auth/organizations";
+import { user } from "../auth/users";
+import { chatConversation } from "../chat/conversations";
+import { chatWorkspace } from "../chat/workspaces";
 import { instant, oneOf } from "../columns";
 import { sealed } from "../crypto/columns";
 
@@ -22,7 +31,7 @@ export const fileNode = pgTable(
       .references(() => organization.id, { onDelete: "cascade" }),
     parentId: text("parent_id"),
     name: sealed("name").notNull(),
-    kind: text("kind").notNull(),
+    kind: text("kind").$type<FileNodeKind>().notNull(),
     revisionId: text("revision_id"),
     version: integer("version").notNull().default(0),
     createdAt: instant("created_at").notNull(),
@@ -36,7 +45,7 @@ export const fileNode = pgTable(
       columns: [t.parentId, t.organizationId],
       foreignColumns: [t.id, t.organizationId],
     }),
-    oneOf("file_nodes_kind", t.kind, ["file", "folder"]),
+    oneOf("file_nodes_kind", t.kind, FileNodeKind.literals),
     check(
       "file_nodes_head_kind",
       sql`(${t.kind} = 'folder' and ${t.revisionId} is null) or (${t.kind} = 'file' and ${t.revisionId} is not null)`
@@ -52,9 +61,10 @@ export const documentRevision = pgTable(
     documentId: text("document_id").notNull(),
     organizationId: text("organization_id").notNull(),
     parentRevisionId: text("parent_revision_id"),
-    actorId: text("actor_id").notNull(),
-    origin: text("origin").notNull(),
-    objectKey: text("object_key").notNull(),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => user.id),
+    origin: text("origin").$type<DocumentRevisionOrigin>().notNull(),
     bytes: integer("bytes").notNull(),
     createdAt: instant("created_at").notNull(),
   },
@@ -74,7 +84,11 @@ export const documentRevision = pgTable(
       columns: [t.parentRevisionId, t.documentId, t.organizationId],
       foreignColumns: [t.id, t.documentId, t.organizationId],
     }),
-    oneOf("document_revisions_origin", t.origin, ["native", "draft", "remote"]),
+    oneOf(
+      "document_revisions_origin",
+      t.origin,
+      DocumentRevisionOrigin.literals
+    ),
     index("document_revisions_history_idx").on(t.documentId, t.createdAt),
   ]
 );
@@ -84,7 +98,9 @@ export const documentDraft = pgTable(
   {
     documentId: text("document_id").notNull(),
     organizationId: text("organization_id").notNull(),
-    authorId: text("author_id").notNull(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     baseRevisionId: text("base_revision_id").notNull(),
     revisionId: text("revision_id").notNull(),
     generation: integer("generation").notNull(),
@@ -125,11 +141,15 @@ export const documentBinding = pgTable(
     organizationId: text("organization_id").notNull(),
     provider: text("provider").notNull(),
     workspaceId: text("workspace_id").notNull(),
-    conversationId: text("conversation_id"),
+    conversationId: text("conversation_id").references(
+      () => chatConversation.id,
+      { onDelete: "set null" }
+    ),
     remoteWorkspaceId: text("remote_workspace_id").notNull(),
     remoteObjectId: text("remote_object_id").notNull(),
-    connectionId: text("connection_id").notNull(),
-    actorId: text("actor_id").notNull(),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     unavailableAt: instant("unavailable_at"),
     baseRevisionId: text("base_revision_id"),
     refreshedAt: instant("refreshed_at"),
@@ -149,6 +169,16 @@ export const documentBinding = pgTable(
         documentRevision.organizationId,
       ],
     }),
+    foreignKey({
+      name: "document_bindings_workspace_fk",
+      columns: [t.workspaceId, t.organizationId],
+      foreignColumns: [chatWorkspace.id, chatWorkspace.organizationId],
+    }).onDelete("cascade"),
+    index("document_bindings_workspace_idx").on(
+      t.workspaceId,
+      t.remoteObjectId
+    ),
+    index("document_bindings_conversation_idx").on(t.conversationId),
     unique("document_bindings_remote_unique").on(
       t.organizationId,
       t.provider,
@@ -164,13 +194,18 @@ export const documentSyncOperation = pgTable(
     id: text("id").primaryKey(),
     documentId: text("document_id").notNull(),
     organizationId: text("organization_id").notNull(),
-    actorId: text("actor_id").notNull(),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     idempotencyKey: text("idempotency_key").notNull(),
-    state: text("state").notNull(),
+    state: text("state").$type<DocumentOperationState>().notNull(),
     baseRevisionId: text("base_revision_id").notNull(),
     revisionId: text("revision_id").notNull(),
     draftGeneration: integer("draft_generation").notNull(),
-    bodyWrite: text("body_write").notNull().default("append-only"),
+    bodyWrite: text("body_write")
+      .$type<DocumentBodyWrite>()
+      .notNull()
+      .default("append-only"),
     planKey: text("plan_key"),
     nextStep: integer("next_step").notNull().default(0),
     attempts: integer("attempts").notNull().default(0),
@@ -209,14 +244,16 @@ export const documentSyncOperation = pgTable(
       t.actorId,
       t.idempotencyKey
     ),
-    oneOf("document_operations_state", t.state, [
-      "queued",
-      "applying",
-      "unknown",
-      "conflict",
-      "verified",
-      "failed",
-    ]),
+    oneOf(
+      "document_operations_state",
+      t.state,
+      DocumentOperationState.literals
+    ),
+    oneOf(
+      "document_operations_body_write",
+      t.bodyWrite,
+      DocumentBodyWrite.literals
+    ),
     index("document_operations_due_idx").on(t.state, t.retryAt),
   ]
 );

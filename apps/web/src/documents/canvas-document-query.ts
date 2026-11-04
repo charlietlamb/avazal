@@ -4,6 +4,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { chatKeys } from "@/chat/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { polled } from "@/data/policy";
 import { documentQuery } from "@/documents/documents-queries";
@@ -19,7 +20,7 @@ export const canvasDocumentQuery = (
   fileId: ExternalId
 ) =>
   queryOptions({
-    queryKey: ["chat", workspaceId, "canvas-document", conversationId, fileId],
+    queryKey: chatKeys.canvasDocument(workspaceId, conversationId, fileId),
     queryFn: async ({ signal }) => {
       const current = await backend.connectCanvas(
         conversationId,

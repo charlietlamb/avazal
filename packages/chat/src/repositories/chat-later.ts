@@ -1,7 +1,4 @@
-import {
-  type SealedTablesAsync,
-  sealedTablesAsync,
-} from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatLater, chatMembership, chatMessage } from "@avazal/db/schema";
 import {
@@ -52,39 +49,42 @@ const EMPTY_COUNTS: LaterCounts = {
   completed: 0,
 };
 
-const liveMessages = async (
+const liveMessages = (
   db: Db,
-  sealed: SealedTablesAsync,
+  sealed: typeof SealedTables.Service,
   accountId: ChatAccountId,
   rows: readonly LaterRow[]
-): Promise<ReadonlyMap<string, ChatMessage>> => {
-  if (rows.length === 0) {
-    return new Map();
-  }
-  const messages = await db
-    .select()
-    .from(chatMessage)
-    .where(
-      and(
-        isNull(chatMessage.deletedAt),
-        or(
-          ...rows.map((row) =>
-            and(
-              eq(chatMessage.conversationId, row.conversationId),
-              eq(chatMessage.externalId, row.messageId)
+): Effect.Effect<ReadonlyMap<string, ChatMessage>> =>
+  Effect.gen(function* () {
+    if (rows.length === 0) {
+      return new Map();
+    }
+    const messages = yield* Effect.promise(() =>
+      db
+        .select()
+        .from(chatMessage)
+        .where(
+          and(
+            isNull(chatMessage.deletedAt),
+            or(
+              ...rows.map((row) =>
+                and(
+                  eq(chatMessage.conversationId, row.conversationId),
+                  eq(chatMessage.externalId, row.messageId)
+                )
+              )
             )
           )
         )
-      )
     );
-  const hydrated = await hydrateMessages(db, sealed, accountId, messages);
-  return new Map(
-    hydrated.map((message) => [
-      keyOf(message.conversationId, message.id),
-      message,
-    ])
-  );
-};
+    const hydrated = yield* hydrateMessages(db, sealed, accountId, messages);
+    return new Map(
+      hydrated.map((message) => [
+        keyOf(message.conversationId, message.id),
+        message,
+      ])
+    );
+  });
 
 const itemFromRow = (
   row: LaterRow,
@@ -123,7 +123,7 @@ export const ChatLaterLive = Layer.effect(
   ChatLater,
   Effect.gen(function* () {
     const db = yield* Database;
-    const sealed = yield* sealedTablesAsync;
+    const sealed = yield* SealedTables;
 
     const countsFor = async (
       accountId: ChatAccountId
@@ -152,8 +152,8 @@ export const ChatLaterLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<LaterPage>();
         }
-        return yield* Effect.promise(async () => {
-          const [rows, counts] = await Promise.all([
+        const [rows, counts] = yield* Effect.promise(() =>
+          Promise.all([
             db
               .select({ later: chatLater })
               .from(chatLater)
@@ -166,21 +166,21 @@ export const ChatLaterLive = Layer.effect(
               )
               .orderBy(desc(chatLater.savedAt), desc(chatLater.messageId)),
             countsFor(viewer.accountId),
-          ]);
-          const later = rows.map((row) => row.later);
-          const messages = await liveMessages(
-            db,
-            sealed,
-            viewer.accountId,
-            later
-          );
-          return Option.some<LaterPage>({
-            items: later.map((row) => itemFromRow(row, messages)),
-            counts,
-            members: await membersOf(db, sealed, workspaceId, [
-              ...messages.values(),
-            ]),
-          });
+          ])
+        );
+        const later = rows.map((row) => row.later);
+        const messages = yield* liveMessages(
+          db,
+          sealed,
+          viewer.accountId,
+          later
+        );
+        return Option.some<LaterPage>({
+          items: later.map((row) => itemFromRow(row, messages)),
+          counts,
+          members: yield* membersOf(db, sealed, workspaceId, [
+            ...messages.values(),
+          ]),
         });
       }).pipe(
         Effect.withSpan("ChatLater.list"),
@@ -196,8 +196,8 @@ export const ChatLaterLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<LaterItem>();
         }
-        return yield* Effect.promise(async () => {
-          const [row] = await db
+        const [row] = yield* Effect.promise(() =>
+          db
             .insert(chatLater)
             .values({
               accountId: viewer.accountId,
@@ -225,15 +225,15 @@ export const ChatLaterLive = Layer.effect(
                   : { remindAt: request.remindAt }),
               },
             })
-            .returning();
-          if (row === undefined) {
-            return Option.none<LaterItem>();
-          }
-          const messages = await liveMessages(db, sealed, viewer.accountId, [
-            row,
-          ]);
-          return Option.some(itemFromRow(row, messages));
-        });
+            .returning()
+        );
+        if (row === undefined) {
+          return Option.none<LaterItem>();
+        }
+        const messages = yield* liveMessages(db, sealed, viewer.accountId, [
+          row,
+        ]);
+        return Option.some(itemFromRow(row, messages));
       }).pipe(
         Effect.withSpan("ChatLater.save"),
         Effect.annotateLogs({

@@ -1,5 +1,4 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Tabs } from "@avazal/ui/components/tabs";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -14,27 +13,18 @@ import {
 } from "@/chat/conversation-tabs";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useBookmarkMutations } from "@/chat/surfaces-mutations";
-import {
-  bookmarksQuery,
-  pinsQuery,
-  tabTitlesQuery,
-} from "@/chat/surfaces-queries";
+import { bookmarksQuery, tabTitlesQuery } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
-import { useCanvasWarmup } from "@/chat/use-canvas-warmup";
-import { usePinsSync } from "@/chat/use-pins-sync";
+import { useTabWarmup } from "@/chat/use-tab-warmup";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks-row";
 import { ConversationAddButton } from "@/components/chat/tabs/conversation-add-button";
-import {
-  ConversationTab,
-  ConversationTabFace,
-} from "@/components/chat/tabs/conversation-tab";
-import {
-  MoreTabsFace,
-  MoreTabsMenu,
-} from "@/components/chat/tabs/more-tabs-menu";
+import { ConversationTab } from "@/components/chat/tabs/conversation-tab";
+import { ConversationTabFace } from "@/components/chat/tabs/conversation-tab-face";
+import { MoreTabsFace } from "@/components/chat/tabs/more-tabs-face";
+import { MoreTabsMenu } from "@/components/chat/tabs/more-tabs-menu";
 import { TAB_ICONS } from "@/components/chat/tabs/tab-icons";
 import { useTabFit } from "@/components/chat/tabs/use-tab-fit";
 
@@ -50,17 +40,12 @@ export function ConversationTabsBar({
   const backend = useSurfacesBackend();
   const { capabilities, workspaceId } = useChatDirectory();
   const ui = useSurfacesUi();
-  const withPins = capabilities?.pins === true;
   const withBookmarks = capabilities?.bookmarks === true;
   const withTitles =
     capabilities?.canvases === true || capabilities?.lists === true;
-  const pins = useQuery(
-    pinsQuery(backend, workspaceId, conversation.id, withPins)
-  );
   const bookmarks = useQuery(
     bookmarksQuery(backend, workspaceId, conversation.id, withBookmarks)
   );
-  usePinsSync(workspaceId, conversation.id, withPins);
   const service = capabilities?.linkOut?.label ?? "The chat service";
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
   const titles = useQuery(
@@ -71,24 +56,17 @@ export function ConversationTabsBar({
       withTitles ? untitledFileIds(conversation.tabs) : []
     )
   );
-  const tabs = conversationTabs(
-    conversation.tabs,
-    withPins ? { count: pins.data?.messages.length ?? null } : null,
-    titles.data
-  );
+  const tabs = conversationTabs(conversation.tabs, titles.data);
   const nodes = bookmarkTree(bookmarks.data ?? { bookmarks: [] });
   const active = panelKey(panel);
   const measured = useTabFit(
-    tabs
-      .map((tab) => `${tab.key}\u0000${tab.label}\u0000${tab.count}`)
-      .join("\n")
+    tabs.map((tab) => `${tab.key}\u0000${tab.label}`).join("\n")
   );
   const row =
     measured.fit === null
       ? tabRow(tabs, active)
       : fitTabRow(tabs, active, measured.fit);
-  const warmCanvas = useCanvasWarmup(conversation.id);
-  const warmFor = (fileId: ExternalId) => () => warmCanvas(fileId);
+  const warm = useTabWarmup(conversation.id);
   return (
     <div className="shrink-0 shadow-[inset_0_-1px_0_var(--color-border)]">
       <div className="@container/tab-bar relative flex items-center gap-2 overflow-hidden pr-3">
@@ -105,14 +83,9 @@ export function ConversationTabsBar({
           {row.inline.map((tab) => (
             <ConversationTab
               active={tab.key === active}
-              count={tab.count}
               icon={TAB_ICONS[tab.panel.kind]}
               key={tab.key}
-              onIntent={
-                tab.panel.kind === "canvas"
-                  ? warmFor(tab.panel.fileId)
-                  : undefined
-              }
+              onIntent={() => warm(tab.panel)}
               panel={tab.panel}
             >
               {tab.label}
@@ -145,11 +118,7 @@ export function ConversationTabsBar({
               key={tab.key}
               render={<span />}
             >
-              <ConversationTabFace
-                count={tab.count}
-                icon={TAB_ICONS[tab.panel.kind]}
-                panel={tab.panel}
-              >
+              <ConversationTabFace icon={TAB_ICONS[tab.panel.kind]}>
                 {tab.label}
               </ConversationTabFace>
             </Tabs.Tab>

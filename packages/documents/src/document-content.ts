@@ -3,11 +3,15 @@ import { makeBrandedId } from "@avazal/ids";
 import {
   DocumentInvalid,
   DocumentRevisionId,
+  type DocumentRevisionOrigin,
   type DocumentId as Id,
 } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import { Clock, Effect, Schema } from "effect";
-import { DocumentContentStore } from "./repositories/content-store";
+import { DateTime, Effect, Schema } from "effect";
+import {
+  DocumentContentStore,
+  revisionObjectKey,
+} from "./repositories/content-store";
 import { databaseCall, documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
@@ -32,13 +36,16 @@ export const documentContent = Effect.gen(function* () {
           : Effect.succeed(null)
       )
     );
-  const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
+  const revisionMarkdown = (org: string, id: string, revisionId: string) =>
+    databaseCall(() => repo.revision(org, id, revisionId)).pipe(
+      Effect.flatMap((row) => content.get(revisionObjectKey(row)))
+    );
   const prepare = (
     member: Member,
     id: Id,
     markdown: string,
     parentRevisionId: string | null,
-    origin: "native" | "draft" | "remote"
+    origin: DocumentRevisionOrigin
   ) =>
     Effect.gen(function* () {
       const bytes = new TextEncoder().encode(markdown).length;
@@ -48,8 +55,15 @@ export const documentContent = Effect.gen(function* () {
         });
       }
       const revisionId = yield* makeBrandedId(DocumentRevisionId, "drev");
-      const objectKey = `org/${member.organizationId}/documents/${id}/revisions/${revisionId}/body.enc`;
-      yield* content.put(member.organizationId, objectKey, markdown);
+      yield* content.put(
+        member.organizationId,
+        revisionObjectKey({
+          id: revisionId,
+          documentId: id,
+          organizationId: member.organizationId,
+        }),
+        markdown
+      );
       return {
         id: revisionId,
         documentId: id,
@@ -57,9 +71,8 @@ export const documentContent = Effect.gen(function* () {
         parentRevisionId,
         actorId: member.userId,
         origin,
-        objectKey,
         bytes,
-        createdAt: yield* now,
+        createdAt: yield* DateTime.nowAsDate,
       };
     });
   const draftOf = (member: Member, id: Id) =>
@@ -68,10 +81,7 @@ export const documentContent = Effect.gen(function* () {
     ).pipe(
       Effect.flatMap((draft) =>
         draft
-          ? databaseCall(() =>
-              repo.revision(member.organizationId, id, draft.revisionId)
-            ).pipe(
-              Effect.flatMap((value) => content.get(value.objectKey)),
+          ? revisionMarkdown(member.organizationId, id, draft.revisionId).pipe(
               Effect.map((markdown) => ({
                 revisionId: Schema.decodeUnknownSync(DocumentRevisionId)(
                   draft.revisionId
@@ -100,9 +110,7 @@ export const documentContent = Effect.gen(function* () {
       const [node, markdown] = yield* Effect.all(
         [
           codec.node(row),
-          databaseCall(() =>
-            repo.revision(member.organizationId, id, revisionId)
-          ).pipe(Effect.flatMap((revision) => content.get(revision.objectKey))),
+          revisionMarkdown(member.organizationId, id, revisionId),
         ],
         { concurrency: "unbounded" }
       );
@@ -120,5 +128,5 @@ export const documentContent = Effect.gen(function* () {
       })),
       Effect.withSpan("Documents.read")
     );
-  return { authorize, prepare, read };
+  return { authorize, prepare, read, revisionMarkdown };
 });

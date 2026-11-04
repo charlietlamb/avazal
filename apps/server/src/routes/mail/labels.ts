@@ -1,88 +1,77 @@
 import { SmartLabels } from "@avazal/ai/smart-labels";
-import type {
-  SmartLabelId,
-  SmartLabelInput,
-  ThreadLabelRequest,
-} from "@avazal/schema/mail-ai";
+import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiError } from "@effect/platform";
+import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { dependencyUnreachable } from "./send-errors";
+import { dependencyUnreachable, notFound } from "./provider-errors";
 
-const notFound = () => new HttpApiError.NotFound();
+export const LabelsLive = HttpApiBuilder.group(
+  AvazalApi,
+  "labels",
+  (handlers) =>
+    Effect.gen(function* () {
+      const labels = yield* SmartLabels;
 
-export const listLabels = () =>
-  Effect.gen(function* () {
-    return yield* (yield* SmartLabels).list(yield* CurrentMember);
-  }).pipe(Effect.withSpan("LabelsApi.list"));
-
-interface CreateCall {
-  readonly payload: SmartLabelInput;
-}
-
-export const createLabel = ({ payload }: CreateCall) =>
-  Effect.gen(function* () {
-    return yield* (yield* SmartLabels).create(yield* CurrentMember, payload);
-  }).pipe(
-    Effect.catchTag("Transient", dependencyUnreachable),
-    Effect.withSpan("LabelsApi.create")
-  );
-
-interface LabelCall {
-  readonly path: { readonly labelId: SmartLabelId };
-}
-
-export const updateLabel = ({ path, payload }: LabelCall & CreateCall) =>
-  Effect.gen(function* () {
-    return yield* (yield* SmartLabels).update(
-      yield* CurrentMember,
-      path.labelId,
-      payload
-    );
-  }).pipe(
-    Effect.catchTags({
-      LabelNotFound: notFound,
-      Transient: dependencyUnreachable,
-    }),
-    Effect.withSpan("LabelsApi.update"),
-    Effect.annotateLogs({ labelId: path.labelId })
-  );
-
-export const removeLabel = ({ path }: LabelCall) =>
-  Effect.gen(function* () {
-    yield* (yield* SmartLabels).remove(yield* CurrentMember, path.labelId);
-  }).pipe(
-    Effect.catchTag("LabelNotFound", notFound),
-    Effect.withSpan("LabelsApi.remove"),
-    Effect.annotateLogs({ labelId: path.labelId })
-  );
-
-export const previewLabel = ({ payload }: CreateCall) =>
-  Effect.gen(function* () {
-    return yield* (yield* SmartLabels)
-      .preview(yield* CurrentMember, payload)
-      .pipe(Effect.orDie);
-  }).pipe(Effect.withSpan("LabelsApi.preview"));
-
-interface ThreadLabelCall {
-  readonly path: { readonly labelId: SmartLabelId; readonly threadId: string };
-  readonly payload: ThreadLabelRequest;
-}
-
-export const applyThreadLabel = ({ path, payload }: ThreadLabelCall) =>
-  Effect.gen(function* () {
-    yield* (yield* SmartLabels).applyToThread(
-      yield* CurrentMember,
-      path.threadId,
-      path.labelId,
-      payload.apply
-    );
-  }).pipe(
-    Effect.catchTags({
-      LabelNotFound: notFound,
-      ThreadNotFound: notFound,
-      Transient: dependencyUnreachable,
-    }),
-    Effect.withSpan("LabelsApi.applyToThread"),
-    Effect.annotateLogs({ threadId: path.threadId, labelId: path.labelId })
-  );
+      return handlers
+        .handle("list", () =>
+          Effect.flatMap(CurrentMember, labels.list).pipe(
+            Effect.withSpan("LabelsApi.list")
+          )
+        )
+        .handle("create", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            labels.create(member, payload)
+          ).pipe(
+            Effect.catchTag("Transient", dependencyUnreachable),
+            Effect.withSpan("LabelsApi.create")
+          )
+        )
+        .handle("update", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            labels.update(member, path.labelId, payload)
+          ).pipe(
+            Effect.catchTags({
+              LabelNotFound: notFound,
+              Transient: dependencyUnreachable,
+            }),
+            Effect.withSpan("LabelsApi.update"),
+            Effect.annotateLogs({ labelId: path.labelId })
+          )
+        )
+        .handle("remove", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            labels.remove(member, path.labelId)
+          ).pipe(
+            Effect.catchTag("LabelNotFound", notFound),
+            Effect.withSpan("LabelsApi.remove"),
+            Effect.annotateLogs({ labelId: path.labelId })
+          )
+        )
+        .handle("preview", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            labels.preview(member, payload)
+          ).pipe(Effect.orDie, Effect.withSpan("LabelsApi.preview"))
+        )
+        .handle("applyToThread", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            labels.applyToThread(
+              member,
+              path.threadId,
+              path.labelId,
+              payload.apply
+            )
+          ).pipe(
+            Effect.catchTags({
+              LabelNotFound: notFound,
+              ThreadNotFound: notFound,
+              Transient: dependencyUnreachable,
+            }),
+            Effect.withSpan("LabelsApi.applyToThread"),
+            Effect.annotateLogs({
+              threadId: path.threadId,
+              labelId: path.labelId,
+            })
+          )
+        );
+    })
+);

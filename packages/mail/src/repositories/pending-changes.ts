@@ -1,12 +1,14 @@
-import type { Database } from "@avazal/db/client";
+import { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange } from "@avazal/db/schema";
 import { ThreadAction } from "@avazal/schema/mail-ai";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { withPendingActions } from "../domain/thread-actions";
 import type { ProviderMessage } from "../ports/mail-provider";
 import { appendEvents, type Tx } from "./events";
+import type { MailStoreShape } from "./mail-store";
+import { applyThreadAction } from "./thread-actions";
 
 type Db = typeof Database.Service;
 
@@ -31,7 +33,7 @@ const pendingColumns = {
   threadId: mailMessage.threadId,
 };
 
-export const unpushedChanges = (
+const unpushedChanges = (
   db: Db,
   accountId: MailAccountId,
   limit: number
@@ -61,7 +63,7 @@ const sameRequest = (changes: readonly PendingChange[]) =>
     sql`, `
   )})`;
 
-export const markPushed = async (
+const markPushed = async (
   db: Db,
   changes: readonly PendingChange[],
   now: Date
@@ -75,7 +77,7 @@ export const markPushed = async (
     .where(sameRequest(changes));
 };
 
-export const dropChanges = async (
+const dropChanges = async (
   db: Db,
   account: {
     readonly accountId: MailAccountId;
@@ -107,7 +109,7 @@ export const dropChanges = async (
   });
 };
 
-export const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>
+const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>
   db
     .selectDistinct({ accountId: mailPendingChange.accountId })
     .from(mailPendingChange)
@@ -119,7 +121,7 @@ export const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>
     )
     .then((rows) => rows.map((row) => row.accountId as MailAccountId));
 
-export const prunePushed = (db: Db, pushedBefore: Date) =>
+const prunePushed = (db: Db, pushedBefore: Date) =>
   db
     .delete(mailPendingChange)
     .where(
@@ -175,3 +177,48 @@ export const withLocalIntent = async (
     withPendingActions(header, intended.get(header.providerMessageId) ?? [])
   );
 };
+
+export const makePendingChanges = Effect.gen(function* () {
+  const db = yield* Database;
+  return {
+    applyThreadAction: (viewer, threadId, action, now) =>
+      Effect.promise(() =>
+        applyThreadAction(db, viewer, threadId, action, now)
+      ).pipe(
+        Effect.withSpan("MailStore.applyThreadAction"),
+        Effect.annotateLogs({ threadId, action })
+      ),
+    unpushedChanges: (accountId, limit) =>
+      Effect.promise(() => unpushedChanges(db, accountId, limit)).pipe(
+        Effect.withSpan("MailStore.unpushedChanges"),
+        Effect.annotateLogs({ accountId })
+      ),
+    markPushed: (changes, now) =>
+      Effect.promise(() => markPushed(db, changes, now)).pipe(
+        Effect.withSpan("MailStore.markPushed"),
+        Effect.annotateLogs({ changes: changes.length })
+      ),
+    dropChanges: (account, changes, now) =>
+      Effect.promise(() => dropChanges(db, account, changes, now)).pipe(
+        Effect.withSpan("MailStore.dropChanges"),
+        Effect.annotateLogs({ changes: changes.length })
+      ),
+    accountsWithUnpushed: (requestedBefore) =>
+      Effect.promise(() => accountsWithUnpushed(db, requestedBefore)).pipe(
+        Effect.withSpan("MailStore.accountsWithUnpushed")
+      ),
+    prunePushed: (pushedBefore) =>
+      Effect.promise(() => prunePushed(db, pushedBefore)).pipe(
+        Effect.asVoid,
+        Effect.withSpan("MailStore.prunePushed")
+      ),
+  } satisfies Pick<
+    MailStoreShape,
+    | "applyThreadAction"
+    | "unpushedChanges"
+    | "markPushed"
+    | "dropChanges"
+    | "accountsWithUnpushed"
+    | "prunePushed"
+  >;
+});

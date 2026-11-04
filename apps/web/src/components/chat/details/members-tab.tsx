@@ -54,7 +54,10 @@ export function MembersTab({
         {editable ? (
           <List.Row className="h-11 rounded-lg px-2">
             <button
-              className={`flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none ${FOCUS_RING}`}
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none",
+                FOCUS_RING
+              )}
               onClick={() =>
                 openChannelDialog({ kind: "invite", conversation })
               }

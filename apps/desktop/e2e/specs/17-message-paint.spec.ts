@@ -69,7 +69,7 @@ test("message text remains painted while moving across message actions", async (
     });
     const environment = await desktop.app.evaluate(async ({ app, screen }) => ({
       versions: process.versions,
-      gpu: await app.getGPUInfo("complete"),
+      gpu: await app.getGPUInfo("complete").catch(String),
       features: app.getGPUFeatureStatus(),
       displays: screen.getAllDisplays(),
     }));

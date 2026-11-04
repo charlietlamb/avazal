@@ -1,12 +1,15 @@
 import { Database } from "@avazal/db/client";
 import {
-  DocumentBodyWrite,
   DocumentSnapshot,
   DocumentSourceStep,
 } from "@avazal/schema/document-sync";
-import { DocumentId, DocumentStorageFailed } from "@avazal/schema/documents";
+import {
+  DocumentId,
+  type DocumentOperationState,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import { Clock, Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { documentContent } from "./document-content";
 import { DocumentProviders, DocumentWriteRejected } from "./document-providers";
 import { makeOperationRepository } from "./operation-repository";
@@ -26,12 +29,11 @@ export const publishExecution = Effect.gen(function* () {
   const db = yield* Database;
   const providers = yield* DocumentProviders;
   const content = yield* DocumentContentStore;
-  const { prepare } = yield* documentContent;
+  const { prepare, revisionMarkdown } = yield* documentContent;
   const repo = makeDocumentRepository(db);
   const ops = makeOperationRepository(db);
-  const now = Clock.currentTimeMillis.pipe(Effect.map((ms) => new Date(ms)));
-  const mark = (op: OperationRow, state: string) =>
-    Effect.flatMap(now, (time) =>
+  const mark = (op: OperationRow, state: DocumentOperationState) =>
+    Effect.flatMap(DateTime.nowAsDate, (time) =>
       databaseCall(() => ops.mark(op, state, time))
     );
   const settle = (
@@ -48,7 +50,7 @@ export const publishExecution = Effect.gen(function* () {
         op.baseRevisionId,
         "remote"
       );
-      const time = yield* now;
+      const time = yield* DateTime.nowAsDate;
       yield* databaseCall(() => ops.finish(op, revision, time, outcome));
     });
   const dispatch = (
@@ -82,7 +84,7 @@ export const publishExecution = Effect.gen(function* () {
       const planKey = `org/${op.organizationId}/documents/${op.documentId}/operations/${op.id}/plan.enc`;
       const encoded = yield* Schema.encode(StoredPlan)(plan).pipe(Effect.orDie);
       yield* content.put(op.organizationId, planKey, encoded);
-      const plannedAt = yield* now;
+      const plannedAt = yield* DateTime.nowAsDate;
       yield* databaseCall(() => ops.plan(op, planKey, plannedAt));
       yield* Effect.gen(function* () {
         for (const [index, step] of plan.steps.entries()) {
@@ -93,7 +95,7 @@ export const publishExecution = Effect.gen(function* () {
           if (!(yield* dispatch(actor, binding, op, step, index))) {
             return;
           }
-          const appliedAt = yield* now;
+          const appliedAt = yield* DateTime.nowAsDate;
           yield* databaseCall(() => ops.step(op, index + 1, appliedAt));
         }
         const result = yield* providers.verify(actor, binding, plan.expected);
@@ -113,20 +115,19 @@ export const publishExecution = Effect.gen(function* () {
     });
   const execute = (actor: Member, binding: BindingRow, op: OperationRow) =>
     Effect.gen(function* () {
-      const baseRow = yield* databaseCall(() =>
-        repo.revision(op.organizationId, op.documentId, op.baseRevisionId)
+      const [baseMarkdown, localMarkdown, remote] = yield* Effect.all(
+        [
+          revisionMarkdown(op.organizationId, op.documentId, op.baseRevisionId),
+          revisionMarkdown(op.organizationId, op.documentId, op.revisionId),
+          providers.read(actor, binding),
+        ],
+        { concurrency: "unbounded" }
       );
-      const localRow = yield* databaseCall(() =>
-        repo.revision(op.organizationId, op.documentId, op.revisionId)
-      );
-      const baseMarkdown = yield* content.get(baseRow.objectKey);
-      const localMarkdown = yield* content.get(localRow.objectKey);
-      const remote = yield* providers.read(actor, binding);
       const expected = { title: remote.title, markdown: localMarkdown };
       const plan = yield* providers.plan(actor, binding, {
         base: { title: remote.title, markdown: baseMarkdown },
         local: expected,
-        bodyWrite: Schema.decodeUnknownSync(DocumentBodyWrite)(op.bodyWrite),
+        bodyWrite: op.bodyWrite,
       });
       switch (plan._tag) {
         case "Conflict":
@@ -169,10 +170,7 @@ export const publishExecution = Effect.gen(function* () {
     op: OperationRow,
     title: string
   ) =>
-    databaseCall(() =>
-      repo.revision(op.organizationId, op.documentId, op.baseRevisionId)
-    ).pipe(
-      Effect.flatMap((row) => content.get(row.objectKey)),
+    revisionMarkdown(op.organizationId, op.documentId, op.baseRevisionId).pipe(
       Effect.flatMap((markdown) =>
         providers.verify(actor, binding, { title, markdown })
       ),

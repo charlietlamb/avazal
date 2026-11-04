@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { composeDraft, mailAccount, mailOutbox } from "@avazal/db/schema";
+import { mailAccount, mailComposeDraft, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { AttachmentStore } from "@avazal/mail/attachment-store";
@@ -74,12 +74,12 @@ const draftAttachments = (id: string) =>
     Effect.promise(() =>
       db
         .select({
-          id: composeDraft.id,
-          accountId: composeDraft.accountId,
-          attachments: composeDraft.attachments,
+          id: mailComposeDraft.id,
+          accountId: mailComposeDraft.accountId,
+          attachments: mailComposeDraft.attachments,
         })
-        .from(composeDraft)
-        .where(eq(composeDraft.id, id))
+        .from(mailComposeDraft)
+        .where(eq(mailComposeDraft.id, id))
     )
   ).pipe(
     Effect.flatMap((rows) =>

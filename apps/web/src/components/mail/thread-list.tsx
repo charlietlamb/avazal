@@ -2,21 +2,16 @@ import type { SmartLabel } from "@avazal/schema/mail-ai";
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useMemo } from "react";
 import { ComposeDraftRow } from "@/components/mail/compose-draft-row";
 import { MailListProvider } from "@/components/mail/mail-list-provider";
 import { ScheduledSendRow } from "@/components/mail/scheduled-send-row";
 import { ThreadListHeading } from "@/components/mail/thread-list-heading";
 import { threadRowFor } from "@/components/mail/thread-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
-import {
-  itemHeight,
-  type ListItem,
-  type ListRow,
-  listItems,
-} from "@/mail/list-items";
+import { useContactPhotos } from "@/contacts/use-contact-photo";
+import { type ListItem, type ListRow, listLayout } from "@/mail/list-items";
 import type { MailView } from "@/mail/mail-view";
-import { useContactPhotos } from "@/mail/use-contact-photos";
 import { useMoreThreads } from "@/mail/use-more-threads";
 import { useVirtualRows } from "@/mail/use-virtual-rows";
 
@@ -40,12 +35,12 @@ export function ThreadList({
   readonly viewKey: string;
 }) {
   const timeZone = browserTimeZone();
-  const items = listItems(view, rows, now, timeZone);
-  const photos = useContactPhotos();
-  const { list, start, end, padding } = useVirtualRows(
-    items.map((item) => item.id),
-    items.map(itemHeight(view))
+  const { items, ids, heights } = useMemo(
+    () => listLayout(view, rows, now, timeZone),
+    [view, rows, now, timeZone]
   );
+  const photos = useContactPhotos();
+  const { list, start, end, padding } = useVirtualRows(ids, heights);
   const more = useMoreThreads(loaded);
   const reachedEnd = !pending && items.length > 0 && end >= items.length;
   const loadMore = useEffectEvent(more.load);
@@ -61,7 +56,7 @@ export function ThreadList({
         return (
           <ThreadListHeading
             heading={item}
-            height={itemHeight(view)(item, index)}
+            height={heights[index] ?? 0}
             key={item.id}
           />
         );

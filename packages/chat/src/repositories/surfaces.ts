@@ -1,4 +1,4 @@
-import { sealedTablesAsync } from "@avazal/crypto/sealed-tables-async";
+import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -193,74 +193,72 @@ export const ChatSurfaceReadsLive = Layer.effect(
   ChatSurfaceReads,
   Effect.gen(function* () {
     const db = yield* Database;
-    const sealed = yield* sealedTablesAsync;
+    const sealed = yield* SealedTables;
 
-    const traced =
-      (name: string) =>
-      <A>(run: () => Promise<A>) =>
-        Effect.promise(run).pipe(Effect.withSpan(`ChatSurfaceReads.${name}`));
-
-    const messageList = async (viewer: Viewer, rows: readonly MessageRow[]) => {
-      const messages = await hydrateMessages(
-        db,
-        sealed,
-        viewer.accountId,
-        rows
-      );
-      return {
-        messages,
-        members: await membersOf(db, sealed, workspaceOf(viewer), messages),
-      };
-    };
+    const messageList = (viewer: Viewer, rows: readonly MessageRow[]) =>
+      Effect.gen(function* () {
+        const messages = yield* hydrateMessages(
+          db,
+          sealed,
+          viewer.accountId,
+          rows
+        );
+        return {
+          messages,
+          members: yield* membersOf(db, sealed, workspaceOf(viewer), messages),
+        };
+      });
 
     const files: ChatSurfaceReadsShape["files"] = (viewer, query) =>
-      traced("files")(async () => {
+      Effect.gen(function* () {
         const text = fileTextQuery(query.query ?? "");
         const match =
           text === null
             ? undefined
-            : await sealed.match(ChatFiles, viewer.workspace.id, text);
-        const rows = await db
-          .selectDistinctOn([chatFile.externalId], {
-            file: chatFile,
-            conversationId: chatMessageFile.conversationId,
-            messageId: chatMessageFile.messageId,
-            sharedBy: chatMessage.authorExternalId,
-            sharedAt: chatMessage.sentAt,
-          })
-          .from(chatFile)
-          .innerJoin(
-            chatMessageFile,
-            and(
-              eq(chatMessageFile.workspaceId, chatFile.workspaceId),
-              eq(chatMessageFile.fileExternalId, chatFile.externalId)
+            : yield* sealed.match(ChatFiles, viewer.workspace.id, text);
+        const rows = yield* Effect.promise(() =>
+          db
+            .selectDistinctOn([chatFile.externalId], {
+              file: chatFile,
+              conversationId: chatMessageFile.conversationId,
+              messageId: chatMessageFile.messageId,
+              sharedBy: chatMessage.authorExternalId,
+              sharedAt: chatMessage.sentAt,
+            })
+            .from(chatFile)
+            .innerJoin(
+              chatMessageFile,
+              and(
+                eq(chatMessageFile.workspaceId, chatFile.workspaceId),
+                eq(chatMessageFile.fileExternalId, chatFile.externalId)
+              )
             )
-          )
-          .innerJoin(
-            chatMessage,
-            and(
-              eq(chatMessage.conversationId, chatMessageFile.conversationId),
-              eq(chatMessage.externalId, chatMessageFile.messageId)
+            .innerJoin(
+              chatMessage,
+              and(
+                eq(chatMessage.conversationId, chatMessageFile.conversationId),
+                eq(chatMessage.externalId, chatMessageFile.messageId)
+              )
             )
-          )
-          .innerJoin(
-            chatMembership,
-            eq(chatMembership.conversationId, chatMessageFile.conversationId)
-          )
-          .where(
-            and(
-              eq(chatFile.workspaceId, workspaceOf(viewer)),
-              isNull(chatFile.deletedAt),
-              isNull(chatMessage.deletedAt),
-              memberOf(viewer),
-              query.conversationId === undefined
-                ? undefined
-                : eq(chatMessageFile.conversationId, query.conversationId),
-              match
+            .innerJoin(
+              chatMembership,
+              eq(chatMembership.conversationId, chatMessageFile.conversationId)
             )
-          )
-          .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt));
-        const opened = await sealed.open(
+            .where(
+              and(
+                eq(chatFile.workspaceId, workspaceOf(viewer)),
+                isNull(chatFile.deletedAt),
+                isNull(chatMessage.deletedAt),
+                memberOf(viewer),
+                query.conversationId === undefined
+                  ? undefined
+                  : eq(chatMessageFile.conversationId, query.conversationId),
+                match
+              )
+            )
+            .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
+        );
+        const opened = yield* sealed.open(
           ChatFiles,
           rows.map(({ file, ...shared }) => ({ ...file, shared }))
         );
@@ -283,135 +281,143 @@ export const ChatSurfaceReadsLive = Layer.effect(
           .slice(0, FILES_CAP);
         return {
           files: entries,
-          members: await loadMembers(
+          members: yield* loadMembers(
             db,
             sealed,
             workspaceOf(viewer),
             entries.flatMap((entry) => entry.sharedBy ?? [])
           ),
         };
-      });
+      }).pipe(Effect.withSpan("ChatSurfaceReads.files"));
 
     const huddles: ChatSurfaceReadsShape["huddles"] = (viewer, join) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        traced("huddles")(async () => {
-          const rows = await db
-            .select({
-              message: chatMessage,
-              externalId: chatConversation.externalId,
-            })
-            .from(chatMessage)
-            .innerJoin(
-              chatMembership,
-              eq(chatMembership.conversationId, chatMessage.conversationId)
-            )
-            .innerJoin(
-              chatConversation,
-              eq(chatConversation.id, chatMessage.conversationId)
-            )
-            .where(
-              and(
-                eq(chatMessage.workspaceId, workspaceOf(viewer)),
-                memberOf(viewer),
-                isNull(chatMessage.deletedAt),
-                eq(chatMessage.systemKind, "huddle")
+        Effect.gen(function* () {
+          const rows = yield* Effect.promise(() =>
+            db
+              .select({
+                message: chatMessage,
+                externalId: chatConversation.externalId,
+              })
+              .from(chatMessage)
+              .innerJoin(
+                chatMembership,
+                eq(chatMembership.conversationId, chatMessage.conversationId)
               )
-            )
-            .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
-            .limit(HUDDLES_CAP);
-          const opened = await sealed.open(
+              .innerJoin(
+                chatConversation,
+                eq(chatConversation.id, chatMessage.conversationId)
+              )
+              .where(
+                and(
+                  eq(chatMessage.workspaceId, workspaceOf(viewer)),
+                  memberOf(viewer),
+                  isNull(chatMessage.deletedAt),
+                  eq(chatMessage.systemKind, "huddle")
+                )
+              )
+              .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
+              .limit(HUDDLES_CAP)
+          );
+          const opened = yield* sealed.open(
             ChatMessages,
             rows.map((row) => ({
               ...row.message,
               conversationExternalId: row.externalId,
             }))
           );
-          const notes = await loadNotes(db, opened);
+          const notes = yield* Effect.promise(() => loadNotes(db, opened));
           const { live, recent } = partitionHuddles(opened, notes, now, join);
           return {
             live,
             recent,
-            members: await loadMembers(
+            members: yield* loadMembers(
               db,
               sealed,
               workspaceOf(viewer),
               [...live, ...recent].flatMap((entry) => entry.memberIds)
             ),
           };
-        })
+        }).pipe(Effect.withSpan("ChatSurfaceReads.huddles"))
       );
 
     const sent: ChatSurfaceReadsShape["sent"] = (viewer) =>
-      traced("sent")(async () => {
-        const rows = await db
-          .select({ message: chatMessage })
-          .from(chatMessage)
-          .innerJoin(
-            chatMembership,
-            eq(chatMembership.conversationId, chatMessage.conversationId)
-          )
-          .where(
-            and(
-              eq(chatMessage.workspaceId, workspaceOf(viewer)),
-              eq(chatMessage.authorExternalId, viewer.memberId),
-              memberOf(viewer),
-              isNull(chatMessage.deletedAt),
-              inArray(chatMessage.kind, ["message", "me"])
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({ message: chatMessage })
+            .from(chatMessage)
+            .innerJoin(
+              chatMembership,
+              eq(chatMembership.conversationId, chatMessage.conversationId)
             )
-          )
-          .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
-          .limit(SENT_CAP);
-        return messageList(
+            .where(
+              and(
+                eq(chatMessage.workspaceId, workspaceOf(viewer)),
+                eq(chatMessage.authorExternalId, viewer.memberId),
+                memberOf(viewer),
+                isNull(chatMessage.deletedAt),
+                inArray(chatMessage.kind, ["message", "me"])
+              )
+            )
+            .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
+            .limit(SENT_CAP)
+        );
+        return yield* messageList(
           viewer,
           rows.map((row) => row.message)
         );
-      });
+      }).pipe(Effect.withSpan("ChatSurfaceReads.sent"));
 
     const pinned: ChatSurfaceReadsShape["pinned"] = (viewer, conversationId) =>
-      traced("pinned")(async () => {
-        const rows = await db
-          .select()
-          .from(chatMessage)
-          .where(
-            and(
-              eq(chatMessage.conversationId, conversationId),
-              eq(chatMessage.isPinned, true),
-              isNull(chatMessage.deletedAt)
+      Effect.gen(function* () {
+        const rows = yield* Effect.promise(() =>
+          db
+            .select()
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.conversationId, conversationId),
+                eq(chatMessage.isPinned, true),
+                isNull(chatMessage.deletedAt)
+              )
             )
-          )
-          .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId));
-        return messageList(viewer, rows);
-      });
+            .orderBy(desc(chatMessage.sentAt), desc(chatMessage.externalId))
+        );
+        return yield* messageList(viewer, rows);
+      }).pipe(Effect.withSpan("ChatSurfaceReads.pinned"));
 
     const members: ChatSurfaceReadsShape["members"] = (viewer, memberIds) =>
-      traced("members")(() =>
-        loadMembers(db, sealed, workspaceOf(viewer), memberIds)
+      loadMembers(db, sealed, workspaceOf(viewer), memberIds).pipe(
+        Effect.withSpan("ChatSurfaceReads.members")
       );
 
     const fileTitles: ChatSurfaceReadsShape["fileTitles"] = (
       workspaceId,
       fileIds
     ) =>
-      traced("fileTitles")(async () => {
+      Effect.gen(function* () {
         if (fileIds.length === 0) {
           return new Map<ExternalId, string>();
         }
-        const rows = await db
-          .select({
-            workspaceId: chatFile.workspaceId,
-            externalId: chatFile.externalId,
-            name: chatFile.name,
-            title: chatFile.title,
-          })
-          .from(chatFile)
-          .where(
-            and(
-              eq(chatFile.workspaceId, workspaceId),
-              inArray(chatFile.externalId, [...fileIds]),
-              isNull(chatFile.deletedAt)
+        const rows = yield* Effect.promise(() =>
+          db
+            .select({
+              workspaceId: chatFile.workspaceId,
+              externalId: chatFile.externalId,
+              name: chatFile.name,
+              title: chatFile.title,
+            })
+            .from(chatFile)
+            .where(
+              and(
+                eq(chatFile.workspaceId, workspaceId),
+                inArray(chatFile.externalId, [...fileIds]),
+                isNull(chatFile.deletedAt)
+              )
             )
-          );
-        const opened = await sealed.open(ChatFiles, rows);
+        );
+        const opened = yield* sealed.open(ChatFiles, rows);
         return new Map(
           opened.flatMap((row) => {
             const title = row.title?.trim() || row.name.trim();
@@ -420,7 +426,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
               : [[toExternalId(row.externalId), title] as const];
           })
         );
-      });
+      }).pipe(Effect.withSpan("ChatSurfaceReads.fileTitles"));
 
     return ChatSurfaceReads.of({
       fileTitles,

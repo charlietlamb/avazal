@@ -3,6 +3,7 @@ import type {
   MessageCursor,
   RecentPage,
 } from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type {
   ChatWorkspaceId,
@@ -68,12 +69,13 @@ export const SearchBackfillLive = Layer.effect(
     const store = yield* SyncStore;
     const searches = yield* SearchStore;
     const access = yield* ProviderAccess;
+    const chatStore = yield* ChatStore;
     const jobs = yield* ChatJobs;
     const members = yield* MemberResolve;
 
     const applyPage = (workspace: SyncWorkspace, page: RecentPage) =>
       Effect.zipRight(
-        access.apply(workspace.id, page.changes),
+        chatStore.apply(workspace.id, page.changes),
         members.afterApply(workspace.id, page.changes)
       );
 
@@ -128,14 +130,14 @@ export const SearchBackfillLive = Layer.effect(
               {
                 onNone: () => Effect.void,
                 onSome: (conversation) =>
-                  searches.record(workspace, conversation.id, {
+                  searches.record(conversation.id, {
                     exhausted: outcome.exhausted,
                   }),
               }
             ),
           { discard: true }
         );
-        yield* searches.markAccountSeeded(workspace, account.id);
+        yield* searches.markAccountSeeded(account.id);
         yield* Effect.logInfo("chat search seed finished").pipe(
           Effect.annotateLogs({
             accountId: account.id,
@@ -151,10 +153,8 @@ export const SearchBackfillLive = Layer.effect(
         yield* Effect.forEach(
           accounts,
           (account) =>
-            Effect.flatMap(
-              searches.isAccountSeeded(workspace.id, account.id),
-              (seeded) =>
-                seeded ? Effect.void : seedAccount(workspace, account)
+            Effect.flatMap(searches.isAccountSeeded(account.id), (seeded) =>
+              seeded ? Effect.void : seedAccount(workspace, account)
             ),
           { discard: true }
         );
@@ -197,7 +197,7 @@ export const SearchBackfillLive = Layer.effect(
 
     const window = (workspace: SyncWorkspace, target: SyncConversation) =>
       Effect.gen(function* () {
-        const progress = yield* searches.progress(workspace.id, target.id);
+        const progress = yield* searches.progress(target.id);
         if (Option.isSome(progress) && progress.value.exhausted) {
           return;
         }
@@ -213,7 +213,7 @@ export const SearchBackfillLive = Layer.effect(
         yield* Option.match(result, {
           onNone: () => Effect.void,
           onSome: (state) =>
-            searches.record(workspace, target.id, {
+            searches.record(target.id, {
               exhausted: state.exhausted,
             }),
         });

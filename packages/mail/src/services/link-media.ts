@@ -38,7 +38,7 @@ const unavailable = (reason: string) => new ImageUnavailable({ reason });
 const originOf = (url: string) =>
   imageUrl(url).pipe(Option.map((parsed) => parsed.origin));
 
-export const makeLinkMedia = (options: PublicHttpOptions = {}) =>
+const makeLinkMedia = (options: PublicHttpOptions = {}) =>
   Effect.gen(function* () {
     const fetchHtml = makePageHtml(options);
     const images = makeRemoteImages(options);

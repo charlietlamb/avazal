@@ -1,6 +1,6 @@
 import { mailScope } from "@avazal/crypto/scope";
 import { sealedTable } from "@avazal/crypto/sealed-table";
-import { composeDraft, mailDraft } from "@avazal/db/schema";
+import { mailComposeDraft, mailDraft } from "@avazal/db/schema";
 import { Attachment } from "@avazal/schema/attachment";
 import { DraftRecipients, DraftStatus } from "@avazal/schema/mail-ai";
 import { ProposedSlots, StoredAcceptance } from "@avazal/schema/meeting";
@@ -21,7 +21,7 @@ export const MailDrafts = sealedTable(mailDraft, {
 
 const Addresses = Schema.Array(Schema.String);
 
-export const ComposeDrafts = sealedTable(composeDraft, {
+export const ComposeDrafts = sealedTable(mailComposeDraft, {
   scope: ["accountId", mailScope],
   rowId: ["id"],
   cells: {

@@ -7,6 +7,7 @@ import {
 import { splitListItem } from "@milkdown/kit/prose/schema-list";
 import { liftTarget } from "@milkdown/kit/prose/transform";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { hasCommandModifier, isModKey } from "@/lib/modifier-keys";
 
 export function editorKeyDown(view: EditorView, event: KeyboardEvent) {
   if (event.isComposing) {
@@ -14,19 +15,11 @@ export function editorKeyDown(view: EditorView, event: KeyboardEvent) {
   }
   const { state, dispatch } = view;
   const { $from, empty } = state.selection;
-  if (
-    (event.metaKey || event.ctrlKey) &&
-    event.shiftKey &&
-    event.key.toLowerCase() === "s"
-  ) {
+  if (isModKey(event) && event.shiftKey && event.key.toLowerCase() === "s") {
     const strike = state.schema.marks.strike_through;
     return strike !== undefined && toggleMark(strike)(state, dispatch);
   }
-  if (
-    (event.metaKey || event.ctrlKey) &&
-    !event.shiftKey &&
-    event.key.toLowerCase() === "e"
-  ) {
+  if (isModKey(event) && !event.shiftKey && event.key.toLowerCase() === "e") {
     const code = state.schema.marks.inlineCode;
     return code !== undefined && toggleMark(code)(state, dispatch);
   }
@@ -37,7 +30,7 @@ export function editorKeyDown(view: EditorView, event: KeyboardEvent) {
       ?.focus();
     return true;
   }
-  if (event.metaKey || event.ctrlKey || event.altKey) {
+  if (hasCommandModifier(event)) {
     return false;
   }
   if (event.key === "Enter") {

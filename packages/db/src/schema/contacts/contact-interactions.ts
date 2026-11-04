@@ -1,3 +1,4 @@
+import type { InteractionKind } from "@avazal/schema/contacts";
 import {
   boolean,
   index,
@@ -6,20 +7,30 @@ import {
   primaryKey,
   text,
 } from "drizzle-orm/pg-core";
+import { organization } from "../auth/organizations";
 import { user } from "../auth/users";
-import { instant, organizationId } from "../columns";
+import { instant, oneOf, organizationId } from "../columns";
 import { lookup, sealed } from "../crypto/columns";
+
+const INTERACTION_KINDS: Record<InteractionKind, null> = {
+  EmailSent: null,
+  EmailReceived: null,
+  Replied: null,
+  Met: null,
+};
 
 export const contactInteraction = pgTable(
   "contact_interactions",
   {
-    organizationId: organizationId(),
+    organizationId: organizationId().references(() => organization.id, {
+      onDelete: "cascade",
+    }),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     address: sealed("address").notNull(),
     addressLookup: lookup("address_lookup").notNull(),
-    kind: text("kind").notNull(),
+    kind: text("kind").$type<InteractionKind>().notNull(),
     sourceId: text("source_id").notNull(),
     threadId: text("thread_id"),
     at: instant("at").notNull(),
@@ -41,6 +52,11 @@ export const contactInteraction = pgTable(
       table.organizationId,
       table.userId,
       table.addressLookup
+    ),
+    oneOf(
+      "contact_interactions_kind_check",
+      table.kind,
+      Object.keys(INTERACTION_KINDS)
     ),
   ]
 );

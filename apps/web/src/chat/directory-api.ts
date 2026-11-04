@@ -26,7 +26,8 @@ import {
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/mail/mail-api";
+import { conversationPath, json, workspacePath } from "@/chat/chat-http";
+import { jsonBody, request } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
 const decodeDirectory = Schema.decodeUnknownSync(ChannelDirectory);
@@ -45,15 +46,6 @@ const encodeStatus = Schema.encodeSync(
     expiresAt: Schema.NullOr(Schema.Date),
   })
 );
-
-const json = async (path: string, init?: RequestInit) =>
-  (await request(path, init)).json();
-
-const workspacePath = (workspaceId: ChatWorkspaceId) =>
-  `/v1/chat/workspaces/${workspaceId}`;
-
-const conversationPath = (conversationId: ConversationId) =>
-  `/v1/chat/conversations/${conversationId}`;
 
 export const fetchChannelDirectory = async (
   workspaceId: ChatWorkspaceId,

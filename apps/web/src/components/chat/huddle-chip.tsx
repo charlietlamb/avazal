@@ -1,5 +1,6 @@
 import type { Conversation, Huddle } from "@avazal/schema/chat";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { useOpenLink } from "@/chat/provider-links";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
@@ -38,7 +39,10 @@ export function HuddleChip({
       </span>
       {capabilities?.linkOut ? (
         <button
-          className={`flex h-5 items-center rounded-item px-1.5 font-medium text-ink text-xs shadow-line outline-none hover:bg-alpha-4 ${FOCUS_RING}`}
+          className={cn(
+            "flex h-5 items-center rounded-item px-1.5 font-medium text-ink text-xs shadow-line outline-none hover:bg-alpha-4",
+            FOCUS_RING
+          )}
           onClick={() => open(conversation.id)}
           type="button"
         >

@@ -130,8 +130,13 @@ export const PeopleSyncLive = Layer.effect(
         apply: ({ changes, cursor, reset }) =>
           Effect.gen(function* () {
             const at = yield* DateTime.nowAsDate;
-            const stored = yield* Effect.promise(() =>
-              applyPeople(db, sealed, account, source, { changes, reset }, at)
+            const stored = yield* applyPeople(
+              db,
+              sealed,
+              account,
+              source,
+              { changes, reset },
+              at
             );
             yield* projection.enrichFromPeople(
               account.accountId,
@@ -161,9 +166,7 @@ export const PeopleSyncLive = Layer.effect(
           .filter((scope) => scope !== "" && !CONTACT_SCOPES.has(scope))
           .join(" ");
         yield* mailboxes.recordGrant(account.accountId as MailAccountId, kept);
-        const addresses = yield* Effect.promise(() =>
-          dropPeople(db, sealed, account.accountId)
-        );
+        const addresses = yield* dropPeople(db, sealed, account.accountId);
         yield* projection.enrichFromPeople(account.accountId, addresses, []);
         yield* Effect.logInfo("contacts grant revoked");
       });

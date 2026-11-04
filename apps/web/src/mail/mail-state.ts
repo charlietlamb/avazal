@@ -1,7 +1,7 @@
 import type { InboxPage } from "@avazal/schema/mail";
 import type {
+  DraftEditRequest,
   DraftId,
-  DraftRecipients,
   ReplyRequest,
   SenderOverride,
   SmartLabelId,
@@ -9,7 +9,6 @@ import type {
   ThreadDetail,
   ThreadRow,
 } from "@avazal/schema/mail-ai";
-import type { AttachmentInput } from "@/mail/compose-attachments";
 import type { DraftRequest } from "@/mail/draft-view";
 import type { LabelChoice } from "@/mail/thread-labels";
 
@@ -33,11 +32,7 @@ export type ThreadState =
     }
   | { readonly status: "ready"; readonly detail: ThreadDetail };
 
-export interface DraftEdit {
-  readonly attachments: readonly AttachmentInput[];
-  readonly body: string;
-  readonly recipients: DraftRecipients;
-}
+export type DraftEdit = Required<typeof DraftEditRequest.Encoded>;
 
 export interface DraftActions {
   readonly discard: (draftId: DraftId) => Promise<void>;

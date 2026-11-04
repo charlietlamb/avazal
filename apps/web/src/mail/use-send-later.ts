@@ -1,13 +1,13 @@
 import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { useRef, useState } from "react";
+import { hasCommandModifier } from "@/lib/modifier-keys";
 import { sendPresets } from "@/mail/send-presets";
 
 type Surface = "closed" | "menu" | "picker";
 
 const isPickShortcut = (event: KeyboardEvent) =>
-  event.key.toLowerCase() === "t" &&
-  !(event.metaKey || event.ctrlKey || event.altKey);
+  event.key.toLowerCase() === "t" && !hasCommandModifier(event);
 
 const menuToggled =
   (open: boolean) =>

@@ -1,6 +1,7 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Bookmark } from "@avazal/schema/chat-surfaces";
 import { useSyncExternalStore } from "react";
+import { createListeners } from "@/lib/external-store";
 
 export type BookmarkDialog =
   | { readonly kind: "add" }
@@ -17,20 +18,11 @@ export const INITIAL_SURFACES_UI: SurfacesUi = {
 };
 
 let current = INITIAL_SURFACES_UI;
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+const { notify, subscribe } = createListeners();
 
 export const setSurfacesUi = (patch: Partial<SurfacesUi>) => {
   current = { ...current, ...patch };
-  for (const listener of listeners) {
-    listener();
-  }
+  notify();
 };
 
 export const resetSurfacesUi = (next: SurfacesUi) => {

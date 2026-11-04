@@ -1,10 +1,24 @@
-import type { AppDataTable } from "./app-content";
+import type { AppDataTable, DataCell, TableAlign } from "./app-content";
 export interface TableView {
   readonly column: number;
   readonly descending: boolean;
   readonly page: number;
   readonly query: string;
 }
+export const columnAlign = (
+  rows: readonly (readonly DataCell[])[],
+  width: number
+): TableAlign[] =>
+  Array.from({ length: width }, (_, index) => {
+    const sorts = rows
+      .slice(1)
+      .map((row) => row[index]?.sort ?? "")
+      .filter((sort) => sort !== "");
+    return sorts.length > 0 && sorts.every((sort) => typeof sort === "number")
+      ? "right"
+      : "left";
+  });
+
 export function dataTableView(table: AppDataTable, view: TableView) {
   const [header = [], ...body] = table.rows;
   const query = view.query.toLocaleLowerCase();

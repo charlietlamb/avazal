@@ -1,17 +1,14 @@
-import type { SmartLabel } from "@avazal/schema/mail-ai";
+import { LABEL_DESCRIPTION_MAX, type SmartLabel } from "@avazal/schema/mail-ai";
 import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import type { KeyboardEvent } from "react";
 import { DeleteLabelButton } from "@/components/labels/delete-label-button";
 import { LabelColorMenu } from "@/components/labels/label-color-menu";
-import {
-  DESCRIPTION_MAX,
-  descriptionValidator,
-  nameValidator,
-} from "@/labels/label-form";
+import { descriptionValidator, nameValidator } from "@/labels/label-form";
 import type { LabelSaveError } from "@/labels/label-save-error";
 import type { LabelForm } from "@/labels/use-label-form";
+import { submitOnModEnter } from "@/lib/modifier-keys";
 
 export const LABEL_FORM = "label-editor";
 
@@ -95,18 +92,12 @@ export function LabelEditRow({
                   TEXT,
                   "field-sizing-content resize-none text-ink-secondary"
                 )}
-                maxLength={DESCRIPTION_MAX}
+                maxLength={LABEL_DESCRIPTION_MAX}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
                 onKeyDown={(event) => {
                   cancelOnEscape(event);
-                  if (
-                    event.key === "Enter" &&
-                    (event.metaKey || event.ctrlKey)
-                  ) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
+                  submitOnModEnter(event);
                 }}
                 placeholder="Say what belongs and what doesn't. Avazal reads this to decide."
                 rows={1}

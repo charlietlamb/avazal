@@ -6,6 +6,7 @@ import type {
 } from "@/command-menu/command-menu-types";
 import { commandMenuView } from "@/command-menu/command-menu-view";
 import { stepCommandMenuApp } from "@/components/shell/command-menu-tabs";
+import { isModKey } from "@/lib/modifier-keys";
 import { openInNewTab } from "@/tabs/tab-store";
 
 const APP_STEP: Readonly<Record<string, 1 | -1>> = {
@@ -77,11 +78,7 @@ export function useCommandMenu({
       runSearch();
       return;
     }
-    if (
-      event.key === "Enter" &&
-      (event.metaKey || event.ctrlKey) &&
-      runInNewTab()
-    ) {
+    if (event.key === "Enter" && isModKey(event) && runInNewTab()) {
       event.preventDefault();
     }
   };

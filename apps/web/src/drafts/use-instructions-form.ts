@@ -1,7 +1,8 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function useInstructionsForm({
   settings,
@@ -10,17 +11,13 @@ export function useInstructionsForm({
   readonly settings: AiSettings;
   readonly update: (settings: AiSettings) => Promise<AiSettings>;
 }) {
-  const [failed, setFailed] = useState(false);
+  const save = useMutation({ mutationFn: update, meta: INLINE_ERRORS });
   const form = useAppForm({
     defaultValues: { instructions: settings.instructions },
-    onSubmit: async ({ value }) => {
-      setFailed(false);
-      try {
-        await update({ ...settings, instructions: value.instructions });
-      } catch {
-        setFailed(true);
-      }
-    },
+    onSubmit: ({ value }) =>
+      save
+        .mutateAsync({ ...settings, instructions: value.instructions })
+        .catch(() => undefined),
   });
   const instructions = useStore(
     form.store,
@@ -29,7 +26,7 @@ export function useInstructionsForm({
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   return {
     dirty: instructions !== settings.instructions,
-    failed,
+    failed: save.isError,
     form,
     instructions,
     submitting,

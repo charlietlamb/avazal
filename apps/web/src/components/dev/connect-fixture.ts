@@ -1,11 +1,11 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ConnectBackend } from "@/chat/slack-connect-api";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 import type { DialogState } from "./chat-dialog-scenes";
 export const connectFixture = (state: DialogState): ConnectBackend => ({
   read: () => {
     if (state === "failed") {
-      return Promise.reject(new MailRequestError("/preview", 403));
+      return Promise.reject(new ApiError("/preview", 403));
     }
     return Promise.resolve({
       canInvite: true,

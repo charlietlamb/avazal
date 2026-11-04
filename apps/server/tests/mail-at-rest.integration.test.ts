@@ -1,13 +1,7 @@
 import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import {
-  account,
-  gmailSyncRow,
-  googleSyncState,
-  mailAccount,
-  mailMessage,
-} from "@avazal/db/schema";
+import { account, mailAccount, mailMessage } from "@avazal/db/schema";
 import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
 import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
 import { GmailFake } from "@avazal/gmail-fake";
@@ -123,12 +117,12 @@ const revokeGrant = (accountId: string) =>
         .set({ accessTokenExpiresAt: new Date(Date.now() - 60_000) })
         .where(eq(account.userId, owner?.userId ?? ""));
       await db
-        .update(googleSyncState)
+        .update(mailAccount)
         .set({
           tokenFailures: 2,
           tokenFailingSince: new Date(Date.now() - 16 * 60_000),
         })
-        .where(gmailSyncRow(accountId));
+        .where(eq(mailAccount.id, accountId));
     });
   });
 
@@ -348,7 +342,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
                   "mail_message_bodies",
                   "mail_outbox",
                   "mail_events",
-                  "mail_labels",
                   "mail_delivery_failures",
                   "mail_recipient_suppressions",
                 ].includes(table)
@@ -361,7 +354,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
           mail_message_bodies: true,
           mail_outbox: true,
           mail_events: true,
-          mail_labels: true,
           mail_delivery_failures: true,
           mail_recipient_suppressions: true,
         });

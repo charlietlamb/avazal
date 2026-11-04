@@ -20,7 +20,6 @@ import {
   FIXTURE_HUDDLES,
   FIXTURE_IMAGE_HREF,
   FIXTURE_TASKS,
-  fixturePins,
   SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
 import {
@@ -32,14 +31,14 @@ import {
   SNIPPET_HREF,
 } from "@/components/dev/chat-type-fixtures";
 import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
-import { MailRequestError } from "@/mail/mail-api";
+import { ApiError } from "@/lib/api";
 
 const REJECTED = 422;
 const LATENCY_MS = 250;
 const FAIL = /fail/i;
 
 const rejected = (path: string, reason: string) =>
-  new MailRequestError(path, REJECTED, { _tag: "ChatRejected", reason });
+  new ApiError(path, REJECTED, { _tag: "ChatRejected", reason });
 
 const later = <T>(value: () => T) =>
   new Promise<T>((resolve, reject) => {
@@ -136,7 +135,6 @@ export const fixtureSurfacesBackend = (
         members: SURFACE_MEMBERS,
       })),
     fetchHuddles: () => later(() => FIXTURE_HUDDLES),
-    fetchPins: (conversationId) => later(() => fixturePins(conversationId)),
     fetchBookmarks: () => later(() => bookmarks),
     addBookmark: (_conversationId, body) =>
       later(() => {

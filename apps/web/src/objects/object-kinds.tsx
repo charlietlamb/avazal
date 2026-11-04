@@ -16,6 +16,7 @@ import {
   LockSimpleIcon,
 } from "@phosphor-icons/react";
 import { localDateFromKey } from "@/calendar/calendar-layout";
+import { displaySubject } from "@/mail/thread-row-text";
 
 type Tag = ObjectSummary["_tag"];
 
@@ -52,7 +53,7 @@ const OBJECT_KINDS: { readonly [T in Tag]: ObjectKind<T> } = {
   MailThread: {
     noun: "Email",
     icon: () => EnvelopeSimpleIcon,
-    label: ({ title }) => title || "(no subject)",
+    label: ({ title }) => displaySubject(title),
     detail: ({ lastAt }, now, timeZone) => weekStamp(lastAt, now, timeZone),
   },
   CalendarEvent: {

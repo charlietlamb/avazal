@@ -1,4 +1,3 @@
-import type { ChatChange } from "@avazal/chat/changes";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
 import { ChatScheduledMetadata } from "@avazal/chat/chat-scheduled-metadata";
 import { ChatStore } from "@avazal/chat/chat-store";
@@ -136,13 +135,6 @@ export const ChatWritesLive = Layer.effect(
       (millis) => new Date(millis)
     );
 
-    const apply =
-      (writer: { readonly workspaceId: ChatWorkspaceId }) =>
-      (changes: readonly ChatChange[]) =>
-        changes.length === 0
-          ? Effect.void
-          : Effect.asVoid(store.apply(writer.workspaceId, changes));
-
     const stored = (writer: ConversationWriter, messageId: ExternalId) =>
       lookups
         .message(writer.viewer.accountId, writer.conversationId, messageId)
@@ -187,7 +179,7 @@ export const ChatWritesLive = Layer.effect(
               : { threadRootId: request.threadRootId }),
           })
         );
-        yield* apply(writer)(sent.changes);
+        yield* store.apply(writer.workspaceId, sent.changes);
         return yield* stored(writer, sent.messageId).pipe(
           Effect.orElseFail(
             () =>
@@ -215,7 +207,8 @@ export const ChatWritesLive = Layer.effect(
         const changes = yield* writer.run((chat) =>
           chat.edit(writer.conversationExternalId, target.messageId, content)
         );
-        yield* apply(writer)(
+        yield* store.apply(
+          writer.workspaceId,
           contentUpdate(
             message,
             writer.conversationExternalId,
@@ -236,7 +229,7 @@ export const ChatWritesLive = Layer.effect(
         yield* writer.run((chat) =>
           chat.remove(writer.conversationExternalId, target.messageId)
         );
-        yield* apply(writer)([
+        yield* store.apply(writer.workspaceId, [
           {
             _tag: "MessageDeleted",
             conversationId: writer.conversationExternalId,
@@ -262,7 +255,7 @@ export const ChatWritesLive = Layer.effect(
                 emoji
               )
         );
-        yield* apply(writer)([
+        yield* store.apply(writer.workspaceId, [
           {
             _tag: on ? "ReactionAdded" : "ReactionRemoved",
             conversationId: writer.conversationExternalId,
@@ -288,7 +281,7 @@ export const ChatWritesLive = Layer.effect(
             ? chat.pin(writer.conversationExternalId, target.messageId)
             : chat.unpin(writer.conversationExternalId, target.messageId)
         );
-        yield* apply(writer)([
+        yield* store.apply(writer.workspaceId, [
           {
             _tag: "MessagePinned",
             conversationId: writer.conversationExternalId,
@@ -364,7 +357,8 @@ export const ChatWritesLive = Layer.effect(
             ),
           })
         );
-        yield* apply(writer)(
+        yield* store.apply(
+          writer.workspaceId,
           contentUpdate(message, writer.conversationExternalId, changes, null)
         );
       }).pipe(Effect.withSpan("ChatWrites.act"));
@@ -499,7 +493,7 @@ export const ChatWritesLive = Layer.effect(
             writer.conversationId,
             threadRootId
           );
-          return yield* apply(writer)([
+          return yield* store.apply(writer.workspaceId, [
             {
               _tag: "ThreadStateSet",
               conversationId: writer.conversationExternalId,
@@ -511,7 +505,7 @@ export const ChatWritesLive = Layer.effect(
             },
           ]);
         }
-        yield* apply(writer)([
+        yield* store.apply(writer.workspaceId, [
           {
             _tag: "ReadCursorSet",
             conversationId: writer.conversationExternalId,

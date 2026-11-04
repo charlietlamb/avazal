@@ -1,5 +1,11 @@
-import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { isWorkspaceScopedKey, workspacesQuery } from "@/chat/chat-queries";
+import {
+  MutationCache,
+  notifyManager,
+  QueryCache,
+  QueryClient,
+} from "@tanstack/react-query";
+import { isWorkspaceScopedKey } from "@/chat/chat-keys";
+import { workspacesQuery } from "@/chat/chat-queries";
 import { unconfirmedWrite } from "@/chat/composer/send-failure";
 import { toAppError } from "@/errors/app-error";
 import {
@@ -12,6 +18,8 @@ import { presentToast, toastAppError } from "@/errors/show-error-toast";
 import { isOffline, makeReconnectWatch } from "@/lib/reconnect-watch";
 
 const HEALTH_PATH = "/v1/health";
+
+notifyManager.setScheduler(queueMicrotask);
 
 const ledger = makeQueryToastLedger();
 

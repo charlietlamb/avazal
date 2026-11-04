@@ -1,9 +1,8 @@
 import { contact, contactEmail } from "@avazal/db/schema";
 import type { ContactId } from "@avazal/schema/contacts";
-import { Strength } from "@avazal/schema/contacts";
 import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
+import { Effect } from "effect";
 import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
 import { byAddressChunks, emailIsOneOf } from "./addresses";
@@ -26,89 +25,108 @@ export const emailColumns = {
   contactId: contactEmail.contactId,
 };
 
-export const contactsByAddress = async (
+export const contactsByAddress = (
   db: Db,
   sealed: Sealed,
   owner: ContactOwner,
   addresses: readonly string[]
-) => {
-  const rows = await byAddressChunks(addresses, async (chunk) =>
-    sealed.open(
-      ContactEmails,
-      await db
-        .select(emailColumns)
-        .from(contactEmail)
-        .where(
-          and(
-            eq(contactEmail.organizationId, owner.organizationId),
-            eq(contactEmail.userId, owner.userId),
-            await emailIsOneOf(sealed, owner.organizationId, chunk)
-          )
-        )
-    )
-  );
-  return new Map(rows.map((row) => [row.address, row.contactId]));
-};
+) =>
+  Effect.gen(function* () {
+    const rows = yield* byAddressChunks(addresses, (chunk) =>
+      Effect.gen(function* () {
+        const isOneOf = yield* emailIsOneOf(
+          sealed,
+          owner.organizationId,
+          chunk
+        );
+        const stored = yield* Effect.promise(() =>
+          db
+            .select(emailColumns)
+            .from(contactEmail)
+            .where(
+              and(
+                eq(contactEmail.organizationId, owner.organizationId),
+                eq(contactEmail.userId, owner.userId),
+                isOneOf
+              )
+            )
+        );
+        return yield* sealed.open(ContactEmails, stored);
+      })
+    );
+    return new Map(rows.map((row) => [row.address, row.contactId]));
+  });
 
-export const insertContactEmails = async (
+export const insertContactEmails = (
   db: Db,
   sealed: Sealed,
   owner: ContactOwner,
   rows: readonly { readonly address: string; readonly contactId: string }[]
-) => {
-  if (rows.length === 0) {
-    return;
-  }
-  const values = await sealed.seal(
-    ContactEmails,
-    rows.map((row) => ({
-      ...row,
-      organizationId: owner.organizationId,
-      userId: owner.userId,
-    }))
-  );
-  await db.insert(contactEmail).values(values).onConflictDoNothing();
-};
+) =>
+  Effect.gen(function* () {
+    if (rows.length === 0) {
+      return;
+    }
+    const values = yield* sealed.seal(
+      ContactEmails,
+      rows.map((row) => ({
+        ...row,
+        organizationId: owner.organizationId,
+        userId: owner.userId,
+      }))
+    );
+    yield* Effect.promise(() =>
+      db.insert(contactEmail).values(values).onConflictDoNothing()
+    );
+  });
 
-export const insertContacts = async (
+export const insertContacts = (
   db: Db,
   sealed: Sealed,
   owner: ContactOwner,
   created: readonly { readonly id: ContactId; readonly address: string }[],
   now: Date
-) => {
-  if (created.length === 0) {
-    return;
-  }
-  const scope = { organizationId: owner.organizationId, userId: owner.userId };
-  const emails = await sealed.seal(
-    ContactEmails,
-    created.map(({ id, address }) => ({ ...scope, address, contactId: id }))
-  );
-  await db.transaction(async (tx) => {
-    await tx.insert(contact).values(
-      created.map(({ id }) => ({
-        id,
-        ...scope,
-        createdAt: now,
-        updatedAt: now,
-      }))
+) =>
+  Effect.gen(function* () {
+    if (created.length === 0) {
+      return;
+    }
+    const scope = {
+      organizationId: owner.organizationId,
+      userId: owner.userId,
+    };
+    const emails = yield* sealed.seal(
+      ContactEmails,
+      created.map(({ id, address }) => ({ ...scope, address, contactId: id }))
     );
-    await tx.insert(contactEmail).values(emails);
+    yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await tx.insert(contact).values(
+          created.map(({ id }) => ({
+            id,
+            ...scope,
+            createdAt: now,
+            updatedAt: now,
+          }))
+        );
+        await tx.insert(contactEmail).values(emails);
+      })
+    );
   });
-};
 
-export const contactAddresses = async (
+export const contactAddresses = (
   db: Db,
   sealed: Sealed,
   contactIds: readonly string[]
 ) =>
-  sealed.open(
-    ContactEmails,
-    await db
-      .select(emailColumns)
-      .from(contactEmail)
-      .where(inArray(contactEmail.contactId, [...contactIds]))
+  Effect.flatMap(
+    Effect.promise(() =>
+      db
+        .select(emailColumns)
+        .from(contactEmail)
+        .where(inArray(contactEmail.contactId, [...contactIds]))
+    ),
+    (rows) => sealed.open(ContactEmails, rows)
   );
 
 export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
@@ -125,22 +143,25 @@ export const pastNextMeetings = async (db: Db, owner: Owner, now: Date) => {
   return rows.map((row) => row.id);
 };
 
-export const updateDerived = async (
+export const updateDerived = (
   db: Db,
   sealed: Sealed,
   stored: { readonly id: string; readonly organizationId: string },
   derived: DerivedContact & EnrichedFields,
   now: Date
-) => {
-  const [values] = await sealed.seal(Contacts, [{ ...stored, ...derived }]);
-  if (values === undefined) {
-    return;
-  }
-  await db
-    .update(contact)
-    .set({ ...values, updatedAt: now })
-    .where(eq(contact.id, stored.id));
-};
+) =>
+  Effect.gen(function* () {
+    const [values] = yield* sealed.seal(Contacts, [{ ...stored, ...derived }]);
+    if (values === undefined) {
+      return;
+    }
+    yield* Effect.promise(() =>
+      db
+        .update(contact)
+        .set({ ...values, updatedAt: now })
+        .where(eq(contact.id, stored.id))
+    );
+  });
 
 /* Keeps contacts the user pinned, hid or renamed. */
 export const deleteContactsWithoutEvidence = async (
@@ -193,11 +214,6 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
     await tx.delete(contact).where(owned);
     return true;
   });
-
-const isStrength = Schema.is(Strength);
-
-export const asStrength = (value: string): Strength =>
-  isStrength(value) ? value : "none";
 
 export const strengthRank = (column: AnyPgColumn) =>
   sql<number>`case ${column} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`;

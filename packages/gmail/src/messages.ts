@@ -35,9 +35,6 @@ export const OP_LABELS: Record<
 export const folderLabel = (folder: Folder) =>
   FOLDER_LABELS.find(([, candidate]) => candidate === folder)?.[0];
 
-const folderOf = (labelIds: readonly string[]): Folder =>
-  FOLDER_LABELS.find(([label]) => labelIds.includes(label))?.[1] ?? "archive";
-
 const header = (message: Message, name: string) =>
   message.payload.headers?.find(
     (candidate) => candidate.name.toLowerCase() === name
@@ -63,7 +60,4 @@ export const toProviderMessage = (message: Message): ProviderMessage => ({
   subject: header(message, "subject"),
   snippet: snippetText(message.snippet),
   internalDate: new Date(message.internalDate),
-  folder: folderOf(message.labelIds),
-  unread: message.labelIds.includes("UNREAD"),
-  starred: message.labelIds.includes("STARRED"),
 });

@@ -7,7 +7,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { MENU_HINT, MENU_ICON } from "@avazal/ui/lib/popup";
+import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { isDirect } from "@/chat/chat-directory";
@@ -17,28 +17,8 @@ import {
   useSidebarSections,
 } from "@/chat/use-sidebar-sections";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
-import {
-  SectionIcon,
-  SmallCheckIcon,
-  StarIcon,
-} from "@/components/chat/chat-icons";
-
-function TargetItem({
-  current,
-  label,
-  onClick,
-}: {
-  readonly current: boolean;
-  readonly label: string;
-  readonly onClick: () => void;
-}) {
-  return (
-    <DropdownMenuItem onClick={onClick}>
-      <span className="flex-1 truncate">{label}</span>
-      {current ? <SmallCheckIcon className={MENU_HINT} /> : null}
-    </DropdownMenuItem>
-  );
-}
+import { TargetItem } from "@/components/chat/channels/place-target-item";
+import { SectionIcon, StarIcon } from "@/components/chat/chat-icons";
 
 export function SidebarPlaceItems({
   conversation,

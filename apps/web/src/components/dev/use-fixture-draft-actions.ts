@@ -14,14 +14,12 @@ import {
   editReply,
 } from "@/components/dev/mail-fixture-draft-edits";
 import type { FixtureEdits } from "@/components/dev/mail-fixture-edits";
+import { settle } from "@/components/dev/settle";
 import type { DraftRequest } from "@/mail/draft-view";
 import type { DraftActions } from "@/mail/mail-state";
 import { useDraftRequests } from "@/mail/use-draft-requests";
 
 const WRITE_DELAY_MS = 1500;
-
-const settle = (delay = 300) =>
-  new Promise<void>((resolve) => setTimeout(resolve, delay));
 
 export function useFixtureDraftActions({
   details,
@@ -41,14 +39,14 @@ export function useFixtureDraftActions({
       const draft = next(detail.draft);
       setEdits((edits) => editDraft(edits, detail.thread.id, draft));
     }
-    return settle();
+    return settle(undefined, 300);
   };
 
   const { request, requests } = useDraftRequests({
     clock: () => FIXTURE_NOW,
     initial: initialRequests,
     post: async (threadId) => {
-      await settle(WRITE_DELAY_MS);
+      await settle(undefined, WRITE_DELAY_MS);
       const detail = details.find(
         (candidate) => candidate.thread.id === threadId
       );
@@ -66,7 +64,7 @@ export function useFixtureDraftActions({
     save: (draftId, edit) =>
       change(draftId, (draft) => editedDraft(draft, edit)),
     send: async (threadId, reply) => {
-      await settle(600);
+      await settle(undefined, 600);
       const detail = details.find(
         (candidate) => candidate.thread.id === threadId
       );

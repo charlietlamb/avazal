@@ -7,7 +7,7 @@ import {
   MailboxReconnectsLive,
 } from "@avazal/mail/mailbox-reconnects";
 import { Deferred, Effect, Layer, PubSub } from "effect";
-import { GrantFollowUpsLive } from "../src/grant-follow-ups";
+import { GrantFollowUpsLive } from "../src/adapters/grant-follow-ups";
 
 const ACCOUNT = MailAccountId.make("macc_granted");
 const unused = () => Effect.die("not used by grant follow-ups");

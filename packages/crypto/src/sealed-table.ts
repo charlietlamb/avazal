@@ -1,13 +1,13 @@
 import { matchesQuery, type SearchQuery } from "@avazal/schema/search-query";
 import { normalise } from "@avazal/schema/search-text";
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Schema, SchemaAST } from "effect";
 import type { KeyScope } from "./scope";
 
 export type Columns<T extends Table> = keyof T["_"]["columns"] & string;
 
-type Row = Readonly<Record<string, unknown>>;
+export type Row = Readonly<Record<string, unknown>>;
 
 export type CellSchemas = Readonly<Record<string, Schema.Schema.AnyNoContext>>;
 
@@ -62,6 +62,15 @@ export interface SealedTable<
 
 export type AnySealedTable = SealedTable<PgTable, CellSchemas, string>;
 
+export const columnOf = (table: Table, prop: string): PgColumn => {
+  const columns: Readonly<Record<string, PgColumn>> = getTableColumns(table);
+  const column = columns[prop];
+  if (column === undefined) {
+    throw new Error(`${getTableName(table)} has no column ${prop}`);
+  }
+  return column;
+};
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -90,10 +99,14 @@ const codecOf = (schema: Schema.Schema.AnyNoContext): CellCodec => {
       };
 };
 
-const idPart = (value: unknown) =>
-  value instanceof Uint8Array
+const idPart = (value: unknown) => {
+  if (value === null) {
+    return "";
+  }
+  return value instanceof Uint8Array
     ? Buffer.from(value).toString("hex")
     : String(value);
+};
 
 export const sealedTable = <
   T extends Table,

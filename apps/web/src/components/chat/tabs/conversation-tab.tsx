@@ -2,41 +2,18 @@ import { Tabs } from "@avazal/ui/components/tabs";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
+import { ConversationTabFace } from "@/components/chat/tabs/conversation-tab-face";
 import { PRESS_NAVIGATE } from "@/lib/press-navigation";
-
-export function ConversationTabFace({
-  children,
-  count = null,
-  icon,
-  panel,
-}: {
-  readonly children: ReactNode;
-  readonly count?: number | null;
-  readonly icon?: ReactNode;
-  readonly panel: ConversationPanel;
-}) {
-  return (
-    <>
-      {icon}
-      <Tabs.Label className="max-w-44 truncate">{children}</Tabs.Label>
-      {panel.kind === "pins" ? (
-        <Tabs.Count className="shrink-0">{count ?? " "}</Tabs.Count>
-      ) : null}
-    </>
-  );
-}
 
 export function ConversationTab({
   active,
   children,
-  count = null,
   icon,
   onIntent,
   panel,
 }: {
   readonly active: boolean;
   readonly children: ReactNode;
-  readonly count?: number | null;
   readonly icon?: ReactNode;
   readonly onIntent?: () => void;
   readonly panel: ConversationPanel;
@@ -56,9 +33,7 @@ export function ConversationTab({
         />
       }
     >
-      <ConversationTabFace count={count} icon={icon} panel={panel}>
-        {children}
-      </ConversationTabFace>
+      <ConversationTabFace icon={icon}>{children}</ConversationTabFace>
     </Tabs.Tab>
   );
 }

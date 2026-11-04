@@ -1,7 +1,7 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { ChatData } from "@/chat/chat-data";
 import { slot } from "@/chat/chat-data";
 import {
@@ -20,21 +20,13 @@ import {
   messageAnchor,
   type ShownActivityTab,
 } from "@/chat/chat-view";
-import { clearConnectPending, useConnectPending } from "@/chat/connect-pending";
+import { useConnectPending } from "@/chat/connect-pending";
 import { queryFailure } from "@/chat/query-failure";
 import { slackImporter } from "@/chat/slack-importer";
-import { signInToSlack } from "@/chat/slack-sign-in";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
-import { desktop } from "@/lib/desktop";
-import { MailRequestError } from "@/mail/mail-api";
-import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
-
-const NOT_FOUND = 404;
-
-const isMissing = (error: unknown) =>
-  error instanceof MailRequestError && error.status === NOT_FOUND;
+import { isNotFound } from "@/lib/api";
 
 const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
   data === undefined ? null : data.items.length;
@@ -52,44 +44,18 @@ export function useChatData(
     refetchInterval:
       linking === null ? workspacesQuery.refetchInterval : CONNECT_POLL_MS,
   });
-  const seenIds = useRef<ReadonlySet<ChatWorkspaceId> | null>(null);
-  useEffect(() => {
-    if (workspaces.data === undefined) {
-      return;
-    }
-    const seen = seenIds.current;
-    seenIds.current = new Set(
-      workspaces.data.map(({ workspace }) => workspace.id)
-    );
-    const added =
-      seen === null
-        ? []
-        : workspaces.data.filter(({ workspace }) => !seen.has(workspace.id));
-    if (added.length === 0) {
-      return;
-    }
-    clearConnectPending();
-    desktop?.invoke("refreshSlackImport", null).catch(() => undefined);
-    if (linking === null) {
-      return;
-    }
-    for (const connection of added) {
-      signInToSlack(connection).catch(() => undefined);
-    }
-  }, [workspaces.data, linking]);
   const navigate = useNavigate();
+  const selectedGone =
+    selected !== undefined &&
+    workspaces.data !== undefined &&
+    !workspaces.data.some(({ workspace }) => workspace.id === selected);
   useEffect(() => {
-    if (workspaces.data === undefined) {
-      return;
-    }
-    const ids = new Set(workspaces.data.map(({ workspace }) => workspace.id));
-    forgetUnavailableWorkspaceTabs(ids);
-    if (selected !== undefined && !ids.has(selected)) {
+    if (selectedGone) {
       navigate({ to: "/chat", search: {}, replace: true }).catch(
         () => undefined
       );
     }
-  }, [workspaces.data, selected, navigate]);
+  }, [selectedGone, navigate]);
   const providers = useQuery(chatProvidersQuery);
   const connections = workspaces.data ?? NO_WORKSPACES;
   const connection = selectConnection(connections, selected);
@@ -134,7 +100,7 @@ export function useChatData(
     messages: slot(
       messages.isPlaceholderData ? null : messages.data,
       messages.isPending,
-      isMissing(messages.error),
+      isNotFound(messages.error),
       queryFailure(messages)
     ),
     older,
@@ -143,7 +109,7 @@ export function useChatData(
     thread: slot(
       thread.data,
       thread.isPending,
-      isMissing(thread.error),
+      isNotFound(thread.error),
       queryFailure(thread)
     ),
     threadImporting,

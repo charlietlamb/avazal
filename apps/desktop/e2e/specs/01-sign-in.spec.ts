@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+import {
+  type Desktop,
+  deepLink,
+  launchDesktop,
+  signInDesktop,
+} from "../desktop";
 
 const APP_URL = /^app:\/\/avazal\//;
 
@@ -60,8 +65,6 @@ test("a replayed or forged handoff is rejected", async ({ browser }) => {
   const forged = Buffer.from(
     JSON.stringify({ identifier: "forged", state: "forged" })
   ).toString("base64url");
-  await desktop.openDeepLink(
-    `com.avazal.desktop://auth/callback#token=${forged}`
-  );
+  await desktop.openDeepLink(deepLink(`auth/callback#token=${forged}`));
   await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible();
 });

@@ -2,17 +2,12 @@ import type { InboxPage } from "@avazal/schema/mail";
 import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
 import {
   keepPreviousData,
-  type QueryClient,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { isNotFound } from "@/mail/mail-api";
-import {
-  INBOX_KEY,
-  inboxQuery,
-  refreshMail,
-  threadQuery,
-} from "@/mail/mail-queries";
+import { isNotFound } from "@/lib/api";
+import { freshestRow } from "@/mail/cached-thread-row";
+import { inboxQuery, refreshMail, threadQuery } from "@/mail/mail-queries";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import type { MailView } from "@/mail/mail-view";
 
@@ -55,24 +50,6 @@ export const toThreadState = (
     : { status: "loading", row };
 };
 
-const cachedRow = (
-  queryClient: QueryClient,
-  threadId: string | null
-): ThreadRow | null => {
-  if (threadId === null) {
-    return null;
-  }
-  for (const [, page] of queryClient.getQueriesData<InboxPage>({
-    queryKey: INBOX_KEY,
-  })) {
-    const row = page?.threads.find((candidate) => candidate.id === threadId);
-    if (row) {
-      return row;
-    }
-  }
-  return null;
-};
-
 export function useMailData(view: MailView, threadId: string | null) {
   const queryClient = useQueryClient();
   const inbox = useQuery({
@@ -81,7 +58,9 @@ export function useMailData(view: MailView, threadId: string | null) {
   });
   const thread = useQuery(threadQuery(threadId));
   const row =
-    thread.data === undefined ? cachedRow(queryClient, threadId) : null;
+    thread.data === undefined && threadId !== null
+      ? freshestRow(queryClient, threadId)
+      : null;
   return {
     inbox: toInboxState(inbox),
     thread: toThreadState(threadId, thread, row),

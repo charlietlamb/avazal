@@ -9,7 +9,7 @@ export const KeyJob = Schema.Union(
 );
 export type KeyJob = typeof KeyJob.Type;
 
-export const KEY_SCHEDULE_GROUP = "keys:schedules";
+const KEY_SCHEDULE_GROUP = "keys:schedules";
 
 export const keyGroupOf = (job: KeyJob) =>
   job._tag === "RotateScopeKey" ? `keys:${job.scope}` : KEY_SCHEDULE_GROUP;

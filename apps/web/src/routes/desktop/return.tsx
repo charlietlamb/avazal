@@ -1,6 +1,6 @@
 import { desktopOpenUrl } from "@avazal/schema/desktop-bridge";
 import { createFileRoute } from "@tanstack/react-router";
-import { DesktopReturn } from "@/components/desktop/desktop-handoff";
+import { DesktopReturn } from "@/components/desktop/desktop-return";
 import { desktopScheme } from "@/lib/desktop-scheme";
 
 interface ReturnSearch {

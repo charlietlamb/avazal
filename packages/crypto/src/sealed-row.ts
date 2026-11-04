@@ -1,9 +1,7 @@
 import type { Table } from "drizzle-orm";
 import { indexTerms, lookupHash } from "./blind-index";
 import { openBytes, type ScopeKeys, sealBytes } from "./scope-keys";
-import type { CellSchemas, CellValues, SealedTable } from "./sealed-table";
-
-type Row = Readonly<Record<string, unknown>>;
+import type { CellSchemas, CellValues, Row, SealedTable } from "./sealed-table";
 
 const derived = <C extends CellSchemas>(
   spec: SealedTable<Table, C>,

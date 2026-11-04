@@ -1,14 +1,12 @@
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
-import { user } from "../auth/users";
-import { instant, organizationId } from "../columns";
+import { member } from "../auth/members";
+import { instant, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const chatTaskView = pgTable(
   "chat_task_views",
   {
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
     organizationId: organizationId(),
     sourceKey: text("source_key").notNull(),
     view: sealed("view").notNull(),
@@ -18,5 +16,10 @@ export const chatTaskView = pgTable(
     primaryKey({
       columns: [table.userId, table.organizationId, table.sourceKey],
     }),
+    sameTenant(
+      "chat_task_views_member_fk",
+      [table.organizationId, table.userId],
+      [member.organizationId, member.userId]
+    ),
   ]
 );

@@ -1,4 +1,5 @@
-import { SqsClient } from "@avazal/jobs";
+import { SqsClient } from "@avazal/jobs/sqs-client";
+import { testJobQueueConfig } from "@avazal/jobs/test-job-queue";
 import { makeTestQueue, type TestQueueShape } from "@avazal/testing/test-queue";
 import { Context, Effect, Layer } from "effect";
 import type { AiLane } from "../domain/jobs";
@@ -16,19 +17,11 @@ const Resources = Layer.scoped(
   })
 );
 
-const laneConfig = (queue: TestQueueShape) => ({
-  queueUrl: queue.queueUrl,
-  waitTimeSeconds: 1,
-  visibilityTimeoutSeconds: 2,
-  batchSize: 10,
-  concurrency: 4,
-});
-
 export const TestAiQueue = Layer.unwrapEffect(
   Effect.map(TestAiQueueResources, (queues) =>
     AiQueueWith({
-      realtime: laneConfig(queues.realtime),
-      backfill: { ...laneConfig(queues.backfill), concurrency: 1 },
+      realtime: testJobQueueConfig(queues.realtime),
+      backfill: { ...testJobQueueConfig(queues.backfill), concurrency: 1 },
     }).pipe(Layer.provide(Layer.succeed(SqsClient, queues.realtime.client)))
   )
 ).pipe(Layer.provideMerge(Resources));

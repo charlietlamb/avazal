@@ -1,5 +1,6 @@
-import { Option, Schema } from "effect";
-import { useSyncExternalStore } from "react";
+import { Schema } from "effect";
+import { useStore } from "@/lib/external-store";
+import { storedStore } from "@/lib/stored-schema";
 import {
   ChatTab,
   DocumentTab,
@@ -21,38 +22,12 @@ export const RecentPlace = Schema.Union(
 );
 export type RecentPlace = typeof RecentPlace.Type;
 
-const STORAGE_KEY = "avazal:recent-places:v1";
 const EMPTY: readonly RecentPlace[] = [];
-const decodePlaces = Schema.decodeUnknownOption(
-  Schema.parseJson(Schema.Array(RecentPlace))
+const recent = storedStore(
+  "avazal:recent-places:v1",
+  Schema.Array(RecentPlace),
+  EMPTY
 );
-const listeners = new Set<() => void>();
-let cache: readonly RecentPlace[] | null = null;
-
-const readStored = (): readonly RecentPlace[] => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === null
-      ? EMPTY
-      : Option.getOrElse(decodePlaces(stored), () => EMPTY);
-  } catch {
-    return EMPTY;
-  }
-};
-
-const snapshot = () => {
-  cache ??= readStored();
-  return cache;
-};
-
-const persist = (places: readonly RecentPlace[]) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(places));
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 const samePlace = (a: RecentPlace, b: RecentPlace) =>
   a.id === b.id && JSON.stringify(a) === JSON.stringify(b);
@@ -71,24 +46,7 @@ export const withRecentPlace = (
   );
 };
 
-export const recordRecentPlace = (place: RecentPlace) => {
-  const next = withRecentPlace(snapshot(), place);
-  if (next === cache) {
-    return;
-  }
-  cache = next;
-  persist(next);
-  for (const listener of listeners) {
-    listener();
-  }
-};
+export const recordRecentPlace = (place: RecentPlace) =>
+  recent.set(withRecentPlace(recent.get(), place));
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-export const useRecentPlaces = () =>
-  useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+export const useRecentPlaces = () => useStore(recent);

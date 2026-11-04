@@ -33,7 +33,6 @@ export type PreferencesPage = (typeof PREFERENCES_PAGES)[number];
 export type ConversationPanel =
   | { readonly kind: "messages" }
   | { readonly kind: "files" }
-  | { readonly kind: "pins" }
   | { readonly kind: "canvas"; readonly fileId: ExternalId }
   | { readonly kind: "list"; readonly fileId: ExternalId };
 
@@ -87,26 +86,9 @@ export interface ChatSearch {
   readonly workspace?: ChatWorkspaceId;
 }
 
-export interface ChatSearchInput {
-  readonly box?: unknown;
-  readonly conversation?: unknown;
-  readonly details?: unknown;
-  readonly dir?: unknown;
-  readonly error?: unknown;
-  readonly item?: unknown;
-  readonly later?: unknown;
-  readonly message?: unknown;
-  readonly pane?: unknown;
-  readonly panel?: unknown;
-  readonly prefs?: unknown;
-  readonly profile?: unknown;
-  readonly q?: unknown;
-  readonly tab?: unknown;
-  readonly thread?: unknown;
-  readonly type?: unknown;
-  readonly view?: unknown;
-  readonly workspace?: unknown;
-}
+export type ChatSearchInput = {
+  readonly [Key in keyof ChatSearch]?: unknown;
+};
 
 const decodeWorkspace = Schema.decodeUnknownOption(ChatWorkspaceId);
 const decodeConversation = Schema.decodeUnknownOption(ConversationId);
@@ -346,7 +328,7 @@ export const conversationPanel = (search: {
   readonly panel?: unknown;
 }): ConversationPanel => {
   const raw = typeof search.panel === "string" ? search.panel : "";
-  if (raw === "files" || raw === "pins") {
+  if (raw === "files") {
     return { kind: raw };
   }
   const match = PANEL_FILE.exec(raw);
@@ -365,7 +347,6 @@ const panelParam = (panel: ConversationPanel): string | undefined => {
     case "messages":
       return;
     case "files":
-    case "pins":
       return panel.kind;
     default:
       return `${panel.kind}:${panel.fileId}`;

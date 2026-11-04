@@ -25,8 +25,8 @@ import {
   applyEdits,
   type FixtureEdits,
 } from "@/components/dev/mail-fixture-edits";
+import { ApiError } from "@/lib/api";
 import type { DeviceSession } from "@/lib/device-accounts";
-import { MailRequestError } from "@/mail/mail-api";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, matchView } from "@/mail/mail-view";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
@@ -45,10 +45,7 @@ export const isDesignState = (state: FixtureState) =>
 
 const DESIGN_LABELS: readonly SmartLabel[] = [INVESTORS];
 
-const DESIGN_FAILURE = new MailRequestError(
-  "/v1/mail/threads/thr_design_nina",
-  504
-);
+const DESIGN_FAILURE = new ApiError("/v1/mail/threads/thr_design_nina", 504);
 
 const email = Schema.decodeSync(EmailAddress);
 

@@ -1,34 +1,13 @@
+import { decodeEntities } from "./html-entities";
+
 const MAX_TITLE = 200;
 const OG_TITLE =
   /<meta[^>]+(?:property|name)=["'](?:og:title|twitter:title)["'][^>]*>/i;
 const CONTENT = /content=["']([^"']*)["']/i;
 const TITLE = /<title[^>]*>([\s\S]*?)<\/title>/i;
 const WHITESPACE = /\s+/g;
-const ENTITY = /&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|#39);/gi;
-
-const NAMED: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-};
-
-const decode = (text: string) =>
-  text.replace(ENTITY, (whole, entity: string) => {
-    const lower = entity.toLowerCase();
-    if (lower.startsWith("#x")) {
-      return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
-    }
-    if (lower.startsWith("#")) {
-      return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
-    }
-    return NAMED[lower] ?? whole;
-  });
-
 const clean = (raw: string | undefined) => {
-  const text = decode(raw ?? "")
+  const text = decodeEntities(raw ?? "")
     .replace(WHITESPACE, " ")
     .trim();
   if (text === "") {

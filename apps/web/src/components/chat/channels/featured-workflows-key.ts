@@ -1,0 +1,5 @@
+import type { Conversation } from "@avazal/schema/chat";
+import { chatKeys } from "@/chat/chat-keys";
+
+export const featuredWorkflowsKey = (conversation: Conversation) =>
+  chatKeys.featuredWorkflows(conversation.workspaceId, conversation.id);

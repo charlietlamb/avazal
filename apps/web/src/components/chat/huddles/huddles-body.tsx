@@ -1,0 +1,66 @@
+import type { HuddlesPage } from "@avazal/schema/chat-surfaces";
+import { EmptyState } from "@avazal/ui/components/empty-state";
+import { List } from "@avazal/ui/components/list";
+import { useQuery } from "@tanstack/react-query";
+import { rejectionReason } from "@/chat/surface-errors";
+import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { huddlesQuery } from "@/chat/surfaces-queries";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { InfoIcon } from "@/components/chat/chat-icons";
+import { HomeBody } from "@/components/chat/home/home-body";
+import { HuddleList } from "@/components/chat/huddles/huddle-list";
+import { LinkOutLabel } from "@/components/chat/link-out-label";
+import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
+import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
+import { WithMembers } from "@/components/chat/surfaces/with-members";
+
+export function HuddlesBody() {
+  const backend = useSurfacesBackend();
+  const { capabilities, workspaceId } = useChatDirectory();
+  const enabled = capabilities?.huddles === true;
+  const huddles = useQuery({
+    ...huddlesQuery(backend, workspaceId),
+    enabled,
+  });
+  if (!enabled || (huddles.isError && huddles.data === undefined)) {
+    return (
+      <EmptyState variant="surface">
+        <EmptyState.Icon>
+          <HuddleIcon />
+        </EmptyState.Icon>
+        <EmptyState.Title>Huddles aren't available here</EmptyState.Title>
+        <EmptyState.Description>
+          {rejectionReason(huddles.error) ??
+            "This workspace doesn't share huddles with Avazal."}
+        </EmptyState.Description>
+        <EmptyState.Actions>
+          <SurfaceLinkOut to={"workspace"} />
+        </EmptyState.Actions>
+      </EmptyState>
+    );
+  }
+  return (
+    <WithMembers members={huddles.data?.members ?? []}>
+      <HomeBody
+        footer={
+          <List.Footnote>
+            <InfoIcon />
+            <List.FootnoteText>
+              Huddle notes open read-only. Starting a huddle happens in the
+              desktop app.
+            </List.FootnoteText>
+            <LinkOutLabel
+              className="font-medium text-ink-muted text-xs"
+              to="workspace"
+            />
+          </List.Footnote>
+        }
+        loading={huddles.data === undefined}
+      >
+        <HuddleList page={huddles.data ?? EMPTY} />
+      </HomeBody>
+    </WithMembers>
+  );
+}
+
+const EMPTY: HuddlesPage = { live: [], recent: [], members: [] };

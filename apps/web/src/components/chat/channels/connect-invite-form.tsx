@@ -3,7 +3,9 @@ import { ConnectCommand } from "@avazal/schema/chat-connect";
 import { Button } from "@avazal/ui/components/button";
 import { Checkbox } from "@avazal/ui/components/checkbox";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { cn } from "@avazal/ui/lib/utils";
 import { Schema } from "effect";
+import { OptionSelect } from "@/components/settings/scheduling/option-select";
 import { FIELD, FIELD_INPUT, FIELD_LABEL } from "./field-styles";
 
 export function ConnectInviteForm({
@@ -13,6 +15,9 @@ export function ConnectInviteForm({
   readonly channels: readonly Conversation[];
   readonly onReview: (command: ConnectCommand, summary: string) => void;
 }) {
+  const names = new Map(
+    channels.map((channel) => [String(channel.id), channel.name ?? ""])
+  );
   const form = useAppForm({
     defaultValues: {
       email: "",
@@ -52,9 +57,9 @@ export function ConnectInviteForm({
             <label className={FIELD_LABEL} htmlFor="connect-email">
               Invite by email
             </label>
-            <div className={`${FIELD} flex h-9 items-center px-3`}>
+            <div className={cn(FIELD, "flex h-9 items-center px-3")}>
               <input
-                className={`${FIELD_INPUT} h-full`}
+                className={cn(FIELD_INPUT, "h-full")}
                 id="connect-email"
                 maxLength={254}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -70,24 +75,15 @@ export function ConnectInviteForm({
       <form.Field name="channel">
         {(field) => (
           <div className="flex flex-col gap-1.5">
-            <label className={FIELD_LABEL} htmlFor="connect-channel">
-              Channel
-            </label>
-            <div className={`${FIELD} flex h-9 items-center px-3`}>
-              <select
-                className={`${FIELD_INPUT} h-full`}
-                id="connect-channel"
-                onChange={(event) => field.handleChange(event.target.value)}
-                required
-                value={field.state.value}
-              >
-                {channels.map((channel) => (
-                  <option key={channel.id} value={channel.id}>
-                    #{channel.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <span className={FIELD_LABEL}>Channel</span>
+            <OptionSelect
+              className="h-9 w-full"
+              label={(id) => `#${names.get(id) ?? ""}`}
+              name="Channel"
+              onChange={field.handleChange}
+              options={[...names.keys()]}
+              value={field.state.value}
+            />
           </div>
         )}
       </form.Field>

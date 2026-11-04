@@ -1,5 +1,4 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import {
@@ -25,6 +24,7 @@ import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
 import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LaterRow } from "@/components/chat/later/later-row";
 
 const TAB_ICONS: Record<LaterState, Icon> = {
@@ -115,14 +115,10 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
       />
       <HomeBody
         empty={
-          <EmptyState variant="list">
-            <EmptyState.Content>
-              <EmptyState.Title>{EMPTY[state].title}</EmptyState.Title>
-              <EmptyState.Description>
-                {EMPTY[state].description}
-              </EmptyState.Description>
-            </EmptyState.Content>
-          </EmptyState>
+          <ListEmpty
+            description={EMPTY[state].description}
+            title={EMPTY[state].title}
+          />
         }
         failure={queryFailure(query)}
         footer={

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { KeyPress } from "@/lib/modifier-keys";
 import {
-  type KeyPress,
   recipientKeyAction,
   resolveRecipient,
   suggestionHighlight,

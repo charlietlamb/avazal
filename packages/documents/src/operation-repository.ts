@@ -6,7 +6,12 @@ import {
   documentSyncOperation,
   fileNode,
 } from "@avazal/db/schema";
-import { DocumentConflict, DocumentNotFound } from "@avazal/schema/documents";
+import type { DocumentBodyWrite } from "@avazal/schema/document-sync";
+import {
+  DocumentConflict,
+  DocumentNotFound,
+  type DocumentOperationState,
+} from "@avazal/schema/documents";
 import {
   and,
   eq,
@@ -58,7 +63,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     operationId: string,
     key: string,
     generation: number,
-    bodyWrite: string,
+    bodyWrite: DocumentBodyWrite,
     now: Date
   ) =>
     db.transaction(async (tx) => {
@@ -170,7 +175,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
         .returning();
       return claimed ?? null;
     }),
-  mark: (op: OperationRow, state: string, now: Date) =>
+  mark: (op: OperationRow, state: DocumentOperationState, now: Date) =>
     db
       .update(documentSyncOperation)
       .set({

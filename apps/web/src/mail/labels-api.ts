@@ -4,8 +4,8 @@ import {
   type SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
-import { Option, Schema } from "effect";
-import { jsonBody, MailRequestError, request } from "@/mail/mail-api";
+import { Schema } from "effect";
+import { apiErrorBody, jsonBody, request } from "@/lib/api";
 
 const LABELS_PATH = "/v1/mail/labels";
 
@@ -20,14 +20,11 @@ export const fetchLabels = async (signal?: AbortSignal) => {
   return decodeLabels(await response.json());
 };
 
-const decodeConflict = Schema.decodeUnknownOption(
+const conflictOf = apiErrorBody(
   Schema.Union(LabelLimitReached, LabelNameTaken)
 );
 
-const labelConflict = (error: unknown) =>
-  error instanceof MailRequestError
-    ? Option.getOrElse(decodeConflict(error.body), () => error)
-    : error;
+const labelConflict = (error: unknown) => conflictOf(error) ?? error;
 
 const saveLabel = async (path: string, init: RequestInit) => {
   const response = await request(path, init).catch((error: unknown) => {

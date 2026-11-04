@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { CalendarDate, type EventTime } from "@avazal/schema/calendar";
 import {
-  storedEventKind,
   storedEventTime,
   storedEventTimeColumns,
 } from "../src/repositories/event-time-columns";
@@ -28,10 +27,5 @@ describe("stored event time", () => {
     expect(
       storedEventTime({ ...storedEventTimeColumns(allDay), timeKind: "Timed" })
     ).toBeUndefined();
-  });
-
-  it("reads an unknown kind as a default event", () => {
-    expect(storedEventKind("focusTime")).toBe("focusTime");
-    expect(storedEventKind("somethingNew")).toBe("default");
   });
 });

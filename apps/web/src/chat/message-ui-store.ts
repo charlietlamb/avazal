@@ -1,5 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { createListeners } from "@/lib/external-store";
 
 export type MessagePlace = "stream" | "thread";
 
@@ -59,20 +60,13 @@ export const barState = (ui: MessageUi, key: string): BarState => {
 
 export const createMessageUiStore = (initial: MessageUi): MessageUiStore => {
   let state = initial;
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
   return {
     get: () => state,
     set: (patch) => {
       state = { ...state, ...patch };
-      for (const listener of listeners) {
-        listener();
-      }
+      notify();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
   };
 };

@@ -56,7 +56,7 @@ export const draftOfEmail = (email: OutgoingEmail): VerdictDraft => ({
 const stateOf = (checks: DomainChecks, id: "spf" | "dkim" | "dmarc") =>
   checks.find((item) => item.id === id);
 
-export const authFailing = (checks: DomainChecks) =>
+const authFailing = (checks: DomainChecks) =>
   stateOf(checks, "spf")?.state === "action" &&
   stateOf(checks, "dkim")?.state === "action" &&
   ENFORCING_DMARC.test(stateOf(checks, "dmarc")?.evidence ?? "");
@@ -144,23 +144,27 @@ export const SendVerdictsLive = Layer.effect(
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
         const senderDomain = domainOf(draft.senderEmail);
-        const suppressed = yield* suppressions.active(
-          accountId,
-          draft.recipients,
-          now
-        );
-        const sent = yield* store.sentAddressesSince(
-          accountId,
-          new Date(now.getTime() - Duration.toMillis(LAST_DAY))
-        );
-        const recent = yield* failures.since(
-          accountId,
-          new Date(now.getTime() - Duration.toMillis(DELIVERY_WINDOW))
-        );
-        const stored = yield* domains.get(session.organizationId, senderDomain);
+        const { suppressed, sent, recent, stored, unreachableDomains, unsafe } =
+          yield* Effect.all(
+            {
+              suppressed: suppressions.active(accountId, draft.recipients, now),
+              sent: store.sentAddressesSince(
+                accountId,
+                new Date(now.getTime() - Duration.toMillis(LAST_DAY))
+              ),
+              recent: failures.since(
+                accountId,
+                new Date(now.getTime() - Duration.toMillis(DELIVERY_WINDOW))
+              ),
+              stored: domains.get(session.organizationId, senderDomain),
+              unreachableDomains: unreachable(draft),
+              unsafe: webRisk.unsafe(draftLinks(draft)),
+            },
+            { concurrency: "unbounded" }
+          );
         return {
           suppressed: new Set(suppressed.map((entry) => entry.address)),
-          unreachableDomains: yield* unreachable(draft),
+          unreachableDomains,
           senderAuthFailing: Option.match(stored, {
             onNone: () => false,
             onSome: (domain) => authFailing(domain.checks),
@@ -180,7 +184,7 @@ export const SendVerdictsLive = Layer.effect(
               .filter((failure) => failure.class === "policy")
               .map((failure) => failure.receiver)
           ),
-          unsafeLinks: yield* webRisk.unsafe(draftLinks(draft)),
+          unsafeLinks: unsafe,
         } satisfies VerdictContext;
       });
 

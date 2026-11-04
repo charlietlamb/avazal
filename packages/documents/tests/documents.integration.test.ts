@@ -10,9 +10,9 @@ import {
   DocumentStorageFailed,
 } from "@avazal/schema/documents";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
+import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
 import { makeTestBucket } from "@avazal/testing/test-bucket";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { localstackUrl } from "@avazal/testing/test-queue";
 import { eq } from "drizzle-orm";
 import { Effect, Either, Layer, Schema } from "effect";
 import { Files } from "files-sdk";
@@ -24,6 +24,7 @@ import {
   makeDocumentContentStore,
 } from "../src/repositories/content-store";
 import { DocumentSourceAccessDenied } from "../src/source-access";
+import { seedChatWorkspace } from "./testing";
 
 const infrastructure = CryptoMemoryKmsLive.pipe(
   Layer.provideMerge(TestDatabase)
@@ -45,10 +46,7 @@ const run = <A, E>(
               new Files({
                 adapter: s3({
                   bucket: bucket.bucket,
-                  region: "us-east-2",
-                  endpoint,
-                  forcePathStyle: true,
-                  credentials: { accessKeyId: "test", secretAccessKey: "test" },
+                  ...localstackS3Options(endpoint),
                 }),
                 retries: 0,
               })
@@ -272,6 +270,7 @@ test(
     run(
       Effect.gen(function* () {
         const member = yield* seedOrganization("linked");
+        yield* seedChatWorkspace(member.organizationId, "chws_local");
         const docs = yield* Documents;
         const db = yield* Database;
         const node = yield* docs.create(member, {
@@ -288,7 +287,6 @@ test(
             workspaceId: "chws_local",
             remoteWorkspaceId: "T1",
             remoteObjectId: "F1",
-            connectionId: "C1",
             actorId: member.userId,
             baseRevisionId: node.revisionId,
           })
@@ -422,6 +420,7 @@ test(
     run(
       Effect.gen(function* () {
         const member = yield* seedOrganization("references");
+        yield* seedChatWorkspace(member.organizationId, "local");
         const db = yield* Database;
         const docs = yield* Documents;
         const first = yield* docs.create(member, {
@@ -460,7 +459,6 @@ test(
             workspaceId: "local",
             remoteWorkspaceId: "remote",
             remoteObjectId: "wrong",
-            connectionId: "connection",
             actorId: member.userId,
             baseRevisionId: second.revisionId,
           })

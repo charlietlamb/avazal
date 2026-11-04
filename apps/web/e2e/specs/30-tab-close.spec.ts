@@ -33,7 +33,7 @@ test("desktop tabs keep the path from the label to close outside the window drag
   await expect(tab).toHaveCount(0);
 });
 
-test("closing adjacent inactive tabs and the last active tab leaves a usable home", async ({
+test("closing adjacent inactive tabs and the last active tab opens a new tab", async ({
   page,
 }) => {
   for (const id of ["drafts", "scheduled", "calendar"]) {
@@ -42,6 +42,9 @@ test("closing adjacent inactive tabs and the last active tab leaves a usable hom
     await tab.locator("[data-tab-close]").click();
     await expect(tab).toHaveCount(0);
   }
-  await expect(page).not.toHaveURL(CALENDAR);
-  await expect(page.locator('[data-design="sidebar"]')).toBeVisible();
+  await expect(page.locator("[data-tab-id]")).toHaveCount(1);
+  await expect(
+    page.locator('[data-tab-id^="blank:"] [aria-current="page"]')
+  ).toBeVisible();
+  await expect(page.getByText("Jump back in")).toBeVisible();
 });

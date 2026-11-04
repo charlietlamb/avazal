@@ -1,4 +1,5 @@
 import type { OutboxId, OutboxUpdate } from "@avazal/schema/outbox";
+import { createListeners } from "@/lib/external-store";
 import {
   firstPhase,
   isSettledPhase,
@@ -16,13 +17,11 @@ const makeSendTracker = (
   clock: () => number
 ) => {
   let sends: SendSnapshot = new Map();
-  const listeners = new Set<() => void>();
+  const { notify, subscribe } = createListeners();
 
   const publish = (next: SendSnapshot) => {
     sends = next;
-    for (const listener of listeners) {
-      listener();
-    }
+    notify();
   };
 
   const advance = (id: OutboxId, event: SendEvent) => {
@@ -38,12 +37,7 @@ const makeSendTracker = (
 
   return {
     snapshot: () => sends,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
     track: (send: NewSend) => {
       const phase = firstPhase(send);
       publish(new Map(sends).set(send.outboxId, { ...send, phase }));

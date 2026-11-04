@@ -95,9 +95,6 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           subject: "Rich",
           snippet: "Rich body",
           internalDate: new Date(2000),
-          folder: "inbox",
-          unread: false,
-          starred: true,
         },
         {
           providerMessageId: "1800000001",
@@ -113,9 +110,6 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           subject: "Plain",
           snippet: "Plain body",
           internalDate: new Date(1000),
-          folder: "inbox",
-          unread: true,
-          starred: false,
         },
       ]);
       expect(rich?.body).toEqual({
@@ -337,7 +331,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         '"Friend Bcc: thief@example.com" <friend@example.com>'
       );
       expect(stored?.subject).toBe("Hi X-Injected: yes");
-      expect(stored?.folder).toBe("sent");
+      expect(stored?.labelIds).toContain("SENT");
     })
   );
 

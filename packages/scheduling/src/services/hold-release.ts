@@ -5,8 +5,8 @@ import {
 import { Database } from "@avazal/db/client";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { MailboxRelease } from "@avazal/mail/disconnect-mailbox";
-import { HoldStateTag, isLiveHold } from "@avazal/schema/holds";
-import { DateTime, Effect, Schema } from "effect";
+import { type HoldStateTag, isLiveHold } from "@avazal/schema/holds";
+import { DateTime, Effect } from "effect";
 import { moveHold, releasedState } from "../domain/hold";
 import { type HoldRow, holdRows, writeHoldState } from "../repositories/holds";
 
@@ -23,8 +23,6 @@ export type ReleaseHolds = (
   to: "Released" | "Expired"
 ) => Effect.Effect<number>;
 
-const decodeState = Schema.decodeUnknownSync(HoldStateTag);
-
 export const isLiveRow = (row: HoldRow) => isLiveHold(row.state);
 
 export const makeHoldRelease = (
@@ -37,7 +35,7 @@ export const makeHoldRelease = (
     changes: Partial<Pick<HoldRow, "etag">> = {}
   ) =>
     Effect.gen(function* () {
-      const state = yield* Effect.orDie(moveHold(decodeState(row.state), to));
+      const state = yield* Effect.orDie(moveHold(row.state, to));
       const updatedAt = yield* DateTime.nowAsDate;
       yield* write(row, { state, ...changes, updatedAt });
     });
@@ -47,7 +45,7 @@ export const makeHoldRelease = (
       rows,
       (row) =>
         calendar
-          .deleteEvent(row.accountId, row.calendarId, {
+          .deleteEvent(row.accountId, row.googleCalendarId, {
             id: row.googleEventId,
             etag: row.etag ?? undefined,
           })
@@ -55,9 +53,7 @@ export const makeHoldRelease = (
             Effect.catchTag("EventChanged", () =>
               Effect.logInfo("hold changed in Google, left in place")
             ),
-            Effect.zipRight(
-              settle(row, releasedState(decodeState(row.state), to))
-            ),
+            Effect.zipRight(settle(row, releasedState(row.state, to))),
             Effect.as(true),
             Effect.catchAll((error) =>
               Effect.logWarning("hold release failed").pipe(

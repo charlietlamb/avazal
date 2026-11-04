@@ -6,13 +6,13 @@ import {
 } from "@avazal/schema/calendar-api";
 import { Schema } from "effect";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
-import { jsonBody, request } from "@/mail/mail-api";
+import { jsonBody, request, requestJson } from "@/lib/api";
 
-const decodeEvents = Schema.decodeUnknownSync(Schema.Array(CalendarEventView));
-const decodeCalendars = Schema.decodeUnknownSync(Schema.Array(CalendarView));
-const decodeDetail = Schema.decodeUnknownSync(CalendarEventDetail);
+const Calendars = Schema.Array(CalendarView);
+const eventPath = (eventId: string) =>
+  `/v1/calendar/events/${encodeURIComponent(eventId)}`;
 
-export const fetchCalendarEvents = async (
+export const fetchCalendarEvents = (
   { from, to, timeZone }: CalendarWindow,
   signal?: AbortSignal
 ) => {
@@ -21,40 +21,32 @@ export const fetchCalendarEvents = async (
     to: to.toISOString(),
     timeZone,
   });
-  const response = await request(`/v1/calendar/events?${query}`, { signal });
-  return decodeEvents(await response.json());
+  return requestJson(
+    Schema.Array(CalendarEventView),
+    `/v1/calendar/events?${query}`,
+    { signal }
+  );
 };
 
-export const fetchCalendars = async (signal?: AbortSignal) => {
-  const response = await request("/v1/calendar/calendars", { signal });
-  return decodeCalendars(await response.json());
-};
+export const fetchCalendars = (signal?: AbortSignal) =>
+  requestJson(Calendars, "/v1/calendar/calendars", { signal });
 
-export const selectCalendars = async (calendarIds: readonly string[]) => {
-  const response = await request(
+export const selectCalendars = (calendarIds: readonly string[]) =>
+  requestJson(
+    Calendars,
     "/v1/calendar/calendars/selection",
     jsonBody("PUT", { calendarIds })
   );
-  return decodeCalendars(await response.json());
-};
 
-export const fetchEventDetail = async (
-  eventId: string,
-  signal?: AbortSignal
-) => {
-  const response = await request(
-    `/v1/calendar/events/${encodeURIComponent(eventId)}`,
-    { signal }
-  );
-  return decodeDetail(await response.json());
-};
+export const fetchEventDetail = (eventId: string, signal?: AbortSignal) =>
+  requestJson(CalendarEventDetail, eventPath(eventId), { signal });
 
 export const respondToEvent = async (
   eventId: string,
   response: EventResponse
 ) => {
   await request(
-    `/v1/calendar/events/${encodeURIComponent(eventId)}/response`,
+    `${eventPath(eventId)}/response`,
     jsonBody("PUT", { response })
   );
 };

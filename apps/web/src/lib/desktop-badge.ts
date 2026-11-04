@@ -1,8 +1,8 @@
 import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
 import type { InboxPage } from "@avazal/schema/mail";
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { isDirect } from "@/chat/chat-directory";
-import { isSidebarKey } from "@/chat/chat-queries";
+import { isSidebarKey } from "@/chat/chat-keys";
 import { INBOX_KEY } from "@/mail/mail-queries";
 
 export interface BadgeParts {
@@ -44,6 +44,10 @@ const sidebarAttention = (queryClient: QueryClient) => {
     ? null
     : pages.reduce((total, page) => total + chatAttention(page.rows), 0);
 };
+
+export const affectsBadge = (queryKey: QueryKey) =>
+  isSidebarKey(queryKey) ||
+  (queryKey[0] === INBOX_KEY[0] && queryKey[1] === INBOX_KEY[1]);
 
 export const readBadgeParts = (
   queryClient: QueryClient,

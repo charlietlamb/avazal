@@ -7,7 +7,6 @@ import {
   pgTable,
   primaryKey,
   text,
-  unique,
 } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed, searchTerms } from "../crypto/columns";
@@ -47,11 +46,6 @@ export const chatMessage = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.conversationId, table.externalId] }),
-    unique("chat_messages_key_org_key").on(
-      table.conversationId,
-      table.externalId,
-      table.organizationId
-    ),
     sameTenant(
       "chat_messages_conversation_fk",
       [table.conversationId, table.organizationId],

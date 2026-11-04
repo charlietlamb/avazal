@@ -4,7 +4,6 @@ import { ComposeDrafts, MailDrafts } from "./sealed-drafts";
 import { AttachmentObjects } from "./sealed-objects";
 import {
   MailBodies,
-  MailLabels,
   MailMessages,
   MailOutbox,
   MailThreads,
@@ -15,7 +14,6 @@ export const MailSealedTables: readonly AnySealedTable[] = [
   MailThreads,
   MailBodies,
   MailOutbox,
-  MailLabels,
   MailDrafts,
   ComposeDrafts,
 ];

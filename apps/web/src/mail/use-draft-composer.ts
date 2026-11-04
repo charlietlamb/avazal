@@ -17,13 +17,9 @@ import {
   useState,
 } from "react";
 import { toAppError } from "@/errors/app-error";
-import {
-  type ErrorMeta,
-  handledInline,
-  INLINE_ERRORS,
-} from "@/errors/error-policy";
+import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
-import { isPlainEnter } from "@/mail/compose-recipients";
+import { isPlainEnter } from "@/lib/modifier-keys";
 import {
   type DraftSegment,
   emptyGapIds,
@@ -53,7 +49,7 @@ import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
 import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
 import { useReplyRecipients } from "@/mail/use-reply-recipients";
-import { type SendCheckSource, useSendGate } from "@/mail/use-send-gate";
+import { type SendCheckSource, useGatedSend } from "@/mail/use-send-gate";
 import { plainObjectText, useObjectPicker } from "@/objects/object-picker";
 
 const REPLY_ERRORS: ErrorMeta = {
@@ -74,18 +70,13 @@ const draftNote = ({
   discardFailed,
   reason,
   regenerationFailed,
-  sendFailed,
 }: {
   readonly discardFailed: boolean;
   readonly reason: string | null;
   readonly regenerationFailed: boolean;
-  readonly sendFailed: boolean;
 }) => {
   if (discardFailed) {
     return "Couldn't discard. Try again.";
-  }
-  if (sendFailed) {
-    return "Couldn't send. Try again.";
   }
   if (reason === null && regenerationFailed) {
     return "Couldn't regenerate. Your draft is unchanged.";
@@ -93,7 +84,6 @@ const draftNote = ({
   return reason;
 };
 
-const STILL_UPLOADING = "Wait for attachments to finish uploading.";
 const NOTHING_TO_SEND = "Write a reply to send.";
 
 export function useDraftComposer({
@@ -166,38 +156,21 @@ export function useDraftComposer({
     request: () =>
       Promise.resolve({ _tag: "reply", threadId: detail.thread.id, reply }),
   });
-  const verdictGate = useSendGate(() => replyCheck(initial));
-  watchReply.current = () => verdictGate.watch(replyCheck(latest.current));
-  const [held, setHeld] = useState<string | null>(null);
-  const send = useMutation({
-    mutationFn: async ({
-      reply,
-      sendAt,
-    }: {
-      readonly reply: ReplyRequest;
-      readonly sendAt: Date | undefined;
-    }) => {
-      const outcome = await verdictGate.review(replySource(reply));
-      if (outcome.kind === "held") {
-        return outcome;
-      }
-      autosave.drop();
-      await drafts.send(detail.thread.id, {
-        ...reply,
-        acknowledged: outcome.acknowledged,
-        ...(sendAt === undefined ? {} : { sendAt }),
-      });
-      return outcome;
-    },
-    onMutate: () => setHeld(null),
-    onSuccess: (outcome) => {
-      if (outcome.kind === "held") {
-        setHeld(outcome.notice);
-      }
-    },
+  const gated = useGatedSend({
+    failureNotice: () => "Couldn't send. Try again.",
+    initial: () => replyCheck(initial),
     meta: REPLY_ERRORS,
+    prepare: (reply: ReplyRequest) =>
+      Promise.resolve({
+        source: replySource(reply),
+        deliver: async (options) => {
+          autosave.drop();
+          await drafts.send(detail.thread.id, { ...reply, ...options });
+        },
+      }),
   });
-  const sent = send.data?.kind === "send";
+  watchReply.current = () => gated.watch(replyCheck(latest.current));
+  const { send, sent } = gated;
 
   const focusOn = (gapId: number | null) => {
     if (gapId !== null && editorRef.current) {
@@ -263,21 +236,18 @@ export function useDraftComposer({
       return;
     }
     if (check.kind === "empty") {
-      setHeld(NOTHING_TO_SEND);
+      gated.setNotice(NOTHING_TO_SEND);
       return;
     }
-    if (attachments.uploading) {
-      setHeld(STILL_UPLOADING);
+    if (check.kind === "stale" || !gated.ready(attachments.uploading)) {
       return;
     }
     const addressed = recipients.commit();
     if (addressed.kind === "blocked") {
-      setHeld(addressed.message);
+      gated.setNotice(addressed.message);
       return;
     }
-    if (check.kind === "ready" && !send.isPending) {
-      send.mutate({ reply: replyRequest(check.reply), sendAt });
-    }
+    send.mutate({ payload: replyRequest(check.reply), sendAt });
   };
 
   const attemptSend = () => submit(undefined);
@@ -378,16 +348,13 @@ export function useDraftComposer({
     note: draftNote({
       discardFailed: discard.isError,
       reason:
-        held ??
+        gated.notice ??
         (attempted ? sendBlockedReason(segments) : null) ??
         heldSendNote(draft.heldSend),
       regenerationFailed: draft.regenerationFailedAt !== null,
-      sendFailed:
-        send.error !== null &&
-        handledInline(REPLY_ERRORS, toAppError(send.error)),
     }),
-    sendDialog: verdictGate.dialog,
-    sendIssues: verdictGate.issues,
+    sendDialog: gated.dialog,
+    sendIssues: gated.issues,
     send,
     sent,
     surface,

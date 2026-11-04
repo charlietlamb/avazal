@@ -1,24 +1,14 @@
 import type { MessageCursor } from "@avazal/chat/chat-provider";
 import { Database } from "@avazal/db/client";
-import {
-  chatConversation,
-  chatMessage,
-  chatSyncState,
-} from "@avazal/db/schema";
+import { chatAccount, chatConversation, chatMessage } from "@avazal/db/schema";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { and, asc, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
-import type { SyncWorkspace } from "./sync-store";
-
-const accountResource = (accountId: ChatAccountId) =>
-  `search:account:${accountId}`;
-const conversationResource = (conversationId: ConversationId) =>
-  `search:conversation:${conversationId}`;
 
 export interface SearchProgress {
   readonly exhausted: boolean;
@@ -26,22 +16,16 @@ export interface SearchProgress {
 
 export interface SearchStoreShape {
   readonly isAccountSeeded: (
-    workspaceId: ChatWorkspaceId,
     accountId: ChatAccountId
   ) => Effect.Effect<boolean>;
-  readonly markAccountSeeded: (
-    workspace: SyncWorkspace,
-    accountId: ChatAccountId
-  ) => Effect.Effect<void>;
+  readonly markAccountSeeded: (accountId: ChatAccountId) => Effect.Effect<void>;
   readonly oldestStored: (
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<MessageCursor>>;
   readonly progress: (
-    workspaceId: ChatWorkspaceId,
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<SearchProgress>>;
   readonly record: (
-    workspace: SyncWorkspace,
     conversationId: ConversationId,
     progress: SearchProgress
   ) => Effect.Effect<void>;
@@ -64,94 +48,59 @@ export const SearchStoreLive = Layer.effect(
       (millis) => new Date(millis)
     );
 
-    const upsert = (
-      workspace: SyncWorkspace,
-      resource: string,
-      columns: {
-        readonly backfillCompletedAt: Date | null;
-        readonly backfillProgressAt: Date;
-      }
-    ) =>
+    const isAccountSeeded = (accountId: ChatAccountId) =>
+      Effect.promise(() =>
+        db
+          .select({ id: chatAccount.id })
+          .from(chatAccount)
+          .where(
+            and(
+              eq(chatAccount.id, accountId),
+              isNotNull(chatAccount.searchSeededAt)
+            )
+          )
+      ).pipe(
+        Effect.map((rows) => rows.length > 0),
+        Effect.withSpan("SearchStore.isAccountSeeded")
+      );
+
+    const markAccountSeeded = (accountId: ChatAccountId) =>
       Effect.flatMap(now, (at) =>
         Effect.promise(() =>
           db
-            .insert(chatSyncState)
-            .values({
-              workspaceId: workspace.id,
-              organizationId: workspace.organizationId,
-              resource,
-              ...columns,
-              updatedAt: at,
-            })
-            .onConflictDoUpdate({
-              target: [chatSyncState.workspaceId, chatSyncState.resource],
-              set: { ...columns, updatedAt: at },
-            })
+            .update(chatAccount)
+            .set({ searchSeededAt: at })
+            .where(eq(chatAccount.id, accountId))
         )
-      ).pipe(Effect.asVoid);
-
-    const isAccountSeeded = (
-      workspaceId: ChatWorkspaceId,
-      accountId: ChatAccountId
-    ) =>
-      Effect.promise(() =>
-        db
-          .select({ resource: chatSyncState.resource })
-          .from(chatSyncState)
-          .where(
-            and(
-              eq(chatSyncState.workspaceId, workspaceId),
-              eq(chatSyncState.resource, accountResource(accountId)),
-              isNotNull(chatSyncState.backfillCompletedAt)
-            )
-          )
-      ).pipe(Effect.map((rows) => rows.length > 0));
-
-    const markAccountSeeded = (
-      workspace: SyncWorkspace,
-      accountId: ChatAccountId
-    ) =>
-      Effect.flatMap(now, (at) =>
-        upsert(workspace, accountResource(accountId), {
-          backfillProgressAt: at,
-          backfillCompletedAt: at,
-        })
-      );
+      ).pipe(Effect.asVoid, Effect.withSpan("SearchStore.markAccountSeeded"));
 
     const seededConversations = (workspaceId: ChatWorkspaceId) =>
       Effect.promise(() =>
         db
           .select({ externalId: chatConversation.externalId })
-          .from(chatSyncState)
-          .innerJoin(
-            chatConversation,
-            eq(
-              chatSyncState.resource,
-              sql`'search:conversation:' || ${chatConversation.id}`
-            )
-          )
+          .from(chatConversation)
           .where(
             and(
-              eq(chatSyncState.workspaceId, workspaceId),
-              like(chatSyncState.resource, "search:conversation:%")
+              eq(chatConversation.workspaceId, workspaceId),
+              isNotNull(chatConversation.searchProgressAt)
             )
           )
       ).pipe(
-        Effect.map((rows) => rows.map((row) => ExternalId.make(row.externalId)))
+        Effect.map((rows) =>
+          rows.map((row) => ExternalId.make(row.externalId))
+        ),
+        Effect.withSpan("SearchStore.seededConversations")
       );
 
-    const progress = (
-      workspaceId: ChatWorkspaceId,
-      conversationId: ConversationId
-    ) =>
+    const progress = (conversationId: ConversationId) =>
       Effect.promise(() =>
         db
-          .select({ completedAt: chatSyncState.backfillCompletedAt })
-          .from(chatSyncState)
+          .select({ completedAt: chatConversation.searchCompletedAt })
+          .from(chatConversation)
           .where(
             and(
-              eq(chatSyncState.workspaceId, workspaceId),
-              eq(chatSyncState.resource, conversationResource(conversationId))
+              eq(chatConversation.id, conversationId),
+              isNotNull(chatConversation.searchProgressAt)
             )
           )
       ).pipe(
@@ -162,20 +111,22 @@ export const SearchStoreLive = Layer.effect(
               exhausted: found.completedAt !== null,
             })
           )
-        )
+        ),
+        Effect.withSpan("SearchStore.progress")
       );
 
-    const record = (
-      workspace: SyncWorkspace,
-      conversationId: ConversationId,
-      next: SearchProgress
-    ) =>
+    const record = (conversationId: ConversationId, next: SearchProgress) =>
       Effect.flatMap(now, (at) =>
-        upsert(workspace, conversationResource(conversationId), {
-          backfillProgressAt: at,
-          backfillCompletedAt: next.exhausted ? at : null,
-        })
-      );
+        Effect.promise(() =>
+          db
+            .update(chatConversation)
+            .set({
+              searchProgressAt: at,
+              searchCompletedAt: next.exhausted ? at : null,
+            })
+            .where(eq(chatConversation.id, conversationId))
+        )
+      ).pipe(Effect.asVoid, Effect.withSpan("SearchStore.record"));
 
     const oldestStored = (conversationId: ConversationId) =>
       Effect.promise(() =>
@@ -199,7 +150,8 @@ export const SearchStoreLive = Layer.effect(
               messageId: ExternalId.make(found.messageId),
             })
           )
-        )
+        ),
+        Effect.withSpan("SearchStore.oldestStored")
       );
 
     return SearchStore.of({

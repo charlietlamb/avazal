@@ -30,21 +30,49 @@ const readFit = (
   };
 };
 
+const sameFit = (left: TabFit, right: TabFit) =>
+  left.available === right.available &&
+  left.gap === right.gap &&
+  left.more === right.more &&
+  left.widths.size === right.widths.size &&
+  [...left.widths].every(([key, width]) => right.widths.get(key) === width);
+
+const knownFits = new Map<string, TabFit>();
+
+interface Measured {
+  readonly content: string;
+  readonly fit: TabFit;
+}
+
 export function useTabFit(content: string) {
   const [nav, setNav] = useState<HTMLElement | null>(null);
   const [ruler, setRuler] = useState<HTMLElement | null>(null);
   const [trailing, setTrailing] = useState<HTMLElement | null>(null);
-  const [fit, setFit] = useState<TabFit | null>(null);
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const fit =
+    measured?.content === content
+      ? measured.fit
+      : (knownFits.get(content) ?? null);
   useLayoutEffect(() => {
     if (!(nav && ruler && content)) {
       return;
     }
-    const measure = () => setFit(readFit(nav, ruler, trailing));
+    const measure = () => {
+      const next = readFit(nav, ruler, trailing);
+      knownFits.set(content, next);
+      setMeasured((current) =>
+        current?.content === content && sameFit(current.fit, next)
+          ? current
+          : { content, fit: next }
+      );
+    };
     const targets = [nav, ruler, trailing].filter(
       (element): element is HTMLElement => element !== null
     );
     const stop = observeResize(targets, measure);
-    measure();
+    if (!knownFits.has(content)) {
+      measure();
+    }
     return stop;
   }, [content, nav, ruler, trailing]);
   return { fit, nav: setNav, ruler: setRuler, trailing: setTrailing };

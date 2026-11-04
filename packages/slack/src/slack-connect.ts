@@ -6,9 +6,10 @@ import type {
   ConnectResult,
 } from "@avazal/schema/chat-connect";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect, Option, Schema } from "effect";
+import { nextCursor } from "./cursor-pages";
 import { AuthTest } from "./schemas/auth-test";
-import { ConversationInfo, Empty, UserInfo } from "./schemas/responses";
+import { ConversationInfo, Empty, paged, UserInfo } from "./schemas/responses";
 import { mapWriteError } from "./slack-writes";
 import type { Caller, SlackWireShape } from "./wire";
 
@@ -47,9 +48,7 @@ const Listing = Schema.Struct({
       ),
     })
   ),
-  response_metadata: Schema.optional(
-    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
-  ),
+  ...paged,
 });
 const Result = Schema.Struct({
   invite_id: Schema.optional(ExternalId),
@@ -157,7 +156,7 @@ export const makeSlackConnect = (wire: SlackWireShape) => {
             )
             .map((item) => item.accepting_team),
         })),
-        nextCursor: result.response_metadata?.next_cursor?.trim() || null,
+        nextCursor: Option.getOrNull(nextCursor(result)),
       } satisfies ConnectInvites;
     }).pipe(
       Effect.mapError((error) =>

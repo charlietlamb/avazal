@@ -1,7 +1,8 @@
+import { OutboxSource, OutboxStatus } from "@avazal/schema/outbox";
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text } from "drizzle-orm/pg-core";
 import { user } from "../auth/users";
-import { instant, organizationId, sameTenant } from "../columns";
+import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 import { mailAccount } from "./accounts";
 
@@ -44,6 +45,7 @@ export const mailOutbox = pgTable(
       [table.accountId, table.userId],
       [mailAccount.id, mailAccount.userId]
     ),
+    index("mail_outbox_account_idx").on(table.accountId),
     index("mail_outbox_status_send_at_idx").on(table.status, table.sendAt),
     index("mail_outbox_provider_message_idx")
       .on(table.providerMessageId)
@@ -51,5 +53,7 @@ export const mailOutbox = pgTable(
     index("mail_outbox_unsettled_idx")
       .on(table.updatedAt)
       .where(sql`${table.settledAt} is null`),
+    oneOf("mail_outbox_status_check", table.status, OutboxStatus.literals),
+    oneOf("mail_outbox_source_check", table.source, OutboxSource.literals),
   ]
 );

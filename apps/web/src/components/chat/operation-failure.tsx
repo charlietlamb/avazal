@@ -2,7 +2,7 @@ import type { OperationReceipt } from "@avazal/schema/chat-operation-result";
 import { Button } from "@avazal/ui/components/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { workspaceKey } from "@/chat/chat-queries";
+import { chatKeys } from "@/chat/chat-keys";
 import { failureReason } from "@/chat/composer/send-failure";
 import {
   fetchOperationReceipt,
@@ -43,7 +43,9 @@ export function OperationFailure({
         onRejected?.();
       }
       if (receipt.outcome._tag === "Succeeded") {
-        await client.invalidateQueries({ queryKey: workspaceKey(workspaceId) });
+        await client.invalidateQueries({
+          queryKey: chatKeys.workspace(workspaceId),
+        });
         onConfirmed();
       }
     },

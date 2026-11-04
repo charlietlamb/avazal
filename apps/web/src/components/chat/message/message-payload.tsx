@@ -14,10 +14,9 @@ import { taskPreviewsOf } from "@/chat/task-preview";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chips";
-import { ImageAttachment } from "@/components/chat/image-attachment";
-import { ImageGrid } from "@/components/chat/image-grid";
 import { LinkScreenshots } from "@/components/chat/link-screenshots";
 import { EditedMark } from "@/components/chat/message/edited-mark";
+import { MessageImages } from "@/components/chat/message/message-images";
 import { ReactionPills } from "@/components/chat/reaction-pills";
 import { LinkTasks } from "@/components/chat/rich/link-tasks";
 import { LinkTitles, linkTitlesOf } from "@/components/chat/rich/link-titles";
@@ -42,18 +41,6 @@ const isSnippetFile = (file: ChatFile) =>
 
 const isChipFile = (file: ChatFile) =>
   !(isImageFile(file) || isVideoFile(file) || isSnippetFile(file));
-
-function MessageImages({ files }: { readonly files: readonly ChatFile[] }) {
-  const [only, ...rest] = files;
-  if (only === undefined) {
-    return null;
-  }
-  return rest.length === 0 ? (
-    <ImageAttachment file={only} />
-  ) : (
-    <ImageGrid files={files} />
-  );
-}
 
 const showsContent = (message: ChatMessage) =>
   sharedMessageContent(message).blocks.length > 0 &&
