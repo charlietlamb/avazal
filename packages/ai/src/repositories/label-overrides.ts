@@ -8,7 +8,7 @@ import {
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import { isInbound } from "@avazal/mail/provider-labels";
-import { LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
+import { type LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
@@ -18,7 +18,6 @@ import { SmartLabelOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
 
-const decodeMode = Schema.decodeUnknownSync(LabelOverrideMode);
 const decodeLabelId = Schema.decodeUnknownSync(SmartLabelId);
 const ALWAYS_PROBABILITY = 1;
 
@@ -46,12 +45,7 @@ export const senderLabelOverrides = (
         .where(and(eq(smartLabelOverride.accountId, accountId), sender))
         .then(
           (rows) =>
-            new Map(
-              rows.map((row) => [
-                decodeLabelId(row.labelId),
-                decodeMode(row.mode),
-              ])
-            )
+            new Map(rows.map((row) => [decodeLabelId(row.labelId), row.mode]))
         )
     );
   });

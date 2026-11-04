@@ -19,7 +19,7 @@ export const chatAccount = pgTable(
     }),
     memberExternalId: text("member_external_id").notNull(),
     scope: text("scope"),
-    status: text("status").notNull(),
+    status: text("status").$type<typeof ChatAccountStatus.Type>().notNull(),
     permissionRequestedAt: instant("permission_requested_at"),
     importSeenAt: instant("import_seen_at"),
     searchSeededAt: instant("search_seeded_at"),

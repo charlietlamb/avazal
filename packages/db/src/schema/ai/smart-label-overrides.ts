@@ -13,7 +13,7 @@ export const smartLabelOverride = pgTable(
     organizationId: organizationId(),
     senderEmail: sealed("sender_email").notNull(),
     senderLookup: lookup("sender_lookup").notNull(),
-    mode: text("mode").notNull(),
+    mode: text("mode").$type<typeof LabelOverrideMode.Type>().notNull(),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

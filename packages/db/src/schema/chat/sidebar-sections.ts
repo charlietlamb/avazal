@@ -23,7 +23,7 @@ export const chatSidebarSection = pgTable(
     organizationId: organizationId(),
     workspaceId: text("workspace_id").notNull(),
     externalId: text("external_id"),
-    type: text("type").notNull(),
+    type: text("type").$type<typeof SidebarSectionType.Type>().notNull(),
     name: sealed("name"),
     emoji: sealed("emoji"),
     position: integer("position").notNull(),

@@ -1,8 +1,7 @@
 import { mailOutbox } from "@avazal/db/schema";
-import { OutboxStatus } from "@avazal/schema/outbox";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 import { toMailAccountId } from "../domain/account";
 import type { MailEvent } from "../domain/events";
 import { appendEvents, type Tx } from "./events";
@@ -16,13 +15,11 @@ import {
 } from "./outbox-rows";
 import { MailOutbox } from "./sealed-tables";
 
-const decodeStatus = Schema.decodeUnknownSync(OutboxStatus);
-
 const updatedEvent = (row: OutboxRow): MailEvent => ({
   _tag: "outbox.updated",
   accountId: toMailAccountId(row.accountId),
   outboxId: decodeOutboxId(row.id),
-  status: decodeStatus(row.status),
+  status: row.status,
   sendAt: row.sendAt,
   attempts: row.attempts,
 });
@@ -96,7 +93,10 @@ export const makeOutboxTransitions = Effect.gen(function* () {
                 const rows = await tx
                   .insert(mailOutbox)
                   .values(
-                    values.map((row) => ({ ...row, status: "scheduled" }))
+                    values.map((row) => ({
+                      ...row,
+                      status: "scheduled" as const,
+                    }))
                   )
                   .returning();
                 return recordUpdates(tx, rows, entry.now);

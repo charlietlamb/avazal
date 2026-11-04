@@ -11,7 +11,7 @@ export const chatLater = pgTable(
     conversationId: text("conversation_id").notNull(),
     messageId: text("message_id").notNull(),
     organizationId: organizationId(),
-    state: text("state").notNull(),
+    state: text("state").$type<typeof LaterState.Type>().notNull(),
     remindAt: instant("remind_at"),
     savedAt: instant("saved_at").notNull(),
     updatedAt: instant("updated_at").notNull(),

@@ -15,7 +15,7 @@ export const mailOutbox = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     accountId: text("account_id").notNull(),
-    source: text("source").notNull(),
+    source: text("source").$type<typeof OutboxSource.Type>().notNull(),
     sourceId: text("source_id").notNull(),
     message: sealed("message").notNull(),
     acknowledged: text("acknowledged")
@@ -23,7 +23,7 @@ export const mailOutbox = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     messageId: text("message_id").notNull().unique(),
-    status: text("status").notNull(),
+    status: text("status").$type<typeof OutboxStatus.Type>().notNull(),
     sendAt: instant("send_at").notNull(),
     attempts: integer("attempts").notNull().default(0),
     claimedAt: instant("claimed_at"),
