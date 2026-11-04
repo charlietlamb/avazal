@@ -156,6 +156,22 @@ queue_arn() {
   aws_ sqs get-queue-attributes --queue-url "$1" --attribute-names QueueArn --query Attributes.QueueArn --output text
 }
 
+known_queue_arn() {
+  local url="$1" name="$2" account="$3"
+  queue_arn "$url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${name}"
+}
+
+ensure_queue_pair() {
+  local name="$1" dlq="$2" account="$3" dlq_extra="$4" queue_extra="$5" dlq_url dlq_arn url
+  dlq_url="$(ensure_queue "$dlq" "$(jq -cn --argjson extra "$dlq_extra" '$extra + {MessageRetentionPeriod: "1209600"}')")"
+  dlq_arn="$(known_queue_arn "$dlq_url" "$dlq" "$account")"
+  url="$(ensure_queue "$name" "$(jq -cn --arg dlq "$dlq_arn" --argjson extra "$queue_extra" '$extra + {
+    VisibilityTimeout: "60",
+    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
+  }')")"
+  echo "$dlq_url $url $(known_queue_arn "$url" "$name" "$account")"
+}
+
 ensure_bucket_setting() {
   local bucket="$1" label="$2" current="$3" desired="$4"
   shift 4
@@ -421,10 +437,10 @@ ensure_compute() {
 }
 
 main() {
-  local account dlq_url dlq_arn queue_url queue_arn_value scheduler_role_arn
-  local ai_dlq_url ai_dlq_arn ai_queue_url ai_queue_arn
-  local ai_backfill_dlq_url ai_backfill_dlq_arn ai_backfill_queue_url ai_backfill_queue_arn
-  local outbox_dlq_url outbox_dlq_arn outbox_queue_url outbox_queue_arn
+  local account dlq_url queue_url queue_arn_value scheduler_role_arn pair
+  local ai_dlq_url ai_queue_url ai_queue_arn
+  local ai_backfill_dlq_url ai_backfill_queue_url ai_backfill_queue_arn
+  local outbox_dlq_url outbox_queue_url outbox_queue_arn
   local task_role_arn data_key_arn queue
   account="$(account_id)"
   task_role_arn="arn:aws:iam::${account}:role/${TASK_ROLE}"
@@ -434,39 +450,15 @@ main() {
   data_key_arn="$(ensure_kms_key "$DATA_KEY_ALIAS" "Avazal data master key: wraps per-scope data keys" \
     "$(key_policy "$account" "$(data_key_usage "$task_role_arn")")")"
 
-  dlq_url="$(ensure_queue "$DLQ" '{"FifoQueue":"true","MessageRetentionPeriod":"1209600"}')"
-  dlq_arn="$(queue_arn "$dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${DLQ}")"
-  queue_url="$(ensure_queue "$QUEUE" "$(jq -cn --arg dlq "$dlq_arn" '{
-    FifoQueue: "true", ContentBasedDeduplication: "true", VisibilityTimeout: "60",
-    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
-  }')")"
-  queue_arn_value="$(queue_arn "$queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${QUEUE}")"
-
-  ai_dlq_url="$(ensure_queue "$AI_DLQ" '{"MessageRetentionPeriod":"1209600"}')"
-  ai_dlq_arn="$(queue_arn "$ai_dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_DLQ}")"
-  ai_queue_url="$(ensure_queue "$AI_QUEUE" "$(jq -cn --arg dlq "$ai_dlq_arn" '{
-    VisibilityTimeout: "60",
-    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
-  }')")"
-  ai_queue_arn="$(queue_arn "$ai_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_QUEUE}")"
-
-  ai_backfill_dlq_url="$(ensure_queue "$AI_BACKFILL_DLQ" '{"MessageRetentionPeriod":"1209600"}')"
-  ai_backfill_dlq_arn="$(queue_arn "$ai_backfill_dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_BACKFILL_DLQ}")"
-  ai_backfill_queue_url="$(ensure_queue "$AI_BACKFILL_QUEUE" "$(jq -cn --arg dlq "$ai_backfill_dlq_arn" '{
-    VisibilityTimeout: "60",
-    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
-  }')")"
-  ai_backfill_queue_arn="$(queue_arn "$ai_backfill_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${AI_BACKFILL_QUEUE}")"
-
-
-  outbox_dlq_url="$(ensure_queue "$OUTBOX_DLQ" '{"MessageRetentionPeriod":"1209600"}')"
-  outbox_dlq_arn="$(queue_arn "$outbox_dlq_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${OUTBOX_DLQ}")"
-  outbox_queue_url="$(ensure_queue "$OUTBOX_QUEUE" "$(jq -cn --arg dlq "$outbox_dlq_arn" '{
-    VisibilityTimeout: "60",
-    RedrivePolicy: ({deadLetterTargetArn: $dlq, maxReceiveCount: 5} | tojson)
-  }')")"
-  outbox_queue_arn="$(queue_arn "$outbox_queue_url" 2>/dev/null || echo "arn:aws:sqs:${REGION}:${account}:${OUTBOX_QUEUE}")"
-
+  pair="$(ensure_queue_pair "$QUEUE" "$DLQ" "$account" '{"FifoQueue":"true"}' \
+    '{"FifoQueue":"true","ContentBasedDeduplication":"true"}')"
+  read -r dlq_url queue_url queue_arn_value <<<"$pair"
+  pair="$(ensure_queue_pair "$AI_QUEUE" "$AI_DLQ" "$account" '{}' '{}')"
+  read -r ai_dlq_url ai_queue_url ai_queue_arn <<<"$pair"
+  pair="$(ensure_queue_pair "$AI_BACKFILL_QUEUE" "$AI_BACKFILL_DLQ" "$account" '{}' '{}')"
+  read -r ai_backfill_dlq_url ai_backfill_queue_url ai_backfill_queue_arn <<<"$pair"
+  pair="$(ensure_queue_pair "$OUTBOX_QUEUE" "$OUTBOX_DLQ" "$account" '{}' '{}')"
+  read -r outbox_dlq_url outbox_queue_url outbox_queue_arn <<<"$pair"
 
   for queue in "$dlq_url" "$queue_url" "$ai_dlq_url" "$ai_queue_url" "$ai_backfill_dlq_url" \
     "$ai_backfill_queue_url" "$outbox_dlq_url" "$outbox_queue_url"; do
