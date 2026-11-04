@@ -20,13 +20,13 @@ export function SidebarSection({
 }) {
   return (
     <div className="flex flex-col">
-      <div className="group/section flex h-8 shrink-0 items-center justify-between pr-1 pl-2">
+      <div className="group/section flex h-7 shrink-0 items-center justify-between pr-1 pl-2">
         <SidebarSectionMenu group={group}>
           <SidebarSectionToggle group={group} />
         </SidebarSectionMenu>
         {action}
       </div>
-      <SidebarMenu className="gap-px">
+      <SidebarMenu className="gap-0">
         {group.rows.map((row) => (
           <ChatSidebarRow
             active={row.conversation.id === activeId}

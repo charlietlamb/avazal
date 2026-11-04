@@ -21,7 +21,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
   }
   return (
     <ChatLink
-      className="group/thread -ml-1 flex h-6 w-fit shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset"
+      className="group/thread -ml-1 flex h-5.5 w-fit shrink-0 items-center gap-2 rounded-md pr-2 pl-1 outline-none hover:bg-alpha-4 hover:ring-1 hover:ring-border hover:ring-inset focus-visible:bg-alpha-4 focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-inset"
       to={{
         kind: "conversation",
         conversationId: message.conversationId,

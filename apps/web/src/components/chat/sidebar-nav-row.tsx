@@ -20,7 +20,11 @@ export function NavRow({
 }) {
   return (
     <SidebarItem>
-      <SidebarItem.Button active={active} render={<ChatLink to={to} />}>
+      <SidebarItem.Button
+        active={active}
+        className="h-6.5"
+        render={<ChatLink to={to} />}
+      >
         <SidebarItem.Icon>{icon}</SidebarItem.Icon>
         <SidebarItem.Label>{label}</SidebarItem.Label>
         {note === undefined ? (

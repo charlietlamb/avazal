@@ -12,7 +12,7 @@ Decisions the boards carry:
 - External DMs: no yellow. The org shows as the same `OrgBadge` as the shared-channel header, and the notice is the neutral strip with a grey globe: "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM."
 - One notice strip component (`Notice variant="strip"`, 36px, under the tab row) for shared, pending, external, read-only and surface-off notices. Where the action has to happen in Slack the action is "Open in Slack ↗" (`<Notice.Action render={<LinkOutLabel to={id} />} />`).
 - Lists of things (pins, list items, bookmarks menu) are flat one-line 36px rows, no cards, hover-only actions in a reserved slot (`List.Actions`).
-- Messages are approved variant A: 36px avatars, 15 / 22 text, 12-hour times (`chatClock`).
+- Messages are compact Option B (see **Compact density**): 32px avatars, 14 / 20 text, 12-hour times (`chatClock`).
 - Narrow pane: the topic truncates first, then the member stack drops to the count. The member stack and every overlapping avatar group use one primitive (`Avatar.Stack`).
 
 ## Hex to token additions
@@ -58,9 +58,9 @@ Generic primitives live in `packages/ui`; everything here needs chat state, icon
 | `ReadOnlyNotice` | `chat/tabs/read-only-notice.tsx` | `noun` ("Canvases"), `to`; eye glyph, "Read only. Canvases are edited in Slack." + `NoticeLinkOut` | canvas tab |
 | `ConversationTab` | `chat/tabs/conversation-tab.tsx` | `active`, `panel`, `count?`, `icon?`, children; a `Tabs.Tab` in `Tabs variant="underline" size="md"` (`packages/ui/src/components/tabs.tsx`) on the panel `Link`, label in `Tabs.Label`, count in `Tabs.Count`: 36px, 13 / 16 medium, 6px icon gap, 14px icon, active `ink` + `shadow-underline`, idle `ink-muted` hover `ink-secondary`, count `ink-subtle` tabular, max 200px truncating | `ConversationTabsBar` |
 | `BOOKMARK_CHIP`, `BOOKMARK_ICON_BUTTON` | `chat/tabs/bookmark-chip.ts` | chip 26px `rounded-sm` `pl-1.5 pr-2`, 6px gap, 12 / 16 medium `ink-muted`, 14px leading tile/icon `ink-faint`, hover `alpha-4`, open `chip` + `ink`; icon button 26px | bookmarks row, folder triggers, add buttons |
-| `Divider` | `packages/ui/src/components/divider.tsx` | `variant: "quiet" \| "strong"`, `Divider.Label`, `Divider.Rule`; label left, 10px gap, 1px rule; `quiet` 40px `pt-4.5 pb-1.5` 12 / 16 medium `ink-subtle` + `border-subtle` (stream passes `data-day-divider`); `strong` 24px 12 / 16 semibold `ink` + `edge` (`data-new-line`) | message stream, thread pane replies rule (replaced `StreamDivider`) |
+| `Divider` | `packages/ui/src/components/divider.tsx` | `variant: "quiet" \| "strong"`, `Divider.Label`, `Divider.Rule`; label left, 10px gap, 1px rule; `quiet` 32px `pt-3 pb-1` 12 / 16 medium `ink-subtle` + `border-subtle` (stream passes `data-day-divider`); `strong` 24px 12 / 16 semibold `ink` + `edge` (`data-new-line`) | message stream, thread pane replies rule (replaced `StreamDivider`) |
 | `JumpToUnread` | `chat/jump-to-unread.tsx` | `count`, `since`, `onJump`, `onMarkRead`; occupies its own centred row above the message scroller (`px-3 py-2`); 32px `brand` pill, `pl-3 pr-1`, 1px inset `brand-key` ring + `shadow-floating`; 12px up arrow, 13 / 16 medium "14 new messages since Yesterday 3:02 PM" (`stampTime`), 1×14px `brand-key` divider, 24px "Mark as read" 12 / 16 medium `primary-foreground/85` + `Kbd variant="brand"` Esc | message stream |
-| `reactionPill` | `chat/reaction-pill.ts` | `{ own, interactive }` → class; 24px `rounded-full` `px-2`, 4px gap, 12 / 16 semibold, 1px inset ring; own `ink/10` + `ink/25` + `ink`, other `alpha-4` + `border` + `ink-muted`; hover `ink/15` / `alpha-8` | `ReactionPills`, add-reaction button |
+| `reactionPill` | `chat/reaction-pill.ts` | `{ own, interactive }` → class; 22px `rounded-full` `px-2`, 4px gap, 12 / 16 semibold, 1px inset ring; own `ink/10` + `ink/25` + `ink`, other `alpha-4` + `border` + `ink-muted`; hover `ink/15` / `alpha-8` | `ReactionPills`, add-reaction button |
 | `EmptyState variant="surface"` | `packages/ui/src/components/empty-state.tsx` | `EmptyState.Icon`, `.Title`, `.Description`, `.Actions`; centred in `flex-1`, `pb-6`, 6px gap; 20px `ink-faint` glyph, `pt-1` 13 / 20 medium `ink-body` title, 12 / 16 `ink-faint` copy (max 400px), `pt-2.5` action | pins empty / off, canvas off, files off, list off / error, huddles off (replaced `SurfaceOff`) |
 | `SurfaceLinkOut` | `chat/surfaces/surface-link-out.tsx` | `to`; 28px `Button variant="line" size="mail"` look, "Open in Slack ↗" | surface `EmptyState.Actions` |
 | Intro and state buttons | `Button variant="line" size="mail"` | 28px, `rounded-control`, 13 / 16 | View profile, Conversation details, Channel details, Add people ↗, Edit profile, Set a status, Try again |
@@ -147,8 +147,8 @@ Step 6; `rejectionReason` still wins when the server gives one.
 
 | Element | Value |
 |---|---|
-| Stream | `flex-col justify-end`, `pb-1`. Messages are `StreamMessage` variant A: `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` with a 1px `avatar-edge`, header 20px: 15 / 22 bold `ink` name + 12 / 16 `ink-subtle` 12-hour time; body 15 / 22 `ink-body`; grouped follow-ups (`FollowUpMessage`) `pt-0.5 pb-1.5` with an empty 36px gutter. |
-| Thread summary | 24px row, 8px gap: `Avatar.Stack` (20) of reply faces, "3 replies" 13 / 16 semibold `ink-menu` (not blue), "Last reply yesterday at 6:02 PM" 12 / 16 `ink-subtle`. |
+| Stream | `flex-col justify-end`, `pb-1`. Messages are `StreamMessage`: `px-6 pt-1.5 pb-1.5`, 8px gap, 32px avatar `rounded-md` with a 1px `avatar-edge`, header 20px: 14 / 20 semibold `ink` name + 12 / 16 `ink-faint` 12-hour time; body 14 / 20 `ink-body`; grouped follow-ups (`FollowUpMessage`) `pt-1` with an empty 32px gutter. |
+| Thread summary | 22px row, 8px gap: `Avatar.Stack` (20) of reply faces, "3 replies" 13 / 16 semibold `ink-menu` (not blue), "Last reply yesterday at 6:02 PM" 12 / 16 `ink-subtle`. |
 | Files in a message | 24px chips: `alpha-4`, 1px `chip` ring, `rounded-sm`, `pl-1.5 pr-2`, 13px kind glyph, 12 / 16 medium `ink-menu` name + `ink-subtle` size (`FileChip`, unchanged API). |
 | Reactions | `reactionPill`: own `ink/10` + `ink/25` + `ink` ("👍 3"), other `alpha-4` + `border` + `ink-muted` ("🔥 1"). |
 | Day divider | `Divider variant="quiet"`: "Yesterday", "Today", "Monday, October 26". |
@@ -360,3 +360,9 @@ The shared `Toast` in the panel stack: done icon, title "Your paragraph was repl
 ### Gaps
 
 Parked until their APIs land. First PR: sync status, Slack people, Editing in Slack, Restore. Second PR: Avazal carets and Viewing or Editing presence. Board 38 and the "Automatic publishing" section above still describe the earlier flow where they differ; this section wins.
+
+## Compact density · 4 November 2026
+
+Charlie chose Option B on Paper Charlie 2 → "Avazal chat · compact" (C0–C8), measured against Slack with the same `#team` content. The boards it replaced are on "Avazal run · superseded". Message text is 14 / 20 (`--text-message`), matching the composer. Rows are `px-6`, 6px top and bottom, 4px before a follow-up. Avatars are 32px, radius 8, with an 8px gap. Extras sit 4px below the text. Reactions and thread summaries are 22px, the add reaction button 28px wide, and quiet day dividers 32px. Thread root is `py-2`, replies `pt-1.5 pb-0.5`. The channel header, tabs and composer don't change. Sidebar rows are 26px with no gap, section labels 28px, sections 12px apart (`sidebar-spec.md`).
+
+Not decided, so not built: mentions-only sidebar counts and the shorter hover bar drawn on C3, C4, C7 and C8. Inline video stays native until boards 111–116 are built.

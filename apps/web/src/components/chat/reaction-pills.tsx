@@ -51,7 +51,7 @@ export function ReactionPills({
     actions.setOverlay("pills-picker", false);
   };
   return (
-    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+    <div className="flex flex-wrap items-center gap-1">
       {reactions.map((reaction) => (
         <Tooltip key={reaction.emoji}>
           <TooltipTrigger
@@ -84,7 +84,7 @@ export function ReactionPills({
             aria-label="Add reaction"
             className={cn(
               reactionPill({ interactive: true, own: false }),
-              "w-8 justify-center text-icon"
+              "w-7 justify-center text-icon"
             )}
           >
             <AddReactionIcon />

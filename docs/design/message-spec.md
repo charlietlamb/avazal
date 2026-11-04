@@ -47,13 +47,13 @@ Owner decisions that override the boards:
 
 | Element | Value |
 |---|---|
-| Row | `px-6 py-1.5`, 10px gap, 36px avatar `rounded-md` 1px `avatar-edge`. The first message of a group that is followed by a grouped follow-up is `pt-1.5 pb-0.5`; a follow-up is `py-0.5`, the last follow-up `pt-0.5 pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
-| Header | `h-5`, `gap-1.5`: name 15 / 22 bold `ink`, `Badge variant="app"`, 12 / 16 `ink-muted` 12-hour time, `(edited)` 12 / 16 `ink-muted`. |
-| Column gaps | header→body `gap-0.5`; with extras (files, reactions, thread, blocks) `gap-1`; rich blocks inside the body `gap-1.5`. |
-| Gutter time | follow-up rows: 36px slot, 10 / 12 `ink-muted` right-aligned, `h-5.5` centred, visible on hover only. |
+| Row | `px-6 py-1.5`, 8px gap, 32px avatar `rounded-md` 1px `avatar-edge`. A message followed by a grouped follow-up has no bottom padding; a follow-up is `pt-1`, and the last in a group adds `pb-1.5`. Hovered, editing or thread-open row `fill-card`. |
+| Header | `h-5`, `gap-1.5`: name 14 / 20 semibold `ink`, `Badge variant="app"`, 12 / 16 `ink-muted` 12-hour time, `(edited)` 12 / 16 `ink-muted`. |
+| Column gaps | header→body none; with extras (files, reactions, thread, blocks) `mt-1`; rich blocks inside the body `gap-1.5`. |
+| Gutter time | follow-up rows: 32px slot, 10 / 12 `ink-muted` right-aligned, `h-5` centred, visible on hover only. |
 | `Badge variant="app"` | `h-4 px-1 rounded-tile bg-chip`, 10 / 12 semibold `ink-muted` `tracking-[0.04em]` "APP". |
-| Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-6 px-2 rounded-full` 12 semibold), add button `w-8 h-6` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
-| Thread summary | `h-7 -ml-1 pl-1 pr-2 rounded-md gap-2 w-fit`: `Avatar.Stack` 20, "3 replies" 13 / 16 semibold `ink-menu`, "Last reply today at 10:02 AM" 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-4 ring-1 ring-border ring-inset`, the last-reply text swaps for "View thread" 12 / 16 `ink-muted` + 12px chevron `ink-muted` in the same slot (no width jump below the row). |
+| Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-5.5 px-2 rounded-full` 12 semibold), add button `w-7 h-5.5` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
+| Thread summary | `h-5.5 -ml-1 pl-1 pr-2 rounded-md gap-2 w-fit`: `Avatar.Stack` 20, "3 replies" 13 / 16 semibold `ink-menu`, "Last reply today at 10:02 AM" 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-4 ring-1 ring-border ring-inset`, the last-reply text swaps for "View thread" 12 / 16 `ink-muted` + 12px chevron `ink-muted` in the same slot (no width jump below the row). |
 | Broadcast reply | `h-4.5 gap-1` above the body: 12px reply glyph `ink-faint`, "replied to a thread:" 12 / 16 `ink-faint`, root text 12 / 16 medium `ink-muted` truncating (`thread.rootPreview` from the API; hidden when null). |
 
 ## Rich text (49) and inline pills (50)

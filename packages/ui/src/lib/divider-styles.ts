@@ -2,7 +2,7 @@ import { createContext } from "react";
 
 export const DIVIDER_VARIANT = {
   quiet: {
-    row: "h-10 pt-4.5 pb-1.5",
+    row: "h-8 pt-3 pb-1",
     label: "font-medium text-ink-subtle",
     rule: "bg-border-subtle",
   },

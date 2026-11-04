@@ -73,6 +73,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
     <SidebarItem.Button
       active={active}
       className={cn(
+        "h-6.5",
         unread && "font-semibold text-ink",
         row.muted && "opacity-60",
         sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"

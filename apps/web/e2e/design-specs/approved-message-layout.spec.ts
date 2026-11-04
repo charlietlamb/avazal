@@ -11,19 +11,27 @@ for (const theme of ["light", "dark"] as const) {
     const messages = page.locator("[data-message]");
     await expect(messages.first()).toBeVisible();
     await expect(page.getByRole("heading", { name: beginning })).toHaveCount(0);
-    await expect(messages.first()).toHaveCSS("column-gap", "10px");
-    await expect(messages.first()).toHaveCSS("height", "50px");
+    await expect(messages.first()).toHaveCSS("column-gap", "8px");
+    await expect(messages.first()).toHaveCSS("height", "46px");
     await expect(page.getByRole("link", { name: replies })).toHaveCSS(
       "height",
-      "24px"
+      "22px"
     );
     await expect(messages.first().locator(".text-message").first()).toHaveCSS(
       "font-size",
-      "15px"
+      "14px"
     );
-    await expect(messages.first().locator(".font-bold").first()).toHaveCSS(
+    await expect(messages.first().locator(".font-semibold").first()).toHaveCSS(
       "font-weight",
-      "700"
+      "600"
+    );
+    await expect(messages.first().locator("img, span").first()).toHaveCSS(
+      "width",
+      "32px"
+    );
+    await expect(page.locator("[data-day-divider]").first()).toHaveCSS(
+      "height",
+      "32px"
     );
     await page.screenshot({ path: info.outputPath(`stream-${theme}.png`) });
     await page.goto("/dev/chat?conversation=chcv_c0design&state=channel-empty");

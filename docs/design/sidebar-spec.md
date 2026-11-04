@@ -138,3 +138,7 @@ Gaps: mute (no write API, link-out), which conversation is syncing now (spinner 
 ## Approved Capy direction · 28 October 2026
 
 Charlie 2 → avazal chat, board `2G6F-0` direction 01 and context board `2GH7-0` supersede the row appearance above: native 13px / 500 labels in `ink-secondary`, 28px rows, 6px corners, 16px glyphs and 18px DM avatars with 11px initials. Section headers are 32px tall with 18px between conversation groups. Active rows use a flat `tab-active` fill without a decorative ring or shadow; keyboard focus retains its distinct focus ring. Unread rows remain semibold. Remove the navigation divider and the Later promotional note. Use the shared SidebarItem styling across chat and mail; preserve their navigation and counts.
+
+## Compact density · 4 November 2026
+
+Chat sidebar rows are 26px (`h-6.5`) with no gap, section labels 28px and sections 12px apart. Text stays 13px. The override lives in the chat rows, so `SIDEBAR_ITEM` stays 28px for mail, calendar and settings. Source: Paper Charlie 2 → "Avazal chat · compact", Option B. Counts are unchanged until Charlie decides on mentions only.
