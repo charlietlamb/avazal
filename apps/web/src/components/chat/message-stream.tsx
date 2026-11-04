@@ -155,6 +155,7 @@ export function MessageStream({
         >
           {edge}
           <VirtualRows
+            key={conversation.id}
             linked={target}
             renderRow={(row) => {
               const item = items[row];
