@@ -2,6 +2,7 @@ import type {
   SlackHistoryRequest,
   SlackImportStatuses,
   SlackThreadRequest,
+  SlackTypingRequest,
   SlackWorkspaceRef,
 } from "@avazal/schema/desktop";
 import { Cause, Effect, type Layer, type ManagedRuntime, Stream } from "effect";
@@ -11,6 +12,7 @@ import { SlackImport } from "./import";
 import { ImportApi } from "./import-api";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
+import { SlackLive } from "./slack-live";
 import { SlackSnapshotSync } from "./snapshot-sync";
 import type { SlackView } from "./view";
 
@@ -95,7 +97,14 @@ export const makeDesktopSlack = ({
   const syncSnapshots = () =>
     run(Effect.flatMap(SlackSnapshotSync, (sync) => sync.syncNow));
 
-  const clearView = Effect.tryPromise(() => view.clear());
+  const withLive = (
+    use: (live: typeof SlackLive.Service) => Effect.Effect<void>
+  ) => run(Effect.flatMap(SlackLive, use));
+
+  const clearView = Effect.zipRight(
+    Effect.flatMap(SlackLive, (live) => live.disconnectAll),
+    Effect.tryPromise(() => view.clear())
+  );
 
   const forgetIfNoSlack = () =>
     run(
@@ -120,7 +129,10 @@ export const makeDesktopSlack = ({
     sync: (force: boolean) => {
       syncSnapshots();
       withImport((slack) => slack.refresh(force));
+      withLive((live) => live.connect);
     },
+    typing: (request: SlackTypingRequest) =>
+      withLive((live) => live.typing(request)),
     importHistory: (request: SlackHistoryRequest) =>
       withImport((slack) => slack.focus({ _tag: "History", ...request })),
     importThread: (request: SlackThreadRequest) =>
@@ -128,6 +140,7 @@ export const makeDesktopSlack = ({
     requestStatus: publish,
     turnOffFullSync: (ref: SlackWorkspaceRef) => {
       fullSync.turnOff(ref);
+      withLive((live) => live.disconnect(ref.teamId));
       publish();
     },
     turnOnFullSync: (teamId: string) => {

@@ -8,7 +8,7 @@ import {
 import {
   ChatAccountId,
   type ChatWorkspaceId,
-  type ConversationId,
+  ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
@@ -19,6 +19,7 @@ import type { Db } from "./tx";
 
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeSync(ExternalId);
+const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export interface Viewer {
   readonly accountId: ChatAccountId;
@@ -105,6 +106,25 @@ export const viewerOf = async (
       memberId: toExternalId(row.memberId),
     }
   );
+};
+
+export const viewerOfExternal = async (
+  db: Db,
+  session: Session,
+  workspaceId: ChatWorkspaceId,
+  externalId: ExternalId
+): Promise<ConversationViewer | undefined> => {
+  const [row] = await db
+    .select({ id: chatConversation.id })
+    .from(chatConversation)
+    .where(
+      and(
+        eq(chatConversation.workspaceId, workspaceId),
+        eq(chatConversation.externalId, externalId)
+      )
+    )
+    .limit(1);
+  return row && viewerOf(db, session, toConversationId(row.id));
 };
 
 export const mentionTargetsFor = async (db: Db, viewer: Viewer) => {

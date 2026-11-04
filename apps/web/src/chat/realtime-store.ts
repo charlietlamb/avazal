@@ -6,7 +6,9 @@ import {
   MOST_WATCHED,
   nextTypingExpiry,
   type RealtimeState,
+  type TypingPlace,
   withPresences,
+  withSpoken,
   withTyping,
 } from "@/chat/realtime-model";
 import { createListeners } from "@/lib/external-store";
@@ -63,6 +65,12 @@ export const realtimeStore = {
     commit(withPresences(snapshot.state, workspaceId, presences)),
   typing: (signal: TypingSignal) =>
     commit(withTyping(snapshot.state, signal, Date.now())),
+  spoke: (place: TypingPlace) => {
+    const next = withSpoken(snapshot.state, place);
+    if (next !== snapshot.state) {
+      commit(next);
+    }
+  },
   watch,
   watched: (): readonly ExternalId[] =>
     [...watched.keys()].slice(0, MOST_WATCHED),

@@ -50,6 +50,7 @@ Prefer the smallest spec set that covers the change; the full web suite takes 40
 - Tests reuse a saved browser session for Parity Tester (`SLACK_PARITY_STATE` in Infisical `dev/e2e`): cookies, user agent and the web client token. Nobody logs in during a run, so there is no CAPTCHA.
 - `bun run test:real-slack` runs the stack on `http://localhost:3015` (the Avazal Dev Slack app's registered callback), connects `avazal.slack.com` through OAuth with the saved session, switches the workspace to import all channels, then exchanges messages in `#parity` with Jim Bob (`SLACK_JIMBOB_TOKEN`) and deletes them. Port 3015 must be free.
 - When the session expires, `test:slack-session` says so. A person recaptures it on a Mac with `bun apps/desktop/e2e/real-slack/capture.ts parity` (email code, never Google sign-in; the script refuses any account but the test user), then stores `.e2e/slack-parity-state.json` as `SLACK_PARITY_STATE` and deletes the file.
+- Typing in `test:real-slack` needs a second Slack client session: capture Jim Bob with `bun apps/desktop/e2e/real-slack/capture.ts jimbob` and store it as `SLACK_JIMBOB_STATE`. Without it the typing step records a skip.
 - `E2E_LOG_DIR=<dir>` keeps the stack's server, web and fake logs after a run.
 
 ## Landing on main

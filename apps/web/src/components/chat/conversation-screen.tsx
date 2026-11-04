@@ -15,6 +15,7 @@ import { isOwnMessage } from "@/chat/own-message";
 import { streamItems } from "@/chat/stream-items";
 import { sidePaneItem, taskItemOf, taskItemParam } from "@/chat/task-item";
 import type { OlderMessages } from "@/chat/use-older-messages";
+import { useTypingClearsOnMessage } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChannelComposer } from "@/components/chat/composer/channel-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
@@ -115,6 +116,7 @@ export function ConversationScreen({
     messages: content.messages,
     threadRootId: null,
   });
+  useTypingClearsOnMessage(conversation.id, null, content.messages);
   const messageActions = useMessageActions();
   const editLast = () => {
     const own = content.messages.findLast(

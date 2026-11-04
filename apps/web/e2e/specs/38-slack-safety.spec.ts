@@ -9,6 +9,7 @@ import {
 import {
   disconnectSlack,
   linkSlack,
+  SLACK,
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
   slackControl,
@@ -16,12 +17,6 @@ import {
 } from "../slack";
 import { toasts } from "../support";
 
-const SLACK = {
-  alice: "U0ALICE",
-  bob: "U0BOB",
-  general: "C0GENERAL",
-  random: "C0RANDOM",
-} as const;
 const SETTLE_MS = 1500;
 const SLASH_TOAST = "Slash commands aren't supported in Avazal yet";
 const BROADCAST_TITLE = /^Send @channel to/;

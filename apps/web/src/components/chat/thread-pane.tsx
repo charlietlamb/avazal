@@ -9,6 +9,7 @@ import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
 import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
+import { useTypingClearsOnMessage } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ThreadComposer } from "@/components/chat/composer/thread-composer";
@@ -67,6 +68,7 @@ export function ThreadPane({
     messages: thread.replies,
     threadRootId: thread.root.id,
   });
+  useTypingClearsOnMessage(conversation.id, thread.root.id, thread.replies);
   return (
     <SidePane aria-label="Thread" className="relative" data-chat-dropzone="">
       <SidePane.Header className="pl-2.5" size="pane">

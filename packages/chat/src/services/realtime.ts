@@ -1,10 +1,15 @@
 import { Database } from "@avazal/db/client";
 import type {
   HeartbeatRequest,
+  SlackTypingSeen,
   TypingRequest,
   WorkspacePresences,
 } from "@avazal/schema/chat-api";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  type ExternalId,
+} from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Match, Option, Schema } from "effect";
 import {
@@ -18,10 +23,16 @@ import {
 } from "../repositories/presence";
 import { capabilitiesOf } from "../repositories/rows";
 import { tracedQuery } from "../repositories/traced-query";
-import { viewerIn, viewerOf } from "../repositories/viewer";
+import {
+  type ConversationViewer,
+  viewerIn,
+  viewerOf,
+  viewerOfExternal,
+} from "../repositories/viewer";
 import type { ChatHintSignal } from "./chat-hints";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export interface Heartbeat {
   readonly due: readonly ChatWorkspaceId[];
@@ -36,6 +47,10 @@ export interface ChatRealtimeShape {
     session: Session,
     request: HeartbeatRequest
   ) => Effect.Effect<Heartbeat>;
+  readonly slackTyping: (
+    session: Session,
+    request: SlackTypingSeen
+  ) => Effect.Effect<Option.Option<void>>;
   readonly typing: (
     session: Session,
     request: TypingRequest
@@ -109,22 +124,51 @@ export const ChatRealtimeLive = Layer.effect(
         })
       );
 
+    const notifyTyping = async (
+      session: Session,
+      viewer: ConversationViewer,
+      threadRootId: ExternalId | undefined,
+      memberId: ExternalId
+    ) => {
+      await notifyRealtime(db, session.organizationId, {
+        _tag: "Typing",
+        workspaceId: toWorkspaceId(viewer.workspace.id),
+        conversationId: toConversationId(viewer.conversation.id),
+        ...(threadRootId === undefined ? {} : { threadRootId }),
+        memberId,
+      });
+      return Option.some(undefined);
+    };
+
     const typing = (session: Session, request: TypingRequest) =>
       traced("typing")(async () => {
         const viewer = await viewerOf(db, session, request.conversationId);
-        if (viewer === undefined) {
-          return Option.none();
-        }
-        await notifyRealtime(db, session.organizationId, {
-          _tag: "Typing",
-          workspaceId: toWorkspaceId(viewer.workspace.id),
-          conversationId: request.conversationId,
-          ...(request.threadRootId === undefined
-            ? {}
-            : { threadRootId: request.threadRootId }),
-          memberId: viewer.memberId,
-        });
-        return Option.some(undefined);
+        return viewer === undefined
+          ? Option.none()
+          : notifyTyping(
+              session,
+              viewer,
+              request.threadRootId,
+              viewer.memberId
+            );
+      });
+
+    const slackTyping = (session: Session, request: SlackTypingSeen) =>
+      traced("slackTyping")(async () => {
+        const viewer = await viewerOfExternal(
+          db,
+          session,
+          request.workspaceId,
+          request.channelId
+        );
+        return viewer?.workspace.provider === "slack"
+          ? notifyTyping(
+              session,
+              viewer,
+              request.threadRootId,
+              request.memberId
+            )
+          : Option.none();
       });
 
     const audience =
@@ -146,6 +190,6 @@ export const ChatRealtimeLive = Layer.effect(
           )
         );
 
-    return ChatRealtime.of({ audience, heartbeat, typing });
+    return ChatRealtime.of({ audience, heartbeat, slackTyping, typing });
   })
 );

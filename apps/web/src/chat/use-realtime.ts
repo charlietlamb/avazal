@@ -1,9 +1,10 @@
-import type { Presence } from "@avazal/schema/chat";
+import type { Conversation, Presence } from "@avazal/schema/chat";
 import {
   ChatWorkspaceId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { Schema } from "effect";
 import { useEffect, useRef, useSyncExternalStore } from "react";
@@ -16,6 +17,7 @@ import {
   typingIn,
 } from "@/chat/realtime-model";
 import { realtimeStore } from "@/chat/realtime-store";
+import { sendSlackTyping } from "@/chat/slack-typing";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   subscribeWindowAttention,
@@ -108,11 +110,31 @@ export function useTypingMembers(
   return typingIn(state, conversationId, threadRootId, at);
 }
 
-export function useTypingSignal(
+export function useTypingClearsOnMessage(
   conversationId: ConversationId,
+  threadRootId: ExternalId | null,
+  messages: readonly ChatMessage[]
+) {
+  const last = messages.at(-1);
+  const lastId = last?.id ?? null;
+  const author = last?.author._tag === "Member" ? last.author.memberId : null;
+  const seen = useRef(lastId);
+  useEffect(() => {
+    if (seen.current === lastId) {
+      return;
+    }
+    seen.current = lastId;
+    if (author !== null) {
+      realtimeStore.spoke({ conversationId, threadRootId, memberId: author });
+    }
+  }, [conversationId, threadRootId, lastId, author]);
+}
+
+export function useTypingSignal(
+  conversation: Conversation,
   threadRootId: ExternalId | null
 ) {
-  const { capabilities } = useChatDirectory();
+  const { capabilities, provider, workspaceId } = useChatDirectory();
   const { backend } = useChatWrite();
   const last = useRef(0);
   return (content: RichText) => {
@@ -128,9 +150,16 @@ export function useTypingSignal(
     last.current = now;
     backend
       .typing({
-        conversationId,
+        conversationId: conversation.id,
         ...(threadRootId === null ? {} : { threadRootId }),
       })
       .catch(IGNORE);
+    if (provider === "slack" && workspaceId !== null) {
+      sendSlackTyping({
+        workspaceId,
+        conversationId: conversation.externalId,
+        threadRootId,
+      });
+    }
   };
 }

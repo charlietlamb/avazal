@@ -1,0 +1,259 @@
+import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
+import type { SlackTypingRequest } from "@avazal/schema/desktop";
+import {
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Either,
+  Fiber,
+  Layer,
+  Option,
+  Ref,
+  Schedule,
+  Schema,
+  Stream,
+  SynchronizedRef,
+} from "effect";
+import { ImportApi } from "./import-api";
+import { signedInAs } from "./slack-account";
+import { isRetryable, type SlackWebError } from "./slack-errors";
+import {
+  type LiveSocket,
+  SlackSocket,
+  type SlackSocketFailed,
+} from "./slack-socket";
+import { SlackWeb } from "./web-api";
+
+const TYPING_EVERY_MS = 3000;
+const PING_EVERY = Duration.seconds(30);
+const SILENT_FOR = Duration.seconds(75);
+const RECONNECT = Schedule.exponential("1 second").pipe(
+  Schedule.union(Schedule.spaced("1 minute")),
+  Schedule.jittered,
+  Schedule.resetAfter("5 minutes")
+);
+
+const RtmConnect = Schema.Struct({ url: Schema.String });
+
+const UserTyping = Schema.Struct({
+  type: Schema.Literal("user_typing"),
+  channel: Schema.String,
+  user: Schema.String,
+  thread_ts: Schema.optional(Schema.String),
+});
+const Goodbye = Schema.Struct({ type: Schema.Literal("goodbye") });
+const Frame = Schema.Union(UserTyping, Goodbye);
+const decodeFrame = Schema.decodeUnknownOption(Schema.parseJson(Frame));
+
+class AccountMismatch extends Schema.TaggedError<AccountMismatch>()(
+  "AccountMismatch",
+  {}
+) {}
+
+type LiveError = SlackWebError | AccountMismatch | SlackSocketFailed;
+
+const keepsTrying = (result: Either.Either<void, LiveError>) =>
+  Either.match(result, {
+    onRight: () => true,
+    onLeft: (error) =>
+      error._tag === "SlackSocketFailed" ||
+      (error._tag !== "AccountMismatch" && isRetryable(error)),
+  });
+
+interface Live {
+  readonly connection: SlackConnectionRef;
+  readonly fiber: Fiber.RuntimeFiber<unknown>;
+  readonly socket: Ref.Ref<Option.Option<LiveSocket>>;
+}
+
+export class SlackLive extends Context.Tag("@avazal/desktop/SlackLive")<
+  SlackLive,
+  {
+    readonly connect: Effect.Effect<void>;
+    readonly disconnect: (teamId: string) => Effect.Effect<void>;
+    readonly disconnectAll: Effect.Effect<void>;
+    readonly typing: (request: SlackTypingRequest) => Effect.Effect<void>;
+  }
+>() {}
+
+export const SlackLiveLayer = Layer.scoped(
+  SlackLive,
+  Effect.gen(function* () {
+    const web = yield* SlackWeb;
+    const api = yield* ImportApi;
+    const opener = yield* SlackSocket;
+    const scope = yield* Effect.scope;
+    const lives = yield* SynchronizedRef.make(new Map<string, Live>());
+    const sentAt = new Map<string, number>();
+    let frameId = 0;
+
+    const frame = (body: Readonly<Record<string, string>>) => {
+      frameId += 1;
+      return JSON.stringify({ id: frameId, ...body });
+    };
+
+    const report = (
+      connection: SlackConnectionRef,
+      event: typeof UserTyping.Type
+    ) =>
+      event.user === connection.memberId
+        ? Effect.void
+        : api
+            .typingSeen({
+              workspaceId: connection.workspaceId,
+              channelId: event.channel,
+              ...(event.thread_ts === undefined
+                ? {}
+                : { threadRootId: event.thread_ts }),
+              memberId: event.user,
+            })
+            .pipe(
+              Effect.catchAll((error) =>
+                Effect.logDebug("slack typing not relayed", error)
+              )
+            );
+
+    const session = (
+      connection: SlackConnectionRef,
+      current: Ref.Ref<Option.Option<LiveSocket>>
+    ) =>
+      Effect.gen(function* () {
+        if (!(yield* signedInAs(web, connection))) {
+          return yield* new AccountMismatch();
+        }
+        const { url } = yield* web.call(
+          connection.teamId,
+          "rtm.connect",
+          {},
+          RtmConnect
+        );
+        const socket = yield* opener.open(url);
+        yield* Ref.set(current, Option.some(socket));
+        yield* Effect.addFinalizer(() => Ref.set(current, Option.none()));
+        yield* Effect.forkScoped(
+          Effect.forever(
+            Effect.zipRight(
+              Effect.sleep(PING_EVERY),
+              socket.send(frame({ type: "ping" }))
+            )
+          )
+        );
+        yield* socket.frames.pipe(
+          Stream.timeout(SILENT_FOR),
+          Stream.filterMap(decodeFrame),
+          Stream.takeWhile(
+            (event): event is typeof UserTyping.Type =>
+              event.type === "user_typing"
+          ),
+          Stream.runForEach((event) => report(connection, event))
+        );
+      }).pipe(
+        Effect.scoped,
+        Effect.withSpan("SlackLive.session", {
+          attributes: { teamId: connection.teamId },
+        })
+      );
+
+    const keep = (
+      connection: SlackConnectionRef,
+      current: Ref.Ref<Option.Option<LiveSocket>>
+    ) =>
+      session(connection, current).pipe(
+        Effect.either,
+        Effect.repeat(
+          Schedule.passthrough(Schedule.whileInput(RECONNECT, keepsTrying))
+        ),
+        Effect.tap((result) =>
+          Either.isLeft(result)
+            ? Effect.logInfo("slack live connection stopped", result.left)
+            : Effect.void
+        )
+      );
+
+    const start = (connection: SlackConnectionRef) =>
+      Effect.gen(function* () {
+        const socket = yield* Ref.make(Option.none<LiveSocket>());
+        const fiber = yield* Effect.forkIn(
+          Effect.ensuring(
+            keep(connection, socket),
+            SynchronizedRef.update(lives, (map) => {
+              const next = new Map(map);
+              if (next.get(connection.teamId)?.socket === socket) {
+                next.delete(connection.teamId);
+              }
+              return next;
+            })
+          ),
+          scope
+        );
+        return { connection, fiber, socket } satisfies Live;
+      });
+
+    const connect = Effect.gen(function* () {
+      const connections = yield* api.connections.pipe(
+        Effect.orElseSucceed((): readonly SlackConnectionRef[] => [])
+      );
+      yield* SynchronizedRef.updateEffect(lives, (map) =>
+        Effect.gen(function* () {
+          const next = new Map(map);
+          for (const connection of connections) {
+            if (!next.has(connection.teamId)) {
+              next.set(connection.teamId, yield* start(connection));
+            }
+          }
+          return next;
+        })
+      );
+    }).pipe(Effect.withSpan("SlackLive.connect"));
+
+    const stop = (keepIt: (teamId: string) => boolean) =>
+      Effect.flatMap(
+        SynchronizedRef.modify(lives, (map) => {
+          const gone = [...map].filter(([teamId]) => !keepIt(teamId));
+          const next = new Map(map);
+          for (const [teamId] of gone) {
+            next.delete(teamId);
+          }
+          return [gone.map(([, live]) => live.fiber), next] as const;
+        }),
+        (fibers) => Fiber.interruptAll(fibers)
+      );
+
+    const typing = (request: SlackTypingRequest) =>
+      Effect.gen(function* () {
+        const live = [...(yield* SynchronizedRef.get(lives)).values()].find(
+          (entry) => entry.connection.workspaceId === request.workspaceId
+        );
+        const socket = live === undefined ? Option.none() : yield* live.socket;
+        if (Option.isNone(socket)) {
+          return;
+        }
+        const key = `${request.conversationId}:${request.threadRootId ?? ""}`;
+        const now = yield* Clock.currentTimeMillis;
+        if (
+          now - (sentAt.get(key) ?? Number.NEGATIVE_INFINITY) <
+          TYPING_EVERY_MS
+        ) {
+          return;
+        }
+        sentAt.set(key, now);
+        yield* socket.value.send(
+          frame({
+            type: "typing",
+            channel: request.conversationId,
+            ...(request.threadRootId === null
+              ? {}
+              : { thread_ts: request.threadRootId }),
+          })
+        );
+      }).pipe(Effect.withSpan("SlackLive.typing"));
+
+    return SlackLive.of({
+      connect,
+      disconnect: (teamId) => stop((id) => id !== teamId),
+      disconnectAll: stop(() => false),
+      typing,
+    });
+  })
+);

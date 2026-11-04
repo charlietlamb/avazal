@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+import { openSlackLive } from "../real-slack/slack-live-client";
 import {
   loadSlackStateIntoElectron,
   readSlackState,
@@ -12,6 +13,9 @@ const CHANNEL_NAME = "parity";
 const SLACK_TIMEOUT_MS = 120_000;
 const OPEN_ATTEMPT_MS = 10_000;
 const RUN = `e2e-${Date.now().toString(36)}`;
+const TYPING = /is typing…$/;
+const TYPING_EVERY_MS = 3000;
+const TYPING_TIMEOUT_MS = 60_000;
 
 interface WorkspaceConnection {
   readonly workspace: {
@@ -222,6 +226,40 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
           { timeout: SLACK_TIMEOUT_MS }
         )
         .toBe(true));
+
+    await test.step("typing goes both ways between Slack and Avazal", async () => {
+      if (!process.env.SLACK_JIMBOB_STATE) {
+        test.info().annotations.push({
+          type: "skipped",
+          description:
+            "SLACK_JIMBOB_STATE is not captured; typing needs Jim Bob's Slack client session (bun apps/desktop/e2e/real-slack/capture.ts jimbob)",
+        });
+        return;
+      }
+      const jim = await openSlackLive(readSlackState("SLACK_JIMBOB_STATE"));
+      try {
+        const indicator = window.getByText(TYPING);
+        await expect
+          .poll(
+            async () => {
+              jim.typing(CHANNEL_ID);
+              return await indicator.isVisible();
+            },
+            { timeout: TYPING_TIMEOUT_MS, intervals: [TYPING_EVERY_MS] }
+          )
+          .toBe(true);
+        await composer.click();
+        await composer.pressSequentially(`Typing ${RUN}`, { delay: 60 });
+        await expect
+          .poll(() => jim.othersTyping(CHANNEL_ID), {
+            timeout: TYPING_TIMEOUT_MS,
+          })
+          .toBe(true);
+        await composer.fill("");
+      } finally {
+        jim.close();
+      }
+    });
 
     await test.step("a Slack message from Jim Bob appears in Avazal", async () => {
       const inbound = `Inbound ${RUN}`;

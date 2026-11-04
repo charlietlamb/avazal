@@ -4,6 +4,12 @@ import { CHAT_STATE } from "./chat";
 
 export const SLACK_CONTROL = process.env.E2E_SLACK_CONTROL_URL;
 export const SYNC_TIMEOUT_MS = 60_000;
+export const SLACK = {
+  alice: "U0ALICE",
+  bob: "U0BOB",
+  general: "C0GENERAL",
+  random: "C0RANDOM",
+} as const;
 
 interface WorkspaceRow {
   readonly account: { readonly id: string };

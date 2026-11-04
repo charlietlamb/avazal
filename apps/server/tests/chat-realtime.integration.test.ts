@@ -200,6 +200,78 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
   );
 
   it.effect(
+    "typing seen in Slack reaches the conversation's Avazal members, scoped to its thread",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, session, workspaceId } =
+          yield* connectSlack("rt-slack-typing");
+        const board = yield* signedInWithBoard("rt-slack-typing-board");
+        const stranger = yield* signedIn("rt-slack-typing-stranger");
+        const general = conversationOf(SLACK.general);
+        const mine = yield* openStream(session.jar.header());
+        expect(yield* mine.next).toBe(": connected\nretry: 3000");
+
+        const seen = (
+          who: Call,
+          body: Record<string, string>,
+          workspace: string = workspaceId
+        ) =>
+          Effect.map(
+            who("/v1/realtime/slack-typing", {
+              method: "POST",
+              body: JSON.stringify({ workspaceId: workspace, ...body }),
+            }),
+            (response) => response.status
+          );
+
+        expect(
+          yield* seen(call, {
+            channelId: SLACK.general,
+            threadRootId: "1700000000.000100",
+            memberId: SLACK.bob,
+          })
+        ).toBe(204);
+        expect(named(yield* mine.next, "typing")).toEqual(
+          Option.some({
+            workspaceId,
+            conversationId: general,
+            threadRootId: "1700000000.000100",
+            memberId: SLACK.bob,
+          })
+        );
+        expect(
+          yield* seen(call, { channelId: SLACK.general, memberId: SLACK.bob })
+        ).toBe(204);
+        expect(named(yield* mine.next, "typing")).toEqual(
+          Option.some({
+            workspaceId,
+            conversationId: general,
+            threadRootId: null,
+            memberId: SLACK.bob,
+          })
+        );
+
+        expect(
+          yield* seen(call, { channelId: "C0NOWHERE", memberId: SLACK.bob })
+        ).toBe(404);
+        expect(
+          yield* seen(stranger.call, {
+            channelId: SLACK.general,
+            memberId: SLACK.bob,
+          })
+        ).toBe(404);
+        expect(
+          yield* seen(
+            board.call,
+            { channelId: "C0DESIGN", memberId: "U0MAYA" },
+            board.workspaceId
+          )
+        ).toBe(404);
+        expect(yield* silent(mine)).toBe(true);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "a heartbeat makes you active for your teammates and returns who you watch",
     () =>
       Effect.gen(function* () {

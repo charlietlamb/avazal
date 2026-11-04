@@ -50,6 +50,12 @@ export const SlackThreadRequest = Schema.Struct({
 });
 export type SlackThreadRequest = typeof SlackThreadRequest.Type;
 
+export const SlackTypingRequest = Schema.Struct({
+  ...SlackHistoryRequest.fields,
+  threadRootId: Schema.NullOr(Schema.String),
+});
+export type SlackTypingRequest = typeof SlackTypingRequest.Type;
+
 export const SlackSignInRequest = Schema.Struct({
   teamId: Schema.String,
   domain: Schema.NullOr(Schema.String),
@@ -86,6 +92,7 @@ export const DesktopInvoke = {
   refreshSlackImport: Schema.Null,
   importSlackHistory: SlackHistoryRequest,
   importSlackThread: SlackThreadRequest,
+  sendSlackTyping: SlackTypingRequest,
   requestSlackImport: Schema.Null,
   signIn: SignInFlow,
   link: LinkRequest,

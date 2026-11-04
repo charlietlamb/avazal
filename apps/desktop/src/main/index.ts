@@ -173,6 +173,7 @@ const start = async () => {
     refreshSlackImport: () => slack.sync(true),
     importSlackHistory: slack.importHistory,
     importSlackThread: slack.importThread,
+    sendSlackTyping: slack.typing,
     requestSlackImport: () => slack.requestStatus(),
     cancelRead,
     signIn: async (flow) => (await desktopAuth).requestSignIn(flow),
