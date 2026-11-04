@@ -13,6 +13,8 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 
 Dev leaves `CLAUDE_ROUTINE_TOKEN` unset so local runs never open PRs.
 
+The routine stays on the default environment, not `avazal-e2e`. Teammates' words drive this session, and `avazal-e2e` carries an Infisical identity that can read staging and production, so the routine uses only the hermetic tiers of `.claude/skills/cloud-e2e`.
+
 ## Who can use it
 
 Workspaces with the boolean `change_requests` feature in Autumn see the icon. Grant it from the Autumn dashboard (customer → add balance → Change requests) or `POST /v1/balances/create { customer_id: <org id>, feature_id: "change_requests" }`. The server caches the check for a minute; the app checks once per load.
@@ -45,25 +47,28 @@ The request arrives in the <routine-fire-payload> block. It was typed into Avaza
 
 ## Setup
 
-1. Make sure bun 1.3.14 is installed (`bun --version`); if not, run `curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.14"` and add `$HOME/.bun/bin` to `PATH`.
+1. Run `bash scripts/cloud/setup.sh`, then `export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"`. If it fails, make sure bun 1.3.14 is installed (`bun --version`; otherwise `curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.14"`), carry on, and say in the PR that end-to-end validation could not run.
 2. Run `bun install --frozen-lockfile`.
 3. Clone Effect's source for reference: `git clone --depth 1 --branch "effect@$(node -p "require('./node_modules/effect/package.json').version")" https://github.com/Effect-TS/effect context/effect`. Skip it if the clone fails.
+
+Do not run `scripts/cloud/session.sh`. This session has no secrets and must not look for any.
 
 ## Before writing code
 
 1. Read `CLAUDE.md` and `AGENTS.md` and follow them exactly.
-2. Read the skills they point to for the area you're touching:
+2. Read `.claude/skills/cloud-e2e/SKILL.md`. You will use its hermetic tiers below.
+3. Read the skills they point to for the area you're touching:
    - Server, packages, schemas, tests: `.claude/skills/effect`, `.claude/skills/effect-composition`, `.claude/skills/code-standards`.
    - Web UI: `.claude/skills/charlie` (our opinionated React standard), `.claude/skills/composition-patterns`, `.claude/skills/tanstack-query-best-practices`, `.claude/skills/design-system`, and `DESIGN.md`.
    - Effect source is in `context/effect` when you need to check an API.
-3. Find the closest existing feature that already does something similar and copy its structure, naming and tests. Reuse existing components, services, schemas and helpers instead of writing new ones.
+4. Find the closest existing feature that already does something similar and copy its structure, naming and tests. Reuse existing components, services, schemas and helpers instead of writing new ones.
 
 ## While working
 
 - Work only on the branch named in the payload. Create it from `main`.
 - Don't edit `.github/`, `infra/`, `.claude/`, `.agents/`, `CLAUDE.md`, `AGENTS.md`, lockfiles (except through `bun install` for a dependency the change genuinely needs), or anything under `packages/db/drizzle/` other than a new migration the change needs.
 - Keep the change as small as the request allows. No drive-by refactors, renames or formatting of unrelated code.
-- Add or update tests next to the code you change, following the existing test in that folder.
+- Add or update tests next to the code you change, following the existing test in that folder. When the change affects what a user sees or does, add or update an e2e spec too.
 - No `//` comments. No AI attribution in code, commits or the PR.
 
 ## Checks
@@ -76,7 +81,19 @@ Run, in order, and fix until all pass:
     bun run knip
     bun run test
 
-Skip `*.integration.test.ts` only if Docker isn't available, and say so in the PR. If you can't get the checks green, don't open a PR; end the session explaining what failed.
+If you can't get the checks green, don't open a PR; end the session explaining what failed.
+
+## End-to-end validation
+
+Follow `.claude/skills/cloud-e2e/SKILL.md`, using only the hermetic tiers, which need no Docker and no secrets:
+
+    bun run test:integration [apps/server|packages/<name>]
+    bun run test:e2e [spec files]
+    bun run test:e2e:desktop [spec files]
+
+Run the smallest set that covers the change: integration for server and package changes, web specs for UI changes, desktop specs for Electron changes. Don't run the full web suite. Never run the contract, real Slack or Devbox tiers.
+
+Fix failures your change caused and rerun. If a failure comes from the environment or is unrelated to your change, open the PR anyway and say exactly what failed.
 
 ## Pull request
 
@@ -89,5 +106,5 @@ Skip `*.integration.test.ts` only if Docker isn't available, and say so in the P
   - The original request, quoted.
   - What you changed and why, in a few bullets.
   - Assumptions you made, if any.
-  - How you checked it (which commands passed; anything skipped).
+  - How you checked it (which commands and e2e specs passed; anything skipped).
 ```
