@@ -48,6 +48,7 @@ const tunnelServer = Bun.serve({
 const origin = `http://127.0.0.1:${server.port}`;
 const tunnel = `http://localhost:${tunnelServer.port}`;
 let cookie = "";
+const verification: Record<string, unknown>[] = [];
 
 const oauthProvider = (providerId: string) =>
   providerId === "tunneled"
@@ -79,7 +80,7 @@ beforeAll(async () => {
       user: [],
       session: [],
       account: [],
-      verification: [],
+      verification,
     }),
     emailAndPassword: { enabled: true },
     plugins: [
@@ -179,6 +180,23 @@ test("a ticket links only once", async () => {
 test("a ticket expires after a minute", async () => {
   const ticket = await ticketFor({ providerId: "slack" });
   setSystemTime(new Date(Date.now() + 61_000));
+  expect((await openLink(ticket)).status).toBe(404);
+});
+
+test("a malformed stored ticket reads as expired", async () => {
+  const ticket = "malformed-ticket";
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(ticket)
+  );
+  verification.push({
+    id: "malformed",
+    identifier: `desktop-link:${Buffer.from(digest).toString("base64url")}`,
+    value: "{not json",
+    expiresAt: new Date(Date.now() + 60_000),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
   expect((await openLink(ticket)).status).toBe(404);
 });
 

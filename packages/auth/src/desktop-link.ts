@@ -7,6 +7,7 @@ import {
 } from "better-auth/api";
 import { parseSetCookieHeader, toCookieOptions } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
+import { Option, Schema } from "effect";
 import { z } from "zod";
 
 const TICKET_SECONDS = 60;
@@ -62,11 +63,18 @@ const reachedOrigin = (request: Request, baseURL: string) => {
   return url.origin;
 };
 
+const StartedLink = z.object({
+  url: z.string().optional(),
+  message: z.string().optional(),
+});
+
+const parseJson = Schema.decodeUnknownOption(Schema.parseJson());
+
 const readTicket = (value: string | undefined) => {
   if (value === undefined) {
     return null;
   }
-  const parsed = LinkTicket.safeParse(JSON.parse(value));
+  const parsed = LinkTicket.safeParse(Option.getOrNull(parseJson(value)));
   return parsed.success ? parsed.data : null;
 };
 
@@ -169,10 +177,10 @@ export const desktopLink = ({
               errorCallbackURL: returnUrl(ticket, appOrigin, errorPath),
             }),
           });
-          const started = (await response.json().catch(() => null)) as {
-            url?: string;
-            message?: string;
-          } | null;
+          const reply = StartedLink.safeParse(
+            await response.json().catch(() => null)
+          );
+          const started = reply.success ? reply.data : null;
           if (!(response.ok && started?.url)) {
             throw new APIError("BAD_REQUEST", {
               message: started?.message ?? "Could not start linking.",
