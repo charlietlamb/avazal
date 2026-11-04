@@ -2,6 +2,7 @@ import { ProposalChecks } from "@avazal/ai/proposal-checks";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
 import { CalendarJob, groupOf as calendarGroupOf } from "@avazal/calendar/jobs";
 import { ChatJob, chatGroupOf } from "@avazal/chat/jobs";
+import { CanvasChanges } from "@avazal/chat-sync/canvas-changes";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/jobs";
@@ -16,6 +17,7 @@ import { MailSync } from "@avazal/mail/mail-sync";
 import { Outbox } from "@avazal/mail/outbox";
 import { Holds } from "@avazal/scheduling/holds";
 import { Config, Duration, Effect, Layer, Match, Schema } from "effect";
+import { CanvasChangesLive } from "../adapters/canvas-changes";
 import { AiWorkerLive } from "./ai-worker-live";
 import { attemptEach } from "./attempt-each";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";
@@ -49,6 +51,7 @@ const groupOfJob = (job: Exclude<typeof WorkerJob.Type, KeyJob>) => {
 export const MailWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
     const queue = yield* JobQueue;
+    const canvasChanges = yield* CanvasChanges;
     const mailSync = yield* MailSync;
     const outbox = yield* Outbox;
     const sendingHealth = yield* SendingHealth;
@@ -129,7 +132,10 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ProjectMeetings: contacts.handle,
           SyncPeople: () => Effect.void,
           ForgetPeople: ({ accountId }) => peopleCleanup.forget(accountId),
-          ChatIngest: chatSync.handle,
+          ChatIngest: (ingest) =>
+            chatSync
+              .handle(ingest)
+              .pipe(Effect.provideService(CanvasChanges, canvasChanges)),
           ChatWorkspaceSync: chatSync.handle,
           ChatBackfill: chatSync.handle,
           ChatHistoryStep: chatSync.handle,
@@ -164,7 +170,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     yield* Effect.forkScoped(queue.consume((delivery) => run(delivery.body)));
     yield* Effect.logInfo("worker polling");
   })
-);
+).pipe(Layer.provide(CanvasChangesLive));
 
 export const WorkerLive = Layer.unwrapEffect(
   Config.boolean("WORKER_ENABLED").pipe(

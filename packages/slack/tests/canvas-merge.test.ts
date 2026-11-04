@@ -35,6 +35,30 @@ describe("canvasMerge", () => {
     });
   });
 
+  test("keeps a remote edit to the paragraph right after a local one", () => {
+    expect(
+      canvasMerge({
+        base: "One\n\nTwo",
+        local: "One from Avazal\n\nTwo",
+        remote: "One\n\nTwo from Slack",
+      })
+    ).toEqual({
+      markdown: "One from Avazal\n\nTwo from Slack",
+      alternative: "One from Avazal\n\nTwo from Slack",
+      overwritten: false,
+    });
+  });
+
+  test("keeps a remote edit to the paragraph right before a local one", () => {
+    expect(
+      canvasMerge({
+        base: "One\n\nTwo\n\nThree",
+        local: "One\n\nTwo\n\nThree from Avazal",
+        remote: "One\n\nTwo from Slack\n\nThree",
+      })?.markdown
+    ).toBe("One\n\nTwo from Slack\n\nThree from Avazal");
+  });
+
   test("a local edit already applied remotely is not a clash", () => {
     const local = BASE.replace("Beta.", "Beta local.");
     expect(canvasMerge({ base: BASE, local, remote: local })).toEqual({

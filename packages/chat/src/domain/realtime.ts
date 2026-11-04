@@ -20,7 +20,17 @@ const TypingSignal = Schema.TaggedStruct("Typing", {
   memberId: ExternalId,
 });
 
-export const RealtimeSignal = Schema.Union(PresenceSignal, TypingSignal);
+const CanvasActivitySignal = Schema.TaggedStruct("CanvasActivity", {
+  workspaceId: ChatWorkspaceId,
+  fileId: ExternalId,
+  memberId: Schema.optional(ExternalId),
+});
+
+export const RealtimeSignal = Schema.Union(
+  PresenceSignal,
+  TypingSignal,
+  CanvasActivitySignal
+);
 export type RealtimeSignal = typeof RealtimeSignal.Type;
 
 export const RealtimeNotice = Schema.parseJson(

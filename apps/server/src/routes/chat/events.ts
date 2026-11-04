@@ -18,6 +18,8 @@ const key = Match.typeTags<ChatHintSignal>()({
     `Presence:${workspaceId}:${presences.map((presence) => presence.memberId).join(",")}`,
   Typing: ({ conversationId, threadRootId, memberId }) =>
     `Typing:${conversationId}:${threadRootId ?? ""}:${memberId}`,
+  CanvasActivity: ({ fileId, memberId }) =>
+    `CanvasActivity:${fileId}:${memberId ?? ""}`,
 });
 
 const named = (event: string, data: unknown) =>
@@ -36,6 +38,8 @@ const line = Match.typeTags<ChatHintSignal>()({
       threadRootId: threadRootId ?? null,
       memberId,
     }),
+  CanvasActivity: ({ workspaceId, fileId, memberId }) =>
+    named("canvas", { workspaceId, fileId, memberId: memberId ?? null }),
 });
 
 export const chatEventStream = (

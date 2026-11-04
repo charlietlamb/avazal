@@ -574,6 +574,24 @@ describe("workspace events", () => {
     ]);
   });
 
+  test("file_change names the person who edited the file", () => {
+    expect(
+      eventChanges(
+        { type: "file_change", file_id: "F0CBFILE003", user_id: "U0CBEDITOR" },
+        context
+      )
+    ).toEqual({
+      changes: [],
+      followUps: [
+        {
+          _tag: "FetchFile",
+          fileId: id("F0CBFILE003"),
+          editorId: id("U0CBEDITOR"),
+        },
+      ],
+    });
+  });
+
   test.each([
     "file_public",
     "file_created",

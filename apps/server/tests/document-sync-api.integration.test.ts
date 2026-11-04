@@ -1,11 +1,14 @@
 import { expect } from "bun:test";
+import { CanvasChanges } from "@avazal/chat-sync/canvas-changes";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount, chatMembership } from "@avazal/db/schema";
+import { ExternalId } from "@avazal/schema/chat-ids";
 import { DocumentOperation } from "@avazal/schema/document-sync";
 import { Document } from "@avazal/schema/documents";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { CanvasChangesLive } from "../src/adapters/canvas-changes";
 import { ApiHarness, apiClient } from "./api-client";
 import { SLACK } from "./chat-write-harness";
 import { documentFixture } from "./document-feature-harness";
@@ -49,6 +52,56 @@ it.live(ApiHarness, 120_000)("Slack document HTTP integration", (it) => {
               request.params.canvas_id === f.fileId
           )
         ).toHaveLength(2);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect("brings a Slack edit in as soon as Slack says it changed", () =>
+    Effect.gen(function* () {
+      const f = yield* documentFixture("document-live");
+      yield* f.editRemote("Edited in Slack");
+      const canvases = yield* CanvasChanges.pipe(
+        Effect.provide(CanvasChangesLive)
+      );
+      yield* canvases.changed({
+        workspaceId: f.workspaceId,
+        organizationId: f.organizationId,
+        fileId: ExternalId.make(f.fileId),
+        editorId: ExternalId.make("U0CBEDITOR"),
+      });
+      expect((yield* f.read()).markdown).toBe("Edited in Slack");
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "merges a Slack edit that lands while an Avazal write is queued",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* documentFixture("document-live-queued");
+        yield* f.editRemote("One\n\nTwo");
+        const base = yield* Schema.decodeUnknown(Document)(
+          (yield* f.call(`${f.path}/refresh`, { method: "POST" })).body
+        );
+        yield* f.draft(base, "One from Avazal\n\nTwo");
+        const posted = yield* f.publish(1, "queued");
+        const op = yield* Schema.decodeUnknown(DocumentOperation)(posted.body);
+        yield* f.editRemote("One\n\nTwo from Slack");
+        const canvases = yield* CanvasChanges.pipe(
+          Effect.provide(CanvasChangesLive)
+        );
+        yield* canvases.changed({
+          workspaceId: f.workspaceId,
+          organizationId: f.organizationId,
+          fileId: ExternalId.make(f.fileId),
+          editorId: undefined,
+        });
+        expect((yield* f.read()).draft?.markdown).toBe(
+          "One from Avazal\n\nTwo"
+        );
+        yield* f.process(op);
+        expect((yield* f.operation(op.id)).state).toBe("verified");
+        expect((yield* f.read()).markdown).toBe(
+          "One from Avazal\n\nTwo from Slack"
+        );
       }).pipe(Effect.scoped)
   );
 

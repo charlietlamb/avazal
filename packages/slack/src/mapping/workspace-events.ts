@@ -35,6 +35,16 @@ const fileRefetch = decoded(FileRefEvent, (event) =>
   followUpsOnly([{ _tag: "FetchFile", fileId: event.file_id }])
 );
 
+const fileChanged = decoded(FileRefEvent, (event) =>
+  followUpsOnly([
+    {
+      _tag: "FetchFile",
+      fileId: event.file_id,
+      ...(event.user_id === undefined ? {} : { editorId: event.user_id }),
+    },
+  ])
+);
+
 const memberChanged = decoded(UserEvent, (event) =>
   changesOnly(memberChanges(event.user))
 );
@@ -124,7 +134,7 @@ const teamChanged: EventHandler = () =>
 
 export const WORKSPACE_EVENTS: Readonly<Record<string, EventHandler>> = {
   file_shared: fileRefetch,
-  file_change: fileRefetch,
+  file_change: fileChanged,
   file_public: fileRefetch,
   file_created: fileRefetch,
   file_unshared: fileRefetch,

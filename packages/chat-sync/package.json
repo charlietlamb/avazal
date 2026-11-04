@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./account-control": "./src/services/account-control.ts",
+    "./canvas-changes": "./src/services/canvas-changes.ts",
     "./import-settings": "./src/services/import-settings.ts",
     "./import-settings-store": "./src/services/import-settings-store.ts",
     "./chat-channels": "./src/services/chat-channels.ts",

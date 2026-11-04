@@ -47,20 +47,27 @@ const matches = (left: readonly string[], right: readonly string[]) => {
   return pairs;
 };
 
-const paired = (hunk: MergeHunk): MergeHunk[] => {
-  const size = hunk.base.length;
+const sameText = (
+  base: readonly string[],
+  blocks: readonly CanvasMarkdownBlock[]
+) =>
+  base.length === blocks.length &&
+  base.every((text, index) => text === blocks[index]?.text);
+
+const pieces = (chunk: MergeHunk): MergeHunk[] => {
+  const size = chunk.base.length;
   if (
     size < 2 ||
-    hunk.local.length !== size ||
-    hunk.remoteEnd - hunk.remoteStart !== size
+    chunk.local.length !== size ||
+    chunk.remoteEnd - chunk.remoteStart !== size
   ) {
-    return [hunk];
+    return [chunk];
   }
-  return hunk.base.map((text, index) => ({
+  return chunk.base.map((text, index) => ({
     base: [text],
-    local: hunk.local.slice(index, index + 1),
-    remoteStart: hunk.remoteStart + index,
-    remoteEnd: hunk.remoteStart + index + 1,
+    local: chunk.local.slice(index, index + 1),
+    remoteStart: chunk.remoteStart + index,
+    remoteEnd: chunk.remoteStart + index + 1,
   }));
 };
 
@@ -69,31 +76,34 @@ export const mergeHunks = (
   local: readonly CanvasMarkdownBlock[],
   remote: readonly string[]
 ): MergeHunk[] => {
-  const toRemote = matches(base, remote);
-  const pairs = [
-    ...matches(
+  const toLocal = new Map(
+    matches(
       base,
       local.map(({ text }) => text)
-    ),
-    [base.length, local.length] as [number, number],
-  ];
-  const hunks: MergeHunk[] = [];
-  let previous: [number, number] = [-1, -1];
-  for (const pair of pairs) {
-    const [baseStart, localStart] = [previous[0] + 1, previous[1] + 1];
-    if (pair[0] > baseStart || pair[1] > localStart) {
-      const before = toRemote.filter(([b]) => b < baseStart);
-      const after = toRemote.filter(([b]) => b >= pair[0]);
-      hunks.push(
-        ...paired({
-          base: base.slice(baseStart, pair[0]),
-          local: local.slice(localStart, pair[1]),
-          remoteStart: (before.at(-1)?.[1] ?? -1) + 1,
-          remoteEnd: after[0]?.[1] ?? remote.length,
-        })
-      );
+    )
+  );
+  const toRemote = new Map(matches(base, remote));
+  const anchors: [number, number, number][] = [];
+  for (const [index, localIndex] of toLocal) {
+    const remoteIndex = toRemote.get(index);
+    if (remoteIndex !== undefined) {
+      anchors.push([index, localIndex, remoteIndex]);
     }
-    previous = pair;
+  }
+  anchors.push([base.length, local.length, remote.length]);
+  const hunks: MergeHunk[] = [];
+  let previous: [number, number, number] = [-1, -1, -1];
+  for (const anchor of anchors) {
+    const chunk = {
+      base: base.slice(previous[0] + 1, anchor[0]),
+      local: local.slice(previous[1] + 1, anchor[1]),
+      remoteStart: previous[2] + 1,
+      remoteEnd: anchor[2],
+    };
+    hunks.push(
+      ...pieces(chunk).filter((piece) => !sameText(piece.base, piece.local))
+    );
+    previous = anchor;
   }
   return hunks;
 };

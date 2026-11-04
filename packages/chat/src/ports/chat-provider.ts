@@ -226,7 +226,11 @@ export type ChatFollowUp =
       readonly rootId: ExternalId;
     }
   | { readonly _tag: "FetchConversation"; readonly conversationId: ExternalId }
-  | { readonly _tag: "FetchFile"; readonly fileId: ExternalId }
+  | {
+      readonly _tag: "FetchFile";
+      readonly fileId: ExternalId;
+      readonly editorId?: ExternalId;
+    }
   | { readonly _tag: "FetchUsergroups" }
   | { readonly _tag: "RefreshTeam" }
   | {

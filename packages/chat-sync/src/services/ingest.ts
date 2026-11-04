@@ -17,6 +17,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import { Context, Effect, Layer, Option } from "effect";
 import { ingestPayloads } from "../repositories/ingest-payload";
+import { CanvasChanges } from "./canvas-changes";
 import { ChatJobs } from "./chat-jobs";
 import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
@@ -75,6 +76,24 @@ export const ChatIngestLive = Layer.effect(
     const chatAccounts = yield* ChatAccounts;
     const payloads = yield* ingestPayloads;
     const workspaces = yield* WorkspaceSync;
+
+    const canvasChanged = (
+      workspace: SyncWorkspace,
+      fileId: ExternalId,
+      editorId: ExternalId | undefined
+    ) =>
+      Effect.flatMap(Effect.serviceOption(CanvasChanges), (canvases) =>
+        Option.match(canvases, {
+          onNone: () => Effect.void,
+          onSome: ({ changed }) =>
+            changed({
+              workspaceId: workspace.id,
+              organizationId: workspace.organizationId,
+              fileId,
+              editorId,
+            }),
+        })
+      );
 
     const decode = (provider: ChatProviderId, request: IngestRequest) =>
       Effect.flatMap(access.provider(provider), (chatProvider) =>
@@ -277,10 +296,13 @@ export const ChatIngestLive = Layer.effect(
         case "Uninstalled":
           return Effect.asVoid(deletion.deleteWorkspace(workspace.id));
         case "FetchFile":
-          return Effect.asVoid(
-            firstSeeing(workspace, accounts, (session) =>
-              session.fileInfo(next.fileId)
-            )
+          return firstSeeing(workspace, accounts, (session) =>
+            session.fileInfo(next.fileId)
+          ).pipe(
+            Effect.zipRight(
+              canvasChanged(workspace, next.fileId, next.editorId)
+            ),
+            Effect.asVoid
           );
         case "FetchUsergroups":
           return Effect.asVoid(
