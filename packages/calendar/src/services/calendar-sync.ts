@@ -210,6 +210,13 @@ export const CalendarSyncLive = Layer.effect(
           .pipe(Effect.withSpan("CalendarSync.renewWatches")),
       sweepStale: () =>
         Effect.gen(function* () {
+          const purged = yield* calendars.purgeDisconnected();
+          const at = yield* DateTime.nowAsDate;
+          yield* Effect.forEach(
+            purged,
+            (accountId) => resources.projectMeetings(accountId, at),
+            { discard: true }
+          );
           const swept = yield* runner.sweepStale(fleet);
           const granted = yield* calendars.grantedWithoutCalendars();
           yield* Effect.forEach(
@@ -218,7 +225,7 @@ export const CalendarSyncLive = Layer.effect(
               jobs.enqueue({ _tag: "CalendarBackfill", accountId }),
             { discard: true }
           );
-          return swept + granted.length;
+          return purged.length + swept + granted.length;
         }).pipe(Effect.withSpan("CalendarSync.sweepStale")),
     });
   })
