@@ -3,7 +3,6 @@ import { Database } from "@avazal/db/client";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
-import { RESCUE_WINDOW_DAYS, rescueCandidate } from "@avazal/mail/spam-rescue";
 import {
   DraftId,
   SenderOverride,
@@ -15,6 +14,7 @@ import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer, Schema } from "effect";
 import { draftSummary } from "../domain/draft-text";
 import type { MailboxSortCounts } from "../domain/sort-progress";
+import type { SpamCandidateRow } from "../domain/spam-rescue";
 import type { StoredClassification } from "../domain/supersedes";
 import type { ThreadFacts } from "../domain/thread-rows";
 import {
@@ -93,11 +93,10 @@ export interface AiStoreShape {
     accountId: MailAccountId,
     since: Date
   ) => Effect.Effect<readonly MailMessageId[]>;
-  readonly rescueThreads: (
+  readonly spamCandidates: (
     viewer: Session,
-    now: Date,
-    sortSince: Date
-  ) => Effect.Effect<readonly ThreadFacts[]>;
+    since: Date
+  ) => Effect.Effect<readonly SpamCandidateRow[]>;
   readonly thread: (
     viewer: Session,
     threadId: string,
@@ -106,6 +105,11 @@ export interface AiStoreShape {
   readonly threadMessages: (
     threadId: string
   ) => Effect.Effect<readonly StoredMessage[]>;
+  readonly threadsIn: (
+    viewer: Session,
+    threadIds: readonly string[],
+    sortSince: Date
+  ) => Effect.Effect<readonly ThreadFacts[]>;
   readonly unclassifiedReady: (
     window: SweepWindow
   ) => Effect.Effect<
@@ -226,36 +230,15 @@ export const AiStoreLive = Layer.effect(
           Effect.map((rows) => rows.map(toThreadFacts)),
           Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
-      rescueThreads: (viewer, now, sortSince) =>
-        Effect.gen(function* () {
-          const since = new Date(
-            now.getTime() - RESCUE_WINDOW_DAYS * 86_400_000
-          );
-          const candidates = (yield* spamCandidates(
-            db,
-            sealed,
-            viewer,
-            since
-          )).filter((row) =>
-            rescueCandidate(
-              {
-                labels: row.labels,
-                receivedAt: new Date(row.received_at),
-                sender: row.sender,
-              },
-              { now, contacts: new Set(row.known ? [row.sender] : []) }
-            )
-          );
-          return yield* threadFactsIn(
-            db,
-            sealed,
-            viewer,
-            candidates.map((row) => row.thread_id),
-            sortSince
-          );
-        }).pipe(
+      spamCandidates: (viewer, since) =>
+        spamCandidates(db, sealed, viewer, since).pipe(
+          Effect.withSpan("AiStore.spamCandidates"),
+          Effect.annotateLogs({ organizationId: viewer.organizationId })
+        ),
+      threadsIn: (viewer, threadIds, sortSince) =>
+        threadFactsIn(db, sealed, viewer, threadIds, sortSince).pipe(
           Effect.map((rows) => rows.map(toThreadFacts)),
-          Effect.withSpan("AiStore.rescueThreads"),
+          Effect.withSpan("AiStore.threadsIn"),
           Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
       thread: (viewer, threadId, sortSince) =>

@@ -1,6 +1,7 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailMessage } from "@avazal/db/schema";
+import { hasLabel, isSent } from "@avazal/mail/provider-labels";
 import {
   addressTag,
   MailMessages,
@@ -11,19 +12,13 @@ import { parseAddressList } from "@avazal/schema/recipient";
 import { parseSearchQuery } from "@avazal/schema/search-query";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
+import type { SpamCandidateRow } from "../domain/spam-rescue";
 
 type Db = typeof Database.Service;
 
 const ANY_QUERY = parseSearchQuery("");
 const SENT_CANDIDATES = 20;
-
-export interface SpamCandidateRow {
-  readonly known: boolean;
-  readonly labels: readonly string[];
-  readonly received_at: Date;
-  readonly sender: string;
-  readonly thread_id: string;
-}
+const SPAM_LOOKUP_CONCURRENCY = 4;
 
 interface StoredSpamRow {
   readonly accountId: string;
@@ -47,7 +42,7 @@ const latestSpam = (db: Db, viewer: Session, since: Date) =>
       JOIN mail_accounts a ON a.id = s.account_id AND a.status <> 'Disconnected'
       WHERE s.organization_id = ${viewer.organizationId}
         AND a.user_id = ${viewer.userId}
-        AND 'SPAM' = ANY(s.provider_labels)
+        AND ${hasLabel(sql`s.provider_labels`, "SPAM")}
         AND s.internal_date > ${since}
       ORDER BY s.thread_id, s.internal_date DESC`
     )
@@ -63,7 +58,7 @@ const elsewhere = (candidate: Candidate) =>
   and(
     eq(mailMessage.accountId, candidate.accountId),
     ne(mailMessage.threadId, candidate.threadId),
-    sql`NOT 'SPAM' = ANY(${mailMessage.providerLabels})`
+    sql`NOT ${hasLabel(mailMessage.providerLabels, "SPAM")}`
   );
 
 const heardFrom = (db: Db, sealed: SealedTablesShape, candidate: Candidate) =>
@@ -103,7 +98,7 @@ const wroteTo = (db: Db, sealed: SealedTablesShape, candidate: Candidate) =>
             .where(
               and(
                 elsewhere(candidate),
-                sql`'SENT' = ANY(${mailMessage.providerLabels})`,
+                isSent(mailMessage.providerLabels),
                 written
               )
             )
@@ -155,7 +150,7 @@ export const spamCandidates = (
             })
           );
         },
-        { concurrency: "unbounded" }
+        { concurrency: SPAM_LOOKUP_CONCURRENCY }
       )
     )
   );

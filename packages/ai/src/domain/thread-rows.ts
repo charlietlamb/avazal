@@ -72,6 +72,12 @@ export const toThreadRow = (
   };
 };
 
+const SKIPPED_AS = { _tag: "Move", tab: "updates" } as const;
+
+export const shownThreadRow = (facts: ThreadFacts, now: Date) =>
+  toThreadRow(facts, now) ??
+  toThreadRow({ ...facts, override: SKIPPED_AS }, now);
+
 export interface InboxView {
   readonly folder: Folder | undefined;
   readonly label: SmartLabelId | undefined;

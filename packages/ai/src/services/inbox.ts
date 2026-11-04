@@ -5,7 +5,6 @@ import type { InboxPage } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
   ThreadDetail,
-  ThreadRow,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
@@ -13,9 +12,14 @@ import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import { sortProgress } from "../domain/sort-progress";
+import { rescuedThreadIds, rescueSince } from "../domain/spam-rescue";
 import { isFromOwner } from "../domain/stored-facts";
 import { waitingSince } from "../domain/tabs";
-import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
+import {
+  type InboxView,
+  inboxRows,
+  shownThreadRow,
+} from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";
 import { ComposeStore } from "../repositories/compose-store";
 import { DraftStore } from "../repositories/draft-store";
@@ -44,8 +48,6 @@ export class Inbox extends Context.Tag("@avazal/ai/Inbox")<
   Inbox,
   InboxShape
 >() {}
-
-const SKIPPED_AS = { _tag: "Move", tab: "updates" } as const;
 
 const decodeReceived = Schema.decodeUnknownSync(
   Schema.Array(ReceivedAttachment)
@@ -84,27 +86,39 @@ export const InboxLive = Layer.effect(
       page: (session, view) =>
         Effect.gen(function* () {
           const at = yield* DateTime.nowAsDate;
-          const mailboxes = yield* store.mailboxes(session, sortSince(at));
-          const labels = yield* labelStore.list(session);
-          const threads = yield* store.inboxThreads(session, {
-            sentSince: waitingSince(at),
-            sortSince: sortSince(at),
-          });
+          const since = sortSince(at);
+          const { mailboxes, labels, threads, composeDrafts, rescued } =
+            yield* Effect.all(
+              {
+                mailboxes: store.mailboxes(session, since),
+                labels: labelStore.list(session),
+                threads: store.inboxThreads(session, {
+                  sentSince: waitingSince(at),
+                  sortSince: since,
+                }),
+                composeDrafts: composeStore.count(session),
+                rescued: store
+                  .spamCandidates(session, rescueSince(at))
+                  .pipe(
+                    Effect.flatMap((candidates) =>
+                      store.threadsIn(
+                        session,
+                        rescuedThreadIds(candidates, at),
+                        since
+                      )
+                    )
+                  ),
+              },
+              { concurrency: "unbounded" }
+            );
           const { draftedThreads, ...rows } = inboxRows(
             threads,
             at,
             view,
             labels.map((label) => label.id)
           );
-          const composeDrafts = yield* composeStore.count(session);
-          const rescue = (yield* store.rescueThreads(
-            session,
-            at,
-            sortSince(at)
-          )).flatMap((facts) => {
-            const row =
-              toThreadRow(facts, at) ??
-              toThreadRow({ ...facts, override: SKIPPED_AS }, at);
+          const rescue = rescued.flatMap((facts) => {
+            const row = shownThreadRow(facts, at);
             return row === null ? [] : [row];
           });
           return {
@@ -140,8 +154,10 @@ export const InboxLive = Layer.effect(
           if (!facts) {
             return;
           }
-          const row = (toThreadRow(facts, at) ??
-            toThreadRow({ ...facts, override: SKIPPED_AS }, at)) as ThreadRow;
+          const row = shownThreadRow(facts, at);
+          if (row === null) {
+            return;
+          }
           const messages = (yield* store.threadMessages(threadId)).map(
             toMessage
           );

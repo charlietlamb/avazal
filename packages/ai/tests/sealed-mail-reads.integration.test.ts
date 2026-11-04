@@ -7,6 +7,7 @@ import { MailMessageId } from "@avazal/mail/events";
 import { MailStore } from "@avazal/mail/mail-store";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import { rescuedThreadIds, rescueSince } from "../src/domain/spam-rescue";
 import { AiStore } from "../src/repositories/ai-store";
 import { DraftStore } from "../src/repositories/draft-store";
 import { LabelHarness } from "./label-harness";
@@ -174,7 +175,13 @@ it.live(LabelHarness, 60_000)("mail reads over sealed rows", (it) => {
           });
         }
 
-        const rescued = yield* store.rescueThreads(owner, new Date(), EPOCH);
+        const now = new Date();
+        const candidates = yield* store.spamCandidates(owner, rescueSince(now));
+        const rescued = yield* store.threadsIn(
+          owner,
+          rescuedThreadIds(candidates, now),
+          EPOCH
+        );
 
         expect(rescued.map((thread) => thread.id).sort()).toEqual([
           "mthr_t-r-spam-ana",
