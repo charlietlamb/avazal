@@ -1,14 +1,11 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { panesOf } from "@/chat/chat-panes";
-import {
-  chatProvidersQuery,
-  sidebarQuery,
-  workspacesQuery,
-} from "@/chat/chat-queries";
-import { chatView, validateChatSearch } from "@/chat/chat-view";
+import { chatProvidersQuery, workspacesQuery } from "@/chat/chat-queries";
+import { activityTabOf, chatView, validateChatSearch } from "@/chat/chat-view";
 import {
   prefetchConversation,
+  prefetchWorkspace,
   preloadChat,
   warmOpenedConversation,
   warmWorkspaceOnce,
@@ -25,6 +22,7 @@ export const Route = createFileRoute("/_authed/chat")({
   loaderDeps: ({ search }) => ({
     workspace: search.workspace,
     conversation: search.conversation,
+    activity: activityTabOf(chatView(search)),
   }),
   loader: async ({ context, deps, preload }) => {
     if (context.session !== "signedIn") {
@@ -56,7 +54,7 @@ export const Route = createFileRoute("/_authed/chat")({
     const { workspace } = connection;
     warmWorkspaceOnce(queryClient, workspace);
     await Promise.all([
-      queryClient.prefetchQuery(sidebarQuery(workspace.id)),
+      prefetchWorkspace(queryClient, workspace.id, deps.activity),
       deps.conversation === undefined
         ? null
         : prefetchConversation(queryClient, workspace, deps.conversation),

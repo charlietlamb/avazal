@@ -237,6 +237,11 @@ const notDone = (done: DoneIndex) => (hit: ActivityHit) =>
     hit.at
   );
 
+const ALL_KINDS = kindsFor.all;
+
+const inTab = (hits: readonly ActivityHit[], tab: ActivityTab) =>
+  hits.filter((hit) => kindsFor[tab].includes(hit.kind)).slice(0, LIMIT);
+
 export const activityHits = async (
   db: Db,
   viewer: Viewer,
@@ -244,14 +249,20 @@ export const activityHits = async (
   tab: ActivityTab
 ) => {
   const [found, done] = await Promise.all([
-    Promise.all(
-      kindsFor[tab].map((kind) => sources[kind](db, viewer, targets))
-    ),
+    Promise.all(ALL_KINDS.map((kind) => sources[kind](db, viewer, targets))),
     doneFor(db, viewer),
   ]);
-  return found
+  const hits = found
     .flat()
     .filter(notDone(done))
-    .sort((left, right) => right.at.getTime() - left.at.getTime())
-    .slice(0, LIMIT);
+    .sort((left, right) => right.at.getTime() - left.at.getTime());
+  return {
+    counts: {
+      all: inTab(hits, "all").length,
+      dms: inTab(hits, "dms").length,
+      mentions: inTab(hits, "mentions").length,
+      threads: inTab(hits, "threads").length,
+    },
+    hits: inTab(hits, tab),
+  };
 };

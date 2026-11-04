@@ -1,33 +1,14 @@
 import type { ChatEmoji } from "@avazal/schema/chat";
 import catalog from "./emoji-catalog.json";
 
-const STANDARD = new Map(Object.entries(catalog.glyphs));
+const STANDARD: ReadonlyMap<string, string> = new Map(
+  Object.entries(catalog.glyphs)
+);
 const TONES: Readonly<Record<string, Readonly<Record<number, string>>>> =
   catalog.tones;
 const STANDARD_NAMES = [...STANDARD.keys()];
-export const EMOJI_CATEGORIES = catalog.categories;
 export const standardEmojiNames = (): readonly string[] => STANDARD_NAMES;
-const STANDARD_EMOJI: readonly string[] = EMOJI_CATEGORIES.flatMap(
-  (category) => category.names
-);
-
-const searchText = (value: string) =>
-  value
-    .toLowerCase()
-    .replaceAll(/[:_\s-]+/g, " ")
-    .trim();
-const aliases = new Map<string, string>();
-for (const [name, glyph] of STANDARD) {
-  aliases.set(glyph, `${aliases.get(glyph) ?? ""} ${searchText(name)}`);
-}
-
-export const searchEmojiNames = (query: string): readonly string[] => {
-  const words = searchText(query).split(" ");
-  return STANDARD_EMOJI.filter((name) => {
-    const terms = aliases.get(STANDARD.get(name) ?? "") ?? "";
-    return words.every((word) => terms.includes(word));
-  });
-};
+export const standardGlyph = (name: string) => STANDARD.get(name);
 
 export interface EmojiGlyph {
   readonly text: string | null;

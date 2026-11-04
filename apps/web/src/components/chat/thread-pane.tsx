@@ -29,8 +29,18 @@ import { RepliesRule } from "@/components/chat/replies-rule";
 import { ThreadSourceMark } from "@/components/chat/thread-source-mark";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
+import { useStreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
+import { VirtualRows } from "@/components/chat/virtual-rows";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/mail/nav-icons";
+
+const threadTarget = (thread: ThreadPage, message: string | undefined) => {
+  if (message === undefined) {
+    return;
+  }
+  const index = thread.replies.findIndex((reply) => reply.id === message);
+  return index === -1 ? undefined : index;
+};
 
 export function ThreadPane({
   conversation,
@@ -54,13 +64,35 @@ export function ThreadPane({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const search = useSearch({ strict: false });
+  const replies = loading ? [] : thread.replies;
+  const stream = useStreamVirtualizer({
+    keys: [...replies, ...pending.messages].map((message) =>
+      rowKey(message.id)
+    ),
+    scroller,
+  });
+  const target = threadTarget(thread, search.message);
   const stick = useStickToBottom({
-    targetMessage: search.message,
     content,
     loading,
     resetKey: `${conversation.id}:${thread.root.id}`,
     scroller,
+    target,
+    virtualizer: stream.virtualizer,
   });
+  const root = loading ? (
+    <MessageLoading />
+  ) : (
+    <>
+      {thread.root.deletedAt === null ? (
+        <ThreadRootMessage message={thread.root} />
+      ) : (
+        <DeletedMessage className={THREAD_ROOT_INSET} message={thread.root} />
+      )}
+      {replies.length === 0 ? null : <RepliesRule count={replies.length} />}
+      {importing ? <RepliesImporting /> : null}
+    </>
+  );
   useAutoRead({
     conversationId: conversation.id,
     cursor: null,
@@ -114,43 +146,37 @@ export function ThreadPane({
       ) : (
         <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
           <div className="flex flex-col pt-2" ref={content}>
-            {loading ? <MessageLoading /> : null}
-            {!loading &&
-              (thread.root.deletedAt === null ? (
-                <ThreadRootMessage message={thread.root} />
-              ) : (
-                <DeletedMessage
-                  className={THREAD_ROOT_INSET}
-                  message={thread.root}
-                />
-              ))}
-            {loading || thread.replies.length === 0 ? null : (
-              <RepliesRule count={thread.replies.length} />
-            )}
-            {!loading && importing ? <RepliesImporting /> : null}
-            {(loading ? [] : thread.replies).map((reply) =>
-              reply.deletedAt === null ? (
-                <ThreadReplyMessage key={rowKey(reply.id)} message={reply} />
-              ) : (
-                <DeletedMessage
-                  className={THREAD_REPLY_INSET}
-                  key={rowKey(reply.id)}
-                  message={reply}
-                />
-              )
-            )}
-            {pending.messages.map((message) => {
-              const entry = pending.entries.get(message.id);
-              return entry === undefined ? null : (
-                <OutboxMessage
-                  conversation={conversation}
-                  entry={entry}
-                  inset="reply"
-                  key={rowKey(message.id)}
-                  message={message}
-                />
-              );
-            })}
+            {root}
+            <VirtualRows
+              linked={target}
+              renderRow={(row) => {
+                const reply = replies[row];
+                if (reply !== undefined) {
+                  return reply.deletedAt === null ? (
+                    <ThreadReplyMessage message={reply} />
+                  ) : (
+                    <DeletedMessage
+                      className={THREAD_REPLY_INSET}
+                      message={reply}
+                    />
+                  );
+                }
+                const message = pending.messages[row - replies.length];
+                const entry =
+                  message === undefined
+                    ? undefined
+                    : pending.entries.get(message.id);
+                return message === undefined || entry === undefined ? null : (
+                  <OutboxMessage
+                    conversation={conversation}
+                    entry={entry}
+                    inset="reply"
+                    message={message}
+                  />
+                );
+              }}
+              stream={stream}
+            />
           </div>
         </SidePane.Body>
       )}

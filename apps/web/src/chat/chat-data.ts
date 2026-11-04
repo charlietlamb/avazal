@@ -1,5 +1,6 @@
 import type { ChatEmoji } from "@avazal/schema/chat";
 import type {
+  ActivityCounts,
   ActivityPage,
   ConversationDetail,
   MessagePage,
@@ -9,7 +10,6 @@ import type {
   WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import type { ShownActivityTab } from "@/chat/chat-view";
 import type { OlderMessages } from "@/chat/use-older-messages";
 
 export interface Slot<T> {
@@ -26,7 +26,7 @@ export interface LoadFailure {
 
 export interface ChatData {
   readonly activity: Slot<ActivityPage>;
-  readonly activityCounts: Readonly<Record<ShownActivityTab, number | null>>;
+  readonly activityCounts: ActivityCounts | null;
   readonly connectable: readonly ChatProviderId[] | null;
   readonly connection: Slot<WorkspaceConnection>;
   readonly detail: ConversationDetail | null;

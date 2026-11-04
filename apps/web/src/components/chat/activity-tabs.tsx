@@ -1,3 +1,4 @@
+import type { ActivityCounts } from "@avazal/schema/chat-api";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import {
   AtIcon,
@@ -29,7 +30,7 @@ export function ActivityTabs({
   counts,
 }: {
   readonly active: ShownActivityTab;
-  readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
+  readonly counts: ActivityCounts | null;
 }) {
   return (
     <HeaderBar
@@ -40,7 +41,7 @@ export function ActivityTabs({
         {ACTIVITY_TABS.map((tab) => (
           <HomeTab
             active={tab === active}
-            count={counts[tab]}
+            count={counts?.[tab] ?? null}
             icon={ICONS[tab]}
             key={tab}
             to={{ kind: "activity", tab }}

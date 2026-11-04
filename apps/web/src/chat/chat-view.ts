@@ -198,6 +198,9 @@ export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
   };
 };
 
+export const activityTabOf = (view: ChatView): ShownActivityTab =>
+  view.kind === "activity" ? view.tab : "all";
+
 export const chatView = (search: ChatSearch): ChatView => {
   if (search.conversation) {
     return {

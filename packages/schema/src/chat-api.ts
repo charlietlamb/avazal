@@ -187,7 +187,16 @@ export const ActivityItem = Schema.Struct({
 });
 export type ActivityItem = typeof ActivityItem.Type;
 
+export const ActivityCounts = Schema.Struct({
+  all: Schema.NonNegativeInt,
+  dms: Schema.NonNegativeInt,
+  mentions: Schema.NonNegativeInt,
+  threads: Schema.NonNegativeInt,
+});
+export type ActivityCounts = typeof ActivityCounts.Type;
+
 export const ActivityPage = Schema.Struct({
+  counts: ActivityCounts,
   items: Schema.Array(ActivityItem),
   conversations: Schema.Array(Conversation),
   members: Schema.Array(Member),

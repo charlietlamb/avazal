@@ -34,7 +34,7 @@ const LOAD = /^load-10k( \d+)?$/;
 const ACTIVITY = /^Activity/;
 const NEWEST = "Bulk message 9999 ";
 const OLDER = "Bulk message 98";
-const LAST_MESSAGE = "article:last-of-type";
+const LAST_MESSAGE = "[data-index]:last-child article:last-of-type";
 const THREAD_PANE = "[aria-label=Thread]";
 
 const message = (page: Page, text: string) =>
@@ -276,6 +276,6 @@ export const CHAT: readonly Interaction[] = [
       await settle(page);
     },
     act: (page) => page.keyboard.press("Home"),
-    target: { selector: "article", text: OLDER },
+    target: { committed: true, selector: "article", text: OLDER },
   },
 ];

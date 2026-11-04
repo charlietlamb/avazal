@@ -15,11 +15,7 @@ import {
   threadsQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
-import {
-  type ChatView,
-  messageAnchor,
-  type ShownActivityTab,
-} from "@/chat/chat-view";
+import { activityTabOf, type ChatView, messageAnchor } from "@/chat/chat-view";
 import { useConnectPending } from "@/chat/connect-pending";
 import { queryFailure } from "@/chat/query-failure";
 import { slackImporter } from "@/chat/slack-importer";
@@ -27,9 +23,6 @@ import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
 import { selectConnection } from "@/chat/workspace-state";
 import { isNotFound } from "@/lib/api";
-
-const countOf = (data: { readonly items: readonly unknown[] } | undefined) =>
-  data === undefined ? null : data.items.length;
 
 const NO_WORKSPACES = [] as const;
 const CONNECT_POLL_MS = 1000;
@@ -63,7 +56,7 @@ export function useChatData(
   const conversationId =
     view.kind === "conversation" ? view.conversationId : null;
   const threadId = view.kind === "conversation" ? view.threadId : null;
-  const tab: ShownActivityTab = view.kind === "activity" ? view.tab : "all";
+  const tab = activityTabOf(view);
   const sidebar = useQuery(sidebarQuery(workspaceId));
   const messageId = messageAnchor(view);
   const messages = useQuery(
@@ -85,10 +78,6 @@ export function useChatData(
     thread.refetch
   );
   const activity = useQuery(activityQuery(workspaceId, tab));
-  const all = useQuery(activityQuery(workspaceId, "all"));
-  const dms = useQuery(activityQuery(workspaceId, "dms"));
-  const mentions = useQuery(activityQuery(workspaceId, "mentions"));
-  const threadReplies = useQuery(activityQuery(workspaceId, "threads"));
   const threads = useQuery(threadsQuery(workspaceId));
   const emoji = useQuery(emojiQuery(workspaceId));
   return {
@@ -119,12 +108,7 @@ export function useChatData(
       false,
       queryFailure(activity)
     ),
-    activityCounts: {
-      all: countOf(all.data),
-      dms: countOf(dms.data),
-      mentions: countOf(mentions.data),
-      threads: countOf(threadReplies.data),
-    },
+    activityCounts: activity.data?.counts ?? null,
     threads: slot(
       threads.data,
       threads.isPending,

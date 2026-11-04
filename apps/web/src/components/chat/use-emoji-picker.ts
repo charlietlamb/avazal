@@ -1,10 +1,6 @@
 import { type KeyboardEvent, useRef, useState } from "react";
-import {
-  EMOJI_CATEGORIES,
-  emojiGlyph,
-  searchEmojiNames,
-  skinToneName,
-} from "@/chat/emoji";
+import { emojiGlyph, skinToneName } from "@/chat/emoji";
+import { EMOJI_CATEGORIES, searchEmojiNames } from "@/chat/emoji-search";
 import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
