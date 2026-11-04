@@ -59,4 +59,19 @@ describe("filter choices", () => {
       )
     ).toBe("is Maya Chen");
   });
+
+  test("names every value of a multi-value filter", () => {
+    expect(
+      describeFilter(
+        {
+          fieldId: "ColAssignee",
+          op: { _tag: "Is", values: ["U0MAYA", "U0GONE"] },
+        },
+        field("ColAssignee"),
+        source,
+        "2026-11-01",
+        nameOf
+      )
+    ).toBe("is Maya Chen, U0GONE");
+  });
 });

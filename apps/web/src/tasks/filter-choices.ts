@@ -71,11 +71,22 @@ export const describeFilter = (
   today: string,
   nameOf: NameOf
 ) => {
-  const match = filterChoices(field, source, today, nameOf).find(
-    (choice) => JSON.stringify(choice.op) === JSON.stringify(filter.op)
+  const choices = filterChoices(field, source, today, nameOf);
+  const { op } = filter;
+  if (op._tag === "Is" || op._tag === "IsNot") {
+    const labels = op.values.map(
+      (value) =>
+        choices.find(
+          (choice) => choice.op._tag === "Is" && choice.op.values[0] === value
+        )?.label ?? value
+    );
+    return `${op._tag === "Is" ? "is" : "is not"} ${labels.join(", ")}`;
+  }
+  const match = choices.find(
+    (choice) => JSON.stringify(choice.op) === JSON.stringify(op)
   );
   if (match === undefined) {
     return "is filtered";
   }
-  return match.op._tag === "Is" ? `is ${match.label}` : match.label;
+  return match.label;
 };

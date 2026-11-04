@@ -2,20 +2,41 @@ import { EMPTY_VALUE } from "@avazal/schema/tasks";
 import { ChoiceChip } from "@/components/tasks/choice-chip";
 import type { EditorProps } from "@/components/tasks/editor-props";
 import { PickerMenu } from "@/components/tasks/picker-menu";
+import { PriorityBars } from "@/components/tasks/priority-bars";
+import { priorityLevel } from "@/tasks/priority-level";
 
-export function ChoiceEditor({ field, save, value, view }: EditorProps) {
-  if (field.type._tag !== "Choice") {
+export function ChoiceEditor({
+  design,
+  field,
+  lane,
+  save,
+  value,
+  view,
+}: EditorProps) {
+  const { type } = field;
+  if (type._tag !== "Choice") {
     return null;
   }
   return (
     <PickerMenu
-      multi={field.type.multi}
+      design={design}
+      lane={lane}
+      multi={type.multi}
       onChange={(ids) =>
         save(ids.length === 0 ? EMPTY_VALUE : { _tag: "Choices", ids })
       }
-      options={field.type.options.map((option) => ({
+      options={type.options.map((option) => ({
         id: option.id,
-        label: <ChoiceChip option={option} />,
+        label:
+          type.variant === "priority" ? (
+            <span className="flex items-center gap-2">
+              <PriorityBars level={priorityLevel(type, option.id)} />
+              {option.label}
+            </span>
+          ) : (
+            <ChoiceChip option={option} />
+          ),
+        text: option.label,
       }))}
       selected={value._tag === "Choices" ? value.ids : []}
     >

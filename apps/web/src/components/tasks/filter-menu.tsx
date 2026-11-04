@@ -7,28 +7,36 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FieldIcon } from "@/components/tasks/field-icon";
+import { FilterGlyph } from "@/components/tasks/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TOOL } from "@/components/tasks/tool-class";
 import { filterChoices } from "@/tasks/filter-choices";
 import { addFilter } from "@/tasks/view-edits";
 
-export function FilterMenu({ trigger }: { readonly trigger?: ReactNode }) {
+export function FilterMenu({
+  className = TOOL,
+  design = "todo-tool",
+  trigger,
+}: {
+  readonly className?: string;
+  readonly design?: string;
+  readonly trigger?: ReactNode;
+}) {
   const { edit, nameOf, source, today, view } = useTasks();
   const count = view.filters.length;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        className={TOOL}
-        data-active={count > 0 ? "" : undefined}
+        className={className}
+        data-active={count > 0 && trigger === undefined ? "" : undefined}
+        data-design={design}
       >
         {trigger ?? (
           <>
-            <FunnelSimpleIcon />
+            <FilterGlyph />
             Filter
-            {count > 0 ? <span className="text-ink-faint">{count}</span> : null}
           </>
         )}
       </DropdownMenuTrigger>

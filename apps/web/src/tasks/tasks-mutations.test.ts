@@ -126,7 +126,7 @@ describe("task mutations", () => {
         value: text("A2"),
       })
       .catch(() => undefined);
-    expect(notices).toEqual(["task:a:title Not saved"]);
+    expect(notices).toEqual(["task:a:title Couldn't save the item"]);
     expect(titles(client).a).toEqual(text("A"));
   });
 });

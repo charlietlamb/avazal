@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Schema } from "effect";
+import { showChatFailure } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -27,6 +28,18 @@ type Values = Task["values"];
 const sameValue = Schema.equivalence(FieldValue);
 
 type Notice = (id: string, title: string, error: unknown) => void;
+
+type ValueNotice = (
+  id: string,
+  title: string,
+  error: unknown,
+  vars: ValueVars
+) => void;
+
+interface ValueContext {
+  readonly before: FieldValue | undefined;
+  readonly field: string | undefined;
+}
 
 const mapTasks = (
   source: TaskSource,
@@ -89,24 +102,27 @@ export const taskValueMutation = (
   queryClient: QueryClient,
   key: TaskSourceKey,
   run: (vars: ValueVars) => Promise<Task>,
-  notice: Notice
+  notice: ValueNotice
 ) => {
   const cache = taskSourceCache(queryClient, key);
   return {
     meta: INLINE_ERRORS,
     mutationFn: run,
-    onMutate: async (vars: ValueVars) => {
-      const before = (await cache.current())?.tasks.find(
-        (task) => task.id === vars.itemId
-      )?.values[vars.fieldId];
+    onMutate: async (vars: ValueVars): Promise<ValueContext> => {
+      const source = await cache.current();
+      const before = source?.tasks.find((task) => task.id === vars.itemId)
+        ?.values[vars.fieldId];
       cache.patch((tasks) => tasks.map(setField(vars, vars.value)));
-      return { before };
+      return {
+        before,
+        field: source?.fields.find((field) => field.id === vars.fieldId)?.name,
+      };
     },
     onSuccess: (saved: Task) => cache.patch(replaceTask(saved.id, saved)),
     onError: (
       error: unknown,
       vars: ValueVars,
-      context: { readonly before: FieldValue | undefined } | undefined
+      context: ValueContext | undefined
     ) => {
       cache.patch((tasks) =>
         tasks.map((task) =>
@@ -114,7 +130,12 @@ export const taskValueMutation = (
         )
       );
       cache.reconcile();
-      notice(`task:${vars.itemId}:${vars.fieldId}`, "Not saved", error);
+      notice(
+        `task:${vars.itemId}:${vars.fieldId}`,
+        `Couldn't save ${context?.field ?? "the item"}`,
+        error,
+        vars
+      );
     },
   };
 };
@@ -156,7 +177,8 @@ export function useTaskMutations(key: TaskSourceKey, service: string) {
           fieldId: vars.fieldId,
           value: vars.value,
         }),
-      notice
+      (id, title, _error, vars) =>
+        showChatFailure(id, title, "", () => setValue.mutate(vars))
     )
   );
   const create = useMutation(

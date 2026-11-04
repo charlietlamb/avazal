@@ -1,89 +1,203 @@
-import type { FieldKind, Task, TaskView } from "@avazal/schema/tasks";
-import { type DataColumn, DataTable } from "@avazal/ui/components/data-table";
+import type { Task } from "@avazal/schema/tasks";
+import {
+  type DataBlock,
+  type DataColumn,
+  DataTable,
+} from "@avazal/ui/components/data-table";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
+import { sheetLook } from "@/components/tasks/cell-look";
 import { ColumnMenu } from "@/components/tasks/column-menu";
+import { ColumnsMenu } from "@/components/tasks/columns-menu";
 import { FieldCell } from "@/components/tasks/field-cell";
 import { GroupHeader } from "@/components/tasks/group-header";
 import { NewTaskRow } from "@/components/tasks/new-task-row";
+import { NothingOpenRow } from "@/components/tasks/nothing-open-row";
+import { SkeletonLane, SkeletonTitle } from "@/components/tasks/skeleton-cells";
+import { useTasks } from "@/components/tasks/tasks-context";
 import { TitleCell } from "@/components/tasks/title-cell";
 import type { AppliedView } from "@/tasks/apply-view";
-import { toggleCollapsed, type ViewEdit } from "@/tasks/view-edits";
+import { laneKey } from "@/tasks/lane-key";
+import type { SheetLanes } from "@/tasks/sheet-lanes";
+import { isTaskDone } from "@/tasks/task-done";
+import { toggleCollapsed, toggleCompleted } from "@/tasks/view-edits";
 
-const WIDTH: Readonly<Record<FieldKind, string>> = {
-  Text: "w-60",
-  Choice: "w-36",
-  Person: "w-44",
-  Date: "w-28",
-  Number: "w-24",
-  Checkbox: "w-28",
-  Rating: "w-28",
-  Vote: "w-20",
-  Link: "w-56",
-  Ref: "w-72",
-  Unknown: "w-40",
-};
+const full = (
+  key: string,
+  design: string,
+  content: ReactNode
+): DataBlock<Task> => ({
+  _tag: "Full",
+  key,
+  content,
+  props: { "data-design": design },
+});
 
 export function TaskTable({
   applied,
-  canCreate,
-  edit,
-  label,
-  selected,
-  view,
+  filtered,
+  fit,
+  loading,
 }: {
   readonly applied: AppliedView;
-  readonly canCreate: boolean;
-  readonly edit: (change: ViewEdit) => void;
-  readonly label: string;
-  readonly selected: string | null;
-  readonly view: TaskView;
+  readonly filtered: boolean;
+  readonly fit: SheetLanes;
+  readonly loading: boolean;
 }) {
+  const { adding, doneField, edit, selected, source, view } = useTasks();
   const titleField = applied.fields.find((field) => field.role === "title");
-  const columns = applied.fields.map(
-    (field): DataColumn<Task> => ({
-      id: field.id,
-      header: <ColumnMenu edit={edit} field={field} view={view} />,
-      className: field.role === "title" ? "w-100 grow" : WIDTH[field.type._tag],
-      cell: (task) =>
-        field.role === "title" ? (
-          <TitleCell field={field} task={task} />
-        ) : (
-          <FieldCell field={field} task={task} />
+  const more = fit.dropped.length + view.hidden.length;
+  const doneOf = (task: Task) => isTaskDone(task, doneField);
+  const columns: DataColumn<Task>[] = [
+    ...(titleField === undefined
+      ? []
+      : [
+          {
+            id: titleField.id,
+            header: (
+              <ColumnMenu
+                className={cn(
+                  "pr-2",
+                  doneField === undefined ? "pl-6" : "pl-12"
+                )}
+                edit={edit}
+                field={titleField}
+                view={view}
+              />
+            ),
+            cell: (task: Task) =>
+              loading ? (
+                <SkeletonTitle
+                  check={doneField !== undefined}
+                  index={source.tasks.indexOf(task)}
+                />
+              ) : (
+                <TitleCell field={titleField} task={task} />
+              ),
+          },
+        ]),
+    ...fit.lanes.map(
+      (lane): DataColumn<Task> => ({
+        id: lane.field.id,
+        width: lane.width,
+        header: (
+          <ColumnMenu
+            className={cn("pl-3", lane.last ? "pr-6" : "pr-3")}
+            design={`todo-head-${laneKey(lane.field)}`}
+            edit={edit}
+            field={lane.field}
+            view={view}
+          >
+            {lane.last && more > 0 ? (
+              <ColumnsMenu dropped={fit.dropped} />
+            ) : null}
+          </ColumnMenu>
         ),
-    })
+        cell: (task) =>
+          loading ? (
+            <SkeletonLane
+              index={source.tasks.indexOf(task)}
+              lane={laneKey(lane.field)}
+              last={lane.last}
+            />
+          ) : (
+            <FieldCell
+              design={`todo-${laneKey(lane.field)}`}
+              field={lane.field}
+              look={sheetLook(lane.last, doneOf(task))}
+              task={task}
+            />
+          ),
+      })
+    ),
+  ];
+  const openShown = applied.groups.reduce(
+    (sum, group) => sum + group.tasks.length,
+    0
   );
-  const [only] = applied.groups;
-  const grouped = view.groupBy !== null || applied.groups.length !== 1;
-  return (
-    <div className="no-scrollbar overflow-x-auto rounded-md border border-border">
-      <DataTable
-        className="w-max min-w-full"
-        columns={columns}
-        footer={
-          canCreate && titleField !== undefined ? (
-            <NewTaskRow titleField={titleField} />
-          ) : undefined
-        }
-        frozen={view.frozen > 0}
-        isSelected={(task) => task.id === selected}
-        label={label}
-        rowKey={(task) => task.id}
-        rows={grouped ? undefined : (only?.tasks ?? [])}
-        sections={
-          grouped
-            ? applied.groups.map((group) => ({
-                key: group.key ?? "",
-                header: (
+  const { completed } = applied;
+  const body: DataBlock<Task>[] = loading
+    ? [{ _tag: "Rows", key: "loading", rows: source.tasks }]
+    : [
+        ...applied.groups.flatMap((group): DataBlock<Task>[] =>
+          applied.grouped
+            ? [
+                full(
+                  `group:${group.key ?? ""}`,
+                  "todo-group",
                   <GroupHeader
-                    group={group}
+                    count={group.tasks.length}
+                    label={group.label}
                     onToggle={() => edit(toggleCollapsed(group.key))}
+                    open={!group.collapsed}
+                    tone={group.key === null ? "quiet" : "group"}
                   />
                 ),
-                rows: group.collapsed ? [] : group.tasks,
-              }))
-            : undefined
-        }
-        variant="grid"
-      />
-    </div>
+                {
+                  _tag: "Rows",
+                  key: `rows:${group.key ?? ""}`,
+                  rows: group.collapsed ? [] : group.tasks,
+                },
+              ]
+            : [{ _tag: "Rows", key: "open", rows: group.tasks }]
+        ),
+        ...(completed !== null && openShown === 0 && completed.tasks.length > 0
+          ? [
+              full(
+                "nothing-open",
+                "todo-nothing-open",
+                <NothingOpenRow filtered={filtered} />
+              ),
+            ]
+          : []),
+        ...(source.capabilities.create &&
+        titleField !== undefined &&
+        (adding || !applied.grouped)
+          ? [
+              full(
+                "new",
+                "todo-new-row",
+                <NewTaskRow titleField={titleField} />
+              ),
+            ]
+          : []),
+        ...(completed === null || completed.tasks.length === 0
+          ? []
+          : [
+              full(
+                "completed",
+                "todo-group",
+                <GroupHeader
+                  count={completed.tasks.length}
+                  label="Completed"
+                  onToggle={
+                    completed.forced ? null : () => edit(toggleCompleted)
+                  }
+                  open={completed.open}
+                  tone="quiet"
+                />
+              ),
+              {
+                _tag: "Rows" as const,
+                key: "completed-rows",
+                rows: completed.open ? completed.tasks : [],
+              },
+            ]),
+      ];
+  return (
+    <DataTable
+      body={body}
+      className="w-full"
+      columns={columns}
+      headProps={{ "data-design": "todo-columns" }}
+      isSelected={(task) => task.id === selected}
+      label={source.title}
+      rowKey={(task) => task.id}
+      rowProps={(task) => ({
+        "data-design": "todo-row",
+        "data-done": doneOf(task) ? "" : undefined,
+      })}
+      variant="sheet"
+    />
   );
 }

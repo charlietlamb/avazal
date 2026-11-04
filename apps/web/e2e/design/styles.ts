@@ -121,7 +121,7 @@ const toHex = (value: number): string =>
     .padStart(2, "0")
     .toUpperCase();
 
-const normalizeColor = (raw: string): string => {
+export const normalizeColor = (raw: string): string => {
   const value = raw.trim();
   if (value === "transparent") {
     return "#00000000";

@@ -6,7 +6,7 @@ Paper is the source of truth: when a decision changes, the board changes first, 
 
 Decisions the boards carry:
 
-- Brand is logo blue `#1200FF` (`brand`), never purple. The jump pill, checked boxes and the list-tab Done box are the only blue in this section.
+- Brand is logo blue `#1200FF` (`brand`), never purple. The jump pill, checked boxes and the list tab's New item button are the only blue in this section.
 - Your own reactions are foreground: `ink` text, `ink/10` fill, `ink/25` ring (`reactionPill({ own: true })`). Never blue.
 - The New line is variant C from board 45 (marked chosen there and drawn on the stream boards): "New" on the left, then a 1px `edge` rule, 24px, the same grammar as day dividers, no new colour (`Divider variant="strong"`).
 - External DMs: no yellow. The org shows as the same `OrgBadge` as the shared-channel header, and the notice is the neutral strip with a grey globe: "Jonas is from Northwind, outside Autumn. Keep anything internal out of this DM."
@@ -124,7 +124,9 @@ Files (step 5): `tabs/conversation-tabs-bar.tsx`, `tabs/conversation-tab.tsx`, `
 
 ## List tab (39)
 
-Superseded 1 November 2026 by Paper "Charlie 2", page "Todos" (L1, L2, L4–L7). Lists use the provider-neutral Tasks model (`packages/schema/src/tasks.ts`): fields with a type and an optional role (title, done, assignee, due, priority, status), typed values, per-user saved views (`chat_task_views`, sealed). The Slack adapter is one codec table per Slack column type (`packages/slack/src/mapping/tasks.ts`). The web tab (`components/tasks/`) renders `DataTable variant="grid"` with a frozen title column, the done checkbox inside the title cell, one view and one editor per field kind (`field-view.tsx`, `field-cell.tsx`), and filter, sort and group derived by the pure `apply-view.ts` from one `keysOf` per kind. Item comments link out to Slack until a comments transport is proven.
+Superseded 4 November 2026 by Paper "Charlie 2", page "Todo sheet", boards T0–T13; `todo-sheet-spec.md` is the spec and `todo-sheet/` holds the exports. Built 4 November 2026. Lists still use the provider-neutral Tasks model (`packages/schema/src/tasks.ts`) and the Slack codec table (`packages/slack/src/mapping/tasks.ts`).
+
+The web tab (`components/tasks/`) is a flat sheet: `DataTable variant="sheet"` (32px rows, `border-subtle` lines, no box, no cell rules, sticky 32px header ruled with `border`), a 44px toolbar outside the scroller, and whole columns that fit beside a 480px title (`tasks/sheet-lanes.ts`; the rest go to +N, `columns-menu.tsx`). Clicking a title opens the 380px pane; the pencil or Enter renames in a floating editor (`title-editor.tsx`). Done items leave the open rows for a Completed section, collapsed by default (`tasks/completed-section.ts`), and a just-checked row holds its place until the 6s toast ends (`use-done-toggle.ts`, `tasks/done-holds.ts`). No strikethrough anywhere. Overdue is a 6px `attention` dot beside an `ink-body` date. `apply-view.ts` derives filter, sort, group, open and done counts and the pane order. Preview every state on `/dev/todo-sheet?board=t1`…`t11` (and `t13-*`), light and dark; `bun run --cwd apps/web todo-sheet:parity` compares them with the boards.
 
 ## Pins (41)
 
@@ -139,7 +141,7 @@ One surface `EmptyState` for every tab body. Copy:
 | Pins empty | pin | No pinned messages | Pin a message from its More menu to keep it here. | none |
 | Canvas off (Slack Connect) | doc | This canvas isn't available here | Slack doesn't share canvases from Slack Connect channels. | Open in Slack ↗ |
 | Files off (external DM) | file | Files aren't available in this DM | Jonas is in another workspace, so Slack keeps these files on their side. | Open in Slack ↗ |
-| List error | alert circle | Couldn't load Launch tracker | Slack didn't answer in time. Your other tabs still work. | Try again (`Button line mail`, refetch) |
+| List error | alert circle | Couldn't load Launch tracker | Slack didn't answer in time. Your other tabs still work. | Try again (`Button line mail`, refetch). The list tab uses `EmptyState variant="sheet"` (T6, `todo-sheet-spec.md`). |
 
 Step 6; `rejectionReason` still wins when the server gives one.
 
@@ -182,7 +184,7 @@ Step 4 (reuse `ring-spinner.tsx`).
 | 32, 34 menus | Same as the header. | Edit topic `PATCH /v1/chat/conversations/:id`; add people `POST …/members`; archive, leave, close `POST …/conversations/:id/:action`; the rest are Slack link-outs. |
 | 36, 37 tabs, bookmarks | `GET …/conversations/:id/bookmarks`, pins count `GET …/pins`. | Bookmarks `POST` / `PATCH` / `DEL …/bookmarks(/:bookmarkId)`. |
 | 38 canvas | `GET …/conversations/:id/canvases/:fileId`. | None (read only). |
-| 39 list | `GET …/conversations/:id/lists/:fileId`. | `PATCH …/lists/:fileId/items/:itemId`. |
+| 39 list | `GET …/conversations/:id/lists/:fileId`, `GET …/lists/:fileId/view`, `GET …/lists/:fileId/items/:itemId/comments`. See `todo-sheet-spec.md`. | `PATCH …/lists/:fileId/items/:itemId`, `POST …/lists/:fileId/items`, `PUT …/lists/:fileId/view`, `POST …/items/:itemId/comments`. |
 | 41 pins | `GET …/conversations/:id/pins`. | Unpin `DEL …/messages/:messageId/pin`. |
 | 30, 43–47 stream | `GET …/conversations/:id/messages?before|after|around` → `MessagePage { messages, members, readCursor, hasOlder, hasNewer, backfilling }`; typing and read hints from `GET /v1/chat/events`. | Read `POST /v1/realtime/read`; typing `POST /v1/realtime/typing`. |
 

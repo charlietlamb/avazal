@@ -1,38 +1,49 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { CaretRightIcon } from "@phosphor-icons/react";
-import type { TaskGroup } from "@/tasks/apply-view";
+import {
+  CaretDownGlyph,
+  CaretRightGlyph,
+} from "@/components/tasks/sheet-icons";
+
+export const FULL_ROW = "flex h-full w-full items-center gap-2.5 pl-6";
+
+const LABEL = {
+  group: "font-semibold text-ink",
+  quiet: "font-medium text-ink-muted",
+} as const;
 
 export function GroupHeader({
-  group,
+  count,
+  label,
   onToggle,
+  open,
+  tone,
 }: {
-  readonly group: TaskGroup;
-  readonly onToggle: () => void;
+  readonly count: number;
+  readonly label: string;
+  readonly onToggle: (() => void) | null;
+  readonly open: boolean;
+  readonly tone: keyof typeof LABEL;
 }) {
+  const Caret = open ? CaretDownGlyph : CaretRightGlyph;
   return (
     <button
-      aria-expanded={!group.collapsed}
-      className="flex h-full min-w-0 items-center gap-2 outline-none focus-visible:underline"
-      onClick={onToggle}
+      aria-expanded={open}
+      className={cn(
+        FULL_ROW,
+        "text-left outline-none focus-visible:bg-alpha-4"
+      )}
+      disabled={onToggle === null}
+      onClick={onToggle ?? undefined}
       type="button"
     >
-      <CaretRightIcon
-        className={cn(
-          "size-2.5 shrink-0 text-icon transition-transform",
-          !group.collapsed && "rotate-90"
-        )}
-        weight="bold"
-      />
-      <span
-        className={cn(
-          "truncate font-semibold text-ink text-label",
-          group.key === null && "text-ink-muted"
-        )}
-      >
-        {group.label}
+      <span className="flex w-3.5 shrink-0 justify-center text-icon">
+        <Caret />
       </span>
-      <span className="text-ink-subtle text-label tabular-nums">
-        {group.tasks.length}
+      <span className={cn("truncate text-label leading-4.5", LABEL[tone])}>
+        {label}
+      </span>
+      <span className="text-ink-subtle text-label tabular-nums leading-4.5">
+        {count}
       </span>
     </button>
   );

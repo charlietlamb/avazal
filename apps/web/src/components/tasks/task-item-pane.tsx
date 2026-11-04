@@ -14,10 +14,7 @@ const STAY = () => undefined;
 
 function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
   return (
-    <SidePane
-      aria-label="Item details"
-      className="border-border border-l bg-panel"
-    >
+    <SidePane aria-label="Item details" className="bg-panel">
       <SidePane.Header size="pane">
         <SidePane.Header.Actions className="ml-auto">
           <IconButton aria-label="Close" onClick={onClose}>
@@ -53,7 +50,7 @@ export function TaskItemPane({
           <TaskPane
             onClose={tab.close}
             onStep={STAY}
-            position="Loading item"
+            position={{ first: true, label: "Loading item", last: true }}
             task={placeholder}
           />
         </SkeletonScope>

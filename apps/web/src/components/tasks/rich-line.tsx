@@ -4,7 +4,7 @@ import type {
   RichTextBlock,
 } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
-import { Inlines } from "@/components/chat/rich/inlines";
+import { SheetInline } from "@/components/tasks/sheet-inline";
 
 const SPACE: Inline = { _tag: "Text", text: " " };
 
@@ -27,7 +27,9 @@ export function RichLine({
 }) {
   return (
     <span className={cn("min-w-0 truncate", className)}>
-      <Inlines inlines={lineOf(rich)} />
+      {lineOf(rich).map((inline, index) => (
+        <SheetInline inline={inline} key={`${inline._tag}:${index}`} />
+      ))}
     </span>
   );
 }

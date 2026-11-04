@@ -9,24 +9,32 @@ export function TasksEmpty({
   onAction,
   title,
 }: {
-  readonly action: string | null;
+  readonly action: ReactNode | null;
   readonly description: string;
   readonly icon: ReactNode;
-  readonly onAction: () => void;
+  readonly onAction?: () => void;
   readonly title: string;
 }) {
   return (
-    <EmptyState variant="surface">
-      <EmptyState.Icon>{icon}</EmptyState.Icon>
-      <EmptyState.Title>{title}</EmptyState.Title>
-      <EmptyState.Description>{description}</EmptyState.Description>
-      {action === null ? null : (
-        <EmptyState.Actions>
-          <Button onClick={onAction} size="mail" variant="line">
-            {action}
-          </Button>
-        </EmptyState.Actions>
-      )}
-    </EmptyState>
+    <div className="flex min-h-0 flex-1 items-center justify-center px-6 pb-30">
+      <EmptyState data-design="todo-empty" variant="sheet">
+        <EmptyState.Icon>{icon}</EmptyState.Icon>
+        <EmptyState.Title>{title}</EmptyState.Title>
+        {description === "" ? null : (
+          <EmptyState.Description>{description}</EmptyState.Description>
+        )}
+        {action === null ? null : (
+          <EmptyState.Actions>
+            {typeof action === "string" ? (
+              <Button onClick={onAction} size="mail" variant="line">
+                {action}
+              </Button>
+            ) : (
+              action
+            )}
+          </EmptyState.Actions>
+        )}
+      </EmptyState>
+    </div>
   );
 }

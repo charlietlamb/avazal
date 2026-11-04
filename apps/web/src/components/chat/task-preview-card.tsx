@@ -38,7 +38,12 @@ export function TaskPreviewCard({
   const { now } = useChatDirectory();
   const done = isTaskDone(preview.task, fieldWithRole(preview.fields, "done"));
   const rows = shownFields(preview);
-  const context = { done, today: isoDay(now) };
+  const context = {
+    done,
+    faint: done,
+    place: "sheet" as const,
+    today: isoDay(now),
+  };
   return (
     <div className={cn(LINK_CARD, "relative gap-0 p-0 hover:bg-alpha-2")}>
       <Link
@@ -76,7 +81,7 @@ export function TaskPreviewCard({
               <dt className="w-28 shrink-0 truncate text-ink-faint text-label">
                 {field.name}
               </dt>
-              <dd className="relative z-10 flex min-w-0 flex-1 items-center">
+              <dd className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5">
                 <FieldView
                   context={context}
                   field={field}

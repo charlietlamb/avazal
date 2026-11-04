@@ -9,86 +9,95 @@ export interface DataColumn<Row> {
   readonly className?: string;
   readonly header: ReactNode;
   readonly id: string;
+  readonly width?: number;
 }
 
-export interface DataSection<Row> {
-  readonly header: ReactNode;
-  readonly key: string;
-  readonly rows: readonly Row[];
-}
+export type DataAttributes = Readonly<
+  Record<`data-${string}`, string | undefined>
+>;
+
+export type DataBlock<Row> =
+  | {
+      readonly _tag: "Rows";
+      readonly key: string;
+      readonly rows: readonly Row[];
+    }
+  | {
+      readonly _tag: "Full";
+      readonly content: ReactNode;
+      readonly key: string;
+      readonly props?: DataAttributes;
+    };
 
 const VARIANTS = {
   list: {
     head: "gap-4 px-3",
-    headCell: "",
+    headCell: "text-ink-subtle",
     row: "gap-4",
     cell: "",
     full: "px-3",
   },
   sheet: {
-    head: "border-border-subtle border-b",
-    headCell: "px-3",
-    row: "gap-0 px-0",
+    head: "sticky top-0 z-2 border-border border-b bg-panel",
+    headCell: "self-stretch text-ink-muted",
+    row: "h-8 gap-0 rounded-none border-border-subtle border-b px-0 data-selected:ring-1 data-selected:ring-tab-edge data-selected:ring-inset",
     cell: "self-stretch",
-    full: "px-3",
-  },
-  grid: {
-    head: "h-9 border-border border-b bg-chip",
-    headCell:
-      "self-stretch border-border border-r px-3 font-semibold text-ink-body text-label last:border-r-0",
-    row: "h-9 gap-0 rounded-none border-border border-b px-0",
-    cell: "self-stretch border-border border-r last:border-r-0",
-    full: "h-9 border-border border-b px-3 last:border-b-0",
+    full: "h-8 border-border-subtle border-b",
   },
 } as const;
 
 export type DataTableVariant = keyof typeof VARIANTS;
 
-const FROZEN = "sticky left-0 z-1 bg-panel";
+const FROZEN = "sticky left-0 z-1";
 
 const laneClass = <Row,>(column: DataColumn<Row>) =>
   cn(
     "flex min-w-0 items-center gap-2 p-0 text-left font-normal",
-    column.className === undefined
+    column.className === undefined && column.width === undefined
       ? "flex-1"
       : cn("shrink-0", column.className),
     column.align === "end" && "justify-end text-right"
   );
 
+const laneStyle = <Row,>(column: DataColumn<Row>) =>
+  column.width === undefined ? undefined : { width: column.width };
+
 export function DataTable<Row>({
   actions,
   actionsClassName = "w-16",
+  body,
   className,
   columns,
-  footer,
   frozen = false,
+  headProps,
   isSelected,
   label,
   rowKey,
   rowOverlay,
+  rowProps,
   rows,
-  sections,
   variant = "list",
 }: {
   readonly actions?: (row: Row) => ReactNode;
   readonly actionsClassName?: string;
+  readonly body?: readonly DataBlock<Row>[];
   readonly className?: string;
   readonly columns: readonly DataColumn<Row>[];
-  readonly footer?: ReactNode;
   readonly frozen?: boolean;
+  readonly headProps?: DataAttributes;
   readonly isSelected?: (row: Row) => boolean;
   readonly label: string;
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
+  readonly rowProps?: (row: Row) => DataAttributes;
   readonly rows?: readonly Row[];
-  readonly sections?: readonly DataSection<Row>[];
   readonly variant?: DataTableVariant;
 }) {
   const look = VARIANTS[variant];
   const frozenAt = (index: number) => frozen && index === 0 && FROZEN;
-  const fullRow = (key: string, content: ReactNode) => (
-    <tr className={cn("flex items-center", look.full)} key={key}>
-      <td className="sticky left-3 flex h-full min-w-0 items-center p-0">
+  const fullRow = (key: string, content: ReactNode, props?: DataAttributes) => (
+    <tr {...props} className={cn("flex items-center", look.full)} key={key}>
+      <td className="sticky left-0 flex h-full min-w-0 flex-1 items-center p-0">
         {content}
       </td>
     </tr>
@@ -96,6 +105,7 @@ export function DataTable<Row>({
   const bodyRows = (list: readonly Row[]) =>
     list.map((row) => (
       <ListRow
+        {...rowProps?.(row)}
         className={look.row}
         key={rowKey(row)}
         render={<tr />}
@@ -105,6 +115,7 @@ export function DataTable<Row>({
           <td
             className={cn(laneClass(column), look.cell, frozenAt(index))}
             key={column.id}
+            style={laneStyle(column)}
           >
             {index === 0 ? rowOverlay?.(row) : null}
             {column.cell(row)}
@@ -117,23 +128,25 @@ export function DataTable<Row>({
         )}
       </ListRow>
     ));
+  const blocks = body ?? [{ _tag: "Rows", key: "rows", rows: rows ?? [] }];
   return (
     <table aria-label={label} className={cn("flex flex-col", className)}>
       <thead className="contents">
-        <tr className={cn("flex h-8 shrink-0 items-center", look.head)}>
+        <tr
+          {...headProps}
+          className={cn("flex h-8 shrink-0 items-center", look.head)}
+        >
           {columns.map((column, index) => (
             <th
               className={cn(
                 laneClass(column),
-                "truncate font-medium text-ink-subtle text-xs leading-4",
+                "truncate font-medium text-xs leading-4",
                 look.headCell,
-                frozenAt(index),
-                frozen &&
-                  index === 0 &&
-                  "before:pointer-events-none before:absolute before:inset-0 before:bg-chip"
+                frozenAt(index)
               )}
               key={column.id}
               scope="col"
+              style={laneStyle(column)}
             >
               {column.header}
             </th>
@@ -144,13 +157,11 @@ export function DataTable<Row>({
         </tr>
       </thead>
       <tbody className="contents">
-        {sections === undefined
-          ? bodyRows(rows ?? [])
-          : sections.flatMap((section) => [
-              fullRow(`section:${section.key}`, section.header),
-              ...bodyRows(section.rows),
-            ])}
-        {footer === undefined ? null : fullRow("footer", footer)}
+        {blocks.flatMap((block) =>
+          block._tag === "Rows"
+            ? bodyRows(block.rows)
+            : [fullRow(block.key, block.content, block.props)]
+        )}
       </tbody>
     </table>
   );

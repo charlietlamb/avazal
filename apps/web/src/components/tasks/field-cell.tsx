@@ -6,13 +6,13 @@ import {
   type TaskField,
 } from "@avazal/schema/tasks";
 import type { ComponentType } from "react";
+import type { CellLook } from "@/components/tasks/cell-look";
 import { CheckboxEditor } from "@/components/tasks/checkbox-editor";
 import { ChoiceEditor } from "@/components/tasks/choice-editor";
 import type { EditorProps } from "@/components/tasks/editor-props";
 import { FieldView } from "@/components/tasks/field-view";
 import { InlineEditor } from "@/components/tasks/inline-editor";
 import { PersonEditor } from "@/components/tasks/person-editor";
-import { CELL_BUTTON } from "@/components/tasks/picker-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { isTaskDone } from "@/tasks/task-done";
 import { isInputKind } from "@/tasks/value-input";
@@ -28,34 +28,33 @@ const EDITORS: Partial<Record<FieldKind, ComponentType<EditorProps>>> = {
   Checkbox: CheckboxEditor,
 };
 
-const STATIC = "flex h-full min-w-0 items-center px-3";
-
 const blank = (value: FieldValue, field: TaskField) =>
   value._tag === "Empty" && field.type._tag !== "Checkbox";
 
 export function FieldCell({
+  design,
   field,
+  look,
   task,
 }: {
+  readonly design?: string;
   readonly field: TaskField;
+  readonly look: CellLook;
   readonly task: Task;
 }) {
   const { doneField, editing, save, setEditing, today } = useTasks();
   const value = task.values[field.id] ?? EMPTY_VALUE;
   const empty = blank(value, field);
-  const untitled = empty && field.role === "title";
-  const hint = untitled ? (
-    <span className="text-ink-subtle text-label">Untitled</span>
-  ) : (
-    <span className="text-ink-ghost text-xs opacity-0 transition-opacity group-hover/cell:opacity-100">
-      {HINTS[field.type._tag] ?? "Add"}
-    </span>
-  );
   const view = empty ? (
-    hint
+    <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
   ) : (
     <FieldView
-      context={{ done: isTaskDone(task, doneField), today }}
+      context={{
+        done: isTaskDone(task, doneField),
+        faint: look.faint,
+        place: look.place,
+        today,
+      }}
       field={field}
       value={value}
     />
@@ -65,18 +64,37 @@ export function FieldCell({
   const onSave = (next: FieldValue) => save(task.id, field.id, next);
 
   if (!field.editable) {
-    return <span className={STATIC}>{empty ? null : view}</span>;
+    return (
+      <span className={look.lane} data-design={design}>
+        {empty ? null : view}
+      </span>
+    );
   }
   if (Editor !== undefined) {
-    return <Editor field={field} save={onSave} value={value} view={view} />;
+    return (
+      <Editor
+        design={design}
+        field={field}
+        lane={look.lane}
+        save={onSave}
+        value={value}
+        view={view}
+      />
+    );
   }
   if (!isInputKind(kind)) {
-    return <span className={STATIC}>{view}</span>;
+    return (
+      <span className={look.lane} data-design={design}>
+        {view}
+      </span>
+    );
   }
   if (editing?.itemId === task.id && editing.fieldId === field.id) {
     return (
       <InlineEditor
+        design={design}
         kind={kind}
+        lane={look.lane}
         onCancel={() => setEditing(null)}
         onSave={(next) => {
           onSave(next);
@@ -89,7 +107,8 @@ export function FieldCell({
   }
   return (
     <button
-      className={CELL_BUTTON}
+      className={look.lane}
+      data-design={design}
       onClick={() => setEditing({ itemId: task.id, fieldId: field.id })}
       type="button"
     >

@@ -31,10 +31,12 @@ export interface TasksContextValue {
     fieldId: string,
     value: FieldValue
   ) => void;
+  readonly selected: ExternalId | null;
   readonly setAdding: (adding: boolean) => void;
   readonly setEditing: (cell: CellRef | null) => void;
   readonly source: TaskSource;
   readonly today: string;
+  readonly toggleDone: (task: Task) => void;
   readonly view: TaskView;
 }
 
