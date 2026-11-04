@@ -15,8 +15,8 @@ import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
 import { SlackConfigLive } from "@avazal/slack/config";
 import { FetchHttpClient } from "@effect/platform";
 import { Layer } from "effect";
+import { PushVerifierLive } from "../adapters/push-verifier";
 import { DevSandboxLive } from "../dev/dev-sandbox";
-import { PushVerifierLive } from "../routes/webhooks/push-verifier";
 
 const DataLive = CryptoLive.pipe(
   Layer.provideMerge(DatabaseLive.pipe(Layer.provideMerge(DatabaseConfigLive)))

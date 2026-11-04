@@ -8,11 +8,8 @@ import { PubSubSigner, PubSubSignerLive } from "@avazal/testing/pubsub-signer";
 import { TestQueue } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { Effect, Layer } from "effect";
+import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
-import {
-  makePushVerifier,
-  PushVerifier,
-} from "../src/routes/webhooks/push-verifier";
 import {
   accountState,
   connectWithSession,

@@ -8,8 +8,8 @@ import { TestQueue } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
-import { PushVerifier } from "../src/routes/webhooks/push-verifier";
 import {
   CALENDAR_WEBHOOK,
   connectWithSession,

@@ -3,11 +3,8 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
+import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
-import {
-  makePushVerifier,
-  PushVerifier,
-} from "../src/routes/webhooks/push-verifier";
 import {
   accountState,
   connectWithSession,

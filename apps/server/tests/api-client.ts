@@ -1,10 +1,7 @@
 import { Effect, Layer } from "effect";
+import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import type { DevSandboxShape } from "../src/dev/dev-sandbox";
-import {
-  makePushVerifier,
-  PushVerifier,
-} from "../src/routes/webhooks/push-verifier";
 import {
   servicesHarness,
   TEST_OUTBOX_CONFIG,

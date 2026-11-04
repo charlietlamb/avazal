@@ -7,10 +7,7 @@ import { gmailMessageUrl } from "@avazal/schema/refs/parsers/gmail";
 import { googleEventUrl } from "@avazal/schema/refs/parsers/google-calendar";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
-import {
-  makePushVerifier,
-  PushVerifier,
-} from "../src/routes/webhooks/push-verifier";
+import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { apiClient } from "./api-client";
 import {
   accountState,

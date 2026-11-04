@@ -16,11 +16,8 @@ import type { InboxPage } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Layer } from "effect";
+import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
-import {
-  makePushVerifier,
-  PushVerifier,
-} from "../src/routes/webhooks/push-verifier";
 import { withOpenedSubjects } from "./sealed-mail";
 import {
   classifyingWorkerHarness,

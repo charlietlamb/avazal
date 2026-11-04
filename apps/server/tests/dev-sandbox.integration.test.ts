@@ -26,13 +26,10 @@ import {
   TestClock,
   TestContext,
 } from "effect";
+import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
-import {
-  makePushVerifier,
-  PushVerifier,
-} from "../src/routes/webhooks/push-verifier";
 import { accountState, eventually, workerHarness } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
