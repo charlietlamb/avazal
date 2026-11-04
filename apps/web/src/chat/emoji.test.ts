@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
-  EMOJI_CATEGORIES,
   emojiGlyph,
   emojiSet,
-  searchEmojiNames,
   shortcodeText,
   skinToneName,
   standardEmojiNames,
   withSkinTone,
 } from "@/chat/emoji";
+import { EMOJI_CATEGORIES, searchEmojiNames } from "@/chat/emoji-search";
 
 describe("withSkinTone", () => {
   test("adds the Fitzpatrick modifier for tones 2 to 6", () => {

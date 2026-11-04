@@ -100,6 +100,7 @@ export const PLACEHOLDER_CONVERSATION: Conversation = {
 };
 
 export const placeholderActivity = (now: Date): ActivityPage => ({
+  counts: { all: 0, dms: 0, mentions: 0, threads: 0 },
   items: placeholderMessages(
     PLACEHOLDER_CONVERSATION,
     now,

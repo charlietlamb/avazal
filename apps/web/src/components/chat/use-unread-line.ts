@@ -1,13 +1,9 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import {
-  type RefObject,
-  useEffectEvent,
-  useLayoutEffect,
-  useState,
-} from "react";
+import { useEffectEvent, useLayoutEffect, useState } from "react";
 import type { StreamItem } from "@/chat/stream-items";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
+import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 
 const unreadOf = (items: readonly StreamItem[]) => {
   const start = items.findIndex((item) => item.kind === "new");
@@ -21,18 +17,26 @@ const unreadOf = (items: readonly StreamItem[]) => {
   const last = messages.at(-1);
   return first === undefined || last === undefined
     ? null
-    : { count: messages.length, first, last, since: first.sentAt };
+    : { count: messages.length, first, last, line: start, since: first.sentAt };
 };
 
 type LinePlace = "above" | "visible" | "below" | "none";
 
-const linePlace = (scroller: HTMLElement | null): LinePlace => {
-  const line = scroller?.querySelector("[data-new-line]");
-  if (scroller === null || line === null || line === undefined) {
+const linePlace = (
+  virtualizer: StreamVirtualizer,
+  index: number | null
+): LinePlace => {
+  const scroller = virtualizer.scrollElement;
+  const row = index === null ? undefined : virtualizer.measurementsCache[index];
+  if (scroller === null || row === undefined) {
     return "none";
   }
-  const box = line.getBoundingClientRect();
+  const line = scroller.querySelector("[data-new-line]");
+  if (line === null) {
+    return row.start < scroller.scrollTop ? "above" : "below";
+  }
   const view = scroller.getBoundingClientRect();
+  const box = line.getBoundingClientRect();
   if (box.bottom < view.top) {
     return "above";
   }
@@ -43,12 +47,12 @@ export function useUnreadLine({
   atBottom,
   conversationId,
   items,
-  scroller,
+  virtualizer,
 }: {
   readonly atBottom: boolean;
   readonly conversationId: ConversationId;
   readonly items: readonly StreamItem[];
-  readonly scroller: RefObject<HTMLElement | null>;
+  readonly virtualizer: StreamVirtualizer;
 }) {
   const [place, setPlace] = useState<LinePlace>("none");
   const [seenUnread, setSeenUnread] = useState<string | null>(null);
@@ -56,14 +60,15 @@ export function useUnreadLine({
   const unread = unreadOf(items);
   const firstUnreadId = unread?.first.id ?? null;
   const unreadSeen = firstUnreadId === null || seenUnread === firstUnreadId;
-  const track = (element: HTMLElement | null) => {
-    const next = linePlace(element);
+  const lineIndex = unread === null ? null : unread.line;
+  const track = () => {
+    const next = linePlace(virtualizer, lineIndex);
     setPlace(next);
     if (next === "visible" && firstUnreadId !== null) {
       setSeenUnread(firstUnreadId);
     }
   };
-  const trackLine = useEffectEvent(() => track(scroller.current));
+  const trackLine = useEffectEvent(track);
   useLayoutEffect(() => {
     trackLine();
   }, [firstUnreadId]);
@@ -81,10 +86,11 @@ export function useUnreadLine({
   useEscapeToMarkRead(jumpable === null ? null : markRead);
   return {
     caughtUp: atBottom && unreadSeen,
-    jump: () =>
-      scroller.current
-        ?.querySelector("[data-new-line]")
-        ?.scrollIntoView({ block: "center" }),
+    jump: () => {
+      if (lineIndex !== null) {
+        virtualizer.scrollToIndex(lineIndex, { align: "center" });
+      }
+    },
     jumpable,
     markRead,
     track,

@@ -15,11 +15,23 @@ import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { MessageLoading } from "@/components/chat/message-loading";
 import { MessageStreamRow } from "@/components/chat/message-stream-row";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
+import { useStreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 import { useUnreadLine } from "@/components/chat/use-unread-line";
+import { VirtualRows } from "@/components/chat/virtual-rows";
 import { whenIdle } from "@/lib/when-idle";
 
 const continues = (next: StreamItem | undefined) =>
   next?.kind === "message" && next.grouped;
+
+const targetIndex = (
+  items: readonly StreamItem[],
+  targetMessage: string | undefined
+) => {
+  const index = items.findIndex(
+    (item) => item.kind === "message" && item.message.id === targetMessage
+  );
+  return targetMessage === undefined || index === -1 ? undefined : index;
+};
 
 const channelName = (conversation: Conversation) =>
   conversation.kind === "channel" || conversation.kind === "private"
@@ -63,21 +75,40 @@ export function MessageStream({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const virtualizer = useStreamVirtualizer({
+    anchorTo: "end",
+    keys: items.map((item) => item.key),
+    scroller,
+  });
+  const target = targetIndex(items, targetMessage);
   const stick = useStickToBottom({
     content,
     loading,
     onBottomChange: setAtBottom,
     onNearTop: hasOlder ? older.load : undefined,
     resetKey: `${conversation.id}:${targetMessage ?? "latest"}`,
-    targetMessage,
     scroller,
+    target,
+    virtualizer,
   });
   const line = useUnreadLine({
     atBottom,
     conversationId: conversation.id,
     items,
-    scroller,
+    virtualizer,
   });
+  const edge = loading ? (
+    <MessageLoading />
+  ) : (
+    <HistoryEdge
+      backfilling={backfilling}
+      hasOlder={hasOlder}
+      historyCut={historyCut}
+      intro={channel === null || items.length === 0 ? intro : null}
+      older={older}
+      provider={provider}
+    />
+  );
   const recheckOlder = useEffectEvent(() => older.load());
   const warmOlder = useEffectEvent(() => older.warm());
   useEffect(() => {
@@ -109,9 +140,9 @@ export function MessageStream({
       )}
       <div
         className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
-        onScroll={(event) => {
+        onScroll={() => {
           stick.onScroll();
-          line.track(event.currentTarget);
+          line.track();
         }}
         ref={scroller}
       >
@@ -122,32 +153,27 @@ export function MessageStream({
           )}
           ref={content}
         >
-          {loading ? (
-            <MessageLoading />
-          ) : (
-            <HistoryEdge
-              backfilling={backfilling}
-              hasOlder={hasOlder}
-              historyCut={historyCut}
-              intro={channel === null || items.length === 0 ? intro : null}
-              older={older}
-              provider={provider}
-            />
-          )}
-          {items.map((item, index) => (
-            <MessageStreamRow
-              channel={channel}
-              continued={continues(items[index + 1])}
-              conversation={conversation}
-              item={item}
-              key={item.key}
-              outgoing={
-                item.kind === "message"
-                  ? pending.get(item.message.id)
-                  : undefined
-              }
-            />
-          ))}
+          {edge}
+          <VirtualRows
+            linked={target}
+            renderRow={(row) => {
+              const item = items[row];
+              return item === undefined ? null : (
+                <MessageStreamRow
+                  channel={channel}
+                  continued={continues(items[row + 1])}
+                  conversation={conversation}
+                  item={item}
+                  outgoing={
+                    item.kind === "message"
+                      ? pending.get(item.message.id)
+                      : undefined
+                  }
+                />
+              );
+            }}
+            virtualizer={virtualizer}
+          />
           {footer ? (
             <div className="sticky bottom-0 z-10 mt-1 bg-[linear-gradient(to_top,var(--color-panel)_34px,transparent_34px)]">
               {footer}

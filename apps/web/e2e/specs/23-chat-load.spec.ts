@@ -67,53 +67,62 @@ const takeFrames = (page: Page) =>
   page.evaluate(() => (window as FrameWindow).__frames?.splice(0) ?? []);
 
 interface PageBack {
-  readonly added: number;
+  readonly before: number;
   readonly drift: number;
-  readonly rows: number;
+  readonly oldest: number;
 }
 
 const pageBack = (stream: Locator) =>
   stream.evaluate(
-    async (scroller: HTMLElement, waitMs: number): Promise<PageBack> => {
+    async (
+      scroller: HTMLElement,
+      { pattern, waitMs }: { pattern: string; waitMs: number }
+    ): Promise<PageBack> => {
+      const bulk = new RegExp(pattern);
       const articles = () => [...scroller.querySelectorAll("article")];
+      const indexOf = (article: Element) =>
+        Number(
+          bulk.exec(article.textContent ?? "")?.[1] ?? Number.POSITIVE_INFINITY
+        );
+      const oldestShown = () => Math.min(...articles().map(indexOf));
       const frame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve));
-      const before = articles().length;
       scroller.scrollTop = 0;
       await frame();
+      const before = oldestShown();
       const edge = scroller.getBoundingClientRect().top;
       const anchor = articles().find(
         (article) => article.getBoundingClientRect().bottom > edge
       );
       const content = scroller.firstElementChild;
       if (anchor === undefined || content === null) {
-        return { added: 0, drift: Number.POSITIVE_INFINITY, rows: before };
+        return { before, drift: Number.POSITIVE_INFINITY, oldest: before };
       }
-      const start = anchor.getBoundingClientRect().top;
+      const anchorIndex = indexOf(anchor);
+      const anchorTop = () =>
+        articles()
+          .find((article) => indexOf(article) === anchorIndex)
+          ?.getBoundingClientRect().top;
+      const start = anchorTop() ?? 0;
       let drift = 0;
       const sample = () => {
-        drift = Math.max(
-          drift,
-          Math.abs(anchor.getBoundingClientRect().top - start)
-        );
+        const top = anchorTop();
+        drift =
+          top === undefined ? drift : Math.max(drift, Math.abs(top - start));
       };
       const observer = new ResizeObserver(sample);
       observer.observe(content);
       const deadline = performance.now() + waitMs;
-      while (articles().length === before && performance.now() < deadline) {
+      while (oldestShown() >= before && performance.now() < deadline) {
         await frame();
       }
       await frame();
       await frame();
       observer.disconnect();
       sample();
-      return {
-        added: articles().length - before,
-        drift,
-        rows: articles().length,
-      };
+      return { before, drift, oldest: oldestShown() };
     },
-    PAGE_WAIT_MS
+    { pattern: BULK_INDEX.source, waitMs: PAGE_WAIT_MS }
   );
 
 const percentile = (values: readonly number[], rank: number) => {
@@ -192,20 +201,19 @@ test("scrolling back through the 10k channel pages in history and holds the read
   const stream = page.locator("section .overflow-y-auto").first();
   const first = await stream.getByRole("article").count();
   const drifts: number[] = [];
-  let rows = first;
-  while (rows < PAGED_ROWS) {
+  let oldestIndex = Number.POSITIVE_INFINITY;
+  while (oldestIndex > 10_000 - PAGED_ROWS) {
     const step = await pageBack(stream);
-    expect(step.added, `page ${drifts.length + 1} added rows`).toBeGreaterThan(
-      0
-    );
+    expect(
+      step.oldest,
+      `page ${drifts.length + 1} loaded older rows`
+    ).toBeLessThan(step.before);
     drifts.push(step.drift);
-    rows = step.rows;
+    oldestIndex = step.oldest;
   }
-  const oldest = await stream.getByRole("article").first().textContent();
-  const oldestIndex = Number(BULK_INDEX.exec(oldest ?? "")?.[1] ?? Number.NaN);
   info.annotations.push({
     type: "paging",
-    description: `first ${first} rows, ${drifts.length} pages to ${rows}, max drift ${Math.max(...drifts).toFixed(2)}px, oldest #${oldestIndex}`,
+    description: `first ${first} rows, ${drifts.length} pages, max drift ${Math.max(...drifts).toFixed(2)}px, oldest #${oldestIndex}`,
   });
   expect(first, "first page").toBeLessThanOrEqual(50);
   expect(Math.max(...drifts), "anchor drift while a page lands").toBeLessThan(

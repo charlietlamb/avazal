@@ -4,16 +4,20 @@ import type {
   SidebarPage,
   SidebarRow,
 } from "@avazal/schema/chat-api";
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { loadHighlighter } from "@avazal/ui/lib/code-highlight";
 import type { QueryClient } from "@tanstack/react-query";
 import {
+  activityQuery,
   conversationQuery,
+  emojiQuery,
   messagesQuery,
   repliesQuery,
   sidebarQuery,
+  threadsQuery,
   workspacesQuery,
 } from "@/chat/chat-queries";
+import type { ShownActivityTab } from "@/chat/chat-view";
 import { fileTabIds } from "@/chat/conversation-tabs";
 import { API_DIRECTORY_BACKEND } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
@@ -28,7 +32,7 @@ import { preloadRichEditor } from "@/documents/editor-preload";
 import { whenIdle } from "@/lib/when-idle";
 import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 
-const WARM_LIMIT = 12;
+const WARM_LIMIT = 8;
 const THREAD_WARM_LIMIT = 5;
 const LANGUAGE_WARMUP = "const ready = true;";
 
@@ -66,6 +70,28 @@ const warmTabs = async (
   ]);
 };
 
+export const prefetchWorkspace = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId,
+  tab: ShownActivityTab
+) =>
+  Promise.all([
+    queryClient.prefetchQuery(sidebarQuery(workspaceId)),
+    queryClient.prefetchQuery(activityQuery(workspaceId, tab)),
+    queryClient.prefetchQuery(threadsQuery(workspaceId)),
+    queryClient.prefetchQuery(emojiQuery(workspaceId)),
+  ]);
+
+const prefetchMessages = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId
+) =>
+  Promise.all([
+    queryClient.prefetchQuery(messagesQuery(workspaceId, conversationId)),
+    queryClient.prefetchQuery(conversationQuery(workspaceId, conversationId)),
+  ]);
+
 export const prefetchConversation = (
   queryClient: QueryClient,
   workspace: Workspace,
@@ -78,8 +104,7 @@ export const prefetchConversation = (
     });
   }
   return Promise.all([
-    queryClient.prefetchQuery(messagesQuery(id, conversationId)),
-    queryClient.prefetchQuery(conversationQuery(id, conversationId)),
+    prefetchMessages(queryClient, id, conversationId),
     queryClient.prefetchQuery(
       bookmarksQuery(
         API_SURFACES_BACKEND,
@@ -182,7 +207,7 @@ const warmConversations = async (
   sidebar: SidebarPage
 ) => {
   for (const conversationId of conversationsWorthWarming(sidebar)) {
-    await prefetchConversation(queryClient, workspace, conversationId).catch(
+    await prefetchMessages(queryClient, workspace.id, conversationId).catch(
       () => undefined
     );
   }

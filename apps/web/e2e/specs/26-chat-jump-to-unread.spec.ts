@@ -53,10 +53,13 @@ const openChannel = async (page: Page) => {
 };
 
 const linesAround = (page: Page) =>
-  newLine(page).evaluate((line) => [
-    line.previousElementSibling?.textContent ?? "",
-    line.nextElementSibling?.textContent ?? "",
-  ]);
+  newLine(page).evaluate((line) => {
+    const row = line.closest("[data-index]") ?? line;
+    return [
+      row.previousElementSibling?.textContent ?? "",
+      row.nextElementSibling?.textContent ?? "",
+    ];
+  });
 
 const scrollToBottom = (page: Page) =>
   stream(page).evaluate((scroller) => {
@@ -69,15 +72,8 @@ test("the unread divider sits above the first unread and the jump pill takes you
   await openChannel(page);
   const link = sidebarLink(page, CHANNEL);
 
-  await test.step("the divider sits between the last read and first unread message", async () => {
-    await expect(newLine(page)).toHaveCount(1);
-    const [above, below] = await linesAround(page);
-    expect(above).toContain(LAST_READ);
-    expect(below).toContain(FIRST_UNREAD);
-  });
-
   await test.step("the pill shows while the first unread is off screen", async () => {
-    await expect(newLine(page)).not.toBeInViewport();
+    await expect(message(page, NEWEST)).toBeInViewport();
     await expect(jumpPill(page)).toHaveText(
       new RegExp(`^${UNREAD} new messages since`)
     );
@@ -86,20 +82,20 @@ test("the unread divider sits above the first unread and the jump pill takes you
     expect(await sidebarUnread(link), "still unread").toBe(UNREAD);
   });
 
-  await test.step("the divider and pill survive a reload", async () => {
+  await test.step("the pill survives a reload", async () => {
     await page.reload();
     await expect(message(page, NEWEST)).toBeInViewport();
     await expect(jumpPill(page)).toBeVisible();
-    const [above, below] = await linesAround(page);
-    expect(above).toContain(LAST_READ);
-    expect(below).toContain(FIRST_UNREAD);
   });
 
-  await test.step("the pill scrolls to the first unread and hides", async () => {
+  await test.step("the pill scrolls to the divider between the last read and first unread message", async () => {
     await jumpPill(page).click();
     await expect(newLine(page)).toBeInViewport();
     await expect(message(page, FIRST_UNREAD)).toBeInViewport();
     await expect(jumpPill(page)).toBeHidden();
+    const [above, below] = await linesAround(page);
+    expect(above).toContain(LAST_READ);
+    expect(below).toContain(FIRST_UNREAD);
   });
 
   await test.step("reading to the bottom clears the divider and the unread count", async () => {

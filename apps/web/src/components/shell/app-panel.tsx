@@ -2,15 +2,20 @@ import { SidePane } from "@avazal/ui/components/side-pane";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { cn } from "@avazal/ui/lib/utils";
 import { useSearch } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { NewTabPage } from "@/components/new-tab/new-tab-page";
 import {
   PANEL_ALONE,
   PANEL_JOINED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
-import { ObjectPane } from "@/objects/object-pane";
 import { useShownBlankTab } from "@/tabs/tab-store";
+
+const ObjectPane = lazy(() =>
+  import("@/objects/object-pane").then((module) => ({
+    default: module.ObjectPane,
+  }))
+);
 
 export function AppPanel({
   bar,
@@ -37,7 +42,13 @@ export function AppPanel({
       >
         <div className={cn("flex min-h-0 flex-1", blank !== null && "hidden")}>
           <SidePane.Layout
-            pane={pane ? <ObjectPane id={pane} key={pane} /> : null}
+            pane={
+              pane ? (
+                <Suspense fallback={null}>
+                  <ObjectPane id={pane} key={pane} />
+                </Suspense>
+              ) : null
+            }
           >
             {children}
           </SidePane.Layout>

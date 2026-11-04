@@ -469,7 +469,7 @@ export const ChatReadsLive = Layer.effect(
         () => viewerIn(db, session, workspaceId),
         (viewer) =>
           Effect.gen(function* () {
-            const hits = yield* Effect.promise(async () =>
+            const { counts, hits } = yield* Effect.promise(async () =>
               activityHits(db, viewer, await mentionTargetsFor(db, viewer), tab)
             );
             const hydrated = yield* hydrateMessages(
@@ -497,6 +497,7 @@ export const ChatReadsLive = Layer.effect(
                       .where(inArray(chatConversation.id, conversationIds))
                   );
             return Option.some<ActivityPage>({
+              counts,
               items: hits.flatMap((entry) => {
                 const message = byKey.get(
                   messageKey(entry.row.conversationId, entry.row.externalId)

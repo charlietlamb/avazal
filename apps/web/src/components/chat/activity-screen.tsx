@@ -1,4 +1,8 @@
-import type { ActivityPage, SidebarRow } from "@avazal/schema/chat-api";
+import type {
+  ActivityCounts,
+  ActivityPage,
+  SidebarRow,
+} from "@avazal/schema/chat-api";
 import { isActivityDone } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { BellIcon } from "@phosphor-icons/react";
@@ -30,7 +34,7 @@ export function ActivityScreen({
   rows,
   tab,
 }: {
-  readonly counts: Readonly<Record<ShownActivityTab, number | null>>;
+  readonly counts: ActivityCounts | null;
   readonly loading: boolean;
   readonly failure?: LoadFailure | null;
   readonly page: ActivityPage;

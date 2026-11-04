@@ -237,12 +237,21 @@ const TAB_KINDS: Record<ShownActivityTab, readonly ActivityItem["kind"][]> = {
   threads: ["reply"],
 };
 
-const activityPage = (tab: ShownActivityTab): ActivityPage => {
-  const items = activityItems(designBoard).filter((item) =>
+const tabItems = (tab: ShownActivityTab) =>
+  activityItems(designBoard).filter((item) =>
     TAB_KINDS[tab].includes(item.kind)
   );
+
+const activityPage = (tab: ShownActivityTab): ActivityPage => {
+  const items = tabItems(tab);
   const ids = new Set(items.map((item) => item.message.conversationId));
   return {
+    counts: {
+      all: tabItems("all").length,
+      dms: tabItems("dms").length,
+      mentions: tabItems("mentions").length,
+      threads: tabItems("threads").length,
+    },
     items,
     conversations: designBoard.conversations
       .map(fixtureConversation)
@@ -296,13 +305,6 @@ const threadOf = (conversationId: ConversationId, threadId: ExternalId) => {
     ? null
     : fixtureThread(entry, root, fixtureMembers(board));
 };
-
-const EMPTY_COUNTS = {
-  all: null,
-  dms: null,
-  mentions: null,
-  threads: null,
-} as const;
 
 const UNCONNECTED: ReadonlySet<ChatFixtureState> = new Set([
   "empty",
@@ -378,14 +380,7 @@ export const chatFixtureData = (
     thread: slot(loading ? null : thread, loading),
     threadImporting: false,
     activity: slot(loading ? null : activityPage(tab), loading),
-    activityCounts: loading
-      ? EMPTY_COUNTS
-      : {
-          all: activityPage("all").items.length,
-          dms: activityPage("dms").items.length,
-          mentions: activityPage("mentions").items.length,
-          threads: activityPage("threads").items.length,
-        },
+    activityCounts: loading ? null : activityPage(tab).counts,
     threads: slot(
       loading ? null : designThreadsPage(designBoard, CHAT_FIXTURE_NOW),
       loading

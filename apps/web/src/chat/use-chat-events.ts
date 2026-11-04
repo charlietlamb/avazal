@@ -28,6 +28,7 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
     let attempt = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let source: EventSource | null = null;
+    let connected = false;
 
     const catchUp = async (seq: number) => {
       const after = cursor ?? Math.max(0, seq - FIRST_LOOKBACK);
@@ -44,7 +45,10 @@ export function useChatEvents(workspaceId: ChatWorkspaceId | null) {
       source = next;
       next.onopen = () => {
         attempt = 0;
-        refreshWorkspace(queryClient, workspaceId).catch(() => undefined);
+        if (connected) {
+          refreshWorkspace(queryClient, workspaceId).catch(() => undefined);
+        }
+        connected = true;
       };
       next.onmessage = (message) =>
         Option.map(parseHint(message.data), (hint) =>
