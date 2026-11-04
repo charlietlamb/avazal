@@ -90,7 +90,10 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         const { call, conversationOf, session, workspaceId } =
           yield* connectSlack("rt-latency");
         const general = conversationOf(SLACK.general);
-        const stream = yield* openStream(session.jar.header());
+        const stream = yield* openStream(
+          "/v1/chat/events",
+          session.jar.header()
+        );
         expect(yield* stream.next).toBe(": connected\nretry: 3000");
         const before = yield* call(
           `/v1/chat/events/list?workspaceId=${workspaceId}&after=0`
@@ -165,9 +168,15 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         const stranger = yield* signedIn("rt-typing-stranger");
         const design = yield* conversationNamed(call, workspaceId, "design");
         const eng = yield* conversationNamed(call, workspaceId, "eng");
-        const mine = yield* openStream(session.jar.header());
-        const theirs = yield* openStream(mate.session.jar.header());
-        const outside = yield* openStream(stranger.session.jar.header());
+        const mine = yield* openStream("/v1/chat/events", session.jar.header());
+        const theirs = yield* openStream(
+          "/v1/chat/events",
+          mate.session.jar.header()
+        );
+        const outside = yield* openStream(
+          "/v1/chat/events",
+          stranger.session.jar.header()
+        );
         for (const stream of [mine, theirs, outside]) {
           expect(yield* stream.next).toBe(": connected\nretry: 3000");
         }
@@ -207,7 +216,7 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         const board = yield* signedInWithBoard("rt-slack-typing-board");
         const stranger = yield* signedIn("rt-slack-typing-stranger");
         const general = conversationOf(SLACK.general);
-        const mine = yield* openStream(session.jar.header());
+        const mine = yield* openStream("/v1/chat/events", session.jar.header());
         expect(yield* mine.next).toBe(": connected\nretry: 3000");
 
         const seen = (
@@ -283,7 +292,7 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
           "U0MAYA",
           ["C0DESIGN"]
         );
-        const mine = yield* openStream(session.jar.header());
+        const mine = yield* openStream("/v1/chat/events", session.jar.header());
         expect(yield* mine.next).toBe(": connected\nretry: 3000");
 
         expect(
@@ -321,7 +330,10 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         const fake = yield* SlackFake;
         const sync = yield* ChatSync;
         const { call, session, workspaceId } = yield* connectSlack("rt-poll");
-        const stream = yield* openStream(session.jar.header());
+        const stream = yield* openStream(
+          "/v1/chat/events",
+          session.jar.header()
+        );
         expect(yield* stream.next).toBe(": connected\nretry: 3000");
         const polls = Effect.map(
           fake.requests(),

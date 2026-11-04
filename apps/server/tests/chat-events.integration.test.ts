@@ -137,10 +137,13 @@ it.live(ChatApiHarness, 60_000)("chat events", (it) => {
       );
       const events: readonly StoredEvent[] = feed.body.events;
       const last = events.at(-1)?.seq ?? 0;
-      const stream = yield* openStream(session.jar.header());
+      const stream = yield* openStream("/v1/chat/events", session.jar.header());
       expect(stream.status).toBe(200);
       expect(yield* stream.next).toBe(": connected\nretry: 3000");
-      const other = yield* openStream(stranger.session.jar.header());
+      const other = yield* openStream(
+        "/v1/chat/events",
+        stranger.session.jar.header()
+      );
       expect(yield* other.next).toBe(": connected\nretry: 3000");
       yield* react(workspaceId, "rocket");
       expect(yield* stream.next).toBe(

@@ -11,6 +11,7 @@ import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { Effect, Layer } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
+import { openStream } from "./chat-stream";
 import {
   accountState,
   connectWithSession,
@@ -123,27 +124,18 @@ it.live(SignedPush.pipe(Layer.provideMerge(WorkerHarness)), 60_000)(
         );
         const before = yield* events(accountId);
 
-        const stream = yield* Effect.promise(() =>
-          Promise.resolve(
-            fetch(
-              new Request(`${API}/v1/mail/events`, {
-                headers: { cookie: session.jar.header() },
-              })
-            )
-          )
+        const stream = yield* openStream(
+          "/v1/mail/events",
+          session.jar.header()
         );
-        const reader = (stream.body as ReadableStream<Uint8Array>).getReader();
-        const decoder = new TextDecoder();
-        let received = "";
-        const firstHint = Effect.promise(async () => {
-          while (!received.includes("data: ")) {
-            const chunk = await reader.read();
-            if (chunk.done) {
-              break;
+        const connected = yield* stream.next;
+        const firstHint = Effect.gen(function* () {
+          for (;;) {
+            const frame = yield* stream.next;
+            if (frame === "" || frame.includes("data: ")) {
+              return frame;
             }
-            received += decoder.decode(chunk.value);
           }
-          return received;
         });
         const delivered = yield* fake.deliver({
           from: "push@example.com",
@@ -156,14 +148,13 @@ it.live(SignedPush.pipe(Layer.provideMerge(WorkerHarness)), 60_000)(
           yield* signedHeader
         );
         const text = yield* firstHint.pipe(Effect.timeout("15 seconds"));
-        yield* Effect.promise(() => reader.cancel());
         const hint = JSON.parse(
           text.split("data: ")[1]?.split("\n")[0] ?? "{}"
         ) as { accountId: string; seq: number };
 
         expect(stream.status).toBe(200);
-        expect(stream.headers.get("content-type")).toBe("text/event-stream");
-        expect(text.startsWith(": connected")).toBe(true);
+        expect(stream.contentType).toBe("text/event-stream");
+        expect(connected.startsWith(": connected")).toBe(true);
         expect({
           accountId: hint.accountId,
           fresh: hint.seq > (before.at(-1)?.seq ?? 0),

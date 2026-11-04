@@ -19,6 +19,7 @@ import { eq } from "drizzle-orm";
 import { Clock, Effect, Layer } from "effect";
 import { makeFetch } from "../src/app";
 import { UnusedPushVerifier } from "./api-client";
+import { openStream } from "./chat-stream";
 import { withOpenedSubjects } from "./sealed-mail";
 import {
   classifyingWorkerHarness,
@@ -198,26 +199,19 @@ it.live(harness(quick), 90_000)("first-run import", (it) => {
       Effect.gen(function* () {
         quick.reset();
         yield* seedMailbox({ ask: 12, fyi: 6, old: 10, automated: 10 });
-        const fetch = yield* makeFetch;
         const signedUp = yield* signUpWithSession("first-run");
         yield* enableDrafts("first-run");
         const cookie = signedUp.jar.header();
-        const stream = yield* Effect.promise(() =>
-          Promise.resolve(
-            fetch(new Request(`${API}/v1/mail/events`, { headers: { cookie } }))
-          )
-        );
+        const stream = yield* openStream("/v1/mail/events", cookie);
         const started = Date.now();
         const { accountId } = yield* linkGmail("first-run", signedUp);
-        const reader = (stream.body as ReadableStream<Uint8Array>).getReader();
-        const decoder = new TextDecoder();
         const firstRowFromHints = Effect.gen(function* () {
           for (;;) {
-            const chunk = yield* Effect.promise(() => reader.read());
-            if (chunk.done) {
+            const frame = yield* stream.next;
+            if (frame === "") {
               return null;
             }
-            if (!decoder.decode(chunk.value).includes("data: ")) {
+            if (!frame.includes("data: ")) {
               continue;
             }
             const page = yield* inboxPage(cookie, "needs_reply");
@@ -229,7 +223,6 @@ it.live(harness(quick), 90_000)("first-run import", (it) => {
         const first = yield* firstRowFromHints.pipe(
           Effect.timeout("20 seconds")
         );
-        yield* Effect.promise(() => reader.cancel());
 
         const settled = yield* eventually(
           inboxPage(cookie, "other"),
@@ -284,25 +277,18 @@ it.live(harness(newest), 90_000)("first-run newest mail", (it) => {
         newest.reset();
         yield* seedMailbox({ ask: 0, fyi: 120, old: 0, automated: 0 });
         yield* (yield* GmailFake).setLatency(GMAIL_LATENCY);
-        const fetch = yield* makeFetch;
         const signedUp = yield* signUpWithSession("first-newest");
         const cookie = signedUp.jar.header();
-        const stream = yield* Effect.promise(() =>
-          Promise.resolve(
-            fetch(new Request(`${API}/v1/mail/events`, { headers: { cookie } }))
-          )
-        );
+        const stream = yield* openStream("/v1/mail/events", cookie);
         const started = Date.now();
         yield* linkGmail("first-newest", signedUp);
-        const reader = (stream.body as ReadableStream<Uint8Array>).getReader();
-        const decoder = new TextDecoder();
         const firstRows = Effect.gen(function* () {
           for (;;) {
-            const chunk = yield* Effect.promise(() => reader.read());
-            if (chunk.done) {
+            const frame = yield* stream.next;
+            if (frame === "") {
               return null;
             }
-            if (!decoder.decode(chunk.value).includes("data: ")) {
+            if (!frame.includes("data: ")) {
               continue;
             }
             const page = yield* inboxPage(cookie, "all");
@@ -312,7 +298,6 @@ it.live(harness(newest), 90_000)("first-run newest mail", (it) => {
           }
         });
         const first = yield* firstRows.pipe(Effect.timeout("10 seconds"));
-        yield* Effect.promise(() => reader.cancel());
 
         expect(first?.elapsed).toBeLessThan(NEWEST_ROWS_BUDGET_MS);
         expect(first?.page.threads[0]?.subject).toBe("FYI 0");
