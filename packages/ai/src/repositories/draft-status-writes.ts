@@ -12,7 +12,7 @@ import type {
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
-import type { RunEffect } from "./run-effect";
+import { sealOne } from "./seal-one";
 
 type Db = typeof Database.Service;
 
@@ -28,49 +28,45 @@ export interface StatusWrite {
 export const writeStatus = (
   db: Db,
   sealed: SealedTablesShape,
-  run: RunEffect,
   write: StatusWrite
 ) =>
-  db.transaction(async (tx) => {
-    await lockAccount(tx, write.draft.accountId);
-    const [cells] = await run(
-      sealed.seal(MailDrafts, [
-        {
-          id: write.draft.id,
-          accountId: write.draft.accountId,
-          status: write.status,
-          ...(write.editedBody === undefined
-            ? {}
-            : { editedBody: write.editedBody }),
-        },
-      ])
-    );
-    if (cells === undefined) {
-      return false;
-    }
-    const updated = await tx
-      .update(mailDraft)
-      .set({
-        status: cells.status,
-        statusTag: write.status._tag,
-        updatedAt: write.now,
-        ...("editedBody" in cells ? { editedBody: cells.editedBody } : {}),
-        ...(write.messageId === undefined
-          ? {}
-          : { messageId: write.messageId }),
+  Effect.gen(function* () {
+    const cells = yield* sealOne(sealed, MailDrafts, {
+      id: write.draft.id,
+      accountId: write.draft.accountId,
+      status: write.status,
+      ...(write.editedBody === undefined
+        ? {}
+        : { editedBody: write.editedBody }),
+    });
+    return yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await lockAccount(tx, write.draft.accountId);
+        const updated = await tx
+          .update(mailDraft)
+          .set({
+            status: cells.status,
+            statusTag: write.status._tag,
+            updatedAt: write.now,
+            ...("editedBody" in cells ? { editedBody: cells.editedBody } : {}),
+            ...(write.messageId === undefined
+              ? {}
+              : { messageId: write.messageId }),
+          })
+          .where(
+            and(
+              eq(mailDraft.id, write.draft.id),
+              inArray(mailDraft.statusTag, [...write.from])
+            )
+          )
+          .returning({ id: mailDraft.id });
+        if (updated.length === 0) {
+          return false;
+        }
+        await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
+        return true;
       })
-      .where(
-        and(
-          eq(mailDraft.id, write.draft.id),
-          inArray(mailDraft.statusTag, [...write.from])
-        )
-      )
-      .returning({ id: mailDraft.id });
-    if (updated.length === 0) {
-      return false;
-    }
-    await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
-    return true;
+    );
   });
 
 export interface DraftEdit {
@@ -87,22 +83,15 @@ export const saveDraftEdit = (
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [cells] = yield* sealed.seal(MailDrafts, [
-      {
-        id: draft.id,
-        accountId: draft.accountId,
-        editedBody: edit.body,
-        ...(edit.attachments === undefined
-          ? {}
-          : { attachments: edit.attachments }),
-        ...(edit.recipients === undefined
-          ? {}
-          : { recipients: edit.recipients }),
-      },
-    ]);
-    if (cells === undefined) {
-      return false;
-    }
+    const cells = yield* sealOne(sealed, MailDrafts, {
+      id: draft.id,
+      accountId: draft.accountId,
+      editedBody: edit.body,
+      ...(edit.attachments === undefined
+        ? {}
+        : { attachments: edit.attachments }),
+      ...(edit.recipients === undefined ? {} : { recipients: edit.recipients }),
+    });
     const rows = yield* Effect.promise(() =>
       db
         .update(mailDraft)

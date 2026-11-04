@@ -21,6 +21,7 @@ import {
   type TakenWrite,
 } from "./draft-proposals";
 import {
+  type AcceptanceWrite,
   type GeneratedWrite,
   ownedDraft,
   type StoredDraft,
@@ -65,9 +66,7 @@ export interface DraftStoreShape {
     now: Date
   ) => Effect.Effect<boolean>;
   readonly settings: (owner: SettingsOwner) => Effect.Effect<AiSettings>;
-  readonly writeAcceptance: (
-    write: Parameters<typeof writeAcceptance>[3]
-  ) => Effect.Effect<void>;
+  readonly writeAcceptance: (write: AcceptanceWrite) => Effect.Effect<void>;
   readonly writeGenerated: (write: GeneratedWrite) => Effect.Effect<boolean>;
   readonly writeSettings: (
     owner: SettingsOwner,
@@ -108,7 +107,8 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       markTaken: (write) =>
-        query("markTaken", () => markTaken(db, sealed, run, write)).pipe(
+        markTaken(db, sealed, write).pipe(
+          Effect.withSpan("DraftStore.markTaken"),
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       ownerReplies: (accountId, excludeThreadId) =>
@@ -117,9 +117,10 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       writeAcceptance: (write) =>
-        query("writeAcceptance", () =>
-          writeAcceptance(db, sealed, run, write)
-        ).pipe(Effect.annotateLogs({ draftId: write.draft.id })),
+        writeAcceptance(db, sealed, write).pipe(
+          Effect.withSpan("DraftStore.writeAcceptance"),
+          Effect.annotateLogs({ draftId: write.draft.id })
+        ),
       writeGenerated: (write) =>
         query("writeGenerated", () =>
           writeGenerated(db, sealed, run, write)
@@ -130,7 +131,8 @@ export const DraftStoreLive = Layer.effect(
           })
         ),
       writeStatus: (write) =>
-        query("writeStatus", () => writeStatus(db, sealed, run, write)).pipe(
+        writeStatus(db, sealed, write).pipe(
+          Effect.withSpan("DraftStore.writeStatus"),
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       saveEdit: (draft, edit, now) =>

@@ -12,6 +12,7 @@ import { Effect } from "effect";
 import { appendDraftEvent } from "./draft-events";
 import { freeToSend } from "./outbox-link";
 import type { RunEffect } from "./run-effect";
+import { sealOne } from "./seal-one";
 
 type Db = typeof Database.Service;
 
@@ -27,6 +28,7 @@ export interface DraftOutboxAttach {
 }
 
 export interface DraftOutboxRef {
+  readonly accountId: MailAccountId;
   readonly id: DraftId;
   readonly now: Date;
   readonly outboxId: OutboxId;
@@ -50,18 +52,13 @@ export const attachDraftOutbox = (
   attach: DraftOutboxAttach
 ) =>
   Effect.gen(function* () {
-    const [cells] = yield* sealed.seal(MailDrafts, [
-      {
-        id: attach.id,
-        accountId: attach.accountId,
-        editedBody: attach.body,
-        attachments: attach.attachments,
-        recipients: attach.recipients,
-      },
-    ]);
-    if (cells === undefined) {
-      return false;
-    }
+    const cells = yield* sealOne(sealed, MailDrafts, {
+      id: attach.id,
+      accountId: attach.accountId,
+      editedBody: attach.body,
+      attachments: attach.attachments,
+      recipients: attach.recipients,
+    });
     const rows = yield* Effect.promise(() =>
       db
         .update(mailDraft)
@@ -102,12 +99,9 @@ export const completeDraftSend = (
     const accountId = toMailAccountId(draft.accountId);
     await lockAccount(tx, accountId);
     const status = { _tag: "Sent" as const, edited: draft.edited };
-    const [cells] = await run(
-      sealed.seal(MailDrafts, [{ id: ref.id, accountId, status }])
+    const cells = await run(
+      sealOne(sealed, MailDrafts, { id: ref.id, accountId, status })
     );
-    if (cells === undefined) {
-      return;
-    }
     const updated = await tx
       .update(mailDraft)
       .set({
@@ -129,6 +123,7 @@ export const completeDraftSend = (
 
 export const releaseDraftOutbox = (db: Db, ref: DraftOutboxRef) =>
   db.transaction(async (tx) => {
+    await lockAccount(tx, ref.accountId);
     const [draft] = await tx
       .update(mailDraft)
       .set({ outboxId: null, updatedAt: ref.now })

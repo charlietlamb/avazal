@@ -2,13 +2,14 @@ import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
+import { lockAccount } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import { DraftId, type ProposedSlot } from "@avazal/schema/mail-ai";
 import type { ProposedSlots } from "@avazal/schema/meeting";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
-import type { RunEffect } from "./run-effect";
+import { sealOne } from "./seal-one";
 
 type Db = typeof Database.Service;
 
@@ -71,30 +72,27 @@ export const openProposals = (
 export const markTaken = (
   db: Db,
   sealed: SealedTablesShape,
-  run: RunEffect,
   write: TakenWrite
 ) =>
-  db.transaction(async (tx) => {
-    const [cells] = await run(
-      sealed.seal(MailDrafts, [
-        {
-          id: write.draft.id,
-          accountId: write.draft.accountId,
-          proposedSlots: { ...write.draft.proposedSlots, taken: write.taken },
-        },
-      ])
+  Effect.gen(function* () {
+    const cells = yield* sealOne(sealed, MailDrafts, {
+      id: write.draft.id,
+      accountId: write.draft.accountId,
+      proposedSlots: { ...write.draft.proposedSlots, taken: write.taken },
+    });
+    return yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await lockAccount(tx, write.draft.accountId);
+        const updated = await tx
+          .update(mailDraft)
+          .set({ proposedSlots: cells.proposedSlots, updatedAt: write.now })
+          .where(and(eq(mailDraft.id, write.draft.id), isReady))
+          .returning({ id: mailDraft.id });
+        if (updated.length === 0) {
+          return false;
+        }
+        await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
+        return true;
+      })
     );
-    if (cells === undefined) {
-      return false;
-    }
-    const updated = await tx
-      .update(mailDraft)
-      .set({ proposedSlots: cells.proposedSlots, updatedAt: write.now })
-      .where(and(eq(mailDraft.id, write.draft.id), isReady))
-      .returning({ id: mailDraft.id });
-    if (updated.length === 0) {
-      return false;
-    }
-    await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
-    return true;
   });

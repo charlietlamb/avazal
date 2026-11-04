@@ -18,6 +18,7 @@ const make = Effect.gen(function* () {
   const settleDraft = (settlement: Settlement, id: DraftId) =>
     Effect.gen(function* () {
       const ref = {
+        accountId: settlement.accountId,
         id,
         outboxId: settlement.outboxId,
         now: new Date(yield* Clock.currentTimeMillis),

@@ -16,6 +16,7 @@ import { Effect, Schema } from "effect";
 import { acceptsGenerated, isOpen } from "../domain/draft-write";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
 import type { RunEffect } from "./run-effect";
+import { sealOne } from "./seal-one";
 
 type Db = typeof Database.Service;
 
@@ -149,23 +150,18 @@ export const writeGenerated = (
       await keepOpenDraft(tx, existing, write.now);
       return true;
     }
-    const [cells] = await run(
-      sealed.seal(MailDrafts, [
-        {
-          id: existing?.id ?? write.id,
-          accountId: write.accountId,
-          status: write.status,
-          editedBody: null,
-          attachments: [],
-          recipients: null,
-          proposedSlots: write.proposedSlots ?? null,
-          acceptance: null,
-        },
-      ])
+    const cells = await run(
+      sealOne(sealed, MailDrafts, {
+        id: existing?.id ?? write.id,
+        accountId: write.accountId,
+        status: write.status,
+        editedBody: null,
+        attachments: [],
+        recipients: null,
+        proposedSlots: write.proposedSlots ?? null,
+        acceptance: null,
+      })
     );
-    if (cells === undefined) {
-      return false;
-    }
     const values = {
       messageId: write.messageId,
       status: cells.status,
@@ -207,32 +203,34 @@ export const writeGenerated = (
     return true;
   });
 
+export interface AcceptanceWrite {
+  readonly acceptance: StoredAcceptance;
+  readonly draft: DraftRef;
+  readonly now: Date;
+}
+
 export const writeAcceptance = (
   db: Db,
   sealed: SealedTablesShape,
-  run: RunEffect,
-  write: {
-    readonly acceptance: StoredAcceptance;
-    readonly draft: DraftRef;
-    readonly now: Date;
-  }
+  write: AcceptanceWrite
 ) =>
-  db.transaction(async (tx) => {
-    const [cells] = await run(
-      sealed.seal(MailDrafts, [
-        {
-          id: write.draft.id,
-          accountId: write.draft.accountId,
-          acceptance: write.acceptance,
-        },
-      ])
+  Effect.gen(function* () {
+    const cells = yield* sealOne(sealed, MailDrafts, {
+      id: write.draft.id,
+      accountId: write.draft.accountId,
+      acceptance: write.acceptance,
+    });
+    yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await lockAccount(tx, write.draft.accountId);
+        const updated = await tx
+          .update(mailDraft)
+          .set({ acceptance: cells.acceptance, updatedAt: write.now })
+          .where(eq(mailDraft.id, write.draft.id))
+          .returning({ id: mailDraft.id });
+        if (updated.length > 0) {
+          await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
+        }
+      })
     );
-    if (cells === undefined) {
-      return;
-    }
-    await tx
-      .update(mailDraft)
-      .set({ acceptance: cells.acceptance, updatedAt: write.now })
-      .where(eq(mailDraft.id, write.draft.id));
-    await appendDraftEvent(tx, write.draft, "draft.changed", write.now);
   });
