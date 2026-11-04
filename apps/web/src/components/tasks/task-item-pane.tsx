@@ -43,6 +43,9 @@ export function TaskItemPane({
 }) {
   const tab = useTasksTab(conversation, item.fileId);
   const [placeholder] = tab.context.source.tasks;
+  if (!tab.enabled) {
+    return <UnavailableItem onClose={tab.close} />;
+  }
   if (tab.loading && tab.error === null && placeholder !== undefined) {
     return (
       <TasksContext value={tab.context}>
