@@ -1,3 +1,4 @@
+import { recentMap } from "@avazal/ui/lib/recent-map";
 import type * as Highlights from "@pierre/highlights";
 
 export type CodeTone =
@@ -45,6 +46,8 @@ const CSS_VARIABLES: Highlights.Theme = {
 };
 
 const LANGUAGE_CLASS = /\blanguage-([\w+#-]+)/;
+
+const HIGHLIGHTED_LIMIT = 256;
 
 let loading: Promise<Highlighter> | null = null;
 let loaded: Highlighter | null = null;
@@ -95,7 +98,7 @@ const resolveLanguage = (
     : null;
 };
 
-export const highlightCode = (
+const tokenize = (
   highlighter: Highlighter,
   code: string,
   language: string | null
@@ -116,6 +119,23 @@ export const highlightCode = (
   } catch {
     return plainLines(code);
   }
+};
+
+const highlighted = recentMap<CodeLines>(HIGHLIGHTED_LIMIT);
+
+export const highlightCode = (
+  highlighter: Highlighter,
+  code: string,
+  language: string | null
+): CodeLines => {
+  const key = `${language ?? ""}\u0000${code}`;
+  const cached = highlighted.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const lines = tokenize(highlighter, code, language);
+  highlighted.set(key, lines);
+  return lines;
 };
 
 const runNode = (run: CodeRun) => {
