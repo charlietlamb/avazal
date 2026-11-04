@@ -8,7 +8,7 @@ import {
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { parseRef } from "@avazal/schema/refs/parse-ref";
 import { normalise } from "@avazal/schema/search-text";
-import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Layer } from "effect";
 import { type ObjectKindShape, ObjectKinds } from "./object-kinds";
 
 const KIND_SEARCH_TIMEOUT = "1 second";
@@ -100,12 +100,19 @@ export const ObjectRefsLive = Layer.effect(
       search: (viewer, text, limit) =>
         Effect.forEach(
           kinds,
-          (kind) =>
+          (kind, index) =>
             kind.search(viewer, text, limit).pipe(
               Effect.flatMap((ids) => found(kind, viewer, ids)),
               Effect.timeout(KIND_SEARCH_TIMEOUT),
-              Effect.option,
-              Effect.map(Option.getOrElse(() => []))
+              Effect.catchTag("TimeoutException", () =>
+                Effect.logWarning("ObjectRefs.search kind timed out").pipe(
+                  Effect.annotateLogs({
+                    kind: index,
+                    timeout: KIND_SEARCH_TIMEOUT,
+                  }),
+                  Effect.as<readonly ObjectSummary[]>([])
+                )
+              )
             ),
           { concurrency: "unbounded" }
         ).pipe(
