@@ -1,11 +1,11 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { Notice } from "@avazal/ui/components/notice";
-import { senderName } from "@/mail/addresses";
 import { useMailActions } from "@/mail/mail-actions";
+import { threadSender } from "@/mail/thread-row-text";
 
 export function SkippedBar({ detail }: { readonly detail: ThreadDetail }) {
   const { setOverride, overridePending } = useMailActions();
-  const name = senderName(detail.thread.from, detail.thread.fromEmail);
+  const name = threadSender(detail.thread);
   return (
     <Notice variant="bar">
       <Notice.Text className="truncate">

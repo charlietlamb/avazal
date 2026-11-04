@@ -14,7 +14,7 @@ import { Link } from "@tanstack/react-router";
 import { LabelMenuChoice } from "@/components/mail/label-menu-choice";
 import { LabelMenuReset } from "@/components/mail/label-menu-reset";
 import { MoreIcon } from "@/components/mail/nav-icons";
-import { senderName } from "@/mail/addresses";
+import { threadSender } from "@/mail/thread-row-text";
 
 export function ThreadMoreMenu({
   detail,
@@ -24,7 +24,7 @@ export function ThreadMoreMenu({
   readonly labels: readonly SmartLabel[];
 }) {
   const { thread } = detail;
-  const name = senderName(thread.from, thread.fromEmail);
+  const name = threadSender(thread);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

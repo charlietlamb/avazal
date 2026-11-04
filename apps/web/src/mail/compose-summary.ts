@@ -1,5 +1,5 @@
 import { draftPreview } from "@avazal/schema/mail-ai";
-import { parseAddress } from "@/mail/addresses";
+import { displayName } from "@/mail/addresses";
 import type { ComposeInput } from "@/mail/compose-saver";
 import { displaySubject } from "@/mail/thread-row-text";
 
@@ -8,11 +8,6 @@ export interface ComposeSummary {
   readonly subject: string;
   readonly to: string;
 }
-
-export const recipientName = (recipient: string) => {
-  const address = parseAddress(recipient);
-  return address.name || address.email;
-};
 
 const recipientsLabel = (names: readonly string[]) => {
   const [first] = names;
@@ -25,7 +20,7 @@ const recipientsLabel = (names: readonly string[]) => {
 };
 
 export const summarizeCompose = (draft: ComposeInput): ComposeSummary => ({
-  to: recipientsLabel(draft.to.map(recipientName)),
+  to: recipientsLabel(draft.to.map(displayName)),
   subject: displaySubject(draft.subject),
   preview: draftPreview(draft.body),
 });

@@ -14,9 +14,9 @@ import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChevronIcon, DoneIcon } from "@/components/mail/nav-icons";
 import { TabDot } from "@/components/mail/tab-dot";
-import { senderName } from "@/mail/addresses";
 import { useMailActions } from "@/mail/mail-actions";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
+import { threadSender } from "@/mail/thread-row-text";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
 import { useMoveToast } from "@/mail/use-move-toast";
 import { useRunCommand } from "@/mail/use-run-command";
@@ -60,7 +60,7 @@ function MoveMenu({ detail }: { readonly detail: ThreadDetail }) {
   const move = useMoveToast();
   const run = useRunCommand();
   const { thread, sender } = detail;
-  const name = senderName(thread.from, thread.fromEmail);
+  const name = threadSender(thread);
   return (
     <DropdownMenu
       onOpenChange={(next) =>

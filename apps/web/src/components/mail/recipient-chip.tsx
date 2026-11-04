@@ -1,8 +1,7 @@
 import { tagVariants } from "@avazal/ui/lib/tag-variants";
 import { XIcon } from "@phosphor-icons/react";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { parseAddress } from "@/mail/addresses";
-import { recipientName } from "@/mail/compose-summary";
+import { displayName, parseAddress } from "@/mail/addresses";
 
 export function RecipientChip({
   recipient,
@@ -12,7 +11,7 @@ export function RecipientChip({
   readonly onRemove?: () => void;
 }) {
   const { email } = parseAddress(recipient);
-  const name = recipientName(recipient);
+  const name = displayName(recipient);
   return (
     <span
       className={tagVariants({ className: "group/chip", size: "person" })}

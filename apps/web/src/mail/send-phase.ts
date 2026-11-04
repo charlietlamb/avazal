@@ -1,6 +1,6 @@
 import type { ComposeDraftId, ThreadMessage } from "@avazal/schema/mail-ai";
 import type { OutboxId, OutboxUpdate } from "@avazal/schema/outbox";
-import { firstName, parseAddress } from "@/mail/addresses";
+import { displayName, firstName } from "@/mail/addresses";
 
 type SendOrigin =
   | { readonly kind: "compose"; readonly composeId: ComposeDraftId }
@@ -90,7 +90,7 @@ export const recipientLabel = (to: readonly string[]) => {
   if (first === undefined) {
     return "your recipient";
   }
-  const name = parseAddress(first).name;
+  const name = displayName(first);
   return rest.length === 0
     ? name
     : `${firstName(name)} and ${rest.length} more`;
