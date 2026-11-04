@@ -64,10 +64,6 @@
     "@biomejs/biome",
     "@phosphor-icons/react",
     "class-variance-authority",
-    "cmdk",
-    "shadcn"
-  ],
-  "rules": {
-    "catalog": "off"
-  }
+    "cmdk"
+  ]
 }
