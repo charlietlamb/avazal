@@ -10,7 +10,8 @@ const status = async (path: string) => {
     {} as AuthInstance,
     api,
     {},
-    deepHealth
+    deepHealth,
+    async () => undefined
   );
   return response.status === 200 ? await response.text() : response.status;
 };

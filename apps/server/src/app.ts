@@ -9,6 +9,7 @@ import { unhandledResponse } from "./http/error-envelope";
 import { AppLive } from "./layers/app";
 import { type DevRoutes, route } from "./routes";
 import { makeApiHandler } from "./routes/api";
+import { makeConsentErrorUrlOf } from "./routes/auth/consent-error-url";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { DEV_SIGN_IN_PATH, makeDevSignIn } from "./routes/dev/sign-in";
 import { makeDeepHealth } from "./routes/health/deep";
@@ -34,7 +35,9 @@ export const makeFetch = Effect.gen(function* () {
   const api = yield* makeApiHandler;
   const devRoutes = yield* makeDevRoutes;
   const deepHealth = yield* makeDeepHealth(probeKeyProvider);
-  return (request: Request) => route(request, auth, api, devRoutes, deepHealth);
+  const consentErrorUrlOf = yield* makeConsentErrorUrlOf;
+  return (request: Request) =>
+    route(request, auth, api, devRoutes, deepHealth, consentErrorUrlOf);
 });
 
 const HttpServerLive = Layer.scoped(

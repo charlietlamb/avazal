@@ -54,7 +54,7 @@ const signInFailureCode = (response: Response) => {
     : undefined;
 };
 
-type ErrorUrlOf = (state: string) => Promise<string | undefined>;
+export type ErrorUrlOf = (state: string) => Promise<string | undefined>;
 
 const consentRefused = async (url: URL, errorUrlOf: ErrorUrlOf) => {
   const code = url.searchParams.get("error");
@@ -62,7 +62,7 @@ const consentRefused = async (url: URL, errorUrlOf: ErrorUrlOf) => {
   if (!(code && state)) {
     return;
   }
-  const errorUrl = await errorUrlOf(state).catch(() => undefined);
+  const errorUrl = await errorUrlOf(state);
   if (errorUrl === undefined) {
     return;
   }

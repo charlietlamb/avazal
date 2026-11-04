@@ -1,8 +1,8 @@
-import { type AuthInstance, consentErrorUrl } from "@avazal/auth";
+import type { AuthInstance } from "@avazal/auth";
 import { ErrorResponseSchema, HealthResponseSchema } from "@avazal/schema/api";
 import { json } from "../http/json";
 import type { ApiHandler } from "./api";
-import { handleAuth } from "./auth/handler";
+import { type ErrorUrlOf, handleAuth } from "./auth/handler";
 
 const isAuthPath = (pathname: string) =>
   pathname === "/api/auth" || pathname.startsWith("/api/auth/");
@@ -19,7 +19,8 @@ export const route = (
   auth: AuthInstance,
   api: ApiHandler,
   devRoutes: DevRoutes,
-  deepHealth: () => Promise<Response>
+  deepHealth: () => Promise<Response>,
+  consentErrorUrlOf: ErrorUrlOf
 ) => {
   const { pathname } = new URL(request.url);
   const devRoute = devRoutes[pathname];
@@ -37,7 +38,7 @@ export const route = (
   }
 
   if (isAuthPath(pathname)) {
-    return handleAuth(request, auth, (state) => consentErrorUrl(auth, state));
+    return handleAuth(request, auth, consentErrorUrlOf);
   }
 
   if (isApiPath(pathname)) {
