@@ -10,12 +10,14 @@ export function ImageFrame({
   className,
   file,
   fit,
+  onOpen,
   style,
 }: {
   readonly children?: ReactNode;
   readonly className?: string;
   readonly file: ChatFile;
   readonly fit: "cover" | "contain";
+  readonly onOpen?: () => void;
   readonly style?: CSSProperties;
 }) {
   const href = useFileHref()(file, "full");
@@ -23,7 +25,7 @@ export function ImageFrame({
     <div
       className={cn(
         MEDIA_FRAME,
-        "shrink-0 bg-raised has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/30",
+        "shrink-0 bg-raised has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-ring/30",
         className
       )}
       style={style}
@@ -32,12 +34,21 @@ export function ImageFrame({
         file={file}
         fit={fit}
         overlay={
-          <a
-            aria-label={`Open ${file.title ?? file.name}`}
-            className="absolute inset-0 outline-none"
-            href={href ?? undefined}
-            {...fileLinkAttributes("open", file.name)}
-          />
+          onOpen === undefined ? (
+            <a
+              aria-label={`Open ${file.title ?? file.name}`}
+              className="absolute inset-0 outline-none"
+              href={href ?? undefined}
+              {...fileLinkAttributes("open", file.name)}
+            />
+          ) : (
+            <button
+              aria-label={`Open ${file.title ?? file.name}`}
+              className="absolute inset-0 outline-none"
+              onClick={onOpen}
+              type="button"
+            />
+          )
         }
         retry
         variant="thumb"

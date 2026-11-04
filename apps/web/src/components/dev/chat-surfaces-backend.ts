@@ -30,6 +30,11 @@ import {
   SNIPPET_FILE,
   SNIPPET_HREF,
 } from "@/components/dev/chat-type-fixtures";
+import {
+  videoFileEntries,
+  videoFixtureHref,
+} from "@/components/dev/chat-video-fixtures";
+import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
 import { ApiError } from "@/lib/api";
 
@@ -127,11 +132,11 @@ export const fixtureSurfacesBackend = (
       later(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>
       later(() => ({
-        files: FIXTURE_FILES.filter(
-          (entry) => entry.conversationId === conversationId
-        ).toSorted(
-          (left, right) => right.sharedAt.getTime() - left.sharedAt.getTime()
-        ),
+        files: [...FIXTURE_FILES, ...videoFileEntries(FIXTURE_NOW)]
+          .filter((entry) => entry.conversationId === conversationId)
+          .toSorted(
+            (left, right) => right.sharedAt.getTime() - left.sharedAt.getTime()
+          ),
         members: SURFACE_MEMBERS,
       })),
     fetchHuddles: () => later(() => FIXTURE_HUDDLES),
@@ -246,7 +251,11 @@ export const fixtureSurfacesBackend = (
           values: { ...current.values, [update.fieldId]: update.value },
         });
       }),
-    fileHref: (_workspaceId, fileId) => {
+    fileHref: (_workspaceId, fileId, variant) => {
+      const video = videoFixtureHref(fileId, variant);
+      if (video !== undefined) {
+        return video;
+      }
       if (fileId === SNIPPET_FILE.id) {
         return SNIPPET_HREF;
       }

@@ -1,4 +1,5 @@
 import type { FileEntry } from "@avazal/schema/chat-surfaces";
+import { Suspense } from "react";
 import {
   fileTitle,
   isImageFile,
@@ -9,6 +10,7 @@ import { NoPreview } from "@/components/chat/files/no-preview";
 import { isTextFile } from "@/components/chat/files/text-file";
 import { TextPreview } from "@/components/chat/files/text-preview";
 import { FileImage, useFileHref } from "@/components/chat/surfaces/file-image";
+import { StageVideo } from "@/components/chat/video/stage-video";
 
 export function Stage({ entry }: { readonly entry: FileEntry }) {
   const href = useFileHref()(entry.file, "full");
@@ -24,19 +26,12 @@ export function Stage({ entry }: { readonly entry: FileEntry }) {
       </div>
     );
   }
-  if (isVideoFile(entry.file) && href !== null) {
+  if (isVideoFile(entry.file)) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center px-10 pt-8 pb-10">
-        <video
-          aria-label={fileTitle(entry.file)}
-          className="max-h-full max-w-full rounded-sm"
-          controls
-          playsInline
-          preload="metadata"
-          src={href}
-        >
-          <track kind="captions" />
-        </video>
+        <Suspense fallback={null}>
+          <StageVideo autoPlay={false} file={entry.file} key={entry.file.id} />
+        </Suspense>
       </div>
     );
   }

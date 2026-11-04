@@ -117,6 +117,7 @@ export const fileFromRow = (row: OpenedFile): ChatFile =>
       row.width === null || row.height === null
         ? null
         : { width: row.width, height: row.height },
+    durationMs: row.durationMs,
     access: row.access,
     deletedAt: row.deletedAt,
   });

@@ -159,6 +159,7 @@ describe("message events", () => {
         mode: "hosted",
         size: null,
         imageSize: null,
+        durationMs: null,
         access: "check",
         deletedAt: null,
       },

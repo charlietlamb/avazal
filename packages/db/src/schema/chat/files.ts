@@ -20,6 +20,7 @@ export const chatFile = pgTable(
     thumbUrl: sealed("thumb_url"),
     width: integer("width"),
     height: integer("height"),
+    durationMs: integer("duration_ms"),
     access: text("access").notNull().default("ok"),
     deletedAt: instant("deleted_at"),
     searchTerms: searchTerms(),

@@ -39,6 +39,7 @@ const chatFile = (id: ExternalId, file: SlackFile, seenAt: Date): ChatFile => ({
   mode: mode(file),
   size: isCount(file.size) ? file.size : null,
   imageSize: imageSize(file),
+  durationMs: isCount(file.duration_ms) ? file.duration_ms : null,
   access: file.file_access === "check_file_info" ? "check" : "ok",
   deletedAt: file.mode === "tombstone" ? seenAt : null,
 });

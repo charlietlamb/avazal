@@ -6,6 +6,7 @@ const EXTERNAL_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
 const ALLOWED_PERMISSIONS = new Set([
   "notifications",
   "clipboard-sanitized-write",
+  "fullscreen",
 ]);
 
 export const isAppUrl = (url: string) =>

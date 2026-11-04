@@ -1,0 +1,143 @@
+import { formatSize } from "@avazal/schema/attachment";
+import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
+import { Lightbox } from "@avazal/ui/components/lightbox";
+import { useKeymap } from "@avazal/ui/hooks/use-keymap";
+import { ArrowSquareOutIcon, ChatCircleIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { speakerOf } from "@/chat/chat-directory";
+import { downloadHref } from "@/chat/download-href";
+import { fileDay, fileTitle } from "@/chat/file-kinds";
+import { fileLinkAttributes } from "@/chat/file-links";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { DownloadIcon } from "@/components/chat/chat-icons";
+import { ChatLink } from "@/components/chat/chat-link";
+import { useMessageActions } from "@/components/chat/message-actions-context";
+import { useFileHref } from "@/components/chat/surfaces/file-image";
+import { handledElsewhere } from "@/lib/owns-its-keys";
+
+const STEP_KEYS: Readonly<Record<string, -1 | 1>> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+};
+
+const insidePlayer = (event: KeyboardEvent) =>
+  event.target instanceof Element &&
+  event.target.closest("[data-video-player]") !== null;
+
+export function MediaLightbox({
+  children,
+  files,
+  index,
+  message,
+  onClose,
+  onIndex,
+  open,
+}: {
+  readonly children: ReactNode;
+  readonly files: readonly ChatFile[];
+  readonly index: number;
+  readonly message: ChatMessage | null;
+  readonly onClose: () => void;
+  readonly onIndex: (index: number) => void;
+  readonly open: boolean;
+}) {
+  const { members, now, capabilities } = useChatDirectory();
+  const messageActions = useMessageActions();
+  const fileHref = useFileHref();
+  const file = files[index];
+  const stepTo = (delta: -1 | 1) => {
+    const next = index + delta;
+    return next >= 0 && next < files.length ? () => onIndex(next) : null;
+  };
+  useKeymap(
+    (event) => {
+      const delta = STEP_KEYS[event.key];
+      const step = delta === undefined ? null : stepTo(delta);
+      step?.();
+      return step !== null;
+    },
+    {
+      capture: true,
+      enabled: open && files.length > 1,
+      ignore: (event) => handledElsewhere(event) || insidePlayer(event),
+    }
+  );
+  if (file === undefined) {
+    return null;
+  }
+  const href = fileHref(file, "full");
+  const service = capabilities?.linkOut?.label ?? null;
+  const meta = [
+    message === null ? null : speakerOf(message.author, members).name,
+    message === null ? null : fileDay(message.sentAt, now),
+    file.size === null ? null : formatSize(file.size),
+  ].filter((part) => part !== null);
+  return (
+    <Lightbox label={fileTitle(file)} onClose={onClose} open={open}>
+      <Lightbox.Header>
+        <Lightbox.Title meta={meta.join(" · ")}>
+          {fileTitle(file)}
+        </Lightbox.Title>
+        <Lightbox.Count index={index} total={files.length} />
+        {message === null ? null : (
+          <Button
+            className="text-xs"
+            nativeButton={false}
+            onClick={onClose}
+            render={
+              <ChatLink
+                to={{
+                  kind: "conversation",
+                  conversationId: message.conversationId,
+                  threadId: message.thread?.rootId ?? null,
+                  messageId: message.id,
+                }}
+              />
+            }
+            size="mail"
+            variant="quiet"
+          >
+            <ChatCircleIcon aria-hidden="true" className="size-3.5" />
+            Go to message
+          </Button>
+        )}
+        {href === null ? null : (
+          <IconButton
+            aria-label={`Download ${fileTitle(file)}`}
+            nativeButton={false}
+            render={
+              <a
+                href={downloadHref(href)}
+                {...fileLinkAttributes("download", file.name)}
+              />
+            }
+            size="lg"
+            variant="toolbar"
+          >
+            <DownloadIcon />
+          </IconButton>
+        )}
+        {message === null ||
+        messageActions === null ||
+        service === null ? null : (
+          <IconButton
+            aria-label={`Open in ${service}`}
+            onClick={() => messageActions.actions.openInProvider(message)}
+            size="lg"
+            variant="toolbar"
+          >
+            <ArrowSquareOutIcon weight="bold" />
+          </IconButton>
+        )}
+        <Lightbox.Close />
+      </Lightbox.Header>
+      <Lightbox.Stage>
+        <Lightbox.Step direction="previous" onStep={stepTo(-1)} />
+        {children}
+        <Lightbox.Step direction="next" onStep={stepTo(1)} />
+      </Lightbox.Stage>
+    </Lightbox>
+  );
+}

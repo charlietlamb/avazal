@@ -477,6 +477,13 @@
       "when": 1793791144286,
       "tag": "0067_chat_member_avatar_images",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1793798252758,
+      "tag": "0068_chat_file_duration",
+      "breakpoints": true
     }
   ]
 }
