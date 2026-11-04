@@ -8,7 +8,9 @@ import {
   LINK_START_PATH,
   LINK_TICKET_PATH,
 } from "@avazal/schema/desktop-bridge";
+import { Either, Option, Schema } from "effect";
 import { net, shell } from "electron";
+import { absorbCookies, apiHeaders } from "./api-session";
 import type { CookieJar } from "./cookie-jar";
 
 const PENDING_MS = 10 * 60 * 1000;
@@ -20,24 +22,24 @@ const base64Url = (bytes: Buffer) => bytes.toString("base64url");
 export const challengeOf = (verifier: string) =>
   base64Url(createHash("sha256").update(verifier).digest());
 
-interface HandoffCode {
-  readonly identifier: string;
-  readonly state: string;
-}
+const HandoffCode = Schema.Struct({
+  identifier: Schema.String,
+  state: Schema.String,
+});
 
-export const decodeHandoff = (token: string): HandoffCode | null => {
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(decodeURIComponent(token), "base64url").toString("utf8")
-    ) as Partial<HandoffCode>;
-    return typeof parsed.identifier === "string" &&
-      typeof parsed.state === "string"
-      ? { identifier: parsed.identifier, state: parsed.state }
-      : null;
-  } catch {
-    return null;
-  }
-};
+const LinkTicket = Schema.Struct({ ticket: Schema.String });
+
+const decodeHandoffJson = Schema.decodeUnknownOption(
+  Schema.parseJson(HandoffCode)
+);
+const decodeTicket = Schema.decodeUnknownSync(LinkTicket);
+
+export const decodeHandoff = (token: string) =>
+  Either.getRight(Either.try(() => decodeURIComponent(token))).pipe(
+    Option.map((text) => Buffer.from(text, "base64url").toString("utf8")),
+    Option.flatMap(decodeHandoffJson),
+    Option.getOrNull
+  );
 
 export type DeepLink =
   | { readonly kind: "callback"; readonly token: string }
@@ -85,12 +87,11 @@ export const makeDesktopAuth = ({
       method: "POST",
       headers: {
         "content-type": "application/json",
-        cookie: jar.header(),
-        "electron-origin": `${DESKTOP_SCHEME}:/`,
+        ...apiHeaders(jar),
       },
       body: JSON.stringify(body),
     });
-    jar.merge(response.headers.getSetCookie());
+    absorbCookies(jar, response);
     if (!response.ok) {
       throw new Error(`${path} ${response.status}`);
     }
@@ -125,9 +126,7 @@ export const makeDesktopAuth = ({
   };
 
   const linkUrl = async (link: LinkRequest) => {
-    const { ticket } = (await call(LINK_TICKET_PATH, link)) as {
-      ticket: string;
-    };
+    const { ticket } = decodeTicket(await call(LINK_TICKET_PATH, link));
     const url = new URL(LINK_START_PATH, webUrl);
     url.searchParams.set("ticket", ticket);
     return url.href;
@@ -137,7 +136,7 @@ export const makeDesktopAuth = ({
     await openExternal(await linkUrl(link));
   };
 
-  return { requestSignIn, completeSignIn, requestLink, linkUrl };
+  return { requestSignIn, completeSignIn, requestLink };
 };
 
 export type DesktopAuth = ReturnType<typeof makeDesktopAuth>;

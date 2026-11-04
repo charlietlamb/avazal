@@ -66,6 +66,14 @@ describe("deep links", () => {
       state: "st",
     });
     expect(decodeHandoff("garbage")).toBeNull();
+    expect(decodeHandoff("%E0%A4%A")).toBeNull();
+    expect(
+      decodeHandoff(
+        Buffer.from(JSON.stringify({ identifier: 1, state: "st" })).toString(
+          "base64url"
+        )
+      )
+    ).toBeNull();
   });
 
   test("uses an S256 challenge", () => {
@@ -151,5 +159,23 @@ describe("desktop auth", () => {
     expect(posts[0]?.url).toBe("http://api.test/api/auth/desktop/link-ticket");
     expect(posts[0]?.cookie).toBe("avazal.session_token=desktop");
     expect(opened[0]).toBe("http://web.test/api/auth/desktop/link?ticket=t1");
+  });
+
+  test("a link ticket response without a ticket fails the link", async () => {
+    const opened: string[] = [];
+    const auth = makeDesktopAuth({
+      apiUrl: "http://api.test",
+      webUrl: "http://web.test",
+      jar: fakeJar(),
+      openExternal: (url) => {
+        opened.push(url);
+        return Promise.resolve();
+      },
+      post: () => Promise.resolve(Response.json({})),
+    });
+    await expect(
+      auth.requestLink({ callbackPath: "/x", errorPath: "/y" })
+    ).rejects.toThrow();
+    expect(opened).toEqual([]);
   });
 });
