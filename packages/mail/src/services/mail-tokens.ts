@@ -4,7 +4,7 @@ import {
   TOKEN_REFRESH_FAILED,
   tokenVerdict,
 } from "@avazal/google-sync/sync-resource";
-import { Clock, Context, Effect, Layer, type Redacted } from "effect";
+import { Context, DateTime, Effect, Layer, type Redacted } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { MailAccounts, type TokenSubject } from "../repositories/mail-accounts";
 
@@ -31,7 +31,7 @@ export const MailTokensLive = Layer.effect(
 
     const failed = (subject: TokenSubject) =>
       Effect.gen(function* () {
-        const now = new Date(yield* Clock.currentTimeMillis);
+        const now = yield* DateTime.nowAsDate;
         const streak = yield* mailboxes.recordTokenFailure(
           subject.accountId,
           now

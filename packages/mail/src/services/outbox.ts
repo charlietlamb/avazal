@@ -6,7 +6,15 @@ import {
   type SendAccepted,
 } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Duration, Effect, Layer, Option, Order } from "effect";
+import {
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Order,
+} from "effect";
 import type { MailAccountId } from "../domain/account";
 import {
   type AttachmentRejection,
@@ -82,10 +90,6 @@ export class Outbox extends Context.Tag("@avazal/mail/Outbox")<
 >() {}
 
 const newOutboxId = makeBrandedId(OutboxId, "mout");
-const currentDate = Effect.map(
-  Clock.currentTimeMillis,
-  (millis) => new Date(millis)
-);
 const earlier = Order.min(Order.Date);
 
 const checkSendAt = (sendAt: Date, now: Date) =>
@@ -160,7 +164,7 @@ const make = Effect.gen(function* () {
         return yield* new MailboxNeedsReconnect();
       }
       yield* verifyAttachments(actor, request.email);
-      const now = yield* currentDate;
+      const now = yield* DateTime.nowAsDate;
       if (request.sendAt !== undefined) {
         yield* checkSendAt(request.sendAt, now);
       }
@@ -206,7 +210,11 @@ const make = Effect.gen(function* () {
 
   const cancel = Effect.fn("Outbox.cancel")(
     function* (actor: Session, id: OutboxId) {
-      const cancelled = yield* repository.cancel(actor, id, yield* currentDate);
+      const cancelled = yield* repository.cancel(
+        actor,
+        id,
+        yield* DateTime.nowAsDate
+      );
       if (Option.isSome(cancelled)) {
         yield* settle(cancelled.value);
         return cancelled.value;
@@ -226,7 +234,7 @@ const make = Effect.gen(function* () {
 
   const reschedule = Effect.fn("Outbox.reschedule")(
     function* (actor: Session, id: OutboxId, sendAt: Date) {
-      const now = yield* currentDate;
+      const now = yield* DateTime.nowAsDate;
       yield* checkSendAt(sendAt, now);
       const moved = yield* repository.reschedule(actor, id, sendAt, now);
       if (Option.isNone(moved)) {
@@ -246,7 +254,7 @@ const make = Effect.gen(function* () {
 
   const sendNow = Effect.fn("Outbox.sendNow")(
     function* (actor: Session, id: OutboxId) {
-      const now = yield* currentDate;
+      const now = yield* DateTime.nowAsDate;
       const moved = yield* repository.reschedule(actor, id, now, now);
       if (Option.isNone(moved)) {
         const current = yield* owned(actor, id);
@@ -289,7 +297,7 @@ const make = Effect.gen(function* () {
   );
 
   const sweep = Effect.fn("Outbox.sweep")(function* () {
-    const now = yield* currentDate;
+    const now = yield* DateTime.nowAsDate;
     const due = yield* repository.due(
       now,
       new Date(now.getTime() - Duration.toMillis(config.lease)),

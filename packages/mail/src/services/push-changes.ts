@@ -1,4 +1,4 @@
-import { Array as Arr, Clock, Effect, Option } from "effect";
+import { Array as Arr, DateTime, Effect, Option } from "effect";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { MailProvider } from "../ports/mail-provider";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
@@ -22,7 +22,7 @@ const restoreFromProvider = (
     const headers = yield* mailbox.fetchMessages(
       group.map((change) => change.providerMessageId)
     );
-    const now = new Date(yield* Clock.currentTimeMillis);
+    const now = yield* DateTime.nowAsDate;
     yield* store.dropChanges(account, group, now);
     yield* store.applyChanges(
       account,
@@ -53,7 +53,7 @@ const pushGroup = (
       group.map((change) => change.providerMessageId),
       ACTION_EFFECTS[Arr.headNonEmpty(group).action].op
     );
-    yield* store.markPushed(group, new Date(yield* Clock.currentTimeMillis));
+    yield* store.markPushed(group, yield* DateTime.nowAsDate);
   }).pipe(
     Effect.catchTag("Rejected", ({ reason }) =>
       restoreFromProvider(account, group, reason)

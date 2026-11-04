@@ -1,4 +1,4 @@
-import { Array as Arr, Clock, Effect } from "effect";
+import { Array as Arr, DateTime, Effect } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { MailMessageId } from "../domain/events";
 import {
@@ -58,7 +58,7 @@ const hydrateChunk = (
     const ready = yield* store.storeBodies(
       account,
       bodies,
-      new Date(yield* Clock.currentTimeMillis)
+      yield* DateTime.nowAsDate
     );
     yield* recordReports(
       account,

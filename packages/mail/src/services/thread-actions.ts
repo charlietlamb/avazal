@@ -1,6 +1,6 @@
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 import { ReadyMessages } from "../ports/ready-messages";
 import { MailStore } from "../repositories/mail-store";
 import { notifyReady } from "./hydrate-messages";
@@ -33,7 +33,7 @@ export const ThreadActionsLive = Layer.effect(
             viewer,
             threadId,
             action,
-            new Date(yield* Clock.currentTimeMillis)
+            yield* DateTime.nowAsDate
           );
           if (applied === undefined) {
             return false;

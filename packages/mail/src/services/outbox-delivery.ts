@@ -2,7 +2,7 @@ import type { OutboxId, SendFailure } from "@avazal/schema/outbox";
 import {
   Array as Arr,
   Chunk,
-  Clock,
+  DateTime,
   Duration,
   Effect,
   Match,
@@ -136,7 +136,7 @@ export const makeDelivery = Effect.gen(function* () {
   const sendClaimed = (entry: OutboxEntry, lease: Lease) =>
     Effect.gen(function* () {
       const outcome = yield* Effect.either(send(entry));
-      const now = new Date(yield* Clock.currentTimeMillis);
+      const now = yield* DateTime.nowAsDate;
       if (outcome._tag === "Right") {
         yield* Effect.flatMap(
           repository.finish(lease, outcome.right, now),
@@ -185,7 +185,7 @@ export const makeDelivery = Effect.gen(function* () {
 
   const attempt = (id: OutboxId) =>
     Effect.gen(function* () {
-      const now = new Date(yield* Clock.currentTimeMillis);
+      const now = yield* DateTime.nowAsDate;
       const claimed = yield* repository.claim(
         id,
         now,

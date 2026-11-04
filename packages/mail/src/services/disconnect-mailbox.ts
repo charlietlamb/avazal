@@ -1,8 +1,8 @@
 import {
   Cause,
-  Clock,
   Context,
   Data,
+  DateTime,
   Duration,
   Effect,
   Layer,
@@ -83,7 +83,7 @@ const makeDisconnectMailbox = Effect.gen(function* () {
         releaseBestEffort(accountId),
         { discard: true }
       );
-      const now = new Date(yield* Clock.currentTimeMillis);
+      const now = yield* DateTime.nowAsDate;
       yield* mailboxes.applySignal(accountId, { _tag: "Disconnect" }, now);
     }).pipe(
       Effect.withSpan("DisconnectMailbox.disconnect"),

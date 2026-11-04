@@ -8,8 +8,8 @@ import {
 import { makeBrandedId } from "@avazal/ids";
 import {
   Cause,
-  Clock,
   Context,
+  DateTime,
   Effect,
   Exit,
   Layer,
@@ -66,8 +66,6 @@ export class ConnectMailbox extends Context.Tag("@avazal/mail/ConnectMailbox")<
   ConnectMailboxShape
 >() {}
 
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
-
 export const ConnectMailboxLive = Layer.effect(
   ConnectMailbox,
   Effect.gen(function* () {
@@ -105,7 +103,7 @@ export const ConnectMailboxLive = Layer.effect(
         if (account.providerId !== GMAIL_PROVIDER_ID) {
           return;
         }
-        const at = yield* now;
+        const at = yield* DateTime.nowAsDate;
         const pending = yield* mailboxes.pendingPermission(
           account.userId,
           new Date(at.getTime() - PERMISSION_WINDOW_MS)
@@ -163,7 +161,7 @@ export const ConnectMailboxLive = Layer.effect(
           yield* mailboxes.applySignal(
             mailbox.id,
             { _tag: "Reconnected" },
-            yield* now
+            yield* DateTime.nowAsDate
           );
           yield* backfill(mailbox.id);
         }
@@ -179,7 +177,7 @@ export const ConnectMailboxLive = Layer.effect(
           return;
         }
         yield* disconnects.disconnect(mailbox.id);
-        yield* mailboxes.remove(mailbox.id, yield* now);
+        yield* mailboxes.remove(mailbox.id, yield* DateTime.nowAsDate);
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountUnlinked"),
         Effect.annotateLogs({ authAccountId: account.id })

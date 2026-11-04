@@ -5,7 +5,7 @@ import { makeId } from "@avazal/ids";
 import { EmailAddress, formatAddress } from "@avazal/schema/recipient";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { eq } from "drizzle-orm";
-import { Clock, Duration, Effect, Schema } from "effect";
+import { DateTime, Duration, Effect, Schema } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import { encodeMime } from "../domain/mime";
@@ -43,7 +43,6 @@ const addressHeader = (recipients: ResolvedEmail["cc"]) =>
 export const makeSandboxProvider = Effect.gen(function* () {
   const db = yield* Database;
   const store = yield* MailStore;
-  const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
   const owner = (accountId: MailAccountId) =>
     Effect.promise(() =>
@@ -97,7 +96,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
       if (!account) {
         return yield* new Transient({ reason: "sandbox account missing" });
       }
-      const at = yield* now;
+      const at = yield* DateTime.nowAsDate;
       const providerMessageId = yield* makeId("sandbox_msg");
       const providerThreadId =
         email.threading?.providerThreadId ?? (yield* makeId("sandbox_thr"));
@@ -172,7 +171,7 @@ export const makeSandboxProvider = Effect.gen(function* () {
         cursor: SANDBOX_CURSOR,
       })),
     ensureWatch: () =>
-      Effect.map(now, (at) => ({
+      Effect.map(DateTime.nowAsDate, (at) => ({
         expiresAt: new Date(at.getTime() + Duration.toMillis(WATCH_LIFETIME)),
         cursor: SANDBOX_CURSOR,
       })),

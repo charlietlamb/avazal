@@ -1,4 +1,4 @@
-import { Clock, Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import { isSettled, type OutboxEntry } from "../domain/outbox";
 import { OutboxSources } from "../ports/outbox-sources";
 import { OutboxRepository } from "../repositories/outbox";
@@ -21,9 +21,6 @@ export const makeSettle = Effect.gen(function* () {
         sourceId: entry.sourceId,
         status,
       });
-      yield* repository.markSettled(
-        entry.id,
-        new Date(yield* Clock.currentTimeMillis)
-      );
+      yield* repository.markSettled(entry.id, yield* DateTime.nowAsDate);
     });
 });
