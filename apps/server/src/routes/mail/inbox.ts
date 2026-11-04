@@ -26,7 +26,7 @@ export const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
             tab: urlParams.tab,
             label: urlParams.label,
             folder: urlParams.folder,
-            limit: Math.min(Math.max(urlParams.limit, 1), MAX_THREADS),
+            limit: Math.min(urlParams.limit, MAX_THREADS),
           })
         ).pipe(Effect.withSpan("InboxApi.threads"))
       )
@@ -34,9 +34,7 @@ export const InboxLive = HttpApiBuilder.group(AvazalApi, "inbox", (handlers) =>
         Effect.gen(function* () {
           const member = yield* CurrentMember;
           yield* bodies.ensure(member, path.threadId);
-          const detail = yield* inbox
-            .thread(member, path.threadId)
-            .pipe(Effect.orDie);
+          const detail = yield* inbox.thread(member, path.threadId);
           if (!detail) {
             return yield* new HttpApiError.NotFound();
           }
