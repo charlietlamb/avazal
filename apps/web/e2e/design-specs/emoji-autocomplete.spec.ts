@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 for (const theme of ["light", "dark"] as const) {
   test(`Slack-sized emoji autocomplete and workspace images · ${theme}`, async ({
@@ -9,15 +10,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
     const editor = page.locator('[contenteditable="true"]').first();
     await expect(editor).toBeVisible();
-    await expect
-      .poll(
-        () =>
-          editor.evaluate((e) =>
-            Object.keys(e).some((k) => k.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(editor);
     await editor.pressSequentially(":ma");
     const list = page.getByRole("listbox", { name: "Emoji" });
     await expect(list).toBeVisible();

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 const PLAN = /Files: edited 2.*3 steps/;
 const COMMAND = /inspect dependencies/;
@@ -12,15 +13,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
     const trigger = page.getByRole("button", { name: PLAN });
     await expect(trigger).toBeVisible();
-    await expect
-      .poll(
-        () =>
-          trigger.evaluate((element) =>
-            Object.keys(element).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(trigger);
     const message = page.getByRole("article").filter({ has: trigger });
     await expect(message).not.toContainText("✅ Read routes");
     await expect(message).not.toContainText("can't show yet");

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 for (const theme of ["light", "dark"] as const) {
   test(`Files drop across the conversation without changing the draft · ${theme}`, async ({
@@ -8,15 +9,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
     const editor = page.locator('[contenteditable="true"]').first();
-    await expect
-      .poll(
-        () =>
-          editor.evaluate((element) =>
-            Object.keys(element).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(editor);
     await editor.fill("Keep this draft");
     const target = page.locator("[data-chat-dropzone]").first();
     const overlay = page.locator("[data-file-drop-overlay]");
@@ -61,15 +54,7 @@ test("Thread drops stay in the reply composer and cancellation clears the overla
 }) => {
   await page.goto("/dev/chat?conversation=chcv_c0design&composer=thread");
   const editor = page.locator('[contenteditable="true"]').first();
-  await expect
-    .poll(
-      () =>
-        editor.evaluate((element) =>
-          Object.keys(element).some((key) => key.startsWith("__reactProps"))
-        ),
-      { timeout: 30_000 }
-    )
-    .toBe(true);
+  await expectHydrated(editor);
   await page
     .getByRole("navigation", { name: "Preview states" })
     .getByRole("link", { name: "thread", exact: true })

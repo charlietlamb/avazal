@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 for (const theme of ["light", "dark"] as const) {
   test(`Full emoji picker categories, custom images and insertion · ${theme}`, async ({
@@ -9,15 +10,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
     const editor = page.locator('[contenteditable="true"]').first();
     await expect(editor).toBeVisible();
-    await expect
-      .poll(
-        () =>
-          editor.evaluate((element) =>
-            Object.keys(element).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(editor);
     await editor.fill("Before after");
     await editor.press("Home");
     await editor.press("ArrowRight");

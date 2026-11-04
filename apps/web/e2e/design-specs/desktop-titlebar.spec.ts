@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 for (const theme of ["light", "dark"] as const) {
   test(`Desktop title bar aligns the sidebar and content · ${theme}`, async ({
@@ -8,15 +9,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
     const editor = page.locator('[contenteditable="true"]').first();
-    await expect
-      .poll(
-        () =>
-          editor.evaluate((element) =>
-            Object.keys(element).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(editor);
     await page.evaluate(() =>
       document.documentElement.setAttribute("data-desktop", "")
     );
@@ -57,15 +50,7 @@ test("Mail sidebar and content share the desktop title bar baseline", async ({
   await page.goto("/dev/mail");
   const bar = page.locator("[data-tab-strip]");
   await expect(bar).toBeVisible();
-  await expect
-    .poll(
-      () =>
-        bar.evaluate((element) =>
-          Object.keys(element).some((key) => key.startsWith("__reactProps"))
-        ),
-      { timeout: 30_000 }
-    )
-    .toBe(true);
+  await expectHydrated(bar);
   await page.evaluate(() =>
     document.documentElement.setAttribute("data-desktop", "")
   );
