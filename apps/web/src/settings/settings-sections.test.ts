@@ -25,6 +25,8 @@ describe("settings sections", () => {
   test("the current path resolves to its section", () => {
     expect(sectionAtPath("/settings/members")?.id).toBe("members");
     expect(sectionAtPath("/settings/labels?edit=new")?.id).toBe("labels");
+    expect(sectionAtPath("/settings/slack")?.id).toBe("slack");
+    expect(sectionAtPath("/settings/slack-import")?.id).toBe("slack-import");
     expect(sectionAtPath("/settings")).toBeNull();
     expect(sectionAtPath("/inbox")).toBeNull();
   });

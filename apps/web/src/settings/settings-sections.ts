@@ -124,20 +124,24 @@ export const SETTINGS_ENTRIES = SETTINGS_GROUPS.flatMap((group) =>
 
 export const DEFAULT_SETTINGS_PATH: SettingsPath = "/settings/profile";
 
-export const settingsSection = (id: SettingsSectionId) => {
-  const entry = SETTINGS_ENTRIES.find((candidate) => candidate.id === id);
-  if (!entry) {
-    throw new Error(`Unknown settings section ${id}`);
-  }
-  return entry;
-};
+type SettingsEntry = (typeof SETTINGS_ENTRIES)[number];
+
+const SETTINGS_BY_ID = Object.fromEntries(
+  SETTINGS_ENTRIES.map((entry) => [entry.id, entry])
+) as Record<SettingsSectionId, SettingsEntry>;
+
+export const settingsSection = (id: SettingsSectionId) => SETTINGS_BY_ID[id];
 
 export const settingsEntry = (id: string) =>
-  SETTINGS_ENTRIES.find((entry) => entry.id === id) ??
-  settingsSection("profile");
+  SETTINGS_ENTRIES.find((entry) => entry.id === id) ?? SETTINGS_BY_ID.profile;
+
+const isAtPath = (pathname: string, to: string) =>
+  pathname === to ||
+  pathname.startsWith(`${to}/`) ||
+  pathname.startsWith(`${to}?`);
 
 export const sectionAtPath = (pathname: string) =>
-  SETTINGS_ENTRIES.find((entry) => pathname.startsWith(entry.to)) ?? null;
+  SETTINGS_ENTRIES.find((entry) => isAtPath(pathname, entry.to)) ?? null;
 
 export const visibleGroups = (admin: boolean) =>
   SETTINGS_GROUPS.filter((group) => admin || !("admin" in group));
