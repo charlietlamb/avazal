@@ -22,11 +22,14 @@ import {
   mailEvent,
   user,
 } from "@avazal/db/schema";
-import { ANY_HOST, TestDnsResolver } from "@avazal/deliverability/dns-resolver";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
 import { GoogleWebRiskLive } from "@avazal/deliverability/google-web-risk";
 import { PostmasterConfig } from "@avazal/deliverability/postmaster-config";
 import { RampConfig } from "@avazal/deliverability/ramp-config";
+import {
+  ANY_HOST,
+  TestDnsResolver,
+} from "@avazal/deliverability/test-dns-resolver";
 import { WebRiskConfig } from "@avazal/deliverability/web-risk-config";
 import { TestDocumentContentStore } from "@avazal/documents/testing";
 import { EmailLive } from "@avazal/email";

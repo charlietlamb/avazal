@@ -200,9 +200,9 @@ it.layer(Repositories)("deliverability repositories", (it) => {
         ],
         checkedAt: now,
       };
-      yield* domains.save(first);
+      yield* domains.save(first, []);
       const later = new Date("2026-10-20T00:00:00Z");
-      yield* domains.save({ ...first, checks: [], checkedAt: later });
+      yield* domains.save({ ...first, checks: [], checkedAt: later }, []);
       expect(yield* domains.get(owner.organizationId, "fund.example")).toEqual(
         Option.some({
           ...first,
@@ -223,7 +223,7 @@ it.layer(Repositories)("deliverability repositories", (it) => {
         "other.example",
         true
       );
-      yield* domains.save({ ...first, checkedAt: later });
+      yield* domains.save({ ...first, checkedAt: later }, []);
       expect(Option.map(on, (domain) => domain.warmUp)).toEqual(
         Option.some(true)
       );

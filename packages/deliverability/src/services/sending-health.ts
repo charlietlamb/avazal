@@ -1,44 +1,26 @@
-import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts, type SendingMailbox } from "@avazal/mail/mail-accounts";
 import { MailStore } from "@avazal/mail/mail-store";
-import {
-  type DomainHealth,
-  type HealthItem,
-  hasCapability,
-  type PostmasterSetup,
-  type RampProgress,
-  type SuppressedRecipient,
-} from "@avazal/schema/deliverability";
+import type { DomainHealth } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/principal";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import {
   DELIVERY_WINDOW,
   type DeliveryHistory,
-  deliveryItems,
-  lastPolicyRejection,
 } from "../domain/delivery-health";
-import { type DnsAnswer, type DnsAnswers, lookupKey } from "../domain/dns";
-import {
-  domainChecks,
-  domainOf,
-  isManagedByGoogle,
-  pendingLookups,
-} from "../domain/domain-checks";
+import { domainChecks, domainOf } from "../domain/domain-checks";
+import { type Pacing, postmasterView, toHealth } from "../domain/domain-health";
 import { SendingDomainNotFound } from "../domain/errors";
-import { summarise } from "../domain/health";
-import { postmasterItem, postmasterSetup } from "../domain/postmaster";
 import { rampProgress } from "../domain/ramp";
 import type { SendingDomain } from "../domain/records";
 import { DnsResolver } from "../ports/dns-resolver";
 import { DeliveryFailures } from "../repositories/delivery-failures";
 import { RecipientSuppressions } from "../repositories/recipient-suppressions";
 import { SendingDomains } from "../repositories/sending-domains";
+import { gatherAnswers } from "./dns-answers";
 import { RampHistories } from "./ramp-histories";
 
-const MAX_LOOKUP_ROUNDS = 12;
-const LOOKUP_CONCURRENCY = 8;
 const DEFAULT_TIME_ZONE = "UTC";
 
 export interface SendingHealthShape {
@@ -73,85 +55,6 @@ export interface SendingHealthShape {
 export class SendingHealth extends Context.Tag(
   "@avazal/deliverability/SendingHealth"
 )<SendingHealth, SendingHealthShape>() {}
-
-interface Pacing {
-  readonly ramps: readonly RampProgress[];
-  readonly suppressed: readonly SuppressedRecipient[];
-}
-
-interface PostmasterView {
-  readonly item: HealthItem;
-  readonly setup: PostmasterSetup;
-}
-
-export const postmasterMailbox = (
-  on: readonly SendingMailbox[],
-  storedAccountId: string | undefined,
-  viewer?: string
-) => {
-  const preferred = viewer
-    ? on.filter((mailbox) => mailbox.userId === viewer)
-    : on;
-  const pool = preferred.length > 0 ? preferred : on;
-  return (
-    pool.find((mailbox) => mailbox.id === storedAccountId) ??
-    pool.find((mailbox) => hasCapability(mailbox.scope, "postmaster")) ??
-    pool[0]
-  );
-};
-
-const postmasterView = (
-  sending: SendingDomain,
-  on: readonly SendingMailbox[],
-  viewer?: string
-): PostmasterView | undefined => {
-  if (isManagedByGoogle(sending.domain)) {
-    return;
-  }
-  const mailbox = postmasterMailbox(
-    on.filter((candidate) => candidate.provider === GMAIL_PROVIDER_ID),
-    sending.postmaster?.accountId,
-    viewer
-  );
-  if (mailbox === undefined) {
-    return;
-  }
-  const context = {
-    capable: hasCapability(mailbox.scope, "postmaster"),
-    domain: sending.domain,
-    email: mailbox.email,
-    record: sending.postmaster,
-  };
-  return {
-    item: postmasterItem(context),
-    setup: postmasterSetup({ ...context, accountId: mailbox.id }),
-  };
-};
-
-const toHealth = (
-  sending: SendingDomain,
-  history: DeliveryHistory,
-  pacing: Pacing,
-  postmaster: PostmasterView | undefined
-): DomainHealth => {
-  const items = [
-    ...sending.checks,
-    ...deliveryItems(history),
-    ...(postmaster ? [postmaster.item] : []),
-  ];
-  const lastPolicyRejectionAt = lastPolicyRejection(history.failures);
-  return {
-    domain: sending.domain,
-    state: summarise(items).state,
-    items,
-    ramps: sending.warmUp ? pacing.ramps : [],
-    warmUp: sending.warmUp,
-    suppressed: pacing.suppressed,
-    checkedAt: sending.checkedAt,
-    ...(lastPolicyRejectionAt === undefined ? {} : { lastPolicyRejectionAt }),
-    ...(postmaster ? { postmaster: postmaster.setup } : {}),
-  };
-};
 
 const recipientsOf = (sent: { readonly to: string; readonly cc: string }) =>
   parseAddressList(sent.to).length + parseAddressList(sent.cc).length;
@@ -199,19 +102,21 @@ export const SendingHealthLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const now = new Date(yield* Clock.currentTimeMillis);
-        const progress = yield* Effect.forEach(on, (mailbox) =>
-          Effect.map(
-            ramps.history(
-              {
-                accountId: mailbox.id,
-                organizationId: sending.organizationId,
-                senderEmail: mailbox.email,
-                timeZone,
-              },
-              now
-            ),
-            (history) => rampProgress(history, now, mailbox.email)
-          )
+        const progress = yield* Effect.forEach(
+          sending.warmUp ? on : [],
+          (mailbox) =>
+            Effect.map(
+              ramps.history(
+                {
+                  accountId: mailbox.id,
+                  organizationId: sending.organizationId,
+                  senderEmail: mailbox.email,
+                  timeZone,
+                },
+                now
+              ),
+              (history) => rampProgress(history, now, mailbox.email)
+            )
         );
         const emails = new Map(
           on.map((mailbox) => [mailbox.id, mailbox.email])
@@ -252,31 +157,6 @@ export const SendingHealthLive = Layer.effect(
         );
       });
 
-    const gather = Effect.fn("SendingHealth.gather")(function* (
-      domain: string
-    ) {
-      const answers = new Map<string, DnsAnswer>();
-      for (let round = 0; round < MAX_LOOKUP_ROUNDS; round += 1) {
-        const pending = pendingLookups(domain, answers);
-        if (pending.length === 0) {
-          break;
-        }
-        const results = yield* Effect.forEach(
-          pending,
-          (lookup) =>
-            resolver.resolve(lookup.type, lookup.host).pipe(
-              Effect.either,
-              Effect.map((answer) => [lookupKey(lookup), answer] as const)
-            ),
-          { concurrency: LOOKUP_CONCURRENCY }
-        );
-        for (const [key, answer] of results) {
-          answers.set(key, answer);
-        }
-      }
-      return answers satisfies DnsAnswers;
-    });
-
     const mailboxesOn = (organizationId: string, domain: string) =>
       mailboxes
         .sendingMailboxes({ organizationId })
@@ -298,27 +178,21 @@ export const SendingHealthLive = Layer.effect(
         timeZone?: string,
         viewer?: string
       ) {
-        const answers = yield* gather(domain);
+        const answers = yield* gatherAnswers(domain).pipe(
+          Effect.provideService(DnsResolver, resolver)
+        );
         const checkedAt = new Date(yield* Clock.currentTimeMillis);
         const checks = domainChecks(domain, answers);
-        const state = summarise(checks).state;
-        const previous = yield* domains.get(organizationId, domain);
-        const changed = Option.match(previous, {
-          onNone: () => false,
-          onSome: (stored) => summarise(stored.checks).state !== state,
-        });
         const saved = yield* domains.save(
           { organizationId, domain, checks, checkedAt },
-          changed
-            ? { state, accounts: yield* accountsOn(organizationId, domain) }
-            : undefined
+          yield* accountsOn(organizationId, domain)
         );
-        if (changed) {
+        if (Option.isSome(saved.changed)) {
           yield* Effect.logInfo("sending health changed").pipe(
-            Effect.annotateLogs({ state })
+            Effect.annotateLogs({ state: saved.changed.value })
           );
         }
-        return yield* healthOf(saved, timeZone, viewer);
+        return yield* healthOf(saved.domain, timeZone, viewer);
       },
       (effect, organizationId, domain) =>
         Effect.annotateLogs(effect, { organizationId, domain })

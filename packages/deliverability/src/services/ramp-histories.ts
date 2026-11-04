@@ -10,6 +10,7 @@ import { RampConfig } from "./ramp-config";
 
 const LOOKBACK = Duration.days(8);
 const INCIDENT_WINDOW = Duration.days(7);
+const NEW_CONTACT_CONCURRENCY = 4;
 
 export interface RampSubject {
   readonly accountId: MailAccountId;
@@ -82,7 +83,8 @@ export const RampHistoriesLive = Layer.effect(
                 ...entry.message.bcc,
               ].map((recipient) => recipient.email),
               entry.createdAt
-            )
+            ),
+          { concurrency: NEW_CONTACT_CONCURRENCY }
         );
         const incidents = (yield* failures.since(
           subject.accountId,

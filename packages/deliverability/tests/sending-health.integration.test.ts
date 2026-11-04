@@ -12,7 +12,7 @@ import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Either, Layer } from "effect";
-import { TestDnsResolver } from "../src/ports/dns-resolver";
+import { TestDnsResolver } from "../src/ports/test-dns-resolver";
 import { DeliveryFailuresLive } from "../src/repositories/delivery-failures";
 import {
   RecipientSuppressions,
@@ -229,7 +229,14 @@ it.layer(Live)("SendingHealth", (it) => {
           .publicKey.export({ type: "spki", format: "der" })
           .toString("base64");
         zone.txt[`google._domainkey.${DOMAIN}`] = [`v=DKIM1; k=rsa; p=${key}`];
-        const fixed = yield* health.domain(session, DOMAIN.toUpperCase());
+        const [fixed] = yield* Effect.all(
+          [
+            health.domain(session, DOMAIN.toUpperCase()),
+            health.check(owner.organizationId, DOMAIN),
+            health.check(owner.organizationId, DOMAIN),
+          ],
+          { concurrency: "unbounded" }
+        );
         expect(fixed.items.find((item) => item.id === "dkim")?.state).toBe(
           "good"
         );

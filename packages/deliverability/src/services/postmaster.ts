@@ -8,6 +8,7 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { domainOf } from "../domain/domain-checks";
+import { postmasterMailbox } from "../domain/domain-health";
 import {
   PostmasterPermissionMissing,
   SendingDomainNotFound,
@@ -25,7 +26,7 @@ import {
   type PostmasterUnavailable,
 } from "../ports/postmaster";
 import { SendingDomains } from "../repositories/sending-domains";
-import { postmasterMailbox, SendingHealth } from "./sending-health";
+import { SendingHealth } from "./sending-health";
 
 export interface PostmasterShape {
   readonly pullAll: () => Effect.Effect<number>;
