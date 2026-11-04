@@ -1,49 +1,39 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESKTOP_ORIGIN } from "@avazal/schema/desktop-bridge";
-import {
-  app,
-  BrowserWindow,
-  dialog,
-  nativeTheme,
-  type Rectangle,
-} from "electron";
+import { Either } from "effect";
+import { app, BrowserWindow, dialog, nativeTheme } from "electron";
 import { config } from "./config";
 import { mark } from "./marks";
+import { readWindowState, type WindowState } from "./window-state";
 
 const BACKGROUND = { dark: "#0a0a0b", light: "#f8fafc" };
 const DEFAULT_SIZE = { width: 1280, height: 820 };
 const MIN_SIZE = { minWidth: 960, minHeight: 600 };
 const PINCH_LIMITS = { minimum: 1, maximum: 3 };
 
-interface WindowState {
-  readonly bounds?: Rectangle;
-  readonly maximized?: boolean;
-  readonly zoomLevel?: number;
-}
-
 const stateFile = () => join(app.getPath("userData"), "window.json");
 
-const readState = (): WindowState => {
-  try {
-    return JSON.parse(readFileSync(stateFile(), "utf8")) as WindowState;
-  } catch {
-    return {};
+const saveState = (window: BrowserWindow) => {
+  const saved = Either.try({
+    try: () =>
+      writeFileSync(
+        stateFile(),
+        JSON.stringify({
+          bounds: window.getNormalBounds(),
+          maximized: window.isMaximized(),
+          zoomLevel: window.webContents.getZoomLevel(),
+        } satisfies WindowState)
+      ),
+    catch: String,
+  });
+  if (Either.isLeft(saved)) {
+    console.error(`window state not saved: ${saved.left}`);
   }
 };
 
-const saveState = (window: BrowserWindow) =>
-  writeFileSync(
-    stateFile(),
-    JSON.stringify({
-      bounds: window.getNormalBounds(),
-      maximized: window.isMaximized(),
-      zoomLevel: window.webContents.getZoomLevel(),
-    } satisfies WindowState)
-  );
-
 export const createMainWindow = (path = "/") => {
-  const state = readState();
+  const state = readWindowState(stateFile());
   const window = new BrowserWindow({
     ...DEFAULT_SIZE,
     ...state.bounds,

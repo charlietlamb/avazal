@@ -19,7 +19,13 @@ const readOff = (file: string): readonly SlackWorkspaceRef[] =>
 export const makeFullSyncSwitch = (file: string) => {
   let off = readOff(file);
   const save = () => {
-    Either.try(() => writeFileSync(file, JSON.stringify(off)));
+    const saved = Either.try({
+      try: () => writeFileSync(file, JSON.stringify(off)),
+      catch: String,
+    });
+    if (Either.isLeft(saved)) {
+      console.error(`slack full sync setting not saved: ${saved.left}`);
+    }
   };
   return {
     offTeam: (teamId: string) => off.some((ref) => ref.teamId === teamId),

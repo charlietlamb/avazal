@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,5 +40,13 @@ describe("full sync switch", () => {
       JSON.stringify([{ workspaceId: "cw_1", teamId: "T1" }, { teamId: 7 }])
     );
     expect(makeFullSyncSwitch(file).offWorkspaces()).toEqual(["cw_1"]);
+  });
+
+  test("a failed save is logged and the switch keeps working", () => {
+    const logged = spyOn(console, "error").mockImplementation(() => undefined);
+    const sync = makeFullSyncSwitch(join(freshFile(), "missing", "off.json"));
+    sync.turnOff({ workspaceId: "cw_1", teamId: "T1" });
+    expect([sync.offTeam("T1"), logged.mock.calls.length]).toEqual([true, 1]);
+    logged.mockRestore();
   });
 });
