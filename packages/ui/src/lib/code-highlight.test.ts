@@ -72,6 +72,13 @@ describe("code highlighting", () => {
     ).toBe(true);
   });
 
+  test("returns the same lines for the same code without re-highlighting", async () => {
+    const highlighter = await loadHighlighter();
+    const first = highlightCode(highlighter, PYTHON, null);
+    expect(highlightCode(highlighter, PYTHON, null)).toBe(first);
+    expect(highlightCode(highlighter, PYTHON, "python")).not.toBe(first);
+  });
+
   test("plain lines keep the text as one plain run per line", () => {
     expect(plainLines("a\n\nb")).toEqual([
       [{ text: "a", tone: "plain" }],
