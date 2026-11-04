@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenuItem,
   DropdownMenuSub,
@@ -22,6 +21,7 @@ import {
   MESSAGE_MENU_NOTE,
   MESSAGE_MENU_ROW,
 } from "@/components/chat/message-menu/message-menu-styles";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const presetNote = (preset: ReminderPreset, at: Date, timeZone: string) =>
   preset === "nextWeek" ? weekdayClock(at, timeZone) : clock12(at, timeZone);

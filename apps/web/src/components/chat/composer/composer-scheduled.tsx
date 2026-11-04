@@ -1,11 +1,11 @@
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChangeScheduled } from "@/components/chat/composer/change-scheduled";
 import { ComposerHeader } from "@/components/chat/composer/composer-header";
 import { ComposerHeaderAction } from "@/components/chat/composer/composer-header-action";
 import { ClockIcon } from "@/components/chat/composer/composer-icons";
 import { useConversationComposer } from "@/components/chat/composer/conversation-composer-context";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { scheduledFor } from "@/mail/schedule-label";
 
 const scheduledSummary = (

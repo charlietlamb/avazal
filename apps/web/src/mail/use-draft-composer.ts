@@ -5,7 +5,6 @@ import type {
   ThreadDetail,
   ThreadDraft,
 } from "@avazal/schema/mail-ai";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
 import {
@@ -19,6 +18,7 @@ import {
 import { toAppError } from "@/errors/app-error";
 import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { isPlainEnter } from "@/lib/modifier-keys";
 import {
   type DraftSegment,

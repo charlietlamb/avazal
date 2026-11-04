@@ -15,9 +15,9 @@ import {
   SendOptions,
 } from "@avazal/schema/outbox";
 import { ComposeSenders, InvalidSender } from "@avazal/schema/send-as";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Schema } from "effect";
 import { apiErrorBody, isNotFound, jsonBody, request } from "@/lib/api";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import type { ComposeInput } from "@/mail/compose-saver";
 
 const COMPOSE_PATH = "/v1/mail/compose";

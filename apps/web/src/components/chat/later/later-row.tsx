@@ -1,5 +1,4 @@
 import type { LaterItem, LaterState } from "@avazal/schema/chat-saved";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { List } from "@avazal/ui/components/list";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
@@ -24,6 +23,7 @@ import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 import { LaterMoreMenu } from "@/components/chat/later/later-more-menu";
 import { ReminderMenu } from "@/components/chat/later/reminder-menu";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const ICON_BUTTON = `relative flex size-6 shrink-0 items-center justify-center rounded-item text-icon outline-none hover:bg-alpha-4 hover:text-ink ${FOCUS_RING} aria-pressed:text-ink`;
 

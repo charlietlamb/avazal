@@ -1,5 +1,5 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
-import { browserTimeZone, localDateKey } from "@avazal/schema/zoned-time";
+import { localDateKey } from "@avazal/schema/zoned-time";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { localToday, mentionedDay } from "@/calendar/calendar-layout";
 import { offeredDay } from "@/calendar/offer-blocks";
@@ -14,6 +14,7 @@ import { ReaderSubject } from "@/components/mail/reader-subject";
 import { RescueNotice } from "@/components/mail/rescue-notice";
 import { ThreadFooter } from "@/components/mail/thread-footer";
 import { ThreadMessages } from "@/components/mail/thread-messages";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { draftState, draftView, liveDraftState } from "@/mail/draft-view";
 import { useMailActions } from "@/mail/mail-actions";
 import { useMailRoute } from "@/mail/mail-route";

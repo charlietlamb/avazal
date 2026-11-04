@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -8,6 +7,7 @@ import {
 import { useCommandSource } from "@/command-menu/command-sources";
 import { threadKey } from "@/command-menu/recent-place-key";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import {
   menuThreads,
   SEARCHED_VIEWS,

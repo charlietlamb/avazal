@@ -1,5 +1,4 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Avatar } from "@avazal/ui/components/avatar";
 import { clock12 } from "@avazal/ui/lib/time-label";
 import { shortcodeText } from "@/chat/emoji";
@@ -17,6 +16,7 @@ import {
   untilLabel,
   zoneCity,
 } from "@/components/chat/status/status-time";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 export function ProfileMeta({
   profile,

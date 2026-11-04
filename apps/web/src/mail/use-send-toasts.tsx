@@ -1,11 +1,11 @@
 import type { OutboxId } from "@avazal/schema/outbox";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { panelToasts, panelUndo } from "@avazal/ui/lib/panel-toasts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { SendToast } from "@/components/mail/send-toast";
 import type { ErrorMeta } from "@/errors/error-policy";
 import { startGmailConnect } from "@/errors/show-error-toast";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import { refreshMail } from "@/mail/mail-queries";
 import type { UndoSend } from "@/mail/mail-state";

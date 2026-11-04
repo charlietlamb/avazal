@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { createFileRoute } from "@tanstack/react-router";
 import { localToday } from "@/calendar/calendar-layout";
 import { CalendarPage } from "@/calendar/calendar-page";
@@ -8,6 +7,7 @@ import {
   placeSearch,
   validateCalendarSearch,
 } from "@/calendar/calendar-search";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { queryClient } from "@/lib/query-client";
 
 export const Route = createFileRoute("/_authed/calendar")({

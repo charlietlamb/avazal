@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +29,7 @@ import {
   AccountMenuItems,
   type SidebarUserInfo,
 } from "@/components/shell/account-menu-items";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 type AccountDialog = "status" | "edit" | "pause" | null;
 

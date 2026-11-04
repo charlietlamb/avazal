@@ -1,6 +1,6 @@
 import { SchedulingPreferences } from "@avazal/schema/scheduling";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { jsonBody, request, requestJson } from "@/lib/api";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const PATH = "/v1/scheduling/preferences";
 

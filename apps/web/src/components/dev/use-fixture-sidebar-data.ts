@@ -2,7 +2,7 @@ import type {
   CalendarEventView,
   CalendarView,
 } from "@avazal/schema/calendar-api";
-import { addDays, browserTimeZone } from "@avazal/schema/zoned-time";
+import { addDays } from "@avazal/schema/zoned-time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { localToday } from "@/calendar/calendar-layout";
@@ -18,6 +18,7 @@ import {
 import { at, FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { inboxQuery, labelsQuery, scheduledQuery } from "@/mail/mail-queries";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 

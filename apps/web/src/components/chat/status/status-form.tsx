@@ -1,5 +1,4 @@
 import type { MemberStatus } from "@avazal/schema/chat";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
@@ -25,6 +24,7 @@ import {
   statusExpiresAt,
 } from "@/components/chat/status/status-presets";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 interface StatusDraft {
   readonly clearAfter: ClearAfter | null;

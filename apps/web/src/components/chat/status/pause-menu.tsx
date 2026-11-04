@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -16,6 +15,7 @@ import {
 } from "@/components/chat/status/dnd-durations";
 import { PausedTrigger } from "@/components/chat/status/paused-trigger";
 import { AccountBellIcon } from "@/components/shell/account-menu-icons";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const GAP_PAST_MENU = 10;
 const ROWS_ABOVE_TRIGGER = -29;

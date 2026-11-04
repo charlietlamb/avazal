@@ -1,5 +1,4 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +32,7 @@ import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { inboxUnread } from "@/mail/inbox-unread";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";
