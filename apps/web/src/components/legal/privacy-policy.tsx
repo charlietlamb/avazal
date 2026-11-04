@@ -63,8 +63,8 @@ const SECTIONS: readonly LegalSection[] = [
           <li>Sorting and labelling incoming email.</li>
           <li>
             Writing draft replies in your own writing style, based on emails you
-            have sent. Drafts are saved to your Gmail account and are only sent
-            when you approve them.
+            have sent. Drafts are saved in Avazal and are only sent when you
+            approve them.
           </li>
           <li>
             Sending email that you write or approve, from your own account.
