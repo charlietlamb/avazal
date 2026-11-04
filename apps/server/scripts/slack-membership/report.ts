@@ -2,28 +2,6 @@ import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections"
 import type { SlackChannel } from "./slack-reads";
 import type { StoredMembership } from "./stored";
 
-export const AVAZAL_SHOWN = [
-  "armature-autumn",
-  "autumn-answeringagent",
-  "autumn-bloom",
-  "autumn-cased",
-  "autumn-chonkie",
-];
-
-export const SLACK_SHOWN = [
-  "agent-autumn-resend",
-  "autumn-activepieces",
-  "autumn-appstack",
-  "autumn-archil",
-  "autumn-athena",
-  "autumn-blitz",
-  "autumn-blueberry",
-  "autumn-browser-use",
-  "autumn-capy",
-  "activepieces",
-  "appstack",
-];
-
 const MOST_UNREAD_ROWS = 10;
 
 export interface Sources {
@@ -33,7 +11,7 @@ export interface Sources {
   readonly stored: readonly StoredMembership[];
 }
 
-const isJoinedRow = (row: StoredMembership) =>
+export const isJoinedRow = (row: StoredMembership) =>
   row.leftAt === null && !row.preview;
 
 export const namesById = (sources: Sources) =>

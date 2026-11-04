@@ -27,11 +27,10 @@ import { ChatAccountId } from "@avazal/schema/chat-ids";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Effect, Layer, Option, Schema } from "effect";
 import {
-  AVAZAL_SHOWN,
   channelLine,
   churn,
+  isJoinedRow,
   namesById,
-  SLACK_SHOWN,
   type Sources,
   targetIds,
   unreadExternalRows,
@@ -45,8 +44,6 @@ import {
 } from "./stored";
 
 const [accountArg, ...nameArgs] = process.argv.slice(2);
-const names =
-  nameArgs.length > 0 ? nameArgs : [...AVAZAL_SHOWN, ...SLACK_SHOWN];
 
 const print = (label: string, value: unknown) =>
   Console.log(`${label} ${JSON.stringify(value)}`);
@@ -103,9 +100,7 @@ const program = Effect.gen(function* () {
     usersConversations: sources.memberOf.length,
     usersConversationsExternal: sources.memberOf.filter((c) => c.is_ext_shared)
       .length,
-    storedJoined: sources.stored.filter(
-      (row) => row.leftAt === null && !row.preview
-    ).length,
+    storedJoined: sources.stored.filter(isJoinedRow).length,
     storedLeft: sources.stored.filter((row) => row.leftAt !== null).length,
     unreadExternalRows: unreadExternalRows(sources).map((row) => ({
       name: ids.get(row.externalId) ?? row.externalId,
@@ -114,7 +109,7 @@ const program = Effect.gen(function* () {
     joinedNotListed: joinedNotListed.map((id) => ids.get(id) ?? id),
     listedNotJoined: listedNotJoined.map((id) => ids.get(id) ?? id),
   });
-  const targets = targetIds(sources, names);
+  const targets = targetIds(sources, nameArgs);
   yield* print("names not found in Slack listings", targets.missingNames);
   for (const id of targets.ids) {
     yield* print(
