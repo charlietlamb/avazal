@@ -5,8 +5,9 @@ import {
 } from "@avazal/schema/holds";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer } from "effect";
-import { ownedDrafts } from "../repositories/holds";
-import { Holds, ownedDraft } from "./holds";
+import { ownedDrafts } from "../repositories/owned-drafts";
+import { ownedDraft } from "./hold-placement";
+import { Holds } from "./holds";
 import { Proposals } from "./proposals";
 
 export interface ConfirmMeetingShape {
