@@ -1,9 +1,10 @@
 import { SendAs } from "@avazal/mail/send-as";
 import { replyAlias } from "@avazal/mail/send-as-domain";
 import type { ThreadDraft } from "@avazal/schema/mail-ai";
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import { draftRecipients } from "../domain/draft-recipients";
 import type { DraftContext } from "../repositories/draft-context";
+import { aliasEmails, optionalAliases } from "./owner-aliases";
 
 export const makeThreadDraft = Effect.gen(function* () {
   const sendAs = yield* SendAs;
@@ -13,16 +14,12 @@ export const makeThreadDraft = Effect.gen(function* () {
       if (context === undefined || draft === undefined) {
         return null;
       }
-      const aliases = yield* sendAs
-        .aliases(context.accountId)
-        .pipe(Effect.orElseSucceed(() => []));
+      const found = yield* optionalAliases(sendAs, context.accountId);
+      const aliases = Option.getOrElse(found, () => []);
       const signature = Arr.isNonEmptyReadonlyArray(aliases)
         ? replyAlias(aliases, context.messages).signature
         : null;
-      const ownAddresses = [
-        context.owner.email,
-        ...aliases.map((alias) => alias.email),
-      ];
+      const ownAddresses = [context.owner.email, ...aliasEmails(found)];
       return {
         id: draft.id,
         status: draft.status,

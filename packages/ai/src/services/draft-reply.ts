@@ -28,7 +28,7 @@ import { type DraftOutcome, generateChecked } from "./draft-attempts";
 import { toDraftFacts } from "./draft-facts";
 import { DraftModel, type DraftModelFailed } from "./draft-model";
 import { extractMeetingRequest } from "./meeting-requests";
-import { aliasEmails } from "./owner-aliases";
+import { aliasEmails, optionalAliases } from "./owner-aliases";
 import { classifySlotReply } from "./slot-acceptances";
 
 export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
@@ -214,7 +214,7 @@ export const DraftReplyLive = Layer.effect(
         );
         const trigger =
           job.requestedAt === undefined ? "automatic" : "requested";
-        const aliases = yield* Effect.option(sendAs.aliases(context.accountId));
+        const aliases = yield* optionalAliases(sendAs, context.accountId);
         const acceptance = yield* acceptReply(context, timeZone, [
           context.owner.email,
           ...aliasEmails(aliases),

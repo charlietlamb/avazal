@@ -9,5 +9,18 @@ export const aliasEmails = (aliases: Option.Option<SendAsAliases>) =>
     onSome: (found) => found.map((alias) => alias.email.toLowerCase()),
   });
 
+export const optionalAliases = (
+  sendAs: SendAsShape,
+  accountId: MailAccountId
+) =>
+  sendAs.aliases(accountId).pipe(
+    Effect.tapError((error) =>
+      Effect.logWarning("send-as aliases unavailable").pipe(
+        Effect.annotateLogs({ accountId, reason: error._tag })
+      )
+    ),
+    Effect.option
+  );
+
 export const ownerAliases = (sendAs: SendAsShape, accountId: MailAccountId) =>
-  Effect.map(Effect.option(sendAs.aliases(accountId)), aliasEmails);
+  Effect.map(optionalAliases(sendAs, accountId), aliasEmails);
