@@ -148,7 +148,6 @@ const settleMembership = async (
     return;
   }
   const plan: MembershipPlan = planMembership({
-    existingOrganizationId: undefined,
     domainOrganizationId: await autoJoinOrganizationId(
       db,
       userId,
@@ -156,8 +155,6 @@ const settleMembership = async (
     ),
   });
   switch (plan._tag) {
-    case "Keep":
-      return findMember(db, userId, plan.organizationId);
     case "Join":
       return (
         (await api().addMember({

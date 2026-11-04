@@ -7,31 +7,17 @@ import {
 } from "../src/membership-plan";
 
 describe("planMembership", () => {
-  test("keeps an existing membership even when a domain org exists", () => {
-    expect(
-      planMembership({
-        existingOrganizationId: "org_a",
-        domainOrganizationId: "org_b",
-      })
-    ).toEqual({ _tag: "Keep", organizationId: "org_a" });
-  });
-
   test("joins the domain org when the user has none", () => {
-    expect(
-      planMembership({
-        existingOrganizationId: undefined,
-        domainOrganizationId: "org_b",
-      })
-    ).toEqual({ _tag: "Join", organizationId: "org_b" });
+    expect(planMembership({ domainOrganizationId: "org_b" })).toEqual({
+      _tag: "Join",
+      organizationId: "org_b",
+    });
   });
 
   test("creates a workspace otherwise", () => {
-    expect(
-      planMembership({
-        existingOrganizationId: undefined,
-        domainOrganizationId: undefined,
-      })
-    ).toEqual({ _tag: "Create" });
+    expect(planMembership({ domainOrganizationId: undefined })).toEqual({
+      _tag: "Create",
+    });
   });
 });
 
