@@ -8,7 +8,7 @@
     "./key-lifecycle": "./src/key-lifecycle.ts",
     "./key-lifecycle-live": "./src/repositories/key-lifecycle-live.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts",
-    "./organization-keys": "./src/repositories/organization-keys.ts"
+    "./organization-keys": "./src/repositories/organization-deletion-live.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json --noEmit",
