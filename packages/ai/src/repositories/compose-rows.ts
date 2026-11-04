@@ -13,6 +13,7 @@ import { formatAddress, Recipient } from "@avazal/schema/recipient";
 import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { freeToSend } from "./outbox-link";
+import { sealOne } from "./seal-one";
 
 type Db = typeof Database.Service;
 
@@ -73,23 +74,15 @@ const sealFields = (
   draft: { readonly accountId: string; readonly id: ComposeDraftId },
   fields: ComposeFields
 ) =>
-  Effect.gen(function* () {
-    const [cells] = yield* sealed.seal(ComposeDrafts, [
-      {
-        ...draft,
-        fromAddress: fields.from,
-        to: fields.to.map(formatAddress),
-        cc: fields.cc.map(formatAddress),
-        bcc: fields.bcc.map(formatAddress),
-        subject: fields.subject,
-        body: fields.body,
-        attachments: fields.attachments,
-      },
-    ]);
-    if (cells === undefined) {
-      return yield* Effect.die(new Error("compose draft was not sealed"));
-    }
-    return cells;
+  sealOne(sealed, ComposeDrafts, {
+    ...draft,
+    fromAddress: fields.from,
+    to: fields.to.map(formatAddress),
+    cc: fields.cc.map(formatAddress),
+    bcc: fields.bcc.map(formatAddress),
+    subject: fields.subject,
+    body: fields.body,
+    attachments: fields.attachments,
   });
 
 const ownedBy = (owner: Session) =>

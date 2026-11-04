@@ -4,6 +4,7 @@ import { memberSettings } from "@avazal/db/schema";
 import type { AiSettings } from "@avazal/schema/mail-ai";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { sealOne } from "./seal-one";
 import { AiMemberSettings } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -55,12 +56,10 @@ export const writeSettings = (
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [cells] = yield* sealed.seal(AiMemberSettings, [
-      { ...owner, aiInstructions: settings.instructions },
-    ]);
-    if (cells === undefined) {
-      return settings;
-    }
+    const cells = yield* sealOne(sealed, AiMemberSettings, {
+      ...owner,
+      aiInstructions: settings.instructions,
+    });
     const values = {
       aiDraftsEnabled: settings.draftsEnabled,
       aiInstructions: cells.aiInstructions,

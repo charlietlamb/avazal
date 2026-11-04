@@ -13,6 +13,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { ownSettings, settingsTarget } from "./member-settings";
 import type { RunEffect } from "./run-effect";
+import { sealOne } from "./seal-one";
 import { SmartLabels } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -169,19 +170,17 @@ export const updateLabel = (
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [cells] = yield* sealed.seal(SmartLabels, [
-      {
-        id: label.id,
-        organizationId: owner.organizationId,
-        name: label.name,
-        description: label.description,
-      },
-    ]);
+    const cells = yield* sealOne(sealed, SmartLabels, {
+      id: label.id,
+      organizationId: owner.organizationId,
+      name: label.name,
+      description: label.description,
+    });
     return yield* Effect.promise(() =>
       db.transaction(async (tx): Promise<LabelWrite> => {
         const existing = await lockedLabels(tx, sealed, run, owner.userId);
         const previous = existing.find((other) => other.id === label.id);
-        if (!(previous && cells)) {
+        if (!previous) {
           return { _tag: "NotFound" };
         }
         if (

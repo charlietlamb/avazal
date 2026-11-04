@@ -6,6 +6,7 @@ import type { SenderOverride } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";
+import { sealOne } from "./seal-one";
 import { SenderOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -78,16 +79,11 @@ export const writeOverride = (
       );
       return;
     }
-    const [cells] = yield* sealed.seal(SenderOverrides, [
-      {
-        organizationId: write.organizationId,
-        accountId: write.accountId,
-        senderEmail: write.senderEmail,
-      },
-    ]);
-    if (cells === undefined) {
-      return;
-    }
+    const cells = yield* sealOne(sealed, SenderOverrides, {
+      organizationId: write.organizationId,
+      accountId: write.accountId,
+      senderEmail: write.senderEmail,
+    });
     yield* Effect.promise(() =>
       db
         .insert(senderOverride)

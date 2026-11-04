@@ -13,6 +13,7 @@ import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";
 import { classifiedEvent } from "./label-assignments";
+import { sealOne } from "./seal-one";
 import { SmartLabelOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -82,17 +83,12 @@ export const writeSenderLabel = (
   write: SenderLabelWrite
 ) =>
   Effect.gen(function* () {
-    const [cells] = yield* sealed.seal(SmartLabelOverrides, [
-      {
-        labelId: write.labelId,
-        accountId: write.accountId,
-        organizationId: write.organizationId,
-        senderEmail: write.senderEmail,
-      },
-    ]);
-    if (cells === undefined) {
-      return 0;
-    }
+    const cells = yield* sealOne(sealed, SmartLabelOverrides, {
+      labelId: write.labelId,
+      accountId: write.accountId,
+      organizationId: write.organizationId,
+      senderEmail: write.senderEmail,
+    });
     return yield* Effect.promise(() =>
       db.transaction(async (tx) => {
         await lockAccount(tx, write.accountId);
