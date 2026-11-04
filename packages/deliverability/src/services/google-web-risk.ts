@@ -1,24 +1,28 @@
+import { summarizeCause } from "@avazal/crypto/log-redaction";
 import {
   HttpClient,
   HttpClientRequest,
   HttpClientResponse,
 } from "@effect/platform";
 import {
+  Cache,
+  Cause,
   Clock,
   Duration,
   Effect,
+  Exit,
   Layer,
   Option,
   Redacted,
-  Ref,
   Schema,
 } from "effect";
 import { WebRisk } from "../ports/web-risk";
-import { WebRiskConfig } from "./web-risk-config";
+import { DEFAULT_WEB_RISK_TIMEOUT, WebRiskConfig } from "./web-risk-config";
 
 const THREAT_TYPES = ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"];
 const SAFE_FOR = Duration.minutes(5);
 const LOOKUP_CONCURRENCY = 4;
+const CACHE_CAPACITY = 10_000;
 
 const SearchResponse = Schema.Struct({
   threat: Schema.optional(
@@ -29,17 +33,16 @@ const SearchResponse = Schema.Struct({
   ),
 });
 
-interface Cached {
-  readonly expiresAt: number;
+interface Verdict {
   readonly unsafe: boolean;
+  readonly validFor: Duration.Duration;
 }
 
 export const GoogleWebRiskLive = Layer.effect(
   WebRisk,
   Effect.gen(function* () {
     const config = yield* WebRiskConfig;
-    const http = yield* HttpClient.HttpClient;
-    const cache = yield* Ref.make(new Map<string, Cached>());
+    const http = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
     if (Option.isNone(config.apiKey)) {
       yield* Effect.logWarning(
         "Web Risk is not configured, links are not checked"
@@ -65,26 +68,34 @@ export const GoogleWebRiskLive = Layer.effect(
         );
         const body =
           yield* HttpClientResponse.schemaBodyJson(SearchResponse)(response);
+        if (body.threat === undefined) {
+          return { unsafe: false, validFor: SAFE_FOR } satisfies Verdict;
+        }
         const now = yield* Clock.currentTimeMillis;
-        return body.threat === undefined
-          ? { unsafe: false, expiresAt: now + Duration.toMillis(SAFE_FOR) }
-          : { unsafe: true, expiresAt: body.threat.expireTime.getTime() };
-      });
+        return {
+          unsafe: true,
+          validFor: Duration.millis(
+            Math.max(0, body.threat.expireTime.getTime() - now)
+          ),
+        } satisfies Verdict;
+      }).pipe(Effect.timeout(config.timeout ?? DEFAULT_WEB_RISK_TIMEOUT));
+
+    const cache = yield* Cache.makeWith({
+      capacity: CACHE_CAPACITY,
+      lookup: search,
+      timeToLive: Exit.match({
+        onFailure: () => Duration.zero,
+        onSuccess: (verdict) => verdict.validFor,
+      }),
+    });
 
     const lookup = (url: string) =>
-      Effect.gen(function* () {
-        const now = yield* Clock.currentTimeMillis;
-        const hit = (yield* Ref.get(cache)).get(url);
-        if (hit !== undefined && hit.expiresAt > now) {
-          return hit.unsafe;
-        }
-        const fresh = yield* search(url);
-        yield* Ref.update(cache, (current) => new Map(current).set(url, fresh));
-        return fresh.unsafe;
-      }).pipe(
+      cache.get(url).pipe(
+        Effect.map((verdict) => verdict.unsafe),
         Effect.catchAll((error) =>
           Effect.logWarning("Web Risk lookup failed").pipe(
-            Effect.annotateLogs({ reason: String(error) }),
+            Effect.annotateLogs({ failure: summarizeCause(Cause.fail(error)) }),
+            Effect.zipRight(cache.invalidate(url)),
             Effect.as(false)
           )
         )
