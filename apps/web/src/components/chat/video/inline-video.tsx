@@ -94,7 +94,11 @@ export function InlineVideo({
         open={phase.expanded}
       >
         <div className="flex size-full items-center justify-center [container-type:size]">
-          <div className="relative" style={stageFit(file)}>
+          <div
+            className="relative"
+            data-lightbox-media=""
+            style={stageFit(file)}
+          >
             <VideoHostOutlet active={phase.expanded} host={host} />
           </div>
         </div>

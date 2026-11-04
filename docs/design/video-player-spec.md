@@ -126,7 +126,7 @@ Failure block, board 54 values: `fill-card`, 1px `border` inset, `rounded-md`, 6
 | Previous and next | 36px `rounded-full` `media-scrim`, `ring-edge`, 14px from the edges, vertically centred. Only with several items, hidden at the ends. ← → move between items unless the player has focus. |
 | Bar | The inline bar with Expand swapped for Fullscreen. |
 | Fullscreen | OS fullscreen of the player `Container` from the lightbox. Letterboxed, no header, exit glyph. Esc leaves fullscreen first, then the lightbox. |
-| Close | Esc or Close returns to the message. Playback continues inline at the same position. |
+| Close | Esc, Close or a press on the black area outside the video returns to the message, as in Slack. Playback continues inline at the same position. A press that started on the video, or one that only dismisses an open menu, doesn't close it. |
 
 ## Loading speed
 

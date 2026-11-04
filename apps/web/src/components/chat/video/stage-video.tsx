@@ -24,7 +24,11 @@ export function StageVideo({
   if (failure !== null || href === null) {
     return (
       <div className="flex size-full items-center justify-center [container-type:size]">
-        <div className="overflow-hidden rounded-md" style={stageFit(file)}>
+        <div
+          className="overflow-hidden rounded-md"
+          data-lightbox-media=""
+          style={stageFit(file)}
+        >
           <VideoFailureBlock
             failure={failure ?? "unavailable"}
             file={file}

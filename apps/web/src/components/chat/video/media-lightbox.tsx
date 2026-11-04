@@ -133,7 +133,7 @@ export function MediaLightbox({
         )}
         <Lightbox.Close />
       </Lightbox.Header>
-      <Lightbox.Stage>
+      <Lightbox.Stage onDismiss={onClose}>
         <Lightbox.Step direction="previous" onStep={stepTo(-1)} />
         {children}
         <Lightbox.Step direction="next" onStep={stepTo(1)} />

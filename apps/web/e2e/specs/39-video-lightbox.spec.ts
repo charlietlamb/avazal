@@ -44,6 +44,51 @@ test("expand moves the same playing video into the lightbox and back", async ({
   expect(back?.currentTime ?? 0).toBeGreaterThanOrEqual(before);
 });
 
+test("pressing outside the video closes the lightbox, and nothing else does", async ({
+  page,
+}) => {
+  await openVideoScene(page);
+  const frame = frameIn(videoMessage(page, LANDSCAPE));
+  await play(frame);
+  await frame.hover();
+  await frame.locator("[data-video-expand]").click();
+  const lightbox = page.locator("[data-lightbox]");
+  const stage = lightbox.locator("[data-lightbox-stage]");
+  const player = lightbox.locator("[data-video-player]");
+  await expect(player).toBeVisible();
+
+  await player.locator("[data-video-surface]").click();
+  await expect(lightbox).toBeVisible();
+
+  await player.hover();
+  const scrub = await player.locator("[data-video-scrub]").boundingBox();
+  const stageBox = await stage.boundingBox();
+  if (scrub === null || stageBox === null) {
+    throw new Error("The scrub bar and stage should be on screen.");
+  }
+  await page.mouse.move(scrub.x + scrub.width / 2, scrub.y + scrub.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + 8, stageBox.y + stageBox.height - 8);
+  await page.mouse.up();
+  await expect(lightbox).toBeVisible();
+
+  await player.hover();
+  await player.locator("[data-video-speed]").click();
+  await expect(page.getByRole("menuitem", { name: "2×" })).toBeVisible();
+  await page.mouse.click(stageBox.x + 8, stageBox.y + 8);
+  await expect(page.getByRole("menuitem", { name: "2×" })).toHaveCount(0);
+  await expect(lightbox).toBeVisible();
+
+  await lightbox.locator("[data-lightbox-header]").click({
+    position: { x: 300, y: 10 },
+  });
+  await expect(lightbox).toBeVisible();
+
+  await stage.click({ position: { x: 8, y: 8 } });
+  await expect(lightbox).toHaveCount(0);
+  await expect(frame).toBeVisible();
+});
+
 test("F opens the lightbox from a focused player", async ({ page }) => {
   await openVideoScene(page);
   const frame = frameIn(videoMessage(page, LANDSCAPE));
@@ -139,8 +184,16 @@ test("mixed grids open images in the lightbox too", async ({ page }) => {
   const lightbox = page.locator("[data-lightbox]");
   await expect(lightbox).toContainText("3 of 3");
   await expect(lightbox.locator("img")).toBeVisible();
+  await lightbox.locator("[data-lightbox-media]").click();
+  await expect(lightbox).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(lightbox).toContainText("2 of 3");
+  await lightbox.locator('[data-lightbox-step="previous"]').click();
+  await expect(lightbox).toContainText("1 of 3");
+  await lightbox
+    .locator("[data-lightbox-stage]")
+    .click({ position: { x: 8, y: 8 } });
+  await expect(lightbox).toHaveCount(0);
 });
 
 test("the thread pane plays the same player in its narrow column", async ({
