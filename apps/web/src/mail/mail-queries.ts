@@ -63,7 +63,7 @@ export const threadQuery = (threadId: string | null) =>
 export const draftHoldsQuery = (draftId: string) =>
   queryOptions({
     queryKey: [...MAIL_KEY, "holds", draftId],
-    queryFn: () => fetchDraftHolds(draftId),
+    queryFn: ({ signal }) => fetchDraftHolds(draftId, signal),
     refetchInterval: (query) =>
       anyHeld(query.state.data ?? []) ? HOLDS_POLL_MS : false,
   });
