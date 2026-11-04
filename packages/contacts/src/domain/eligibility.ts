@@ -25,7 +25,7 @@ export type Eligibility =
 
 const INELIGIBLE: Eligibility = { _tag: "Ineligible" };
 
-export const isAutomated = (address: string) =>
+const isAutomated = (address: string) =>
   AUTOMATED_LOCAL.test(normalizeAddress(address).split("@")[0] ?? "");
 
 export const eligibility = (candidate: Candidate): Eligibility => {

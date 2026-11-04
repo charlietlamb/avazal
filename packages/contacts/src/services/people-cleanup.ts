@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { Transient } from "@avazal/google-sync/errors";
-import type { MailAccountId } from "@avazal/mail/account";
+import { toMailAccountId } from "@avazal/mail/account";
 import { Context, Effect, Layer } from "effect";
 import { sealedRows } from "../repositories/interactions";
 import {
@@ -45,13 +45,13 @@ export const PeopleCleanupLive = Layer.effect(
         ),
       sweep: () =>
         Effect.gen(function* () {
-          const accounts = yield* Effect.promise(() => accountsWithPeople(db));
+          const accounts = yield* accountsWithPeople(db);
           yield* Effect.forEach(
             accounts,
             (id) =>
               jobs.enqueue({
                 _tag: "ForgetPeople",
-                accountId: id as MailAccountId,
+                accountId: toMailAccountId(id),
               }),
             { discard: true }
           ).pipe(

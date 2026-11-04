@@ -10,7 +10,7 @@ import { Schema } from "effect";
 
 const OptionalText = Schema.NullOr(Schema.String);
 
-export const emailTag = (address: string) => `email:${address}`;
+const emailTag = (address: string) => `email:${address}`;
 
 const addressLookup = {
   addressLookup: {

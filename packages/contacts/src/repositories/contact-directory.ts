@@ -3,14 +3,13 @@ import { Database } from "@avazal/db/client";
 import { contact, contactEmail } from "@avazal/db/schema";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
-import { Cache, Context, Duration, Effect, Layer } from "effect";
-import { displayName, emailColumns } from "./contacts";
+import { Cache, Context, Data, Duration, Effect, Layer } from "effect";
+import { displayName, emailColumns, STRENGTH_ORDER } from "./contacts";
 import { ContactEmails, Contacts } from "./sealed-tables";
 
 const DIRECTORY_TTL = Duration.seconds(30);
 const OWNERS_CACHED = 1000;
 const SEARCH_LIMIT = 8;
-const STRENGTH_ORDER = { strong: 0, good: 1, weak: 2, none: 3 } as const;
 
 export interface DirectoryEntry {
   readonly addresses: readonly string[];
@@ -38,7 +37,10 @@ export class ContactDirectory extends Context.Tag(
   "@avazal/contacts/ContactDirectory"
 )<ContactDirectory, ContactDirectoryShape>() {}
 
-const ownerKey = (owner: Session) => `${owner.organizationId}/${owner.userId}`;
+type OwnerKey = Readonly<Pick<Session, "organizationId" | "userId">>;
+
+const ownerKey = (owner: Session): OwnerKey =>
+  Data.struct({ organizationId: owner.organizationId, userId: owner.userId });
 
 const latest = (...dates: readonly (Date | null)[]) => {
   const times = dates.flatMap((date) =>
@@ -110,34 +112,38 @@ export const ContactDirectoryLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const load = (key: string) =>
+    const load = ({ organizationId, userId }: OwnerKey) =>
       Effect.gen(function* () {
-        const [organizationId = "", userId = ""] = key.split("/");
         const owned = and(
           eq(contact.organizationId, organizationId),
           eq(contact.userId, userId),
           eq(contact.hidden, false)
         );
-        const [contacts, emails] = yield* Effect.promise(() =>
-          Promise.all([
-            db
-              .select({
-                id: contact.id,
-                organizationId: contact.organizationId,
-                name: contact.name,
-                nameOverride: contact.nameOverride,
-                strength: contact.strength,
-                lastEmailedAt: contact.lastEmailedAt,
-                lastMetAt: contact.lastMetAt,
-              })
-              .from(contact)
-              .where(owned),
-            db
-              .select(emailColumns)
-              .from(contactEmail)
-              .innerJoin(contact, eq(contact.id, contactEmail.contactId))
-              .where(owned),
-          ])
+        const [contacts, emails] = yield* Effect.all(
+          [
+            Effect.promise(() =>
+              db
+                .select({
+                  id: contact.id,
+                  organizationId: contact.organizationId,
+                  name: contact.name,
+                  nameOverride: contact.nameOverride,
+                  strength: contact.strength,
+                  lastEmailedAt: contact.lastEmailedAt,
+                  lastMetAt: contact.lastMetAt,
+                })
+                .from(contact)
+                .where(owned)
+            ),
+            Effect.promise(() =>
+              db
+                .select(emailColumns)
+                .from(contactEmail)
+                .innerJoin(contact, eq(contact.id, contactEmail.contactId))
+                .where(owned)
+            ),
+          ],
+          { concurrency: "unbounded" }
         );
         const opened = yield* sealed.open(Contacts, contacts);
         const addresses = Map.groupBy(

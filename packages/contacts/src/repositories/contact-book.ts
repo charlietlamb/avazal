@@ -3,34 +3,35 @@ import { Database } from "@avazal/db/client";
 import {
   calendarEvent,
   contact,
-  contactEmail,
   contactInteraction,
   mailThread,
 } from "@avazal/db/schema";
 import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
 import { MailThreads } from "@avazal/mail/sealed-tables";
-import type {
-  ContactDetail,
+import {
+  type ContactDetail,
   ContactId,
-  ContactPatch,
-  ContactSummary,
+  type ContactPatch,
+  type ContactSummary,
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
-import { Effect, Option } from "effect";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
+import { Effect, Option, Schema } from "effect";
 import { interactionIsWithOneOf } from "./addresses";
 import {
+  contactAddresses,
   displayName,
-  emailColumns,
   lastInteractionAt,
   strengthRank,
 } from "./contacts";
 import type { Db, Sealed } from "./interactions";
 import { meetingSourceId } from "./meetings";
 import { CalendarEventsTable } from "./sealed-calendar";
-import { ContactEmails, Contacts } from "./sealed-tables";
+import { Contacts } from "./sealed-tables";
 
 const RECENT = 5;
+
+const toContactId = Schema.decodeUnknownSync(ContactId);
 
 const ownedBy = (owner: Session) =>
   and(
@@ -56,15 +57,7 @@ const addressesOf = (db: Db, sealed: Sealed, contactIds: readonly string[]) =>
     const rows =
       contactIds.length === 0
         ? []
-        : yield* sealed.open(
-            ContactEmails,
-            yield* Effect.promise(() =>
-              db
-                .select(emailColumns)
-                .from(contactEmail)
-                .where(inArray(contactEmail.contactId, [...contactIds]))
-            )
-          );
+        : yield* contactAddresses(db, sealed, contactIds);
     const byContact = Map.groupBy(rows, (row) => row.contactId);
     return (contactId: string) =>
       (byContact.get(contactId) ?? []).map((row) => row.address).toSorted();
@@ -97,7 +90,7 @@ const summaries = (db: Db, sealed: Sealed, stored: readonly StoredSummary[]) =>
       return {
         summary: {
           ...row,
-          id: row.id as ContactId,
+          id: toContactId(row.id),
           name: displayName({ name, nameOverride }) ?? email,
           email,
           strength: row.strength,
@@ -130,11 +123,12 @@ const listContacts = (
     return (yield* summaries(db, sealed, rows)).map(({ summary }) => summary);
   });
 
-const recentThreads = (
+const threadsWithAny = (
   db: Db,
   sealed: Sealed,
   owner: Session,
-  emails: readonly string[]
+  emails: readonly string[],
+  limit: number
 ) =>
   Effect.gen(function* () {
     const withOneOf = yield* interactionIsWithOneOf(
@@ -142,13 +136,14 @@ const recentThreads = (
       owner.organizationId,
       emails
     );
-    return yield* Effect.promise(() =>
+    const rows = yield* Effect.promise(() =>
       db
         .selectDistinct({
           id: mailThread.id,
           accountId: mailThread.accountId,
           providerThreadId: mailThread.providerThreadId,
           subject: mailThread.subject,
+          snippet: mailThread.snippet,
           lastMessageAt: mailThread.lastMessageAt,
         })
         .from(contactInteraction)
@@ -161,8 +156,9 @@ const recentThreads = (
           )
         )
         .orderBy(desc(mailThread.lastMessageAt))
-        .limit(RECENT)
+        .limit(limit)
     );
+    return yield* sealed.open(MailThreads, rows);
   });
 
 export const latestThreads = Effect.gen(function* () {
@@ -173,34 +169,7 @@ export const latestThreads = Effect.gen(function* () {
       if (emails.length === 0) {
         return Option.none();
       }
-      const withOneOf = yield* interactionIsWithOneOf(
-        sealed,
-        owner.organizationId,
-        emails
-      );
-      const rows = yield* Effect.promise(() =>
-        db
-          .selectDistinct({
-            id: mailThread.id,
-            accountId: mailThread.accountId,
-            providerThreadId: mailThread.providerThreadId,
-            subject: mailThread.subject,
-            snippet: mailThread.snippet,
-            lastMessageAt: mailThread.lastMessageAt,
-          })
-          .from(contactInteraction)
-          .innerJoin(mailThread, eq(mailThread.id, contactInteraction.threadId))
-          .where(
-            and(
-              eq(contactInteraction.organizationId, owner.organizationId),
-              eq(contactInteraction.userId, owner.userId),
-              withOneOf
-            )
-          )
-          .orderBy(desc(mailThread.lastMessageAt))
-          .limit(1)
-      );
-      const [thread] = yield* sealed.open(MailThreads, rows);
+      const [thread] = yield* threadsWithAny(db, sealed, owner, emails, 1);
       return Option.fromNullable(thread).pipe(
         Option.map(({ id, lastMessageAt, snippet, subject }) => ({
           id,
@@ -304,7 +273,7 @@ const storedContactDetail = (
     const { emails, summary } = opened;
     const [threads, meetings] = yield* Effect.all(
       [
-        recentThreads(db, sealed, owner, emails),
+        threadsWithAny(db, sealed, owner, emails, RECENT),
         recentMeetings(db, sealed, owner, emails, now),
       ],
       { concurrency: "unbounded" }
@@ -316,7 +285,11 @@ const storedContactDetail = (
       lastMetAt: row.lastMetAt,
       nextMeetingAt: row.nextMeetingAt,
       emails,
-      threads,
+      threads: threads.map(({ id, lastMessageAt, subject }) => ({
+        id,
+        lastMessageAt,
+        subject,
+      })),
       meetings,
     };
   });
@@ -343,18 +316,7 @@ export const contactDetails: Effect.Effect<
         contactId,
         now
       );
-      if (stored === undefined) {
-        return Option.none();
-      }
-      const threads = yield* sealed.open(MailThreads, stored.threads);
-      return Option.some({
-        ...stored,
-        threads: threads.map(({ id, lastMessageAt, subject }) => ({
-          id,
-          lastMessageAt,
-          subject,
-        })),
-      });
+      return Option.fromNullable(stored);
     });
 });
 

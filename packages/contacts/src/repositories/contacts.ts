@@ -1,5 +1,5 @@
 import { contact, contactEmail } from "@avazal/db/schema";
-import type { ContactId } from "@avazal/schema/contacts";
+import type { ContactId, Strength } from "@avazal/schema/contacts";
 import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
@@ -217,8 +217,22 @@ export const mergeContacts = (db: Db, intoId: string, fromId: string) =>
     return true;
   });
 
+export const STRENGTH_ORDER: Readonly<Record<Strength, number>> = {
+  strong: 0,
+  good: 1,
+  weak: 2,
+  none: 3,
+};
+
+const UNRANKED = 3;
+
 export const strengthRank = (column: AnyPgColumn) =>
-  sql<number>`case ${column} when 'strong' then 0 when 'good' then 1 when 'weak' then 2 else 3 end`;
+  sql<number>`case ${column} ${sql.join(
+    Object.entries(STRENGTH_ORDER).map(([strength, rank]) =>
+      sql.raw(`when '${strength}' then ${rank}`)
+    ),
+    sql` `
+  )} else ${sql.raw(String(UNRANKED))} end`;
 
 export const lastInteractionAt = () =>
   sql`greatest(${contact.lastEmailedAt}, ${contact.lastMetAt})`.mapWith(

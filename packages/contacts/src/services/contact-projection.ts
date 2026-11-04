@@ -102,7 +102,6 @@ export const ContactProjectionLive = Layer.effect(
             ? []
             : yield* contactAddresses(db, sealed, contactIds);
         const at = yield* DateTime.nowAsDate;
-        const withoutEvidence: string[] = [];
         for (const owned of Map.groupBy(
           rows,
           (row) => `${row.organizationId}/${row.userId}`
@@ -111,6 +110,7 @@ export const ContactProjectionLive = Layer.effect(
           if (!first) {
             continue;
           }
+          const withoutEvidence: string[] = [];
           const owner = yield* Effect.promise(() => ownerOfUser(db, first));
           const ownedAddresses = owned.map((row) => row.address);
           const history = yield* historyOf(db, sealed, owner, ownedAddresses);

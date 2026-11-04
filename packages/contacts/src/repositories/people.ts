@@ -6,16 +6,25 @@ import { PeopleProfiles } from "./sealed-tables";
 
 const PEOPLE_RESOURCES = like(googleSyncState.resource, "people:%");
 
-export const accountsWithPeople = async (db: Db) => {
-  const [profiles, states] = await Promise.all([
-    db.selectDistinct({ id: peopleProfile.accountId }).from(peopleProfile),
-    db
-      .selectDistinct({ id: googleSyncState.accountId })
-      .from(googleSyncState)
-      .where(PEOPLE_RESOURCES),
-  ]);
-  return [...new Set([...profiles, ...states].map((row) => row.id))];
-};
+export const accountsWithPeople = (db: Db) =>
+  Effect.all(
+    [
+      Effect.promise(() =>
+        db.selectDistinct({ id: peopleProfile.accountId }).from(peopleProfile)
+      ),
+      Effect.promise(() =>
+        db
+          .selectDistinct({ id: googleSyncState.accountId })
+          .from(googleSyncState)
+          .where(PEOPLE_RESOURCES)
+      ),
+    ],
+    { concurrency: "unbounded" }
+  ).pipe(
+    Effect.map(([profiles, states]) => [
+      ...new Set([...profiles, ...states].map((row) => row.id)),
+    ])
+  );
 
 export const peopleAddresses = (db: Db, sealed: Sealed, accountId: string) =>
   Effect.gen(function* () {
