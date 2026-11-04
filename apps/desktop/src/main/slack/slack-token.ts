@@ -1,5 +1,6 @@
 import { AuthTest } from "@avazal/slack/auth-test";
 import { Option, Schema } from "effect";
+import { makeInflight } from "./inflight";
 import { slackTokenFor } from "./local-config";
 import { slackApiPost, slackRequest } from "./slack-http";
 import type { SlackSession } from "./slack-session";
@@ -32,7 +33,7 @@ export const workspaceUrl = (domain: string | null) =>
 export const makeSlackTokens = (slack: SlackSession, windows: TokenWindows) => {
   const tokens = new Map<string, string>();
   const cooling = new Map<string, number>();
-  const pending = new Map<string, Promise<string | null>>();
+  const pending = makeInflight<string | null>();
   const rejected = new Set<string>();
   let generation = 0;
 
@@ -91,34 +92,28 @@ export const makeSlackTokens = (slack: SlackSession, windows: TokenWindows) => {
       : (BOOT_TOKEN.exec(response.body)?.[1] ?? null);
   };
 
-  const fetchToken = (teamId: string): Promise<string | null> => {
-    const existing = pending.get(teamId);
-    if (existing) {
-      return existing;
-    }
-    const current = epoch();
-    const inflight = hasSession()
-      .then((signedIn) =>
-        signedIn
-          ? windows.poll(TOKEN_TRIES, TOKEN_POLL_MS, tokenIn(teamId))
-          : null
-      )
-      .catch(() => null)
-      .then((found) => {
-        if (!current()) {
-          return null;
-        }
-        if (found === null) {
-          cooling.set(teamId, Date.now() + MISS_TTL_MS);
-        } else {
-          tokens.set(teamId, found);
-        }
-        return found;
-      })
-      .finally(() => pending.delete(teamId));
-    pending.set(teamId, inflight);
-    return inflight;
-  };
+  const fetchToken = (teamId: string): Promise<string | null> =>
+    pending.run(teamId, () => {
+      const current = epoch();
+      return hasSession()
+        .then((signedIn) =>
+          signedIn
+            ? windows.poll(TOKEN_TRIES, TOKEN_POLL_MS, tokenIn(teamId))
+            : null
+        )
+        .catch(() => null)
+        .then((found) => {
+          if (!current()) {
+            return null;
+          }
+          if (found === null) {
+            cooling.set(teamId, Date.now() + MISS_TTL_MS);
+          } else {
+            tokens.set(teamId, found);
+          }
+          return found;
+        });
+    });
 
   const isCooling = (teamId: string) => (cooling.get(teamId) ?? 0) > Date.now();
 
@@ -170,6 +165,7 @@ export const makeSlackTokens = (slack: SlackSession, windows: TokenWindows) => {
     },
     clear: () => {
       generation += 1;
+      pending.clear();
       tokens.clear();
       cooling.clear();
     },

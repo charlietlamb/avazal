@@ -1,5 +1,6 @@
 import type { SlackSignInRequest } from "@avazal/schema/desktop";
 import type { BrowserWindow, Session } from "electron";
+import { makeInflight } from "./inflight";
 import { makeSignInSheets, type OpenSheet } from "./sign-in-sheet";
 import { slackApiPost } from "./slack-http";
 import { openSlackSession, socketHeaders } from "./slack-session";
@@ -34,6 +35,7 @@ export const createSlackView = ({
   const tokens = makeSlackTokens(slack, windows);
   const sheets = makeSignInSheets(slack, parent);
   const signing = new Map<string, OpenSheet>();
+  const starting = makeInflight<boolean>();
 
   const clear = async () => {
     tokens.clear();
@@ -54,14 +56,7 @@ export const createSlackView = ({
     }
   };
 
-  const signIn = async (request: SlackSignInRequest) => {
-    const existing = signing.get(request.teamId);
-    if (existing !== undefined && !existing.window.isDestroyed()) {
-      if (existing.window.isVisible()) {
-        existing.window.focus();
-      }
-      return existing.done;
-    }
+  const openSignIn = async (request: SlackSignInRequest) => {
     if (request.fresh) {
       await clear();
     }
@@ -94,6 +89,17 @@ export const createSlackView = ({
     }
     tokens.accept(request.teamId, found);
     return true;
+  };
+
+  const signIn = (request: SlackSignInRequest) => {
+    const existing = signing.get(request.teamId);
+    if (existing !== undefined && !existing.window.isDestroyed()) {
+      if (existing.window.isVisible()) {
+        existing.window.focus();
+      }
+      return existing.done;
+    }
+    return starting.run(request.teamId, () => openSignIn(request));
   };
 
   return {
