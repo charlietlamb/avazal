@@ -338,11 +338,11 @@ The shared `AvatarStack` at size 20: up to 3 avatars, then `+N` in 12/16 medium 
 
 ### Avazal caret
 
-A 2 × 20 bar, radius 1, in `ink-secondary`, the same for everyone. The name label sits below the caret so it doesn't cover the line being read: 18px tall, 6px side padding, radius 0 4 4 4, `ink-secondary` fill, 11/14 medium text in `panel`. The name shows for 2s after the caret moves, then on hover. Selection uses `selected`. No colour per person.
+A 2px bar, radius 1, in `ink-secondary`, the same for everyone. Its height matches the native caret of the block it sits in, aligned with the glyphs: 17px on body text (14/22), 19px on H3 (15/22), 20px on H2 (17/24) and 29px on H1 (24/32). These were measured in the canvas editor on 4 November. The board's fixed 20px was 3px too tall on body text and 9px too short on H1. The name label sits below the caret so it doesn't cover the line being read: 18px tall, 6px side padding, radius 0 4 4 4, `ink-secondary` fill, 11/14 medium text in `panel`. The name shows for 2s after the caret moves, then on hover. Selection uses `selected`. No colour per person.
 
 ### Editing in Slack
 
-Sits in the left gutter of the block: "Priya · editing in Slack" in 12/16 `text-ink-faint`, 8px gap, 16px avatar, ending 14px left of the text column. The block gets `alpha-4` fill with a 4px outset and no border or bar. Below 900px of panel width, show the avatar only with the name on hover. It appears when `file_change` names the editor and clears after 8s of quiet. A remote change lands with the same fill and fades over 1200ms; with reduced motion there's no fade.
+Sits in the left gutter of the block: "Priya · editing in Slack" in 12/16 `text-ink-faint`, 8px gap, 16px avatar, ending 14px left of the text column. The block gets `alpha-4` fill with a 4px outset and no border or bar. Below 900px of panel width, show the avatar only with the name on hover. It appears when `file_change` names the editor and clears after 15s of quiet. On 4 November, real Slack sent `file_change` in batches while someone typed: 4–7s after typing started or stopped, and up to 9.2s apart during continuous editing. An 8s clear would blink off mid-edit. A remote change lands with the same fill and fades over 1200ms; with reduced motion there's no fade.
 
 ### Restore toast
 
