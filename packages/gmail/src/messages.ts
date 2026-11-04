@@ -5,7 +5,7 @@ import {
   type SemanticOp,
 } from "@avazal/mail/mail-provider";
 import { snippetText } from "./mail-text";
-import type { Message } from "./wire";
+import { headerOf, type Message } from "./wire";
 
 const FOLDER_LABELS: readonly (readonly [string, Folder])[] = [
   ["TRASH", "trash"],
@@ -36,9 +36,7 @@ export const folderLabel = (folder: Folder) =>
   FOLDER_LABELS.find(([, candidate]) => candidate === folder)?.[0];
 
 const header = (message: Message, name: string) =>
-  message.payload.headers?.find(
-    (candidate) => candidate.name.toLowerCase() === name
-  )?.value ?? "";
+  headerOf(message.payload, name) ?? "";
 
 const CAPTURED = new Set<string>(CAPTURED_HEADERS);
 
