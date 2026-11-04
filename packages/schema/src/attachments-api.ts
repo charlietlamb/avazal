@@ -19,6 +19,12 @@ const DownloadPath = Schema.Struct({
   index: Schema.NumberFromString.pipe(Schema.int(), Schema.nonNegative()),
 });
 
+export const ATTACHMENT_CONTENT_PATH =
+  "/v1/mail/attachments/:attachmentId/content";
+
+export const attachmentContentPath = (id: AttachmentId) =>
+  ATTACHMENT_CONTENT_PATH.replace(":attachmentId", id);
+
 export class AttachmentsApi extends HttpApiGroup.make("attachments")
   .add(
     HttpApiEndpoint.post("upload", "/v1/mail/attachments")
@@ -27,7 +33,7 @@ export class AttachmentsApi extends HttpApiGroup.make("attachments")
       .addError(AttachmentsTooLarge)
   )
   .add(
-    HttpApiEndpoint.put("content", "/v1/mail/attachments/:attachmentId/content")
+    HttpApiEndpoint.put("content", ATTACHMENT_CONTENT_PATH)
       .setPath(Schema.Struct({ attachmentId: AttachmentId }))
       .setUrlParams(Schema.Struct({ grant: Schema.String }))
       .addSuccess(HttpApiSchema.NoContent)

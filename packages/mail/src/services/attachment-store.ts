@@ -8,6 +8,7 @@ import {
   attachmentKey,
   belongsTo,
 } from "@avazal/schema/attachment";
+import { attachmentContentPath } from "@avazal/schema/attachments-api";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Option } from "effect";
 import {
@@ -96,7 +97,7 @@ export class AttachmentStore extends Context.Tag(
 const newAttachmentId = makeBrandedId(AttachmentId, "att");
 
 const uploadPath = (id: AttachmentId, grant: string) =>
-  `/v1/mail/attachments/${id}/content?grant=${grant}`;
+  `${attachmentContentPath(id)}?grant=${grant}`;
 
 const byOrganization = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
