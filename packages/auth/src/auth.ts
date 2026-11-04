@@ -19,7 +19,7 @@ import {
   multiSession,
   organization,
 } from "better-auth/plugins";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   Context,
   Effect,
@@ -30,7 +30,6 @@ import {
   Schema,
 } from "effect";
 import { AccountHooks, LinkRejected } from "./account-hooks";
-import { brandableDomain, brandColumns } from "./brand-profile";
 import {
   CHAT_PROVIDER_IDS,
   chatLinkOrigins,
@@ -39,16 +38,14 @@ import {
 import { AuthConfig, type GmailOAuthConfig } from "./config";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
-import {
-  existingMember,
-  makeEnsureMembership,
-  makeResolveMember,
-} from "./ensure-membership";
+import { makeMemberResolver } from "./ensure-membership";
 import { MemberLifecycle } from "./member-lifecycle";
+import { existingMember, sessionOrganizationId } from "./member-queries";
 import { membershipHooks } from "./membership-hooks";
 import { membershipPlugin } from "./membership-plugin";
 import { OrganizationBrand } from "./organization-brand";
 import { OrganizationDeletion } from "./organization-deletion";
+import { makeBrandWorkspace } from "./workspace-branding";
 
 export const GMAIL_PROVIDER_ID = "gmail";
 const GMAIL_SCOPES = [...scopesFor(["mail"])];
@@ -121,66 +118,30 @@ const makeAuth = Effect.gen(function* () {
     };
   }
 
-  const resolveMember = makeResolveMember(
-    db,
-    makeEnsureMembership(db, () => auth.api)
-  );
+  const resolveMember = makeMemberResolver(db, () => auth.api);
   const linkOrganization = async (userId: string, context: HookContext) => {
     const token = await context?.getSignedCookie(
       context.context.authCookies.sessionToken.name,
       context.context.secret
     );
-    const [current] = token
-      ? await db
-          .select({ organizationId: schema.session.activeOrganizationId })
-          .from(schema.session)
-          .where(
-            and(
-              eq(schema.session.token, token),
-              eq(schema.session.userId, userId)
-            )
-          )
-      : [];
-    const resolved = await resolveMember(userId, current?.organizationId);
+    const active = token
+      ? await sessionOrganizationId(db, token, userId)
+      : undefined;
+    const resolved = await resolveMember(userId, active);
     return resolved?.organizationId;
   };
 
-  const brandWorkspace = (
-    workspace: { readonly id: string; readonly name: string },
-    creatorEmail: string
-  ) => {
-    const domain = brandableDomain({
-      email: creatorEmail,
-      name: workspace.name,
-    });
-    return (
-      domain ? organizationBrand.lookup(domain) : Effect.succeedNone
-    ).pipe(
-      Effect.flatMap(
-        Option.match({
-          onNone: () => Effect.void,
-          onSome: (brand) =>
-            Effect.tryPromise(async () => {
-              const context = await auth.$context;
-              await context.adapter.update({
-                model: "organization",
-                where: [{ field: "id", value: workspace.id }],
-                update: {
-                  ...brandColumns(brand),
-                  name: brand.title ?? workspace.name,
-                },
-              });
-            }),
-        })
-      ),
-      Effect.catchAll((error) =>
-        Effect.logWarning("workspace brand not saved").pipe(
-          Effect.annotateLogs({ reason: String(error) })
-        )
-      ),
-      Effect.annotateLogs({ organizationId: workspace.id })
-    );
-  };
+  const brandWorkspace = makeBrandWorkspace(
+    organizationBrand,
+    async (id, update) => {
+      const context = await auth.$context;
+      await context.adapter.update({
+        model: "organization",
+        where: [{ field: "id", value: id }],
+        update,
+      });
+    }
+  );
 
   const auth = betterAuth({
     baseURL: config.url,

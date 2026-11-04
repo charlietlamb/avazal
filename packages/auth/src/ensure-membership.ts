@@ -1,12 +1,14 @@
-import type { Database } from "@avazal/db/client";
+import { sql } from "drizzle-orm";
+import { Effect, Either } from "effect";
 import {
-  member,
-  memberDeparture,
-  organization,
-  session,
-  user,
-} from "@avazal/db/schema";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+  autoJoinOrganizationId,
+  type Db,
+  existingMember,
+  findMember,
+  findUser,
+  type MemberRow,
+  type Reader,
+} from "./member-queries";
 import {
   autoJoinLookupDomain,
   type MembershipPlan,
@@ -14,14 +16,6 @@ import {
   workspaceName,
   workspaceSlug,
 } from "./membership-plan";
-
-type Db = typeof Database.Service;
-
-export interface MemberRow {
-  readonly id: string;
-  readonly organizationId: string;
-  readonly role: string;
-}
 
 interface MembershipApi {
   readonly addMember: (input: {
@@ -44,112 +38,33 @@ interface MembershipApi {
 
 const SLUG_SUFFIX_LENGTH = 6;
 
-const memberColumns = {
-  id: member.id,
-  organizationId: member.organizationId,
-  role: member.role,
-};
+/* Each lock holder keeps a pooled connection while it needs more, so the
+   holders must stay well below the pool's ten connections. */
+const LOCK_HOLDERS = Effect.unsafeMakeSemaphore(3);
 
-const firstMember = (db: Db, userId: string) =>
-  db
-    .select(memberColumns)
-    .from(member)
-    .where(eq(member.userId, userId))
-    .orderBy(asc(member.createdAt))
-    .limit(1)
-    .then(([row]): MemberRow | undefined => row);
-
-const lastActiveMember = (db: Db, userId: string) =>
-  db
-    .select(memberColumns)
-    .from(session)
-    .innerJoin(
-      member,
-      and(
-        eq(member.organizationId, session.activeOrganizationId),
-        eq(member.userId, userId)
-      )
+const withLockSlot = <A>(work: () => Promise<A>): Promise<A> =>
+  Effect.runPromise(
+    LOCK_HOLDERS.withPermits(1)(
+      Effect.either(Effect.tryPromise({ try: work, catch: (cause) => cause }))
     )
-    .where(eq(session.userId, userId))
-    .orderBy(desc(session.updatedAt))
-    .limit(1)
-    .then(([row]): MemberRow | undefined => row);
-
-const autoJoinOrganizationId = (
-  db: Db,
-  userId: string,
-  domain: string | null
-) =>
-  domain
-    ? db
-        .select({ id: organization.id })
-        .from(organization)
-        .leftJoin(
-          memberDeparture,
-          and(
-            eq(memberDeparture.organizationId, organization.id),
-            eq(memberDeparture.userId, userId)
-          )
-        )
-        .where(
-          and(
-            eq(organization.autoJoinDomain, domain),
-            isNull(memberDeparture.userId)
-          )
-        )
-        .then(([row]) => row?.id)
-    : Promise.resolve(undefined);
-
-const findUser = (db: Db, userId: string) =>
-  db
-    .select({
-      email: user.email,
-      emailVerified: user.emailVerified,
-      name: user.name,
-    })
-    .from(user)
-    .where(eq(user.id, userId))
-    .then(([row]) => row);
-
-export const findMember = (db: Db, userId: string, organizationId: string) =>
-  db
-    .select(memberColumns)
-    .from(member)
-    .where(
-      and(eq(member.userId, userId), eq(member.organizationId, organizationId))
-    )
-    .limit(1)
-    .then(([row]): MemberRow | undefined => row);
-
-export const makeResolveMember =
-  (db: Db, ensure: (userId: string) => Promise<MemberRow | undefined>) =>
-  async (
-    userId: string,
-    activeOrganizationId: string | null | undefined
-  ): Promise<MemberRow | undefined> =>
-    (activeOrganizationId
-      ? await findMember(db, userId, activeOrganizationId)
-      : undefined) ?? ensure(userId);
-
-export const existingMember = async (db: Db, userId: string) =>
-  (await lastActiveMember(db, userId)) ?? (await firstMember(db, userId));
+  ).then(Either.getOrThrowWith((cause) => cause));
 
 const settleMembership = async (
-  db: Db,
+  tx: Reader,
   api: () => MembershipApi,
   userId: string
 ): Promise<MemberRow | undefined> => {
-  const existing = await existingMember(db, userId);
+  const existing = await existingMember(tx, userId);
   if (existing) {
     return existing;
   }
-  const found = await findUser(db, userId);
+  const found = await findUser(tx, userId);
   if (!found) {
     return;
   }
   const plan: MembershipPlan = planMembership({
     domainOrganizationId: await autoJoinOrganizationId(
-      db,
+      tx,
       userId,
       autoJoinLookupDomain(found)
     ),
@@ -180,13 +95,26 @@ const settleMembership = async (
   }
 };
 
-export const makeEnsureMembership =
+const makeEnsureMembership =
   (db: Db, api: () => MembershipApi) =>
   async (userId: string): Promise<MemberRow | undefined> =>
     (await existingMember(db, userId)) ??
-    db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtext(${`membership:${userId}`}))`
-      );
-      return settleMembership(db, api, userId);
-    });
+    withLockSlot(() =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(${`membership:${userId}`}))`
+        );
+        return settleMembership(tx, api, userId);
+      })
+    );
+
+export const makeMemberResolver = (db: Db, api: () => MembershipApi) => {
+  const ensure = makeEnsureMembership(db, api);
+  return async (
+    userId: string,
+    activeOrganizationId: string | null | undefined
+  ): Promise<MemberRow | undefined> =>
+    (activeOrganizationId
+      ? await findMember(db, userId, activeOrganizationId)
+      : undefined) ?? ensure(userId);
+};

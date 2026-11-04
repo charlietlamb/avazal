@@ -7,12 +7,8 @@ import {
 } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { Auth } from "./auth";
-import {
-  findMember,
-  type MemberRow,
-  makeEnsureMembership,
-  makeResolveMember,
-} from "./ensure-membership";
+import { makeMemberResolver } from "./ensure-membership";
+import { findMember, type MemberRow } from "./member-queries";
 
 export interface MembershipShape {
   readonly lookup: (
@@ -48,10 +44,7 @@ export const MembershipLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const auth = yield* Auth;
-    const resolveMember = makeResolveMember(
-      db,
-      makeEnsureMembership(db, () => auth.api)
-    );
+    const resolveMember = makeMemberResolver(db, () => auth.api);
 
     const lookup = Effect.fn("Membership.lookup")(
       function* (userId: UserId, organizationId: OrganizationId) {

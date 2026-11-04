@@ -16,7 +16,7 @@ import {
   signUp,
 } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "./api-client";
 import { openWorkspace, signUpAndOpen } from "./worker-harness";
@@ -343,5 +343,33 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
         invitation: "accepted",
       });
     }).pipe(Effect.scoped)
+  );
+
+  it.effect("first sign-ins beyond the pool size each get one workspace", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const emails = Array.from(
+        { length: 12 },
+        (_, index) => `rush${index}@rush${index}.test`
+      );
+      yield* Effect.forEach(emails, (email) =>
+        Effect.flatMap(browser, (session) => signUp(session, email))
+      );
+      const opened = yield* Effect.forEach(emails, openWorkspace, {
+        concurrency: "unbounded",
+      });
+      const rows = yield* Effect.promise(() =>
+        db
+          .select({ email: user.email, organizationId: member.organizationId })
+          .from(member)
+          .innerJoin(user, eq(user.id, member.userId))
+          .where(inArray(user.email, emails))
+      );
+      expect(opened.every(Option.isSome)).toBe(true);
+      expect(rows).toHaveLength(emails.length);
+      expect(new Set(rows.map((row) => row.organizationId)).size).toBe(
+        emails.length
+      );
+    })
   );
 });
