@@ -18,6 +18,7 @@ import {
   signUp,
 } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { seedMailAccount } from "@avazal/testing/fixtures";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "./api-client";
@@ -201,18 +202,12 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
         yield* linkSlack(leaver.session);
         const chatAccountsBefore = yield* chatAccountsOf(leaver.userId);
         const mailboxId = toMailAccountId("macc_leaver");
-        yield* Effect.promise(() =>
-          db.insert(mailAccount).values({
-            id: mailboxId,
-            organizationId,
-            userId: leaver.userId,
-            provider: "gmail",
-            email: "lee@leave.test",
-            status: "Live",
-            createdAt: new Date(0),
-            updatedAt: new Date(0),
-          })
-        );
+        yield* seedMailAccount({
+          id: mailboxId,
+          organizationId,
+          userId: leaver.userId,
+          email: "lee@leave.test",
+        });
 
         const left = yield* post(
           leaver.session,

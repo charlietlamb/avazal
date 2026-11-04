@@ -7,20 +7,15 @@ import {
 import { Contacts } from "@avazal/contacts/sealed-tables";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import {
-  contact,
-  mailAccount,
-  mailThread,
-  member,
-  user,
-} from "@avazal/db/schema";
+import { contact, mailThread } from "@avazal/db/schema";
 import type { Strength } from "@avazal/schema/contacts";
 import { it } from "@avazal/testing/effect-test";
+import { seedMailAccount } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import { sealedThreads } from "./sealed-mail";
-import { signUpWithSession } from "./worker-harness";
+import { signUpAsOwner, signUpWithSession } from "./worker-harness";
 
 const NOW = new Date("2026-10-21T12:00:00.000Z");
 const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000);
@@ -29,21 +24,6 @@ interface Owner {
   readonly organizationId: string;
   readonly userId: string;
 }
-
-const ownerOf = (slug: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
-        .select({ userId: user.id, organizationId: member.organizationId })
-        .from(user)
-        .innerJoin(member, eq(member.userId, user.id))
-        .where(eq(user.email, `${slug}@acme.test`));
-      if (!row) {
-        throw new Error(`${slug} has no organization`);
-      }
-      return row;
-    }).pipe(Effect.scoped)
-  );
 
 interface Seed {
   readonly address: string;
@@ -91,17 +71,13 @@ const seedHistory = (owner: Owner, slug: string, address: string) =>
         snippet: "",
       }))
     );
+    yield* seedMailAccount({
+      id: accountId,
+      ...owner,
+      email: `${slug}@acme.test`,
+      at: NOW,
+    });
     yield* Effect.promise(async () => {
-      await db.insert(mailAccount).values({
-        id: accountId,
-        organizationId: owner.organizationId,
-        userId: owner.userId,
-        provider: "gmail",
-        email: `${slug}@acme.test`,
-        status: "Live",
-        createdAt: NOW,
-        updatedAt: NOW,
-      });
       await db.insert(mailThread).values(
         threads.map((thread, index) => ({
           id: `mthr_${slug}_${index}`,
@@ -158,8 +134,7 @@ const seedUpcoming = (
 it.live(ApiHarness, 60_000)("contacts api", (it) => {
   it.effect("lists pinned first, then strength, then last interaction", () =>
     Effect.gen(function* () {
-      const session = yield* signUpWithSession("lister");
-      const owner = yield* ownerOf("lister");
+      const { session, owner } = yield* signUpAsOwner("lister");
       yield* seedContacts(owner, [
         {
           id: "cnt_weak",
@@ -216,8 +191,7 @@ it.live(ApiHarness, 60_000)("contacts api", (it) => {
 
   it.effect("detail returns recent threads and meetings", () =>
     Effect.gen(function* () {
-      const session = yield* signUpWithSession("detailer");
-      const owner = yield* ownerOf("detailer");
+      const { session, owner } = yield* signUpAsOwner("detailer");
       yield* seedContacts(owner, [
         {
           id: "cnt_ada",
@@ -255,8 +229,7 @@ it.live(ApiHarness, 60_000)("contacts api", (it) => {
 
   it.effect("PATCH changes only user-owned fields", () =>
     Effect.gen(function* () {
-      const session = yield* signUpWithSession("patcher");
-      const owner = yield* ownerOf("patcher");
+      const { session, owner } = yield* signUpAsOwner("patcher");
       yield* seedContacts(owner, [
         {
           id: "cnt_bo",

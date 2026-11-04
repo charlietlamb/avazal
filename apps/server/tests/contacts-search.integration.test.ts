@@ -3,31 +3,13 @@ import {
   insertContactEmails,
   insertContacts,
 } from "@avazal/contacts/sealed-seed";
-import { Database } from "@avazal/db/client";
-import { member, user } from "@avazal/db/schema";
 import type { Strength } from "@avazal/schema/contacts";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
-import { signUpWithSession } from "./worker-harness";
+import { signUpAsOwner } from "./worker-harness";
 
 const NOW = new Date("2026-10-21T12:00:00.000Z");
-
-const ownerOf = (slug: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [row] = await db
-        .select({ userId: user.id, organizationId: member.organizationId })
-        .from(user)
-        .innerJoin(member, eq(member.userId, user.id))
-        .where(eq(user.email, `${slug}@acme.test`));
-      if (!row) {
-        throw new Error(`${slug} has no organization`);
-      }
-      return row;
-    })
-  );
 
 interface Seed {
   readonly addresses: readonly string[];
@@ -70,10 +52,8 @@ it.live(ApiHarness, 60_000)("contacts search api", (it) => {
     "ranks the caller's own visible contacts and never shows anyone else's",
     () =>
       Effect.gen(function* () {
-        const session = yield* signUpWithSession("searcher");
-        yield* signUpWithSession("neighbour");
-        const owner = yield* ownerOf("searcher");
-        const neighbour = yield* ownerOf("neighbour");
+        const { session, owner } = yield* signUpAsOwner("searcher");
+        const { owner: neighbour } = yield* signUpAsOwner("neighbour");
         yield* seedContacts(owner, [
           {
             id: "cnt_maya",
@@ -136,8 +116,7 @@ it.live(ApiHarness, 60_000)("contacts search api", (it) => {
     "finds a weak exact address and other people past a contact with many matching addresses",
     () =>
       Effect.gen(function* () {
-        const session = yield* signUpWithSession("crowded");
-        const owner = yield* ownerOf("crowded");
+        const { session, owner } = yield* signUpAsOwner("crowded");
         yield* seedContacts(owner, [
           {
             id: "cnt_bulk",

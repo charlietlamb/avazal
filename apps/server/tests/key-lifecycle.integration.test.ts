@@ -5,12 +5,14 @@ import { Keyring } from "@avazal/crypto/keyring";
 import { chatScope, mailScope, orgScope } from "@avazal/crypto/scope";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { mailAccount, member, user } from "@avazal/db/schema";
+import { mailAccount } from "@avazal/db/schema";
 import { Outcome } from "@avazal/jobs";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { MailThreads } from "@avazal/mail/sealed-tables";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { seedMailAccount } from "@avazal/testing/fixtures";
 import { and, eq, ne } from "drizzle-orm";
 import { Duration, Effect, Exit, Runtime } from "effect";
 import { finishWhenScopeDestroyed } from "../src/worker/destroyed-scope";
@@ -22,41 +24,15 @@ import {
   syncedMailbox,
 } from "./key-probes";
 import { messagesOf } from "./sealed-mail";
-import { linkGmail, signUpWithSession } from "./worker-harness";
+import { linkGmail, signUpAsOwner } from "./worker-harness";
 
-const organizationOfUser = (slug: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db
-        .select({ organizationId: member.organizationId })
-        .from(member)
-        .innerJoin(user, eq(user.id, member.userId))
-        .where(eq(user.email, `${slug}@acme.test`))
-    )
-  ).pipe(Effect.map(([row]) => row?.organizationId ?? ""));
-
-const seedMailbox = (organizationId: string, slug: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(async () => {
-      const [owner] = await db
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.email, `${slug}@acme.test`));
-      const id = toMailAccountId(`macc_${slug}`);
-      const at = new Date(0);
-      await db.insert(mailAccount).values({
-        id,
-        organizationId,
-        userId: owner?.id ?? "",
-        provider: "gmail",
-        email: `${slug}@acme.test`,
-        status: "Live",
-        createdAt: at,
-        updatedAt: at,
-      });
-      return id;
-    })
+const seedMailbox = (owner: Session, slug: string) => {
+  const id = toMailAccountId(`macc_${slug}`);
+  return Effect.as(
+    seedMailAccount({ id, ...owner, email: `${slug}@acme.test` }),
+    id
   );
+};
 
 const linkedMailbox = (removed: MailAccountId) =>
   Effect.flatMap(Database, (db) =>
@@ -159,9 +135,9 @@ it.live(ApiHarness, 180_000)("key lifecycle", (it) => {
     "organization deletion is refused over HTTP and the deletion hook destroys its org, chat workspace and mailbox keys",
     () =>
       Effect.gen(function* () {
-        const session = yield* signUpWithSession("orgdelete");
-        const organizationId = yield* organizationOfUser("orgdelete");
-        const accountId = yield* seedMailbox(organizationId, "orgdelete");
+        const { session, owner } = yield* signUpAsOwner("orgdelete");
+        const { organizationId } = owner;
+        const accountId = yield* seedMailbox(owner, "orgdelete");
         const workspaceId = yield* (yield* ChatAccounts).upsertWorkspace({
           organizationId,
           provider: "sandbox",

@@ -302,7 +302,7 @@ export const openWorkspace = (email: string) =>
 export const signUpAndOpen = (session: Session, email: string) =>
   Effect.zipRight(signUp(session, email), openWorkspace(email));
 
-export const signUpWithSession = (slug: string) =>
+const signedUp = (slug: string) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
     const session = browserSession(
@@ -310,8 +310,21 @@ export const signUpWithSession = (slug: string) =>
       API_ORIGIN,
       WEB_URL
     );
-    yield* signUpAndOpen(session, `${slug}@acme.test`);
-    return session;
+    const opened = yield* signUpAndOpen(session, `${slug}@acme.test`);
+    return { session, opened };
+  });
+
+export const signUpWithSession = (slug: string) =>
+  Effect.map(signedUp(slug), ({ session }) => session);
+
+export const signUpAsOwner = (slug: string) =>
+  Effect.gen(function* () {
+    const { session, opened } = yield* signedUp(slug);
+    if (Option.isNone(opened)) {
+      return yield* Effect.dieMessage(`${slug} has no organization`);
+    }
+    const { userId, organizationId } = opened.value;
+    return { session, owner: { userId, organizationId } };
   });
 
 export const connectWithSession = (slug: string) =>

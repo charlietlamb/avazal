@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { member, organization, user } from "@avazal/db/schema";
+import { mailAccount, member, organization, user } from "@avazal/db/schema";
 import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
 import {
   Member,
@@ -77,3 +77,33 @@ export const seedMember = (organizationId: string, slug: string) =>
     });
     return seeded(organizationId, userId, memberId, "member");
   });
+
+export interface MailAccountSeed {
+  readonly at?: Date;
+  readonly email: string;
+  readonly id: string;
+  readonly organizationId: string;
+  readonly userId: string;
+}
+
+export const seedMailAccount = ({
+  at = new Date(0),
+  email,
+  id,
+  organizationId,
+  userId,
+}: MailAccountSeed) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(mailAccount).values({
+        id,
+        organizationId,
+        userId,
+        provider: "gmail",
+        email,
+        status: "Live",
+        createdAt: at,
+        updatedAt: at,
+      })
+    )
+  );

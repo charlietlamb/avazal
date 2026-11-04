@@ -1,23 +1,23 @@
 import { expect } from "bun:test";
 import { DraftStore } from "@avazal/ai/draft-store";
-import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailMessage, member, user } from "@avazal/db/schema";
+import { mailMessage } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { Draft, DraftId } from "@avazal/schema/mail-ai";
-import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
+import { seedMailAccount } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import {
   accountState,
   connectWithSession,
   events,
-  signUpAndOpen,
+  signUpAsOwner,
+  signUpWithSession,
 } from "./worker-harness";
 
 const COMPOSE_ID = /^mcmp_/;
@@ -63,44 +63,16 @@ const seedReadyDraft = (accountId: MailAccountId) =>
     return message.threadId;
   });
 
-const signUpWithoutMailbox = (slug: string) =>
-  Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = browserSession(
-      (request) => auth.handler(request),
-      "http://127.0.0.1:3003",
-      "http://localhost:3005"
-    );
-    yield* signUpAndOpen(session, `${slug}@acme.test`);
-    return session;
-  });
-
 const OTHER_ACCOUNT = "macc_compose_other";
 
 const signUpWithMailbox = (slug: string) =>
   Effect.gen(function* () {
-    const session = yield* signUpWithoutMailbox(slug);
-    const db = yield* Database;
-    yield* Effect.promise(async () => {
-      const [membership] = await db
-        .select({
-          userId: member.userId,
-          organizationId: member.organizationId,
-        })
-        .from(member)
-        .innerJoin(user, eq(user.id, member.userId))
-        .where(eq(user.email, `${slug}@acme.test`));
-      const now = new Date();
-      await db.insert(mailAccount).values({
-        id: OTHER_ACCOUNT,
-        organizationId: membership?.organizationId ?? "",
-        userId: membership?.userId ?? "",
-        provider: "gmail",
-        email: `${slug}@example.com`,
-        status: "Live",
-        createdAt: now,
-        updatedAt: now,
-      });
+    const { session, owner } = yield* signUpAsOwner(slug);
+    yield* seedMailAccount({
+      id: OTHER_ACCOUNT,
+      ...owner,
+      email: `${slug}@example.com`,
+      at: new Date(yield* Clock.currentTimeMillis),
     });
     return session;
   });
@@ -227,7 +199,7 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
         });
         const foreignInbox = yield* otherCall("/v1/mail/threads");
         const mailboxless = yield* apiClient(
-          yield* signUpWithoutMailbox("compose-none")
+          yield* signUpWithSession("compose-none")
         );
         const noMailbox = yield* mailboxless("/v1/mail/compose", {
           method: "POST",
