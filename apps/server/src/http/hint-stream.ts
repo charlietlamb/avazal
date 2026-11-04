@@ -76,6 +76,9 @@ export const sessionCheck = (member: Member) =>
           current?.user.id === member.userId &&
           current.session.activeOrganizationId === member.organizationId
       ),
+      Effect.tapErrorCause((cause) =>
+        Effect.logWarning("sse session check failed", cause)
+      ),
       Effect.orElseSucceed(() => false)
     );
     const stillMember = Effect.map(
