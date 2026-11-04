@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { Effect, Layer, Redacted } from "effect";
+import { KEY_ID_BYTES } from "./data-key-id";
 import { openEnvelope, sealEnvelope } from "./envelope";
 import { KeyUnavailable } from "./errors";
 import { KeyProvider } from "./key-provider";
 
 const DATA_KEY_BYTES = 32;
 const MASTER_KEY_ID = "memory";
-const MASTER_ID_BYTES = Buffer.alloc(16);
+const MASTER_ID_BYTES = Buffer.alloc(KEY_ID_BYTES);
 
 export const MemoryKeyProviderLive = Layer.sync(KeyProvider, () => {
   const master = randomBytes(DATA_KEY_BYTES);

@@ -3,9 +3,10 @@ import { KEY_ID_BYTES } from "./data-key-id";
 import { OpenError } from "./errors";
 
 const FORMAT_VERSION = 1;
+export const ENVELOPE_KEY_ID_OFFSET = 1;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
-const HEADER_BYTES = 1 + KEY_ID_BYTES + NONCE_BYTES;
+const HEADER_BYTES = ENVELOPE_KEY_ID_OFFSET + KEY_ID_BYTES + NONCE_BYTES;
 const ALGORITHM = "aes-256-gcm";
 
 const associatedData = (header: Uint8Array, aad: string) =>
@@ -34,7 +35,12 @@ export const envelopeKeyId = (sealed: Uint8Array): Buffer => {
   if (sealed[0] !== FORMAT_VERSION) {
     throw new OpenError({ reason: `unknown format version ${sealed[0]}` });
   }
-  return Buffer.from(sealed.subarray(1, 1 + KEY_ID_BYTES));
+  return Buffer.from(
+    sealed.subarray(
+      ENVELOPE_KEY_ID_OFFSET,
+      ENVELOPE_KEY_ID_OFFSET + KEY_ID_BYTES
+    )
+  );
 };
 
 export const openEnvelope = (
@@ -45,7 +51,7 @@ export const openEnvelope = (
   envelopeKeyId(sealed);
   const bytes = Buffer.from(sealed.buffer, sealed.byteOffset, sealed.length);
   const header = bytes.subarray(0, HEADER_BYTES);
-  const nonce = header.subarray(1 + KEY_ID_BYTES);
+  const nonce = header.subarray(ENVELOPE_KEY_ID_OFFSET + KEY_ID_BYTES);
   const tag = bytes.subarray(bytes.length - TAG_BYTES);
   const body = bytes.subarray(HEADER_BYTES, bytes.length - TAG_BYTES);
   try {

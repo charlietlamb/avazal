@@ -15,6 +15,7 @@ const termHashes = makeTermCache<number>();
 const wordHashes = makeTermCache<readonly number[]>();
 
 const LOOKUP_HASH_BYTES = 16;
+export const LOOKUP_KEY_ID_OFFSET = 0;
 const KEY_MARKER = "\u0000key";
 
 const hmac32 = (searchKey: Buffer, term: string) =>
@@ -46,7 +47,6 @@ export const indexTerms = (
   tags: readonly string[] = []
 ): number[] => {
   const material = keys.current;
-  liveKey(material, material.search, "seal");
   const hashes = new Set([searchMarker(material, "seal")]);
   for (const tag of tags) {
     hashes.add(hashTerm(material, tagTerm(tag), "seal"));
@@ -80,7 +80,6 @@ export const queryHashes = (
   query: SearchQuery,
   tags: readonly string[] = []
 ): number[] => {
-  liveKey(material, material.search, "open");
   const terms = queryTermsOf(query, tags);
   return terms.length === 0
     ? [searchMarker(material, "open")]

@@ -9,7 +9,9 @@ import {
   sql,
 } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { type DataKeyId, keyIdBytes } from "./data-key-id";
+import { LOOKUP_KEY_ID_OFFSET } from "./blind-index";
+import { type DataKeyId, KEY_ID_BYTES, keyIdBytes } from "./data-key-id";
+import { ENVELOPE_KEY_ID_OFFSET } from "./envelope";
 import type { KeyScope } from "./scope";
 import type { ScopeKeys } from "./scope-keys";
 import { scopeIdOf } from "./sealed-registry";
@@ -20,13 +22,9 @@ type Db = Database["Type"];
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Row = Record<string, unknown>;
 
-const ENVELOPE_KEY_AT = 2;
-const LOOKUP_KEY_AT = 1;
-const KEY_ID_LENGTH = 16;
-
-const keyIdAt = (column: PgColumn, at: number, keyId: DataKeyId) =>
-  sql`substring(${column} from ${sql.raw(String(at))} for ${sql.raw(
-    String(KEY_ID_LENGTH)
+const keyIdAt = (column: PgColumn, offset: number, keyId: DataKeyId) =>
+  sql`substring(${column} from ${sql.raw(String(offset + 1))} for ${sql.raw(
+    String(KEY_ID_BYTES)
   )}) = decode(${keyIdBytes(keyId).toString("hex")}, 'hex')`;
 
 const lookupColumns = (spec: AnySealedTable) => Object.keys(spec.lookups ?? {});
@@ -34,10 +32,10 @@ const lookupColumns = (spec: AnySealedTable) => Object.keys(spec.lookups ?? {});
 const onKey = (spec: AnySealedTable, keyId: DataKeyId): SQL | undefined =>
   or(
     ...Object.keys(spec.cells).map((cell) =>
-      keyIdAt(columnOf(spec.table, cell), ENVELOPE_KEY_AT, keyId)
+      keyIdAt(columnOf(spec.table, cell), ENVELOPE_KEY_ID_OFFSET, keyId)
     ),
     ...lookupColumns(spec).map((column) =>
-      keyIdAt(columnOf(spec.table, column), LOOKUP_KEY_AT, keyId)
+      keyIdAt(columnOf(spec.table, column), LOOKUP_KEY_ID_OFFSET, keyId)
     )
   );
 
