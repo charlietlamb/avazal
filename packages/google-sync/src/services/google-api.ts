@@ -28,7 +28,8 @@ const unlessUnauthorized =
 export const authorizedClient = <Id>(
   http: HttpClient.HttpClient,
   tokens: GoogleTokens<Id>,
-  service: string
+  service: string,
+  timeout: Duration.Duration
 ) => {
   const send =
     (request: HttpClientRequest.HttpClientRequest) =>
@@ -51,7 +52,12 @@ export const authorizedClient = <Id>(
             Effect.flatMap(send(request)),
             Effect.flatMap(unlessUnauthorized(() => new AuthRevoked()))
           )
-      )
+      ),
+      Effect.timeoutFail({
+        duration: timeout,
+        onTimeout: () =>
+          new Transient({ reason: `${service} request timed out` }),
+      })
     );
 };
 

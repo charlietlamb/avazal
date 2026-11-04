@@ -114,6 +114,7 @@ const FakeConfigs = Layer.effectContext(
       Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
       Layer.succeed(CalendarConfig, {
         apiUrl: fake.baseUrl,
+        requestTimeout: Duration.infinity,
         webhookUrl: Option.some(CALENDAR_WEBHOOK),
       }),
       Layer.succeed(GmailConfig, {

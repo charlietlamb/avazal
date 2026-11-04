@@ -11,7 +11,7 @@ import { MailTokensLive } from "@avazal/mail/mail-tokens";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { Clock, Effect, Layer, Option } from "effect";
+import { Clock, Duration, Effect, Layer, Option } from "effect";
 import type { CalendarJob } from "../src/domain/jobs";
 import { CalendarsLive } from "../src/repositories/calendars";
 import { CalendarEventsLive } from "../src/repositories/events";
@@ -32,6 +32,7 @@ const CalendarConfigFromFake = Layer.effect(
   CalendarConfig,
   Effect.map(GmailFake, (fake) => ({
     apiUrl: fake.baseUrl,
+    requestTimeout: Duration.seconds(30),
     webhookUrl: Option.some(`${fake.baseUrl}/__test/calendar-webhook`),
   }))
 );

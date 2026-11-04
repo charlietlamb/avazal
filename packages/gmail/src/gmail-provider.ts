@@ -105,7 +105,7 @@ export const makeGmailProvider = Effect.gen(function* () {
   const tokens = yield* MailTokens;
   const quota = yield* GmailQuota;
   const revoke = revokeAccess(http, config, tokens);
-  const client = authorizedClient(http, tokens, "gmail");
+  const client = authorizedClient(http, tokens, "gmail", config.requestTimeout);
   const api = `${config.gmailApiUrl}${API_PATH}`;
 
   const mailbox = (
@@ -113,12 +113,7 @@ export const makeGmailProvider = Effect.gen(function* () {
     priority: Priority
   ): ProviderMailbox => {
     const authorized = (request: HttpClientRequest.HttpClientRequest) =>
-      client(accountId, request).pipe(
-        Effect.timeoutFail({
-          duration: config.requestTimeout,
-          onTimeout: () => new Transient({ reason: "gmail request timed out" }),
-        })
-      );
+      client(accountId, request);
 
     const readBody = (response: HttpClientResponse.HttpClientResponse) =>
       response.text.pipe(

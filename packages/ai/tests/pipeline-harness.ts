@@ -121,6 +121,7 @@ const CalendarConfigFromFake = Layer.effect(
   CalendarConfig,
   Effect.map(GmailFake, (fake) => ({
     apiUrl: fake.baseUrl,
+    requestTimeout: Duration.seconds(30),
     webhookUrl: Option.none(),
   }))
 );

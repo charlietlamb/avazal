@@ -38,6 +38,7 @@ const DEFAULT_RETRY_AFTER = Duration.seconds(30);
 
 export interface CalendarConfigShape {
   readonly apiUrl: string;
+  readonly requestTimeout: Duration.Duration;
   readonly webhookUrl: Option.Option<string>;
 }
 
@@ -50,6 +51,9 @@ export const CalendarConfigLive = Layer.effect(
   Config.all({
     apiUrl: Config.string("GOOGLE_CALENDAR_API_URL").pipe(
       Config.withDefault("https://www.googleapis.com")
+    ),
+    requestTimeout: Config.duration("GOOGLE_CALENDAR_REQUEST_TIMEOUT").pipe(
+      Config.withDefault(Duration.seconds(30))
     ),
     webhookUrl: Config.option(Config.string("GOOGLE_CALENDAR_WEBHOOK_URL")),
   })
@@ -123,7 +127,12 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   const tokens = yield* MailTokens;
   const api = `${config.apiUrl}${CALENDAR_PATH}`;
 
-  const client = authorizedClient(http, tokens, "calendar");
+  const client = authorizedClient(
+    http,
+    tokens,
+    "calendar",
+    config.requestTimeout
+  );
   const authorized = (
     accountId: string,
     request: HttpClientRequest.HttpClientRequest

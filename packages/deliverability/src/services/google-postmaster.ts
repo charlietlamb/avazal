@@ -6,7 +6,7 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Chunk, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Chunk, Duration, Effect, Layer, Option, Schema, Stream } from "effect";
 import type {
   Compliance,
   MetricDefinition,
@@ -24,6 +24,7 @@ import { PostmasterConfig } from "./postmaster-config";
 
 const SCOPE_INSUFFICIENT = "ACCESS_TOKEN_SCOPE_INSUFFICIENT";
 const MAX_STATS_PAGES = 50;
+const REQUEST_TIMEOUT = Duration.seconds(30);
 
 const GoogleDate = Schema.Struct({
   year: Schema.Number,
@@ -127,7 +128,12 @@ export const GooglePostmasterLive = Layer.effect(
     const unavailable = (reason: string) =>
       new PostmasterUnavailable({ reason });
 
-    const client = authorizedClient(http, tokens, "postmaster");
+    const client = authorizedClient(
+      http,
+      tokens,
+      "postmaster",
+      REQUEST_TIMEOUT
+    );
     const authorized = (
       accountId: MailAccountId,
       request: HttpClientRequest.HttpClientRequest
