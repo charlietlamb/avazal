@@ -13,10 +13,16 @@ export const CanvasSnapshot = Schema.Struct({
 });
 export type CanvasSnapshot = typeof CanvasSnapshot.Type;
 
+const BlockId = Schema.NonEmptyString;
 export const CanvasStep = Schema.Union(
   Schema.TaggedStruct("Rename", { title: Schema.String }),
   Schema.TaggedStruct("ReplaceDocument", { markdown: Schema.String }),
-  Schema.TaggedStruct("Append", { markdown: Schema.NonEmptyString })
+  Schema.TaggedStruct("Append", { markdown: Schema.NonEmptyString }),
+  Schema.TaggedStruct("ReplaceBlock", { id: BlockId, markdown: Schema.String }),
+  Schema.TaggedStruct("InsertAfter", { id: BlockId, markdown: Schema.String }),
+  Schema.TaggedStruct("InsertBefore", { id: BlockId, markdown: Schema.String }),
+  Schema.TaggedStruct("InsertAtStart", { markdown: Schema.String }),
+  Schema.TaggedStruct("DeleteBlock", { id: BlockId })
 );
 export type CanvasStep = typeof CanvasStep.Type;
 
@@ -34,6 +40,8 @@ export const CanvasPlan = Schema.Union(
   Schema.TaggedStruct("Ready", {
     remote: CanvasSnapshot,
     steps: Schema.Array(CanvasStep),
+    expected: Schema.optional(CanvasSnapshot),
+    overwritten: Schema.optional(Schema.Boolean),
   })
 );
 export type CanvasPlan = typeof CanvasPlan.Type;

@@ -107,11 +107,11 @@ it.live(CanvasTestLive)("canvas adversarial model", (it) => {
             ["Unchanged", "Ready", "Unsupported", "Conflict", "Ready"] as const
           )[mode];
           expect(plan._tag).toBe(expectedTag);
-          if (plan._tag === "Ready") {
+          if (plan._tag === "Ready" && mode !== 4) {
             expect(plan.steps).toHaveLength(1);
-            expect(plan.steps[0]?._tag).toBe(
-              mode === 4 ? "ReplaceDocument" : "Append"
-            );
+            expect(plan.steps[0]?._tag).toBe("Append");
+          }
+          if (plan._tag === "Ready") {
             yield* Effect.forEach(plan.steps, (step) =>
               source.applyStep(caller, id, step)
             );
@@ -122,7 +122,9 @@ it.live(CanvasTestLive)("canvas adversarial model", (it) => {
               request.params.canvas_id === id &&
               request.method === "canvases.edit"
           ).length;
-          expect(afterCalls - beforeCalls).toBe(plan._tag === "Ready" ? 1 : 0);
+          expect(afterCalls - beforeCalls).toBe(
+            plan._tag === "Ready" ? plan.steps.length : 0
+          );
           expect(yield* source.read(caller, id)).toEqual(expected);
         }
         expect(modes.size).toBe(5);

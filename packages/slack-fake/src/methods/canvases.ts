@@ -1,4 +1,9 @@
 import { Schema } from "effect";
+import {
+  applyFakeBlockChange,
+  type BlockChange,
+  fakeCanvasHtml,
+} from "../canvas-blocks";
 import { canvasEditError, storedCanvasMarkdown } from "../canvas-markdown";
 import { jsonParam, requiredParam, SlackError, textParam } from "../params";
 import { surfacesOf } from "../surfaces";
@@ -15,14 +20,45 @@ const Content = Schema.Struct({
 });
 const Change = Schema.Union(
   Schema.Struct({
+    operation: Schema.Literal("replace", "insert_after", "insert_before"),
+    section_id: Schema.String,
+    document_content: Content,
+  }),
+  Schema.Struct({
+    operation: Schema.Literal("delete"),
+    section_id: Schema.String,
+  }),
+  Schema.Struct({
     operation: Schema.Literal("rename"),
     title_content: Content,
   }),
   Schema.Struct({
-    operation: Schema.Literal("replace", "insert_at_end"),
+    operation: Schema.Literal("replace", "insert_at_end", "insert_at_start"),
     document_content: Content,
   })
 );
+type Change = typeof Change.Type;
+
+const blockChange = (
+  change: Change,
+  markdown: string
+): BlockChange | undefined => {
+  if (change.operation === "delete") {
+    return change;
+  }
+  if (change.operation === "insert_at_start") {
+    return { operation: "insert_at_start", markdown };
+  }
+  const sectionId = "section_id" in change ? change.section_id : undefined;
+  if (
+    change.operation === "rename" ||
+    change.operation === "insert_at_end" ||
+    sectionId === undefined
+  ) {
+    return;
+  }
+  return { operation: change.operation, section_id: sectionId, markdown };
+};
 const decodeChanges = Schema.decodeUnknownOption(Schema.Array(Change));
 
 const canvasOf = (
@@ -42,11 +78,51 @@ const canvasOf = (
   return { canvas, file };
 };
 
+const contentOf = (change: Change) => {
+  if (change.operation === "rename") {
+    return change.title_content.markdown;
+  }
+  return change.operation === "delete" ? "" : change.document_content.markdown;
+};
+
+type Target = ReturnType<typeof canvasOf>;
+
+const applyChange = (
+  canvas: Target["canvas"],
+  file: Target["file"],
+  change: Change,
+  domain: string
+) => {
+  const source = contentOf(change);
+  if (change.operation === "rename") {
+    canvas.staleTitle =
+      canvas.renameLagReads > 0
+        ? { title: file.title, reads: canvas.renameLagReads }
+        : undefined;
+    file.title = source;
+    return;
+  }
+  const refusal =
+    change.operation === "delete" ? undefined : canvasEditError(source);
+  if (refusal !== undefined) {
+    throw new SlackError(refusal);
+  }
+  const markdown = storedCanvasMarkdown(source, domain);
+  const block = blockChange(change, markdown);
+  if (block !== undefined) {
+    applyFakeBlockChange(canvas, block);
+  } else if (change.operation === "insert_at_end") {
+    canvas.markdown += `\n\n${markdown}`;
+  } else {
+    canvas.markdown = markdown;
+  }
+};
+
 export const canvasMethods: MethodFamily = {
   "canvases.getContent": userMethod((context, caller) => {
     const { canvas, file } = canvasOf(context, caller, "canvases:read");
     if (textParam(context.params, "content_type") === "html") {
-      return { content: new TextDecoder().decode(file.bytes) };
+      return { content: fakeCanvasHtml(canvas, file.title) };
     }
     const stale = canvas.staleTitle;
     if (stale !== undefined) {
@@ -71,31 +147,7 @@ export const canvasMethods: MethodFamily = {
     if (!change) {
       throw new SlackError("invalid_arguments");
     }
-    const markdown =
-      change.operation === "rename"
-        ? change.title_content.markdown
-        : storedCanvasMarkdown(
-            change.document_content.markdown,
-            context.state.workspace.team.domain
-          );
-    const refusal =
-      change.operation === "rename"
-        ? undefined
-        : canvasEditError(change.document_content.markdown);
-    if (refusal !== undefined) {
-      throw new SlackError(refusal);
-    }
-    if (change.operation === "rename") {
-      canvas.staleTitle =
-        canvas.renameLagReads > 0
-          ? { title: file.title, reads: canvas.renameLagReads }
-          : undefined;
-      file.title = markdown;
-    } else if (change.operation === "insert_at_end") {
-      canvas.markdown += `\n\n${markdown}`;
-    } else {
-      canvas.markdown = markdown;
-    }
+    applyChange(canvas, file, change, context.state.workspace.team.domain);
     canvas.updated = Math.floor(context.now / 1000);
     canvas.lastEditor = caller.userId;
     context.emit({

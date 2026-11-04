@@ -3,6 +3,7 @@ import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import type { Database } from "@avazal/db/client";
 import type {
   DocumentSnapshot,
+  DocumentSourceStep,
   DocumentWritePlan,
 } from "@avazal/schema/document-sync";
 import {
@@ -36,6 +37,22 @@ interface Controls {
   readonly remote: Ref.Ref<DocumentSnapshot>;
   readonly writes: Ref.Ref<number>;
 }
+const applied = (
+  current: DocumentSnapshot,
+  step: DocumentSourceStep
+): DocumentSnapshot => {
+  switch (step._tag) {
+    case "Rename":
+      return { ...current, title: step.title };
+    case "Append":
+      return { ...current, markdown: current.markdown + step.markdown };
+    case "ReplaceDocument":
+      return { ...current, markdown: step.markdown };
+    default:
+      throw new Error(`The sync harness does not model ${step._tag}`);
+  }
+};
+
 export const source = {
   provider: "test",
   workspaceId: "local",
@@ -135,17 +152,7 @@ export const runSync = <A, E>(
                   reason: "Request timed out while still pending remotely",
                 });
               }
-              yield* Ref.update(remote, (current) =>
-                step._tag === "Rename"
-                  ? { ...current, title: step.title }
-                  : {
-                      ...current,
-                      markdown:
-                        step._tag === "Append"
-                          ? current.markdown + step.markdown
-                          : step.markdown,
-                    }
-              );
+              yield* Ref.update(remote, (current) => applied(current, step));
               yield* yield* Ref.get(afterWrite);
               if ((yield* Ref.get(mode)) !== "normal") {
                 return yield* new DocumentStorageFailed({

@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Schedule, Schema } from "effect";
+import { canvasBlockPlan } from "./canvas-block-plan";
 import {
   type CanvasPlan,
   type CanvasSnapshot,
@@ -9,6 +10,7 @@ import {
   sameCanvas,
   verifiesCanvas,
 } from "./canvas-contract";
+import { canvasWriteIssue } from "./canvas-profile";
 import { SlackConfig } from "./config";
 import { Empty } from "./schemas/responses";
 import { SurfaceFileInfo } from "./schemas/surfaces";
@@ -30,6 +32,55 @@ const headingSettles = Schedule.recurWhile<Fetched>(
 );
 
 type Call<A> = Effect.Effect<A, WireError>;
+
+const markdownContent = (markdown: string) => ({ type: "markdown", markdown });
+
+const canvasChange = (step: CanvasStep) => {
+  switch (step._tag) {
+    case "Rename":
+      return {
+        operation: "rename",
+        title_content: markdownContent(step.title),
+      };
+    case "ReplaceDocument":
+      return {
+        operation: "replace",
+        document_content: markdownContent(step.markdown),
+      };
+    case "Append":
+      return {
+        operation: "insert_at_end",
+        document_content: markdownContent(step.markdown),
+      };
+    case "ReplaceBlock":
+      return {
+        operation: "replace",
+        section_id: step.id,
+        document_content: markdownContent(step.markdown),
+      };
+    case "InsertAfter":
+      return {
+        operation: "insert_after",
+        section_id: step.id,
+        document_content: markdownContent(step.markdown),
+      };
+    case "InsertBefore":
+      return {
+        operation: "insert_before",
+        section_id: step.id,
+        document_content: markdownContent(step.markdown),
+      };
+    case "InsertAtStart":
+      return {
+        operation: "insert_at_start",
+        document_content: markdownContent(step.markdown),
+      };
+    case "DeleteBlock":
+      return { operation: "delete", section_id: step.id };
+    default:
+      return step satisfies never;
+  }
+};
 interface CanvasSource {
   readonly access: (caller: Caller, id: string) => Call<void>;
   readonly applyStep: (
@@ -49,6 +100,29 @@ interface CanvasSource {
     expected: CanvasSnapshot
   ) => Call<{ readonly matches: boolean; readonly snapshot: CanvasSnapshot }>;
 }
+
+const wholePlan = (
+  input: CanvasWriteRequest,
+  remote: CanvasSnapshot,
+  options: { readonly richWrites: boolean }
+): CanvasPlan => {
+  const { base, local } = input;
+  if (!sameCanvas(remote, base)) {
+    return { _tag: "Conflict", remote };
+  }
+  const steps: CanvasStep[] = [];
+  if (local.markdown !== base.markdown) {
+    const body = canvasBodyStep(input, options);
+    if (body._tag === "Refused") {
+      return { _tag: "Unsupported", reason: body.reason };
+    }
+    steps.push(body.step);
+  }
+  if (local.title !== base.title) {
+    steps.push({ _tag: "Rename", title: local.title });
+  }
+  return { _tag: "Ready", remote, steps };
+};
 
 export class SlackCanvasSource extends Context.Tag(
   "@avazal/slack/CanvasSource"
@@ -109,6 +183,51 @@ export const SlackCanvasSourceLive = Layer.effect(
           Effect.annotateLogs({ canvasId: id })
         );
 
+    const blocks = (
+      caller: Caller,
+      id: string,
+      input: CanvasWriteRequest,
+      remote: CanvasSnapshot
+    ) =>
+      Effect.gen(function* () {
+        const { content } = yield* wire.call(
+          "canvases.getContent",
+          { canvas_id: id, content_type: "html" },
+          Content,
+          caller
+        );
+        const planned = canvasBlockPlan({
+          base: input.base.markdown,
+          local: input.local.markdown,
+          remote: remote.markdown,
+          html: content,
+        });
+        if (planned._tag === "Unmapped") {
+          return;
+        }
+        const issue = planned.steps
+          .flatMap((step) => ("markdown" in step ? [step.markdown] : []))
+          .map((markdown) =>
+            canvasWriteIssue(markdown, { richWrites: canvasRichWrites })
+          )
+          .find((found) => found !== undefined);
+        if (issue !== undefined) {
+          return {
+            _tag: "Unsupported",
+            reason: `${issue}. Your draft is preserved.`,
+          } as const;
+        }
+        return planned.steps.length === 0
+          ? ({ _tag: "Unchanged", remote } as const)
+          : ({
+              _tag: "Ready",
+              remote,
+              steps: planned.steps,
+              expected: { title: remote.title, markdown: planned.expected },
+              overwritten: planned.overwritten,
+            } as const);
+      });
+
     const plan: CanvasSource["plan"] = (caller, id, input) =>
       Effect.gen(function* () {
         const { base, local } = input;
@@ -116,39 +235,21 @@ export const SlackCanvasSourceLive = Layer.effect(
         if (verifiesCanvas(remote, local) || sameCanvas(base, local)) {
           return { _tag: "Unchanged", remote } as const;
         }
-        if (!sameCanvas(remote, base)) {
-          return { _tag: "Conflict", remote } as const;
+        const byBlock =
+          input.bodyWrite === "replace-document" && local.title === base.title
+            ? yield* blocks(caller, id, input, remote)
+            : undefined;
+        if (byBlock !== undefined) {
+          return byBlock;
         }
-        const steps: CanvasStep[] = [];
-        if (local.markdown !== base.markdown) {
-          const body = canvasBodyStep(input, {
-            richWrites: canvasRichWrites,
-          });
-          if (body._tag === "Refused") {
-            return { _tag: "Unsupported", reason: body.reason } as const;
-          }
-          steps.push(body.step);
-        }
-        if (local.title !== base.title) {
-          steps.push({ _tag: "Rename", title: local.title });
-        }
-        return { _tag: "Ready", remote, steps } as const;
+        return wholePlan(input, remote, { richWrites: canvasRichWrites });
       }).pipe(
         Effect.withSpan("SlackCanvasSource.plan"),
         Effect.annotateLogs({ canvasId: id })
       );
 
     const applyStep: CanvasSource["applyStep"] = (caller, id, step) => {
-      const change =
-        step._tag === "Rename"
-          ? {
-              operation: "rename",
-              title_content: { type: "markdown", markdown: step.title },
-            }
-          : {
-              operation: step._tag === "Append" ? "insert_at_end" : "replace",
-              document_content: { type: "markdown", markdown: step.markdown },
-            };
+      const change = canvasChange(step);
       return wire
         .call(
           "canvases.edit",

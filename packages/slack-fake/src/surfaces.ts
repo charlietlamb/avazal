@@ -1,4 +1,5 @@
 import { Clock, Effect } from "effect";
+import type { FakeCanvasBlocks } from "./canvas-blocks";
 import { SlackError } from "./params";
 import {
   type JsonObject,
@@ -16,6 +17,7 @@ export interface FakeBookmark {
 }
 
 interface FakeCanvas {
+  blocks: FakeCanvasBlocks;
   exportMarkdown: string | undefined;
   readonly id: string;
   lastEditor: string;
@@ -189,6 +191,7 @@ export const makeSurfaceOperations = (
         const html = new TextEncoder().encode(input.html);
         addFile(id, input, now, html.buffer, "text/html");
         surfaces.canvases.set(id, {
+          blocks: { ids: [], next: 0 },
           markdown: input.markdown ?? "",
           exportMarkdown: input.exportMarkdown,
           loseNextResponse: input.loseNextResponse ?? false,

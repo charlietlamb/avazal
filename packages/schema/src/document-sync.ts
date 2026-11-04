@@ -19,16 +19,24 @@ export const DocumentSnapshot = Schema.Struct({
   markdown: Markdown,
 });
 export type DocumentSnapshot = typeof DocumentSnapshot.Type;
+const BlockId = Schema.NonEmptyString;
 export const DocumentSourceStep = Schema.Union(
   Schema.TaggedStruct("ReplaceDocument", { markdown: Markdown }),
   Schema.TaggedStruct("Append", { markdown: Markdown }),
-  Schema.TaggedStruct("Rename", { title: Schema.String })
+  Schema.TaggedStruct("Rename", { title: Schema.String }),
+  Schema.TaggedStruct("ReplaceBlock", { id: BlockId, markdown: Markdown }),
+  Schema.TaggedStruct("InsertAfter", { id: BlockId, markdown: Markdown }),
+  Schema.TaggedStruct("InsertBefore", { id: BlockId, markdown: Markdown }),
+  Schema.TaggedStruct("InsertAtStart", { markdown: Markdown }),
+  Schema.TaggedStruct("DeleteBlock", { id: BlockId })
 );
 export type DocumentSourceStep = typeof DocumentSourceStep.Type;
 export const DocumentWritePlan = Schema.Union(
   Schema.TaggedStruct("Ready", {
     remote: DocumentSnapshot,
     steps: Schema.Array(DocumentSourceStep),
+    expected: Schema.optional(DocumentSnapshot),
+    overwritten: Schema.optional(Schema.Boolean),
   }),
   Schema.TaggedStruct("Unchanged", { remote: DocumentSnapshot }),
   Schema.TaggedStruct("Conflict", { remote: DocumentSnapshot }),
