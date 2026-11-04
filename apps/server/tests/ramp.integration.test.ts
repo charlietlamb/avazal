@@ -62,7 +62,6 @@ it.live(Harness, 120_000)("warm-up pace", (it) => {
       Effect.gen(function* () {
         const call = yield* signedIn;
         yield* turnOnWarmUp(call);
-        const started = Date.now();
         const accepted = yield* Effect.forEach(
           Array.from({ length: NEW_CONTACTS - 1 }, (_, index) => index),
           (index) => sendToNewContact(call, index)
@@ -87,7 +86,8 @@ it.live(Harness, 120_000)("warm-up pace", (it) => {
         expect(checked.body.warnings[0].message).toBe(
           "You've written to 20 new people today, past this week's warm-up pace of 20. It still sends now."
         );
-        const startOfDay = Math.floor(started / DAY_MS) * DAY_MS;
+        const firstSendAt = Date.parse(accepted[0]?.body.sendAt ?? "");
+        const startOfDay = Math.floor(firstSendAt / DAY_MS) * DAY_MS;
         expect(
           health.body.flatMap((domain: { ramps: unknown[] }) => domain.ramps)
         ).toEqual([
