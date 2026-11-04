@@ -67,7 +67,18 @@ All probes used a throwaway canvas created and deleted by Parity Tester through 
 
 Move to B only if teammates often type in the same paragraph in Avazal at the same moment. A's block model and presence carry over to B unchanged.
 
-## Decisions for Charlie
+## Decisions, 4 November
+
+| Question | Answer |
+| - | - |
+| Source of truth | Yjs in Avazal, with Slack as a mirror. |
+| Transport | SSE and POST on the existing hub. Yjs updates are sealed in Postgres and signalled by id. No new service. |
+| Slack's internal protocol | Official paths only for now. "Editing in Slack" markers come from `file_change.user_id`. |
+| Existing unpublished drafts | Sync on next open, merged paragraph by paragraph. Real conflicts go to Sync paused. |
+| Same-paragraph conflicts | The last edit wins. The other version stays in history, with a Restore toast. |
+| Rollout | Two PRs. PR 1 removes Publish, adds block-level auto-sync to Slack, live Slack-to-Avazal refresh and "editing in Slack" markers. PR 2 adds Yjs co-editing and Avazal cursors on top of the same Slack mirror. |
+
+## Questions asked
 
 1. Source of truth: A (Slack, block sync) now, B later only if needed? Recommended: yes.
 2. Slack's internal canvas protocol: use the desktop session read-only for "who's in this canvas" and which block they're on, behind a flag and reusing #144's gateway socket, never for writes? Or official paths only, giving "edited in Slack · just now" highlights but no live Slack presence? Recommended: official only for v1; add internal presence later behind a flag once #144's socket has proven stable.
