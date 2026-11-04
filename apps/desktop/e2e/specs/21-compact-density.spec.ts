@@ -57,6 +57,16 @@ for (const theme of ["light", "dark"] as const) {
     await expect(avatar).toHaveCSS("width", "32px");
     await expect(avatar).toHaveCSS("height", "32px");
     await expect(avatar).toHaveCSS("border-radius", "8px");
+    const drop = await avatar.evaluate((element) => {
+      const header = element
+        .closest("[data-message]")
+        ?.querySelector("[data-message-header]");
+      return (
+        element.getBoundingClientRect().top -
+        (header?.getBoundingClientRect().top ?? 0)
+      );
+    });
+    expect(drop).toBe(1);
     await expect(
       sidebar
         .locator("[data-sidebar=menu-button]")

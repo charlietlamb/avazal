@@ -24,7 +24,7 @@ const remoteRoot = `/Users/runner/workspaces/avazal-e2e-${runId}`;
 const remoteBundle = `${remoteRoot}.bundle`;
 const remoteResults = `${remoteRoot}-results.tgz`;
 const remotePath =
-  "$HOME/.bun/bin:$HOME/.local/bin:$HOME/.local/node/bin:/opt/homebrew/bin:/opt/homebrew/opt/postgresql@14/bin:$PATH";
+  "$HOME/.bun/bin:$HOME/.local/bin:$HOME/.local/node/bin:/opt/homebrew/opt/postgresql@17/bin:/opt/homebrew/bin:$PATH";
 
 const POLL_MS = 10_000;
 const LOG_TAIL_BYTES = 40_000;

@@ -55,9 +55,15 @@ if ! command -v nsc >/dev/null 2>&1; then
   curl -fsSL https://get.namespace.so/cloud/install.sh | NS_INSTALL_DIR="$HOME/.local/bin" sh >/dev/null
 fi
 
-if [ "$(uname -s)" = Darwin ] && ! command -v pg_ctl >/dev/null 2>&1 \
-  && ! ls /opt/homebrew/opt/postgresql@*/bin/pg_ctl >/dev/null 2>&1; then
-  brew install -q postgresql@17 >/dev/null
+pg_major() {
+  "$1" --version 2>/dev/null | grep -oE '[0-9]+' | head -1
+}
+
+if [ "$(uname -s)" = Darwin ] && ! ls /opt/homebrew/opt/postgresql@1[5-9]/bin/pg_ctl >/dev/null 2>&1; then
+  current_pg="$(command -v pg_ctl || true)"
+  if [ -z "$current_pg" ] || [ "$(pg_major "$current_pg")" -lt 15 ]; then
+    HOMEBREW_NO_AUTO_UPDATE=1 brew install -q postgresql@17 >/dev/null
+  fi
 fi
 
 bun install --frozen-lockfile

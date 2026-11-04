@@ -18,7 +18,7 @@ PIDS=()
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    for log in seed-chat gmail slack server web; do
+    for log in migrate seed-chat gmail slack server web; do
       echo "--- $log.log" >&2
       tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
     done

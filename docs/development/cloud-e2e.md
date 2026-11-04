@@ -58,7 +58,7 @@ Revocable tokens (`nsc token create`, `nsrt_…`) can list and start Devboxes bu
 1. Service account `namespace-e2e@avazal-e2e.iam.gserviceaccount.com`; its key is `GCP_SA_KEY_JSON`.
 2. Namespace trust relationship `tr_10ja8gdf2tvt4`: issuer `https://accounts.google.com`, subject `115287231807452871310`, audience `federation.namespaceapis.com`, grants `devbox:*`, `devbox/image:fetch,list,wire`, `instance:get,ssh,exec,dial_host,wait,resume` and `ingress:access`. Without the instance and ingress grants the gateway returns 403.
 3. `scripts/e2e/namespace-login.ts` signs a Google ID token for that audience and runs `nsc auth exchange-oidc-token` (default 6 hours, 24 hours maximum).
-4. `scripts/e2e/mac.ts` uses `@namespacelabs/sdk` under Node (the SDK's WebSocket gateway fails under Bun). It bundles `HEAD`, runs `scripts/cloud/setup.sh` and the selected specs on the Devbox, saves a desktop screenshot and downloads `test-results` to `apps/desktop/e2e/test-results/mac`.
+4. `scripts/e2e/mac.ts` uses `@namespacelabs/sdk` under Node (the SDK's WebSocket gateway fails under Bun). It bundles `HEAD`, runs `scripts/cloud/setup.sh` and the selected specs on the Devbox, saves a desktop screenshot and downloads `test-results` to `apps/desktop/e2e/test-results/mac`. Migrations need Postgres 15 or later (`UNIQUE NULLS NOT DISTINCT`), so `setup.sh` installs `postgresql@17` on a Mac that only has an older one, and `mac.ts` puts it first on the Devbox `PATH`.
 
 Devboxes are private to their creator unless created with workspace access, and the workspace allows one Devbox per user. `avazal-e2e-mac` was created by the federated identity with workspace access, so both CI and Charlie can use it. The `devbox` CLI ignores token files; use the SDK or `nsc`.
 
