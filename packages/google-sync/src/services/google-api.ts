@@ -1,9 +1,19 @@
 import {
   type HttpClient,
+  type HttpClientError,
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Clock, Data, Duration, Effect, Redacted, Schedule } from "effect";
+import {
+  Clock,
+  Data,
+  Duration,
+  Effect,
+  ParseResult,
+  Redacted,
+  Schedule,
+  Schema,
+} from "effect";
 import { AuthRevoked, Transient } from "../domain/errors";
 import { TOKEN_REFRESH_FAILED } from "../domain/sync-resource";
 
@@ -15,6 +25,31 @@ export interface GoogleTokens<Id> {
   readonly accessToken: TokenLookup<Id>;
   readonly refreshAccessToken: TokenLookup<Id>;
 }
+
+type GoogleFailure = HttpClientError.HttpClientError | ParseResult.ParseError;
+
+/* Parse issues are logged by path only, so a payload never reaches the log. */
+const failureDetail = (error: GoogleFailure) =>
+  ParseResult.isParseError(error)
+    ? ParseResult.ArrayFormatter.formatErrorSync(error)
+        .map((issue) => `${issue._tag} at ${issue.path.join(".") || "root"}`)
+        .join(", ")
+    : error.reason;
+
+export const logGoogleFailure = (message: string) => (error: GoogleFailure) =>
+  Effect.logWarning(message).pipe(
+    Effect.annotateLogs({ error: error._tag, detail: failureDetail(error) })
+  );
+
+export const decodeGoogleJson = <A, I>(
+  schema: Schema.Schema<A, I>,
+  body: string,
+  reason: string
+) =>
+  Schema.decodeUnknown(Schema.parseJson(schema))(body).pipe(
+    Effect.tapError(logGoogleFailure(reason)),
+    Effect.mapError(() => new Transient({ reason }))
+  );
 
 class Unauthorized extends Data.TaggedError("Unauthorized") {}
 
@@ -37,6 +72,7 @@ export const authorizedClient = <Id>(
       http
         .execute(HttpClientRequest.bearerToken(request, Redacted.value(token)))
         .pipe(
+          Effect.tapError(logGoogleFailure(`${service} request failed`)),
           Effect.mapError(
             () => new Transient({ reason: `${service} request failed` })
           )

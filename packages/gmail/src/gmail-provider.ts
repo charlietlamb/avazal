@@ -1,7 +1,9 @@
 import { Transient } from "@avazal/google-sync/errors";
 import {
   authorizedClient,
+  decodeGoogleJson,
   isRetryableTransient,
+  logGoogleFailure,
   transientBackoff,
 } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
@@ -23,7 +25,14 @@ import {
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { Array as Arr, Clock, Effect, Layer, Option, Schema } from "effect";
+import {
+  Array as Arr,
+  Clock,
+  Effect,
+  Layer,
+  Option,
+  type Schema,
+} from "effect";
 import {
   type AttachmentPart,
   listedAttachments,
@@ -70,11 +79,7 @@ const transientRetry = {
 };
 
 const decodeJson = <A, I>(schema: Schema.Schema<A, I>, body: string) =>
-  Schema.decodeUnknown(Schema.parseJson(schema))(body).pipe(
-    Effect.mapError(
-      () => new Transient({ reason: "gmail response undecodable" })
-    )
-  );
+  decodeGoogleJson(schema, body, "gmail response undecodable");
 
 const notFoundAsTransient =
   (what: string) =>
@@ -117,6 +122,7 @@ export const makeGmailProvider = Effect.gen(function* () {
 
     const readBody = (response: HttpClientResponse.HttpClientResponse) =>
       response.text.pipe(
+        Effect.tapError(logGoogleFailure("gmail body unread")),
         Effect.mapError(() => new Transient({ reason: "gmail body unread" })),
         Effect.timeoutFail({
           duration: config.requestTimeout,

@@ -1,5 +1,10 @@
 import { RateLimited, Transient } from "@avazal/google-sync/errors";
-import { authorizedClient, retryAfter } from "@avazal/google-sync/google-api";
+import {
+  authorizedClient,
+  decodeGoogleJson,
+  logGoogleFailure,
+  retryAfter,
+} from "@avazal/google-sync/google-api";
 import {
   errorReasons,
   isRateLimited,
@@ -105,6 +110,7 @@ const Written = Schema.Struct({ id: Schema.String, etag: Schema.String });
 
 const GONE = new Set([404, 410]);
 const ETAG_MISMATCH = 412;
+const UNREADABLE = "calendar response unreadable";
 
 const queryParams = (query: EventsQuery, pageToken: Option.Option<string>) => ({
   maxResults: String(PAGE_SIZE),
@@ -164,12 +170,11 @@ export const makeGoogleCalendar = Effect.gen(function* () {
           reason: `calendar responded ${response.status}`,
         });
       }
-      return yield* response.json.pipe(
-        Effect.flatMap(Schema.decodeUnknown(schema)),
-        Effect.mapError(
-          () => new Transient({ reason: "calendar response unreadable" })
-        )
+      const body = yield* response.text.pipe(
+        Effect.tapError(logGoogleFailure(UNREADABLE)),
+        Effect.mapError(() => new Transient({ reason: UNREADABLE }))
       );
+      return yield* decodeGoogleJson(schema, body, UNREADABLE);
     });
 
   const eventsUrl = (calendarId: string) =>
