@@ -1,6 +1,7 @@
 import { permits } from "@avazal/schema/access/org-permissions";
 import type { OrganizationSettings } from "@avazal/schema/organization";
 import { apiErrorTag } from "@/lib/api";
+import { brandDomain } from "@/settings/brand-refresh";
 
 export interface DomainJoinView {
   readonly checked: boolean;
@@ -18,7 +19,7 @@ export const domainJoinView = (
   settings: OrganizationSettings
 ): DomainJoinView => {
   const manager = permits(settings.role, { organization: ["update"] });
-  const domain = settings.autoJoinDomain ?? settings.eligibleDomain;
+  const domain = brandDomain(settings);
   if (domain === null) {
     return {
       checked: false,
