@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   type AccountSignal,
+  isActive,
   type MailAccountStatus,
   type SignalFor,
   transition,
@@ -115,5 +116,21 @@ describe("transition", () => {
       Reconnected: null,
       Disconnect: null,
     });
+  });
+});
+
+describe("isActive", () => {
+  test("only reauth-required and disconnected mailboxes are inactive", () => {
+    const statuses: readonly MailAccountStatus[] = [
+      { _tag: "Connecting" },
+      { _tag: "Backfilling" },
+      { _tag: "Live" },
+      { _tag: "Degraded", reason: "quota" },
+      { _tag: "ReauthRequired" },
+      { _tag: "Disconnected" },
+    ];
+    expect(
+      statuses.filter((status) => !isActive(status)).map(({ _tag }) => _tag)
+    ).toEqual(["ReauthRequired", "Disconnected"]);
   });
 });

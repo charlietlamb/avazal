@@ -10,7 +10,7 @@ import {
   withSyncSignals,
 } from "@avazal/google-sync/sync-runner";
 import { Context, Effect, Layer } from "effect";
-import type { MailAccountId } from "../domain/account";
+import { isActive, type MailAccountId } from "../domain/account";
 import type { ProviderUnavailable } from "../domain/errors";
 import type { MailMessageId } from "../domain/events";
 import type { DeliveryReports } from "../ports/delivery-reports";
@@ -27,7 +27,6 @@ import {
 import { hydrate, notifyReady } from "./hydrate-messages";
 import { pushChanges } from "./push-changes";
 import { sweepUnpushed } from "./sweep-stale";
-import { isActive } from "./sync-deps";
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
 type Dependencies = GmailDependencies | ReadyMessages | DeliveryReports;

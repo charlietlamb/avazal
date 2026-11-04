@@ -1,9 +1,10 @@
+import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { Transient } from "@avazal/google-sync/errors";
 import { and, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { toMailAccountId } from "../domain/account";
+import { INACTIVE_STATUSES, toMailAccountId } from "../domain/account";
 import { MailJobs } from "./mail-jobs";
 
 export const GmailNotification = Schema.Struct({
@@ -38,12 +39,9 @@ export const NotifyMailboxLive = Layer.effect(
                 .from(mailAccount)
                 .where(
                   and(
-                    eq(mailAccount.provider, "gmail"),
+                    eq(mailAccount.provider, GMAIL_PROVIDER_ID),
                     eq(mailAccount.email, notification.emailAddress),
-                    notInArray(mailAccount.status, [
-                      "ReauthRequired",
-                      "Disconnected",
-                    ])
+                    notInArray(mailAccount.status, [...INACTIVE_STATUSES])
                   )
                 ),
             catch: () => new Transient({ reason: "account lookup failed" }),

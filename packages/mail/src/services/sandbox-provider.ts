@@ -16,7 +16,7 @@ import type {
   ProviderMessage,
 } from "../ports/mail-provider";
 import { MailStore } from "../repositories/mail-store";
-import { newIdsFor } from "./sync-deps";
+import { newIdsFor } from "./new-ids";
 
 export const SANDBOX_PROVIDER_ID = "sandbox";
 export const SANDBOX_CURSOR: SyncCursor = { _tag: "Sandbox", historyId: 0n };

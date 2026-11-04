@@ -4,7 +4,7 @@ import { MailProvider } from "../ports/mail-provider";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 import type { PendingChange } from "../repositories/pending-changes";
 import { MailJobs } from "./mail-jobs";
-import { newIdsFor } from "./sync-deps";
+import { newIdsFor } from "./new-ids";
 
 const PUSH_LIMIT = 5000;
 

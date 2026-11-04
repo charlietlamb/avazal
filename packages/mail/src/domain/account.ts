@@ -24,6 +24,16 @@ export const SYNCING_STATUSES = [
   "Degraded",
 ] as const satisfies readonly StatusTag[];
 
+export const INACTIVE_STATUSES = [
+  "ReauthRequired",
+  "Disconnected",
+] as const satisfies readonly StatusTag[];
+
+const inactive: ReadonlySet<StatusTag> = new Set(INACTIVE_STATUSES);
+
+export const isActive = (status: MailAccountStatus) =>
+  !inactive.has(status._tag);
+
 export const AccountSignal = Schema.Union(
   Schema.TaggedStruct("BackfillStarted", {}),
   Schema.TaggedStruct("BackfillCompleted", {}),

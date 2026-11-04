@@ -16,7 +16,7 @@ import {
 } from "../repositories/mail-store";
 import { hydrate, notifyReady } from "./hydrate-messages";
 import { MailJobs } from "./mail-jobs";
-import { newIdsFor } from "./sync-deps";
+import { newIdsFor } from "./new-ids";
 
 const BACKFILL_WINDOW = Duration.days(30);
 const PAGE_SIZE = 100;

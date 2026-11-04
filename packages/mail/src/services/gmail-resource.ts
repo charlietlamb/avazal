@@ -19,14 +19,14 @@ import {
   Option,
   Stream,
 } from "effect";
-import type { MailAccountId } from "../domain/account";
+import { isActive, type MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../domain/errors";
 import { MailProvider } from "../ports/mail-provider";
 import { MailAccounts } from "../repositories/mail-accounts";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";
 import { MailJobs } from "./mail-jobs";
-import { isActive, newIdsFor } from "./sync-deps";
+import { newIdsFor } from "./new-ids";
 
 const RESYNC_WINDOW = Duration.days(7);
 const HYDRATE_BATCH = 100;
