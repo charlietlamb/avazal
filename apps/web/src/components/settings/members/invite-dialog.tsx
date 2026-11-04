@@ -5,18 +5,15 @@ import {
   inviteEmailValidator,
 } from "@/settings/invite-form";
 import { useInviteForm } from "@/settings/use-invite-form";
-import type { MemberActions } from "@/settings/use-members";
 
 export function InviteDialog({
-  invite,
   onClose,
   open,
 }: {
-  readonly invite: MemberActions["invite"];
   readonly onClose: () => void;
   readonly open: boolean;
 }) {
-  const { failure, form } = useInviteForm({ invite, onSent: onClose });
+  const { failure, form } = useInviteForm({ onSent: onClose });
   return (
     <BaseDialog
       description="They'll get an email with a link to join this workspace."
