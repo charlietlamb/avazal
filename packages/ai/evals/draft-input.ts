@@ -1,7 +1,7 @@
-import { displayName } from "../src/domain/address";
 import { type DraftRequest, draftRequest } from "../src/domain/draft-request";
 import { pickExamples } from "../src/domain/examples";
 import type { Address } from "../src/domain/facts";
+import { toPromptMessage } from "../src/domain/prompt-thread";
 import type { DraftCase } from "./draft-case";
 
 const EXAMPLE_SPACING_MS = 60_000;
@@ -23,12 +23,14 @@ const exampleCandidates = (testCase: DraftCase) =>
 
 export const draftInput = (testCase: DraftCase): DraftRequest => {
   const ownerEmail = testCase.owner.email.toLowerCase();
-  const thread = testCase.thread.map((message) => ({
-    at: message.sentAt,
-    from: displayName(message.from),
-    fromOwner: message.from.email.toLowerCase() === ownerEmail,
-    text: message.body,
-  }));
+  const thread = testCase.thread.map((message) =>
+    toPromptMessage({
+      at: message.sentAt,
+      fromAddress: formatAddress(message.from),
+      fromOwner: message.from.email.toLowerCase() === ownerEmail,
+      text: message.body,
+    })
+  );
   const sender = testCase.thread.findLast(
     (message) => message.from.email.toLowerCase() !== ownerEmail
   );

@@ -12,7 +12,7 @@ import { Clock, Config, Effect, Layer, Schema } from "effect";
 import { displayName } from "../src/domain/address";
 import { draftRequest } from "../src/domain/draft-request";
 import { pickExamples } from "../src/domain/examples";
-import type { PromptMessage } from "../src/domain/prompt-thread";
+import { toPromptMessage } from "../src/domain/prompt-thread";
 import { generateChecked } from "../src/services/draft-attempts";
 import { DraftModelLive } from "../src/services/draft-model";
 
@@ -109,6 +109,7 @@ const quote = (text: string) =>
 
 const program = Effect.gen(function* () {
   const owner = yield* Config.string("BACKTEST_OWNER");
+  const ownerEmail = owner.toLowerCase();
   const ownerName = yield* Config.string("BACKTEST_OWNER_NAME").pipe(
     Config.withDefault("")
   );
@@ -121,15 +122,17 @@ const program = Effect.gen(function* () {
   const sections = yield* Effect.forEach(replies, (reply) =>
     Effect.gen(function* () {
       const before = yield* threadBefore(reply);
-      const latestInbound = [...before]
-        .reverse()
-        .find((row) => parseAddress(row.fromAddress).email !== owner);
-      const thread: PromptMessage[] = before.map((row) => ({
-        at: row.at,
-        from: row.fromAddress,
-        fromOwner: parseAddress(row.fromAddress).email === owner,
-        text: row.text,
-      }));
+      const fromOwner = (row: Row) =>
+        parseAddress(row.fromAddress).email.toLowerCase() === ownerEmail;
+      const latestInbound = before.findLast((row) => !fromOwner(row));
+      const thread = before.map((row) =>
+        toPromptMessage({
+          at: row.at,
+          fromAddress: row.fromAddress,
+          fromOwner: fromOwner(row),
+          text: row.text,
+        })
+      );
       const candidates = (yield* otherReplies(reply)).map((row) => ({
         at: row.at,
         text: row.text,
