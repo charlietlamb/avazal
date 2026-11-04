@@ -7,6 +7,7 @@ import { conversationTitle, isDirect } from "@/chat/chat-directory";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { broadcastsOf, slashCommandOf } from "@/chat/composer/send-checks";
+import { useAbsentAgents } from "@/chat/composer/use-absent-agents";
 import { useChatSend } from "@/chat/composer/use-chat-send";
 import {
   type ComposerSubmission,
@@ -47,6 +48,7 @@ export function useConversationComposerSetup({
   const { seed } = useChatWrite();
   const { members } = useChatDirectory();
   const chat = useChatSend(conversation);
+  const offerAbsentAgents = useAbsentAgents(conversation);
   const scheduled = useScheduled(conversation, threadRootId);
   const share = useShareSnippet(conversation, threadRootId, chat);
   const target = threadRootId === null ? "stream" : "thread";
@@ -55,7 +57,7 @@ export function useConversationComposerSetup({
   const draft = useDraftSync(conversation, threadRootId, restore);
   const typing = useTypingSignal(conversation, threadRootId);
   const [held, setHeld] = useState<ComposerSubmission | null>(null);
-  const deliver = (submission: ComposerSubmission) =>
+  const deliver = (submission: ComposerSubmission) => {
     chat.send({
       conversationId: conversation.id,
       threadRootId,
@@ -63,6 +65,8 @@ export function useConversationComposerSetup({
       content: submission.content,
       files: submission.files,
     });
+    offerAbsentAgents(submission.content);
+  };
   const composer = useComposerEngine({
     attach: true,
     conversation,

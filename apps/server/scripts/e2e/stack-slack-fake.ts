@@ -64,6 +64,24 @@ const ROUTES: Readonly<
         url.searchParams.get("ts") ?? ""
       )
     )) ?? null,
+  "GET /app-mentions": ({ fake, run }) => run(fake.appMentions()),
+  "GET /replies": async ({ fake, run, url }) => {
+    const conversation = await run(
+      fake.conversation(url.searchParams.get("channel") ?? "")
+    );
+    return (
+      conversation?.replies.get(url.searchParams.get("ts") ?? "") ?? []
+    ).map((reply) => ({ user: reply.user, text: reply.text }));
+  },
+  "POST /agent": async ({ fake, request, run }) => {
+    const input = (await request.json()) as {
+      readonly id: string;
+      readonly name: string;
+      readonly reply: string;
+    };
+    await run(fake.addAgent(input));
+    return "ok";
+  },
   "POST /join": (input) => changeMembership(input, true),
   "POST /leave": (input) => changeMembership(input, false),
   "POST /token": async ({ fake, request, run }) => {

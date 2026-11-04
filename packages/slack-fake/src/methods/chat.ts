@@ -1,4 +1,5 @@
-import { postMessage } from "../messages";
+import { answerMentions } from "../agents";
+import { type FakePostInput, postMessage } from "../messages";
 import {
   flagParam,
   type Params,
@@ -72,7 +73,7 @@ export const chatMethods: MethodFamily = {
       throw new SlackError("no_text");
     }
     const threadTs = textParam(params, "thread_ts");
-    const posted = postMessage(state.workspace, now, {
+    const input: FakePostInput = {
       channel: conversation.id,
       user: caller.userId,
       text,
@@ -82,8 +83,12 @@ export const chatMethods: MethodFamily = {
       ...(caller.appId === undefined
         ? {}
         : { extra: appAuthor(caller.appId, caller.userId, params) }),
-    });
+    };
+    const posted = postMessage(state.workspace, now, input);
     emit(posted.emitted);
+    for (const answer of answerMentions(state.workspace, now, input, posted)) {
+      emit(answer.emitted);
+    }
     return { channel: posted.channel, ts: posted.ts, message: posted.message };
   }),
   "reactions.add": userMethod((context, caller) =>

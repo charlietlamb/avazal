@@ -1,4 +1,5 @@
 import type { Duration, Effect } from "effect";
+import type { FakeAgentInput, FakeAppMention } from "./agents";
 import type { ScopeRequest } from "./consent";
 import type { Envelope, FakeDelivery } from "./events";
 import type { FakeRequestLog } from "./harness";
@@ -33,11 +34,13 @@ interface Membership {
 
 export interface SlackFakeOperations {
   readonly acks: () => Effect.Effect<readonly string[]>;
+  readonly addAgent: (input: FakeAgentInput) => Effect.Effect<void>;
   readonly addConversation: (
     input: FakeConversationInput
   ) => Effect.Effect<string>;
   readonly addUser: (input: FakeUserInput) => Effect.Effect<SlackUserJson>;
   readonly addUsergroup: (input: FakeUsergroup) => Effect.Effect<void>;
+  readonly appMentions: () => Effect.Effect<readonly FakeAppMention[]>;
   readonly consentAs: (userId: string) => Effect.Effect<void>;
   readonly conversation: (
     id: string

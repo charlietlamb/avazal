@@ -1,4 +1,5 @@
 import { Clock, Duration, Effect } from "effect";
+import { answerMentions } from "./agents";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./events";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
@@ -34,8 +35,15 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
   const post = (input: FakePostInput) =>
     Effect.flatMap(Clock.currentTimeMillis, (now) => {
       const posted = postMessage(workspace, now, input);
+      const answers = answerMentions(workspace, now, input, posted);
       return Effect.map(
-        Effect.promise(() => emitEvent(state, now, posted.emitted)),
+        Effect.promise(async () => {
+          const envelope = await emitEvent(state, now, posted.emitted);
+          for (const answer of answers) {
+            await emitEvent(state, now, answer.emitted);
+          }
+          return envelope;
+        }),
         (envelope): FakePosted => ({
           channel: posted.channel,
           ts: posted.ts,
@@ -48,6 +56,17 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
 
   return {
     addUser: (input) => Effect.sync(() => addUser(workspace, input)),
+    addAgent: (input) =>
+      Effect.sync(() => {
+        addUser(workspace, {
+          id: input.id,
+          name: input.name,
+          realName: input.name,
+          isBot: true,
+        });
+        workspace.agents.set(input.id, input);
+      }),
+    appMentions: () => Effect.sync(() => [...workspace.appMentions]),
     addUsergroup: (input) =>
       configure(() => workspace.usergroups.set(input.id, input)),
     conversation: (id) => Effect.sync(() => workspace.conversations.get(id)),

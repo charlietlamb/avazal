@@ -65,6 +65,40 @@ export const showChatFailure = (
     UNTIL_ACTED
   );
 
+export const showChatOffer = (
+  id: string,
+  title: string,
+  detail: string,
+  offer: { readonly label: string; readonly act: () => void }
+) =>
+  panelToasts.show(
+    {
+      id,
+      undo: null,
+      render: () => (
+        <Toast.Body>
+          <Toast.Icon render={<ToastAlertIcon />} tone="muted" />
+          <Toast.Text>
+            <Toast.Title>{title}</Toast.Title>
+            <Toast.Detail>{detail}</Toast.Detail>
+          </Toast.Text>
+          <Toast.Action
+            onClick={() => {
+              panelToasts.dismiss(id);
+              offer.act();
+            }}
+          >
+            {offer.label}
+          </Toast.Action>
+          <Toast.Dismiss onClick={() => panelToasts.dismiss(id)}>
+            <CloseIcon />
+          </Toast.Dismiss>
+        </Toast.Body>
+      ),
+    },
+    UNTIL_ACTED
+  );
+
 export const showChatReminder = (
   id: string,
   title: string,

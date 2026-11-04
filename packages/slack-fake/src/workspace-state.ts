@@ -1,3 +1,4 @@
+import type { FakeAgentInput, FakeAppMention } from "./agents";
 import { SlackError } from "./params";
 
 export type JsonObject = Readonly<Record<string, unknown>>;
@@ -106,6 +107,8 @@ export interface FakeFile {
 }
 
 export interface WorkspaceState {
+  readonly agents: Map<string, FakeAgentInput>;
+  readonly appMentions: FakeAppMention[];
   readonly conversations: Map<string, FakeConversation>;
   readonly emoji: Map<string, string>;
   readonly files: Map<string, FakeFile>;
@@ -120,6 +123,8 @@ export interface WorkspaceState {
 }
 
 export const makeWorkspaceState = (team: FakeTeam): WorkspaceState => ({
+  agents: new Map(),
+  appMentions: [],
   conversations: new Map(),
   emoji: new Map(),
   files: new Map(),
