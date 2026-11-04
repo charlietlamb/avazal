@@ -8,7 +8,7 @@ import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
 import { SnippetFallback } from "@/components/chat/snippet-fallback";
 import { useFileText } from "@/components/chat/use-file-text";
-import { fileExtension } from "@/mail/compose-attachments";
+import { fileBadge } from "@/lib/file-name";
 
 const FOLD_LINES = 8;
 const BYTES_PER_LINE = 36;
@@ -37,9 +37,7 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
     code === undefined ? estimatedLines(file) : code.split("\n").length;
   const folds = lines > FOLD_LINES;
   const folded = folds && !open;
-  const { icon: Glyph } = fileKindOf(
-    fileExtension(file.name) || (file.fileType ?? "")
-  );
+  const { icon: Glyph } = fileKindOf(fileBadge(file.name, file.fileType));
   return (
     <div
       className="code-frame flex w-160 max-w-full flex-col overflow-hidden"

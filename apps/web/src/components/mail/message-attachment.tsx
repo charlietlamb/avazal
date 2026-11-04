@@ -2,6 +2,7 @@ import { formatSize, type ReceivedAttachment } from "@avazal/schema/attachment";
 import { cn, SPIN } from "@avazal/ui/lib/utils";
 import { FileIcon, SpinnerIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
+import { splitFileName } from "@/lib/file-name";
 import { downloadReceived } from "@/mail/attachments-api";
 
 export function MessageAttachment({
@@ -15,9 +16,7 @@ export function MessageAttachment({
 }) {
   const download = useMutation({ mutationFn: downloadReceived });
   const { filename, size } = attachment;
-  const dot = filename.lastIndexOf(".");
-  const stem = dot > 0 ? filename.slice(0, dot) : filename;
-  const extension = dot > 0 ? filename.slice(dot) : "";
+  const { stem, extension } = splitFileName(filename);
   return (
     <li>
       <button

@@ -132,8 +132,3 @@ export const attachmentChips = (
 
 export const isUploading = (uploads: readonly PendingUpload[]) =>
   uploads.some((upload) => upload.state._tag === "Uploading");
-
-export const fileExtension = (filename: string) => {
-  const dot = filename.lastIndexOf(".");
-  return dot <= 0 ? "" : filename.slice(dot + 1, dot + 5).toUpperCase();
-};

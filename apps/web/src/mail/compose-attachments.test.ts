@@ -3,7 +3,6 @@ import {
   admitFiles,
   attachmentChips,
   contentTypeOf,
-  fileExtension,
   isUploading,
   type PendingUpload,
   reduceUploads,
@@ -100,10 +99,8 @@ describe("attachment chips", () => {
     ]);
   });
 
-  test("falls back to octet-stream for an unknown type and badges by extension", () => {
+  test("falls back to octet-stream for an unknown type", () => {
     expect(contentTypeOf(file("x", 1, ""))).toBe("application/octet-stream");
     expect(contentTypeOf(file("x", 1, "image/png"))).toBe("image/png");
-    expect(fileExtension("Q3 deck.final.pdf")).toBe("PDF");
-    expect(fileExtension("README")).toBe("");
   });
 });

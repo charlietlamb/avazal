@@ -10,7 +10,7 @@ import type {
 import { useComposer } from "@/components/chat/composer/composer-context";
 import { COMPOSER_FILE_ICONS } from "@/components/chat/composer/composer-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
-import { fileExtension } from "@/mail/compose-attachments";
+import { fileExtension } from "@/lib/file-name";
 
 const CHIP_STATE: Readonly<Record<UploadState["_tag"], FileChipState>> = {
   Uploading: "uploading",
