@@ -17,6 +17,7 @@ import { Outbox } from "@avazal/mail/outbox";
 import { Holds } from "@avazal/scheduling/holds";
 import { Config, Duration, Effect, Layer, Match, Schema } from "effect";
 import { AiWorkerLive } from "./ai-worker-live";
+import { attemptEach } from "./attempt-each";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
@@ -86,18 +87,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
           RenewWatch: ({ accountId }) => mailSync.renewWatch(accountId),
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
           RenewWatches: () =>
-            Effect.asVoid(
-              Effect.all([mailSync.renewWatches(), calendarSync.renewWatches()])
-            ),
+            attemptEach([mailSync.renewWatches(), calendarSync.renewWatches()]),
           SweepStale: () =>
-            Effect.asVoid(
-              Effect.all([
-                mailSync.sweepStale(),
-                calendarSync.sweepStale(),
-                peopleCleanup.sweep(),
-                outbox.sweep(),
-              ])
-            ),
+            attemptEach([
+              mailSync.sweepStale(),
+              calendarSync.sweepStale(),
+              peopleCleanup.sweep(),
+              outbox.sweep(),
+            ]),
           CalendarSync: ({ accountId, calendarId }) =>
             calendarSync
               .sync(accountId, calendarId, "push")
