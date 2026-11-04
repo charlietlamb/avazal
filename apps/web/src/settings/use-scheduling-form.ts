@@ -30,3 +30,4 @@ export function useSchedulingForm(preferences: SchedulingPreferences) {
         ),
   });
 }
+export type SchedulingForm = ReturnType<typeof useSchedulingForm>;
