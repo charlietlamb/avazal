@@ -1,11 +1,5 @@
 import { Transient } from "@avazal/google-sync/errors";
-import {
-  authorizedClient,
-  decodeGoogleJson,
-  isRetryableTransient,
-  logGoogleFailure,
-  transientBackoff,
-} from "@avazal/google-sync/google-api";
+import { authorizedClient } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { SyncCursor } from "@avazal/mail/cursor";
 import { CursorExpired } from "@avazal/mail/errors";
@@ -18,36 +12,38 @@ import {
   type SemanticOp,
 } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
-import { encodeMime } from "@avazal/mail/mime";
-import type { MessageId, ResolvedEmail } from "@avazal/mail/outgoing";
-import {
-  HttpClient,
-  HttpClientRequest,
-  type HttpClientResponse,
-} from "@effect/platform";
+import type { MessageId } from "@avazal/mail/outgoing";
+import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Array as Arr,
-  Clock,
+  Chunk,
   Effect,
   Layer,
   Option,
   type Schema,
+  Stream,
 } from "effect";
 import {
   type AttachmentPart,
   listedAttachments,
   receivedFiles,
-  uploadBody,
 } from "./attachments";
 import { BATCH_SIZE, decodeBatch, encodeBatch } from "./batch";
 import { missingInlineImages, toBody } from "./body";
 import { GmailConfig } from "./config";
+import {
+  decodeJson,
+  GMAIL_API_PATH,
+  makeGmailTransport,
+  transientRetry,
+} from "./gmail-transport";
 import { emptyChangeSet, foldHistory } from "./history";
 import { folderLabel, OP_LABELS, toProviderMessage } from "./messages";
 import { type GmailMethod, GmailQuota } from "./quota";
 import { failureFor, modifyFailureFor } from "./responses";
 import { revokeAccess } from "./revoke-access";
 import { verifiedAliases } from "./send-as";
+import { rawMessage, sendRequest } from "./send-request";
 import {
   AttachmentBody,
   HistoryList,
@@ -60,7 +56,6 @@ import {
   WatchResponse,
 } from "./wire";
 
-const API_PATH = "/gmail/v1/users/me";
 const METADATA_QUERY = [
   "format=metadata",
   ...["From", "To", "Cc", "Subject", ...CAPTURED_HEADERS].map(
@@ -70,16 +65,6 @@ const METADATA_QUERY = [
 const BATCH_BOUNDARY = "avazal_batch";
 const MODIFY_BATCH_SIZE = 1000;
 const ATTACHMENT_CONCURRENCY = 4;
-const UPLOAD_THRESHOLD_BYTES = 5 * 1024 * 1024;
-const NOT_BOUNDARY = /[^A-Za-z0-9]+/g;
-
-const transientRetry = {
-  schedule: transientBackoff(3),
-  while: isRetryableTransient,
-};
-
-const decodeJson = <A, I>(schema: Schema.Schema<A, I>, body: string) =>
-  decodeGoogleJson(schema, body, "gmail response undecodable");
 
 const notFoundAsTransient =
   (what: string) =>
@@ -96,14 +81,6 @@ const gmailCursor = (historyId: string): SyncCursor => ({
   historyId: BigInt(historyId),
 });
 
-const rawMessage = (email: ResolvedEmail) =>
-  Effect.map(Clock.currentTimeMillis, (millis) =>
-    encodeMime(email, new Date(millis), { bccHeader: true })
-  );
-
-const uploadBoundary = (messageId: MessageId) =>
-  `avz_upload_${messageId.slice(1, -1).replace(NOT_BOUNDARY, "_")}`;
-
 export const makeGmailProvider = Effect.gen(function* () {
   const config = yield* GmailConfig;
   const http = yield* HttpClient.HttpClient;
@@ -111,51 +88,17 @@ export const makeGmailProvider = Effect.gen(function* () {
   const quota = yield* GmailQuota;
   const revoke = revokeAccess(http, config, tokens);
   const client = authorizedClient(http, tokens, "gmail", config.requestTimeout);
-  const api = `${config.gmailApiUrl}${API_PATH}`;
+  const api = `${config.gmailApiUrl}${GMAIL_API_PATH}`;
+  const transport = makeGmailTransport(config, client, quota);
 
   const mailbox = (
     accountId: MailAccountId,
     priority: Priority
   ): ProviderMailbox => {
-    const authorized = (request: HttpClientRequest.HttpClientRequest) =>
-      client(accountId, request);
-
-    const readBody = (response: HttpClientResponse.HttpClientResponse) =>
-      response.text.pipe(
-        Effect.tapError(logGoogleFailure("gmail body unread")),
-        Effect.mapError(() => new Transient({ reason: "gmail body unread" })),
-        Effect.timeoutFail({
-          duration: config.requestTimeout,
-          onTimeout: () => new Transient({ reason: "gmail body timed out" }),
-        })
-      );
-
-    const callOnce = <A, I>(
-      method: GmailMethod,
-      request: HttpClientRequest.HttpClientRequest,
-      schema: Schema.Schema<A, I>
-    ) =>
-      Effect.gen(function* () {
-        const response = yield* authorized(request);
-        const body = yield* readBody(response);
-        if (response.status === 200) {
-          return yield* decodeJson(schema, body);
-        }
-        return yield* failureFor(
-          response.status,
-          body,
-          response.headers["retry-after"]
-        );
-      }).pipe(
-        quota.charge(method, 1, priority, accountId),
-        Effect.annotateLogs({ accountId, method })
-      );
-
-    const call = <A, I>(
-      method: GmailMethod,
-      request: HttpClientRequest.HttpClientRequest,
-      schema: Schema.Schema<A, I>
-    ) => callOnce(method, request, schema).pipe(Effect.retry(transientRetry));
+    const { authorized, readBody, callOnce, call } = transport(
+      accountId,
+      priority
+    );
 
     const batchGet = (ids: readonly string[], query: string) =>
       Effect.gen(function* () {
@@ -165,7 +108,7 @@ export const makeGmailProvider = Effect.gen(function* () {
           HttpClientRequest.bodyText(
             encodeBatch(
               BATCH_BOUNDARY,
-              ids.map((id) => `${API_PATH}/messages/${id}?${query}`)
+              ids.map((id) => `${GMAIL_API_PATH}/messages/${id}?${query}`)
             ),
             `multipart/mixed; boundary=${BATCH_BOUNDARY}`
           )
@@ -294,21 +237,27 @@ export const makeGmailProvider = Effect.gen(function* () {
       );
 
     const pullChanges = (cursor: SyncCursor) =>
-      Effect.gen(function* () {
-        const changes = emptyChangeSet();
-        let page = yield* historyPage(cursor.historyId);
-        const snapshot = page.historyId;
-        foldHistory(changes, page.history);
-        while (page.nextPageToken !== undefined) {
-          page = yield* historyPage(cursor.historyId, page.nextPageToken);
-          foldHistory(changes, page.history);
-        }
-        return {
-          upserted: [...changes.upserted],
-          deleted: [...changes.deleted],
-          cursor: gmailCursor(snapshot),
-        };
-      }).pipe(Effect.withSpan("GmailProvider.pullChanges"));
+      Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
+        Effect.map(
+          historyPage(cursor.historyId, pageToken),
+          (page) =>
+            [Chunk.of(page), Option.fromNullable(page.nextPageToken)] as const
+        )
+      ).pipe(
+        Stream.runCollect,
+        Effect.map((pages) => {
+          const changes = emptyChangeSet();
+          for (const page of pages) {
+            foldHistory(changes, page.history);
+          }
+          return {
+            upserted: [...changes.upserted],
+            deleted: [...changes.deleted],
+            cursor: gmailCursor(Chunk.unsafeHead(pages).historyId),
+          };
+        }),
+        Effect.withSpan("GmailProvider.pullChanges")
+      );
 
     const post = <A, I>(
       method: GmailMethod,
@@ -323,28 +272,6 @@ export const makeGmailProvider = Effect.gen(function* () {
         ),
         schema
       ).pipe(notFoundAsTransient(path));
-
-    const sendRequest = (email: ResolvedEmail, raw: string) => {
-      const threadId = email.threading?.providerThreadId;
-      if (Buffer.byteLength(raw) <= UPLOAD_THRESHOLD_BYTES) {
-        return HttpClientRequest.post(`${api}/messages/send`).pipe(
-          HttpClientRequest.bodyUnsafeJson({
-            raw: Buffer.from(raw).toString("base64url"),
-            ...(threadId === undefined ? {} : { threadId }),
-          })
-        );
-      }
-      const boundary = uploadBoundary(email.messageId);
-      return HttpClientRequest.post(
-        `${config.gmailApiUrl}/upload${API_PATH}/messages/send`
-      ).pipe(
-        HttpClientRequest.setUrlParam("uploadType", "multipart"),
-        HttpClientRequest.bodyText(
-          uploadBody(boundary, raw, threadId),
-          `multipart/related; boundary=${boundary}`
-        )
-      );
-    };
 
     const partData = (messageId: string, part: AttachmentPart) => {
       if (part.data !== undefined) {
@@ -498,7 +425,11 @@ export const makeGmailProvider = Effect.gen(function* () {
       fetchAttachments,
       send: (email) =>
         Effect.flatMap(rawMessage(email), (raw) =>
-          callOnce("messages.send", sendRequest(email, raw), Sent)
+          callOnce(
+            "messages.send",
+            sendRequest(config.gmailApiUrl, email, raw),
+            Sent
+          )
         ).pipe(
           notFoundAsTransient("send"),
           Effect.map((sent) => ({
