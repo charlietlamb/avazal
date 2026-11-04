@@ -2,11 +2,11 @@ import { Billing, BillingUnavailable } from "@avazal/billing/billing";
 import type { Entitlement } from "@avazal/schema/billing";
 import { Context, Effect, Layer, Ref } from "effect";
 
-export class WaitlistedWorkspaces extends Context.Tag(
+class WaitlistedWorkspaces extends Context.Tag(
   "@avazal/server/tests/WaitlistedWorkspaces"
 )<WaitlistedWorkspaces, Ref.Ref<ReadonlySet<string>>>() {}
 
-export class EntitledWorkspaces extends Context.Tag(
+class EntitledWorkspaces extends Context.Tag(
   "@avazal/server/tests/EntitledWorkspaces"
 )<EntitledWorkspaces, Ref.Ref<ReadonlySet<string>>>() {}
 

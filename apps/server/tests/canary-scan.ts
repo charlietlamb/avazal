@@ -43,13 +43,13 @@ export const formsIn = (needles: readonly Needle[], text: string) => {
   ];
 };
 
-export interface DumpHit {
+interface DumpHit {
   readonly column: string;
   readonly forms: readonly string[];
   readonly table: string;
 }
 
-export interface DumpScan {
+interface DumpScan {
   readonly hits: readonly DumpHit[];
   readonly rows: ReadonlyMap<string, number>;
 }
