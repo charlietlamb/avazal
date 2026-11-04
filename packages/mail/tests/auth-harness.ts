@@ -1,4 +1,5 @@
 import { Auth, AuthLive } from "@avazal/auth";
+import { AccountHooks } from "@avazal/auth/account-hooks";
 import { AuthConfig } from "@avazal/auth/config";
 import { ConnectionsLive } from "@avazal/auth/connections";
 import {
@@ -20,11 +21,9 @@ import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { browserSession } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted } from "effect";
+import { makeMailAccountHooks } from "../src/adapters/mail-account-hooks";
 import { MailAccountsLive } from "../src/repositories/mail-accounts";
-import {
-  AccountHooksLive,
-  ConnectMailboxLive,
-} from "../src/services/connect-mailbox";
+import { ConnectMailboxLive } from "../src/services/connect-mailbox";
 import {
   DisconnectMailboxLive,
   MailboxReleases,
@@ -83,6 +82,8 @@ const RemoteReleasesSkipped = Layer.mergeAll(
   releasingProvider(() => undefined),
   Layer.succeed(MailboxReleases, [])
 );
+
+const AccountHooksLive = Layer.effect(AccountHooks, makeMailAccountHooks);
 
 export const AuthHarness = BindConnectionsLive.pipe(
   Layer.provide(ConnectionsLive),

@@ -5,7 +5,7 @@ import {
 } from "@avazal/auth/account-hooks";
 import { CHAT_PROVIDER_IDS } from "@avazal/auth/chat-providers";
 import { ConnectChat } from "@avazal/chat-sync/connect-chat";
-import { makeMailAccountHooks } from "@avazal/mail/connect-mailbox";
+import { makeMailAccountHooks } from "@avazal/mail/mail-account-hooks";
 import { Cause, Effect, Exit, Layer, Runtime } from "effect";
 
 export const makeChatAccountHooks = Effect.gen(function* () {
