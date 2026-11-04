@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Redacted } from "effect";
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Resend } from "resend";
 import { EmailConfig } from "./config";
 
@@ -14,13 +14,18 @@ export interface InvitationEmail {
   readonly url: string;
 }
 
+export class EmailSendFailed extends Schema.TaggedError<EmailSendFailed>()(
+  "EmailSendFailed",
+  { kind: Schema.String, reason: Schema.String }
+) {}
+
 export interface EmailShape {
   readonly sendInvitation: (
     input: InvitationEmail
-  ) => Effect.Effect<void, unknown>;
+  ) => Effect.Effect<void, EmailSendFailed>;
   readonly sendMagicLink: (
     input: MagicLinkEmail
-  ) => Effect.Effect<void, unknown>;
+  ) => Effect.Effect<void, EmailSendFailed>;
 }
 
 export class Email extends Context.Tag("@avazal/email/Email")<
@@ -35,6 +40,9 @@ interface Message {
   readonly text: string;
   readonly to: string;
 }
+
+const errorName = (error: unknown) =>
+  error instanceof Error ? error.name : typeof error;
 
 const escapeHtml = (value: string) =>
   value
@@ -85,25 +93,32 @@ export const EmailLive = Layer.effect(
     const send = ({ kind, ...message }: Message) =>
       resend
         ? Effect.tryPromise({
-            catch: (cause) => cause,
+            catch: (cause) =>
+              new EmailSendFailed({ kind, reason: errorName(cause) }),
             try: () => resend.emails.send({ from: config.from, ...message }),
           }).pipe(
             Effect.flatMap(({ error }) =>
-              error === null ? Effect.void : Effect.fail(error)
+              error === null
+                ? Effect.void
+                : Effect.fail(new EmailSendFailed({ kind, reason: error.name }))
             ),
-            Effect.timeout("10 seconds"),
-            Effect.asVoid,
-            Effect.tapError((cause) =>
-              Effect.logError(`Failed to send ${kind} email`, {
-                cause,
-                email: message.to,
-              })
+            Effect.timeoutFail({
+              duration: "10 seconds",
+              onTimeout: () => new EmailSendFailed({ kind, reason: "timeout" }),
+            }),
+            Effect.tapError((error) =>
+              Effect.logError("email send failed").pipe(
+                Effect.annotateLogs({
+                  kind,
+                  email: message.to,
+                  failure: error.reason,
+                })
+              )
             )
           )
-        : Effect.logWarning("RESEND_API_KEY is not configured", {
-            kind,
-            email: message.to,
-          });
+        : Effect.logWarning("RESEND_API_KEY is not configured").pipe(
+            Effect.annotateLogs({ kind, email: message.to })
+          );
 
     return {
       sendMagicLink: (input) =>
