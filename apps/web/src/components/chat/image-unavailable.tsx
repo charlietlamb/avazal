@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { ImageBrokenIcon } from "@phosphor-icons/react";
+import { MediaFailure } from "@/components/chat/media-failure";
 
 const LABEL = "Image unavailable";
 
@@ -31,27 +31,15 @@ export function ImageUnavailable({
     );
   }
   return (
-    <span
-      className={cn(
-        "flex size-full flex-col items-center justify-center gap-1.5 bg-fill-card",
-        className
-      )}
-      data-image-unavailable=""
-    >
-      <ImageBrokenIcon aria-hidden className="size-5 text-icon" />
-      <span className="font-medium text-ink-body text-label leading-5">
-        {LABEL}
-      </span>
+    <MediaFailure className={className} data-image-unavailable="">
+      <MediaFailure.Icon icon={ImageBrokenIcon} />
+      <MediaFailure.Title>{LABEL}</MediaFailure.Title>
       {name === undefined ? null : (
-        <span className="text-ink-faint text-xs">
-          {name} couldn't be loaded.
-        </span>
+        <MediaFailure.Note>{name} couldn't be loaded.</MediaFailure.Note>
       )}
       {onRetry === undefined ? null : (
-        <Button onClick={onRetry} size="mail-sm" type="button" variant="line">
-          Try again
-        </Button>
+        <MediaFailure.Action onClick={onRetry}>Try again</MediaFailure.Action>
       )}
-    </span>
+    </MediaFailure>
   );
 }

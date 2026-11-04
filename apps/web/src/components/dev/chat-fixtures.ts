@@ -32,6 +32,7 @@ import { paperMessages } from "@/components/dev/chat-paper-messages";
 import { IMPORTED_SECTIONS } from "@/components/dev/chat-sections-fixture";
 import { designThreadsPage } from "@/components/dev/chat-threads-fixture";
 import { messageTypesConversation } from "@/components/dev/chat-type-fixtures";
+import { videoConversation } from "@/components/dev/chat-video-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 
 export const CHAT_FIXTURE_STATES = [
@@ -64,6 +65,7 @@ const board: ChatBoard = {
   conversations: [
     ...designBoard.conversations,
     messageTypesConversation(CHAT_FIXTURE_NOW),
+    videoConversation(CHAT_FIXTURE_NOW),
   ],
 };
 

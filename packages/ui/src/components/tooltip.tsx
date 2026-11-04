@@ -19,13 +19,15 @@ export function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
 export function TooltipContent({
   align,
   className,
+  container,
   side = "top",
   sideOffset = 6,
   ...props
 }: TooltipPrimitive.Popup.Props &
-  Pick<TooltipPrimitive.Positioner.Props, "align" | "side" | "sideOffset">) {
+  Pick<TooltipPrimitive.Positioner.Props, "align" | "side" | "sideOffset"> &
+  Pick<TooltipPrimitive.Portal.Props, "container">) {
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={container}>
       <TooltipPrimitive.Positioner
         align={align}
         className="isolate z-50"

@@ -143,12 +143,12 @@ describe("images", () => {
     ).toBe(false);
   });
 
-  test("only live video files play inline", () => {
+  test("video files stay videos once deleted, so they render a tombstone", () => {
     expect(isVideoFile(file({ mimeType: "video/quicktime" }))).toBe(true);
     expect(isVideoFile(file({ mimeType: "image/png" }))).toBe(false);
     expect(
       isVideoFile(file({ mimeType: "video/mp4", deletedAt: new Date(0) }))
-    ).toBe(false);
+    ).toBe(true);
   });
 
   test("fitBox scales down to the box and never up", () => {

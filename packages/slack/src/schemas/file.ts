@@ -28,6 +28,7 @@ export const SlackFile = Schema.Struct({
   thumb_video_h: Schema.optional(Schema.Number),
   original_w: Schema.optional(Schema.Number),
   original_h: Schema.optional(Schema.Number),
+  duration_ms: Schema.optional(Schema.Number),
   is_external: Schema.optional(Schema.Boolean),
   external_type: Schema.optional(Schema.String),
   permalink: Schema.optional(Schema.String),

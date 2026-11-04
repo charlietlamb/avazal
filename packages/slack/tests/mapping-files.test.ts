@@ -24,4 +24,25 @@ describe("files", () => {
       "https://files.slack.com/files-tmb/T0-F0VIDEO/rec.jpg",
     ]);
   });
+
+  test("videos keep Slack's duration, as files.info and history send it", () => {
+    const file = {
+      id: "F0CERERM9RU",
+      name: "avazal-player-probe.mp4",
+      mimetype: "video/mp4",
+      filetype: "mp4",
+      mode: "hosted",
+      duration_ms: 14_547,
+      thumb_video_w: 1280,
+      thumb_video_h: 720,
+    };
+    const at = new Date(0);
+    expect([
+      fileUpserted(ExternalId.make(file.id), file, at).file.durationMs,
+      fileUpserted(ExternalId.make(file.id), { ...file, duration_ms: -1 }, at)
+        .file.durationMs,
+      fileUpserted(ExternalId.make(file.id), { id: file.id }, at).file
+        .durationMs,
+    ]).toEqual([14_547, null, null]);
+  });
 });

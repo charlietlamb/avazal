@@ -1,0 +1,11 @@
+import type { ChatFile } from "@avazal/schema/chat-message";
+import type { VideoFailure } from "@/chat/video-failure";
+
+export interface ChatVideoProps {
+  readonly autoPlay: boolean;
+  readonly file: ChatFile;
+  readonly onFailure: (failure: VideoFailure, at: number) => void;
+  readonly poster: string | null;
+  readonly resumeAt: number;
+  readonly src: string;
+}
