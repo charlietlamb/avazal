@@ -4,7 +4,7 @@ import { LANDING_DITHER } from "@avazal/ui/lib/dither-presets";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { UseTestOrgButton } from "@/components/auth/use-test-org-button";
+import { UseTestOrgButton } from "@/components/auth/test-org-button";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingMark } from "@/components/landing/landing-mark";
 import { useSignInResult } from "@/lib/use-sign-in-result";

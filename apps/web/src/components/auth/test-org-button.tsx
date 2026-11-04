@@ -3,6 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { Option, Schema } from "effect";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { ApiError, apiErrorBody, hasStatus, request } from "@/lib/api";
 
 const DEV_SIGN_IN_PATH = "/api/dev/sign-in";
 const MAIL_HOME = "/";
@@ -12,28 +13,25 @@ const SANDBOX_OFF = "The test org needs DEV_SANDBOX=true on the server.";
 const decodeSignedIn = Schema.decodeUnknownOption(
   Schema.Struct({ redirectTo: Schema.String.pipe(Schema.startsWith("/")) })
 );
-const decodeFailure = Schema.decodeUnknownOption(
-  Schema.Struct({ error: Schema.String })
-);
+const serverMessage = apiErrorBody(Schema.Struct({ error: Schema.String }));
 
 const signInAsTestOrg = async () => {
-  const response = await fetch(DEV_SIGN_IN_PATH, { method: "POST" });
+  const response = await request(DEV_SIGN_IN_PATH, { method: "POST" });
   const body: unknown = await response.json().catch(() => null);
-  if (response.status === 404) {
-    throw new Error(SANDBOX_OFF);
-  }
-  if (!response.ok) {
-    throw new Error(
-      Option.match(decodeFailure(body), {
-        onNone: () => UNAVAILABLE,
-        onSome: ({ error }) => error,
-      })
-    );
-  }
   return Option.match(decodeSignedIn(body), {
     onNone: () => MAIL_HOME,
     onSome: ({ redirectTo }) => redirectTo,
   });
+};
+
+const failureMessage = (error: Error) => {
+  if (hasStatus(error, 404)) {
+    return SANDBOX_OFF;
+  }
+  if (error instanceof ApiError) {
+    return serverMessage(error)?.error ?? UNAVAILABLE;
+  }
+  return error.message;
 };
 
 export function UseTestOrgButton({
@@ -59,7 +57,9 @@ export function UseTestOrgButton({
         {signIn.isPending ? "Opening test org…" : "Use test org"}
       </Button>
       {signIn.error ? (
-        <p className="text-destructive text-xs">{signIn.error.message}</p>
+        <p className="text-destructive text-xs">
+          {failureMessage(signIn.error)}
+        </p>
       ) : null}
     </div>
   );
