@@ -3,7 +3,7 @@ import { richTextUrls } from "@avazal/schema/refs/link-urls";
 import { type ObjectRef, refKey } from "@avazal/schema/refs/object-ref";
 import { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { parseRef } from "@avazal/schema/refs/parse-ref";
-import { MAX_RESOLVE_URLS, ResolvedRefs } from "@avazal/schema/refs/refs-api";
+import { ResolvedRefs } from "@avazal/schema/refs/refs-api";
 import {
   keepPreviousData,
   type QueryClient,
@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { jsonBody, requestJson } from "@/lib/api";
+import { refBatcher } from "@/objects/ref-batch";
 
 const REF_STALE_MS = 60_000;
 const MIN_SEARCH_LENGTH = 2;
@@ -21,49 +22,9 @@ const ownHost = () => globalThis.location?.host ?? null;
 export const refOf = (url: string): ObjectRef | null =>
   parseRef(url, ownHost());
 
-interface Pending {
-  readonly reject: (error: unknown) => void;
-  readonly resolve: (summary: ObjectSummary | null) => void;
-  readonly url: string;
-}
-
-let queue = new Map<string, Pending[]>();
-
-const flush = async () => {
-  const batch = queue;
-  queue = new Map();
-  const keys = [...batch.keys()];
-  for (let start = 0; start < keys.length; start += MAX_RESOLVE_URLS) {
-    const chunk = keys.slice(start, start + MAX_RESOLVE_URLS);
-    const waiting = chunk.flatMap((key) => batch.get(key) ?? []);
-    try {
-      const resolved = await requestJson(
-        ResolvedRefs,
-        "/v1/refs/resolve",
-        jsonBody("POST", {
-          urls: chunk.map((key) => batch.get(key)?.[0]?.url ?? ""),
-        })
-      );
-      for (const key of chunk) {
-        for (const pending of batch.get(key) ?? []) {
-          pending.resolve(resolved[key] ?? null);
-        }
-      }
-    } catch (error) {
-      for (const pending of waiting) {
-        pending.reject(error);
-      }
-    }
-  }
-};
-
-const resolveBatched = (key: string, url: string) =>
-  new Promise<ObjectSummary | null>((resolve, reject) => {
-    if (queue.size === 0) {
-      setTimeout(flush, 0);
-    }
-    queue.set(key, [...(queue.get(key) ?? []), { url, resolve, reject }]);
-  });
+const resolveBatched = refBatcher((urls) =>
+  requestJson(ResolvedRefs, "/v1/refs/resolve", jsonBody("POST", { urls }))
+);
 
 export const refQuery = (url: string, ref: ObjectRef) => {
   const key = refKey(ref);
