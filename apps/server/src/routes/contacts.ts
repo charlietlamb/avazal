@@ -6,7 +6,7 @@ import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "../http/api-errors";
 
-export const ContactsLive = HttpApiBuilder.group(
+export const ContactsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "contacts",
   (handlers) =>

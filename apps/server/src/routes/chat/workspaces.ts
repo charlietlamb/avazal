@@ -16,7 +16,7 @@ import { Effect, Option } from "effect";
 import { found, notFound } from "../../http/api-errors";
 import { requirePermission } from "../../http/permit";
 
-export const ChatWorkspacesLive = HttpApiBuilder.group(
+export const ChatWorkspacesApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatWorkspaces",
   (handlers) =>

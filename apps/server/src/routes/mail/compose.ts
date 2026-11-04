@@ -12,7 +12,7 @@ import {
   senderMissing,
 } from "./errors";
 
-export const ComposeLive = HttpApiBuilder.group(
+export const ComposeApiLive = HttpApiBuilder.group(
   AvazalApi,
   "compose",
   (handlers) =>

@@ -19,7 +19,7 @@ import { attachmentsTooLarge, gmailFailures } from "./provider-errors";
 
 const OCTET_STREAM = "application/octet-stream";
 
-export const AttachmentsLive = HttpApiBuilder.group(
+export const AttachmentsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "attachments",
   (handlers) =>

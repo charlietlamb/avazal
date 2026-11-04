@@ -18,7 +18,7 @@ import { found } from "../../http/api-errors";
 import { answered } from "./chat-errors";
 import { journaled } from "./operation";
 
-export const ChatPeopleLive = HttpApiBuilder.group(
+export const ChatPeopleApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatPeople",
   (handlers) =>

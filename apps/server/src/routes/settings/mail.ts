@@ -9,7 +9,7 @@ import { Effect, Option, Schema } from "effect";
 const REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"]);
 const mailboxIdOf = Schema.decodeUnknownOption(MailAccountId);
 
-export const MailSettingsLive = HttpApiBuilder.group(
+export const MailSettingsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "mailSettings",
   (handlers) =>

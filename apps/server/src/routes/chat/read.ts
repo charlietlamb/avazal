@@ -35,7 +35,7 @@ const messageCursor = (urlParams: {
   ...(urlParams.limit === undefined ? {} : { limit: urlParams.limit }),
 });
 
-export const ChatReadLive = HttpApiBuilder.group(
+export const ChatReadApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatRead",
   (handlers) =>

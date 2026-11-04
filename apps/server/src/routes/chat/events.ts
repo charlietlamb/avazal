@@ -44,7 +44,7 @@ export const chatEventStream = (
   sessionValid: Effect.Effect<boolean>
 ) => hintStream(signals, { key, line, visible }, sessionValid);
 
-export const ChatEventsLive = HttpApiBuilder.group(
+export const ChatEventsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatEvents",
   (handlers) =>

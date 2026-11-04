@@ -8,70 +8,70 @@ import {
 import { Effect, Layer } from "effect";
 import { errorEnvelope } from "../http/error-envelope";
 import { AuthenticationLive } from "./authentication";
-import { CalendarLive } from "./calendar";
+import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
-import { ChatChannelsLive } from "./chat/channels";
-import { ChatEventsLive } from "./chat/events";
-import { ChatPeopleLive } from "./chat/people";
-import { ChatReadLive } from "./chat/read";
-import { RealtimeLive } from "./chat/realtime";
-import { ChatSavedLive } from "./chat/saved";
-import { ChatSearchLive } from "./chat/search";
-import { ChatSurfacesLive } from "./chat/surfaces";
-import { ChatWorkspacesLive } from "./chat/workspaces";
-import { ChatWriteLive } from "./chat/write";
-import { ContactsLive } from "./contacts";
+import { ChatChannelsApiLive } from "./chat/channels";
+import { ChatEventsApiLive } from "./chat/events";
+import { ChatPeopleApiLive } from "./chat/people";
+import { ChatReadApiLive } from "./chat/read";
+import { RealtimeApiLive } from "./chat/realtime";
+import { ChatSavedApiLive } from "./chat/saved";
+import { ChatSearchApiLive } from "./chat/search";
+import { ChatSurfacesApiLive } from "./chat/surfaces";
+import { ChatWorkspacesApiLive } from "./chat/workspaces";
+import { ChatWriteApiLive } from "./chat/write";
+import { ContactsApiLive } from "./contacts";
 import { DocumentsApiLive } from "./documents";
-import { LinksLive } from "./links";
-import { AttachmentsLive } from "./mail/attachments";
-import { ComposeLive } from "./mail/compose";
-import { DraftsLive } from "./mail/drafts";
-import { MailEventsLive } from "./mail/events";
-import { ImagesLive } from "./mail/images";
-import { InboxLive } from "./mail/inbox";
-import { LabelsLive } from "./mail/labels";
-import { OutboxLive } from "./mail/outbox";
-import { RefsLive } from "./refs";
-import { SchedulingLive } from "./scheduling";
-import { BillingLive } from "./settings/billing";
-import { MailSettingsLive } from "./settings/mail";
-import { OrganizationLive } from "./settings/organization";
-import { SendingHealthLive } from "./settings/sending-health";
-import { WebhooksLive } from "./webhooks/google";
-import { ChatWebhooksLive } from "./webhooks/slack";
+import { LinksApiLive } from "./links";
+import { AttachmentsApiLive } from "./mail/attachments";
+import { ComposeApiLive } from "./mail/compose";
+import { DraftsApiLive } from "./mail/drafts";
+import { MailEventsApiLive } from "./mail/events";
+import { ImagesApiLive } from "./mail/images";
+import { InboxApiLive } from "./mail/inbox";
+import { LabelsApiLive } from "./mail/labels";
+import { OutboxApiLive } from "./mail/outbox";
+import { RefsApiLive } from "./refs";
+import { SchedulingApiLive } from "./scheduling";
+import { BillingApiLive } from "./settings/billing";
+import { MailSettingsApiLive } from "./settings/mail";
+import { OrganizationApiLive } from "./settings/organization";
+import { SendingHealthApiLive } from "./settings/sending-health";
+import { WebhooksApiLive } from "./webhooks/google";
+import { ChatWebhooksApiLive } from "./webhooks/slack";
 
 const GroupsLive = Layer.mergeAll(
   DocumentsApiLive,
-  InboxLive,
-  LabelsLive,
-  DraftsLive,
-  ComposeLive,
-  OutboxLive,
-  AttachmentsLive,
-  ImagesLive,
-  MailEventsLive,
-  MailSettingsLive,
-  SendingHealthLive,
-  OrganizationLive,
-  BillingLive,
+  InboxApiLive,
+  LabelsApiLive,
+  DraftsApiLive,
+  ComposeApiLive,
+  OutboxApiLive,
+  AttachmentsApiLive,
+  ImagesApiLive,
+  MailEventsApiLive,
+  MailSettingsApiLive,
+  SendingHealthApiLive,
+  OrganizationApiLive,
+  BillingApiLive,
   ChangeRequestsApiLive,
-  SchedulingLive,
-  ContactsLive,
-  CalendarLive,
-  RefsLive,
-  LinksLive,
-  ChatWorkspacesLive,
-  ChatReadLive,
-  ChatPeopleLive,
-  ChatChannelsLive,
-  ChatSearchLive,
-  ChatSavedLive,
-  ChatSurfacesLive,
-  ChatEventsLive,
-  ChatWriteLive,
-  RealtimeLive,
-  ChatWebhooksLive,
-  WebhooksLive
+  SchedulingApiLive,
+  ContactsApiLive,
+  CalendarApiLive,
+  RefsApiLive,
+  LinksApiLive,
+  ChatWorkspacesApiLive,
+  ChatReadApiLive,
+  ChatPeopleApiLive,
+  ChatChannelsApiLive,
+  ChatSearchApiLive,
+  ChatSavedApiLive,
+  ChatSurfacesApiLive,
+  ChatEventsApiLive,
+  ChatWriteApiLive,
+  RealtimeApiLive,
+  ChatWebhooksApiLive,
+  WebhooksApiLive
 );
 
 const ApiLive = Layer.mergeAll(

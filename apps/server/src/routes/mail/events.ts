@@ -35,7 +35,7 @@ export const eventStream = (
   sessionValid: Effect.Effect<boolean>
 ) => hintStream(signals, MAIL_HINTS, sessionValid);
 
-export const MailEventsLive = HttpApiBuilder.group(
+export const MailEventsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "mailEvents",
   (handlers) =>

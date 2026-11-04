@@ -18,7 +18,7 @@ import { answered, stored } from "./chat-errors";
 import { journaled } from "./operation";
 import { readUpload } from "./upload-parts";
 
-export const ChatWriteLive = HttpApiBuilder.group(
+export const ChatWriteApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatWrite",
   (handlers) =>

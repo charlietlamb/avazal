@@ -7,7 +7,7 @@ import { imageResponse } from "../../http/image-response";
 
 const proxiedResponse = imageResponse("public, max-age=2592000, immutable");
 
-export const ImagesLive = HttpApiBuilder.group(
+export const ImagesApiLive = HttpApiBuilder.group(
   AvazalApi,
   "images",
   (handlers) =>

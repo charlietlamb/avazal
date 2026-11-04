@@ -23,7 +23,7 @@ const ingestFailures = {
   ProviderUnavailable: Effect.die,
 };
 
-export const ChatWebhooksLive = HttpApiBuilder.group(
+export const ChatWebhooksApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatWebhooks",
   (handlers) =>

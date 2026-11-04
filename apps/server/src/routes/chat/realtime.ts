@@ -7,7 +7,7 @@ import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { found } from "../../http/api-errors";
 
-export const RealtimeLive = HttpApiBuilder.group(
+export const RealtimeApiLive = HttpApiBuilder.group(
   AvazalApi,
   "realtime",
   (handlers) =>

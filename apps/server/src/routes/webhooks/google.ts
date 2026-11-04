@@ -6,7 +6,7 @@ import { Effect, Option } from "effect";
 import { decodeGmailNotification } from "../../adapters/gmail-notification";
 import { PushVerifier } from "../../adapters/push-verifier";
 
-export const WebhooksLive = HttpApiBuilder.group(
+export const WebhooksApiLive = HttpApiBuilder.group(
   AvazalApi,
   "webhooks",
   (handlers) =>

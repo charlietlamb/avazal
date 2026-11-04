@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { answered } from "./chat-errors";
 import { journaled } from "./operation";
 
-export const ChatChannelsLive = HttpApiBuilder.group(
+export const ChatChannelsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatChannels",
   (handlers) =>

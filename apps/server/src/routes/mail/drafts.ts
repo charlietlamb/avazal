@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { dependencyUnreachable, notFound } from "../../http/api-errors";
 import { replyFailure } from "./errors";
 
-export const DraftsLive = HttpApiBuilder.group(
+export const DraftsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "drafts",
   (handlers) =>

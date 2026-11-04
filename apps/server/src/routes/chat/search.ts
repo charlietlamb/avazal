@@ -5,7 +5,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { stored } from "./chat-errors";
 
-export const ChatSearchLive = HttpApiBuilder.group(
+export const ChatSearchApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatSearch",
   (handlers) =>

@@ -4,7 +4,7 @@ import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect } from "effect";
 import { requirePermission } from "../../http/permit";
 
-export const BillingLive = HttpApiBuilder.group(
+export const BillingApiLive = HttpApiBuilder.group(
   AvazalApi,
   "billing",
   (handlers) =>

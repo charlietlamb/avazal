@@ -6,7 +6,7 @@ import { Effect } from "effect";
 
 const forbidden = () => new HttpApiError.Forbidden();
 
-export const OrganizationLive = HttpApiBuilder.group(
+export const OrganizationApiLive = HttpApiBuilder.group(
   AvazalApi,
   "organization",
   (handlers) =>

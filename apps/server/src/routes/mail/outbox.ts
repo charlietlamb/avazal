@@ -7,7 +7,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { rescheduleFailure, sendNowFailure, undoFailure } from "./errors";
 
-export const OutboxLive = HttpApiBuilder.group(
+export const OutboxApiLive = HttpApiBuilder.group(
   AvazalApi,
   "outbox",
   (handlers) =>

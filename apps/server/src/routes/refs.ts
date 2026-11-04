@@ -5,7 +5,7 @@ import { MAX_SEARCH_RESULTS } from "@avazal/schema/refs/refs-api";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 
-export const RefsLive = HttpApiBuilder.group(AvazalApi, "refs", (handlers) =>
+export const RefsApiLive = HttpApiBuilder.group(AvazalApi, "refs", (handlers) =>
   Effect.gen(function* () {
     const refs = yield* ObjectRefs;
 

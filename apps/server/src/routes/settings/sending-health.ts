@@ -24,7 +24,7 @@ const accountIdOf = Schema.decodeUnknownOption(MailAccountId);
 
 const manageSendingDomain = requirePermission({ sendingDomain: ["manage"] });
 
-export const SendingHealthLive = HttpApiBuilder.group(
+export const SendingHealthApiLive = HttpApiBuilder.group(
   AvazalApi,
   "sendingHealth",
   (handlers) =>

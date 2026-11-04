@@ -27,7 +27,7 @@ const calendarUnreachable = unreachable(
   "Google Calendar is not reachable right now"
 );
 
-export const CalendarLive = HttpApiBuilder.group(
+export const CalendarApiLive = HttpApiBuilder.group(
   AvazalApi,
   "calendar",
   (handlers) =>

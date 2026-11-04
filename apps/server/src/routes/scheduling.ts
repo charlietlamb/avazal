@@ -9,7 +9,7 @@ import { Effect, Option } from "effect";
 
 const currentUser = Effect.map(CurrentMember, (member) => member.userId);
 
-export const SchedulingLive = HttpApiBuilder.group(
+export const SchedulingApiLive = HttpApiBuilder.group(
   AvazalApi,
   "scheduling",
   (handlers) =>

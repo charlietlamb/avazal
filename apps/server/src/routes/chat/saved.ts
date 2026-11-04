@@ -13,7 +13,7 @@ const messageLogs = (key: {
   readonly messageId: string;
 }) => ({ conversationId: key.conversationId, messageId: key.messageId });
 
-export const ChatSavedLive = HttpApiBuilder.group(
+export const ChatSavedApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatSaved",
   (handlers) =>

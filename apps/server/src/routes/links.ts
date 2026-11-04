@@ -9,35 +9,38 @@ const TITLE_CONCURRENCY = 6;
 const iconResponse = imageResponse("private, max-age=86400");
 const previewResponse = imageResponse("private, max-age=600");
 
-export const LinksLive = HttpApiBuilder.group(AvazalApi, "links", (handlers) =>
-  Effect.gen(function* () {
-    const titles = yield* PageTitles;
-    const media = yield* LinkMedia;
+export const LinksApiLive = HttpApiBuilder.group(
+  AvazalApi,
+  "links",
+  (handlers) =>
+    Effect.gen(function* () {
+      const titles = yield* PageTitles;
+      const media = yield* LinkMedia;
 
-    return handlers
-      .handle("titles", ({ payload }) =>
-        Effect.gen(function* () {
-          const urls = [...new Set(payload.urls)];
-          const found = yield* Effect.forEach(urls, titles.title, {
-            concurrency: TITLE_CONCURRENCY,
-          });
-          return Object.fromEntries(
-            urls.map((url, index) => [url, found[index] ?? null])
-          );
-        }).pipe(
-          Effect.withSpan("LinkTitlesApi.titles"),
-          Effect.annotateLogs({ count: payload.urls.length })
+      return handlers
+        .handle("titles", ({ payload }) =>
+          Effect.gen(function* () {
+            const urls = [...new Set(payload.urls)];
+            const found = yield* Effect.forEach(urls, titles.title, {
+              concurrency: TITLE_CONCURRENCY,
+            });
+            return Object.fromEntries(
+              urls.map((url, index) => [url, found[index] ?? null])
+            );
+          }).pipe(
+            Effect.withSpan("LinkTitlesApi.titles"),
+            Effect.annotateLogs({ count: payload.urls.length })
+          )
         )
-      )
-      .handle("icon", ({ urlParams }) =>
-        iconResponse(media.icon(urlParams.url, urlParams.scheme)).pipe(
-          Effect.withSpan("LinkTitlesApi.icon")
+        .handle("icon", ({ urlParams }) =>
+          iconResponse(media.icon(urlParams.url, urlParams.scheme)).pipe(
+            Effect.withSpan("LinkTitlesApi.icon")
+          )
         )
-      )
-      .handle("image", ({ urlParams }) =>
-        previewResponse(media.image(urlParams.url)).pipe(
-          Effect.withSpan("LinkTitlesApi.image")
-        )
-      );
-  })
+        .handle("image", ({ urlParams }) =>
+          previewResponse(media.image(urlParams.url)).pipe(
+            Effect.withSpan("LinkTitlesApi.image")
+          )
+        );
+    })
 );

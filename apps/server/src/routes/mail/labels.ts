@@ -5,7 +5,7 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { dependencyUnreachable, notFound } from "../../http/api-errors";
 
-export const LabelsLive = HttpApiBuilder.group(
+export const LabelsApiLive = HttpApiBuilder.group(
   AvazalApi,
   "labels",
   (handlers) =>

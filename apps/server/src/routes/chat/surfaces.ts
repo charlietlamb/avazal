@@ -31,7 +31,7 @@ const viewKey = (path: {
     fileId: path.fileId,
   });
 
-export const ChatSurfacesLive = HttpApiBuilder.group(
+export const ChatSurfacesApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatSurfaces",
   (handlers) =>
