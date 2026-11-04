@@ -65,20 +65,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 
 | Id | Severity | Finding | LF | Status |
 | - | - | - | - | - |
-| SRV-1 | high | Provider failures become 502 with no log, so the root cause is lost |  | open |
-| SRV-2 | high | An SSE session check fails silently when better-auth errors |  | open |
-| SRV-3 | high | An OAuth consent-refusal lookup error is swallowed with an empty catch |  | open |
-| WRK-1 | high | AI worker does not finish jobs whose key scope was destroyed |  | open |
-| WRK-2 | high | Document worker logs failures without the cause |  | open |
-| WRK-3 | high | Pub/Sub pull acks undecodable Gmail notifications without logging them |  | open |
-| WRK-4 | high | The dev seed reseeds the sandbox on any defect, not only on key failures |  | open |
-| SRVT-1 | high | Outbox settle-grace and lease tests race the wall clock |  | open |
-| SRVT-2 | high | Gmail pull silently drops and acks undecodable Pub/Sub messages |  | open |
+| SRV-1 | high | Provider failures become 502 with no log, so the root cause is lost |  | fixed bc3f3879 |
+| SRV-2 | high | An SSE session check fails silently when better-auth errors |  | fixed 9da95da3 |
+| SRV-3 | high | An OAuth consent-refusal lookup error is swallowed with an empty catch |  | fixed 9f8c8419 |
+| WRK-1 | high | AI worker does not finish jobs whose key scope was destroyed |  | fixed 19525471 |
+| WRK-2 | high | Document worker logs failures without the cause |  | fixed b39a9a64 |
+| WRK-3 | high | Pub/Sub pull acks undecodable Gmail notifications without logging them |  | fixed e0dce44a |
+| WRK-4 | high | The dev seed reseeds the sandbox on any defect, not only on key failures |  | fixed 4e01307f |
+| SRVT-1 | high | Outbox settle-grace and lease tests race the wall clock |  | fixed ba121b3b |
+| SRVT-2 | high | Gmail pull silently drops and acks undecodable Pub/Sub messages |  | duplicate of WRK-3 |
 | WCH-1 | high | Stored operation ids never expire, and a failed decode after a 2xx keeps the id, so later writes on that path stay blocked |  | open |
 | WCH-2 | high | `openExternal` swallows permalink and link fetch failures: a blank tab opens and closes with no notice and no log | LF | open |
 | WCC-1 | high | Thread mark-read is recorded as sent before it succeeds, so a failed read is never retried |  | open |
 | WCC-2 | high | Full sync sign-in errors are swallowed inside the mutation | LF | open |
-| WCS-1 | high | Bookmark form calls `window.close()` on Save and Cancel |  | open |
+| WCS-1 | high | Bookmark form calls `window.close()` on Save and Cancel |  | fixed 0d6b3749 |
 | WCS-2 | high | One chat mutation failure is reported two or three times, and some failures use the success toast style | LF | open |
 | WCS-3 | high | Photo save shows "Could not prepare the photo" for a server failure on retry |  | open |
 | WML-1 | high | Removing an attachment while it is presigning brings it back and sends it |  | open |
@@ -97,9 +97,9 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WSH-1 | high | Device cache keeps writing after sign-out wipes it |  | open |
 | WSH-2 | high | Signing out of one account can sign out every account when listing fails |  | open |
 | WSH-3 | high | Recent "Files" home and "Settings" places are filed under the Email filter |  | open |
-| DSK-1 | high | A single defect permanently kills an import worker lane, with nothing logged |  | open |
-| DSK-2 | high | Notification clicks and deep links do nothing when the macOS window is closed |  | open |
-| DSK-3 | high | A fresh Slack sign-in can open two sign-in sheets and orphan one |  | open |
+| DSK-1 | high | A single defect permanently kills an import worker lane, with nothing logged |  | fixed f69f6c82 |
+| DSK-2 | high | Notification clicks and deep links do nothing when the macOS window is closed |  | fixed b1f08b97 |
+| DSK-3 | high | A fresh Slack sign-in can open two sign-in sheets and orphan one |  | fixed 2b712f23 |
 | UI-1 | high | Clipboard failures are swallowed at every copy call site | LF | open |
 | UI-2 | high | `useShortcut` ignores Shift and Alt, so `mod+s` also fires on ⌘⇧S and `mod+enter` on ⌘⇧↵ |  | open |
 | CHAT-1 | high | Chat hint listener stops for good after one failed reconnect |  | open |
@@ -111,24 +111,24 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | CSYNC-4 | high | `catchAllCause` after a successful provider write hides defects and interrupts |  | open |
 | SLK-1 | high | Thread replies fetch only the first page, capped at 15 replies for an unlisted app |  | open |
 | FAKE-1 | high | Gmail fake `failNext` and `setLatency` silently miss the upload-send, batch, postmaster and web-risk paths |  | open |
-| GOOG-1 | high | A reset full calendar sync deletes every event on page 1 and refills across separate transactions |  | open |
-| GOOG-2 | high | Gmail retries token-refresh failures 3 times, so one call records 4 token failures |  | open |
-| MAIL-1 | high | Hint listener dies permanently on a failed Postgres connect (and startup can hang) |  | open |
-| MAIL-2 | high | Remote image and page fetches leak the HTTP response on timeout |  | open |
-| MAIL-3 | high | Page titles cut off at the first apostrophe or quote |  | open |
+| GOOG-1 | high | A reset full calendar sync deletes every event on page 1 and refills across separate transactions |  | fixed 65572559 |
+| GOOG-2 | high | Gmail retries token-refresh failures 3 times, so one call records 4 token failures |  | fixed 1b3092f8 |
+| MAIL-1 | high | Hint listener dies permanently on a failed Postgres connect (and startup can hang) |  | duplicate of X-1 |
+| MAIL-2 | high | Remote image and page fetches leak the HTTP response on timeout |  | fixed 70fd792a |
+| MAIL-3 | high | Page titles cut off at the first apostrophe or quote |  | fixed 09d6f545 |
 | CTS-1 | high | Hold state writes silently drop lost updates, so confirm can report Confirmed while the row says Expired |  | open |
 | DOC-1 | high | Background refresh failures mark bindings unavailable without logging |  | open |
 | DOC-2 | high | Reconcile failures are swallowed into "unknown" with no log |  | open |
 | DOC-3 | high | Documents.list hides connected documents on any access failure without logging |  | open |
 | DOC-4 | high | Transient errors while authorizing a queued publish fail it permanently |  | open |
 | DB-1 | high | pg Pool has no `error` listener, so an idle-connection drop can crash the server process |  | open |
-| SEC-1 | high | A single DB defect permanently kills the Keyring's background sweep and flush fiber |  | open |
-| SEC-2 | high | The membership advisory-lock transaction holds a pool connection while it needs more connections and an outbound HTTP call |  | open |
-| SEC-3 | high | Concurrent auto-join claims die with a unique-violation defect instead of returning DomainTaken |  | open |
-| JOB-1 | high | Deferred jobs ignore the requested delay on every third deferral (FIFO main queue) |  | open |
-| JOB-2 | high | Web Risk counts any non-2xx response as "safe" and caches it for 5 minutes |  | open |
-| JOB-3 | high | Email failure logs put the recipient address and the raw provider error in the log message, past the redacting logger |  | open |
-| JOB-4 | high | Web Risk HTTP call has no timeout and sits on the send path |  | open |
+| SEC-1 | high | A single DB defect permanently kills the Keyring's background sweep and flush fiber |  | fixed 6921b778 |
+| SEC-2 | high | The membership advisory-lock transaction holds a pool connection while it needs more connections and an outbound HTTP call |  | fixed 6e2c54a0 |
+| SEC-3 | high | Concurrent auto-join claims die with a unique-violation defect instead of returning DomainTaken |  | fixed eb071d8f |
+| JOB-1 | high | Deferred jobs ignore the requested delay on every third deferral (FIFO main queue) |  | fixed ebd9662c |
+| JOB-2 | high | Web Risk counts any non-2xx response as "safe" and caches it for 5 minutes |  | fixed 53945865 |
+| JOB-3 | high | Email failure logs put the recipient address and the raw provider error in the log message, past the redacting logger |  | fixed 876c1f42 |
+| JOB-4 | high | Web Risk HTTP call has no timeout and sits on the send path |  | fixed 53945865 |
 | AIR-1 | high | Draft writers take row locks in opposite orders, so concurrent writes can deadlock |  | open |
 | AIR-2 | high | Every inbox load runs N+1 spam lookups with unbounded concurrency, which can drain the DB pool |  | open |
 | AIS-1 | high | SendAs alias lookup failures are swallowed with no log, in three copies |  | open |
@@ -137,26 +137,26 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | INF-2 | high | e2e and perf cleanup traps expand an empty `PIDS` array under `set -u` |  | open |
 | X-1 | high | Postgres LISTEN hint listener copied into chat and mail; a failed connect becomes a defect that is never retried |  | open |
 | X-2 | high | Free-mail domain list and email-domain parsing duplicated and diverging; contacts treats gmx/yahoo.co.uk/outlook.de users as same-company colleagues |  | open |
-| SRV-4 | medium | The SSE wire contract is not shared: the server encodes with ad-hoc JSON and the web keeps its own copy |  | open |
+| SRV-4 | medium | The SSE wire contract is not shared: the server encodes with ad-hoc JSON and the web keeps its own copy |  | deferred: cross-cutting batch (SSE wire schema, with DB-3) |
 | SRV-5 | medium | The thread-detail handler builds the view in the route |  | open |
 | SRV-6 | medium | Calendar event detail does attendee filtering and response shaping in the route |  | open |
 | SRV-7 | medium | The mail reimport rule and job enqueue live in the route |  | open |
 | SRV-8 | medium | The sending-health routes orchestrate services and call a repository directly |  | open |
 | SRV-9 | medium | Raw Drizzle SQL in apps/server adapters and the change-requests service |  | open |
 | SRV-10 | medium | Slack scope-string parsing is copied in four places with different separators |  | open |
-| SRV-11 | medium | HTTP error helpers are owned by mail/ but used across features, and NotFound helpers are duplicated |  | open |
-| WRK-5 | medium | One failing sweeper stops the outbox and people sweeps |  | open |
-| WRK-6 | medium | Five copies of the "fake + Bun.serve control server" harness in scripts |  | open |
-| WRK-7 | medium | Perf push and sync lanes share about 85 lines of bash setup |  | open |
-| WRK-8 | medium | The Slack diagnostic script reads the Slack API without a schema and outside Config |  | open |
-| WRK-9 | medium | The "keep running unless interrupted" cause handler is written twice in the worker |  | open |
-| WRK-10 | medium | `perf/push-signer.ts` copies the testing PubSubSigner |  | open |
-| WRK-11 | medium | The Gmail OAuth link flow is copied into perf scripts |  | open |
-| WRK-12 | medium | The seed MIME builder hand-writes the Gmail `MessagePart` type and decodes its own in-memory value |  | open |
+| SRV-11 | medium | HTTP error helpers are owned by mail/ but used across features, and NotFound helpers are duplicated |  | fixed bc3f3879 |
+| WRK-5 | medium | One failing sweeper stops the outbox and people sweeps |  | fixed 51200957 |
+| WRK-6 | medium | Five copies of the "fake + Bun.serve control server" harness in scripts |  | fixed 10b63d0a |
+| WRK-7 | medium | Perf push and sync lanes share about 85 lines of bash setup |  | fixed 24de0e8b |
+| WRK-8 | medium | The Slack diagnostic script reads the Slack API without a schema and outside Config |  | fixed 955da9d2 |
+| WRK-9 | medium | The "keep running unless interrupted" cause handler is written twice in the worker |  | fixed b39a9a64 |
+| WRK-10 | medium | `perf/push-signer.ts` copies the testing PubSubSigner |  | deferred: crosses packages/testing (PubSubSignerLive) and apps/web/scripts/perf/inbox-lane.sh (JWKS path/kid change) |
+| WRK-11 | medium | The Gmail OAuth link flow is copied into perf scripts |  | deferred: linkGmail belongs in packages/testing/src/auth-session.ts and its other call sites are in packages/mail tests and apps/web/scripts (INF/MAIL/WSH areas) |
+| WRK-12 | medium | The seed MIME builder hand-writes the Gmail `MessagePart` type and decodes its own in-memory value |  | fixed 7ca38bc0 |
 | SRVT-3 | medium | Leaving a workspace never tests that the member's Slack accounts are disconnected |  | open |
-| SRVT-4 | medium | Chat link rejection mapping has no test anywhere |  | open |
+| SRVT-4 | medium | Chat link rejection mapping has no test anywhere |  | fixed 7c19853d |
 | SRVT-5 | medium | Wall-clock latency budgets asserted inside integration tests |  | open |
-| SRVT-6 | medium | `eventually` / `wait` are hand-rolled and copied across packages |  | open |
+| SRVT-6 | medium | `eventually` / `wait` are hand-rolled and copied across packages |  | fixed 9f45b9ed |
 | SRVT-7 | medium | The "unused push verifier" API harness is rebuilt in six files |  | open |
 | SRVT-8 | medium | Browser-session bootstrapping and origin constants are copied into ~20 files |  | open |
 | SRVT-9 | medium | `signUpWithSession` throws away the Member, so ~10 files re-query it by email |  | open |
@@ -256,15 +256,15 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WDEV-7 | medium | Mail fixtures and the server dev seed hand-maintain the same scenario corpus |  | open |
 | WDEV-8 | medium | The preview-state toolbar is copy-pasted four times |  | open |
 | WDEV-9 | medium | Query-cache seeding is repeated about ten times, and one seed never turns off fetching |  | open |
-| DSK-4 | medium | The Slack sign-in promise never settles if minting the token rejects |  | open |
-| DSK-5 | medium | Slack sign-in and update failures are swallowed with no log |  | open |
-| DSK-6 | medium | The cookie jar is not flushed on quit, and write or decrypt failures are silent |  | open |
-| DSK-7 | medium | deviceCacheKey can mint two keys concurrently and regenerates the key on any decrypt error |  | open |
-| DSK-8 | medium | Slack auth error codes and the response envelope are copied from packages/slack |  | open |
-| DSK-9 | medium | Three API clients each hand-roll cookie, electron-origin and Set-Cookie handling |  | open |
-| DSK-10 | medium | External JSON is cast with `as` instead of decoded with Schema |  | open |
-| DSK-11 | medium | An old token fetch can answer a new caller after `tokens.clear()` |  | open |
-| DSK-12 | medium | The Slack session, token and sign-in logic has no tests |  | open |
+| DSK-4 | medium | The Slack sign-in promise never settles if minting the token rejects |  | fixed 5dadbf40 |
+| DSK-5 | medium | Slack sign-in and update failures are swallowed with no log |  | fixed a7a8d1a7 |
+| DSK-6 | medium | The cookie jar is not flushed on quit, and write or decrypt failures are silent |  | fixed 1b49b8d7 |
+| DSK-7 | medium | deviceCacheKey can mint two keys concurrently and regenerates the key on any decrypt error |  | fixed 5bb834b6 |
+| DSK-8 | medium | Slack auth error codes and the response envelope are copied from packages/slack |  | deferred: crosses SLK: @avazal/slack/wire pulls @avazal/chat, google-sync and @effect/platform into the Electron main bundle, so sharing AUTH_ERRORS needs a new leaf module in packages/slack; importing @avazal/slack/responses Envelope would change classification (it requires ok and validates response_metadata) - rejected |
+| DSK-9 | medium | Three API clients each hand-roll cookie, electron-origin and Set-Cookie handling |  | fixed 8650e843 |
+| DSK-10 | medium | External JSON is cast with `as` instead of decoded with Schema |  | fixed b56a37af |
+| DSK-11 | medium | An old token fetch can answer a new caller after `tokens.clear()` |  | fixed 2b712f23 |
+| DSK-12 | medium | The Slack session, token and sign-in logic has no tests |  | fixed 494a3223 |
 | UI-3 | medium | Three apps/web dialogs re-implement `FormDialog` |  | open |
 | UI-4 | medium | Document dialogs bypass `useAppForm` fields and use a native `<select>` | LF | open |
 | UI-5 | medium | Two parallel dialog primitives (shadcn `BaseDialog`/`FormDialog` vs `DialogFrame`) | LF | open |
@@ -302,19 +302,19 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | FAKE-4 | medium | Slack fake re-implements request signing that `@avazal/slack/signature` already exports | LF | open |
 | FAKE-5 | medium | Request bodies parsed with `as` casts and no schema; bad input crashes the handler with a non-Google 500 |  | open |
 | FAKE-6 | medium | Delivery failures swallowed with `.catch(() => undefined)` |  | open |
-| GOOG-3 | medium | A full calendar listing recomputes its time window on every page |  | open |
-| GOOG-4 | medium | `extendWindows` clears cursors outside the account's job group, so a running sync can overwrite the clear |  | open |
-| GOOG-5 | medium | Rate-limit and error-body classification is copied three times, with different reason sets |  | open |
-| GOOG-6 | medium | Request timeout lives in Gmail only; Calendar and Postmaster requests can hang indefinitely |  | open |
+| GOOG-3 | medium | A full calendar listing recomputes its time window on every page |  | fixed 65572559 |
+| GOOG-4 | medium | `extendWindows` clears cursors outside the account's job group, so a running sync can overwrite the clear |  | fixed 558a0de0 |
+| GOOG-5 | medium | Rate-limit and error-body classification is copied three times, with different reason sets |  | fixed f281167a |
+| GOOG-6 | medium | Request timeout lives in Gmail only; Calendar and Postmaster requests can hang indefinitely |  | fixed 32b72b2a |
 | GOOG-7 | medium | Transport and decode failures drop their cause without a log |  | open |
 | MAIL-4 | medium | Postgres LISTEN loop is copy-pasted between mail-hints and chat-hints |  | open |
 | MAIL-5 | medium | Hint payloads on the mail_events channel have no shared schema, and decode failures are silent |  | open |
 | MAIL-6 | medium | AccountHooks promise bridge duplicated between mail and server, and the adapter lives in a service file |  | open |
 | MAIL-7 | medium | Upload URL path hard-coded in the service, duplicating the HTTP API route |  | open |
-| MAIL-8 | medium | Inline provider-label SQL bypasses the provider-labels helpers |  | open |
-| MAIL-9 | medium | Hand-rolled JSON.parse and type narrowing for CleanShot page data |  | open |
-| MAIL-10 | medium | Two different `ProviderError` types with the same name |  | open |
-| MAIL-11 | medium | Viewer ownership predicate re-implemented outside viewer.ts |  | open |
+| MAIL-8 | medium | Inline provider-label SQL bypasses the provider-labels helpers |  | fixed 791e6b97 |
+| MAIL-9 | medium | Hand-rolled JSON.parse and type narrowing for CleanShot page data |  | fixed 09d6f545 |
+| MAIL-10 | medium | Two different `ProviderError` types with the same name |  | fixed 138319a8 |
+| MAIL-11 | medium | Viewer ownership predicate re-implemented outside viewer.ts |  | fixed 791e6b97 |
 | CTS-2 | medium | Calendar sealed-table definitions live in contacts, so calendar depends on contacts for its own tables |  | open |
 | CTS-3 | medium | Contact-thread query duplicated between recentThreads and latestThreads |  | open |
 | CTS-4 | medium | addressesOf duplicates contactAddresses |  | open |
@@ -335,23 +335,23 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | DB-6 | medium | Web API clients re-declare request/response schemas that packages/schema already defines |  | open |
 | DB-7 | medium | Missing indexes for hot queries (Local follow-up: needs a new migration) | LF | open |
 | DB-8 | medium | `mail_classifications.labels` is untyped jsonb and is read back with an `as` cast |  | open |
-| SEC-4 | medium | SealedTables.seal throws KeyDestroyed as an untyped defect and puts the scope in `keyId` |  | open |
-| SEC-5 | medium | The envelope and lookup byte layout is hard-coded a second time in the SQL reseal code |  | open |
-| SEC-6 | medium | KeyRotation reseals through hand-written async loops inside Effect.promise |  | open |
-| SEC-7 | medium | Every rotation step loads every retired key in the database to inspect one key |  | open |
-| SEC-8 | medium | Slack OAuth effects run on a bare default runtime, outside the app's redacting logger and tracer |  | open |
-| SEC-9 | medium | AutumnBilling's `unconfigured` service duplicates `BillingOff` |  | open |
-| SEC-10 | medium | auth.ts (352 lines) mixes provider config, hooks, raw session SQL and workspace branding |  | open |
-| SEC-11 | medium | `readRefreshToken` returns errors as values and drops their cause |  | open |
-| SEC-12 | medium | desktop-link parses its stored ticket and the internal link response without a guard or schema |  | open |
-| JOB-5 | medium | Sending-health "changed" detection reads the previous state outside the write transaction |  | open |
-| JOB-6 | medium | Web Risk cache grows without bound and copies the whole map on every lookup |  | open |
-| JOB-7 | medium | Web Risk failure log can contain the user's draft links |  | open |
-| JOB-8 | medium | Email service has an `unknown` error channel |  | open |
-| JOB-9 | medium | `check-domain` script copies the DNS gather loop from SendingHealth |  | open |
-| JOB-10 | medium | Ramp history is computed for every mailbox even when warm-up is off, with one query per outbox entry |  | open |
-| JOB-11 | medium | `JOB_TIMEOUT_SECONDS` is read outside the queue config and invalid values are silently swallowed |  | open |
-| JOB-12 | medium | `Envelope.delaySeconds` is silently dropped on FIFO queues |  | open |
+| SEC-4 | medium | SealedTables.seal throws KeyDestroyed as an untyped defect and puts the scope in `keyId` |  | fixed 695fca27 |
+| SEC-5 | medium | The envelope and lookup byte layout is hard-coded a second time in the SQL reseal code |  | fixed b47495b2 |
+| SEC-6 | medium | KeyRotation reseals through hand-written async loops inside Effect.promise |  | fixed cfa2c3ef |
+| SEC-7 | medium | Every rotation step loads every retired key in the database to inspect one key |  | fixed cfa2c3ef |
+| SEC-8 | medium | Slack OAuth effects run on a bare default runtime, outside the app's redacting logger and tracer |  | fixed ab478b43 |
+| SEC-9 | medium | AutumnBilling's `unconfigured` service duplicates `BillingOff` |  | fixed 13d60306 |
+| SEC-10 | medium | auth.ts (352 lines) mixes provider config, hooks, raw session SQL and workspace branding |  | fixed 6e2c54a0 |
+| SEC-11 | medium | `readRefreshToken` returns errors as values and drops their cause |  | fixed 4b992862 |
+| SEC-12 | medium | desktop-link parses its stored ticket and the internal link response without a guard or schema |  | fixed 03cb13ce |
+| JOB-5 | medium | Sending-health "changed" detection reads the previous state outside the write transaction |  | fixed 987132fd |
+| JOB-6 | medium | Web Risk cache grows without bound and copies the whole map on every lookup |  | fixed 53945865 |
+| JOB-7 | medium | Web Risk failure log can contain the user's draft links |  | fixed 53945865 |
+| JOB-8 | medium | Email service has an `unknown` error channel |  | fixed 876c1f42 |
+| JOB-9 | medium | `check-domain` script copies the DNS gather loop from SendingHealth |  | fixed 987132fd |
+| JOB-10 | medium | Ramp history is computed for every mailbox even when warm-up is off, with one query per outbox entry |  | fixed 987132fd |
+| JOB-11 | medium | `JOB_TIMEOUT_SECONDS` is read outside the queue config and invalid values are silently swallowed |  | fixed 061079f0 |
+| JOB-12 | medium | `Envelope.delaySeconds` is silently dropped on FIFO queues |  | fixed ebd9662c |
 | AIR-3 | medium | Keyring and KMS sealing runs inside DB transactions while the account row lock is held |  | open |
 | AIR-4 | medium | Classification rows read from jsonb/text columns are cast with `as`, not decoded |  | open |
 | AIR-5 | medium | Business rules for spam rescue live in the AiStore repository |  | open |
@@ -385,26 +385,26 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | X-10 | medium | Two Slack cursor paginators with opposite repeated-cursor behaviour |  | open |
 | X-11 | medium | Slack `ts` parsing and comparison re-implemented in web, desktop and chat-sync |  | open |
 | X-12 | medium | Gmail-fake account connection harness copied across gmail, calendar, ai (and server) tests |  | open |
-| SRV-12 | low | The layers module imports a service from routes/ |  | open |
-| SRV-13 | low | Route-group layers reuse the names of service layers |  | open |
-| SRV-14 | low | A no-op `orDie` and a redundant clamp in the inbox handlers |  | open |
-| SRV-15 | low | The API handler builds a second Membership instance |  | open |
-| SRV-16 | low | Dev sign-in uses try/catch around promises |  | open |
-| SRV-17 | low | The message-cursor helper is misplaced in file-response.ts |  | open |
-| WRK-13 | low | The chat sandbox provider copies the `plain` builder and its own `unavailable` |  | open |
-| WRK-14 | low | Dead key-job branch in `groupOfJob` |  | open |
-| WRK-15 | low | `GmailPullConfigShape` is exported but used only in its own file |  | open |
-| WRK-16 | low | `query` in test-org.ts is just an alias for `Effect.promise` |  | open |
-| WRK-17 | low | `refuseRealConnections` uses `Promise.all` inside `Effect.promise` |  | open |
-| WRK-18 | low | The membership diagnostic re-implements `isJoinedRow` |  | open |
-| WRK-19 | low | The diagnostic's default channel lists are hard-coded for one workspace |  | open |
-| WRK-20 | low | Percentile/median helpers are copied across bench scripts |  | open |
-| WRK-21 | low | `chat-read-timings` matches an Option by hand |  | open |
-| WRK-22 | low | `chat-sandbox-provider.ts` is 318 lines and holds both the session and the provider |  | open |
+| SRV-12 | low | The layers module imports a service from routes/ |  | fixed 479c4945 |
+| SRV-13 | low | Route-group layers reuse the names of service layers |  | fixed a0615ae2 |
+| SRV-14 | low | A no-op `orDie` and a redundant clamp in the inbox handlers |  | fixed 2aeca6a3 |
+| SRV-15 | low | The API handler builds a second Membership instance |  | fixed 011d25d8 |
+| SRV-16 | low | Dev sign-in uses try/catch around promises |  | fixed 8d541073 |
+| SRV-17 | low | The message-cursor helper is misplaced in file-response.ts |  | fixed dd298aba |
+| WRK-13 | low | The chat sandbox provider copies the `plain` builder and its own `unavailable` |  | fixed c2496ac9 |
+| WRK-14 | low | Dead key-job branch in `groupOfJob` |  | fixed 519606d8 |
+| WRK-15 | low | `GmailPullConfigShape` is exported but used only in its own file |  | fixed 8f464cc3 |
+| WRK-16 | low | `query` in test-org.ts is just an alias for `Effect.promise` |  | fixed 84b7d3b0 |
+| WRK-17 | low | `refuseRealConnections` uses `Promise.all` inside `Effect.promise` |  | fixed 125004e7 |
+| WRK-18 | low | The membership diagnostic re-implements `isJoinedRow` |  | fixed cf13b79f |
+| WRK-19 | low | The diagnostic's default channel lists are hard-coded for one workspace |  | fixed cf13b79f |
+| WRK-20 | low | Percentile/median helpers are copied across bench scripts |  | fixed ab18ad86 |
+| WRK-21 | low | `chat-read-timings` matches an Option by hand |  | fixed d3500416 |
+| WRK-22 | low | `chat-sandbox-provider.ts` is 318 lines and holds both the session and the provider |  | fixed 4fd21041 |
 | SRVT-12 | low | Fixed sleeps stand in for "nothing more happens" |  | open |
 | SRVT-13 | low | `messagesWithSubject` decrypts every message in the shared database |  | open |
-| SRVT-14 | low | The `Call` type is redeclared in nine files |  | open |
-| SRVT-15 | low | Test helpers export symbols nothing imports |  | open |
+| SRVT-14 | low | The `Call` type is redeclared in nine files |  | fixed 9f45b9ed |
+| SRVT-15 | low | Test helpers export symbols nothing imports |  | fixed 76fe990a |
 | WCH-15 | low | Four hand-rolled try/catch URL parsers |  | open |
 | WCH-16 | low | Skin-tone names are parsed in three places with different code |  | open |
 | WCH-17 | low | `tsToDate` duplicates the Slack ts parser in packages/slack |  | open |
@@ -501,10 +501,10 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WDEV-12 | low | Fake-latency and never-settling promise helpers are duplicated, and one export is unused elsewhere |  | open |
 | WDEV-13 | low | The `image-error` state rewrites provider payloads through an untyped JSON round-trip |  | open |
 | WDEV-14 | low | `ChatPreview` hides its toolbar with a five-way boolean chain |  | open |
-| DSK-13 | low | Window-state and full-sync file writes can throw or fail silently |  | open |
-| DSK-14 | low | The did-finish-load hook is registered after queued deep links are drained |  | open |
-| DSK-15 | low | Slack constants and helpers are duplicated across the desktop code and its e2e helpers |  | open |
-| DSK-16 | low | `makeDesktopAuth` exposes `linkUrl`, which nothing outside the module uses |  | open |
+| DSK-13 | low | Window-state and full-sync file writes can throw or fail silently |  | fixed 4d8015d2 |
+| DSK-14 | low | The did-finish-load hook is registered after queued deep links are drained |  | fixed b1f08b97 |
+| DSK-15 | low | Slack constants and helpers are duplicated across the desktop code and its e2e helpers |  | fixed 7461dff2 |
+| DSK-16 | low | `makeDesktopAuth` exposes `linkUrl`, which nothing outside the module uses |  | fixed b56a37af |
 | UI-10 | low | Unused exports and files in packages/ui |  | open |
 | UI-11 | low | Two `useContext` + `.Provider` holdouts (React 19 rule) |  | open |
 | UI-12 | low | `ConfirmDialog` uses a boolean `destructive` mode that is immediately mapped to a tone |  | open |
@@ -552,23 +552,23 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | FAKE-12 | low | Slack `FakeFile` construction and `F0…` id minting repeated in three places |  | open |
 | FAKE-13 | low | Slack surface state kept in a hidden module-level WeakMap instead of on WorkspaceState |  | open |
 | FAKE-14 | low | `SlackError extends Error` is an ad hoc Error subclass |  | open |
-| GOOG-8 | low | Calendar sync jobs apply `withSyncSignals` twice |  | open |
+| GOOG-8 | low | Calendar sync jobs apply `withSyncSignals` twice |  | fixed 0435c30f |
 | GOOG-9 | low | The Calendar port types account ids as `string` and casts them to `MailAccountId` |  | open |
 | GOOG-10 | low | `google-calendar.ts` (420 lines) mixes config, wire schemas, error mapping and the provider, and the sync resource imports config from the adapter |  | open |
 | GOOG-11 | low | `gmail-provider.ts` is 530 lines and owns transport, batching, pagination, attachments and sending |  | open |
-| GOOG-12 | low | Banned `//` comments in sources |  | open |
+| GOOG-12 | low | Banned `//` comments in sources |  | fixed 15165794 |
 | GOOG-13 | low | Gmail declares runtime imports as devDependencies |  | open |
 | GOOG-14 | low | Duplicate header lookup in Gmail |  | open |
 | GOOG-15 | low | Hand-written literal checks followed by `as` casts on Google event fields |  | open |
-| MAIL-12 | low | Hand-rolled "now as Date" repeated across services |  | open |
-| MAIL-13 | low | Banned `//` comment |  | open |
-| MAIL-14 | low | Unused type re-exports |  | open |
-| MAIL-15 | low | ColorScheme hand-written beside the HTTP schema literal |  | open |
+| MAIL-12 | low | Hand-rolled "now as Date" repeated across services |  | fixed fd9cee9b |
+| MAIL-13 | low | Banned `//` comment |  | fixed 7284df0c |
+| MAIL-14 | low | Unused type re-exports |  | fixed 7284df0c |
+| MAIL-15 | low | ColorScheme hand-written beside the HTTP schema literal |  | fixed 09d6f545 |
 | MAIL-16 | low | Gmail provider id and active-status rule duplicated in NotifyMailbox |  | open |
 | MAIL-17 | low | Duplicated "enqueue, warn on failure" blocks |  | open |
-| MAIL-18 | low | Read failures are all reported as "too large" |  | open |
-| MAIL-19 | low | Promise.all inside outbox transactions for a single row |  | open |
-| MAIL-20 | low | `latestPerKey(..., () => false)` actually means "first per key" |  | open |
+| MAIL-18 | low | Read failures are all reported as "too large" |  | fixed 70fd792a |
+| MAIL-19 | low | Promise.all inside outbox transactions for a single row |  | fixed 3504b290 |
+| MAIL-20 | low | `latestPerKey(..., () => false)` actually means "first per key" |  | fixed 3504b290 |
 | MAIL-21 | low | Sandbox send encodes the whole MIME message to read one header |  | open |
 | MAIL-22 | low | Oversized files that mix responsibilities |  | open |
 | CTS-7 | low | `//` line comments (banned) |  | open |
@@ -599,22 +599,22 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | DB-11 | low | `chat-api.ts` (977 lines, 7 API groups) and `mail.ts` (401 lines, 6 groups) mix many contracts in one file |  | open |
 | DB-12 | low | `packages/db/src/schema.ts` lists every table three times (import, export, `schema` object) |  | open |
 | DB-13 | low | Exports with no importer outside their own file |  | open |
-| SEC-13 | low | Banned `//` comments and a comment block over three lines |  | open |
-| SEC-14 | low | blind-index calls `liveKey` an extra time for its side effect alone |  | open |
-| SEC-15 | low | The `Keep` branch of planMembership cannot be reached from production code |  | open |
-| SEC-16 | low | config.ts imports Redacted twice under two names |  | open |
-| SEC-17 | low | packages/keys keeps services in `repositories/`, and organization-keys.ts is named after the wrong thing |  | open |
-| SEC-18 | low | keyring.ts (228 lines) combines seal accounting with key lookup and destruction |  | open |
-| SEC-19 | low | KMS calls retry on errors that cannot succeed |  | open |
-| JOB-13 | low | Recipient-domain DNS failures are silently treated as reachable |  | open |
-| JOB-14 | low | Postmaster stats pagination is an unbounded hand-written loop |  | open |
-| JOB-15 | low | `postmasterMailbox` selection lives in the SendingHealth service and is imported by the Postmaster service |  | open |
-| JOB-16 | low | Files over 200 lines that mix responsibilities |  | open |
-| JOB-17 | low | `TestDnsResolver` test double lives in the production port module |  | open |
-| JOB-18 | low | `isoDate` is exported but only used in its own file |  | open |
-| JOB-19 | low | Queue restart test sleeps with a hand-written `setTimeout` promise |  | open |
-| JOB-20 | low | Email HTML templates and escaping have no tests |  | open |
-| JOB-21 | low | `Redacted` imported twice under two names in email config |  | open |
+| SEC-13 | low | Banned `//` comments and a comment block over three lines |  | fixed 13d60306 |
+| SEC-14 | low | blind-index calls `liveKey` an extra time for its side effect alone |  | fixed b47495b2 |
+| SEC-15 | low | The `Keep` branch of planMembership cannot be reached from production code |  | fixed 3cb892a2 |
+| SEC-16 | low | config.ts imports Redacted twice under two names |  | fixed 4c8273a3 |
+| SEC-17 | low | packages/keys keeps services in `repositories/`, and organization-keys.ts is named after the wrong thing |  | fixed 1661b014 |
+| SEC-18 | low | keyring.ts (228 lines) combines seal accounting with key lookup and destruction |  | fixed 6921b778 |
+| SEC-19 | low | KMS calls retry on errors that cannot succeed |  | fixed 21b6b534 |
+| JOB-13 | low | Recipient-domain DNS failures are silently treated as reachable |  | fixed 8335ab54 |
+| JOB-14 | low | Postmaster stats pagination is an unbounded hand-written loop |  | fixed 8335ab54 |
+| JOB-15 | low | `postmasterMailbox` selection lives in the SendingHealth service and is imported by the Postmaster service |  | fixed 987132fd |
+| JOB-16 | low | Files over 200 lines that mix responsibilities |  | fixed 8335ab54 (partial) |
+| JOB-17 | low | `TestDnsResolver` test double lives in the production port module |  | fixed 987132fd |
+| JOB-18 | low | `isoDate` is exported but only used in its own file |  | fixed 8335ab54 |
+| JOB-19 | low | Queue restart test sleeps with a hand-written `setTimeout` promise |  | fixed ebd9662c |
+| JOB-20 | low | Email HTML templates and escaping have no tests |  | fixed 876c1f42 |
+| JOB-21 | low | `Redacted` imported twice under two names in email config |  | fixed 876c1f42 |
 | AIR-8 | low | Unreachable `cells === undefined` branches after `sealed.seal`, one of which reports success without writing |  | open |
 | AIR-9 | low | The markup-stripping regexes and sequence are copied in two domain files |  | open |
 | AIR-10 | low | The gap-token regex is defined three times |  | open |
@@ -660,7 +660,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in each mapper, log before failing: `(error) => Effect.logWarning("dependency unreachable").pipe(Effect.annotateLogs({ tag: error._tag, reason: "reason" in error ? error.reason : undefined }), Effect.zipRight(Effect.fail(new ServerUnreachable({...}))))`. Apply the same to `calendarUnreachable` (pass the error through instead of `() =>`). The status codes and bodies stay the same.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/send-errors.test.ts (mapping); logging needs characterisation test
-- Status: open
+- Status: fixed bc3f3879. unreachable() logs the provider error before failing with ServerUnreachable (mail + calendar)
 
 ### SRV-2: An SSE session check fails silently when better-auth errors
 - Severity: high
@@ -669,7 +669,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `Effect.tapErrorCause((cause) => Effect.logWarning("sse session check failed", cause))` before `Effect.orElseSucceed(() => false)`. Keep the fail-closed behaviour.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/access-leaks.integration.test.ts
-- Status: open
+- Status: fixed 9da95da3. SSE session check logs a warning before failing closed
 
 ### SRV-3: An OAuth consent-refusal lookup error is swallowed with an empty catch
 - Severity: high
@@ -678,7 +678,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: build `errorUrlOf` in `makeFetch` (apps/server/src/app.ts) as `(state) => Runtime.runPromise(runtime)(Effect.tryPromise(() => consentErrorUrl(auth, state)).pipe(Effect.tapErrorCause((c) => Effect.logWarning("consent error url lookup failed", c)), Effect.orElseSucceed(() => undefined)))`. Pass it through `route` to `handleAuth`, and drop the `.catch(() => undefined)` in handler.ts. The fallback stays the same.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/auth-handler.test.ts
-- Status: open
+- Status: fixed 9f8c8419. consent error url lookup runs in the server runtime and logs failures; empty catch removed
 
 ### SRV-4: The SSE wire contract is not shared: the server encodes with ad-hoc JSON and the web keeps its own copy
 - Severity: medium
@@ -687,7 +687,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `ChangedHint`, `PresenceEvent` and `TypingEvent` from apps/web/src/chat/chat-feed.ts into packages/schema/src/chat.ts, next to `Presence`, and import them in chat-feed.ts. In routes/chat/events.ts, encode each line with `Schema.encodeSync(<schema>)` before `JSON.stringify`. In routes/mail/events.ts, use `Schema.encodeSync(MailHint)` for the `Changed` line. The bytes on the wire stay the same.
 - Crosses areas: yes (WEB: apps/web/src/chat/chat-feed.ts)
 - Risk: low ; Test: apps/server/tests/chat-events-stream.test.ts, apps/server/tests/mail-event-stream.test.ts
-- Status: open
+- Status: deferred. cross-cutting batch (SSE wire schema, with DB-3)
 
 ### SRV-5: The thread-detail handler builds the view in the route
 - Severity: medium
@@ -750,7 +750,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: create apps/server/src/http/api-errors.ts with `notFound`, `found` and `unreachable(service: string)` (the logging version from SRV-1). Move them out of mail/provider-errors.ts and chat/chat-errors.ts, and import them everywhere listed. Keep the mail-specific maps (`gmailFailures`, `sendFailures`) in mail/.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/send-errors.test.ts, apps/server/tests/routes.test.ts
-- Status: open
+- Status: fixed bc3f3879. notFound/found/unreachable/dependencyUnreachable moved to http/api-errors.ts
 
 ### SRV-12: The layers module imports a service from routes/
 - Severity: low
@@ -759,7 +759,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move push-verifier.ts to apps/server/src/adapters/push-verifier.ts and update the two imports (routes/webhooks/google.ts, layers/infrastructure.ts) plus its test import.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/gmail-webhook.integration.test.ts
-- Status: open
+- Status: fixed 479c4945. push-verifier.ts moved from routes/webhooks to adapters
 
 ### SRV-13: Route-group layers reuse the names of service layers
 - Severity: low
@@ -768,7 +768,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: rename every `HttpApiBuilder.group` export to `<Name>ApiLive` and update apps/server/src/routes/api.ts. Rename file by file and run typecheck, per code-standards "Renaming Across Files".
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/routes.test.ts
-- Status: open
+- Status: fixed a0615ae2. all 29 route group layers renamed to *ApiLive
 
 ### SRV-14: A no-op `orDie` and a redundant clamp in the inbox handlers
 - Severity: low
@@ -777,7 +777,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: remove `.pipe(Effect.orDie)` at line 39. Change line 29 to `Math.min(urlParams.limit, MAX_THREADS)`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/inbox.integration.test.ts
-- Status: open
+- Status: fixed 2aeca6a3. removed no-op orDie and dead Math.max clamp in inbox routes
 
 ### SRV-15: The API handler builds a second Membership instance
 - Severity: low
@@ -786,7 +786,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: delete `Layer.provide(MembershipLive)` and its import from api.ts. `AuthenticationLive` then resolves `Membership` from the surrounding app context, like `Auth` and `Billing` already do.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/authentication.integration.test.ts, apps/server/tests/routes.test.ts
-- Status: open
+- Status: fixed 011d25d8. API handler reuses the app's Membership instead of building a second one
 
 ### SRV-16: Dev sign-in uses try/catch around promises
 - Severity: low
@@ -795,7 +795,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: return `(request) => Runtime.runPromise(runtime)(Effect.tryPromise(() => auth.$context.then((context) => signIn({ ..., context: { ...context } }))).pipe(Effect.catchAllCause((cause) => Effect.logError("dev sign-in failed", cause).pipe(Effect.as(Response.json({ error: SEED_FAILED }, { status: 503 }))))))`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/dev-sandbox.integration.test.ts
-- Status: open
+- Status: fixed 8d541073. dev sign-in uses Effect.tryPromise + catchAllCause instead of try/catch
 
 ### SRV-17: The message-cursor helper is misplaced in file-response.ts
 - Severity: low
@@ -804,7 +804,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `messageCursor` into routes/chat/read.ts, its only caller, as a non-exported const.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/chat-read-api.integration.test.ts
-- Status: open
+- Status: fixed dd298aba. messageCursor moved into routes/chat/read.ts
 
 
 ## WRK: apps/server worker, dev, scripts
@@ -816,7 +816,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `ai-worker-live.ts`, pipe the `run` generator through `finishWhenScopeDestroyed` (the same import `worker-live.ts` uses) before it is handed to `lane.consume`.
 - Crosses areas: no
 - Risk: low ; Test: extend apps/server/tests/key-lifecycle.integration.test.ts (it already checks `finishWhenScopeDestroyed` for late mail jobs) with an AI job that seals after the scope is destroyed
-- Status: open
+- Status: fixed 19525471. AI worker wraps its handler in finishWhenScopeDestroyed; unit test added
 
 ### WRK-2: Document worker logs failures without the cause
 - Severity: high
@@ -825,7 +825,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: change the handler to `Effect.logWarning(message, cause)`, the shape `gmail-pull.ts:191` already uses. Better still, move the "keep running unless interrupted" combinator into one module under `src/worker/` and use it in both `document-worker.ts` and `gmail-pull.ts:188-192` (see WRK-9).
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/document-worker.test.ts (covers that the loop survives defects; add a log assertion if wanted)
-- Status: open
+- Status: fixed b39a9a64. document worker logs failures with their cause
 
 ### WRK-3: Pub/Sub pull acks undecodable Gmail notifications without logging them
 - Severity: high
@@ -834,7 +834,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: split `receivedMessages` into decoded and undecodable. Before acking, call `Effect.logWarning("gmail pull payload undecodable")`, annotated with the count or the ackIds (not the data). Keep acking all of them so delivery semantics do not change.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/gmail-pull.integration.test.ts
-- Status: open
+- Status: fixed e0dce44a. gmail pull logs undecodable notifications (count) before acking; integration test added
 
 ### WRK-4: The dev seed reseeds the sandbox on any defect, not only on key failures
 - Severity: high
@@ -843,7 +843,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: use `Effect.catchSomeDefect` and match only key failures (tags `KeyDestroyed`, `KeyUnavailable`, `OpenError`, unwrapping `FiberFailure` the way `isKeyDestroyed` does in destroyed-scope.ts). Export that predicate from one module and reuse it. Log the cause on the reseed path. Let any other defect propagate.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (apps/server/tests/dev-sandbox.integration.test.ts covers seeding but not this branch)
-- Status: open
+- Status: fixed 4e01307f. dev seed reseeds only on KeyDestroyed/KeyUnavailable/OpenError defects (shared isKeyFailure in worker/key-defect.ts), logs the cause; others propagate
 
 ### WRK-5: One failing sweeper stops the outbox and people sweeps
 - Severity: medium
@@ -852,7 +852,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: run each sweep through `Effect.either` (`Effect.all(sweeps.map(Effect.either))`), then fail with the first `Left` so retry and Defer still behave as today. Each sweeper then gets its own attempt on every run.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test
-- Status: open
+- Status: fixed 51200957. SweepStale/RenewWatches run every sweeper via attemptEach, then fail with the first error; unit test added
 
 ### WRK-6: Five copies of the "fake + Bun.serve control server" harness in scripts
 - Severity: medium
@@ -861,7 +861,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add one `scripts/e2e/control-server.ts` that exports `serveControl(port, routes)`, which owns the runtime bridge, the acquireRelease of `Bun.serve` and the 404 fallback. Have each script supply only its route table and seed. Launch with `BunRuntime.runMain`. Decode control bodies with the fakes' input schemas where they exist.
 - Crosses areas: no
 - Risk: low ; Test: exercised by `bun run test:e2e` (apps/web/e2e/stack.sh)
-- Status: open
+- Status: fixed 10b63d0a. scripts/e2e/control-server.ts (serveControl + routeTable) used by 4 e2e fakes and perf/fake-gmail; launched with BunRuntime.runMain; fakes export no input schemas so body casts stay. e2e: 9 pass; 15-gmail-inbox "revoked Gmail token" spec fails identically without this change (pre-existing on main)
 
 ### WRK-7: Perf push and sync lanes share about 85 lines of bash setup
 - Severity: medium
@@ -870,7 +870,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move the shared part into `scripts/perf/lane-env.sh` (functions plus env, parameterised by `CONTROL_PORT` and `SERVER_PORT`). `source` it from both lanes and keep only the lane-specific steps in each file.
 - Crosses areas: no
 - Risk: low ; Test: `bun run perf:sync` / `perf:push` (manual)
-- Status: open
+- Status: fixed 24de0e8b. shared setup moved to scripts/perf/lane-env.sh, sourced by push-lane.sh and sync-lane.sh (bash -n only; perf lanes need docker compose + aws CLI, not run here)
 
 ### WRK-8: The Slack diagnostic script reads the Slack API without a schema and outside Config
 - Severity: medium
@@ -879,7 +879,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: read the URL with `Config.string("SLACK_API_URL").pipe(Config.withDefault(...))`, which `SlackConfigLive` already does. Define `SlackChannel` as `SlackConversation.pipe(Schema.extend(Schema.Struct({ is_frozen, conversation_host_id, context_team_id, connected_team_ids, pending_connected_team_ids })))` and a `SlackReply` schema. Decode with `Schema.decodeUnknown` in place of the cast.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/scripts/slack-membership/report.test.ts (types only)
-- Status: open
+- Status: fixed 955da9d2. SLACK_API_URL via Config; SlackChannel extends SlackConversation (new @avazal/slack/conversation export, 1 line in packages/slack/package.json); replies decoded with a schema
 
 ### WRK-9: The "keep running unless interrupted" cause handler is written twice in the worker
 - Severity: medium
@@ -888,7 +888,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: put one `keepRunning(message)` combinator in `src/worker/keep-running.ts` that logs with the cause and re-raises interrupts. Use it in both places.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/document-worker.test.ts, apps/server/tests/gmail-pull.integration.test.ts
-- Status: open
+- Status: fixed b39a9a64. one keepRunning combinator in src/worker/keep-running.ts used by document worker and gmail pull
 
 ### WRK-10: `perf/push-signer.ts` copies the testing PubSubSigner
 - Severity: medium
@@ -897,7 +897,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: rewrite the script as `PubSubSignerLive` plus a small `Bun.serve` that exposes `/sign` through `signer.sign`, and run it with `BunRuntime.runMain`. The JWKS server can be reused or proxied to `signer.jwksUrl`. The `/certs` path and `kid` change, so update `GMAIL_PUSH_JWKS_URL` in push-lane.sh and apps/web/scripts/perf/inbox-lane.sh to match.
 - Crosses areas: yes (packages/testing, apps/web/scripts/perf)
 - Risk: low ; Test: `bun run perf:push` (manual)
-- Status: open
+- Status: deferred. crosses packages/testing (PubSubSignerLive) and apps/web/scripts/perf/inbox-lane.sh (JWKS path/kid change)
 
 ### WRK-11: The Gmail OAuth link flow is copied into perf scripts
 - Severity: medium
@@ -906,7 +906,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `linkGmail(session, webUrl, code)` next to `signUp` in `packages/testing/src/auth-session.ts`, decoding the link response with a `Schema.Struct({ url: Schema.String })`. Use it, and `signUp`, from both scripts and from the other call sites.
 - Crosses areas: yes (packages/testing, packages/mail tests, apps/web/scripts)
 - Risk: low ; Test: `bun run perf:sync` / `perf:push` (manual)
-- Status: open
+- Status: deferred. linkGmail belongs in packages/testing/src/auth-session.ts and its other call sites are in packages/mail tests and apps/web/scripts (INF/MAIL/WSH areas)
 
 ### WRK-12: The seed MIME builder hand-writes the Gmail `MessagePart` type and decodes its own in-memory value
 - Severity: medium
@@ -915,7 +915,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: type the builders' return as `MessagePart` from `@avazal/gmail/wire` and delete `MimePart` and `MimeHeader`. In `seedBody`, build the `Message` value directly (`{ id, threadId, labelIds: [], snippet, internalDate: 0, payload }`) and drop the runtime decode.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/thread-bodies.integration.test.ts, apps/server/tests/dev-sandbox.integration.test.ts
-- Status: open
+- Status: fixed 7ca38bc0. seed MIME builders typed as gmail wire MessagePart; seedBody builds Message without decoding
 
 ### WRK-13: The chat sandbox provider copies the `plain` builder and its own `unavailable`
 - Severity: low
@@ -924,7 +924,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: import `plain` from `@avazal/testing/chat-board-builders` and delete the local copy. Set `openDm: () => unavailable`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/chat-write-api.integration.test.ts
-- Status: open
+- Status: fixed c2496ac9. sandbox provider imports plain from chat-board-builders; openDm reuses unavailable
 
 ### WRK-14: Dead key-job branch in `groupOfJob`
 - Severity: low
@@ -933,7 +933,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: drop the `isKeyJob` branch from `groupOfJob` and narrow its parameter to `Exclude<typeof WorkerJob.Type, KeyJob>`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/key-rotation-job.integration.test.ts
-- Status: open
+- Status: fixed 519606d8. dropped unreachable key-job branch; groupOfJob takes non-key jobs
 
 ### WRK-15: `GmailPullConfigShape` is exported but used only in its own file
 - Severity: low
@@ -942,7 +942,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: remove the `export`, or derive the shape from the `Config.all` value with `Config.Config.Success<...>` and drop the hand-written interface.
 - Crosses areas: no
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 8f464cc3. GmailPullConfigShape no longer exported
 
 ### WRK-16: `query` in test-org.ts is just an alias for `Effect.promise`
 - Severity: low
@@ -951,7 +951,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: inline `Effect.promise` at its three call sites, or make it a named query with a span like the repository helpers.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/dev-sandbox.integration.test.ts
-- Status: open
+- Status: fixed 84b7d3b0. inlined the query alias as Effect.promise
 
 ### WRK-17: `refuseRealConnections` uses `Promise.all` inside `Effect.promise`
 - Severity: low
@@ -960,7 +960,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `Effect.all([Effect.promise(() => mailQuery), Effect.promise(() => chatQuery)], { concurrency: 2 })`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/sandbox-connections.test.ts
-- Status: open
+- Status: fixed 125004e7. Promise.all replaced with Effect.all of two Effect.promise
 
 ### WRK-18: The membership diagnostic re-implements `isJoinedRow`
 - Severity: low
@@ -969,7 +969,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: export `isJoinedRow` from `report.ts` and use it in `diagnose.ts`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/scripts/slack-membership/report.test.ts
-- Status: open
+- Status: fixed cf13b79f. isJoinedRow exported from report.ts and used in diagnose.ts
 
 ### WRK-19: The diagnostic's default channel lists are hard-coded for one workspace
 - Severity: low
@@ -978,7 +978,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: drop the two constants. When no names are passed, use only the computed targets (`unreadExternalRows` and `joinedNotListed`, which `targetIds` already adds).
 - Crosses areas: no
 - Risk: low ; Test: apps/server/scripts/slack-membership/report.test.ts
-- Status: open
+- Status: fixed cf13b79f. dropped AVAZAL_SHOWN/SLACK_SHOWN; no names means computed targets only
 
 ### WRK-20: Percentile/median helpers are copied across bench scripts
 - Severity: low
@@ -987,7 +987,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add one `scripts/perf/percentile.ts` exporting `percentile(samples, q)` with q in 0..1 and use it in all four.
 - Crosses areas: no
 - Risk: low ; Test: none (bench output only)
-- Status: open
+- Status: fixed ab18ad86. one scripts/perf/percentile.ts (q in 0..1) used by bench-api, bench-chat-search, push-lane, chat-read-timings
 
 ### WRK-21: `chat-read-timings` matches an Option by hand
 - Severity: low
@@ -996,7 +996,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `Option.flatMap(page, (value) => Option.fromNullable(value.messages.find(...) ?? value.messages.at(0))).pipe(Option.getOrUndefined)`.
 - Crosses areas: no
 - Risk: low ; Test: none (bench script)
-- Status: open
+- Status: fixed d3500416. Option.flatMap/fromNullable/getOrUndefined instead of manual tag check
 
 ### WRK-22: `chat-sandbox-provider.ts` is 318 lines and holds both the session and the provider
 - Severity: low
@@ -1005,7 +1005,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `session(self)` with `send`, `schedule` and `upload` into `chat-sandbox-session.ts`, which takes the state `Ref` and `nextMicros`, the same way `makeSandboxSurfaces` is split out. Keep the provider object in the current file.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/chat-write-api.integration.test.ts
-- Status: open
+- Status: fixed 4fd21041. sandbox session split into chat-sandbox-session/-message/-pending; provider file 87 lines
 
 
 ## SRVT: apps/server tests
@@ -1017,7 +1017,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Run both bodies under the existing `underClock` / `TestClock` pattern already used in the same file (lines 334-345, 716): `TestClock.setTime(AT)`, claim/finish with `new Date(AT)`, sweep, then `TestClock.adjust(TEST_OUTBOX_CONFIG.settleGrace)` (plus 1 ms) and sweep again. Do the same for the lease case with `TestClock.adjust(TEST_OUTBOX_CONFIG.lease)`. Then remove both `wait` calls.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/outbox.integration.test.ts
-- Status: open
+- Status: fixed ba121b3b. outbox lease and settle-grace tests run under TestClock started at now; wall-clock waits removed
 
 ### SRVT-2: Gmail pull silently drops and acks undecodable Pub/Sub messages
 - Severity: high
@@ -1026,7 +1026,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Before notifying, split the received messages into decoded and undecodable. Log `Effect.logWarning("gmail pull payload undecodable")` with the `ackId` count as an annotation, keep acking them as today, and notify only the decoded ones. In gmail-pull.integration.test.ts, add a case where `PubSubFake.publish` receives a non-JSON body. Assert that the message is acked and that no `mail_event` rows are written.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (extend apps/server/tests/gmail-pull.integration.test.ts)
-- Status: open
+- Status: duplicate of WRK-3
 
 ### SRVT-3: Leaving a workspace never tests that the member's Slack accounts are disconnected
 - Severity: medium
@@ -1044,7 +1044,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In chat-slack-identity.integration.test.ts, add two cases. First, consent as a different Slack user than the one already linked (SlackFake `consentAs`), and assert that the callback redirects with `error=wrong_account` and that no new `chat_account` row exists. Second, link from a session with no active organization, and assert `error=no_organization`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 7c19853d. unit test characterises ChatConnectAccountMismatch/ChatWithoutOrganization -> LinkRejected codes
 
 ### SRVT-5: Wall-clock latency budgets asserted inside integration tests
 - Severity: medium
@@ -1062,7 +1062,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `packages/testing/src/eventually.ts` (export `./eventually`) that implements `eventually(probe, done, timeout)` as `probe.pipe(Effect.repeat({ until: done, schedule: Schedule.spaced("100 millis") }), Effect.timeoutFail(...))` and keeps the same die message. Point worker-harness, packages/ai and packages/jobs at it. Replace each `wait(n)` with `Effect.sleep(Duration.millis(n))` and delete the local copies.
 - Crosses areas: yes (packages/testing, packages/ai, packages/jobs)
 - Risk: low ; Test: every integration suite that uses them
-- Status: open
+- Status: fixed 9f45b9ed. eventually moved to @avazal/testing/eventually (Schedule-based); server wait() replaced with Effect.sleep; packages/ai and jobs copies left for their areas
 
 ### SRVT-7: The "unused push verifier" API harness is rebuilt in six files
 - Severity: medium
@@ -1134,7 +1134,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `type ApiCall` from api-client.ts next to `apiClient` and import it in the nine files.
 - Crosses areas: no
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 9f45b9ed. ApiCall type exported once from api-client.ts
 
 ### SRVT-15: Test helpers export symbols nothing imports
 - Severity: low
@@ -1143,7 +1143,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Drop the `export` keyword on all four.
 - Crosses areas: no
 - Risk: low ; Test: typecheck / knip
-- Status: open
+- Status: fixed 76fe990a. dropped unused exports in canary-scan.ts and test-billing.ts
 
 
 ## WCH: apps/web chat
@@ -1601,7 +1601,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `closeBookmarkDialog = () => setSurfacesUi({ bookmarkDialog: null })` from `@/chat/surfaces-ui`, or pass `onClose` from `BookmarkDialog` into `BookmarkForm`. Use it at both sites and in `bookmark-dialog.tsx`. Add a lint guard such as Biome `noRestrictedGlobals` for `close`, `name`, `status`, `open`, `stop`, `length` and `event`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (render BookmarkForm and assert that Cancel clears `bookmarkDialog` and that `window.close` is not called)
-- Status: open
+- Status: fixed 0d6b3749. bookmark form takes the dialog's close; lint now rejects the close/open/name/status/stop/event/length globals; spec 29 covers add and cancel
 
 ### WCS-2: One chat mutation failure is reported two or three times, and some failures use the success toast style
 - Severity: high
@@ -3170,7 +3170,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `runJob`, swap `Effect.catchAll(recover(...))` for `Effect.catchAllCause`. Send `Cause.failureOption` to `recover` and log the other causes with `Effect.logError("slack import task died", cause)`. Wrap `run` in snapshot-sync's forked loop, and `refreshAll` in import.ts's periodic loop, with `Effect.catchAllCause(Effect.logError)` so they keep running. In runtime.ts, change `post` to `Effect.tryPromise(...).pipe(Effect.orElseSucceed(() => FAILED))`, using a failed `SlackResponse` (status 0) to match `slackApiPost`'s own fallback.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (an import-queue.test.ts case where `work` dies once and the next job still runs)
-- Status: open
+- Status: fixed f69f6c82. import lanes, snapshot loop and periodic refresh log defects and keep running; a thrown Slack post maps to the failed (status 0) response
 
 ### DSK-2: Notification clicks and deep links do nothing when the macOS window is closed
 - Severity: high
@@ -3179,7 +3179,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Make `openWindow` take `path = "/"` and pass it to `createMainWindow(path)`. In `navigate`, call `openWindow(path)` when `window === null`, and only call `loadURL` when a window already exists. Then call `focusWindow()`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (e2e: close the window, emit `open-url` with an open link, and expect one window at that path)
-- Status: open
+- Status: fixed b1f08b97. navigate opens a window at the path when none exists (e2e in 01-sign-in)
 
 ### DSK-3: A fresh Slack sign-in can open two sign-in sheets and orphan one
 - Severity: high
@@ -3188,7 +3188,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Store an in-flight promise per team before the first `await`. For example, keep `const starting = new Map<string, Promise<boolean>>()`, return the existing promise when one is present, and delete it in `finally`. The sheet logic moves unchanged into the stored async body.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (view.ts has no tests)
-- Status: open
+- Status: fixed 2b712f23. sign-in start deduped per team via inflight helper before the first await
 
 ### DSK-4: The Slack sign-in promise never settles if minting the token rejects
 - Severity: medium
@@ -3197,7 +3197,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Change it to `resolve(signedIn ? await arrived().catch(() => false) : false)`. Alternatively, wrap the body of `finish` in `try/finally { resolve(...) }`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 5dadbf40. rejected token mint is logged and settles the sign-in false
 
 ### DSK-5: Slack sign-in and update failures are swallowed with no log
 - Severity: medium
@@ -3206,7 +3206,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Log before falling back in each place. Use `console.error` to match protocol.ts and updater.ts in the Promise code. In `snapshotTask`, add `Effect.tapError((error) => Effect.logWarning("slack snapshot skipped").pipe(Effect.annotateLogs({ task: reader.name, reason: syncErrorReason(error) })))` before `catchAll`. Return values stay the same.
 - Crosses areas: no
 - Risk: low ; Test: apps/desktop/src/main/slack/snapshot-sync.test.ts
-- Status: open
+- Status: fixed a7a8d1a7. Slack sign-in, update start/check, Slack storage clear and skipped snapshot syncs now logged; fallbacks unchanged
 
 ### DSK-6: The cookie jar is not flushed on quit, and write or decrypt failures are silent
 - Severity: medium
@@ -3215,7 +3215,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `will-quit`, when `jar.flushed()` has a pending write, call `event.preventDefault()`, then `jar.flushed().finally(() => app.exit())`. Alternatively, call `before-quit` once and guard it with a flag. Log write failures in `save`. In `read`, return `{}` only for `ENOENT`. For other errors, log them and turn persistence off for that run so the file is not overwritten. Delete `clear` if it stays unused.
 - Crosses areas: no
 - Risk: medium ; Test: apps/desktop/src/main/cookie-jar.test.ts (add `openCookieJar` cases with a fake cipher)
-- Status: open
+- Status: fixed 1b49b8d7. will-quit waits for a pending cookie write; read/write failures logged (ENOENT silent); unused clear removed. Not done: turning persistence off after a decrypt failure (a permanent keychain failure would force sign-in on every launch)
 
 ### DSK-7: deviceCacheKey can mint two keys concurrently and regenerates the key on any decrypt error
 - Severity: medium
@@ -3224,7 +3224,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Memoize the module-level promise (`let key: Promise<string> | null`) and reset it on rejection. Only treat `ENOENT` as missing, and rethrow decrypt errors. Switch to `safeStorage.encryptStringAsync`/`decryptStringAsync`, matching `openJar` in index.ts. The sealed format does not change.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 5bb834b6. one memoized key read, reset on failure; unreadable keys logged. Not done: rethrowing decrypt errors (would disable the device cache forever on a permanent failure; it is a cache) and switching to the async safeStorage API (sealed key file compatibility unverified)
 
 ### DSK-8: Slack auth error codes and the response envelope are copied from packages/slack
 - Severity: medium
@@ -3233,7 +3233,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `AUTH_ERRORS` as `SLACK_AUTH_ERRORS` from packages/slack/src/wire.ts and import it in slack-errors.ts. Import `Envelope` from `@avazal/slack/responses`. A missing `ok` already falls back to `{ ok: undefined, error: undefined }` through `Option.getOrElse`, so the classification stays the same.
 - Crosses areas: yes (packages/slack)
 - Risk: low ; Test: apps/desktop/src/main/slack/web-api.test.ts
-- Status: open
+- Status: deferred. crosses SLK: @avazal/slack/wire pulls @avazal/chat, google-sync and @effect/platform into the Electron main bundle, so sharing AUTH_ERRORS needs a new leaf module in packages/slack; importing @avazal/slack/responses Envelope would change classification (it requires ok and validates response_metadata) - rejected
 
 ### DSK-9: Three API clients each hand-roll cookie, electron-origin and Set-Cookie handling
 - Severity: medium
@@ -3242,7 +3242,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `apiHeaders()` and `absorb(response)` to the object returned by `openCookieJar`, or add a small `api-session.ts` that takes the jar. Call them from all three places. Header values stay the same.
 - Crosses areas: no
 - Risk: low ; Test: apps/desktop/src/main/auth.test.ts, apps/desktop/src/main/slack/import-api.test.ts
-- Status: open
+- Status: fixed 8650e843. api-session.ts apiHeaders/absorbCookies used by the proxy, import api and sign-in (b56a37af)
 
 ### DSK-10: External JSON is cast with `as` instead of decoded with Schema
 - Severity: medium
@@ -3251,7 +3251,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Define small Schemas (`LinkTicket = Struct({ ticket: String })`, `HandoffCode`, `WindowState` with optional `Rectangle` and number fields, and `Cookies` as a Record of `{ value, expires: NullOr(Number) }`). Decode them with `Schema.decodeUnknownOption(Schema.parseJson(...))` and keep the current fallbacks: `null`, `{}`, or throwing on a bad ticket. full-sync-switch.ts already follows this pattern.
 - Crosses areas: no
 - Risk: low ; Test: apps/desktop/src/main/auth.test.ts; window.ts needs characterisation test
-- Status: open
+- Status: fixed b56a37af. handoff and link ticket (b56a37af), window state (4d8015d2) and cookie file (1b49b8d7) decoded with Schema
 
 ### DSK-11: An old token fetch can answer a new caller after `tokens.clear()`
 - Severity: medium
@@ -3260,7 +3260,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Run `pending.clear()` inside `clear()`. In `fetchToken`'s `finally`, delete only when `pending.get(teamId) === inflight`, so an old fetch can't remove a newer entry.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (slack-token.ts has no tests)
-- Status: open
+- Status: fixed 2b712f23. clear() resets pending fetches; an old fetch cannot evict a newer one
 
 ### DSK-12: The Slack session, token and sign-in logic has no tests
 - Severity: medium
@@ -3269,7 +3269,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `makeSlackTokens(slack, windows)` already takes injected dependencies. Add slack-token.test.ts with a fake `TokenWindows` and a stubbed `slackApiPost` that covers the dedupe, clear during fetch, cooling and `accept`. Add desktop-slack.test.ts with a fake `SlackView` that checks `turnOffFullSync` gates `token` and `refresh`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 494a3223. slack-token.test.ts (dedupe, clear during fetch, cooling, accept; 2b712f23), inflight.test.ts and full-sync gate test; view/sign-in-sheet still need Electron
 
 ### DSK-13: Window-state and full-sync file writes can throw or fail silently
 - Severity: low
@@ -3278,7 +3278,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Wrap `saveState` with `Either.try` the way full-sync-switch.ts does, and in both places log the `Left` with `console.error` instead of dropping it.
 - Crosses areas: no
 - Risk: low ; Test: apps/desktop/src/main/slack/full-sync-switch.test.ts
-- Status: open
+- Status: fixed 4d8015d2. window state and full-sync writes guarded and logged
 
 ### DSK-14: The did-finish-load hook is registered after queued deep links are drained
 - Severity: low
@@ -3287,7 +3287,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Register the `did-finish-load` listener right after `openWindow()`, before the `for (const url of queuedLinks.splice(0))` loop.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed b1f08b97. did-finish-load hook registered before draining queued links; links queue until the first window exists
 
 ### DSK-15: Slack constants and helpers are duplicated across the desktop code and its e2e helpers
 - Severity: low
@@ -3296,7 +3296,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `SLACK_ORIGIN` from slack-session.ts and import it in token-window.ts. Export `BOOT_TOKEN` and `NodeWebSocket` from slack-token.ts and slack-socket.ts, then import them, along with `SLACK_PARTITION`, in the e2e helpers. Rename `cookieHeader` in slack-state.ts to `slackCookieHeader` and drop the alias.
 - Crosses areas: no
 - Risk: low ; Test: apps/desktop/src/main/slack/slack-socket.test.ts
-- Status: open
+- Status: fixed 7461dff2. SLACK_ORIGIN defined once, cookieHeader alias dropped. Not done: importing BOOT_TOKEN, NodeWebSocket and SLACK_PARTITION into e2e/real-slack (those modules import electron/main-process code; real-Slack tier can't run here to verify)
 
 ### DSK-16: `makeDesktopAuth` exposes `linkUrl`, which nothing outside the module uses
 - Severity: low
@@ -3305,7 +3305,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Return `{ requestSignIn, completeSignIn, requestLink }` and keep `linkUrl` private.
 - Crosses areas: no
 - Risk: low ; Test: apps/desktop/src/main/auth.test.ts
-- Status: open
+- Status: fixed b56a37af. linkUrl kept private
 
 
 ## UI: packages/ui
@@ -4266,7 +4266,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: make a reset listing atomic. In `fullSync`, collect every page (`Effect.iterate`/`Stream.paginateEffect` over `resource.full`) and call `resource.apply` once with the concatenated changes, `reset: true` and the final cursor. `events.apply` then deletes, upserts and writes the cursor in one transaction. Incremental drains keep applying page by page. The calendar window is at most 210 days of events, so holding them in memory is fine. Add a sync-runner test with a 3-page `memoryResource` whose page 2 fails: assert that `w.local` is unchanged.
 - Crosses areas: yes (mail uses `SyncRunner.fullSync` through gmail-resource, but its `full` is always one page, so nothing changes there)
 - Risk: medium ; Test: packages/google-sync/tests/sync-runner.test.ts and packages/calendar/tests/calendar-sync.integration.test.ts (needs a characterisation test for a multi-page reset with a failing page)
-- Status: open
+- Status: fixed 65572559. calendar full listing collected and applied with the reset in one transaction; inserts chunked; integration test added
 
 ### GOOG-2: Gmail retries token-refresh failures 3 times, so one call records 4 token failures
 - Severity: high
@@ -4275,7 +4275,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: export `isRetryableTransient` (the current `isRetryable`) from `@avazal/google-sync/google-api` next to `transientBackoff`. Use it as the `while` in Gmail's `transientRetry` and in SyncRunner's `drain`. Keep `revoke-access.ts` as it is: `refreshToken` does not record failures.
 - Crosses areas: yes (mail token policy)
 - Risk: low ; Test: needs characterisation test (gmail provider with a MailTokens fake that fails with `TOKEN_REFRESH_FAILED`: assert 1 attempt)
-- Status: open
+- Status: fixed 1b3092f8. Gmail transientRetry uses shared isRetryableTransient; unit test asserts 1 token attempt
 
 ### GOOG-3: A full calendar listing recomputes its time window on every page
 - Severity: medium
@@ -4284,7 +4284,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: compute the window once per listing. Make `forCalendar(account, calendar, window)` take a `SyncWindow`, and have the `CalendarSync` callers (`backfill`, `sync`) compute `syncWindow(yield* Clock.currentTimeMillis)` before they build the resource. Then remove the `//` comment.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (TestClock advanced across midnight between pages, assert identical query params)
-- Status: open
+- Status: fixed 65572559. window computed once per listing (same commit as GOOG-1, listing is drained inside full)
 
 ### GOOG-4: `extendWindows` clears cursors outside the account's job group, so a running sync can overwrite the clear
 - Severity: medium
@@ -4293,7 +4293,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: make the cursor write in `events.apply` a compare-and-set. Add `calendar.cursor ? eq(calendarCalendar.syncToken, calendar.cursor.syncToken) : isNull(calendarCalendar.syncToken)` to its `where`, so a sync that started from a cursor which has since been cleared or replaced cannot write a stale one back.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (clearCursor between pages of an incremental drain)
-- Status: open
+- Status: fixed 558a0de0. cursor write in events.apply is a compare-and-set on the starting token; superseded write logged; integration test added
 
 ### GOOG-5: Rate-limit and error-body classification is copied three times, with different reason sets
 - Severity: medium
@@ -4302,7 +4302,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `ErrorBody`, `RATE_LIMIT_REASONS`, `errorReasons` and `isRateLimited` from `packages/calendar/src/domain/google-failure.ts` to `packages/google-sync/src/domain/google-failure.ts` (exported as `./google-failure`). Have Gmail's `responses.ts` and Calendar's `read` import them, and delete the Gmail copies (keeping only Gmail's "Retry after <iso>" body parsing). Postmaster can reuse `errorReasons` for its `details` once the schema accepts both `errors` and `details`. Using one reason set changes Gmail's handling of `quotaExceeded`, so say so in the PR.
 - Crosses areas: yes (deliverability for the Postmaster copy)
 - Risk: medium ; Test: packages/gmail/tests/responses.test.ts, packages/calendar/tests/google-failure.test.ts
-- Status: open
+- Status: fixed f281167a. ErrorBody/errorReasons/isRateLimited moved to @avazal/google-sync/google-failure; Gmail and Calendar share one reason set (Gmail now treats 403 quotaExceeded as RateLimited, not Transient/Rejected). Postmaster's `details` envelope left as is: no drift bug there
 
 ### GOOG-6: Request timeout lives in Gmail only; Calendar and Postmaster requests can hang indefinitely
 - Severity: medium
@@ -4311,7 +4311,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add a `timeout: Duration` parameter to `authorizedClient` and apply `Effect.timeoutFail(... new Transient({ reason: `${service} request timed out` }))` there. Pass `config.requestTimeout` from Gmail and add a `GOOGLE_CALENDAR_REQUEST_TIMEOUT` config (default 30s, the same as Gmail) to `CalendarConfig`. Remove Gmail's local `authorized` wrapper. Body-read timeouts stay with each caller.
 - Crosses areas: yes (deliverability Postmaster also calls `authorizedClient`)
 - Risk: low ; Test: packages/gmail/tests/gmail-provider.integration.test.ts; calendar needs a characterisation test (TestClock plus a never-resolving HttpClient)
-- Status: open
+- Status: fixed 32b72b2a. authorizedClient takes a timeout; Calendar GOOGLE_CALENDAR_REQUEST_TIMEOUT (30s default), Postmaster 30s; Gmail local wrapper removed
 
 ### GOOG-7: Transport and decode failures drop their cause without a log
 - Severity: medium
@@ -4329,7 +4329,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `job`, take a `signalled: boolean` (or split it into `job` and `signalledJob`) so that `sync` runs `runner.syncNow` without the outer `withSyncSignals`. `backfill` and `renewWatch` keep the outer wrapper because they call the provider directly.
 - Crosses areas: no
 - Risk: low ; Test: packages/calendar/tests/calendar-sync.integration.test.ts
-- Status: open
+- Status: fixed 0435c30f. sync job no longer wraps runner.syncNow in a second withSyncSignals
 
 ### GOOG-9: The Calendar port types account ids as `string` and casts them to `MailAccountId`
 - Severity: low
@@ -4365,7 +4365,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: convert each to a `/* ... */` comment of at most 3 lines, or rename: for example `const isRetryable` becomes `isRetryableTransient` (GOOG-2), with the token-policy reason kept in `/* */`, and the line 167 comment becomes `const ETAG_MISMATCH = 412`. Drop the calendar-resource:38 comment once GOOG-3 is in.
 - Crosses areas: no
 - Risk: low ; Test: `bun run check`
-- Status: open
+- Status: fixed 15165794. line comments replaced (sync-runner one moved to isRetryableTransient in 1b3092f8; calendar-resource:38 dropped in 65572559; ETAG_MISMATCH const)
 
 ### GOOG-13: Gmail declares runtime imports as devDependencies
 - Severity: low
@@ -4404,7 +4404,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace `Effect.promise` with `Effect.tryPromise({ try, catch })`, mapping errors to a `Data.TaggedError("HintListenerFailed")` and calling `client.end()` in the catch path, so `retry` and `tapError` see the error. Make the same change in chat-hints, or share one helper (see MAIL-4).
 - Crosses areas: yes (chat: packages/chat/src/services/chat-hints.ts)
 - Risk: low ; Test: packages/mail/tests/mail-hints.integration.test.ts (add a case: first connect fails, then succeeds)
-- Status: open
+- Status: duplicate of X-1
 
 ### MAIL-2: Remote image and page fetches leak the HTTP response on timeout
 - Severity: high
@@ -4413,7 +4413,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Acquire the response with `Effect.acquireRelease(publicHttp.open(url), discard)` and wrap each fetch body in `Effect.scoped` (keep the existing timeout outside the scope). The response is then destroyed on success, failure or interrupt. The explicit `discard` calls on the non-2xx branch can go.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/remote-images.test.ts, packages/mail/tests/page-titles.test.ts (add a slow-body server case that asserts the socket closes)
-- Status: open
+- Status: fixed 70fd792a. publicHttp.open registers a finalizer that destroys the response; image/page fetches run scoped inside their timeouts (slow-body test added)
 
 ### MAIL-3: Page titles cut off at the first apostrophe or quote
 - Severity: high
@@ -4422,7 +4422,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `attribute()` and `META_TAG` from `domain/page-media.ts` into a small `domain/html-attributes.ts`. Use them in `pageTitle` the same way `metaImage` does: scan the meta tags and match `og:title`/`twitter:title` on `property` or `name`. Then delete `OG_TITLE` and `CONTENT`.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/page-titles.test.ts (add apostrophe and single-quoted-attribute cases)
-- Status: open
+- Status: fixed 09d6f545. pageTitle reads og:title/twitter:title with the quote-aware attribute parser in domain/html-attributes.ts
 
 ### MAIL-4: Postgres LISTEN loop is copy-pasted between mail-hints and chat-hints
 - Severity: medium
@@ -4467,7 +4467,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `isSent(mailMessage.providerLabels)` in message-lookups. Add `hasLabel(labels, label)` (or `isDraft`) to `provider-labels.ts` and use it in thread-summaries. Callers in ai and contacts can switch later.
 - Crosses areas: yes (ai, contacts for the follow-up)
 - Risk: low ; Test: packages/mail/tests/thread-facts.integration.test.ts
-- Status: open
+- Status: fixed 791e6b97. hasLabel in provider-labels; message-lookups uses isSent, thread-summaries uses hasLabel (SQL unchanged; ai/contacts copies left for later)
 
 ### MAIL-9: Hand-rolled JSON.parse and type narrowing for CleanShot page data
 - Severity: medium
@@ -4476,7 +4476,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `const CleanshotMedia = Schema.parseJson(Schema.Struct({ is_image: Schema.Literal(true), media_url: Schema.String }))`, then `Schema.decodeUnknownOption(CleanshotMedia)(unescapeJs(raw)).pipe(Option.map((m) => m.media_url), Option.getOrNull)`.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/page-media.test.ts
-- Status: open
+- Status: fixed 09d6f545. CleanShot page data decoded with Schema.parseJson + decodeUnknownOption
 
 ### MAIL-10: Two different `ProviderError` types with the same name
 - Severity: medium
@@ -4485,7 +4485,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Delete `ProviderError` from `domain/errors.ts`. In outbox-delivery, import `ProviderError` from `../ports/mail-provider` and use it as `SendError` directly.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/outbox.test.ts
-- Status: open
+- Status: fixed 138319a8. deleted domain ProviderError; outbox-delivery uses the port ProviderError
 
 ### MAIL-11: Viewer ownership predicate re-implemented outside viewer.ts
 - Severity: medium
@@ -4494,7 +4494,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `ownedBy(viewer): SQL` from `viewer.ts` and use it in `viewerAccountIds`, `eventsAfter` and `requestPermission`.
 - Crosses areas: no (ai and scheduling have more copies and could adopt it later)
 - Risk: low ; Test: packages/mail/tests/tenancy.integration.test.ts
-- Status: open
+- Status: fixed 791e6b97. ownedBy(viewer) in viewer.ts used by viewerAccountIds, eventsAfter and requestPermission
 
 ### MAIL-12: Hand-rolled "now as Date" repeated across services
 - Severity: low
@@ -4503,7 +4503,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace all of them with `yield* DateTime.nowAsDate` and delete the local `now`/`currentDate` constants. It is still Clock-backed, so TestClock tests are unaffected.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/outbox.test.ts
-- Status: open
+- Status: fixed fd9cee9b. DateTime.nowAsDate replaces local now/currentDate helpers and inline new Date(Clock...) calls
 
 ### MAIL-13: Banned `//` comment
 - Severity: low
@@ -4512,7 +4512,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Convert it to a one-line `/* */` that states the reason ("Gmail's first sync is the backfill job, so no cursor means still backfilling").
 - Crosses areas: no
 - Risk: low ; Test: n/a
-- Status: open
+- Status: fixed 7284df0c. line comment above stateOf turned into a one-line block comment
 
 ### MAIL-14: Unused type re-exports
 - Severity: low
@@ -4521,7 +4521,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Delete both re-exports. Replace `RemoteImagesOptions` with `PublicHttpOptions`.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/remote-images.test.ts
-- Status: open
+- Status: fixed 7284df0c. dropped ColorScheme/ResolveHost re-exports and RemoteImagesOptions alias
 
 ### MAIL-15: ColorScheme hand-written beside the HTTP schema literal
 - Severity: low
@@ -4530,7 +4530,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `ColorScheme = Schema.Literal("light", "dark")` and its type from `@avazal/schema/link-titles-api`. Use it in the endpoint and in page-media.
 - Crosses areas: yes (schema)
 - Risk: low ; Test: packages/mail/tests/page-media.test.ts
-- Status: open
+- Status: fixed 09d6f545. ColorScheme schema exported from @avazal/schema/link-titles-api, used by the endpoint and page-media
 
 ### MAIL-16: Gmail provider id and active-status rule duplicated in NotifyMailbox
 - Severity: low
@@ -4557,7 +4557,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Make `readCapped` return `Option<Uint8Array>` (None means over the cap) and let real I/O errors reject. In remote-images, map None to "too large" and rejections to "read failed". This can be done together with the MAIL-2 scoped rewrite.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/remote-images.test.ts
-- Status: open
+- Status: fixed 70fd792a. readCapped returns Option; over-cap maps to "too large", socket errors to "read failed"
 
 ### MAIL-19: Promise.all inside outbox transactions for a single row
 - Severity: low
@@ -4566,7 +4566,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `for (const row of rows) await recordUpdate(tx, row, now)`, or build all events and make one `appendEvents` call per account.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/outbox.test.ts
-- Status: open
+- Status: fixed 3504b290. outbox transition/insert record update events sequentially (recordUpdates) instead of Promise.all
 
 ### MAIL-20: `latestPerKey(..., () => false)` actually means "first per key"
 - Severity: low
@@ -4575,7 +4575,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace it with two named helpers, `firstPerKey` and `lastPerKey`, built on `Arr.dedupeWith` or a Map, and drop the predicate argument.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/thread-facts.integration.test.ts
-- Status: open
+- Status: fixed 3504b290. firstPerKey/lastPerKey replace latestPerKey with constant predicates
 
 ### MAIL-21: Sandbox send encodes the whole MIME message to read one header
 - Severity: low
@@ -5129,7 +5129,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `flushAll`, replace `Effect.catchAll` with `Effect.catchAllCause` and log `summarizeCause(cause)` from `./log-redaction` under the existing "seal count flush failed" message. Also wrap the repeated body (`Effect.all([cache.sweep, flushAll])`) in `Effect.catchAllCause(log)` before `Effect.repeat`, so the sweeper outlives any failure.
 - Crosses areas: no
 - Risk: low ; Test: packages/crypto/tests/keyring.test.ts (add a case: a store whose `reserveSeals` dies once, then advance TestClock and assert the sweep still wipes)
-- Status: open
+- Status: fixed 6921b778. flushAll catches every cause per key and the sweep body is wrapped in catchAllCause; test with a store whose reserveSeals dies once
 
 ### SEC-2: The membership advisory-lock transaction holds a pool connection while it needs more connections and an outbound HTTP call
 - Severity: high
@@ -5138,7 +5138,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Pass `tx` into `settleMembership` and use it for `existingMember`, `findUser`, `autoJoinOrganizationId` and `findMember`. Add a module-level `Effect.makeSemaphore` (or an equivalent async mutex created in `makeEnsureMembership`) whose permit count is well below the pool max, for example 3, and run the transaction inside it, so lock holders can never use up the pool. Leave the `billing.register` call in place; the semaphore bounds it.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (an integration test that runs 12 concurrent first sign-ins against a pool of max 10 and expects one organization per user)
-- Status: open
+- Status: fixed 6e2c54a0. settleMembership reads through the lock tx; a 3-permit semaphore bounds lock holders; integration test (12 concurrent first opens on a pool of 10) deadlocked before, passes now
 
 ### SEC-3: Concurrent auto-join claims die with a unique-violation defect instead of returning DomainTaken
 - Severity: high
@@ -5147,7 +5147,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Make `writeDomain` an `Effect.tryPromise` and map Postgres code `23505` (walk `cause` the way `isUniqueViolation` does in packages/crypto/src/data-key-store-live.ts:10-18) to `new DomainTaken()`. Other errors stay `orDie`. Keep the pre-check so the common path is unchanged.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed eb071d8f. writeDomain maps unique violation to DomainTaken (isUniqueViolation moved to @avazal/db/unique-violation); integration test holding a rival claim open returned 500 before, 409 now
 
 ### SEC-4: SealedTables.seal throws KeyDestroyed as an untyped defect and puts the scope in `keyId`
 - Severity: medium
@@ -5156,7 +5156,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `keysFor`, keep the caught error: map to `[scope, Either.left(error)]` or keep a `Map<KeyScope, KeyDestroyed>`. In `seal`, rethrow that original `KeyDestroyed`, which carries the real destroyed key id. Keep it a defect so `destroyed-scope.ts` matches it as before, and keep `open` and `withKeys` treating a destroyed scope as before.
 - Crosses areas: yes (apps/server worker relies on the defect tag; unchanged)
 - Risk: low ; Test: packages/crypto/tests/sealed-tables.test.ts
-- Status: open
+- Status: fixed 695fca27. seal rethrows the original KeyDestroyed (real key id), still a defect for finishWhenScopeDestroyed
 
 ### SEC-5: The envelope and lookup byte layout is hard-coded a second time in the SQL reseal code
 - Severity: medium
@@ -5165,7 +5165,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `ENVELOPE_KEY_ID_OFFSET = 1` from `envelope.ts` (use it in `envelopeKeyId` and `openEnvelope`) and `LOOKUP_KEY_ID_OFFSET = 0` from `blind-index.ts`. In `table-reseal.ts`, derive the SQL positions as `offset + 1` and the length from `KEY_ID_BYTES`. In `memory-key-provider.ts`, use `Buffer.alloc(KEY_ID_BYTES)`. The values are identical, so the format does not change.
 - Crosses areas: no
 - Risk: low ; Test: packages/crypto/tests/cipher.test.ts, packages/deliverability/tests/key-rotation.integration.test.ts
-- Status: open
+- Status: fixed b47495b2. ENVELOPE_KEY_ID_OFFSET / LOOKUP_KEY_ID_OFFSET exported, reseal SQL and memory master id derived; golden-vector test proves values sealed by the previous build open and hash the same
 
 ### SEC-6: KeyRotation reseals through hand-written async loops inside Effect.promise
 - Severity: medium
@@ -5174,7 +5174,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Make `resealBatch` and `referencesKey` return `Effect`s (`Effect.tryPromise` around the drizzle calls). Rewrite `reseal` with `Effect.iterate` or `Effect.loop` over `tablesOf(scope)`, keeping the `limit - resealed` budget. Rewrite `referenced` with `Effect.findFirst` / `Effect.exists`. Add `Effect.annotateLogs({ table: spec.name })` and keep failures as defects so job retry behaviour does not change.
 - Crosses areas: no
 - Risk: medium ; Test: packages/deliverability/tests/key-rotation.integration.test.ts, apps/server/tests/key-lifecycle.integration.test.ts
-- Status: open
+- Status: fixed cfa2c3ef. resealBatch/referencesKey return Effects; reseal uses Effect.reduce + iterate, referenced uses Effect.exists, table log annotation, failures stay defects
 
 ### SEC-7: Every rotation step loads every retired key in the database to inspect one key
 - Severity: medium
@@ -5183,7 +5183,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `Keyring.retiredKey(id): Effect<Option<RetiredKey>>` built on the existing `DataKeyStore.byId`, returning `Some` when `retiredAt !== null && destroyedAt === null`. Use it in `oldKeyOf`. The `Retired`/`Gone` decision stays the same.
 - Crosses areas: no
 - Risk: low ; Test: packages/crypto/tests/rotation-plan.test.ts, packages/deliverability/tests/key-rotation.integration.test.ts
-- Status: open
+- Status: fixed cfa2c3ef. Keyring.retiredKey(id) via DataKeyStore.byId; oldKeyOf keeps the retiredAt <= now check
 
 ### SEC-8: Slack OAuth effects run on a bare default runtime, outside the app's redacting logger and tracer
 - Severity: medium
@@ -5192,7 +5192,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Change `chatProviders(config)` to `chatProviders(config, run)`, where `run` comes from `makeAuth` and is `Runtime.runPromise(runtime)` composed with `Effect.provide(FetchHttpClient.layer)`. Thread it through `slackProvider` and `slackConnectProvider`. Update packages/auth/tests/chat-providers.test.ts and slack-connect-provider.test.ts to pass `Effect.runPromise`.
 - Crosses areas: no
 - Risk: low ; Test: packages/auth/tests/chat-providers.test.ts, packages/auth/tests/slack-connect-provider.test.ts
-- Status: open
+- Status: fixed ab478b43. chatProviders(config, run) runs Slack OAuth effects on the auth runtime
 
 ### SEC-9: AutumnBilling's `unconfigured` service duplicates `BillingOff`
 - Severity: medium
@@ -5201,7 +5201,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `ports/billing.ts`, export `billingOff = (reason: string) => Billing.of({...})` and define `BillingOff = Layer.succeed(Billing, billingOff("Billing is off"))`. In `AutumnBillingLive`, return `billingOff("Autumn is not configured")`. Both reasons stay as they are now.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (unconfigured path)
-- Status: open
+- Status: fixed 13d60306. billingOff(reason) shared by BillingOff and Autumn's unconfigured path; characterisation test added
 
 ### SEC-10: auth.ts (352 lines) mixes provider config, hooks, raw session SQL and workspace branding
 - Severity: medium
@@ -5210,7 +5210,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move the session-token lookup into `ensure-membership.ts` as `sessionOrganizationId(db, token, userId)`. Move `brandWorkspace` into a `workspace-branding.ts` that takes `organizationBrand` and an adapter-update callback. Export one `makeMemberResolver(db, api)` from `ensure-membership.ts` and use it in both auth.ts and membership.ts.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (account link hook resolving the active organization)
-- Status: open
+- Status: fixed 6e2c54a0. member queries + sessionOrganizationId in member-queries.ts, branding in workspace-branding.ts, one makeMemberResolver for auth.ts and membership.ts
 
 ### SEC-11: `readRefreshToken` returns errors as values and drops their cause
 - Severity: medium
@@ -5219,7 +5219,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Rewrite as `Effect.gen`: `Effect.tryPromise` for `$context` and `findAccountByProviderId`, then `yield* new ConnectionNotFound()` or `new TokenUnavailable({ reason: "no refresh token" })` as typed failures, and a separate `Effect.tryPromise` around `symmetricDecrypt` whose catch logs the error tag (never the value) and fails with the same "refresh token unreadable" reason. The reason strings do not change.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 4b992862. stored refresh token read is Effect.gen with typed failures; each failing step logs its error name; reasons unchanged; unit tests added
 
 ### SEC-12: desktop-link parses its stored ticket and the internal link response without a guard or schema
 - Severity: medium
@@ -5228,7 +5228,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Wrap the parse with `LinkTicket.safeParse` on a safe JSON parse, or use `Schema.decodeUnknownOption(Schema.parseJson(...))` as `consentErrorUrl` in auth.ts does, returning `null` when parsing fails. Decode `started` with a small `z.object({ url: z.string().optional(), message: z.string().optional() }).safeParse`. The behaviour on valid input does not change.
 - Crosses areas: no
 - Risk: low ; Test: packages/auth/tests/desktop-link.test.ts
-- Status: open
+- Status: fixed 03cb13ce. stored ticket decoded via Schema.parseJson option, link reply via zod safeParse; malformed ticket test returns 404
 
 ### SEC-13: Banned `//` comments and a comment block over three lines
 - Severity: low
@@ -5237,7 +5237,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Convert each to a single `/* */` of at most three lines that keeps only the "why" (the Autumn unlimited-balance quirk; why monochrome glyphs are inverted; why multi-session needs the current session added). Drop the "what" in brand-profile.ts:128, since `brandableDomain` already states it.
 - Crosses areas: no
 - Risk: low ; Test: n/a (check:comments)
-- Status: open
+- Status: fixed 13d60306. line comments and the 5-line JSDoc replaced with short /* */ why-comments
 
 ### SEC-14: blind-index calls `liveKey` an extra time for its side effect alone
 - Severity: low
@@ -5246,7 +5246,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Delete the two standalone `liveKey(...)` statements. `hashTerm` still raises `SealError`/`OpenError` for evicted material first, and the hashes are unchanged.
 - Crosses areas: no
 - Risk: low ; Test: packages/crypto/tests/blind-index.test.ts
-- Status: open
+- Status: fixed b47495b2. duplicate liveKey calls removed; golden vectors show hashes unchanged
 
 ### SEC-15: The `Keep` branch of planMembership cannot be reached from production code
 - Severity: low
@@ -5255,7 +5255,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Remove `existingOrganizationId` from `MembershipFacts`, the `Keep` variant and its case in `settleMembership`. Update packages/auth/tests/membership-plan.test.ts.
 - Crosses areas: no
 - Risk: low ; Test: packages/auth/tests/membership-plan.test.ts
-- Status: open
+- Status: fixed 3cb892a2. Keep plan, existingOrganizationId and its case removed; tests updated
 
 ### SEC-16: config.ts imports Redacted twice under two names
 - Severity: low
@@ -5264,7 +5264,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use the single `import { Redacted } from "effect"` and write `Redacted.Redacted<string>` for the types, as kms-key-provider.ts does.
 - Crosses areas: no
 - Risk: low ; Test: packages/auth/tests/config.test.ts
-- Status: open
+- Status: fixed 4c8273a3. single Redacted import, Redacted.Redacted<string> types
 
 ### SEC-17: packages/keys keeps services in `repositories/`, and organization-keys.ts is named after the wrong thing
 - Severity: low
@@ -5273,7 +5273,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move them to `src/services/organization-deletion-live.ts` and `src/services/key-lifecycle-live.ts`, and update the package.json `exports` targets. Keep the export keys (`./organization-keys`, `./key-lifecycle-live`) or rename them along with their importers.
 - Crosses areas: yes (apps/server imports these subpaths)
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 1661b014. organization-keys.ts renamed organization-deletion-live.ts (export key kept); move to services/ rejected: the crypto import-boundary test only allows @avazal/crypto imports in src/repositories/
 
 ### SEC-18: keyring.ts (228 lines) combines seal accounting with key lookup and destruction
 - Severity: low
@@ -5282,7 +5282,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Extract `makeSealAccounting(store, rotate)` (the `counters` map, `counterOf`, `flush`, `flushAll`) into `seal-accounting.ts`, following the pattern of `scope-cache.ts` and `scope-loader.ts`. Apply this together with SEC-1.
 - Crosses areas: no
 - Risk: low ; Test: packages/crypto/tests/keyring.test.ts
-- Status: open
+- Status: fixed 6921b778. seal counters, flush and flushAll extracted to seal-accounting.ts
 
 ### SEC-19: KMS calls retry on errors that cannot succeed
 - Severity: low
@@ -5291,7 +5291,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `Effect.retry({ schedule: RETRY, while: (error) => isTransient(error.cause) })`, where `isTransient` checks the SDK error `name` against throttling, `KMSInternalException`, `DependencyTimeoutException` and network errors (`$retryable`).
 - Crosses areas: no
 - Risk: low ; Test: packages/crypto/tests/kms.integration.test.ts
-- Status: open
+- Status: fixed 21b6b534. KMS send retries only while the SDK error name is not a permanent one (access denied, invalid ciphertext, wrong/missing/disabled key, invalid state); unit test added
 
 
 ## JOB: packages/jobs, email, deliverability
@@ -5303,7 +5303,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Keep the payload body unchanged and put the deadline in an SQS message attribute. On re-send, set `MessageAttributes: { deferUntil: <epoch ms from Clock + after> }`. Add `MessageAttributeNames: ["deferUntil"]` to `ReceiveMessageCommand`. In `settle`, if `deferUntil` is still in the future, call `defer(message, receiveCount, remaining)` without calling `handle`, and carry the attribute on any further re-send. For standard queues, also pass `delaySeconds: Duration.toSeconds(after)` to the re-send. Messages already queued have no attribute, so they decode and run as they do now.
 - Crosses areas: no
 - Risk: medium ; Test: packages/jobs/tests/job-queue.integration.test.ts ("re-sends a message deferred repeatedly") needs a timing assertion on the 3rd and 4th attempts
-- Status: open
+- Status: fixed ebd9662c. re-sent deferrals carry a deferUntil SQS attribute; consumer holds not-yet-due messages; old messages run as before
 
 ### JOB-2: Web Risk counts any non-2xx response as "safe" and caches it for 5 minutes
 - Severity: high
@@ -5312,7 +5312,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Pipe the response through `HttpClientResponse.filterStatusOk` (or `HttpClient.filterStatusOk(http)` when building the client) before `schemaBodyJson`. The error then reaches the existing `catchAll`, which logs and returns `false` without caching.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (google-web-risk.test.ts only covers the no-key path: add a keyed test with a 429 response and assert a warning is logged and a second lookup calls the API again)
-- Status: open
+- Status: fixed 53945865. non-2xx Web Risk responses fail the lookup (logged, not cached as safe)
 
 ### JOB-3: Email failure logs put the recipient address and the raw provider error in the log message, past the redacting logger
 - Severity: high
@@ -5321,7 +5321,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Log a fixed message and put the details in annotations: `Effect.logError("email send failed").pipe(Effect.annotateLogs({ kind, email: message.to, failure: summarizeCause(Cause.fail(cause)) }))`, and do the same for the warning. `email` is then redacted and the cause is reduced to its tag.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (capture logger, assert the address does not appear, as in packages/jobs/tests/job-failure-log.test.ts)
-- Status: open
+- Status: fixed 876c1f42. email failure logs use a fixed message and annotations
 
 ### JOB-4: Web Risk HTTP call has no timeout and sits on the send path
 - Severity: high
@@ -5330,7 +5330,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `Effect.timeout(WEB_RISK_TIMEOUT)` (for example 3 seconds, from `WebRiskConfig` with a default) inside `search`. The timeout then falls into the existing `catchAll` and the link stays unflagged, as on any other failure.
 - Crosses areas: yes (ai: the send-reply/compose callers)
 - Risk: low ; Test: needs characterisation test (fake Fetch that never resolves; assert `unsafe` returns `[]` within the timeout under TestClock)
-- Status: open
+- Status: fixed 53945865. Web Risk lookup times out after WEB_RISK_TIMEOUT (default 3s)
 
 ### JOB-5: Sending-health "changed" detection reads the previous state outside the write transaction
 - Severity: medium
@@ -5339,7 +5339,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move the comparison into `SendingDomains.save`. Inside the transaction, `select checks ... for update` the existing row. Compute `changed` with `summarise(previous).state !== summarise(checks).state`, and append events only then. Have `save` return `{ domain, changed }` so the service logs. Always pass `accounts` (cheap, already loaded by `mailboxesOn`).
 - Crosses areas: no
 - Risk: medium ; Test: packages/deliverability/tests/sending-health.integration.test.ts (add a concurrent double-check case asserting one event)
-- Status: open
+- Status: fixed 987132fd. save locks the row and decides changed + events in one transaction; concurrent-check test asserts one event
 
 ### JOB-6: Web Risk cache grows without bound and copies the whole map on every lookup
 - Severity: medium
@@ -5348,7 +5348,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace it with `Cache.makeWith({ capacity: N, lookup: search, timeToLive: Exit.match({ onSuccess: (c) => c.expiresAt - now, onFailure: () => 0 }) })`. Use `Cache.get(url)` in `lookup`. The `Cached` interface and the manual expiry check go away.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (same URL twice → one request; after TTL → second request)
-- Status: open
+- Status: fixed 53945865. bounded Cache with TTL replaces the Ref<Map>
 
 ### JOB-7: Web Risk failure log can contain the user's draft links
 - Severity: medium
@@ -5357,7 +5357,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Log `failure: summarizeCause(Cause.fail(error))` (the error tag only), the same pattern as packages/jobs/src/job-queue.ts:233-239. If the endpoint is wanted, use `redactUrl` from `@avazal/crypto/log-redaction`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (log capture, assert the link is absent)
-- Status: open
+- Status: fixed 53945865. failure log names the error tag only
 
 ### JOB-8: Email service has an `unknown` error channel
 - Severity: medium
@@ -5366,7 +5366,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `class EmailSendFailed extends Schema.TaggedError<EmailSendFailed>()("EmailSendFailed", { kind: Schema.String, reason: Schema.String })`. Map the `tryPromise` catch, the Resend `error` and the timeout to it (`reason` = error name/code only). Narrow `EmailShape` to `Effect<void, EmailSendFailed>`. Callers in packages/auth/src/auth.ts only `run(...)` them, so their behaviour does not change.
 - Crosses areas: yes (auth: type only)
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 876c1f42. EmailSendFailed tagged error
 
 ### JOB-9: `check-domain` script copies the DNS gather loop from SendingHealth
 - Severity: medium
@@ -5375,7 +5375,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `gather` into its own module (for example `src/services/dns-answers.ts`, `gatherAnswers(domain): Effect<DnsAnswers, never, DnsResolver>`). Use it from `SendingHealthLive` and from the script.
 - Crosses areas: no
 - Risk: low ; Test: packages/deliverability/tests/dns-checks.test.ts, sending-health.integration.test.ts
-- Status: open
+- Status: fixed 987132fd. gather loop moved to services/dns-answers.ts, used by SendingHealth and check-domain script
 
 ### JOB-10: Ramp history is computed for every mailbox even when warm-up is off, with one query per outbox entry
 - Severity: medium
@@ -5384,7 +5384,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `pacingOf`, skip the `ramps.history`/`rampProgress` loop when `!sending.warmUp` and return `ramps: []` (the output is unchanged). Run the `Effect.filter` in `RampHistories.history` with `{ concurrency: N }` or batch the lookups.
 - Crosses areas: no
 - Risk: low ; Test: packages/deliverability/tests/sending-health.integration.test.ts
-- Status: open
+- Status: fixed 987132fd. ramp history skipped unless warm-up is on; new-contact lookups run 4 at a time
 
 ### JOB-11: `JOB_TIMEOUT_SECONDS` is read outside the queue config and invalid values are silently swallowed
 - Severity: medium
@@ -5393,7 +5393,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `jobTimeoutSeconds` (optional, default 600) to `JobQueueConfigShape` and to `jobQueueConfig`, keeping the same `JOB_TIMEOUT_SECONDS` env name. Remove the `Config` read and the `orElseSucceed` from `makeJobQueue`, and use `config.jobTimeoutSeconds ?? DEFAULT_JOB_TIMEOUT_SECONDS`. A malformed value then fails at layer build, the same as the other queue knobs.
 - Crosses areas: no
 - Risk: low ; Test: packages/jobs/tests/job-failure-log.test.ts (constructs the shape literally)
-- Status: open
+- Status: fixed 061079f0. JOB_TIMEOUT_SECONDS read via jobQueueConfig
 
 ### JOB-12: `Envelope.delaySeconds` is silently dropped on FIFO queues
 - Severity: medium
@@ -5402,7 +5402,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use the same `deferUntil` message attribute from JOB-1 when `fifo && delaySeconds > 0`, so the delay is honoured on both queue kinds. If JOB-1 is not taken, at least `Effect.logWarning("delay ignored on FIFO queue")`.
 - Crosses areas: yes (chat-sync)
 - Risk: low ; Test: packages/jobs/tests/standard-queue.integration.test.ts (add a FIFO delay case)
-- Status: open
+- Status: fixed ebd9662c. FIFO delayed sends use the deferUntil attribute
 
 ### JOB-13: Recipient-domain DNS failures are silently treated as reachable
 - Severity: low
@@ -5411,7 +5411,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace it with `Effect.catchAll((error) => Effect.logDebug("recipient domain lookup failed").pipe(Effect.annotateLogs({ domain, reason: error.reason }), Effect.as(true)))`.
 - Crosses areas: no
 - Risk: low ; Test: packages/deliverability/tests/verdict.test.ts (domain logic only); needs characterisation test for the service
-- Status: open
+- Status: fixed 8335ab54. recipient-domain lookup failure logged at debug, still fails open
 
 ### JOB-14: Postmaster stats pagination is an unbounded hand-written loop
 - Severity: low
@@ -5420,7 +5420,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `Stream.paginateChunkEffect(undefined, (token) => statsPage(...).pipe(Effect.map((p) => [Chunk.fromIterable(p.stats), Option.fromNullable(p.next)])))` with `Stream.take`/a page cap (for example 20), then `Stream.runCollect`.
 - Crosses areas: no
 - Risk: low ; Test: packages/deliverability/tests/postmaster.test.ts (domain only); apps/server/tests/postmaster.integration.test.ts
-- Status: open
+- Status: fixed 8335ab54. Postmaster stats paging via Stream.paginateEffect capped at 50 pages
 
 ### JOB-15: `postmasterMailbox` selection lives in the SendingHealth service and is imported by the Postmaster service
 - Severity: low
@@ -5429,7 +5429,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `postmasterMailbox` (and `postmasterView`/`toHealth`) into `src/domain/` (for example `domain/postmaster-mailbox.ts`, `domain/domain-health.ts`) and import it from there in both services.
 - Crosses areas: no
 - Risk: low ; Test: packages/deliverability/tests/sending-health.integration.test.ts
-- Status: open
+- Status: fixed 987132fd. postmasterMailbox/postmasterView/toHealth moved to domain/domain-health.ts
 
 ### JOB-16: Files over 200 lines that mix responsibilities
 - Severity: low
@@ -5438,7 +5438,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Split along these seams: `spf-evaluation.ts` / `spf-item.ts`; `google-postmaster-schema.ts` for the response schemas; `job-queue.ts` → `sqs-ops.ts` (send/remove/changeVisibility/receive) + `job-queue.ts` (consume/settle) + layers; `sending-health.ts` → domain view (JOB-15) + `dns-answers.ts` (JOB-9). Moves only, no logic changes.
 - Crosses areas: no
 - Risk: low ; Test: existing tests in packages/deliverability/tests and packages/jobs/tests
-- Status: open
+- Status: fixed 8335ab54 (partial). split spf-item.ts, dns-answers.ts, domain-health.ts, jobs sqs-messages.ts (ebd9662c); google-postmaster schema split deferred (GOOG-5 is editing that file); postmaster.ts/verdict.ts and job-queue consume/transport split left: further moves need new package exports and cross-area import changes
 
 ### JOB-17: `TestDnsResolver` test double lives in the production port module
 - Severity: low
@@ -5447,7 +5447,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move them to `src/ports/test-dns-resolver.ts`, add a `./test-dns-resolver` export, and update the two importers. This follows packages/jobs/src/test-job-queue.ts.
 - Crosses areas: yes (apps/server tests import)
 - Risk: low ; Test: packages/deliverability/tests/sending-health.integration.test.ts
-- Status: open
+- Status: fixed 987132fd. TestDnsResolver/ANY_HOST/DnsRecords moved to ports/test-dns-resolver.ts (./test-dns-resolver export)
 
 ### JOB-18: `isoDate` is exported but only used in its own file
 - Severity: low
@@ -5456,7 +5456,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Remove the `export`.
 - Crosses areas: no
 - Risk: low ; Test: packages/deliverability/tests/postmaster.test.ts
-- Status: open
+- Status: fixed 8335ab54. isoDate no longer exported
 
 ### JOB-19: Queue restart test sleeps with a hand-written `setTimeout` promise
 - Severity: low
@@ -5465,7 +5465,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace the call sites with `Effect.sleep(Duration.millis(n))`. The test runs under `it.live`, so real time still passes.
 - Crosses areas: no
 - Risk: low ; Test: the test itself
-- Status: open
+- Status: fixed ebd9662c. queue tests use Effect.sleep
 
 ### JOB-20: Email HTML templates and escaping have no tests
 - Severity: low
@@ -5474,7 +5474,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export nothing new. Add `tests/email.test.ts` that runs `EmailLive` with a fake `EmailConfig` (`apiKey: none`), or through a stubbed `Resend`, and assert that `<script>`/`"` in org and inviter names come out escaped in `html`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 876c1f42. email escaping and failure-log tests
 
 ### JOB-21: `Redacted` imported twice under two names in email config
 - Severity: low
@@ -5483,7 +5483,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use a single `import { Config, Context, Layer, Option, Redacted } from "effect"`, and use `Redacted.Redacted<string>` / `Redacted.value`.
 - Crosses areas: no
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 876c1f42. single Redacted import
 
 
 ## AIR: packages/ai repositories, domain
