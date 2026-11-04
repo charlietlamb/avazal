@@ -97,6 +97,7 @@ const Channel = Schema.Struct({
 const Written = Schema.Struct({ id: Schema.String, etag: Schema.String });
 
 const GONE = new Set([404, 410]);
+const ETAG_MISMATCH = 412;
 
 const queryParams = (query: EventsQuery, pageToken: Option.Option<string>) => ({
   maxResults: String(PAGE_SIZE),
@@ -164,7 +165,6 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   const eventUrl = (calendarId: string, eventId: string) =>
     `${eventsUrl(calendarId)}/${encodeURIComponent(eventId)}`;
 
-  // Google answers 412 when the If-Match etag no longer matches.
   const unlessChanged =
     <A>(
       eventId: string,
@@ -175,7 +175,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
     (
       response: HttpClientResponse.HttpClientResponse
     ): Effect.Effect<A, CalendarError | EventChanged> =>
-      response.status === 412
+      response.status === ETAG_MISMATCH
         ? Effect.fail(new EventChanged({ eventId }))
         : onResponse(response);
 

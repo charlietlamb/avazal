@@ -63,7 +63,7 @@ const seed = Effect.gen(function* () {
   return { calendarId, standup };
 });
 
-// A fresh fake per test: every account shares the fake's one calendar.
+/* A fresh fake per test: every account shares the fake's one calendar. */
 const test = (
   name: string,
   body: Effect.Effect<

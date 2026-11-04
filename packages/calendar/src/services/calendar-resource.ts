@@ -223,7 +223,7 @@ export const makeCalendarResources = Effect.gen(function* () {
         Effect.flatMap(DateTime.nowAsDate, (at) =>
           events.apply(calendar, batch).pipe(
             Effect.zipRight(
-              // Every finished listing reprojects, so sweeps retry lost jobs.
+              /* Every finished listing reprojects, so sweeps retry lost jobs. */
               batch.changes.length > 0 ||
                 batch.reset ||
                 Option.isSome(batch.cursor)
