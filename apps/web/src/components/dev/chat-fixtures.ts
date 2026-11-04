@@ -365,7 +365,11 @@ export const chatFixtureData = (
         : messagePage(conversationId, state),
       loading
     ),
-    older: { load: () => undefined, loading: state === "paging" },
+    older: {
+      load: () => undefined,
+      loading: state === "paging",
+      warm: () => undefined,
+    },
     linking: state === "connecting",
     detail:
       loading || conversationId === null ? null : detailOf(conversationId),
