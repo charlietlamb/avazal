@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./facts": "./src/domain/facts.ts",
     "./jobs": "./src/domain/jobs.ts",
     "./ai-queue": "./src/services/ai-queue.ts",
     "./ai-store": "./src/repositories/ai-store.ts",
@@ -18,7 +17,6 @@
     "./jev-memory": "./src/services/jev-memory.ts",
     "./ready-messages": "./src/services/ready-messages-live.ts",
     "./test-ai-queue": "./src/services/test-ai-queue.ts",
-    "./label-errors": "./src/domain/label-errors.ts",
     "./label-store": "./src/repositories/label-store.ts",
     "./smart-labels": "./src/services/smart-labels.ts",
     "./draft-model": "./src/services/draft-model.ts",
@@ -32,7 +30,6 @@
     "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts",
     "./send-undo": "./src/services/send-undo.ts",
-    "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {

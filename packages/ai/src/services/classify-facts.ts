@@ -33,12 +33,12 @@ interface Answered {
   readonly usage: JevUsage | null;
 }
 
-export interface LabelOutcome extends Omit<Answered, "answers"> {
+interface LabelOutcome extends Omit<Answered, "answers"> {
   readonly assignments: readonly LabelProbability[];
   readonly labels: readonly LabelProbability[];
 }
 
-export interface ClassifyOutcome extends LabelOutcome {
+interface ClassifyOutcome extends LabelOutcome {
   readonly classification: Classification;
 }
 
@@ -142,11 +142,11 @@ export const classifyFacts = (facts: MessageFacts, options: ClassifyOptions) =>
         labels: outcome.labels,
       }),
     } satisfies ClassifyOutcome;
-  }).pipe(Effect.withSpan("Classify.facts"));
+  }).pipe(Effect.withSpan("Classifier.facts"));
 
 export const classifyLabels = (facts: MessageFacts, options: ClassifyOptions) =>
   Effect.gen(function* () {
     const asked = askableLabels(sourceOf(facts, options.override), options);
     const answered = yield* ask(facts, labelQuestions(asked));
     return labelOutcome(asked, answered, options.labelOverrides);
-  }).pipe(Effect.withSpan("Classify.labels"));
+  }).pipe(Effect.withSpan("Classifier.labels"));

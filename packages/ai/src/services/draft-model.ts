@@ -10,7 +10,7 @@ import {
 import { Config, Context, Effect, Layer, Option, Schema } from "effect";
 import type { DraftPrompt } from "../domain/prompt";
 
-export const DEFAULT_DRAFT_MODEL = "claude-haiku-5-5";
+const DEFAULT_DRAFT_MODEL = "claude-haiku-5-5";
 
 export class DraftMalformed extends Schema.TaggedError<DraftMalformed>()(
   "DraftMalformed",

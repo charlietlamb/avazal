@@ -91,7 +91,7 @@ const ownedBy = (owner: Session) =>
     eq(mailComposeDraft.organizationId, owner.organizationId)
   );
 
-export const ownedDraft = (owner: Session, id: ComposeDraftId) =>
+export const ownedCompose = (owner: Session, id: ComposeDraftId) =>
   and(ownedBy(owner), eq(mailComposeDraft.id, id));
 
 const listed = (owner: Session) =>
@@ -124,7 +124,10 @@ export const findComposeDraft = (
   id: ComposeDraftId
 ) =>
   Effect.promise(() =>
-    db.select(draftColumns).from(mailComposeDraft).where(ownedDraft(owner, id))
+    db
+      .select(draftColumns)
+      .from(mailComposeDraft)
+      .where(ownedCompose(owner, id))
   ).pipe(Effect.flatMap((rows) => firstDraft(sealed, rows)));
 
 export const senderMailbox = (
@@ -196,7 +199,7 @@ export const saveComposeDraft = (
       db
         .select({ accountId: mailComposeDraft.accountId })
         .from(mailComposeDraft)
-        .where(ownedDraft(owner, id))
+        .where(ownedCompose(owner, id))
     );
     if (stored === undefined) {
       return;
@@ -211,7 +214,10 @@ export const saveComposeDraft = (
         .update(mailComposeDraft)
         .set({ ...cells, updatedAt: now })
         .where(
-          and(ownedDraft(owner, id), eq(mailComposeDraft.accountId, accountId))
+          and(
+            ownedCompose(owner, id),
+            eq(mailComposeDraft.accountId, accountId)
+          )
         )
         .returning(draftColumns)
     );
@@ -225,6 +231,6 @@ export const removeComposeDraft = (
 ) =>
   db
     .delete(mailComposeDraft)
-    .where(ownedDraft(owner, id))
+    .where(ownedCompose(owner, id))
     .returning({ id: mailComposeDraft.id })
     .then((rows) => rows.length > 0);

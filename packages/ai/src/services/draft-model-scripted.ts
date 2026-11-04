@@ -10,7 +10,7 @@ import {
   DraftModelFailed,
 } from "./draft-model";
 
-export const SCRIPTED_DRAFT_MODEL = "draft-scripted";
+const SCRIPTED_DRAFT_MODEL = "draft-scripted";
 
 export type ScriptedOutput =
   | { readonly _tag: "Object"; readonly value: unknown }

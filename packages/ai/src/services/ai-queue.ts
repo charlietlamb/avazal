@@ -18,7 +18,7 @@ export class AiQueue extends Context.Tag("@avazal/ai/AiQueue")<
 
 const realtimeUrl = Config.string("AI_QUEUE_URL");
 
-export const AiQueueConfig = Config.all({
+const AiQueueConfig = Config.all({
   realtime: jobQueueConfig({
     queue: "AI",
     queueUrl: realtimeUrl,

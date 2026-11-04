@@ -4,7 +4,7 @@ import type { ComposeDraftId } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq } from "drizzle-orm";
-import { ownedDraft } from "./compose-rows";
+import { ownedCompose } from "./compose-rows";
 import { freeToSend } from "./outbox-link";
 
 type Db = typeof Database.Service;
@@ -29,7 +29,7 @@ export const attachComposeOutbox = (
     .update(mailComposeDraft)
     .set({ outboxId: ref.outboxId })
     .where(
-      and(ownedDraft(owner, ref.id), freeToSend(mailComposeDraft.outboxId))
+      and(ownedCompose(owner, ref.id), freeToSend(mailComposeDraft.outboxId))
     )
     .returning({ id: mailComposeDraft.id })
     .then((rows) => rows.length > 0);

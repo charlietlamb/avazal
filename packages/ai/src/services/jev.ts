@@ -12,7 +12,7 @@ import {
 import type { Question } from "../domain/questions";
 
 export const JEV_URL = "https://api.typesafe.ai/v1/systemone";
-export const JEV_INPUT_USD_PER_MILLION_TOKENS = 0.042;
+const JEV_INPUT_USD_PER_MILLION_TOKENS = 0.042;
 const OVERLOADED_STATUSES = new Set([429, 529]);
 
 export class JevError extends Schema.TaggedError<JevError>()("JevError", {
@@ -66,7 +66,7 @@ export interface JevConfigShape {
   readonly url: string;
 }
 
-export const JEV_RETRY = Schedule.exponential("200 millis").pipe(
+const JEV_RETRY = Schedule.exponential("200 millis").pipe(
   Schedule.intersect(Schedule.recurs(4))
 );
 
@@ -140,7 +140,7 @@ export const makeJev = (config: JevConfigShape) =>
     return Jev.of({ decide });
   });
 
-export const JevConfig = Config.all({
+const JevConfig = Config.all({
   apiKey: Config.redacted("TYPESAFE_API_KEY"),
   model: Config.string("JEV_MODEL").pipe(Config.withDefault("jev-1.13.0")),
   url: Config.string("TYPESAFE_API_URL").pipe(Config.withDefault(JEV_URL)),

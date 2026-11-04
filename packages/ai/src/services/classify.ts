@@ -29,7 +29,7 @@ export type ClassifyResult =
   | "deferred"
   | "fallback";
 
-export type ClassifyMode = "with_model" | "without_model";
+type ClassifyMode = "with_model" | "without_model";
 
 const CLASSIFY_ATTEMPTS = 3;
 

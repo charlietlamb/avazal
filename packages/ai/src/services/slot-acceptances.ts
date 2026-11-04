@@ -4,7 +4,7 @@ import type { PromptMessage } from "../domain/prompt-thread";
 import { acceptancePrompt, toAcceptance } from "../domain/slot-acceptance";
 import { DraftModel } from "./draft-model";
 
-export const classifySlotReply = Effect.fn("classifySlotReply")(
+export const classifySlotReply = Effect.fn("DraftReply.classifySlotReply")(
   function* (input: {
     readonly offered: ProposedSlots;
     readonly thread: readonly PromptMessage[];

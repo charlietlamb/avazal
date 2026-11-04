@@ -6,25 +6,22 @@ export const Address = Schema.Struct({
 });
 export type Address = typeof Address.Type;
 
-export const Relationship = Schema.Struct({
+const Relationship = Schema.Struct({
   isKnownContact: Schema.Boolean,
   senderReplyCount: Schema.Int.pipe(Schema.nonNegative()),
   userStartedThread: Schema.Boolean,
 });
-export type Relationship = typeof Relationship.Type;
 
-export const EarlierMessage = Schema.Struct({
+const EarlierMessage = Schema.Struct({
   fromOwner: Schema.Boolean,
   from: Schema.String,
   body: Schema.String,
 });
-export type EarlierMessage = typeof EarlierMessage.Type;
 
-export const ThreadFacts = Schema.Struct({
+const ThreadFacts = Schema.Struct({
   ownerSentLast: Schema.Boolean,
   earlier: Schema.Array(EarlierMessage),
 });
-export type ThreadFacts = typeof ThreadFacts.Type;
 
 export const MessageFacts = Schema.Struct({
   messageId: Schema.String,
