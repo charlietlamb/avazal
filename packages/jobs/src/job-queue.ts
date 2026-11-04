@@ -10,7 +10,6 @@ import {
 import {
   Array as Arr,
   Cause,
-  Config,
   Context,
   Duration,
   Effect,
@@ -21,11 +20,14 @@ import {
   Schedule,
   Schema,
 } from "effect";
-import { type JobQueueConfigShape, jobQueueConfig } from "./job-queue-config";
+import {
+  DEFAULT_JOB_TIMEOUT_SECONDS,
+  type JobQueueConfigShape,
+  jobQueueConfig,
+} from "./job-queue-config";
 import { SqsClient } from "./sqs-client";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
-const DEFAULT_JOB_TIMEOUT_SECONDS = 600;
 const MAX_DELAY_SECONDS = 900;
 const MIN_DEFER_SECONDS = 1;
 const RECEIVE_BACKOFF = Schedule.exponential("1 second").pipe(
@@ -96,10 +98,7 @@ export const makeJobQueue = (
 ): Effect.Effect<JobQueueShape> =>
   Effect.gen(function* () {
     const QueueUrl = config.queueUrl;
-    const jobTimeout = yield* Config.integer("JOB_TIMEOUT_SECONDS").pipe(
-      Config.withDefault(DEFAULT_JOB_TIMEOUT_SECONDS),
-      Effect.orElseSucceed(() => DEFAULT_JOB_TIMEOUT_SECONDS)
-    );
+    const jobTimeout = config.jobTimeoutSeconds ?? DEFAULT_JOB_TIMEOUT_SECONDS;
     const receiveFailing = yield* Ref.make(false);
     const fifo = isFifoQueue(QueueUrl);
     const groupOf = (message: Message) =>

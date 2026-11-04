@@ -1,8 +1,11 @@
 import { Config } from "effect";
 
+export const DEFAULT_JOB_TIMEOUT_SECONDS = 600;
+
 export interface JobQueueConfigShape {
   readonly batchSize: number;
   readonly concurrency: number;
+  readonly jobTimeoutSeconds?: number;
   readonly queueUrl: string;
   readonly visibilityTimeoutSeconds: number;
   readonly waitTimeSeconds: number;
@@ -31,4 +34,7 @@ export const jobQueueConfig = (
     concurrency: Config.integer(
       `${env.workers ?? env.queue}_WORKER_CONCURRENCY`
     ).pipe(Config.withDefault(env.concurrency)),
+    jobTimeoutSeconds: Config.integer("JOB_TIMEOUT_SECONDS").pipe(
+      Config.withDefault(DEFAULT_JOB_TIMEOUT_SECONDS)
+    ),
   });
