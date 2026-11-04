@@ -8,7 +8,7 @@ import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
-import { messagesOf, messagesWithSubject, threadsOf } from "./sealed-mail";
+import { messagesOf, threadsOf } from "./sealed-mail";
 import { accountState, connect, events, WorkerHarness } from "./worker-harness";
 
 const DAY_MS = 86_400_000;
@@ -175,7 +175,10 @@ it.live(WorkerHarness, 60_000)("WorkerLive after history expires", (it) => {
             rows.filter((row) => row.type === "message.ready").length === 3
         );
         const idOf = (subject: string) =>
-          Effect.map(messagesWithSubject(subject), (rows) => rows[0]?.id);
+          Effect.map(
+            messagesOf(accountId),
+            (rows) => rows.filter((row) => row.subject === subject)[0]?.id
+          );
         const doomedId = yield* idOf(doomed.subject);
 
         yield* fake.remove(doomed.id);

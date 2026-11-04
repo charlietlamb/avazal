@@ -44,14 +44,6 @@ export const messagesOf = (accountId: string) =>
     )
   ).pipe(Effect.flatMap(openedMessages));
 
-export const messagesWithSubject = (subject: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() => db.select().from(mailMessage))
-  ).pipe(
-    Effect.flatMap(openedMessages),
-    Effect.map((rows) => rows.filter((row) => row.subject === subject))
-  );
-
 export const threadsOf = (accountId: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>

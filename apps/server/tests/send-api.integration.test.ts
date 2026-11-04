@@ -6,7 +6,7 @@ import { eventually } from "@avazal/testing/eventually";
 import { Duration, Effect } from "effect";
 import { apiHarness } from "./api-client";
 import { outboxRow } from "./outbox-rows";
-import { messagesWithSubject } from "./sealed-mail";
+import { messagesOf } from "./sealed-mail";
 import {
   cancel,
   mailComposeDraft,
@@ -194,8 +194,10 @@ it.live(Harness, 60_000)("send API", (it) => {
         call(`/v1/mail/compose/${created.body.id}`),
         ({ status }) => status === 404
       );
-      const [stored] = yield* messagesWithSubject("Quiet copy");
       const row = yield* outboxRow(accepted.body.outboxId);
+      const stored = (yield* messagesOf(row?.accountId ?? "")).find(
+        (message) => message.subject === "Quiet copy"
+      );
 
       expect({
         from: stored?.fromAddress,
