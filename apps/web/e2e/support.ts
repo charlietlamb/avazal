@@ -125,10 +125,13 @@ export const setMailboxStatus = async (email: string, status: string) => {
   ]);
 };
 
-export const backdateTokenFailures = async (minutes: number) => {
+export const persistTokenFailures = async (streak: {
+  readonly failures: number;
+  readonly minutes: number;
+}) => {
   await query(
-    "UPDATE mail_accounts SET token_failing_since = token_failing_since - make_interval(mins => $1) WHERE token_failing_since IS NOT NULL",
-    [minutes]
+    "UPDATE mail_accounts SET token_failing_since = token_failing_since - make_interval(mins => $1), token_failures = GREATEST(token_failures, $2) WHERE token_failing_since IS NOT NULL",
+    [streak.minutes, streak.failures]
   );
 };
 

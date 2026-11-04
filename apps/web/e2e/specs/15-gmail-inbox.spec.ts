@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
-  backdateTokenFailures,
   gmailControl,
+  persistTokenFailures,
   threadRow,
   unreadDots,
 } from "../support";
@@ -9,6 +9,8 @@ import {
 const atMailHome = (url: URL) => url.pathname === "/";
 const HOUR_MS = 3_600_000;
 const SYNC_TIMEOUT_MS = 30_000;
+const QUEUE_VISIBILITY_MS = 60_000;
+const JOB_RETRY_TIMEOUT_MS = QUEUE_VISIBILITY_MS + SYNC_TIMEOUT_MS;
 const STAMP = Date.now();
 
 const ASK = `Contract review ${STAMP}`;
@@ -137,6 +139,7 @@ test("e archives the thread in Gmail and it stays out of the list", async () => 
 });
 
 test("a revoked Gmail token reads as delayed, then asks to reconnect once failures persist", async () => {
+  test.setTimeout(JOB_RETRY_TIMEOUT_MS + SYNC_TIMEOUT_MS);
   await gmailControl("/revoke-token", {});
   await page.goto("/?tab=updates");
   const row = threadRow(page, DIGEST);
@@ -144,14 +147,14 @@ test("a revoked Gmail token reads as delayed, then asks to reconnect once failur
   await expect(page.getByText("Sync delayed")).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
-  await backdateTokenFailures(20);
+  await persistTokenFailures({ failures: 3, minutes: 20 });
   await expect(async () => {
     await page.keyboard.press("Shift+U");
     await page.keyboard.press("Shift+I");
     await expect(
       page.getByText("Gmail needs reconnecting").first()
     ).toBeVisible({ timeout: 3000 });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  }).toPass({ timeout: JOB_RETRY_TIMEOUT_MS });
   await expect(
     page.getByRole("button", { name: "Reconnect", exact: true })
   ).toBeVisible();
