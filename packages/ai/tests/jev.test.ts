@@ -152,4 +152,25 @@ describe("JevLive", () => {
       9
     );
   });
+
+  test("fails with a timeout when jev does not answer in time", async () => {
+    const hung = HttpClient.make(() => Effect.never);
+    const layer = JevLive.pipe(
+      Layer.provide(Layer.succeed(HttpClient.HttpClient, hung)),
+      Layer.provide(
+        Layer.setConfigProvider(
+          ConfigProvider.fromMap(
+            new Map([
+              ["TYPESAFE_API_KEY", "sk-test"],
+              ["JEV_TIMEOUT", "50 millis"],
+            ])
+          )
+        )
+      )
+    );
+
+    const result = await decide(layer);
+
+    expect(Either.isLeft(result) && result.left.reason).toBe("jev timeout");
+  });
 });
