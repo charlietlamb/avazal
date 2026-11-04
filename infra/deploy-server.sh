@@ -11,6 +11,7 @@ SKIP_BUILD="${SKIP_BUILD:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORKER_STOPPED_ON=""
 
 aws_() {
   aws --region "$REGION" "$@"
@@ -97,8 +98,19 @@ quiesce_worker() {
     return
   fi
   log "pending migrations rewrite data ($(echo "$lossy" | tr '\n' ' ')); stopping the running worker first"
+  WORKER_STOPPED_ON="$arn"
   operation="$(set_worker "$arn" false)"
   wait_for_operation "$arn" "$operation" || fail "could not stop the worker before migrating"
+}
+
+restore_worker() {
+  local operation
+  [ -n "$WORKER_STOPPED_ON" ] || return 0
+  log "turning the worker back on"
+  if operation="$(set_worker "$WORKER_STOPPED_ON" true)" && wait_for_operation "$WORKER_STOPPED_ON" "$operation"; then
+    return 0
+  fi
+  log "could not turn the worker back on; set WORKER_ENABLED=true on $APP"
 }
 
 current_image() {
@@ -154,11 +166,17 @@ roll_back() {
   local arn="$1" previous="$2" data_key="$3" operation
   log "rolling back to $previous"
   operation="$(update_service "$arn" "$previous" "$data_key")"
-  wait_for_operation "$arn" "$operation" || log "rollback operation did not succeed; check the App Runner console"
+  if wait_for_operation "$arn" "$operation"; then
+    WORKER_STOPPED_ON=""
+  else
+    log "rollback operation did not succeed; check the App Runner console"
+  fi
 }
 
 main() {
   local account registry tag image arn previous data_key operation
+  trap restore_worker EXIT
+  trap 'exit 130' INT TERM
   account="$(aws_ sts get-caller-identity --query Account --output text)"
   registry="${account}.dkr.ecr.${REGION}.amazonaws.com"
   tag="$(revision)"
@@ -185,6 +203,7 @@ main() {
   operation="$(update_service "$arn" "$image" "$data_key")"
   log "update operation $operation"
   if wait_for_operation "$arn" "$operation" && healthy_at "$tag"; then
+    WORKER_STOPPED_ON=""
     log "deployed $tag"
     echo "previous image: $previous" >&2
     return 0
