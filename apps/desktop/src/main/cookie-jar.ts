@@ -1,11 +1,18 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { Option, Schema } from "effect";
 
-interface StoredCookie {
-  readonly expires: number | null;
-  readonly value: string;
-}
+const StoredCookie = Schema.Struct({
+  expires: Schema.NullOr(Schema.Number),
+  value: Schema.String,
+});
 
-type Cookies = Record<string, StoredCookie>;
+type StoredCookie = typeof StoredCookie.Type;
+
+const Cookies = Schema.Record({ key: Schema.String, value: StoredCookie });
+
+type Cookies = typeof Cookies.Type;
+
+const decodeCookies = Schema.decodeUnknownOption(Schema.parseJson(Cookies));
 
 export interface Cipher {
   readonly available: () => Promise<boolean>;
@@ -63,25 +70,46 @@ export const cookieHeader = (cookies: Cookies, now = Date.now()) =>
     .map(([name, cookie]) => `${name}=${cookie.value}`)
     .join("; ");
 
+const missingFile = (error: unknown) =>
+  error instanceof Error && "code" in error && error.code === "ENOENT";
+
+const decodeStored = (text: string): Cookies =>
+  Option.getOrElse(decodeCookies(text), () => {
+    console.error("session cookies unreadable: malformed");
+    return {};
+  });
+
 const read = (file: string, cipher: Cipher): Promise<Cookies> =>
   readFile(file)
     .then(cipher.decrypt)
-    .then((text) => JSON.parse(text) as Cookies)
-    .catch(() => ({}));
+    .then(decodeStored)
+    .catch((error: unknown) => {
+      if (!missingFile(error)) {
+        console.error(`session cookies unreadable: ${String(error)}`);
+      }
+      return {};
+    });
 
 export const openCookieJar = async (file: string, cipher: Cipher) => {
   const persistent = await cipher.available();
   let cookies = persistent ? await read(file, cipher) : {};
   let saving = Promise.resolve();
+  let writes = 0;
   const save = () => {
     if (!persistent) {
       return;
     }
     const snapshot = JSON.stringify(cookies);
+    writes += 1;
     saving = saving
       .then(() => cipher.encrypt(snapshot))
       .then((data) => writeFile(file, data, { mode: 0o600 }))
-      .catch(() => undefined);
+      .catch((error: unknown) =>
+        console.error(`session cookies not saved: ${String(error)}`)
+      )
+      .finally(() => {
+        writes -= 1;
+      });
   };
   return {
     header: () => cookieHeader(cookies),
@@ -92,11 +120,8 @@ export const openCookieJar = async (file: string, cipher: Cipher) => {
       cookies = applySetCookies(cookies, setCookies);
       save();
     },
-    clear: () => {
-      cookies = {};
-      save();
-    },
     flushed: () => saving,
+    writing: () => writes > 0,
   };
 };
 

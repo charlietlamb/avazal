@@ -11,7 +11,7 @@ import {
 } from "electron";
 import { type DesktopAuth, makeDesktopAuth, parseDeepLink } from "./auth";
 import { config } from "./config";
-import { openCookieJar } from "./cookie-jar";
+import { type CookieJar, openCookieJar } from "./cookie-jar";
 import { deviceCacheKey } from "./device-cache-key";
 import { handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
@@ -144,7 +144,19 @@ const start = async () => {
       join(app.getPath("userData"), "slack-full-sync-off.json")
     ),
   });
-  app.on("will-quit", () => {
+  let cookieJar: CookieJar | null = null;
+  jar.then(
+    (ready) => {
+      cookieJar = ready;
+    },
+    () => undefined
+  );
+  app.on("will-quit", (event) => {
+    if (cookieJar?.writing()) {
+      event.preventDefault();
+      cookieJar.flushed().finally(() => app.quit());
+      return;
+    }
     slack.dispose();
   });
   serveApp({
