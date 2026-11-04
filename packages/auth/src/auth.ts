@@ -251,7 +251,7 @@ const makeAuth = Effect.gen(function* () {
       genericOAuth({
         config: [
           ...(config.gmail ? [gmailProvider(config.gmail)] : []),
-          ...chatProviders(config),
+          ...chatProviders(config, run),
         ],
       }),
       organization({

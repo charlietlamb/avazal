@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { chatProviders } from "../src/chat-providers";
 
 const fixture = async (wrongTeam = false) => {
@@ -41,22 +41,25 @@ const fixture = async (wrongTeam = false) => {
   });
   try {
     const origin = `http://127.0.0.1:${server.port}`;
-    const providers = chatProviders({
-      secret: Redacted.make("secret"),
-      url: origin,
-      trustedOrigins: [],
-      github: undefined,
-      gmail: undefined,
-      google: undefined,
-      slack: {
-        clientId: "client",
-        clientSecret: Redacted.make("clientsecret"),
-        authorizationUrl: `${origin}/authorize`,
-        tokenUrl: `${origin}/token`,
-        apiUrl: origin,
-        redirectUrl: `${origin}/api/auth/oauth2/callback/slack`,
+    const providers = chatProviders(
+      {
+        secret: Redacted.make("secret"),
+        url: origin,
+        trustedOrigins: [],
+        github: undefined,
+        gmail: undefined,
+        google: undefined,
+        slack: {
+          clientId: "client",
+          clientSecret: Redacted.make("clientsecret"),
+          authorizationUrl: `${origin}/authorize`,
+          tokenUrl: `${origin}/token`,
+          apiUrl: origin,
+          redirectUrl: `${origin}/api/auth/oauth2/callback/slack`,
+        },
       },
-    });
+      Effect.runPromise
+    );
     const provider = providers.find(
       (entry) => entry.providerId === "slack-connect"
     );

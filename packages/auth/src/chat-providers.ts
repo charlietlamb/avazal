@@ -17,12 +17,20 @@ import type { GenericOAuthConfig } from "better-auth/plugins";
 import { Clock, Effect, Redacted, Schema } from "effect";
 import type { AuthConfigShape, SlackOAuthConfig } from "./config";
 
-const run = <A, E>(effect: Effect.Effect<A, E, HttpClient.HttpClient>) =>
-  Effect.runPromise(effect.pipe(Effect.provide(FetchHttpClient.layer)));
+export type RunPromise = <A, E>(effect: Effect.Effect<A, E>) => Promise<A>;
+
+type RunHttp = <A, E>(
+  effect: Effect.Effect<A, E, HttpClient.HttpClient>
+) => Promise<A>;
+
+const withFetch =
+  (runPromise: RunPromise): RunHttp =>
+  (effect) =>
+    runPromise(effect.pipe(Effect.provide(FetchHttpClient.layer)));
 
 const SLACK_GUEST_MESSAGE = "Slack guest accounts can't connect to Avazal yet";
 
-const refuseGuest = (apiUrl: string, token: string) =>
+const refuseGuest = (run: RunHttp, apiUrl: string, token: string) =>
   run(
     revokeToken(apiUrl, token).pipe(
       Effect.catchAll((error) =>
@@ -38,7 +46,10 @@ const refuseGuest = (apiUrl: string, token: string) =>
     });
   });
 
-const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
+const slackProvider = (
+  slack: SlackOAuthConfig,
+  run: RunHttp
+): GenericOAuthConfig => ({
   providerId: SLACK_PROVIDER_ID,
   clientId: slack.clientId,
   clientSecret: Redacted.value(slack.clientSecret),
@@ -73,7 +84,7 @@ const slackProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
       ? Promise.resolve(null)
       : run(identify(slack.apiUrl, tokens.accessToken)).then((identity) =>
           identity.guest
-            ? refuseGuest(slack.apiUrl, tokens.accessToken ?? "")
+            ? refuseGuest(run, slack.apiUrl, tokens.accessToken ?? "")
             : {
                 id: identity.id,
                 email: identity.email,
@@ -93,7 +104,10 @@ const connectRedirectUrl = (slack: SlackOAuthConfig) =>
       ).href
     : undefined;
 
-const slackConnectProvider = (slack: SlackOAuthConfig): GenericOAuthConfig => ({
+const slackConnectProvider = (
+  slack: SlackOAuthConfig,
+  run: RunHttp
+): GenericOAuthConfig => ({
   providerId: SLACK_CONNECT_PROVIDER_ID,
   clientId: slack.clientId,
   clientSecret: Redacted.value(slack.clientSecret),
@@ -158,9 +172,15 @@ export const CHAT_PROVIDER_IDS: ReadonlySet<string> = new Set([
   SLACK_CONNECT_PROVIDER_ID,
 ]);
 
-export const chatProviders = (config: AuthConfigShape) =>
+export const chatProviders = (
+  config: AuthConfigShape,
+  runPromise: RunPromise
+) =>
   config.slack
-    ? [slackProvider(config.slack), slackConnectProvider(config.slack)]
+    ? [
+        slackProvider(config.slack, withFetch(runPromise)),
+        slackConnectProvider(config.slack, withFetch(runPromise)),
+      ]
     : [];
 
 export const connectableChatProviders = (
