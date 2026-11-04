@@ -4,12 +4,14 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
+import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";
 import { Calendars } from "../src/repositories/calendars";
+import { CalendarEvents } from "../src/repositories/events";
 import { CalendarSync } from "../src/services/calendar-sync";
 import {
   CalendarHarness,
@@ -38,6 +40,13 @@ const rows = (accountId: string) =>
       opened.toSorted((a, b) => (a.title < b.title ? -1 : 1))
     )
   );
+
+const APRIL = {
+  firstDate: "2026-03-01",
+  endDate: "2026-05-01",
+  from: new Date("2026-03-01T00:00:00Z"),
+  to: new Date("2026-05-01T00:00:00Z"),
+};
 
 const seed = Effect.gen(function* () {
   yield* TestClock.setTime(NOW);
@@ -247,6 +256,82 @@ describe("CalendarSync over the Google fake", () => {
       );
       expect(yield* sync.sweepStale()).toBe(1);
       expect(enqueued).toEqual([{ _tag: "CalendarBackfill", accountId }]);
+    })
+  );
+
+  test(
+    "a reconnected mailbox shows each calendar and event once",
+    Effect.gen(function* () {
+      const { accountId, organizationId, userId } =
+        yield* connectAccount("cal-reconnect");
+      yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      const events = yield* CalendarEvents;
+      const mailboxes = yield* MailAccounts;
+      const viewer = { organizationId, userId };
+      yield* sync.backfill(accountId);
+      expect(yield* calendars.forViewer(viewer)).toHaveLength(1);
+      expect(yield* events.between(viewer, APRIL)).toHaveLength(3);
+
+      yield* mailboxes.applySignal(
+        accountId,
+        { _tag: "Disconnect" },
+        new Date(NOW)
+      );
+      yield* mailboxes.remove(accountId, new Date(NOW));
+      expect(yield* calendars.forViewer(viewer)).toEqual([]);
+      expect(yield* events.between(viewer, APRIL)).toEqual([]);
+
+      const reconnected = yield* mailboxes
+        .create({
+          id: MailAccountId.make("macc_cal-reconnect-2"),
+          organizationId,
+          userId,
+          authAccountId: "acct_cal-reconnect",
+          provider: "gmail",
+          email: "owner@example.com",
+          now: new Date(NOW),
+        })
+        .pipe(Effect.flatMap(Effect.fromNullable));
+      yield* mailboxes.applySignal(
+        reconnected,
+        { _tag: "BackfillStarted" },
+        new Date(NOW)
+      );
+      yield* sync.backfill(reconnected);
+
+      expect(yield* calendars.forViewer(viewer)).toHaveLength(1);
+      expect(yield* events.between(viewer, APRIL)).toHaveLength(3);
+    })
+  );
+
+  test(
+    "the sweep deletes a disconnected account's calendars and events",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-purge");
+      const { accountId: keptId } = yield* connectAccount("cal-purge-kept");
+      yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      yield* sync.backfill(accountId);
+      yield* sync.backfill(keptId);
+      yield* (yield* MailAccounts).applySignal(
+        accountId,
+        { _tag: "Disconnect" },
+        new Date(NOW)
+      );
+      contactJobs.length = 0;
+
+      yield* sync.sweepStale();
+
+      expect(yield* calendars.list(accountId)).toEqual([]);
+      expect(yield* rows(accountId)).toEqual([]);
+      expect(yield* calendars.list(keptId)).toHaveLength(1);
+      expect(yield* rows(keptId)).toHaveLength(3);
+      expect(contactJobs).toEqual([
+        { _tag: "ProjectMeetings", accountId, syncedAt: new Date(NOW) },
+      ]);
     })
   );
 

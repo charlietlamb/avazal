@@ -12,7 +12,7 @@ import {
 import type { SyncBatch } from "@avazal/google-sync/sync-resource";
 import { makeId } from "@avazal/ids";
 import { notifyAccountChanged, type Tx } from "@avazal/mail/event-log";
-import { viewerAccountIds } from "@avazal/mail/viewer";
+import { connectedViewerAccountIds } from "@avazal/mail/viewer";
 import type { Attendee } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/principal";
@@ -189,7 +189,10 @@ export const CalendarEventsLive = Layer.effect(
                   inArray(calendarEvent.id, [...match.ids]),
                   inArray(calendarEvent.googleId, [...match.googleIds])
                 ),
-                inArray(calendarEvent.accountId, viewerAccountIds(db, viewer))
+                inArray(
+                  calendarEvent.accountId,
+                  connectedViewerAccountIds(db, viewer)
+                )
               )
             )
         );
@@ -326,7 +329,10 @@ export const CalendarEventsLive = Layer.effect(
             )
             .where(
               and(
-                inArray(calendarEvent.accountId, viewerAccountIds(db, viewer)),
+                inArray(
+                  calendarEvent.accountId,
+                  connectedViewerAccountIds(db, viewer)
+                ),
                 eq(calendarCalendar.selected, true),
                 or(
                   and(

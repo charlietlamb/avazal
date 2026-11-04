@@ -4,7 +4,7 @@ import { Database } from "@avazal/db/client";
 import { calendarCalendar, mailAccount } from "@avazal/db/schema";
 import { makeId } from "@avazal/ids";
 import { SYNCING_STATUSES } from "@avazal/mail/account";
-import { viewerAccountIds } from "@avazal/mail/viewer";
+import { connectedViewerAccountIds } from "@avazal/mail/viewer";
 import type { CalendarView } from "@avazal/schema/calendar-api";
 import { hasCapability } from "@avazal/schema/deliverability";
 import type { Session } from "@avazal/schema/principal";
@@ -101,6 +101,7 @@ export interface CalendarsShape {
   readonly list: (
     accountId: string
   ) => Effect.Effect<readonly StoredCalendar[]>;
+  readonly purgeDisconnected: () => Effect.Effect<readonly string[]>;
   readonly replaceList: (
     account: CalendarAccount,
     entries: readonly CalendarListEntry[],
@@ -256,7 +257,10 @@ export const CalendarsLive = Layer.effect(
             })
             .from(calendarCalendar)
             .where(
-              inArray(calendarCalendar.accountId, viewerAccountIds(db, viewer))
+              inArray(
+                calendarCalendar.accountId,
+                connectedViewerAccountIds(db, viewer)
+              )
             )
         ).pipe(
           Effect.flatMap((rows) => sealed.open(CalendarCalendars, rows)),
@@ -277,7 +281,7 @@ export const CalendarsLive = Layer.effect(
           db.transaction(async (tx) => {
             const owned = inArray(
               calendarCalendar.accountId,
-              viewerAccountIds(tx, viewer)
+              connectedViewerAccountIds(tx, viewer)
             );
             const chosen =
               calendarIds.length === 0
@@ -320,6 +324,24 @@ export const CalendarsLive = Layer.effect(
           )
         ).pipe(Effect.map(([calendar]) => calendar)),
       list,
+      purgeDisconnected: () =>
+        Effect.promise(() =>
+          db
+            .delete(calendarCalendar)
+            .where(
+              inArray(
+                calendarCalendar.accountId,
+                db
+                  .select({ id: mailAccount.id })
+                  .from(mailAccount)
+                  .where(eq(mailAccount.status, "Disconnected"))
+              )
+            )
+            .returning({ accountId: calendarCalendar.accountId })
+        ).pipe(
+          Effect.map((rows) => [...new Set(rows.map((row) => row.accountId))]),
+          Effect.withSpan("Calendars.purgeDisconnected")
+        ),
       replaceList: (account, entries, now) =>
         Effect.gen(function* () {
           const ids = yield* Effect.forEach(entries, () => makeId("ccal"));
