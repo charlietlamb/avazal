@@ -11,7 +11,7 @@ import {
 import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { asc, eq } from "drizzle-orm";
-import { Effect, Option } from "effect";
+import { Deferred, Effect, Fiber, Option } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import {
   BRANDED_DOMAIN,
@@ -164,6 +164,39 @@ it.live(ApiHarness, 60_000)("organizations", (it) => {
         const dan = yield* memberships("dan@northwind.test");
         expect(dan[0]?.organizationId).not.toBe(home?.organizationId);
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("a claim that loses a race for the domain is DomainTaken", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const claimant = yield* signedUp("kim@contoso.test");
+      yield* signedUp("lee@contoso.test");
+      const [rival] = yield* memberships("lee@contoso.test");
+      const held = yield* Deferred.make<void>();
+      const release = yield* Deferred.make<void>();
+      const holder = yield* Effect.fork(
+        Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await tx
+              .update(organization)
+              .set({ autoJoinDomain: "contoso.test" })
+              .where(eq(organization.id, rival?.organizationId ?? ""));
+            await Effect.runPromise(Deferred.succeed(held, undefined));
+            await Effect.runPromise(Deferred.await(release));
+          })
+        )
+      );
+      yield* Deferred.await(held);
+      const claim = yield* Effect.fork(
+        autoJoin(yield* apiClient(claimant), true)
+      );
+      yield* Effect.sleep("500 millis");
+      yield* Deferred.succeed(release, undefined);
+      yield* Fiber.join(holder);
+      const lost = yield* Fiber.join(claim);
+      expect(lost.status).toBe(409);
+      expect(lost.body._tag).toBe("DomainTaken");
+    }).pipe(Effect.scoped)
   );
 
   it.effect("refuses to open a free email provider to everyone", () =>

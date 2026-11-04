@@ -1,5 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
+import { isUniqueViolation } from "@avazal/db/unique-violation";
 import {
   parseOrganizationRole,
   permits,
@@ -91,11 +92,19 @@ export const OrganizationSettingsLive = Layer.effect(
       ).pipe(Effect.map((rows) => rows.length > 0));
 
     const writeDomain = (session: Session, domain: string | null) =>
-      Effect.promise(() =>
-        db
-          .update(organization)
-          .set({ autoJoinDomain: domain })
-          .where(eq(organization.id, session.organizationId))
+      Effect.tryPromise({
+        try: () =>
+          db
+            .update(organization)
+            .set({ autoJoinDomain: domain })
+            .where(eq(organization.id, session.organizationId)),
+        catch: (cause) => cause,
+      }).pipe(
+        Effect.catchAll((cause) =>
+          isUniqueViolation(cause)
+            ? Effect.fail(new DomainTaken())
+            : Effect.die(cause)
+        )
       );
 
     const setAutoJoin = (session: Session, enabled: boolean) =>

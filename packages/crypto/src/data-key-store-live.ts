@@ -1,21 +1,10 @@
 import { Database } from "@avazal/db/client";
 import { dataKey } from "@avazal/db/schema";
+import { isUniqueViolation } from "@avazal/db/unique-violation";
 import { and, asc, eq, isNotNull, isNull, lte, max, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import { DataKeyId } from "./data-key-id";
 import { DataKeyStore, type NewDataKey } from "./data-key-store";
-
-const UNIQUE_VIOLATION = "23505";
-
-const isUniqueViolation = (error: unknown): boolean => {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-  if ("code" in error && error.code === UNIQUE_VIOLATION) {
-    return true;
-  }
-  return "cause" in error && isUniqueViolation(error.cause);
-};
 
 const conflictAsFalse = (run: () => Promise<unknown>) =>
   Effect.tryPromise({ try: run, catch: (cause) => cause }).pipe(
