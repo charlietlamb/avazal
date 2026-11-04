@@ -11,8 +11,6 @@ import { ContactAvatar } from "@/contacts/contact-avatar";
 import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
-const REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"]);
-
 export function MailboxRow({
   mailbox,
   onDisconnect,
@@ -46,7 +44,7 @@ export function MailboxRow({
         {view.canDisconnect ? (
           <SettingsLane kind="action">
             <span className="flex items-center gap-1.5">
-              {REIMPORTABLE.has(mailbox.status) ? (
+              {view.canReimport ? (
                 <Button
                   disabled={reimport.isPending}
                   onClick={() => reimport.mutate()}

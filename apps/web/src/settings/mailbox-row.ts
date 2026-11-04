@@ -1,11 +1,14 @@
 import { grantsOf } from "@avazal/schema/deliverability";
+import { MailAccountStatusTag } from "@avazal/schema/mail";
 import type { ConnectedMailbox } from "@avazal/schema/mail-settings";
 import type { StatusTone } from "@avazal/ui/lib/badge-styles";
+import { Schema } from "effect";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
 
 export interface MailboxRowView {
   readonly canDisconnect: boolean;
   readonly canReconnect: boolean;
+  readonly canReimport: boolean;
   readonly description: string;
   readonly status: { readonly label: string; readonly tone: StatusTone };
   readonly title: string;
@@ -18,6 +21,12 @@ const STATUS: Record<SyncTone | "ok", MailboxRowView["status"]> = {
   warning: { label: "Watch", tone: "warning" },
   error: { label: "Needs action", tone: "error" },
 };
+
+const isReimportable = Schema.is(
+  MailAccountStatusTag.pipe(
+    Schema.pickLiteral("Live", "Backfilling", "Degraded")
+  )
+);
 
 const PROVIDERS: Record<string, string> = {
   gmail: "Gmail",
@@ -34,6 +43,7 @@ export const mailboxRowView = (mailbox: ConnectedMailbox): MailboxRowView => {
     canReconnect:
       mailbox.provider === "gmail" && (sync?.needsReconnect ?? false),
     canDisconnect: mailbox.connection !== null,
+    canReimport: isReimportable(mailbox.status),
   };
 };
 
