@@ -1,15 +1,32 @@
 import { expect, test } from "@playwright/test";
 import { launchDesktop } from "../desktop";
 
-const SCENE = "/dev/chat?conversation=chcv_c0video";
+const SCENE =
+  "/dev/chat?conversation=chcv_c0video&dialogState=idle&state=design";
 
 test("the chat video player plays, expands and goes full screen in Electron", async () => {
   const webUrl = process.env.E2E_WEB_URL;
   test.skip(webUrl === undefined, "Needs the e2e web stack");
   const desktop = await launchDesktop();
   try {
-    const { window } = desktop;
-    await window.goto(`${webUrl}${SCENE}`);
+    const loaded = await desktop.app.evaluate(
+      async ({ BrowserWindow }, url) => {
+        const player = new BrowserWindow({ width: 1440, height: 1000 });
+        try {
+          await player.loadURL(url);
+          return player.webContents.getURL();
+        } catch (error) {
+          return String(error);
+        }
+      },
+      `${webUrl}${SCENE}`
+    );
+    const window = desktop.app
+      .windows()
+      .find((page) => page.url().includes("/dev/chat"));
+    if (window === undefined) {
+      throw new Error(`the player window did not open: ${loaded}`);
+    }
     await window.waitForFunction(
       () => {
         const poster = document.querySelector("[data-video-poster] button");
