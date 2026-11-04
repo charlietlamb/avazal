@@ -9,6 +9,7 @@ import {
   slackWorkspaceId,
 } from "../slack";
 
+const CHANNEL_NOT_JOINED = "C0NOTJOINED";
 const BOB_TYPING = /^Bob.* is typing…$/;
 const ANYONE_TYPING = /is typing…$/;
 const SHOWS_WITHIN_MS = 5000;
@@ -109,7 +110,10 @@ test("typing in a channel you are not in, in a thread, or your own echoed back, 
   await openGeneral(page);
   const typing = page.getByText(ANYONE_TYPING);
   expect(
-    await typingSeen(page, { channelId: SLACK.random, memberId: SLACK.bob })
+    await typingSeen(page, {
+      channelId: CHANNEL_NOT_JOINED,
+      memberId: SLACK.bob,
+    })
   ).toBe(404);
   expect(
     await typingSeen(page, {
