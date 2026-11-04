@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { Option, Schema } from "effect";
+import { missingFile } from "./missing-file";
 
 const StoredCookie = Schema.Struct({
   expires: Schema.NullOr(Schema.Number),
@@ -69,9 +70,6 @@ export const cookieHeader = (cookies: Cookies, now = Date.now()) =>
     .filter(([, cookie]) => cookie.expires === null || cookie.expires > now)
     .map(([name, cookie]) => `${name}=${cookie.value}`)
     .join("; ");
-
-const missingFile = (error: unknown) =>
-  error instanceof Error && "code" in error && error.code === "ENOENT";
 
 const decodeStored = (text: string): Cookies =>
   Option.getOrElse(decodeCookies(text), () => {
