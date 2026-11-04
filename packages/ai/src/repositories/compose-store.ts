@@ -1,5 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { tracedQuery } from "@avazal/db/traced-query";
 import type {
   ComposeDraft,
   ComposeDraftId,
@@ -68,8 +69,7 @@ export const ComposeStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const query = <A>(name: string, run: () => Promise<A>) =>
-      Effect.promise(run).pipe(Effect.withSpan(`ComposeStore.${name}`));
+    const query = tracedQuery("ComposeStore");
 
     return ComposeStore.of({
       list: (owner) =>
@@ -78,7 +78,7 @@ export const ComposeStoreLive = Layer.effect(
           Effect.annotateLogs({ userId: owner.userId })
         ),
       count: (owner) =>
-        query("count", () => countComposeDrafts(db, owner)).pipe(
+        query("count")(() => countComposeDrafts(db, owner)).pipe(
           Effect.annotateLogs({ userId: owner.userId })
         ),
       find: (owner, id) =>
@@ -87,7 +87,7 @@ export const ComposeStoreLive = Layer.effect(
           Effect.annotateLogs({ composeId: id })
         ),
       senderMailbox: (owner, accountId) =>
-        query("senderMailbox", () => senderMailbox(db, owner, accountId)).pipe(
+        query("senderMailbox")(() => senderMailbox(db, owner, accountId)).pipe(
           Effect.annotateLogs({ userId: owner.userId, accountId })
         ),
       insert: (owner, draft) =>
@@ -101,19 +101,19 @@ export const ComposeStoreLive = Layer.effect(
           Effect.annotateLogs({ composeId: id })
         ),
       attachOutbox: (owner, ref) =>
-        query("attachOutbox", () => attachComposeOutbox(db, owner, ref)).pipe(
+        query("attachOutbox")(() => attachComposeOutbox(db, owner, ref)).pipe(
           Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       completeSend: (ref) =>
-        query("completeSend", () => completeComposeSend(db, ref)).pipe(
+        query("completeSend")(() => completeComposeSend(db, ref)).pipe(
           Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       releaseOutbox: (ref) =>
-        query("releaseOutbox", () => releaseComposeOutbox(db, ref)).pipe(
+        query("releaseOutbox")(() => releaseComposeOutbox(db, ref)).pipe(
           Effect.annotateLogs({ composeId: ref.id, outboxId: ref.outboxId })
         ),
       remove: (owner, id) =>
-        query("remove", () => removeComposeDraft(db, owner, id)).pipe(
+        query("remove")(() => removeComposeDraft(db, owner, id)).pipe(
           Effect.annotateLogs({ composeId: id })
         ),
     });

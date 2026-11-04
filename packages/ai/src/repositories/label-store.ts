@@ -1,5 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { tracedQuery } from "@avazal/db/traced-query";
 import { makeBrandedId } from "@avazal/ids";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
@@ -90,8 +91,7 @@ export const LabelStoreLive = Layer.effect(
         label.accountId,
         label.senderEmail
       );
-    const query = <A>(name: string, use: () => Promise<A>) =>
-      Effect.promise(use).pipe(Effect.withSpan(`LabelStore.${name}`));
+    const query = tracedQuery("LabelStore");
 
     const seeded = (owner: Session) =>
       Effect.gen(function* () {
@@ -116,7 +116,7 @@ export const LabelStoreLive = Layer.effect(
       list,
       forAccount: (accountId) =>
         Effect.gen(function* () {
-          const owner = yield* query("accountOwner", () =>
+          const owner = yield* query("accountOwner")(() =>
             accountOwner(db, accountId)
           );
           return owner === undefined
@@ -146,7 +146,7 @@ export const LabelStoreLive = Layer.effect(
           ).pipe(Effect.withSpan("LabelStore.update"));
         }).pipe(Effect.annotateLogs({ labelId })),
       remove: (owner, labelId) =>
-        query("remove", () => removeLabel(db, owner.userId, labelId)).pipe(
+        query("remove")(() => removeLabel(db, owner.userId, labelId)).pipe(
           Effect.annotateLogs({ labelId })
         ),
       senderOverrides: (accountId, senderEmail) =>
@@ -178,14 +178,14 @@ export const LabelStoreLive = Layer.effect(
           })
         ),
       writeLabels: (write) =>
-        query("writeLabels", () => writeLabels(db, write)).pipe(
+        query("writeLabels")(() => writeLabels(db, write)).pipe(
           Effect.annotateLogs({
             accountId: write.accountId,
             messageId: write.messageId,
           })
         ),
       inbound: (userId, window) =>
-        query("inbound", () => userInbound(db, userId, window)).pipe(
+        query("inbound")(() => userInbound(db, userId, window)).pipe(
           Effect.map((rows) =>
             rows.map((row) => ({
               accountId: toMailAccountId(row.accountId),

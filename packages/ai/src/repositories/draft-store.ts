@@ -1,5 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { tracedQuery } from "@avazal/db/traced-query";
 import type { AiSettings, DraftId } from "@avazal/schema/mail-ai";
 import { Context, Effect, Layer, Runtime } from "effect";
 import {
@@ -87,8 +88,7 @@ export const DraftStoreLive = Layer.effect(
     const db = yield* Database;
     const sealed = yield* SealedTables;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
-    const query = <A>(name: string, use: () => Promise<A>) =>
-      Effect.promise(use).pipe(Effect.withSpan(`DraftStore.${name}`));
+    const query = tracedQuery("DraftStore");
 
     return DraftStore.of({
       context: (scope) =>
@@ -122,7 +122,7 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
       writeGenerated: (write) =>
-        query("writeGenerated", () =>
+        query("writeGenerated")(() =>
           writeGenerated(db, sealed, run, write)
         ).pipe(
           Effect.annotateLogs({
@@ -146,13 +146,13 @@ export const DraftStoreLive = Layer.effect(
           Effect.annotateLogs({ draftId: attach.id, outboxId: attach.outboxId })
         ),
       completeSend: (ref) =>
-        query("completeSend", () =>
+        query("completeSend")(() =>
           completeDraftSend(db, sealed, run, ref)
         ).pipe(
           Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
       releaseOutbox: (ref) =>
-        query("releaseOutbox", () => releaseDraftOutbox(db, ref)).pipe(
+        query("releaseOutbox")(() => releaseDraftOutbox(db, ref)).pipe(
           Effect.annotateLogs({ draftId: ref.id, outboxId: ref.outboxId })
         ),
       settings: (owner) =>
