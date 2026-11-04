@@ -30,24 +30,22 @@ import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
 import { apiHarness } from "./api-client";
-import { accountState } from "./worker-harness";
+import { API_ORIGIN, accountState, WEB_URL } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
-const WEB = "http://localhost:3005";
 const REPLY_SUBJECT = "Re: Pilot contract redlines";
 
 const devSignIn = Effect.gen(function* () {
   const fetch = yield* makeFetch;
   return yield* Effect.promise(async () => {
     const response = await fetch(
-      new Request(`${API}/api/dev/sign-in`, {
+      new Request(`${API_ORIGIN}/api/dev/sign-in`, {
         method: "POST",
-        headers: { origin: WEB },
+        headers: { origin: WEB_URL },
       })
     );
     const cookie = (response.headers.getSetCookie()[0] ?? "").split(";")[0];
     const session = await fetch(
-      new Request(`${API}/api/auth/get-session`, {
+      new Request(`${API_ORIGIN}/api/auth/get-session`, {
         headers: { cookie: cookie ?? "" },
       })
     );
@@ -89,10 +87,10 @@ const signedInDevices = Effect.gen(function* () {
     const call = (path: string, init: RequestInit = {}) =>
       Promise.resolve(
         fetch(
-          new Request(`${API}${path}`, {
+          new Request(`${API_ORIGIN}${path}`, {
             ...init,
             headers: {
-              origin: WEB,
+              origin: WEB_URL,
               "content-type": "application/json",
               cookie: first.header(),
             },
@@ -102,9 +100,9 @@ const signedInDevices = Effect.gen(function* () {
     await call("/api/dev/sign-in", { method: "POST" });
     await call("/api/auth/get-session");
     await fetch(
-      new Request(`${API}/api/dev/sign-in`, {
+      new Request(`${API_ORIGIN}/api/dev/sign-in`, {
         method: "POST",
-        headers: { origin: WEB },
+        headers: { origin: WEB_URL },
       })
     );
     await call("/api/auth/sign-up/email", {
@@ -144,24 +142,28 @@ const openFirstThread = <E, R>(afterSignIn: Effect.Effect<void, E, R>) =>
     );
     const headers = yield* Effect.promise(async () => {
       const signedIn = await fetch(
-        new Request(`${API}/api/dev/sign-in`, {
+        new Request(`${API_ORIGIN}/api/dev/sign-in`, {
           method: "POST",
-          headers: { origin: WEB },
+          headers: { origin: WEB_URL },
         })
       );
       const cookie = (signedIn.headers.getSetCookie()[0] ?? "").split(";")[0];
-      return { cookie: cookie ?? "", origin: WEB };
+      return { cookie: cookie ?? "", origin: WEB_URL };
     });
     yield* afterSignIn;
     return yield* Effect.promise(async () => {
       const inbox = await fetch(
-        new Request(`${API}/v1/mail/threads?tab=needs_reply`, { headers })
+        new Request(`${API_ORIGIN}/v1/mail/threads?tab=needs_reply`, {
+          headers,
+        })
       );
       const { threads } = (await inbox.json()) as {
         readonly threads: readonly { readonly id: string }[];
       };
       const thread = await fetch(
-        new Request(`${API}/v1/mail/threads/${threads[0]?.id}`, { headers })
+        new Request(`${API_ORIGIN}/v1/mail/threads/${threads[0]?.id}`, {
+          headers,
+        })
       );
       return {
         status: thread.status,

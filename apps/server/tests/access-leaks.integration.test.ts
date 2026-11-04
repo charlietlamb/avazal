@@ -4,7 +4,7 @@ import { MembershipLive } from "@avazal/auth/membership";
 import { Database } from "@avazal/db/client";
 import { member, user } from "@avazal/db/schema";
 import { Member, MemberId, OrganizationId } from "@avazal/schema/principal";
-import { browserSession, type Session } from "@avazal/testing/auth-session";
+import type { Session } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { HttpServerRequest } from "@effect/platform";
@@ -12,19 +12,11 @@ import { and, eq } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { sessionCheck } from "../src/http/hint-stream";
 import { ApiHarness, apiClient } from "./api-client";
-import { signUpAndOpen } from "./worker-harness";
-
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
+import { API_ORIGIN, authSession, signUpAndOpen } from "./worker-harness";
 
 const ownerOf = (email: string) =>
   Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = browserSession(
-      (request) => auth.handler(request),
-      API_ORIGIN,
-      WEB_URL
-    );
+    const session = yield* authSession;
     const opened = yield* signUpAndOpen(session, email);
     if (Option.isNone(opened)) {
       return yield* Effect.die("no workspace opened");

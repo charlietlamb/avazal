@@ -1,17 +1,15 @@
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { type ApiCall, apiClient } from "./api-client";
-
-const API = "http://127.0.0.1:3003";
-const WEB = "http://localhost:3005";
+import { API_ORIGIN, WEB_URL } from "./worker-harness";
 
 export const signedIn = Effect.gen(function* () {
   const fetch = yield* makeFetch;
   const cookie = yield* Effect.promise(async () => {
     const response = await fetch(
-      new Request(`${API}/api/dev/sign-in`, {
+      new Request(`${API_ORIGIN}/api/dev/sign-in`, {
         method: "POST",
-        headers: { origin: WEB },
+        headers: { origin: WEB_URL },
       })
     );
     return (response.headers.getSetCookie()[0] ?? "").split(";")[0] ?? "";

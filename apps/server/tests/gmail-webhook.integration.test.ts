@@ -13,6 +13,7 @@ import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import { openStream } from "./chat-stream";
 import {
+  API_ORIGIN,
   accountState,
   connectWithSession,
   events,
@@ -22,7 +23,6 @@ import {
 
 const AUDIENCE = "https://api.avazal.com/webhooks/gmail";
 const INVOKER = "gmail-push-invoker@avazal-prod.iam.gserviceaccount.com";
-const API = "http://127.0.0.1:3003";
 
 const SignedPush = Layer.effect(
   PushVerifier,
@@ -42,7 +42,7 @@ const push = (
 ) =>
   Effect.promise(async () => {
     const response = await fetch(
-      new Request(`${API}/webhooks/gmail`, {
+      new Request(`${API_ORIGIN}/webhooks/gmail`, {
         method: "POST",
         headers: {
           "content-type": "application/json",

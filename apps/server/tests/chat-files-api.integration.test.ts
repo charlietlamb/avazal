@@ -5,8 +5,8 @@ import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ChatApiHarness } from "./chat-read-harness";
 import { connectSlack, SLACK, uploadForm } from "./chat-write-harness";
+import { API_ORIGIN } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const IMMUTABLE = "private, max-age=604800, immutable";
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer;
@@ -20,7 +20,7 @@ const get = (
     const fetch = yield* makeFetch;
     return yield* Effect.promise(async () => {
       const response = await fetch(
-        new Request(`${API}${path}`, {
+        new Request(`${API_ORIGIN}${path}`, {
           headers: { ...headers, cookie: session.jar.header() },
         })
       );

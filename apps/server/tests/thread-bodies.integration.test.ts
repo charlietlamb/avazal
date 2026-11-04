@@ -14,9 +14,8 @@ import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ApiHarness } from "./api-client";
 import { threadsOf } from "./sealed-mail";
-import { accountState, connectWithSession } from "./worker-harness";
+import { API_ORIGIN, accountState, connectWithSession } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const DATE_LINE = /^Date: /;
 
 const utf8 = (text: string) => Buffer.from(text).toString("base64url");
@@ -81,7 +80,7 @@ it.live(ApiHarness, 60_000)("thread bodies on open", (it) => {
       const open = () =>
         Effect.promise(async () => {
           const response = await fetch(
-            new Request(`${API}/v1/mail/threads/${thread?.id}`, {
+            new Request(`${API_ORIGIN}/v1/mail/threads/${thread?.id}`, {
               headers: { cookie: session.jar.header() },
             })
           );
@@ -182,14 +181,14 @@ it.live(ApiHarness, 60_000)("received attachments", (it) => {
         const get = (path: string) =>
           Effect.promise(async () =>
             fetch(
-              new Request(`${API}${path}`, {
+              new Request(`${API_ORIGIN}${path}`, {
                 headers: { cookie: session.jar.header() },
               })
             )
           );
         const detail = yield* Effect.promise(async () => {
           const response = await fetch(
-            new Request(`${API}/v1/mail/threads/${thread?.id}`, {
+            new Request(`${API_ORIGIN}/v1/mail/threads/${thread?.id}`, {
               headers: { cookie: session.jar.header() },
             })
           );
@@ -211,14 +210,17 @@ it.live(ApiHarness, 60_000)("received attachments", (it) => {
         const foreign = yield* get("/v1/mail/messages/mmsg_nope/attachments/0");
         const forwarded = yield* Effect.promise(async () => {
           const response = await fetch(
-            new Request(`${API}/v1/mail/messages/${message?.id}/forward`, {
-              method: "POST",
-              headers: {
-                cookie: session.jar.header(),
-                "content-type": "application/json",
-              },
-              body: JSON.stringify({ timeZone: "UTC" }),
-            })
+            new Request(
+              `${API_ORIGIN}/v1/mail/messages/${message?.id}/forward`,
+              {
+                method: "POST",
+                headers: {
+                  cookie: session.jar.header(),
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({ timeZone: "UTC" }),
+              }
+            )
           );
           return {
             status: response.status,

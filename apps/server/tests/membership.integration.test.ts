@@ -12,25 +12,14 @@ import {
 } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/mail/account";
 import { SlackFake } from "@avazal/slack-fake";
-import {
-  browserSession,
-  type Session,
-  signUp,
-} from "@avazal/testing/auth-session";
+import { type Session, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedMailAccount } from "@avazal/testing/fixtures";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "./api-client";
 import { linkSlack } from "./chat-write-harness";
-import { openWorkspace, signUpAndOpen } from "./worker-harness";
-
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
-
-const browser = Effect.map(Auth, (auth) =>
-  browserSession((request) => auth.handler(request), API_ORIGIN, WEB_URL)
-);
+import { authSession, openWorkspace, signUpAndOpen } from "./worker-harness";
 
 const userIdOf = (email: string) =>
   Effect.flatMap(Database, (db) =>
@@ -45,7 +34,7 @@ const userIdOf = (email: string) =>
 
 const owned = (email: string) =>
   Effect.gen(function* () {
-    const session = yield* browser;
+    const session = yield* authSession;
     const opened = yield* signUpAndOpen(session, email);
     const organizationId = Option.match(opened, {
       onNone: () => "",
@@ -61,7 +50,7 @@ const joined = (
 ) =>
   Effect.gen(function* () {
     const auth = yield* Auth;
-    const session = yield* browser;
+    const session = yield* authSession;
     yield* signUp(session, email);
     const userId = yield* userIdOf(email);
     const added = yield* Effect.promise(() =>
@@ -321,7 +310,7 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
       const db = yield* Database;
       const auth = yield* Auth;
       const boss = yield* owned("boss@twice.test");
-      const guest = yield* browser;
+      const guest = yield* authSession;
       yield* signUp(guest, "twice@twice.test");
       yield* verifyEmail("twice@twice.test");
       const invited = yield* post(
@@ -375,7 +364,7 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
         (_, index) => `rush${index}@rush${index}.test`
       );
       yield* Effect.forEach(emails, (email) =>
-        Effect.flatMap(browser, (session) => signUp(session, email))
+        Effect.flatMap(authSession, (session) => signUp(session, email))
       );
       const opened = yield* Effect.forEach(emails, openWorkspace, {
         concurrency: "unbounded",

@@ -6,9 +6,12 @@ import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ApiHarness } from "./api-client";
-import { accountState, connectWithSession, events } from "./worker-harness";
-
-const API = "http://127.0.0.1:3003";
+import {
+  API_ORIGIN,
+  accountState,
+  connectWithSession,
+  events,
+} from "./worker-harness";
 
 it.live(ApiHarness, 60_000)("inbox threads", (it) => {
   it.effect("lists tabbed threads, opens a thread, and skips a sender", () =>
@@ -53,7 +56,7 @@ it.live(ApiHarness, 60_000)("inbox threads", (it) => {
       const call = (path: string, init: RequestInit = {}) =>
         Effect.promise(async () => {
           const response = await fetch(
-            new Request(`${API}${path}`, {
+            new Request(`${API_ORIGIN}${path}`, {
               ...init,
               headers: {
                 cookie: session.jar.header(),
@@ -70,7 +73,8 @@ it.live(ApiHarness, 60_000)("inbox threads", (it) => {
       const inbox = yield* call("/v1/mail/threads?tab=other&limit=10");
       const needsReply = yield* call("/v1/mail/threads?tab=needs_reply");
       const anonymous = yield* Effect.promise(
-        async () => (await fetch(new Request(`${API}/v1/mail/threads`))).status
+        async () =>
+          (await fetch(new Request(`${API_ORIGIN}/v1/mail/threads`))).status
       );
       const newerId = inbox.body.threads[0].id as string;
       const detail = yield* call(`/v1/mail/threads/${newerId}`);

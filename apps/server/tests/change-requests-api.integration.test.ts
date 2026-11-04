@@ -1,14 +1,10 @@
 import { expect } from "bun:test";
-import { Auth } from "@avazal/auth";
-import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { ConfigProvider, Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { entitle } from "./test-billing";
-import { signUpAndOpen } from "./worker-harness";
+import { authSession, signUpAndOpen } from "./worker-harness";
 
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
 const ROUTINE_ID = "trig_test";
 const ROUTINE_TOKEN = "sk-ant-oat01-test";
 const SESSION_URL = "https://claude.ai/code/session_test";
@@ -54,12 +50,7 @@ const started = () =>
 
 const member = (slug: string, entitled: boolean) =>
   Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = browserSession(
-      (request) => auth.handler(request),
-      API_ORIGIN,
-      WEB_URL
-    );
+    const session = yield* authSession;
     const email = `${slug}@${slug}.test`;
     const opened = yield* signUpAndOpen(session, email);
     const organizationId = Option.match(opened, {

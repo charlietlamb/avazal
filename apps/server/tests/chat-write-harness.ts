@@ -20,12 +20,12 @@ import { Clock, Effect, Schema } from "effect";
 import { makeFetch } from "../src/app";
 import { apiClient } from "./api-client";
 import {
+  API_ORIGIN,
   signUpWithSession,
   TEST_APP_ID,
   TEST_BOT_USER,
 } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
@@ -145,7 +145,7 @@ export const uploadForm = (
     const fetch = yield* makeFetch;
     return yield* Effect.promise(async () => {
       const response = await fetch(
-        new Request(`${API}/v1/chat/workspaces/${workspaceId}/files`, {
+        new Request(`${API_ORIGIN}/v1/chat/workspaces/${workspaceId}/files`, {
           method: "POST",
           headers: { cookie: session.jar.header() },
           body: form,

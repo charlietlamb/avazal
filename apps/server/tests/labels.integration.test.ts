@@ -6,9 +6,13 @@ import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ApiHarness } from "./api-client";
-import { accountState, connectWithSession, events } from "./worker-harness";
+import {
+  API_ORIGIN,
+  accountState,
+  connectWithSession,
+  events,
+} from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const LABEL_ID = /^slbl_/;
 
 it.live(ApiHarness, 60_000)("labels api", (it) => {
@@ -39,7 +43,7 @@ it.live(ApiHarness, 60_000)("labels api", (it) => {
         const call = (path: string, init: RequestInit = {}) =>
           Effect.promise(async () => {
             const response = await fetch(
-              new Request(`${API}${path}`, {
+              new Request(`${API_ORIGIN}${path}`, {
                 ...init,
                 headers: {
                   cookie: session.jar.header(),

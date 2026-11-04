@@ -22,9 +22,13 @@ import { ApiHarness, apiClient } from "./api-client";
 import { bucketObjects, recordQueueSends } from "./at-rest-probes";
 import { outboxRow } from "./outbox-rows";
 import { sendCompose } from "./send-api-calls";
-import { accountState, connectWithSession, events } from "./worker-harness";
+import {
+  API_ORIGIN,
+  accountState,
+  connectWithSession,
+  events,
+} from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const CANARY = "zebracanary";
 const canary = (part: string) => `${CANARY}${part}`;
 
@@ -90,7 +94,7 @@ const rawGet = (cookie: string, path: string) =>
   Effect.flatMap(makeFetch, (fetch) =>
     Effect.promise(async () => {
       const response = await fetch(
-        new Request(`${API}${path}`, { headers: { cookie } })
+        new Request(`${API_ORIGIN}${path}`, { headers: { cookie } })
       );
       return {
         status: response.status,

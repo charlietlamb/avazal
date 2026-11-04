@@ -1,26 +1,18 @@
 import { expect } from "bun:test";
-import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import { member, user } from "@avazal/db/schema";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import { approve, waitlist } from "./test-billing";
-
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
+import { authSession } from "./worker-harness";
 
 const signedUpOwner = (email: string) =>
   Effect.gen(function* () {
-    const auth = yield* Auth;
     const db = yield* Database;
-    const browser = browserSession(
-      (request) => auth.handler(request),
-      API_ORIGIN,
-      WEB_URL
-    );
+    const browser = yield* authSession;
     yield* signUp(browser, email);
     yield* Effect.promise(() =>
       db.update(user).set({ emailVerified: true }).where(eq(user.email, email))

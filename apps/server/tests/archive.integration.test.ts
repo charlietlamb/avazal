@@ -1,11 +1,9 @@
 import { expect } from "bun:test";
-import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import { account } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
-import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
@@ -13,6 +11,7 @@ import { Effect } from "effect";
 import { type ApiCall, ApiHarness, apiClient } from "./api-client";
 import {
   accountState,
+  authSession,
   connectWithSession,
   events,
   signUpAndOpen,
@@ -121,12 +120,7 @@ it.live(ApiHarness, 60_000)("archive", (it) => {
         expect(missing.status).toBe(404);
         expect(inboxInGmail).toEqual([false, false, true]);
 
-        const auth = yield* Auth;
-        const stranger = browserSession(
-          (request) => auth.handler(request),
-          "http://127.0.0.1:3003",
-          "http://localhost:3005"
-        );
+        const stranger = yield* authSession;
         yield* signUpAndOpen(stranger, "archive-stranger@acme.test");
         const foreign = yield* archive(yield* apiClient(stranger), plans);
         expect(foreign.status).toBe(404);

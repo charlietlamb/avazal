@@ -22,13 +22,13 @@ import { UnusedPushVerifier } from "./api-client";
 import { openStream } from "./chat-stream";
 import { withOpenedSubjects } from "./sealed-mail";
 import {
+  API_ORIGIN,
   classifyingWorkerHarness,
   connectWithSession,
   linkGmail,
   signUpWithSession,
 } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const FIRST_ROW_BUDGET_MS = 10_000;
@@ -140,7 +140,7 @@ const inboxPage = (cookie: string, tab: string) =>
     const fetch = yield* makeFetch;
     return yield* Effect.promise(async () => {
       const response = await fetch(
-        new Request(`${API}/v1/mail/threads?tab=${tab}`, {
+        new Request(`${API_ORIGIN}/v1/mail/threads?tab=${tab}`, {
           headers: { cookie },
         })
       );

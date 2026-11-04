@@ -18,10 +18,13 @@ import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ApiHarness, apiClient } from "./api-client";
-import { accountState, signUpAndOpen } from "./worker-harness";
+import {
+  API_ORIGIN,
+  accountState,
+  signUpAndOpen,
+  WEB_URL,
+} from "./worker-harness";
 
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
 const GMAIL_MODIFY = "https://www.googleapis.com/auth/gmail.modify";
 const PM_DOMAIN = "https://www.googleapis.com/auth/postmaster.domain";
 const PM_TRAFFIC =

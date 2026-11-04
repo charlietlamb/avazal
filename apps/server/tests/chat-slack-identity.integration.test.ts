@@ -10,10 +10,8 @@ import { Effect } from "effect";
 import { handleAuth } from "../src/routes/auth/handler";
 import { ChatApiHarness } from "./chat-read-harness";
 import { SLACK } from "./chat-write-harness";
-import { signUpAndOpen } from "./worker-harness";
+import { API_ORIGIN, signUpAndOpen, WEB_URL } from "./worker-harness";
 
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
 const CALLBACK_URL = `${WEB_URL}/chat`;
 
 const routedSession = Effect.map(Auth, (auth) =>

@@ -1,13 +1,12 @@
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
-
-const API = "http://127.0.0.1:3003";
+import { API_ORIGIN } from "./worker-harness";
 
 export const openStream = (path: string, cookie: string) =>
   Effect.gen(function* () {
     const fetch = yield* makeFetch;
     const response = yield* Effect.promise(async () =>
-      fetch(new Request(`${API}${path}`, { headers: { cookie } }))
+      fetch(new Request(`${API_ORIGIN}${path}`, { headers: { cookie } }))
     );
     const reader = response.body?.getReader();
     if (reader === undefined) {

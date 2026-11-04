@@ -14,8 +14,8 @@ import {
   signedInWithBoard,
 } from "./chat-read-harness";
 import { connectSlack, SLACK, uploadForm } from "./chat-write-harness";
+import { API_ORIGIN } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const NOT_ID = /[^A-Z0-9]/g;
 
 const idOf = (slug: string) => slug.toUpperCase().replace(NOT_ID, "");
@@ -59,7 +59,7 @@ const rawGet = (
     const fetch = yield* makeFetch;
     return yield* Effect.promise(async () => {
       const response = await fetch(
-        new Request(`${API}${path}`, {
+        new Request(`${API_ORIGIN}${path}`, {
           headers: { ...headers, cookie: session.jar.header() },
         })
       );

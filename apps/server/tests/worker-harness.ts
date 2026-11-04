@@ -68,8 +68,8 @@ import { OutboxWorkerLive } from "../src/worker/outbox-worker-live";
 import { MailWorkerLive } from "../src/worker/worker-live";
 import { TestBilling } from "./test-billing";
 
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
+export const API_ORIGIN = "http://127.0.0.1:3003";
+export const WEB_URL = "http://localhost:3005";
 
 export const BRANDED_DOMAIN = "branded.test";
 
@@ -302,14 +302,13 @@ export const openWorkspace = (email: string) =>
 export const signUpAndOpen = (session: Session, email: string) =>
   Effect.zipRight(signUp(session, email), openWorkspace(email));
 
+export const authSession = Effect.map(Auth, (auth) =>
+  browserSession((request) => auth.handler(request), API_ORIGIN, WEB_URL)
+);
+
 const signedUp = (slug: string) =>
   Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = browserSession(
-      (request) => auth.handler(request),
-      API_ORIGIN,
-      WEB_URL
-    );
+    const session = yield* authSession;
     const opened = yield* signUpAndOpen(session, `${slug}@acme.test`);
     return { session, opened };
   });

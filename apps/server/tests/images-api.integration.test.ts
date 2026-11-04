@@ -4,8 +4,8 @@ import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { apiHarness } from "./api-client";
+import { API_ORIGIN } from "./worker-harness";
 
-const API = "http://127.0.0.1:3003";
 const links = makeImageLinks("test-secret-at-least-32-characters-long");
 const SIGNED_LINK = /\/v1\/mail\/image\/[\w-]+\?u=[\w-]+/;
 
@@ -17,7 +17,7 @@ it.live(apiHarness({ enabled: true }), 60_000)("image proxy", (it) => {
     Effect.gen(function* () {
       const fetch = yield* makeFetch;
       return yield* Effect.promise(
-        async () => (await fetch(new Request(`${API}${path}`))).status
+        async () => (await fetch(new Request(`${API_ORIGIN}${path}`))).status
       );
     }).pipe(Effect.scoped);
 

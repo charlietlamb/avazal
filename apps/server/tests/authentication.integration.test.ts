@@ -1,5 +1,4 @@
 import { expect } from "bun:test";
-import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import {
   member,
@@ -7,24 +6,17 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
-
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
+import { authSession } from "./worker-harness";
 
 const signedUp = (email: string) =>
   Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = browserSession(
-      (request) => auth.handler(request),
-      API_ORIGIN,
-      WEB_URL
-    );
+    const session = yield* authSession;
     yield* signUp(session, email);
     return session;
   });

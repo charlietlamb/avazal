@@ -8,29 +8,21 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
-import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { asc, eq } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Option } from "effect";
 import { type ApiCall, ApiHarness, apiClient } from "./api-client";
 import {
+  authSession,
   BRANDED_DOMAIN,
   openWorkspace,
   signUpAndOpen,
   TEST_BRAND,
 } from "./worker-harness";
 
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_URL = "http://localhost:3005";
-
 const signedUp = (email: string) =>
   Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = browserSession(
-      (request) => auth.handler(request),
-      API_ORIGIN,
-      WEB_URL
-    );
+    const session = yield* authSession;
     yield* signUpAndOpen(session, email);
     return session;
   });

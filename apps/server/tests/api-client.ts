@@ -3,12 +3,11 @@ import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import type { DevSandboxShape } from "../src/dev/dev-sandbox";
 import {
+  API_ORIGIN,
   servicesHarness,
   TEST_OUTBOX_CONFIG,
   workerHarness,
 } from "./worker-harness";
-
-const API = "http://127.0.0.1:3003";
 
 export const UnusedPushVerifier = Layer.succeed(
   PushVerifier,
@@ -49,7 +48,7 @@ export const apiClient = (session: {
       ) =>
         Effect.promise(async () => {
           const response = await fetch(
-            new Request(`${API}${path}`, {
+            new Request(`${API_ORIGIN}${path}`, {
               ...init,
               headers: {
                 cookie: session.jar.header(),
