@@ -9,8 +9,6 @@ import { makePageHtml } from "./page-html";
 import type { PublicHttpOptions } from "./public-http";
 import { makeRemoteImages } from "./remote-images";
 
-export type { ColorScheme } from "../domain/page-media";
-
 export interface LinkMediaShape {
   readonly icon: (
     url: string,

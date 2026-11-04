@@ -5,7 +5,7 @@ import { isIP, type LookupFunction } from "node:net";
 import { Data, Effect, Option } from "effect";
 import { imageUrl, isPublicAddress } from "../domain/remote-image";
 
-export type ResolveHost = (
+type ResolveHost = (
   hostname: string,
   done: (error: Error | null, addresses: readonly string[]) => void
 ) => void;

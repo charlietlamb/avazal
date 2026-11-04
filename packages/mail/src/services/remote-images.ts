@@ -13,9 +13,6 @@ import {
   readCapped,
 } from "./public-http";
 
-export type { ResolveHost } from "./public-http";
-export type RemoteImagesOptions = PublicHttpOptions;
-
 export interface RemoteImagesShape {
   readonly fetch: (url: string) => Effect.Effect<RemoteImage, ImageUnavailable>;
 }
@@ -33,7 +30,7 @@ const unavailable = (reason: string) => new ImageUnavailable({ reason });
 const USER_AGENT = "Mozilla/5.0 (compatible; AvazalImageProxy/1.0)";
 
 export const makeRemoteImages = (
-  options: RemoteImagesOptions = {}
+  options: PublicHttpOptions = {}
 ): RemoteImagesShape => {
   const publicHttp = makePublicHttp(options, {
     accept: "image/*",

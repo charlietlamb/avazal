@@ -92,8 +92,7 @@ const onePage = (changes: GmailChanges, cursor: SyncCursor) => ({
   size: changes.upserted.length + changes.deleted.length,
 });
 
-// Gmail's first sync is the backfill job, so a mailbox without a cursor is
-// still backfilling rather than never synced.
+/* Gmail's first sync is the backfill job, so no cursor means still backfilling. */
 const stateOf = (account: AccountSyncState) => {
   if (!isActive(account.status)) {
     return Option.none();
