@@ -23,7 +23,7 @@ cleanup() {
       tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
     done
   fi
-  for pid in "${PIDS[@]}"; do
+  for pid in ${PIDS[@]+"${PIDS[@]}"}; do
     pkill -TERM -P "$pid" 2>/dev/null || true
     kill -TERM "$pid" 2>/dev/null || true
   done
