@@ -276,6 +276,6 @@ export const CHAT: readonly Interaction[] = [
       await settle(page);
     },
     act: (page) => page.keyboard.press("Home"),
-    target: { selector: "article", text: OLDER },
+    target: { committed: true, selector: "article", text: OLDER },
   },
 ];

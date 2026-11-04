@@ -1,6 +1,7 @@
 export const BUSY = '[data-skeleton], [aria-busy="true"], .animate-pulse';
 
 export interface Target {
+  readonly committed?: true;
   readonly selector: string;
   readonly text?: string;
 }
@@ -156,7 +157,10 @@ export const observe = () => {
       if (busyShown(busy)) {
         run.busyFrames += 1;
       }
-      if (!matched && isResult()) {
+      if (
+        !matched &&
+        (isResult() || (target.committed && run.commitAt !== null))
+      ) {
         matched = true;
         afterPaint();
       }
