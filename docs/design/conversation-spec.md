@@ -311,3 +311,52 @@ Paper board `2N4B-0` shows the compact sync choice in the same Slack shell. If s
 Use Paper `Documents` / `D2 · Drive · Markdown mode (raw, editable) · Dark`, board `1EB8-0`, as the shared source-editor theme for Files and canvases. Geist Mono 13/20, 12px faint line numbers in a 52px gutter, 12px top inset, borderless panel, subtle active row. Headings are foreground semibold with muted syntax; links and YAML keys cyan, inline code and strings green, list/task markers and numbers yellow, destinations/comments muted. Use the existing code color tokens for light/dark. Keep the newer compact header controls. This applies to raw source mode, not prose typography.
 
 Paper source-mode board: `2NEK-0` (07 · Canvas · Markdown source · D2 theme), using a clone of D2’s source content inside the current Slack shell.
+
+## Canvas live sync · 4 November 2026
+
+Paper boards: "12 · Canvas live · editing together · Dark (117)" and "12 · Canvas live · states · Dark + Light (118)" on "Avazal run". Plan: `docs/plans/canvas-live-sync.md`. These replace the Publish to Slack button and the "Not published to Slack" and "Synced with Slack" text in the tab row.
+
+Tab row, right side, left to right: people here, sync status, then the existing source, copy, open and more buttons. 8px gap between the stack and the status slot.
+
+### Sync status
+
+A 28px slot with a 15px Phosphor regular icon in `text-icon`. Label text is 12/16 `text-ink-muted` with a 2px gap after the slot. Only states that need attention have a label.
+
+| State | Icon | Label | Behaviour |
+| - | - | - | - |
+| Synced | `CloudCheck` | None | Tooltip "Synced with Slack · just now". |
+| Syncing | `CloudArrowUp` | None | Shows only if syncing lasts more than 1s, so typing never flickers. |
+| Offline | `CloudSlash` | Offline · saved here | Edits keep saving and sync on reconnect. |
+| Failed | `CloudWarning` | Couldn't sync | Quiet `Retry` text action, 12/16 medium `text-ink-secondary`. Sync also retries on its own. |
+| Paused | `Pause` | Sync paused | Opens the existing version choice. Only for older drafts that clash when merged on open. |
+
+No green dot and no brand button anywhere in this flow.
+
+### People here
+
+The shared `AvatarStack` at size 20: up to 3 avatars, then `+N` in 12/16 medium `text-ink-muted`. Someone in Slack gets a 12px badge at the bottom right with radius 4, `bg-raised`, a 1px panel ring and an 8px monochrome Slack mark. Pressing the stack opens a 220px popover with 28px rows: 16px avatar, name in 13/16 `text-ink-body`, then Editing, Viewing or In Slack in 12/16 `text-ink-faint`.
+
+### Avazal caret
+
+A 2 × 20 bar, radius 1, in `ink-secondary`, the same for everyone. The name label sits below the caret so it doesn't cover the line being read: 18px tall, 6px side padding, radius 0 4 4 4, `ink-secondary` fill, 11/14 medium text in `panel`. The name shows for 2s after the caret moves, then on hover. Selection uses `selected`. No colour per person.
+
+### Editing in Slack
+
+Sits in the left gutter of the block: "Priya · editing in Slack" in 12/16 `text-ink-faint`, 8px gap, 16px avatar, ending 14px left of the text column. The block gets `alpha-4` fill with a 4px outset and no border or bar. Below 900px of panel width, show the avatar only with the name on hover. It appears when `file_change` names the editor and clears after 8s of quiet. A remote change lands with the same fill and fades over 1200ms; with reduced motion there's no fade.
+
+### Restore toast
+
+The shared `Toast` in the panel stack: done icon, title "Your paragraph was replaced", detail "Priya edited it in Slack", action Restore with key Z, the standard 6s undoable timing. The replaced version also stays in history.
+
+### Data
+
+| Surface | Reads | Writes |
+| - | - | - |
+| Sync status | Document sync state over the existing `Changed` hint. | Retry reuses the sync operation. |
+| People here, Editing in Slack | `file_change.user_id` for Slack people. `DocumentPresence` hub signal for Avazal people. | `DocumentPresence` POST, at most 4 per second. |
+| Avazal caret | `DocumentPresence { documentId, memberId, blockId, offset }`. | Same. |
+| Restore | Revision history. | Restore revision. |
+
+### Gaps
+
+Parked until their APIs land. First PR: sync status, Slack people, Editing in Slack, Restore. Second PR: Avazal carets and Viewing or Editing presence. Board 38 and the "Automatic publishing" section above still describe the earlier flow where they differ; this section wins.
