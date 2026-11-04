@@ -82,16 +82,12 @@ export type CalendarEventChange =
   | { readonly _tag: "Upsert"; readonly event: CalendarEvent }
   | { readonly _tag: "Removed"; readonly googleId: string };
 
-const GOOGLE_KINDS: ReadonlySet<string> = new Set([
-  "focusTime",
-  "outOfOffice",
-  "workingLocation",
-]);
-const RESPONSES: ReadonlySet<string> = new Set([
-  "declined",
-  "tentative",
-  "accepted",
-]);
+const isGoogleKind = Schema.is(
+  Schema.Literal("focusTime", "outOfOffice", "workingLocation")
+);
+const isGoogleResponse = Schema.is(
+  Schema.Literal("accepted", "declined", "tentative")
+);
 
 const PRIVATE: ReadonlySet<string> = new Set(["private", "confidential"]);
 
@@ -99,9 +95,7 @@ const kindOf = (event: GoogleEvent, holdId: string | null): EventKind => {
   if (holdId !== null) {
     return "avazalHold";
   }
-  return event.eventType !== undefined && GOOGLE_KINDS.has(event.eventType)
-    ? (event.eventType as EventKind)
-    : "default";
+  return isGoogleKind(event.eventType) ? event.eventType : "default";
 };
 
 const attendeesOf = (event: GoogleEvent): Attendee[] =>
@@ -112,11 +106,9 @@ const attendeesOf = (event: GoogleEvent): Attendee[] =>
           {
             email: attendee.email,
             name: attendee.displayName ?? null,
-            responseStatus:
-              attendee.responseStatus !== undefined &&
-              RESPONSES.has(attendee.responseStatus)
-                ? (attendee.responseStatus as Attendee["responseStatus"])
-                : "needsAction",
+            responseStatus: isGoogleResponse(attendee.responseStatus)
+              ? attendee.responseStatus
+              : "needsAction",
             self: attendee.self ?? false,
             organizer: attendee.organizer ?? false,
           },
