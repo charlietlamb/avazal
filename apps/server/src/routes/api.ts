@@ -1,4 +1,3 @@
-import { MembershipLive } from "@avazal/auth/membership";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
   HttpApiBuilder,
@@ -78,8 +77,7 @@ const GroupsLive = Layer.mergeAll(
 const ApiLive = Layer.mergeAll(
   HttpApiBuilder.api(AvazalApi).pipe(
     Layer.provide(GroupsLive),
-    Layer.provide(AuthenticationLive),
-    Layer.provide(MembershipLive)
+    Layer.provide(AuthenticationLive)
   ),
   HttpServer.layerContext,
   HttpApiBuilder.Router.Live,
