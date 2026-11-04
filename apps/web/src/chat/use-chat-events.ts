@@ -15,7 +15,7 @@ import { refreshChat, refreshWorkspace } from "@/chat/chat-queries";
 import { realtimeStore } from "@/chat/realtime-store";
 import { canvasActivity } from "@/documents/canvas-activity";
 import { DOCUMENTS_KEY } from "@/documents/documents-queries";
-import { reconnectDelay } from "@/mail/mail-event-source";
+import { reconnectDelay } from "@/lib/event-stream";
 
 const CLOSED = 2;
 const FIRST_LOOKBACK = 100;

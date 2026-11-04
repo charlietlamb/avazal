@@ -2,10 +2,10 @@ const BASE_DELAY_MS = 1000;
 const MAX_DELAY_MS = 30_000;
 const CLOSED = 2;
 
-export interface MailEventSource {
+export interface EventStreamSource {
   addEventListener: (
-    type: "calendar.changed" | "contacts.changed",
-    listener: () => void
+    type: string,
+    listener: (event: MessageEvent) => void
   ) => void;
   close: () => void;
   onerror: ((event: Event) => void) | null;
@@ -14,11 +14,10 @@ export interface MailEventSource {
   readonly readyState: number;
 }
 
-interface MailEventsOptions<Timer> {
+interface EventStreamOptions<Timer> {
   readonly clearTimer: (timer: Timer) => void;
-  readonly create: () => MailEventSource;
-  readonly onCalendarChanged: () => void;
-  readonly onContactsChanged: () => void;
+  readonly create: () => EventStreamSource;
+  readonly listeners: Readonly<Record<string, (data: unknown) => void>>;
   readonly onMessage: (data: unknown) => void;
   readonly onOpen: () => void;
   readonly random: () => number;
@@ -28,19 +27,18 @@ interface MailEventsOptions<Timer> {
 export const reconnectDelay = (attempt: number, random: number) =>
   Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt) * (0.5 + random / 2);
 
-export const connectMailEvents = <Timer>({
+export const connectEventStream = <Timer>({
   clearTimer,
   create,
-  onCalendarChanged,
-  onContactsChanged,
+  listeners,
   onMessage,
   onOpen,
   random,
   setTimer,
-}: MailEventsOptions<Timer>) => {
+}: EventStreamOptions<Timer>) => {
   let attempt = 0;
   let timer: Timer | undefined;
-  let source: MailEventSource;
+  let source: EventStreamSource;
 
   const open = () => {
     timer = undefined;
@@ -50,8 +48,9 @@ export const connectMailEvents = <Timer>({
       onOpen();
     };
     source.onmessage = (message) => onMessage(message.data);
-    source.addEventListener("calendar.changed", onCalendarChanged);
-    source.addEventListener("contacts.changed", onContactsChanged);
+    for (const [type, listener] of Object.entries(listeners)) {
+      source.addEventListener(type, (event) => listener(event.data));
+    }
     source.onerror = () => {
       if (source.readyState !== CLOSED) {
         return;

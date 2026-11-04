@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
-  connectMailEvents,
-  type MailEventSource,
+  connectEventStream,
+  type EventStreamSource,
   reconnectDelay,
-} from "@/mail/mail-event-source";
+} from "@/lib/event-stream";
 
 const CONNECTING = 0;
 const OPEN = 1;
 const CLOSED = 2;
 
-type FakeSource = Omit<MailEventSource, "readyState"> & {
+type FakeSource = Omit<EventStreamSource, "readyState"> & {
   closed: boolean;
-  listeners: Map<string, () => void>;
+  listeners: Map<string, (event: MessageEvent) => void>;
   readyState: number;
 };
 
@@ -19,7 +19,7 @@ const harness = () => {
   const sources: FakeSource[] = [];
   const timers: { delay: number; run: () => void; cleared: boolean }[] = [];
   const log: string[] = [];
-  const close = connectMailEvents({
+  const close = connectEventStream({
     create: () => {
       const source: FakeSource = {
         readyState: CONNECTING,
@@ -41,8 +41,10 @@ const harness = () => {
     },
     onOpen: () => log.push("open"),
     onMessage: (data) => log.push(`message ${data}`),
-    onCalendarChanged: () => log.push("calendar"),
-    onContactsChanged: () => log.push("contacts"),
+    listeners: {
+      "calendar.changed": () => log.push("calendar"),
+      "contacts.changed": () => log.push("contacts"),
+    },
     random: () => 1,
     setTimer: (run, delay) => {
       const timer = { delay, run, cleared: false };
@@ -62,8 +64,10 @@ const harness = () => {
     latest().readyState = readyState;
     latest().onerror?.(new Event("error"));
   };
+  const emit = (type: string) =>
+    latest().listeners.get(type)?.(new MessageEvent(type, { data: "{}" }));
   const fire = () => (timers.at(-1) as { run: () => void }).run();
-  return { close, fail, fire, log, open, sources, timers, latest };
+  return { close, emit, fail, fire, log, open, sources, timers, latest };
 };
 
 describe("reconnectDelay", () => {
@@ -75,24 +79,24 @@ describe("reconnectDelay", () => {
   });
 });
 
-describe("connectMailEvents", () => {
+describe("connectEventStream", () => {
   test("routes calendar.changed hints apart from mail hints, across reconnects", () => {
-    const { fail, fire, log, open, latest } = harness();
+    const { emit, fail, fire, log, open } = harness();
     open();
-    latest().listeners.get("calendar.changed")?.();
+    emit("calendar.changed");
     fail(CLOSED);
     fire();
-    latest().listeners.get("calendar.changed")?.();
+    emit("calendar.changed");
     expect(log).toEqual(["open", "calendar", "calendar"]);
   });
 
   test("routes contacts.changed hints to their own handler, across reconnects", () => {
-    const { fail, fire, log, open, latest } = harness();
+    const { emit, fail, fire, log, open } = harness();
     open();
-    latest().listeners.get("contacts.changed")?.();
+    emit("contacts.changed");
     fail(CLOSED);
     fire();
-    latest().listeners.get("contacts.changed")?.();
+    emit("contacts.changed");
     expect(log).toEqual(["open", "contacts", "contacts"]);
   });
 
