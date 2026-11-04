@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
-import { apiClient } from "./api-client";
+import { type ApiCall, apiClient } from "./api-client";
 
 const API = "http://127.0.0.1:3003";
 const WEB = "http://localhost:3005";
@@ -19,9 +19,7 @@ export const signedIn = Effect.gen(function* () {
   return yield* apiClient({ jar: { header: () => cookie } });
 });
 
-export type Call = Effect.Effect.Success<typeof signedIn>;
-
-export const mailComposeDraft = (call: Call, subject: string) =>
+export const mailComposeDraft = (call: ApiCall, subject: string) =>
   Effect.map(
     call("/v1/mail/compose", {
       method: "POST",
@@ -36,11 +34,11 @@ export const mailComposeDraft = (call: Call, subject: string) =>
     (response) => response.body.id as string
   );
 
-export const sendCompose = (call: Call, id: string, sendAt?: string) =>
+export const sendCompose = (call: ApiCall, id: string, sendAt?: string) =>
   call(`/v1/mail/compose/${id}/send`, {
     method: "POST",
     body: JSON.stringify(sendAt === undefined ? {} : { sendAt }),
   });
 
-export const cancel = (call: Call, outboxId: string) =>
+export const cancel = (call: ApiCall, outboxId: string) =>
   call(`/v1/mail/outbox/${outboxId}/cancel`, { method: "POST" });

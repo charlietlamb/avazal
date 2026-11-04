@@ -6,6 +6,7 @@ import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { gmailMessageUrl } from "@avazal/schema/refs/parsers/gmail";
 import { googleEventUrl } from "@avazal/schema/refs/parsers/google-calendar";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Effect, Layer } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { apiClient } from "./api-client";
@@ -13,7 +14,6 @@ import {
   accountState,
   connectWithSession,
   events,
-  eventually,
   signUpWithSession,
   WorkerHarness,
 } from "./worker-harness";

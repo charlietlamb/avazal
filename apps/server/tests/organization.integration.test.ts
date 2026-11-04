@@ -12,7 +12,7 @@ import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { asc, eq } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Option } from "effect";
-import { ApiHarness, apiClient } from "./api-client";
+import { type ApiCall, ApiHarness, apiClient } from "./api-client";
 import {
   BRANDED_DOMAIN,
   openWorkspace,
@@ -76,17 +76,15 @@ const memberships = (email: string) =>
     )
   );
 
-type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
-
-const autoJoin = (call: Call, enabled: boolean) =>
+const autoJoin = (call: ApiCall, enabled: boolean) =>
   call("/v1/org/settings/auto-join", {
     method: "PUT",
     body: JSON.stringify({ enabled }),
   });
 
-const settings = (call: Call) => call("/v1/org/settings");
+const settings = (call: ApiCall) => call("/v1/org/settings");
 
-const refetchBrand = (call: Call) =>
+const refetchBrand = (call: ApiCall) =>
   call("/v1/org/brand/refresh", { method: "POST" });
 
 it.live(ApiHarness, 60_000)("organizations", (it) => {

@@ -16,6 +16,7 @@ import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { MailBodies } from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq, sql } from "drizzle-orm";
 import {
   Cause,
@@ -30,7 +31,7 @@ import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
-import { accountState, eventually, workerHarness } from "./worker-harness";
+import { accountState, workerHarness } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 const WEB = "http://localhost:3005";

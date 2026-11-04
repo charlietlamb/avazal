@@ -4,6 +4,7 @@ import { gmailSyncRow, googleSyncState } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { PubSubSigner, PubSubSignerLive } from "@avazal/testing/pubsub-signer";
 import { TestQueue } from "@avazal/testing/test-queue";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
@@ -14,7 +15,6 @@ import {
   accountState,
   connectWithSession,
   events,
-  eventually,
   ServicesHarness,
   WorkerHarness,
 } from "./worker-harness";

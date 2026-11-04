@@ -13,11 +13,12 @@ import { toMailAccountId } from "@avazal/mail/account";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { browserSession, type Session } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { and, eq } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { ApiHarness, apiClient } from "./api-client";
-import { accountState, eventually, signUpAndOpen } from "./worker-harness";
+import { accountState, signUpAndOpen } from "./worker-harness";
 
 const API_ORIGIN = "http://127.0.0.1:3003";
 const WEB_URL = "http://localhost:3005";

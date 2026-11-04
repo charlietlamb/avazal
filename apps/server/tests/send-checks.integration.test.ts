@@ -4,10 +4,11 @@ import { mailAccount, mailOutbox } from "@avazal/db/schema";
 import { RecipientSuppressions } from "@avazal/deliverability/recipient-suppressions";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
-import { accountState, connectWithSession, eventually } from "./worker-harness";
+import { accountState, connectWithSession } from "./worker-harness";
 
 const UNSAFE = "http://malware.testing.google.test/testing/malware/";
 

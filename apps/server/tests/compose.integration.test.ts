@@ -9,6 +9,7 @@ import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { Draft, DraftId } from "@avazal/schema/mail-ai";
 import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
@@ -16,9 +17,7 @@ import {
   accountState,
   connectWithSession,
   events,
-  eventually,
   signUpAndOpen,
-  wait,
 } from "./worker-harness";
 
 const COMPOSE_ID = /^mcmp_/;
@@ -138,13 +137,13 @@ it.live(ApiHarness, 60_000)("compose drafts", (it) => {
           method: "POST",
           body: JSON.stringify(fields("First")),
         });
-        yield* wait(5);
+        yield* Effect.sleep("5 millis");
         const second = yield* call("/v1/mail/compose", {
           method: "POST",
           body: JSON.stringify({ accountId, ...fields("Second") }),
         });
         const listed = yield* call("/v1/mail/compose");
-        yield* wait(5);
+        yield* Effect.sleep("5 millis");
         const saved = yield* call(`/v1/mail/compose/${first.body.id}`, {
           method: "PUT",
           body: JSON.stringify({

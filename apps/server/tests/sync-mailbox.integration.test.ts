@@ -5,17 +5,11 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { MailStore } from "@avazal/mail/mail-store";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { messagesOf, messagesWithSubject, threadsOf } from "./sealed-mail";
-import {
-  accountState,
-  connect,
-  events,
-  eventually,
-  WorkerHarness,
-  wait,
-} from "./worker-harness";
+import { accountState, connect, events, WorkerHarness } from "./worker-harness";
 
 const DAY_MS = 86_400_000;
 
@@ -134,7 +128,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
           historyCalls,
           (count) => count >= callsBefore + 2
         );
-        yield* wait(2500);
+        yield* Effect.sleep("2500 millis");
 
         expect(calls - callsBefore).toBe(2);
         expect((yield* historyCalls) - callsBefore).toBe(2);

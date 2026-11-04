@@ -3,10 +3,11 @@ import { Database } from "@avazal/db/client";
 import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailJobs } from "@avazal/mail/mail-jobs";
+import { eventually } from "@avazal/testing/eventually";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { messagesOf } from "./sealed-mail";
-import { accountState, connectWithSession, eventually } from "./worker-harness";
+import { accountState, connectWithSession } from "./worker-harness";
 
 export const keysOf = (scope: KeyScope) =>
   Effect.flatMap(Database, (db) =>

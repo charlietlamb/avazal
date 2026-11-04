@@ -4,16 +4,11 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
-import { ApiHarness, apiClient } from "./api-client";
-import {
-  accountState,
-  connectWithSession,
-  events,
-  eventually,
-} from "./worker-harness";
+import { type ApiCall, ApiHarness, apiClient } from "./api-client";
+import { accountState, connectWithSession, events } from "./worker-harness";
 
-type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
 type Connection = Effect.Effect.Success<ReturnType<typeof connectWithSession>>;
 
 interface Row {
@@ -24,13 +19,13 @@ interface Row {
 
 const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
 
-const act = (call: Call, threadId: string, action: string) =>
+const act = (call: ApiCall, threadId: string, action: string) =>
   call(`/v1/mail/threads/${threadId}/actions`, {
     method: "POST",
     body: JSON.stringify({ action }),
   });
 
-const inbox = (call: Call) =>
+const inbox = (call: ApiCall) =>
   Effect.map(
     Effect.forEach(TABS, (tab) => call(`/v1/mail/threads?tab=${tab}`)),
     (pages) => ({
@@ -42,7 +37,7 @@ const inbox = (call: Call) =>
     })
   );
 
-const unreadOf = (call: Call, threadId: string) =>
+const unreadOf = (call: ApiCall, threadId: string) =>
   Effect.map(
     inbox(call),
     ({ rows }) => rows.find((row) => row.id === threadId)?.unread

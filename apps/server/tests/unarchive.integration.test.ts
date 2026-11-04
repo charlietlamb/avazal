@@ -5,17 +5,11 @@ import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { ApiHarness, apiClient } from "./api-client";
-import {
-  accountState,
-  connectWithSession,
-  events,
-  eventually,
-} from "./worker-harness";
-
-type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
+import { type ApiCall, ApiHarness, apiClient } from "./api-client";
+import { accountState, connectWithSession, events } from "./worker-harness";
 
 interface ListedThread {
   readonly id: string;
@@ -23,7 +17,7 @@ interface ListedThread {
   readonly unread: boolean;
 }
 
-const act = (call: Call, threadId: string, action: string) =>
+const act = (call: ApiCall, threadId: string, action: string) =>
   call(`/v1/mail/threads/${threadId}/actions`, {
     method: "POST",
     body: JSON.stringify({ action }),

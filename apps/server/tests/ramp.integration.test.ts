@@ -1,21 +1,22 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import type { ApiCall } from "./api-client";
 import { apiHarness } from "./api-client";
-import { type Call, signedIn } from "./send-api-calls";
+import { signedIn } from "./send-api-calls";
 import { TEST_RAMP } from "./worker-harness";
 
 const Harness = apiHarness({ enabled: true });
 const DAY_MS = 86_400_000;
 const NEW_CONTACTS = TEST_RAMP.startPerDay + 1;
 
-const turnOnWarmUp = (call: Call) =>
+const turnOnWarmUp = (call: ApiCall) =>
   call("/v1/mail/sending-health/avazal.test/warm-up?timeZone=UTC", {
     method: "POST",
     body: JSON.stringify({ enabled: true }),
   });
 
-const sendToNewContact = (call: Call, index: number) =>
+const sendToNewContact = (call: ApiCall, index: number) =>
   Effect.gen(function* () {
     const created = yield* call("/v1/mail/compose", {
       method: "POST",
@@ -33,7 +34,7 @@ const sendToNewContact = (call: Call, index: number) =>
     });
   });
 
-const composeTo = (call: Call, index: number) =>
+const composeTo = (call: ApiCall, index: number) =>
   call("/v1/mail/compose", {
     method: "POST",
     body: JSON.stringify({
@@ -45,7 +46,7 @@ const composeTo = (call: Call, index: number) =>
     }),
   });
 
-const verdictFor = (call: Call, composeId: string) =>
+const verdictFor = (call: ApiCall, composeId: string) =>
   call("/v1/mail/sending-health/verdict", {
     method: "POST",
     body: JSON.stringify({ _tag: "compose", composeId, timeZone: "UTC" }),

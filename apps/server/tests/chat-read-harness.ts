@@ -7,7 +7,7 @@ import type { Session } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { seedChatFor } from "../src/dev/seed/chat/seed-chat";
-import { apiClient, apiWithoutWorker } from "./api-client";
+import { type ApiCall, apiClient, apiWithoutWorker } from "./api-client";
 import { signUpWithSession, TEST_OUTBOX_CONFIG } from "./worker-harness";
 
 export const ChatApiHarness = Layer.mergeAll(
@@ -62,10 +62,8 @@ interface SidebarRow {
   readonly conversation: { readonly id: string; readonly name: string | null };
 }
 
-type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
-
 export const conversationNamed = (
-  call: Call,
+  call: ApiCall,
   workspaceId: ChatWorkspaceId,
   name: string
 ) =>

@@ -14,6 +14,7 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import type { InboxPage } from "@avazal/schema/mail";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Layer } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
@@ -22,10 +23,8 @@ import { withOpenedSubjects } from "./sealed-mail";
 import {
   classifyingWorkerHarness,
   connectWithSession,
-  eventually,
   linkGmail,
   signUpWithSession,
-  wait,
 } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
@@ -251,7 +250,7 @@ it.live(harness(quick), 90_000)("first-run import", (it) => {
           draftedSubjects(accountId),
           (rows) => rows.length > 0
         );
-        yield* wait(1000);
+        yield* Effect.sleep("1000 millis");
         const drafted = yield* draftedSubjects(accountId);
         const updates = yield* inboxPage(cookie, "updates");
 

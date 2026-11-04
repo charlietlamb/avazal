@@ -14,15 +14,16 @@ import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Duration, Effect } from "effect";
+import type { ApiCall } from "./api-client";
 import { ApiHarness, apiClient, apiHarness } from "./api-client";
 import { openedOutboxes } from "./sealed-mail";
-import { type Call, signedIn } from "./send-api-calls";
+import { signedIn } from "./send-api-calls";
 import {
   accountState,
   connectWithSession,
-  eventually,
   TEST_OUTBOX_CONFIG,
 } from "./worker-harness";
 
@@ -32,7 +33,7 @@ const UPLOAD_SEND =
   "/upload/gmail/v1/users/me/messages/send?uploadType=multipart";
 
 const putBytes = (
-  call: Call,
+  call: ApiCall,
   upload: { url: string; headers: Record<string, string> },
   bytes: Uint8Array
 ) =>

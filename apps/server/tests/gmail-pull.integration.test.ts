@@ -3,16 +3,11 @@ import { Database } from "@avazal/db/client";
 import { mailEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { decodeJwt, exportPKCS8, generateKeyPair } from "jose";
 import { GmailPullConfig, GmailPullLive } from "../src/worker/gmail-pull";
-import {
-  accountState,
-  connect,
-  events,
-  eventually,
-  WorkerHarness,
-} from "./worker-harness";
+import { accountState, connect, events, WorkerHarness } from "./worker-harness";
 
 interface PubSubFakeShape {
   readonly acked: string[];

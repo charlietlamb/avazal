@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Duration, Effect } from "effect";
 import { apiHarness } from "./api-client";
 import { outboxRow } from "./outbox-rows";
@@ -12,7 +13,7 @@ import {
   sendCompose,
   signedIn,
 } from "./send-api-calls";
-import { eventually, TEST_OUTBOX_CONFIG } from "./worker-harness";
+import { TEST_OUTBOX_CONFIG } from "./worker-harness";
 
 const UNDO_SECONDS = 2;
 

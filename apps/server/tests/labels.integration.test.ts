@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Effect, Layer } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
 import { makeFetch } from "../src/app";
@@ -9,7 +10,6 @@ import {
   accountState,
   connectWithSession,
   events,
-  eventually,
   WorkerHarness,
 } from "./worker-harness";
 

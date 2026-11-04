@@ -8,6 +8,7 @@ import {
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq, inArray } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { makePushVerifier, PushVerifier } from "../src/adapters/push-verifier";
@@ -16,7 +17,6 @@ import { threadsOf } from "./sealed-mail";
 import {
   accountState,
   connectWithSession,
-  eventually,
   WorkerHarness,
 } from "./worker-harness";
 

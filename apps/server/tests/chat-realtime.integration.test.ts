@@ -5,7 +5,7 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { Clock, Effect, Option } from "effect";
-import type { apiClient } from "./api-client";
+import type { ApiCall } from "./api-client";
 import {
   ChatApiHarness,
   conversationNamed,
@@ -24,7 +24,6 @@ interface PresenceJson {
 }
 
 type Stream = Effect.Effect.Success<ReturnType<typeof openStream>>;
-type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
 
 const since = (start: number) =>
   Effect.map(Clock.currentTimeMillis, (now) => now - start);
@@ -57,7 +56,7 @@ const presenceFrom = (stream: Stream, memberId: string) =>
   }).pipe(Effect.timeout("5 seconds"));
 
 const heartbeat = (
-  call: Call,
+  call: ApiCall,
   workspaceId: ChatWorkspaceId,
   watching: readonly string[]
 ) =>
@@ -173,7 +172,7 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
           expect(yield* stream.next).toBe(": connected\nretry: 3000");
         }
 
-        const typing = (who: Call, conversationId: string) =>
+        const typing = (who: ApiCall, conversationId: string) =>
           Effect.map(
             who("/v1/realtime/typing", {
               method: "POST",
@@ -212,7 +211,7 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
         expect(yield* mine.next).toBe(": connected\nretry: 3000");
 
         const seen = (
-          who: Call,
+          who: ApiCall,
           body: Record<string, string>,
           workspace: string = workspaceId
         ) =>

@@ -7,22 +7,20 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { ApiHarness, apiClient } from "./api-client";
+import { type ApiCall, ApiHarness, apiClient } from "./api-client";
 import {
   accountState,
   connectWithSession,
   events,
-  eventually,
   signUpAndOpen,
 } from "./worker-harness";
 
 const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
 
-type Call = Effect.Effect.Success<ReturnType<typeof apiClient>>;
-
-const archive = (call: Call, threadId: string) =>
+const archive = (call: ApiCall, threadId: string) =>
   call(`/v1/mail/threads/${threadId}/actions`, {
     method: "POST",
     body: JSON.stringify({ action: "archive" }),

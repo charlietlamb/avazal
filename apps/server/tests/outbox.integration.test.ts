@@ -13,6 +13,7 @@ import type { OutboxId } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
 import { EmailAddress } from "@avazal/schema/recipient";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { eq } from "drizzle-orm";
 import {
@@ -33,7 +34,6 @@ import {
 import {
   accountState,
   connectWithSession,
-  eventually,
   ServicesHarness,
   TEST_OUTBOX_CONFIG,
 } from "./worker-harness";

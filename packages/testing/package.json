@@ -6,6 +6,7 @@
   "exports": {
     "./auth-session": "./src/auth-session.ts",
     "./effect-test": "./src/effect-test.ts",
+    "./eventually": "./src/eventually.ts",
     "./fixtures": "./src/fixtures.ts",
     "./localstack": "./src/localstack.ts",
     "./test-database": "./src/test-database.ts",

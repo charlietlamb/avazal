@@ -4,9 +4,16 @@ import { mailAccount, mailComposeDraft, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import { count, eq } from "drizzle-orm";
-import { Chunk, Clock, Effect, Fiber, Option, TestClock } from "effect";
+import {
+  Chunk,
+  Clock,
+  Effect,
+  Fiber,
+  Option,
+  TestClock,
+  TestServices,
+} from "effect";
 import { openedOutboxes } from "./sealed-mail";
-import { wait } from "./worker-harness";
 
 export const outboxRow = (id: string) =>
   Effect.gen(function* () {
@@ -119,7 +126,7 @@ export const wakingSleeps = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const fiber = yield* Effect.fork(effect);
     for (;;) {
-      yield* wait(10);
+      yield* TestServices.provideLive(Effect.sleep("10 millis"));
       const done = yield* Fiber.poll(fiber);
       if (Option.isSome(done)) {
         return yield* Fiber.join(fiber);

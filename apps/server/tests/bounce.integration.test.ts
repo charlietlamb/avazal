@@ -12,11 +12,12 @@ import { GmailFake } from "@avazal/gmail-fake";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { OutboxId } from "@avazal/schema/outbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
 import { holdsText } from "./sealed-mail";
-import { accountState, connectWithSession, eventually } from "./worker-harness";
+import { accountState, connectWithSession } from "./worker-harness";
 
 const GONE = "gone@northwind.example";
 const DIAGNOSTIC =

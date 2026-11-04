@@ -4,11 +4,11 @@ import { mailScope } from "@avazal/crypto/scope";
 import { Outcome } from "@avazal/jobs";
 import { KeyLifecycle } from "@avazal/keys/key-lifecycle";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
 import { ApiHarness } from "./api-client";
 import { keysOf, rawMessages, syncedMailbox } from "./key-probes";
 import { messagesOf } from "./sealed-mail";
-import { eventually } from "./worker-harness";
 
 it.live(ApiHarness, 180_000)("key rotation job", (it) => {
   it.effect(

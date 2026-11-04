@@ -1,16 +1,16 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
+import type { ApiCall } from "./api-client";
 import { apiHarness } from "./api-client";
 import { composeRow, outboxRow } from "./outbox-rows";
 import {
-  type Call,
   cancel,
   mailComposeDraft,
   sendCompose,
   signedIn,
 } from "./send-api-calls";
-import { eventually } from "./worker-harness";
 
 const HOUR = 3_600_000;
 
@@ -19,13 +19,13 @@ const Harness = apiHarness({ enabled: true });
 const hoursFromNow = (hours: number) =>
   new Date(Date.now() + hours * HOUR).toISOString();
 
-const reschedule = (call: Call, outboxId: string, sendAt: string) =>
+const reschedule = (call: ApiCall, outboxId: string, sendAt: string) =>
   call(`/v1/mail/outbox/${outboxId}/reschedule`, {
     method: "POST",
     body: JSON.stringify({ sendAt }),
   });
 
-const scheduledById = (call: Call, outboxId: string) =>
+const scheduledById = (call: ApiCall, outboxId: string) =>
   Effect.map(call("/v1/mail/outbox?status=scheduled"), ({ body }) =>
     body.find(({ id }: { id: string }) => id === outboxId)
   );

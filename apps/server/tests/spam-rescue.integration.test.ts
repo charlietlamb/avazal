@@ -5,15 +5,11 @@ import { GmailFake } from "@avazal/gmail-fake";
 import type { MailAccountId } from "@avazal/mail/account";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
-import {
-  accountState,
-  connectWithSession,
-  events,
-  eventually,
-} from "./worker-harness";
+import { accountState, connectWithSession, events } from "./worker-harness";
 
 const TABS = ["needs_reply", "waiting", "updates", "other"] as const;
 

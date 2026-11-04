@@ -7,16 +7,11 @@ import { MailStore } from "@avazal/mail/mail-store";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";
 import { Effect, Either } from "effect";
 import { withOpenedSubjects } from "./sealed-mail";
-import {
-  accountState,
-  connect,
-  events,
-  eventually,
-  WorkerHarness,
-} from "./worker-harness";
+import { accountState, connect, events, WorkerHarness } from "./worker-harness";
 
 const BATCH_MODIFY = "/messages/batchModify";
 

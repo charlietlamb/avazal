@@ -10,6 +10,7 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import { Draft, DraftId } from "@avazal/schema/mail-ai";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { and, eq } from "drizzle-orm";
 import { Effect, Random } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
@@ -24,7 +25,7 @@ import {
 import { connectSlack, SLACK, uploadForm } from "./chat-write-harness";
 import { outboxRow } from "./outbox-rows";
 import { sendCompose } from "./send-api-calls";
-import { connectWithCalendar, eventually } from "./worker-harness";
+import { connectWithCalendar } from "./worker-harness";
 
 const READABLE_BY_DESIGN: ReadonlyMap<string, string> = new Map([
   ["user", "better-auth queries users by email and name"],

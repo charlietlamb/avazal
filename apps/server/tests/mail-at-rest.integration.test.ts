@@ -14,6 +14,7 @@ import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailStore } from "@avazal/mail/mail-store";
 import { MailMessages } from "@avazal/mail/sealed-tables";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { makeFetch } from "../src/app";
@@ -21,12 +22,7 @@ import { ApiHarness, apiClient } from "./api-client";
 import { bucketObjects, recordQueueSends } from "./at-rest-probes";
 import { outboxRow } from "./outbox-rows";
 import { sendCompose } from "./send-api-calls";
-import {
-  accountState,
-  connectWithSession,
-  events,
-  eventually,
-} from "./worker-harness";
+import { accountState, connectWithSession, events } from "./worker-harness";
 
 const API = "http://127.0.0.1:3003";
 const CANARY = "zebracanary";

@@ -33,6 +33,8 @@ export const apiWithoutWorker = (
 ) =>
   servicesHarness(sandbox, outbox).pipe(Layer.provideMerge(UnusedPushVerifier));
 
+export type ApiCall = Effect.Effect.Success<ReturnType<typeof apiClient>>;
+
 export const apiClient = (session: {
   readonly jar: { readonly header: () => string };
 }) =>

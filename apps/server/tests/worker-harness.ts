@@ -286,30 +286,6 @@ export const workerHarness = (
 
 export const WorkerHarness = workerHarness({ enabled: false });
 
-export const wait = (millis: number) =>
-  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
-
-export const eventually = <A, R>(
-  probe: Effect.Effect<A, never, R>,
-  done: (value: A) => boolean,
-  timeoutMillis = 15_000
-) =>
-  Effect.gen(function* () {
-    const start = Date.now();
-    for (;;) {
-      const value = yield* probe;
-      if (done(value)) {
-        return value;
-      }
-      if (Date.now() - start > timeoutMillis) {
-        return yield* Effect.die(
-          `condition not met: ${JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`
-        );
-      }
-      yield* wait(100);
-    }
-  });
-
 export const openWorkspace = (email: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
