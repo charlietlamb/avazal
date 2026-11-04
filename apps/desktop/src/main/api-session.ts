@@ -1,0 +1,16 @@
+import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import type { CookieJar } from "./cookie-jar";
+
+type SessionJar = Pick<CookieJar, "header" | "merge">;
+
+const ELECTRON_ORIGIN = `${DESKTOP_SCHEME}:/`;
+
+export const apiHeaders = (jar: SessionJar): Record<string, string> => {
+  const cookie = jar.header();
+  return cookie
+    ? { cookie, "electron-origin": ELECTRON_ORIGIN }
+    : { "electron-origin": ELECTRON_ORIGIN };
+};
+
+export const absorbCookies = (jar: SessionJar, response: Response) =>
+  jar.merge(response.headers.getSetCookie());

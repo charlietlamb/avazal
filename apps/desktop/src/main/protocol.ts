@@ -1,9 +1,10 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
-import { DESKTOP_READ_ID, DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
+import { DESKTOP_READ_ID } from "@avazal/schema/desktop-bridge";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { net, protocol } from "electron";
+import { absorbCookies, apiHeaders } from "./api-session";
 import type { CookieJar } from "./cookie-jar";
 import { readController } from "./read-cancellation";
 
@@ -107,11 +108,9 @@ const forwardToApi =
     for (const name of DROPPED_REQUEST_HEADERS) {
       headers.delete(name);
     }
-    const cookie = jar.header();
-    if (cookie) {
-      headers.set("cookie", cookie);
+    for (const [name, value] of Object.entries(apiHeaders(jar))) {
+      headers.set(name, value);
     }
-    headers.set("electron-origin", `${DESKTOP_SCHEME}:/`);
     const body =
       request.method === "GET" || request.method === "HEAD"
         ? undefined
@@ -146,7 +145,7 @@ const forwardToApi =
     if (response === null) {
       return unreachable();
     }
-    jar.merge(response.headers.getSetCookie());
+    absorbCookies(jar, response);
     onResult({
       method: request.method,
       ok: response.ok,

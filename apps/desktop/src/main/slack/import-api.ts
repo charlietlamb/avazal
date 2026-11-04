@@ -16,9 +16,9 @@ import {
   SidebarImported,
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat-sidebar-sections";
-import { DESKTOP_SCHEME } from "@avazal/schema/desktop-bridge";
 import { Context, Effect, Layer, Schema } from "effect";
 import { net } from "electron";
+import { absorbCookies, apiHeaders } from "../api-session";
 import type { CookieJar } from "../cookie-jar";
 import {
   type ImportApiError,
@@ -104,15 +104,12 @@ export const makeImportApi = ({
           ...init,
           headers: {
             ...init.headers,
-            cookie: jar.header(),
-            "electron-origin": `${DESKTOP_SCHEME}:/`,
+            ...apiHeaders(jar),
           },
         }),
       catch: () => new ImportApiFailed({ path, status: 0 }),
     }).pipe(
-      Effect.tap((response) =>
-        Effect.sync(() => jar.merge(response.headers.getSetCookie()))
-      ),
+      Effect.tap((response) => Effect.sync(() => absorbCookies(jar, response))),
       Effect.filterOrFail(
         (response) => response.ok,
         (response) => new ImportApiFailed({ path, status: response.status })
