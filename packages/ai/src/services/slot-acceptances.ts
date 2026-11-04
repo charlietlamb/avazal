@@ -16,7 +16,7 @@ export const classifySlotReply = Effect.fn("DraftReply.classifySlotReply")(
       Effect.map((reply) => toAcceptance(reply, input.offered)),
       Effect.catchAll((error) =>
         Effect.logWarning("slot reply classification failed").pipe(
-          Effect.annotateLogs({ reason: error._tag }),
+          Effect.annotateLogs({ error: error._tag, reason: error.reason }),
           Effect.as<Acceptance>({ _tag: "Unclear" })
         )
       )

@@ -99,7 +99,9 @@ const makeDraftModel = Effect.gen(function* () {
                 model,
                 reason: error.description ?? "malformed output",
               })
-            : new DraftModelFailed({ reason: error._tag })
+            : new DraftModelFailed({
+                reason: `${error._tag}: ${error.message}`,
+              })
       ),
       Effect.annotateLogs({ model })
     );

@@ -23,7 +23,7 @@ export const extractMeetingRequest = Effect.fn(
     Effect.map(Option.liftPredicate(isConfident)),
     Effect.catchAll((error) =>
       Effect.logWarning("meeting request extraction failed").pipe(
-        Effect.annotateLogs({ reason: error._tag }),
+        Effect.annotateLogs({ error: error._tag, reason: error.reason }),
         Effect.as(Option.none<MeetingRequest>())
       )
     )
