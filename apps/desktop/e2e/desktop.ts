@@ -64,6 +64,9 @@ export const launchDesktop = async (
       ...(process.platform === "linux" && process.getuid?.() === 0
         ? ["--no-sandbox"]
         : []),
+      ...(process.env.E2E_DESKTOP_DEBUG_PORT
+        ? [`--remote-debugging-port=${process.env.E2E_DESKTOP_DEBUG_PORT}`]
+        : []),
       ...(process.env.E2E_GPU_MEMORY_MB
         ? [`--force-gpu-mem-available-mb=${process.env.E2E_GPU_MEMORY_MB}`]
         : []),
