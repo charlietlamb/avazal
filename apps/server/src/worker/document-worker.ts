@@ -1,16 +1,6 @@
 import { DocumentSync } from "@avazal/documents/document-sync";
-import { Cause, Config, Effect, Layer, Schedule } from "effect";
-
-const keepRunning =
-  (message: string) =>
-  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    effect.pipe(
-      Effect.catchAllCause((cause) =>
-        Cause.isInterruptedOnly(cause)
-          ? Effect.interrupt
-          : Effect.logWarning(message)
-      )
-    );
+import { Config, Effect, Layer, Schedule } from "effect";
+import { keepRunning } from "./keep-running";
 
 export const DocumentWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {

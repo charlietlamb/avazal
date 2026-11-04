@@ -1,7 +1,15 @@
 import { expect } from "bun:test";
 import { DocumentSync } from "@avazal/documents/document-sync";
 import { it } from "@avazal/testing/effect-test";
-import { ConfigProvider, Effect, Layer, Ref, TestClock } from "effect";
+import {
+  Cause,
+  ConfigProvider,
+  Effect,
+  Layer,
+  Logger,
+  Ref,
+  TestClock,
+} from "effect";
 import { DocumentWorkerLive } from "../src/worker/document-worker";
 
 it.effect("disabled document worker performs no recovery or refresh", () =>
@@ -78,4 +86,50 @@ it.effect(
       expect(yield* Ref.get(recoveries)).toBe(before);
       expect(yield* Ref.get(refreshes)).toBe(2);
     })
+);
+
+it.effect("document worker logs the cause of a failed refresh", () =>
+  Effect.gen(function* () {
+    const logged = yield* Ref.make<string[]>([]);
+    const unexpected = () => Effect.die("Unexpected worker operation");
+    const capture = Logger.make(({ message, cause }) => {
+      Effect.runSync(
+        Ref.update(logged, (lines) => [
+          ...lines,
+          `${String(message)}: ${Cause.pretty(cause)}`,
+        ])
+      );
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(
+          DocumentWorkerLive.pipe(
+            Layer.provide(
+              Layer.succeed(
+                DocumentSync,
+                DocumentSync.of({
+                  connect: unexpected,
+                  refresh: unexpected,
+                  publish: unexpected,
+                  operation: unexpected,
+                  process: unexpected,
+                  refreshSource: unexpected,
+                  recover: () => Effect.void,
+                  refreshAll: () => Effect.die("Storage defect"),
+                })
+              )
+            )
+          )
+        );
+        yield* TestClock.adjust("1 second");
+      })
+    ).pipe(Effect.provide(Logger.replace(Logger.defaultLogger, capture)));
+    expect(
+      (yield* Ref.get(logged)).some(
+        (line) =>
+          line.startsWith("document refresh failed") &&
+          line.includes("Storage defect")
+      )
+    ).toBe(true);
+  })
 );

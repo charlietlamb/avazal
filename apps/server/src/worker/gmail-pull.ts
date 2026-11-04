@@ -5,12 +5,12 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import {
-  Cause,
   Clock,
   Config,
   Context,
   Effect,
   Layer,
+  LogLevel,
   Option,
   Redacted,
   Ref,
@@ -19,6 +19,7 @@ import {
 } from "effect";
 import { importPKCS8, SignJWT } from "jose";
 import { decodeGmailNotification } from "../adapters/gmail-notification";
+import { keepRunning } from "./keep-running";
 
 const PUBSUB_SCOPE = "https://www.googleapis.com/auth/pubsub";
 const TOKEN_MARGIN_MS = 60_000;
@@ -185,11 +186,7 @@ export const GmailPullLive = Layer.scopedDiscard(
     }
     yield* Effect.forkScoped(
       pullLoop(config.value).pipe(
-        Effect.catchAllCause((cause) =>
-          Cause.isInterruptedOnly(cause)
-            ? Effect.failCause(cause)
-            : Effect.logError("gmail pull subscriber restarting", cause)
-        ),
+        keepRunning("gmail pull subscriber restarting", LogLevel.Error),
         Effect.repeat(Schedule.spaced(RETRY_DELAY))
       )
     );
