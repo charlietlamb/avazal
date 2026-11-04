@@ -10,6 +10,7 @@ import { MailSync } from "@avazal/mail/mail-sync";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { DraftStore } from "../src/repositories/draft-store";
@@ -23,27 +24,7 @@ import {
   runWorkers,
 } from "./pipeline-harness";
 
-const wait = (millis: number) =>
-  Effect.promise(() => new Promise((resolve) => setTimeout(resolve, millis)));
-
-const eventually = <A, R>(
-  probe: Effect.Effect<A, never, R>,
-  done: (value: A) => boolean,
-  timeoutMillis = 20_000
-) =>
-  Effect.gen(function* () {
-    const start = Date.now();
-    for (;;) {
-      const value = yield* probe;
-      if (done(value)) {
-        return value;
-      }
-      if (Date.now() - start > timeoutMillis) {
-        return yield* Effect.die(`condition not met: ${JSON.stringify(value)}`);
-      }
-      yield* wait(100);
-    }
-  });
+const PIPELINE_TIMEOUT_MS = 20_000;
 
 const listedEvents = (viewer: Session, accountId: MailAccountId) =>
   Effect.flatMap(MailStore, (store) =>
@@ -84,7 +65,8 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
           yield* deliverAndSync(accountId, "Term sheet");
           const events = yield* eventually(
             listedEvents({ organizationId, userId }, accountId),
-            (rows) => rows.some((row) => row.type === "message.classified")
+            (rows) => rows.some((row) => row.type === "message.classified"),
+            PIPELINE_TIMEOUT_MS
           );
           const messageId = firstMessageId(events);
 
@@ -144,7 +126,8 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
           yield* deliverAndSync(accountId, "Term sheet");
           const events = yield* eventually(
             listedEvents({ organizationId, userId }, accountId),
-            (rows) => rows.some((row) => row.type === "draft.ready")
+            (rows) => rows.some((row) => row.type === "draft.ready"),
+            PIPELINE_TIMEOUT_MS
           );
           const inbound = events.find(
             (row) => row.type === "message.classified"
@@ -197,9 +180,10 @@ it.live(pipelineHarness(CrashingNotify), 60_000)(
         yield* deliverAndSync(accountId, "Term sheet");
         const afterHydrate = yield* eventually(
           listedEvents({ organizationId, userId }, accountId),
-          (rows) => rows.some((row) => row.type === "message.ready")
+          (rows) => rows.some((row) => row.type === "message.ready"),
+          PIPELINE_TIMEOUT_MS
         );
-        yield* wait(1500);
+        yield* Effect.sleep("1500 millis");
         const messageId = firstMessageId(afterHydrate);
         const beforeGrace = yield* ready.sweep();
         const unclassified = yield* classificationOf(messageId);
@@ -214,7 +198,8 @@ it.live(pipelineHarness(CrashingNotify), 60_000)(
         yield* (yield* MailSync).sweepStale();
         const events = yield* eventually(
           listedEvents({ organizationId, userId }, accountId),
-          (rows) => rows.some((row) => row.type === "message.classified")
+          (rows) => rows.some((row) => row.type === "message.classified"),
+          PIPELINE_TIMEOUT_MS
         );
 
         expect(beforeGrace).toBe(0);
