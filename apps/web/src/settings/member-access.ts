@@ -1,5 +1,6 @@
 import {
   type OrganizationRole,
+  parseOrganizationRole,
   permits,
 } from "@avazal/schema/access/org-permissions";
 
@@ -8,6 +9,9 @@ export const ROLE_LABELS: Record<OrganizationRole, string> = {
   admin: "Admin",
   member: "Member",
 };
+
+export const invitationRoleLabel = (role: string | null | undefined) =>
+  ROLE_LABELS[parseOrganizationRole(role ?? "member")];
 
 export const INVITE_ROLES = ["member", "admin"] as const;
 

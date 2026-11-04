@@ -1,10 +1,9 @@
-import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
 import { useMutation } from "@tanstack/react-query";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { inviteExpiry } from "@/settings/invite-expiry";
-import { ROLE_LABELS } from "@/settings/member-access";
+import { invitationRoleLabel } from "@/settings/member-access";
 import type { OrganizationInvitation } from "@/settings/settings-queries";
 
 export function InvitationRow({
@@ -14,7 +13,7 @@ export function InvitationRow({
   readonly invitation: OrganizationInvitation;
   readonly onRevoke: (() => Promise<unknown>) | null;
 }) {
-  const role = ROLE_LABELS[parseOrganizationRole(invitation.role ?? "member")];
+  const role = invitationRoleLabel(invitation.role);
   const expires = inviteExpiry(new Date(invitation.expiresAt), new Date());
   const revoke = useMutation({
     mutationFn: () => onRevoke?.() ?? Promise.resolve(),
