@@ -8,7 +8,15 @@ import {
 } from "@avazal/google-sync/sync-resource";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { Clock, DateTime, Effect, Option } from "effect";
+import {
+  Array as Arr,
+  Chunk,
+  Clock,
+  DateTime,
+  Effect,
+  Option,
+  Stream,
+} from "effect";
 import { type CalendarEventChange, changeOf } from "../domain/calendar-event";
 import {
   type CalendarError,
@@ -35,7 +43,6 @@ interface SyncWindow {
   readonly windowStart: Date;
 }
 
-// Day-aligned so every page of one listing sends the same timeMin/timeMax.
 const syncWindow = (nowMillis: number): SyncWindow => {
   const day = Math.floor(nowMillis / DAY_MS) * DAY_MS;
   return {
@@ -144,6 +151,26 @@ export const makeCalendarResources = Effect.gen(function* () {
         }),
     });
 
+  /* A reset deletes every stored event, so the whole listing is applied in
+     one transaction rather than page by page. */
+  const listWindow = (calendar: StoredCalendar, window: SyncWindow) =>
+    Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
+      provider
+        .events(
+          calendar.accountId,
+          calendar.googleId,
+          {
+            _tag: "Window",
+            timeMin: window.windowStart,
+            timeMax: window.windowEnd,
+          },
+          Option.fromNullable(pageToken)
+        )
+        .pipe(
+          Effect.map((page) => [Chunk.of(page), page.nextPageToken] as const)
+        )
+    ).pipe(Stream.runCollect, Effect.map(Chunk.toReadonlyArray));
+
   const forCalendar = (
     account: CalendarAccount,
     calendar: StoredCalendar
@@ -159,20 +186,22 @@ export const makeCalendarResources = Effect.gen(function* () {
     return {
       resource: `calendar:${calendar.googleId}`,
       state: Effect.succeed(state),
-      full: (pageToken) =>
+      full: () =>
         Effect.gen(function* () {
           const window = syncWindow(yield* Clock.currentTimeMillis);
-          const page = yield* provider.events(
-            calendar.accountId,
-            calendar.googleId,
+          const pages = yield* listWindow(calendar, window);
+          return pageOf(
             {
-              _tag: "Window",
-              timeMin: window.windowStart,
-              timeMax: window.windowEnd,
+              items: pages.flatMap((page) => page.items),
+              nextPageToken: Option.none(),
+              nextSyncToken: Option.flatMap(
+                Arr.last(pages),
+                (page) => page.nextSyncToken
+              ),
             },
-            pageToken
+            calendar,
+            window
           );
-          return pageOf(page, calendar, window);
         }).pipe(
           Effect.catchTag("SyncTokenExpired", () =>
             Effect.fail(

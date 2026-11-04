@@ -60,23 +60,26 @@ const ContactJobsRecorded = Layer.succeed(
   })
 );
 
-export const CalendarHarness = CalendarSyncLive.pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      GoogleCalendarLive,
-      CalendarsLive,
-      CalendarEventsLive,
-      CalendarJobsRecorded,
-      ContactJobsRecorded
-    )
-  ),
-  Layer.provideMerge(Layer.mergeAll(MailTokensLive, CalendarConfigFromFake)),
-  Layer.provideMerge(
-    Layer.mergeAll(connections.layer, MailAccountsLive, FetchHttpClient.layer)
-  ),
-  Layer.provideMerge(CryptoOnLiveClock),
-  Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
-);
+export const calendarHarness = (provider: typeof GoogleCalendarLive) =>
+  CalendarSyncLive.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        provider,
+        CalendarsLive,
+        CalendarEventsLive,
+        CalendarJobsRecorded,
+        ContactJobsRecorded
+      )
+    ),
+    Layer.provideMerge(Layer.mergeAll(MailTokensLive, CalendarConfigFromFake)),
+    Layer.provideMerge(
+      Layer.mergeAll(connections.layer, MailAccountsLive, FetchHttpClient.layer)
+    ),
+    Layer.provideMerge(CryptoOnLiveClock),
+    Layer.provideMerge(Layer.mergeAll(TestDatabase, GmailFakeLive))
+  );
+
+export const CalendarHarness = calendarHarness(GoogleCalendarLive);
 
 const issueToken = (tokenUrl: string) =>
   Effect.promise(async () => {

@@ -17,7 +17,7 @@ import type { Attendee } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/principal";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import type { CalendarEventChange } from "../domain/calendar-event";
 import {
   type CalendarCursor,
@@ -108,6 +108,10 @@ const toView = (row: EventRow): CalendarEventView[] => {
       ]
     : [];
 };
+
+/* A full window listing can hold thousands of events, and Postgres caps
+   one statement at 65535 bind parameters. */
+const INSERT_CHUNK = 1000;
 
 const UPDATED_COLUMNS = [
   "etag",
@@ -254,10 +258,10 @@ export const CalendarEventsLive = Layer.effect(
                   .delete(calendarEvent)
                   .where(and(scoped, inArray(calendarEvent.googleId, removed)));
               }
-              if (rows.length > 0) {
+              for (const chunk of Arr.chunksOf(knownHolds, INSERT_CHUNK)) {
                 await tx
                   .insert(calendarEvent)
-                  .values(knownHolds)
+                  .values(chunk)
                   .onConflictDoUpdate({
                     target: [calendarEvent.calendarId, calendarEvent.googleId],
                     set: Object.fromEntries(
