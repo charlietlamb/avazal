@@ -1,19 +1,6 @@
-export interface MimeHeader {
-  readonly name: string;
-  readonly value: string;
-}
+import type { MessagePart } from "@avazal/gmail/wire";
 
-export interface MimePart {
-  readonly body: {
-    readonly attachmentId?: string;
-    readonly data?: string;
-    readonly size: number;
-  };
-  readonly filename: string;
-  readonly headers: readonly MimeHeader[];
-  readonly mimeType: string;
-  readonly parts?: readonly MimePart[];
-}
+type MessageHeader = NonNullable<MessagePart["headers"]>[number];
 
 export type Charset = "utf-8" | "iso-8859-1" | "windows-1251";
 
@@ -41,8 +28,8 @@ const ENCODERS: Record<Charset, (text: string) => Buffer> = {
 const leaf = (
   mimeType: string,
   bytes: Buffer,
-  headers: readonly MimeHeader[]
-): MimePart => ({
+  headers: readonly MessageHeader[]
+): MessagePart => ({
   mimeType,
   filename: "",
   headers,
@@ -58,7 +45,7 @@ const textLeaf = (mimeType: string, content: string, charset: Charset) =>
 export const plain = (content: string, charset: Charset = "utf-8") =>
   textLeaf("text/plain", content, charset);
 
-export const flowed = (content: string, delsp: boolean): MimePart =>
+export const flowed = (content: string, delsp: boolean): MessagePart =>
   leaf("text/plain", Buffer.from(content, "utf8"), [
     {
       name: "Content-Type",
@@ -69,7 +56,7 @@ export const flowed = (content: string, delsp: boolean): MimePart =>
 export const textAttachment = (
   filename: string,
   content: string
-): MimePart => ({
+): MessagePart => ({
   ...leaf("text/plain", Buffer.from(content, "utf8"), [
     { name: "Content-Type", value: `text/plain; name="${filename}"` },
     {
@@ -87,7 +74,7 @@ const BOUNDARY_SALT = "avazal";
 
 const multipart =
   (subtype: string) =>
-  (...parts: readonly MimePart[]): MimePart => ({
+  (...parts: readonly MessagePart[]): MessagePart => ({
     mimeType: `multipart/${subtype}`,
     filename: "",
     headers: [
@@ -104,7 +91,7 @@ export const report = multipart("report");
 
 export const deliveryStatus = (
   blocks: readonly Readonly<Record<string, string>>[]
-): MimePart =>
+): MessagePart =>
   leaf(
     "message/delivery-status",
     Buffer.from(
@@ -133,7 +120,7 @@ export interface InlineImage {
 export const imageAttachmentId = (image: InlineImage) =>
   `att_${image.contentId.replaceAll(/[^a-z0-9]/gi, "_")}`;
 
-export const inlineImage = (image: InlineImage): MimePart => ({
+export const inlineImage = (image: InlineImage): MessagePart => ({
   mimeType: "image/png",
   filename: image.filename,
   headers: [
@@ -155,7 +142,7 @@ export const attachment = (
   filename: string,
   mimeType: string,
   size: number
-): MimePart => ({
+): MessagePart => ({
   mimeType,
   filename,
   headers: [

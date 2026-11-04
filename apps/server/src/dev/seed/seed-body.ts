@@ -1,12 +1,11 @@
 import { receivedFiles } from "@avazal/gmail/attachments";
 import { toBody } from "@avazal/gmail/body";
 import { toProviderMessage } from "@avazal/gmail/messages";
-import { Message } from "@avazal/gmail/wire";
+import type { Message } from "@avazal/gmail/wire";
 import type {
   DeliveryReportEntry,
   ReceivedFile,
 } from "@avazal/mail/mail-provider";
-import { Schema } from "effect";
 import { imageAttachmentId } from "./mime";
 import type { SeedMessage } from "./seed-case";
 
@@ -24,8 +23,6 @@ const WHITESPACE = /\s+/g;
 const snippetOf = (text: string) =>
   text.replace(WHITESPACE, " ").trim().slice(0, SNIPPET_CHARS);
 
-const decodeMessage = Schema.decodeUnknownSync(Message);
-
 export const seedBody = (message: SeedMessage): SeedBody => {
   if (message.mime === undefined) {
     return {
@@ -36,13 +33,14 @@ export const seedBody = (message: SeedMessage): SeedBody => {
       attachments: [],
     };
   }
-  const wire = decodeMessage({
+  const wire: Message = {
     id: "seed",
     threadId: "seed",
-    internalDate: "0",
+    labelIds: [],
+    internalDate: 0,
     snippet: message.mime.snippet,
     payload: message.mime.payload,
-  });
+  };
   const attachments = new Map(
     (message.mime.images ?? []).map((image) => [
       imageAttachmentId(image),
