@@ -9,7 +9,7 @@ import {
   readStoredPreferences,
   writePreferences,
   writeSignInTimeZone,
-} from "./preferences-repository";
+} from "./repositories/preferences";
 
 export interface StoredTimeZones {
   readonly saved: string | null;
