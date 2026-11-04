@@ -1,9 +1,14 @@
 import { type SQLWrapper, sql } from "drizzle-orm";
 
-export const isSent = (labels: SQLWrapper) => sql`'SENT' = ANY(${labels})`;
+type ProviderLabel = "DRAFT" | "INBOX" | "SENT" | "UNREAD";
+
+export const hasLabel = (labels: SQLWrapper, label: ProviderLabel) =>
+  sql`${sql.raw(`'${label}'`)} = ANY(${labels})`;
+
+export const isSent = (labels: SQLWrapper) => hasLabel(labels, "SENT");
 
 export const notDraft = (labels: SQLWrapper) =>
-  sql`NOT ('DRAFT' = ANY(${labels}))`;
+  sql`NOT (${hasLabel(labels, "DRAFT")})`;
 
 export const outsideSpamAndTrash = (labels: SQLWrapper) =>
   sql`NOT (${labels} && ARRAY['SPAM', 'TRASH'])`;

@@ -12,6 +12,7 @@ import {
   toMailAccountId,
 } from "../domain/account";
 import { applySignalInTx, statusColumns, statusOf } from "./events";
+import { ownedBy } from "./viewer";
 
 export interface NewMailbox {
   readonly authAccountId: string | null;
@@ -188,8 +189,7 @@ export const MailAccountsLive = Layer.effect(
                 accountId === undefined
                   ? undefined
                   : eq(mailAccount.id, accountId),
-                eq(mailAccount.organizationId, owner.organizationId),
-                eq(mailAccount.userId, owner.userId),
+                ownedBy(owner),
                 ne(mailAccount.status, "Disconnected")
               )
             )

@@ -7,6 +7,7 @@ import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { MailStoreShape } from "./mail-store";
 import { MailOutbox } from "./sealed-tables";
+import { ownedBy } from "./viewer";
 
 const FailedOutboxEvent = Schema.Struct(
   {
@@ -81,13 +82,7 @@ export const makeEventFeed = Effect.gen(function* () {
           db
             .select({ id: mailAccount.id })
             .from(mailAccount)
-            .where(
-              and(
-                eq(mailAccount.id, accountId),
-                eq(mailAccount.organizationId, viewer.organizationId),
-                eq(mailAccount.userId, viewer.userId)
-              )
-            )
+            .where(and(eq(mailAccount.id, accountId), ownedBy(viewer)))
         );
         if (!owner) {
           return;

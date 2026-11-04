@@ -2,7 +2,7 @@ import { mailMessage, mailThread } from "@avazal/db/schema";
 import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { Sealing, Tx } from "./events";
-import { isInbound, notDraft } from "./provider-labels";
+import { hasLabel, isInbound, notDraft } from "./provider-labels";
 import { MailMessages, MailThreads } from "./sealed-tables";
 
 const bytes = (value: Uint8Array) =>
@@ -33,7 +33,7 @@ const latestOfThreads = (tx: Tx, threadIds: readonly string[]) =>
     .where(inArray(mailMessage.threadId, [...threadIds]))
     .orderBy(
       mailMessage.threadId,
-      sql`'DRAFT' = ANY(${mailMessage.providerLabels})`,
+      hasLabel(mailMessage.providerLabels, "DRAFT"),
       desc(mailMessage.internalDate)
     );
 
@@ -92,8 +92,8 @@ export const refreshThreadFacts = async (
   await tx
     .update(mailThread)
     .set({
-      inInbox: sql`EXISTS (SELECT 1 ${threadMessages(sql`'INBOX' = ANY(${labels})`)})`,
-      hasUnread: sql`EXISTS (SELECT 1 ${threadMessages(sql`'UNREAD' = ANY(${labels})`)})`,
+      inInbox: sql`EXISTS (SELECT 1 ${threadMessages(hasLabel(labels, "INBOX"))})`,
+      hasUnread: sql`EXISTS (SELECT 1 ${threadMessages(hasLabel(labels, "UNREAD"))})`,
       messageCount: sql`(SELECT count(*)::int ${threadMessages(notDraft(labels))})`,
       latestMessageId: sql`(SELECT m.id ${threadMessages(notDraft(labels))}
         ORDER BY m.delivery_report, m.auto_submitted, m.internal_date DESC, m.id DESC LIMIT 1)`,

@@ -3,12 +3,13 @@ import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { parseSearchQuery } from "@avazal/schema/search-query";
-import { and, asc, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, lt } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { Effect, Option } from "effect";
 import { type MailAccountId, toMailAccountId } from "../domain/account";
 import { toMailMessageId } from "../domain/events";
 import type { MailStoreShape } from "./mail-store";
+import { isSent } from "./provider-labels";
 import { addressTag, MailMessages } from "./sealed-tables";
 import { viewerAccountIds } from "./viewer";
 
@@ -116,7 +117,7 @@ export const makeMessageLookups = Effect.gen(function* () {
           .where(
             and(
               eq(mailMessage.accountId, accountId),
-              sql`'SENT' = ANY(${mailMessage.providerLabels})`,
+              isSent(mailMessage.providerLabels),
               gte(mailMessage.internalDate, since)
             )
           )
