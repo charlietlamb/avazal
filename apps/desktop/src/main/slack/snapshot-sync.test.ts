@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   Duration,
   Effect,
+  HashMap,
   Layer,
   Logger,
   LogLevel,
+  Option,
   TestClock,
   TestContext,
 } from "effect";
@@ -63,7 +65,24 @@ const setup = (
         Logger.withMinimumLogLevel(LogLevel.Error)
       )
     );
-  return { slack, server, run };
+  const warnings: { message: string; task: unknown }[] = [];
+  const capture = Logger.make(({ logLevel, message, annotations }) => {
+    if (logLevel === LogLevel.Warning) {
+      warnings.push({
+        message: [message].flat().join(" "),
+        task: Option.getOrNull(HashMap.get(annotations, "task")),
+      });
+    }
+  });
+  const runLogged = <A, E>(program: Effect.Effect<A, E, SlackSnapshotSync>) =>
+    Effect.runPromise(
+      program.pipe(
+        Effect.provide(layer),
+        Effect.provide(TestContext.TestContext),
+        Effect.provide(Logger.replace(Logger.defaultLogger, capture))
+      )
+    );
+  return { slack, server, run, runLogged, warnings };
 };
 
 const syncNow = Effect.flatMap(SlackSnapshotSync, (sync) => sync.syncNow);
@@ -146,6 +165,14 @@ describe("slack snapshot sync", () => {
       ["followedThreads", "synced"],
     ]);
     expect(server.threadSnapshots).toHaveLength(1);
+  });
+
+  test("a skipped task is logged with its reason", async () => {
+    const { runLogged, warnings } = setup({ signedOut: true });
+    await runLogged(syncNow);
+    expect(warnings).toEqual([
+      { message: "slack snapshot skipped", task: "followedThreads" },
+    ]);
   });
 
   test("concurrent syncs share one run", async () => {

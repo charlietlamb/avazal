@@ -58,6 +58,14 @@ export const snapshotTask = <A>(reader: SnapshotReader<A>): SnapshotTask => ({
       yield* reader.push(connection.workspaceId, connection.memberId, data);
       return { teamId, status: "synced", task: reader.name } as const;
     }).pipe(
+      Effect.tapError((error) =>
+        Effect.logWarning("slack snapshot skipped").pipe(
+          Effect.annotateLogs({
+            task: reader.name,
+            reason: syncErrorReason(error),
+          })
+        )
+      ),
       Effect.catchAll((error) =>
         Effect.succeed(skipped(syncErrorReason(error)))
       ),

@@ -166,7 +166,12 @@ const start = async () => {
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
     signInSlack: async (request) => {
-      const signedIn = await slackView.signIn(request).catch(() => false);
+      const signedIn = await slackView
+        .signIn(request)
+        .catch((error: unknown) => {
+          console.error(`slack sign-in failed: ${String(error)}`);
+          return false;
+        });
       if (signedIn) {
         slack.turnOnFullSync(request.teamId);
       }
@@ -200,7 +205,9 @@ const start = async () => {
   openWindow();
   mark("window");
   window?.webContents.once("did-finish-load", () => {
-    startUpdates((state) => send("update", state)).catch(() => undefined);
+    startUpdates((state) => send("update", state)).catch((error: unknown) =>
+      console.error(`updates did not start: ${String(error)}`)
+    );
     setTimeout(() => slack.sync(true), SLACK_SYNC_START_MS);
   });
   auth = desktopAuth;

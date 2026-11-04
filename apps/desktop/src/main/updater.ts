@@ -40,7 +40,11 @@ export const startUpdates = async (onChange: (state: UpdateState) => void) => {
       set(IDLE);
     }
   });
-  const check = () => autoUpdater.checkForUpdates().catch(() => null);
+  const check = () =>
+    autoUpdater.checkForUpdates().catch((error: unknown) => {
+      console.error(`update check failed: ${String(error)}`);
+      return null;
+    });
   await check();
   setInterval(check, CHECK_EVERY_MS);
 };

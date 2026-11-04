@@ -47,7 +47,9 @@ export const createSlackView = ({
     await Promise.all([
       slack.session.clearStorageData(),
       slack.session.clearCache(),
-    ]).catch(() => undefined);
+    ]).catch((error: unknown) =>
+      console.error(`slack storage not cleared: ${String(error)}`)
+    );
   };
 
   const prepareSignIn = (domain: string | null) => {
