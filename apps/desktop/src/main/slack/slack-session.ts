@@ -3,6 +3,7 @@ import { type Session, session } from "electron";
 import { browserAgent, readOnlyBlocks, signInBlocks } from "./request-policy";
 
 export const SLACK_PARTITION = "persist:slack";
+export const SLACK_ORIGIN = "https://app.slack.com";
 const DESKTOP_HEADER = "x-avazal-desktop";
 const WEBSOCKET_SCHEME = /^wss:/;
 
@@ -65,8 +66,6 @@ export const openSlackSession = (): SlackSession => {
   guardRequests(slack, marker);
   return slack;
 };
-
-const SLACK_ORIGIN = "https://app.slack.com";
 
 export const socketHeaders = async (slack: SlackSession, url: string) => {
   const cookies = await slack.session.cookies.get({

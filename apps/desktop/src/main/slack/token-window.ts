@@ -1,7 +1,7 @@
 import type { BrowserWindow } from "electron";
 import { slackTeams } from "./local-config";
 import { isSlackPage } from "./request-policy";
-import type { SlackSession } from "./slack-session";
+import { SLACK_ORIGIN, type SlackSession } from "./slack-session";
 import {
   delay,
   destroyWindow,
@@ -10,7 +10,6 @@ import {
   slackWindow,
 } from "./slack-window";
 
-const SLACK_ORIGIN = "https://app.slack.com";
 const SLACK_CLIENT_URL = `${SLACK_ORIGIN}/client`;
 const SLACK_STATIC_URL = `${SLACK_ORIGIN}/robots.txt`;
 const CONFIG_EXPR = `location.origin === ${JSON.stringify(SLACK_ORIGIN)} ? localStorage.getItem('localConfig_v2') : null`;

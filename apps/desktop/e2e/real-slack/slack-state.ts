@@ -38,7 +38,7 @@ export const readSlackState = (name: string): SlackState => {
   return JSON.parse(raw) as SlackState;
 };
 
-const cookieHeader = (state: SlackState) =>
+export const slackCookieHeader = (state: SlackState) =>
   state.cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
 
 const MAX_REDIRECTS = 8;
@@ -50,7 +50,7 @@ const slackPage = async (state: SlackState, url: string) => {
       redirect: "manual",
       headers: {
         accept: "text/html",
-        cookie: cookieHeader(state),
+        cookie: slackCookieHeader(state),
         "user-agent": state.userAgent,
       },
     });
@@ -71,8 +71,6 @@ const bootToken = async (state: SlackState) =>
 export const slackToken = async (state: SlackState) =>
   state.token ?? (await bootToken(state));
 
-export const slackCookieHeader = cookieHeader;
-
 export const checkSlackState = async (state: SlackState) => {
   const token = await slackToken(state);
   if (token === null) {
@@ -83,7 +81,10 @@ export const checkSlackState = async (state: SlackState) => {
   }
   const response = await fetch("https://slack.com/api/auth.test", {
     method: "POST",
-    headers: { cookie: cookieHeader(state), "user-agent": state.userAgent },
+    headers: {
+      cookie: slackCookieHeader(state),
+      "user-agent": state.userAgent,
+    },
     body: new URLSearchParams({ token }),
   });
   const auth = (await response.json()) as {
@@ -98,7 +99,10 @@ export const checkSlackState = async (state: SlackState) => {
   }
   const profile = await fetch("https://slack.com/api/users.info", {
     method: "POST",
-    headers: { cookie: cookieHeader(state), "user-agent": state.userAgent },
+    headers: {
+      cookie: slackCookieHeader(state),
+      "user-agent": state.userAgent,
+    },
     body: new URLSearchParams({ token, user: auth.user_id ?? "" }),
   }).then(
     (reply) =>
