@@ -86,7 +86,15 @@ test("company comes from a work domain, never a free mail one", () => {
     work: companyFromDomain("maya@mail.northwind-capital.com"),
     uk: companyFromDomain("tom@acme.co.uk"),
     free: companyFromDomain("friend@gmail.com"),
-  }).toEqual({ work: "Northwind Capital", uk: "Acme", free: null });
+    freeFamily: companyFromDomain("friend@gmx.de"),
+    freeRegional: companyFromDomain("friend@yahoo.co.uk"),
+  }).toEqual({
+    work: "Northwind Capital",
+    uk: "Acme",
+    free: null,
+    freeFamily: null,
+    freeRegional: null,
+  });
 });
 
 const OWNER = "olive@acme.test";

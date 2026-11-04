@@ -1,29 +1,15 @@
+import { emailDomain, isFreeEmailDomain } from "@avazal/schema/email-domain";
+
 const AUTOMATED_LOCAL =
   /^(no-?reply|do-?not-?reply|notifications?|mailer-daemon|bounces?|postmaster)([+.-]|$)/;
-
-const FREE_MAIL = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "yahoo.com",
-  "icloud.com",
-  "me.com",
-  "aol.com",
-  "proton.me",
-  "protonmail.com",
-  "fastmail.com",
-  "hey.com",
-]);
 
 export const normalizeAddress = (address: string) =>
   address.trim().toLowerCase();
 
-export const domainOf = (address: string) =>
-  normalizeAddress(address).split("@")[1] ?? "";
+export const domainOf = (address: string) => emailDomain(address) ?? "";
 
-export const isFreeMail = (domain: string) => FREE_MAIL.has(domain);
+export const isWorkDomain = (domain: string) =>
+  domain !== "" && !isFreeEmailDomain(domain);
 
 export interface Candidate {
   readonly address: string;
@@ -56,6 +42,7 @@ export const eligibility = (candidate: Candidate): Eligibility => {
   const domain = domainOf(address);
   return {
     _tag: "Eligible",
-    internal: !isFreeMail(domain) && owners.some((o) => domainOf(o) === domain),
+    internal:
+      isWorkDomain(domain) && owners.some((o) => domainOf(o) === domain),
   };
 };

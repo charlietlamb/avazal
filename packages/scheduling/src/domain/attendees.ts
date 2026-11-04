@@ -1,6 +1,6 @@
 import {
   domainOf,
-  isFreeMail,
+  isWorkDomain,
   normalizeAddress,
 } from "@avazal/contacts/eligibility";
 
@@ -14,11 +14,7 @@ export const splitAttendees = (
   ownAddresses: readonly string[]
 ): AttendeeSplit => {
   const own = new Set(ownAddresses.map(normalizeAddress));
-  const workspaces = new Set(
-    [...own]
-      .map(domainOf)
-      .filter((domain) => domain !== "" && !isFreeMail(domain))
-  );
+  const workspaces = new Set([...own].map(domainOf).filter(isWorkDomain));
   const others = [...new Set(attendees.map(normalizeAddress))].filter(
     (address) => !own.has(address)
   );

@@ -1,5 +1,5 @@
 import type { Interaction, Strength } from "@avazal/schema/contacts";
-import { domainOf, isFreeMail } from "./eligibility";
+import { domainOf, isWorkDomain } from "./eligibility";
 import { typicalReplyHours } from "./reply-speed";
 import { strength } from "./strength";
 
@@ -35,7 +35,7 @@ const titleCase = (label: string) =>
 
 export const companyFromDomain = (address: string) => {
   const domain = domainOf(address);
-  if (domain === "" || isFreeMail(domain)) {
+  if (!isWorkDomain(domain)) {
     return null;
   }
   const labels = domain.split(".");

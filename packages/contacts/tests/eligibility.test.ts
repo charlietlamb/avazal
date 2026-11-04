@@ -64,3 +64,31 @@ test("someone the user met is eligible without any email", () => {
     internal: false,
   });
 });
+
+test.each([
+  ["friend@gmx.de", "olive@gmx.de"],
+  ["friend@yahoo.co.uk", "olive@yahoo.co.uk"],
+  ["friend@outlook.de", "olive@outlook.de"],
+])("sharing the free mail domain of %s does not make someone internal", (address, ownerAddress) => {
+  expect(
+    eligibility({
+      address,
+      ownerAddresses: [ownerAddress],
+      wroteTo: true,
+      met: false,
+      bulk: false,
+    })
+  ).toEqual({ _tag: "Eligible", internal: false });
+});
+
+test("addresses without a usable domain are never internal", () => {
+  expect(
+    eligibility({
+      address: "friend@localhost",
+      ownerAddresses: ["olive@localhost"],
+      wroteTo: true,
+      met: false,
+      bulk: false,
+    })
+  ).toEqual({ _tag: "Eligible", internal: false });
+});
