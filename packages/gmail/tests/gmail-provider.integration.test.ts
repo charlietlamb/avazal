@@ -562,7 +562,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
 
 it.layer(ProviderHarness)("GmailProviderLive after revocation", (it) => {
   it.effect(
-    "degrades on a failed refresh and requires reauth after fifteen minutes",
+    "degrades on a failed refresh and requires reauth after three failures and fifteen minutes",
     () =>
       Effect.gen(function* () {
         const fake = yield* GmailFake;
@@ -596,10 +596,12 @@ it.layer(ProviderHarness)("GmailProviderLive after revocation", (it) => {
         connections.control.fail(sub);
         const first = yield* profileOutcome;
         const afterFirst = yield* statusNow;
+        const retried = [yield* profileOutcome, yield* profileOutcome];
         yield* TestClock.adjust(Duration.minutes(15));
         const later = yield* profileOutcome;
 
         expect([first, afterFirst]).toEqual(["Transient", "Degraded"]);
+        expect(retried).toEqual(["Transient", "Transient"]);
         expect([later, yield* statusNow]).toEqual([
           "AuthRevoked",
           "ReauthRequired",
