@@ -47,17 +47,22 @@ export const realChatWorkspaces = (organizationId: string): SQL | undefined =>
 export const refuseRealConnections = (organizationId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const [mail, chat] = yield* Effect.promise(() =>
-      Promise.all([
-        db
-          .selectDistinct({ provider: mailAccount.provider })
-          .from(mailAccount)
-          .where(realMailboxes(organizationId)),
-        db
-          .selectDistinct({ provider: chatWorkspace.provider })
-          .from(chatWorkspace)
-          .where(realChatWorkspaces(organizationId)),
-      ])
+    const [mail, chat] = yield* Effect.all(
+      [
+        Effect.promise(() =>
+          db
+            .selectDistinct({ provider: mailAccount.provider })
+            .from(mailAccount)
+            .where(realMailboxes(organizationId))
+        ),
+        Effect.promise(() =>
+          db
+            .selectDistinct({ provider: chatWorkspace.provider })
+            .from(chatWorkspace)
+            .where(realChatWorkspaces(organizationId))
+        ),
+      ],
+      { concurrency: 2 }
     );
     const providers = [...mail, ...chat].map((row) => row.provider);
     if (providers.length > 0) {
