@@ -15,7 +15,8 @@ import { useState } from "react";
 import { MailLink } from "@/components/mail/mail-link";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { contactFacts, contactRole } from "@/contacts/contact-facts";
-import { contactDetailQuery, useUpdateContact } from "@/contacts/contacts-api";
+import { useUpdateContact } from "@/contacts/contacts-mutations";
+import { contactDetailQuery } from "@/contacts/contacts-queries";
 import { listTime } from "@/mail/mail-time";
 
 const PLACEHOLDER: ContactDetail = {

@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useState } from "react";
 import {
-  contactSuggestionsQuery,
-  contactsListQuery,
   contactsMatching,
   needsServerMatches,
   withServerMatches,
-} from "@/contacts/contacts-api";
+} from "@/contacts/contact-matches";
+import {
+  contactSuggestionsQuery,
+  contactsListQuery,
+} from "@/contacts/contacts-queries";
 import type { Address } from "@/mail/addresses";
 import {
   recipientKeyAction,

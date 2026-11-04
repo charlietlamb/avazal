@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshCalendar } from "@/calendar/calendar-queries";
-import { CONTACTS_KEY } from "@/contacts/contacts-api";
+import { CONTACTS_KEY } from "@/contacts/contacts-queries";
 import { connectEventStream, reconnectDelay } from "@/lib/event-stream";
 import { mailFeed } from "@/mail/mail-feed";
 import { mailRefresher } from "@/mail/refresh-after-actions";

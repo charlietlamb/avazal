@@ -1,6 +1,6 @@
 import type { ContactSummary } from "@avazal/schema/contacts";
 import { useQuery } from "@tanstack/react-query";
-import { contactsListQuery } from "@/contacts/contacts-api";
+import { contactsListQuery } from "@/contacts/contacts-queries";
 
 const NO_PHOTOS: ReadonlyMap<string, string> = new Map();
 

@@ -3,7 +3,7 @@ import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { cachedSuggestions } from "@/contacts/contacts-api";
+import { cachedSuggestions } from "@/contacts/contacts-queries";
 import { recipientNames } from "@/mail/addresses";
 import { commitTyped, type RecipientPlan } from "@/mail/compose-send";
 

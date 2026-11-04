@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { SidebarPerson } from "@/components/mail/sidebar-person";
 import { ContactCard } from "@/contacts/contact-card";
-import { contactsListQuery } from "@/contacts/contacts-api";
+import { contactsListQuery } from "@/contacts/contacts-queries";
 import { inboxQuery } from "@/mail/mail-queries";
 import { groupPeople } from "@/mail/sidebar-people";
 

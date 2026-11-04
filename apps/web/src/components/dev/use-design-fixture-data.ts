@@ -11,7 +11,7 @@ import {
 } from "@/components/dev/design-preview";
 import type { FixtureState } from "@/components/dev/dev-states";
 import type { FixtureEdits } from "@/components/dev/mail-fixture-edits";
-import { contactsListQuery } from "@/contacts/contacts-api";
+import { contactsListQuery } from "@/contacts/contacts-queries";
 import { DEVICE_SESSIONS_KEY } from "@/lib/use-device-accounts";
 import { FOLDER_ORDER } from "@/mail/folders";
 import {

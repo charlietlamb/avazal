@@ -4,7 +4,7 @@ import { useStore } from "@tanstack/react-form";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { cachedSuggestions } from "@/contacts/contacts-api";
+import { cachedSuggestions } from "@/contacts/contacts-queries";
 import type { ErrorMeta } from "@/errors/error-policy";
 import { isNotFound } from "@/lib/api";
 import { browserTimeZone } from "@/lib/browser-time-zone";

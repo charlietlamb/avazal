@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { ContactId, ContactSummary } from "@avazal/schema/contacts";
-import { contactsMatching, withServerMatches } from "@/contacts/contacts-api";
+import {
+  contactsMatching,
+  withServerMatches,
+} from "@/contacts/contact-matches";
 
 const contact = (
   name: string,
