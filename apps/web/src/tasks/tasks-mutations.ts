@@ -1,19 +1,10 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
-import type {
-  FieldValue,
-  Task,
-  TaskSource,
-  TaskView,
-} from "@avazal/schema/tasks";
+import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import {
-  type TaskSourceKey,
-  tasksKey,
-  taskViewKey,
-} from "@/tasks/tasks-queries";
+import { type TaskSourceKey, tasksKey } from "@/tasks/tasks-queries";
 
 interface ValueVars {
   readonly fieldId: string;
@@ -117,19 +108,4 @@ export function useTaskMutations(key: TaskSourceKey, service: string) {
         values,
       }),
   };
-}
-
-export function useSaveTaskView(key: TaskSourceKey) {
-  const backend = useSurfacesBackend();
-  const queryClient = useQueryClient();
-  const queryKey = taskViewKey(key);
-  const mutation = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: (view: TaskView) =>
-      backend.saveTaskView(key.conversationId, key.fileId, view),
-    onMutate: (view) => {
-      queryClient.setQueryData(queryKey, view);
-    },
-  });
-  return (view: TaskView) => mutation.mutate(view);
 }

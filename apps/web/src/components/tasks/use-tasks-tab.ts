@@ -19,7 +19,8 @@ import type {
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
 import { type AppliedView, applyView } from "@/tasks/apply-view";
-import { useSaveTaskView, useTaskMutations } from "@/tasks/tasks-mutations";
+import { useSaveTaskView } from "@/tasks/task-view-mutations";
+import { useTaskMutations } from "@/tasks/tasks-mutations";
 import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 import { isoDay } from "@/tasks/value-input";
 import { clearFilters } from "@/tasks/view-edits";
