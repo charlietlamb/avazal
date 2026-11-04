@@ -36,7 +36,6 @@ import {
   eventually,
   ServicesHarness,
   TEST_OUTBOX_CONFIG,
-  wait,
 } from "./worker-harness";
 
 interface Sender {
@@ -140,6 +139,16 @@ const callsSince = (before: number) =>
 const lookup = (messageId: string) =>
   `GET /messages?q=rfc822msgid:${messageId}&includeSpamTrash=true&maxResults=1`;
 
+const fromNow = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.flatMap(Clock.currentTimeMillis, (start) =>
+    Effect.zipRight(TestClock.setTime(start), effect).pipe(
+      Effect.provide(TestContext.TestContext)
+    )
+  );
+
+const justPast = (duration: Duration.Duration) =>
+  Duration.sum(duration, Duration.millis(1));
+
 const gmailSender = onceConnected("outbox");
 const revokedSender = onceConnected("outbox-revoked");
 const composeSender = onceConnected("outbox-compose");
@@ -224,16 +233,24 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
         const repository = yield* OutboxRepository;
         const { email, outboxId } = yield* enqueue(sender, "crash");
         const callsBefore = (yield* gmailCalls).length;
-        const claimedAt = new Date(yield* Clock.currentTimeMillis);
-        const claimed = yield* repository.claim(outboxId, claimedAt, claimedAt);
-        yield* (yield* MailProvider)
-          .mailbox(sender.accountId, "realtime")
-          .send({ ...email, attachments: [] })
-          .pipe(Effect.orDie);
-
-        yield* wait(Duration.toMillis(TEST_OUTBOX_CONFIG.lease) + 100);
-        const swept = yield* outbox.sweep();
-        yield* outbox.deliver(outboxId);
+        const { claimed, swept } = yield* fromNow(
+          Effect.gen(function* () {
+            const claimedAt = new Date(yield* Clock.currentTimeMillis);
+            const claim = yield* repository.claim(
+              outboxId,
+              claimedAt,
+              claimedAt
+            );
+            yield* (yield* MailProvider)
+              .mailbox(sender.accountId, "realtime")
+              .send({ ...email, attachments: [] })
+              .pipe(Effect.orDie);
+            yield* TestClock.adjust(justPast(TEST_OUTBOX_CONFIG.lease));
+            const sweptRows = yield* outbox.sweep();
+            yield* wakingSleeps(outbox.deliver(outboxId));
+            return { claimed: claim, swept: sweptRows };
+          })
+        );
         const row = yield* outboxRow(outboxId);
         const delivered = yield* sentWithMessageId(email.messageId);
 
@@ -624,24 +641,36 @@ it.live(ServicesHarness, 90_000)("Compose through the outbox", (it) => {
           attachments: [],
         });
         const { outboxId } = yield* compose.send(sender.owner, draft.id, {});
-        const now = new Date(yield* Clock.currentTimeMillis);
-        yield* repository.claim(outboxId, now, now);
-        yield* repository.finish(
-          { id: outboxId, accountId: sender.accountId, claimedAt: now },
-          { providerMessageId: "gm-crashed", providerThreadId: "gm-thread" },
-          now
-        );
-        const beforeSweep = yield* Effect.either(
-          compose.get(sender.owner, draft.id)
-        );
-        yield* outbox.sweep();
-        const withinGrace = yield* Effect.either(
-          compose.get(sender.owner, draft.id)
-        );
-        yield* wait(300);
-        yield* outbox.sweep();
-        const afterSweep = yield* Effect.flip(
-          compose.get(sender.owner, draft.id)
+        const { beforeSweep, withinGrace, afterSweep } = yield* fromNow(
+          Effect.gen(function* () {
+            const now = new Date(yield* Clock.currentTimeMillis);
+            yield* repository.claim(outboxId, now, now);
+            yield* repository.finish(
+              { id: outboxId, accountId: sender.accountId, claimedAt: now },
+              {
+                providerMessageId: "gm-crashed",
+                providerThreadId: "gm-thread",
+              },
+              now
+            );
+            const before = yield* Effect.either(
+              compose.get(sender.owner, draft.id)
+            );
+            yield* outbox.sweep();
+            const within = yield* Effect.either(
+              compose.get(sender.owner, draft.id)
+            );
+            yield* TestClock.adjust(justPast(TEST_OUTBOX_CONFIG.settleGrace));
+            yield* outbox.sweep();
+            const after = yield* Effect.flip(
+              compose.get(sender.owner, draft.id)
+            );
+            return {
+              beforeSweep: before,
+              withinGrace: within,
+              afterSweep: after,
+            };
+          })
         );
 
         expect([beforeSweep._tag, withinGrace._tag]).toEqual([
