@@ -1,7 +1,6 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { clearConnectPending, connectPending } from "@/chat/connect-pending";
-import { signInToSlack } from "@/chat/slack-sign-in";
-import { desktop } from "@/lib/desktop";
+import { refreshSlackImport, signInToSlack } from "@/chat/slack-sign-in";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
 
 const IGNORE = () => undefined;
@@ -31,7 +30,7 @@ export const noteWorkspaces = (
   }
   const linking = connectPending();
   clearConnectPending();
-  desktop?.invoke("refreshSlackImport", null).catch(IGNORE);
+  refreshSlackImport();
   if (linking === null) {
     return;
   }

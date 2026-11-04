@@ -8,7 +8,8 @@ import { SettingsNotice } from "@/components/settings/settings-notice";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { ChannelImportList } from "@/components/settings/slack-import/channel-import-list";
-import { useSlackImport } from "@/settings/use-slack-import";
+import { useSlackImportActions } from "@/settings/use-slack-import-actions";
+import { useSlackImportData } from "@/settings/use-slack-import-data";
 
 const MODE_LABELS: Record<ImportMode, string> = {
   all: "All channels",
@@ -16,7 +17,8 @@ const MODE_LABELS: Record<ImportMode, string> = {
 };
 
 export function SlackImportSection() {
-  const slackImport = useSlackImport();
+  const slackImport = useSlackImportData();
+  const actions = useSlackImportActions(slackImport.workspaceId);
   const { settings, slack, workspaceId } = slackImport;
   const names = Object.fromEntries(
     slack.map((connection) => [
@@ -64,7 +66,7 @@ export function SlackImportSection() {
                   <OptionSelect
                     label={(value) => MODE_LABELS[value]}
                     name="Import history from"
-                    onChange={slackImport.setMode}
+                    onChange={actions.setMode}
                     options={["selected", "all"] as const}
                     value={data.mode}
                   />
@@ -72,12 +74,12 @@ export function SlackImportSection() {
               </List.Row>
             </SettingsCard>
             <ChannelImportList
-              joining={slackImport.joining ?? null}
+              joining={actions.joining ?? null}
               loading={slackImport.syncing}
               mode={data.mode}
-              onJoin={(row) => slackImport.join(row.conversationId)}
+              onJoin={(row) => actions.join(row.conversationId)}
               onToggle={(row, enabled) =>
-                slackImport.setChannel({
+                actions.setChannel({
                   conversationId: row.conversationId,
                   enabled,
                 })
