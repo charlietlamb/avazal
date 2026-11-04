@@ -7,6 +7,7 @@ import type {
 } from "@avazal/schema/desktop";
 import { Cause, Effect, type Layer, type ManagedRuntime, Stream } from "effect";
 import type { ApiResult } from "../protocol";
+import { gateFullSync } from "./full-sync-gate";
 import type { FullSyncSwitch } from "./full-sync-switch";
 import { SlackImport } from "./import";
 import { ImportApi } from "./import-api";
@@ -20,8 +21,6 @@ type SlackImportShape = typeof SlackImport.Service;
 type SlackRuntime = ReturnType<typeof makeSlackRuntime>;
 type SlackServices = ManagedRuntime.ManagedRuntime.Context<SlackRuntime>;
 
-const NO_TOKEN = Promise.resolve(null);
-
 export const makeDesktopSlack = ({
   view,
   api,
@@ -33,14 +32,9 @@ export const makeDesktopSlack = ({
   readonly emit: (statuses: SlackImportStatuses) => void;
   readonly fullSync: FullSyncSwitch;
 }) => {
-  const gated: SlackView = {
-    ...view,
-    token: (teamId) =>
-      fullSync.offTeam(teamId) ? NO_TOKEN : view.token(teamId),
-    refresh: (teamId) =>
-      fullSync.offTeam(teamId) ? NO_TOKEN : view.refresh(teamId),
-  };
-  const runtime = api.then((layer) => makeSlackRuntime(gated, layer));
+  const runtime = api.then((layer) =>
+    makeSlackRuntime(gateFullSync(view, fullSync), layer)
+  );
   let statuses: SlackImportStatuses = [];
 
   const ready = Effect.tryPromise(() => runtime);
