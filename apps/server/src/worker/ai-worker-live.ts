@@ -4,6 +4,7 @@ import { DraftReply } from "@avazal/ai/draft-reply";
 import { decodeAiJob } from "@avazal/ai/jobs";
 import { type Delivery, Outcome } from "@avazal/jobs";
 import { Effect, Layer, Match } from "effect";
+import { finishWhenScopeDestroyed } from "./destroyed-scope";
 
 export const AiWorkerLive = Layer.scopedDiscard(
   Effect.gen(function* () {
@@ -20,7 +21,7 @@ export const AiWorkerLive = Layer.scopedDiscard(
           Draft: (draft) => drafts.run(draft),
         }).pipe(Effect.annotateLogs({ job: job._tag }));
         return Outcome.Done();
-      });
+      }).pipe(finishWhenScopeDestroyed);
 
     yield* Effect.forEach(Object.values(queue), (lane) =>
       Effect.forkScoped(lane.consume(run))
