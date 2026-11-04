@@ -8,7 +8,7 @@ import { ConnectChat } from "@avazal/chat-sync/connect-chat";
 import { makeMailAccountHooks } from "@avazal/mail/connect-mailbox";
 import { Cause, Effect, Exit, Layer, Runtime } from "effect";
 
-const makeChatAccountHooks = Effect.gen(function* () {
+export const makeChatAccountHooks = Effect.gen(function* () {
   const connect = yield* ConnectChat;
   const runtime = yield* Effect.runtime<never>();
   const link = async (
