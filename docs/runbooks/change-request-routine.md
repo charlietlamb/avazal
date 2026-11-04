@@ -105,7 +105,7 @@ Fix failures your change caused and rerun. If a failure comes from the environme
 
 ## Pull request
 
-- Stage only the files you changed (`git add <paths>`, never `git add -A`), then commit with a short, plain message describing the change.
+- Stage only the files you changed (`git add <paths>`, never `git add -A`), then commit with a short, plain message describing the change. The pre-commit hook reruns every check, so give the commit the same long timeout and never skip the hook.
 - Push the branch and open a pull request against `main`.
 - Title: what changed, in plain words (e.g. "Add Copy link to the message menu").
 - Body:
