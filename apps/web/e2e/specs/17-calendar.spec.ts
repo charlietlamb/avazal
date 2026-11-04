@@ -25,6 +25,7 @@ const LANES = process.env.E2E_LANES_DIR ?? "test-results/calendar-lanes";
 const ASK = `Planning sync ${STAMP}`;
 const DAY_MS = 86_400_000;
 const ELEVEN = /11:00/;
+const DAY_VIEW = /view=day/;
 
 const lane = (page: Page, name: string) =>
   page.screenshot({ path: `${LANES}/${name}.png` });
@@ -323,6 +324,23 @@ test("lane 10: loading and paging the week shifts nothing", async () => {
   const shifts = await takeShifts(page);
   expect(layoutScore(shifts), shiftReport(shifts)).toBe(0);
   await lane(page, "cls");
+});
+
+test("lane 11: switching the week to one day moves nothing that stays", async () => {
+  await recordShifts(page);
+  await openCalendar(page, THIS_THURSDAY);
+  await expect(block(page, "Standup")).toBeVisible();
+  await settle(page);
+  await takeShifts(page);
+  const views = page.getByRole("group", { name: "Calendar view" });
+  await views.getByRole("button", { name: "Day" }).click();
+  await expect(page).toHaveURL(DAY_VIEW);
+  await settle(page);
+  const shifts = await takeShifts(page);
+  const moved = shifts.reduce((total, shift) => total + shift.value, 0);
+  expect(moved, shiftReport(shifts)).toBe(0);
+  await views.getByRole("button", { name: "Week" }).click();
+  await settle(page);
 });
 
 test("lane 8: without a calendar grant the page says how to connect", async ({
