@@ -1,6 +1,7 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { acknowledgements } from "./deliverability";
+import { OptionalViewerTimeZone } from "./time-zone";
 
 export const OutboxId = Schema.TemplateLiteral("mout_", Schema.String).pipe(
   Schema.brand("OutboxId")
@@ -54,7 +55,7 @@ export type OutboxUpdate = typeof OutboxUpdate.Type;
 export const SendOptions = Schema.Struct({
   sendAt: Schema.optional(Schema.Date),
   acknowledged: acknowledgements,
-  timeZone: Schema.optional(Schema.String),
+  timeZone: OptionalViewerTimeZone,
 });
 export type SendOptions = typeof SendOptions.Type;
 

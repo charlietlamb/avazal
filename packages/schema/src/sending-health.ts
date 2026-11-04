@@ -11,11 +11,12 @@ import { InvalidRecipients, NoMailbox } from "./mail";
 import { ComposeDraftId, ReplyRequest } from "./mail-ai";
 import { Authentication } from "./principal";
 import { InvalidSender } from "./send-as";
+import { OptionalViewerTimeZone } from "./time-zone";
 
 export const VerdictRequest = Schema.Union(
   Schema.TaggedStruct("compose", {
     composeId: ComposeDraftId,
-    timeZone: Schema.optional(Schema.String),
+    timeZone: OptionalViewerTimeZone,
   }),
   Schema.TaggedStruct("reply", { threadId: Schema.String, reply: ReplyRequest })
 );
@@ -32,7 +33,7 @@ export type WarmUpRequest = typeof WarmUpRequest.Type;
 
 const DomainPath = Schema.Struct({ domain: Schema.String });
 const TimeZoneParams = Schema.Struct({
-  timeZone: Schema.optional(Schema.String),
+  timeZone: OptionalViewerTimeZone,
 });
 
 export class SendingHealthApi extends HttpApiGroup.make("sendingHealth")

@@ -40,6 +40,7 @@ import {
   SendLimitReached,
   SendNeedsConfirmation,
 } from "./send-errors";
+import { OptionalViewerTimeZone } from "./time-zone";
 
 export const MailHint = Schema.Struct({
   accountId: Schema.String,
@@ -298,7 +299,7 @@ export class NoMailbox extends Schema.TaggedError<NoMailbox>()(
 const ComposePath = Schema.Struct({ composeId: ComposeDraftId });
 
 export const ForwardRequest = Schema.Struct({
-  timeZone: Schema.optional(Schema.String),
+  timeZone: OptionalViewerTimeZone,
 });
 export type ForwardRequest = typeof ForwardRequest.Type;
 

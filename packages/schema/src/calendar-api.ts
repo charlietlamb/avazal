@@ -9,13 +9,9 @@ import {
 } from "./calendar";
 import { ServerUnreachable } from "./errors";
 import { Authentication } from "./principal";
-import { isKnownTimeZone } from "./time-zone";
+import { ViewerTimeZone } from "./time-zone";
 
 const MAX_RANGE_MS = 62 * 86_400_000;
-
-export const ViewerTimeZone = Schema.String.pipe(
-  Schema.filter(isKnownTimeZone, { message: () => "unknown time zone" })
-);
 
 export const CalendarRange = Schema.Struct({
   from: Schema.Date,

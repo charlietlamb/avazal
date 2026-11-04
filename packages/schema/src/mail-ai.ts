@@ -3,6 +3,7 @@ import { Attachment, ReceivedAttachment } from "./attachment";
 import { acknowledgements, DeliveryFailureView } from "./deliverability";
 import { HeldReason, OutboxId, OutboxStatus } from "./outbox";
 import { EmailAddress, RecipientInput, RecipientLine } from "./recipient";
+import { OptionalViewerTimeZone } from "./time-zone";
 
 export const Probability = Schema.Number.pipe(
   Schema.between(0, 1),
@@ -308,7 +309,7 @@ export const ReplyRequest = Schema.Struct({
   gapValues: Schema.Record({ key: Schema.String, value: Schema.String }),
   sendAt: Schema.optional(Schema.Date),
   acknowledged: acknowledgements,
-  timeZone: Schema.optional(Schema.String),
+  timeZone: OptionalViewerTimeZone,
   attachments: Schema.optional(Schema.Array(Attachment)),
 });
 export type ReplyRequest = typeof ReplyRequest.Type;
