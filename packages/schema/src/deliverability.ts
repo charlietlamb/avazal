@@ -155,12 +155,7 @@ export const SendVerdict = Schema.Struct({
 });
 export type SendVerdict = typeof SendVerdict.Type;
 
-export const Capability = Schema.Literal(
-  "mail",
-  "postmaster",
-  "calendar",
-  "contacts"
-);
+export const Capability = Schema.Literal("mail", "postmaster", "calendar");
 export type Capability = typeof Capability.Type;
 
 const IDENTITY_SCOPES = ["openid", "email", "profile"] as const;
@@ -174,10 +169,6 @@ const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
   calendar: [
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/calendar.readonly",
-  ],
-  contacts: [
-    "https://www.googleapis.com/auth/contacts.readonly",
-    "https://www.googleapis.com/auth/contacts.other.readonly",
   ],
 };
 

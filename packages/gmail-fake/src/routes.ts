@@ -11,7 +11,6 @@ import {
 } from "./consent";
 import type { Mailbox, StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
-import { handlePeople, isPeoplePath, type PeopleState } from "./people";
 import { handlePostmaster, type PostmasterState } from "./postmaster";
 import {
   historyResource,
@@ -54,7 +53,6 @@ export interface FakeState {
   latencyMs: number;
   readonly logRequests: boolean;
   readonly mailbox: Mailbox;
-  readonly people: PeopleState;
   readonly postmaster: PostmasterState;
   rateLimitedUntil: number | undefined;
   readonly requests: FakeRequest[];
@@ -686,9 +684,7 @@ const googleApi = (
     );
   }
   return guarded(state, request, now, async () =>
-    isPeoplePath(url.pathname)
-      ? handlePeople(state.people, request, url)
-      : await handleCalendar(state.calendar, request, url, now)
+    handleCalendar(state.calendar, request, url, now)
   );
 };
 
@@ -739,7 +735,7 @@ export const handle = (state: FakeState, request: Request, now: number) => {
     }
     return guarded(state, request, now, () => uploadSend(state, request, now));
   }
-  if (isCalendarPath(url.pathname) || isPeoplePath(url.pathname)) {
+  if (isCalendarPath(url.pathname)) {
     return googleApi(state, request, url, now);
   }
   if (url.pathname.startsWith(API_PREFIX)) {

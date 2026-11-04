@@ -1,3 +1,4 @@
+import { scopesFor } from "@avazal/schema/deliverability";
 import { expect, type Page, test } from "@playwright/test";
 import { gmailControl, threadRow, toasts } from "../support";
 
@@ -59,7 +60,14 @@ test("a fresh account opens on mail home with one way forward: Connect Gmail", a
 
 test("Connect Gmail runs the Google consent, returns home and the first thread arrives", async () => {
   await gmailControl("/sign-in-as", { email: GMAIL });
+  const consent = page.waitForRequest((request) =>
+    request.url().includes("/o/oauth2/v2/auth")
+  );
   await page.getByRole("button", { name: "Connect Gmail" }).click();
+  const requested = new URL((await consent).url()).searchParams.get("scope");
+  expect((requested ?? "").split(" ").toSorted()).toEqual(
+    [...scopesFor(["mail", "calendar"])].toSorted()
+  );
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
     0

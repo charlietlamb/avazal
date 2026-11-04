@@ -35,8 +35,8 @@ const SECTIONS: readonly LegalSection[] = [
           the next section.
         </li>
         <li>
-          Google Calendar, Google Contacts and Gmail Postmaster Tools data, only
-          if you choose to connect them, as described below.
+          Google Calendar and Gmail Postmaster Tools data, only if you choose to
+          connect them, as described below.
         </li>
         <li>
           Usage and technical information: log data such as IP address, browser
@@ -80,13 +80,14 @@ const SECTIONS: readonly LegalSection[] = [
     ),
   },
   {
-    heading: "How we use Calendar, Contacts and Postmaster data",
+    heading: "How we use Calendar and Postmaster data",
     body: (
       <>
         <p>
-          These permissions are optional. Avazal asks for each one only when you
-          turn on the feature that needs it, and you can disconnect it at any
-          time.
+          Calendar access is requested when you connect Gmail, and you can
+          untick it on Google's consent screen. Postmaster access is requested
+          only when you turn on Sending health. You can revoke either at any
+          time from your Google Account permissions.
         </p>
         <ul>
           <li>
@@ -95,12 +96,6 @@ const SECTIONS: readonly LegalSection[] = [
             times to show your calendar and suggest meeting times in drafts. We
             create, hold and update events only when you offer or accept a time,
             and send invitations only when you confirm.
-          </li>
-          <li>
-            Google Contacts (<code>contacts.readonly</code> and{" "}
-            <code>contacts.other.readonly</code>): we read names, email
-            addresses and organizations to suggest recipients as you type and to
-            show who you are writing to. We never change your contacts.
           </li>
           <li>
             Gmail Postmaster Tools (<code>postmaster.domain</code> and{" "}
@@ -152,9 +147,9 @@ const SECTIONS: readonly LegalSection[] = [
           </li>
           <li>
             AI model providers, which process email content to generate sorting
-            decisions and drafts. They are contractually prohibited from
-            training their models on your data and from retaining it beyond what
-            is needed to return a result.
+            decisions and drafts. They do not train their models on your data.
+            They may keep it for a limited time, such as up to 30 days, to
+            operate and secure their service.
           </li>
           <li>
             Email delivery providers, for account and notification emails.

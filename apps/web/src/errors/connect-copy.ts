@@ -53,10 +53,6 @@ const DENIED_COPY: Record<Capability, ErrorCopy> = {
     title: "Calendar access wasn't granted",
     description: "Mail keeps working. Connect Calendar when you're ready.",
   },
-  contacts: {
-    title: "Contacts access wasn't granted",
-    description: "Mail keeps working. Connect Contacts when you're ready.",
-  },
 };
 
 export const permissionToast = (

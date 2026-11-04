@@ -1,7 +1,6 @@
 import { AuthConfigLive } from "@avazal/auth/config";
 import { OrganizationBrandLive } from "@avazal/auth/organization-brand";
 import { CalendarConfigLive } from "@avazal/calendar/google-calendar";
-import { PeopleConfigLive } from "@avazal/contacts/google-people";
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
@@ -31,7 +30,6 @@ const BaseInfrastructureLive = Layer.mergeAll(
   AuthConfigLive,
   GmailConfigLive,
   CalendarConfigLive,
-  PeopleConfigLive,
   GmailQuotaLive,
   FetchHttpClient.layer,
   JobQueueLive,

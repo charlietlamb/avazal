@@ -1,7 +1,7 @@
 import type { GrantState } from "@avazal/schema/deliverability";
 import type { StatusTone } from "@avazal/ui/lib/badge-styles";
 
-export const MAILBOX_CAPABILITIES = ["calendar", "contacts"] as const;
+export const MAILBOX_CAPABILITIES = ["calendar"] as const;
 export type MailboxCapability = (typeof MAILBOX_CAPABILITIES)[number];
 
 export interface CapabilityRowView {
@@ -16,10 +16,6 @@ const COPY: Record<MailboxCapability, { title: string; description: string }> =
     calendar: {
       title: "Calendar",
       description: "Suggest meeting times and hold them on your calendar.",
-    },
-    contacts: {
-      title: "Contacts",
-      description: "Know who you work with from your Google contacts.",
     },
   };
 

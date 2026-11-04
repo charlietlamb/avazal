@@ -11,9 +11,9 @@ describe("capabilityRowView", () => {
     });
   });
 
-  test("missing contacts asks to connect", () => {
-    expect(capabilityRowView("contacts", "missing")).toMatchObject({
-      title: "Contacts",
+  test("a missing calendar asks to connect", () => {
+    expect(capabilityRowView("calendar", "missing")).toMatchObject({
+      title: "Calendar",
       status: null,
       action: "Connect",
     });

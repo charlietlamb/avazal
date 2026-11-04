@@ -41,7 +41,7 @@ Prefer the smallest spec set that covers the change; the full web suite takes 40
 
 ## How the hermetic stack works
 
-- `apps/web/e2e/stack.sh` starts a private Postgres and moto per run on free ports (`scripts/e2e/services.sh`), seeds data, starts the Gmail/Calendar/People/AI fake, optional Slack fake, server and web. No Docker. Shared Postgres 5433 and LocalStack 4566 are reused when they answer; `E2E_SERVICES=private` forces private ones.
+- `apps/web/e2e/stack.sh` starts a private Postgres and moto per run on free ports (`scripts/e2e/services.sh`), seeds data, starts the Gmail/Calendar/AI fake, optional Slack fake, server and web. No Docker. Shared Postgres 5433 and LocalStack 4566 are reused when they answer; `E2E_SERVICES=private` forces private ones.
 - The offline guard blocks non-loopback traffic from the server, fakes and web and logs `offline guard blocked <how> to <host>`. A block means a stack variable points at a real provider; point it at a fake instead. `E2E_OFFLINE=0` turns it off.
 - `apps/web/e2e/quarantine.txt` lists known failures excluded by default; `E2E_QUARANTINE=only` runs only them. Fixing one means deleting its line. Tags: `@quarantine`, `@real-slack`, `@macos`.
 

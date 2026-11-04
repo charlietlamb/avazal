@@ -13,7 +13,6 @@ import { CalendarConfig } from "@avazal/calendar/google-calendar";
 import { ContactJobsLive } from "@avazal/contacts/contact-jobs";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { ContactReadyMessages } from "@avazal/contacts/contact-ready-messages";
-import { PeopleConfig } from "@avazal/contacts/google-people";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import {
@@ -110,7 +109,6 @@ const FakeConfigs = Layer.effectContext(
         apiKey: Option.some(Redacted.make("test-web-risk-key")),
       }),
       Layer.succeed(PostmasterConfig, { apiUrl: fake.baseUrl }),
-      Layer.succeed(PeopleConfig, { apiUrl: fake.baseUrl }),
       Layer.succeed(CalendarConfig, {
         apiUrl: fake.baseUrl,
         webhookUrl: Option.some(CALENDAR_WEBHOOK),

@@ -13,8 +13,7 @@
     "./contact-ready-messages": "./src/services/contact-ready-messages.ts",
     "./eligibility": "./src/domain/eligibility.ts",
     "./jobs": "./src/domain/jobs.ts",
-    "./google-people": "./src/services/google-people.ts",
-    "./people-sync": "./src/services/people-sync.ts",
+    "./people-cleanup": "./src/services/people-cleanup.ts",
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-calendar": "./src/repositories/sealed-calendar.ts",
     "./sealed-seed": "./tests/sealed-seed.ts",
@@ -33,13 +32,10 @@
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
     "@avazal/schema": "workspace:*",
-    "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@avazal/auth": "workspace:*",
-    "@avazal/gmail-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

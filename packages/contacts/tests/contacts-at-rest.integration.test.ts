@@ -7,11 +7,6 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Option, TestClock, TestContext } from "effect";
 import { contactsByAddress } from "../src/repositories/contacts";
-import {
-  applyPeople,
-  peopleAccount,
-  profilesFor,
-} from "../src/repositories/people";
 import { ContactBook, ContactBookLive } from "../src/services/contact-book";
 import {
   ContactProjection,
@@ -21,7 +16,11 @@ import {
   ContactSearch,
   ContactSearchLive,
 } from "../src/services/contact-search";
-import { insertCalendars, insertEvents } from "./sealed-seed";
+import {
+  insertCalendars,
+  insertEvents,
+  insertPeopleProfiles,
+} from "./sealed-seed";
 import {
   contactsOf,
   hoursAgo,
@@ -136,35 +135,20 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
             private: false,
           },
         ]);
-        const account = yield* Effect.promise(() =>
-          peopleAccount(db, box.accountId)
-        );
-        if (account === undefined) {
-          return yield* Effect.dieMessage("no people account");
-        }
-        yield* applyPeople(
-          db,
-          sealed,
-          account,
-          "connections",
+        yield* insertPeopleProfiles([
           {
-            reset: false,
-            changes: [
-              {
-                _tag: "Upserted",
-                resourceName: "people/c1",
-                profile: {
-                  emails: [ADDRESS],
-                  name: NAME,
-                  photoUrl: `https://photos.example/${canary("photo")}.png`,
-                  company: canary("company"),
-                  title: canary("jobtitle"),
-                },
-              },
-            ],
+            accountId: box.accountId,
+            organizationId: box.organizationId,
+            userId: box.userId,
+            resourceName: "people/c1",
+            emails: [ADDRESS],
+            name: NAME,
+            photoUrl: `https://photos.example/${canary("photo")}.png`,
+            company: canary("company"),
+            title: canary("jobtitle"),
+            updatedAt: NOW,
           },
-          NOW
-        );
+        ]);
         const projection = yield* ContactProjection;
         yield* projection.recordFromMessages(box.accountId, ids);
         yield* projection.recordMeetings(box.accountId);
@@ -182,18 +166,12 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
         expect(
           Option.map(detail, (contact) => ({
             name: contact.name,
-            company: contact.company,
-            title: contact.title,
-            photoUrl: contact.photoUrl,
             emails: contact.emails,
             meetings: contact.meetings.map((meeting) => meeting.title),
           }))
         ).toEqual(
           Option.some({
             name: canary("override"),
-            company: canary("company"),
-            title: canary("jobtitle"),
-            photoUrl: `https://photos.example/${canary("photo")}.png`,
             emails: [ADDRESS],
             meetings: [],
           })
@@ -231,20 +209,7 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
           ` ${ADDRESS.toUpperCase()} `,
           "nobody@fund.example",
         ]);
-        const profiles = yield* profilesFor(db, sealed, owner, [
-          ADDRESS,
-          "nobody@fund.example",
-        ]);
-        expect({
-          known: [...known.values()],
-          profiles: [...profiles.entries()].map(([address, found]) => [
-            address,
-            found.map((profile) => profile.company),
-          ]),
-        }).toEqual({
-          known: [ada?.id],
-          profiles: [[ADDRESS, [canary("company")]]],
-        });
+        expect([...known.values()]).toEqual([ada?.id]);
       })
   );
 });

@@ -33,7 +33,6 @@ it.live(ApiHarness, 60_000)("mail settings", (it) => {
               mail: "granted",
               postmaster: "missing",
               calendar: "missing",
-              contacts: "missing",
             },
           },
         ]);

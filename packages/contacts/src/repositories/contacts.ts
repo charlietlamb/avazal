@@ -3,7 +3,6 @@ import type { ContactId } from "@avazal/schema/contacts";
 import { and, eq, inArray, isNull, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
-import type { EnrichedFields } from "../domain/people-merge";
 import type { ContactFacts } from "../domain/project-contact";
 import { byAddressChunks, emailIsOneOf } from "./addresses";
 import type { Db, Owner, Sealed } from "./interactions";
@@ -57,29 +56,6 @@ export const contactsByAddress = (
     return new Map(rows.map((row) => [row.address, row.contactId]));
   });
 
-export const insertContactEmails = (
-  db: Db,
-  sealed: Sealed,
-  owner: ContactOwner,
-  rows: readonly { readonly address: string; readonly contactId: string }[]
-) =>
-  Effect.gen(function* () {
-    if (rows.length === 0) {
-      return;
-    }
-    const values = yield* sealed.seal(
-      ContactEmails,
-      rows.map((row) => ({
-        ...row,
-        organizationId: owner.organizationId,
-        userId: owner.userId,
-      }))
-    );
-    yield* Effect.promise(() =>
-      db.insert(contactEmail).values(values).onConflictDoNothing()
-    );
-  });
-
 export const insertContacts = (
   db: Db,
   sealed: Sealed,
@@ -114,6 +90,30 @@ export const insertContacts = (
     );
   });
 
+export const removeContactEmails = (
+  db: Db,
+  sealed: Sealed,
+  owner: ContactOwner,
+  addresses: readonly string[]
+) =>
+  byAddressChunks(addresses, (chunk) =>
+    Effect.gen(function* () {
+      const isOneOf = yield* emailIsOneOf(sealed, owner.organizationId, chunk);
+      yield* Effect.promise(() =>
+        db
+          .delete(contactEmail)
+          .where(
+            and(
+              eq(contactEmail.organizationId, owner.organizationId),
+              eq(contactEmail.userId, owner.userId),
+              isOneOf
+            )
+          )
+      );
+      return [];
+    })
+  );
+
 export const contactAddresses = (
   db: Db,
   sealed: Sealed,
@@ -147,11 +147,13 @@ export const updateDerived = (
   db: Db,
   sealed: Sealed,
   stored: { readonly id: string; readonly organizationId: string },
-  derived: DerivedContact & EnrichedFields,
+  derived: DerivedContact,
   now: Date
 ) =>
   Effect.gen(function* () {
-    const [values] = yield* sealed.seal(Contacts, [{ ...stored, ...derived }]);
+    const [values] = yield* sealed.seal(Contacts, [
+      { ...stored, ...derived, photoUrl: null, title: null },
+    ]);
     if (values === undefined) {
       return;
     }

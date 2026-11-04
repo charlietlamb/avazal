@@ -14,7 +14,10 @@ export class ContactJobHandler extends Context.Tag(
   }
 >() {}
 
-type ProjectionJob = Exclude<ContactJob, { readonly _tag: "SyncPeople" }>;
+type ProjectionJob = Exclude<
+  ContactJob,
+  { readonly _tag: "ForgetPeople" | "SyncPeople" }
+>;
 
 export const ContactReadyMessages = Layer.effectContext(
   Effect.gen(function* () {

@@ -203,6 +203,88 @@ it.live(AuthHarness)("calendar permission on a connected mailbox", (it) => {
   );
 });
 
+const CALENDAR_EVENTS = "https://www.googleapis.com/auth/calendar.events";
+const CALENDAR_READONLY = "https://www.googleapis.com/auth/calendar.readonly";
+const CONNECT_GMAIL_SCOPES = scopesFor(["mail", "calendar"]);
+
+const storedGrants = Effect.flatMap(Database, (db) =>
+  Effect.promise(() =>
+    db
+      .select({
+        id: mailAccount.id,
+        scope: mailAccount.scope,
+        status: mailAccount.status,
+      })
+      .from(mailAccount)
+  )
+);
+
+it.live(AuthHarness)("consent on Connect Gmail", (it) => {
+  it.effect("asks for identity, Gmail and Calendar and nothing else", () =>
+    Effect.gen(function* () {
+      const session = yield* browser;
+      yield* signUp(session, "exact@acme.test");
+
+      const { authorize } = yield* linkGmail(session, CONNECT_GMAIL_SCOPES);
+
+      expect(
+        (authorize.searchParams.get("scope") ?? "").split(" ").toSorted()
+      ).toEqual(
+        [
+          "openid",
+          "email",
+          "profile",
+          "https://www.googleapis.com/auth/gmail.modify",
+          CALENDAR_EVENTS,
+          CALENDAR_READONLY,
+        ].toSorted()
+      );
+    }).pipe(Effect.scoped)
+  );
+});
+
+it.live(AuthHarness)("unticking Calendar on consent", (it) => {
+  it.effect("connects mail, and Calendar can follow", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const session = yield* browser;
+      yield* signUp(session, "unticked@acme.test");
+      yield* fake.denyScopes([CALENDAR_EVENTS, CALENDAR_READONLY]);
+
+      yield* linkGmail(session, CONNECT_GMAIL_SCOPES);
+      const [unticked] = yield* storedGrants;
+
+      expect(unticked?.status).not.toBe("Disconnected");
+      expect(grantState(unticked?.scope ?? null, "mail")).toBe("granted");
+      expect(grantState(unticked?.scope ?? null, "calendar")).toBe("missing");
+
+      yield* linkGmail(session, scopesFor(["mail", "calendar"]));
+      const after = yield* storedGrants;
+
+      expect(after.map(({ id }) => id)).toEqual([unticked?.id ?? "missing"]);
+      expect(grantState(after[0]?.scope ?? null, "mail")).toBe("granted");
+      expect(grantState(after[0]?.scope ?? null, "calendar")).toBe("granted");
+    }).pipe(Effect.scoped)
+  );
+});
+
+it.live(AuthHarness)("unticking one Calendar scope on consent", (it) => {
+  it.effect("leaves a partial grant beside working mail", () =>
+    Effect.gen(function* () {
+      const fake = yield* GmailFake;
+      const session = yield* browser;
+      yield* signUp(session, "half@acme.test");
+      yield* fake.denyScopes([CALENDAR_READONLY]);
+
+      yield* linkGmail(session, CONNECT_GMAIL_SCOPES);
+      const [half] = yield* storedGrants;
+
+      expect(grantState(half?.scope ?? null, "mail")).toBe("granted");
+      expect(grantState(half?.scope ?? null, "calendar")).toBe("partial");
+    }).pipe(Effect.scoped)
+  );
+});
+
 it.live(AuthHarness)("gmail connection with several workspaces", (it) => {
   it.effect("lands in the linking session's active workspace", () =>
     Effect.gen(function* () {

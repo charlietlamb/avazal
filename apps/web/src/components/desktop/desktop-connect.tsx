@@ -16,7 +16,7 @@ export function DesktopConnect() {
   }, []);
   return (
     <AuthFrame
-      body="Taking you to Google to connect Gmail, Calendar and Contacts."
+      body="Taking you to Google to connect Gmail and Calendar."
       title="Connecting Google"
     />
   );

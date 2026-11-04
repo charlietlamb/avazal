@@ -5,7 +5,7 @@ import { ChatJob, chatGroupOf } from "@avazal/chat/jobs";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { ContactJobHandler } from "@avazal/contacts/contact-ready-messages";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/jobs";
-import { PeopleSync } from "@avazal/contacts/people-sync";
+import { PeopleCleanup } from "@avazal/contacts/people-cleanup";
 import { Postmaster } from "@avazal/deliverability/postmaster";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
 import { JobQueue, Outcome } from "@avazal/jobs";
@@ -57,7 +57,7 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const postmaster = yield* Postmaster;
     const contacts = yield* ContactJobHandler;
     const calendarSync = yield* CalendarSync;
-    const peopleSync = yield* PeopleSync;
+    const peopleCleanup = yield* PeopleCleanup;
     const proposalChecks = yield* ProposalChecks;
     const holds = yield* Holds;
     const chatSync = yield* ChatSync;
@@ -87,18 +87,14 @@ export const MailWorkerLive = Layer.scopedDiscard(
           PushChanges: ({ accountId }) => mailSync.pushChanges(accountId),
           RenewWatches: () =>
             Effect.asVoid(
-              Effect.all([
-                mailSync.renewWatches(),
-                calendarSync.renewWatches(),
-                peopleSync.refreshAll(),
-              ])
+              Effect.all([mailSync.renewWatches(), calendarSync.renewWatches()])
             ),
           SweepStale: () =>
             Effect.asVoid(
               Effect.all([
                 mailSync.sweepStale(),
                 calendarSync.sweepStale(),
-                peopleSync.sweep(),
+                peopleCleanup.sweep(),
                 outbox.sweep(),
               ])
             ),
@@ -137,7 +133,8 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ProjectContacts: contacts.handle,
           BackfillContacts: contacts.handle,
           ProjectMeetings: contacts.handle,
-          SyncPeople: ({ accountId }) => peopleSync.sync(accountId),
+          SyncPeople: () => Effect.void,
+          ForgetPeople: ({ accountId }) => peopleCleanup.forget(accountId),
           ChatIngest: chatSync.handle,
           ChatWorkspaceSync: chatSync.handle,
           ChatBackfill: chatSync.handle,

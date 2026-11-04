@@ -8,7 +8,6 @@ import {
   isEligible,
 } from "../domain/derive-contact";
 import { meetingInteractions, threadInteractions } from "../domain/interaction";
-import { enrichContact } from "../domain/people-merge";
 import { notifyContactsChanged } from "../repositories/contact-book";
 import {
   contactAddresses,
@@ -17,6 +16,7 @@ import {
   insertContacts,
   mergeContacts,
   pastNextMeetings,
+  removeContactEmails,
   updateDerived,
 } from "../repositories/contacts";
 import { accountHasHistory, historyOf } from "../repositories/history";
@@ -34,16 +34,14 @@ import {
   threadsOf,
 } from "../repositories/interactions";
 import { meetingsOf, replaceMeetings } from "../repositories/meetings";
-import { attachAddresses, profilesFor } from "../repositories/people";
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
-  /* Re-enriches the contacts owning `addresses` after People changed, first
-     attaching each linked group's unowned addresses to its contact. */
-  readonly enrichFromPeople: (
+  /* Clears what Google People left on the contacts owning `addresses`:
+     addresses it linked without any history, and enriched fields. */
+  readonly forgetPeople: (
     accountId: string,
-    addresses: readonly string[],
-    linked: readonly (readonly string[])[]
+    addresses: readonly string[]
   ) => Effect.Effect<void>;
   readonly merge: (intoId: string, fromId: string) => Effect.Effect<void>;
   readonly recompute: (contactIds: readonly string[]) => Effect.Effect<void>;
@@ -115,13 +113,7 @@ export const ContactProjectionLive = Layer.effect(
           }
           const owner = yield* Effect.promise(() => ownerOfUser(db, first));
           const ownedAddresses = owned.map((row) => row.address);
-          const [history, profiles] = yield* Effect.all(
-            [
-              historyOf(db, sealed, owner, ownedAddresses),
-              profilesFor(db, sealed, first, ownedAddresses),
-            ],
-            { concurrency: "unbounded" }
-          );
+          const history = yield* historyOf(db, sealed, owner, ownedAddresses);
           for (const [contactId, emails] of Map.groupBy(
             owned,
             (row) => row.contactId
@@ -139,16 +131,11 @@ export const ContactProjectionLive = Layer.effect(
               owner.addresses,
               at
             );
-            const enriched = enrichContact(derived, [
-              ...new Set(
-                addresses.flatMap((address) => profiles.get(address) ?? [])
-              ),
-            ]);
             yield* updateDerived(
               db,
               sealed,
               { id: contactId, organizationId: first.organizationId },
-              { ...derived, ...enriched },
+              derived,
               at
             );
             if (!hasEvidence(merged)) {
@@ -280,25 +267,43 @@ export const ContactProjectionLive = Layer.effect(
           Effect.withSpan("ContactProjection.recordMeetings"),
           Effect.annotateLogs({ accountId })
         ),
-      enrichFromPeople: (accountId, addresses, linked) =>
+      forgetPeople: (accountId, addresses) =>
         withOwner(accountId, undefined, (owner) =>
           Effect.gen(function* () {
-            const wanted = [...new Set([...addresses, ...linked.flat()])];
-            if (wanted.length === 0) {
-              return;
-            }
-            const known = yield* contactsByAddress(db, sealed, owner, wanted);
-            const attached = yield* attachAddresses(
+            const known = yield* contactsByAddress(
               db,
               sealed,
               owner,
-              known,
-              linked
+              addresses
             );
-            yield* recompute([...new Set([...known.values(), ...attached])]);
+            const contactIds = [...new Set(known.values())];
+            if (contactIds.length === 0) {
+              return;
+            }
+            const owned = yield* contactAddresses(db, sealed, contactIds);
+            const history = yield* historyOf(
+              db,
+              sealed,
+              owner,
+              owned.map((row) => row.address)
+            );
+            const linkedOnly = [
+              ...Map.groupBy(owned, (row) => row.contactId).values(),
+            ].flatMap((emails) => {
+              const unseen = emails.filter(
+                (row) =>
+                  known.has(row.address) &&
+                  (history.get(row.address) ?? []).length === 0
+              );
+              return unseen.length < emails.length
+                ? unseen.map((row) => row.address)
+                : [];
+            });
+            yield* removeContactEmails(db, sealed, owner, linkedOnly);
+            yield* recompute(contactIds);
           })
         ).pipe(
-          Effect.withSpan("ContactProjection.enrichFromPeople"),
+          Effect.withSpan("ContactProjection.forgetPeople"),
           Effect.annotateLogs({ accountId, addresses: addresses.length })
         ),
       backfill: (accountId) =>

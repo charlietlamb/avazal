@@ -3,6 +3,7 @@ import { Either, Schema } from "effect";
 import {
   DomainHealth,
   grantState,
+  grantsOf,
   HealthItem,
   hasCapability,
   SendVerdict,
@@ -15,8 +16,8 @@ const POSTMASTER_TRAFFIC =
   "https://www.googleapis.com/auth/postmaster.traffic.readonly";
 const CALENDAR_EVENTS = "https://www.googleapis.com/auth/calendar.events";
 const CALENDAR_READONLY = "https://www.googleapis.com/auth/calendar.readonly";
-const CONTACTS = "https://www.googleapis.com/auth/contacts.readonly";
-const OTHER_CONTACTS =
+const LEGACY_CONTACTS = "https://www.googleapis.com/auth/contacts.readonly";
+const LEGACY_OTHER_CONTACTS =
   "https://www.googleapis.com/auth/contacts.other.readonly";
 
 describe("health schemas", () => {
@@ -135,21 +136,21 @@ describe("capabilities", () => {
     ]);
   });
 
-  test("contacts asks for contacts and other contacts", () => {
-    expect(scopesFor(["contacts"])).toEqual([
+  test("mail and calendar ask for nothing beyond identity, Gmail and Calendar", () => {
+    expect(scopesFor(["mail", "calendar"])).toEqual([
       "openid",
       "email",
       "profile",
-      CONTACTS,
-      OTHER_CONTACTS,
+      GMAIL,
+      CALENDAR_EVENTS,
+      CALENDAR_READONLY,
     ]);
   });
 
-  test("half of a calendar or contacts pair is not the capability", () => {
+  test("half of the calendar pair is not the capability", () => {
     expect(hasCapability(`${GMAIL},${CALENDAR_READONLY}`, "calendar")).toBe(
       false
     );
-    expect(hasCapability(`${GMAIL},${OTHER_CONTACTS}`, "contacts")).toBe(false);
     expect(
       hasCapability(
         `${GMAIL},${CALENDAR_EVENTS},${CALENDAR_READONLY}`,
@@ -162,7 +163,16 @@ describe("capabilities", () => {
     const scope = `${GMAIL},${CALENDAR_READONLY}`;
     expect(grantState(scope, "mail")).toBe("granted");
     expect(grantState(scope, "calendar")).toBe("partial");
-    expect(grantState(scope, "contacts")).toBe("missing");
+    expect(grantState(scope, "postmaster")).toBe("missing");
     expect(grantState(null, "calendar")).toBe("missing");
+  });
+
+  test("a stored grant still holding contacts scopes reads like any other", () => {
+    const scope = `${GMAIL},${CALENDAR_EVENTS},${CALENDAR_READONLY},${LEGACY_CONTACTS},${LEGACY_OTHER_CONTACTS}`;
+    expect(grantsOf(scope)).toEqual({
+      mail: "granted",
+      postmaster: "missing",
+      calendar: "granted",
+    });
   });
 });

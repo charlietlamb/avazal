@@ -1,15 +1,12 @@
 import { expect } from "bun:test";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { ContactJobs } from "@avazal/contacts/contact-jobs";
-import { PeopleSync } from "@avazal/contacts/people-sync";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailMessage } from "@avazal/db/schema";
+import { mailMessage } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { CalendarDate } from "@avazal/schema/calendar";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { scopesFor } from "@avazal/schema/deliverability";
 import { Draft, DraftId } from "@avazal/schema/mail-ai";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
@@ -61,7 +58,6 @@ const SEEDED_TABLES = [
   "contacts",
   "contact_emails",
   "contact_interactions",
-  "people_profiles",
   "calendar_calendars",
   "calendar_events",
   "calendar_holds",
@@ -146,28 +142,9 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
             ).toISOString(),
           },
         });
-        yield* gmail.people.addConnection({
-          name: canary("personname"),
-          email: address("person"),
-          emails: [address("person"), address("personalt")],
-          company: canary("company"),
-          title: canary("persontitle"),
-          photoUrl: `https://photos.example/${canary("photo")}.png`,
-        });
 
         const { accountId, session } = yield* connectWithCalendar("canary");
         const call = yield* apiClient(session);
-        const [granted] = yield* Effect.promise(() =>
-          db
-            .select({ scope: mailAccount.scope })
-            .from(mailAccount)
-            .where(eq(mailAccount.id, accountId))
-        );
-        yield* (yield* MailAccounts).recordGrant(
-          accountId,
-          [granted?.scope, ...scopesFor(["contacts"])].join(" ")
-        );
-        yield* (yield* PeopleSync).sync(accountId).pipe(Effect.orDie);
 
         const sender = address("from", "sender.example");
         const received = yield* gmail.deliver({

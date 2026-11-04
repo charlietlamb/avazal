@@ -22,14 +22,6 @@ import {
 import { makeConsentState } from "./consent";
 import { type FakeMessageInput, Mailbox, type StoredMessage } from "./mailbox";
 import {
-  addConnection,
-  addOtherContact,
-  type FakePersonInput,
-  makePeopleState,
-  removeOtherContact,
-  updatePerson,
-} from "./people";
-import {
   type FakeCompliance,
   type FakePostmasterDay,
   makePostmasterState,
@@ -49,7 +41,6 @@ export type {
   FakeEventInput,
   FakeEventTime,
 } from "./calendar";
-export type { FakeOtherContactInput, FakePersonInput } from "./people";
 export type { FakeCompliance, FakePostmasterDay } from "./postmaster";
 
 export interface FakeGoogleCalendar {
@@ -71,18 +62,6 @@ export interface FakeGoogleCalendar {
     time: { readonly end: FakeEventTime; readonly start: FakeEventTime }
   ) => Effect.Effect<FakeEvent | undefined>;
   readonly notify: (calendarId: string) => Effect.Effect<void>;
-}
-
-export interface FakeGooglePeople {
-  readonly addConnection: (person: FakePersonInput) => Effect.Effect<string>;
-  readonly addOtherContact: (contact: FakePersonInput) => Effect.Effect<string>;
-  readonly expireTokens: () => Effect.Effect<void>;
-  readonly removeOtherContact: (resourceName: string) => Effect.Effect<void>;
-  readonly revokeAccess: () => Effect.Effect<void>;
-  readonly updatePerson: (
-    resourceName: string,
-    patch: Partial<FakePersonInput>
-  ) => Effect.Effect<void>;
 }
 
 export interface FakePostmaster {
@@ -129,7 +108,6 @@ export interface GmailFakeShape {
       readonly remove?: readonly string[];
     }
   ) => Effect.Effect<StoredMessage | undefined>;
-  readonly people: FakeGooglePeople;
   readonly postmaster: FakePostmaster;
   readonly rateLimit: (
     retryAfter: Duration.DurationInput
@@ -185,7 +163,6 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       calendar: makeCalendarState(emailAddress),
       consent: makeConsentState(),
       logRequests,
-      people: makePeopleState(),
       postmaster: makePostmasterState(),
       unsafeUrls: new Set(),
       spamSenders: new Set(),
@@ -332,24 +309,6 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
           ),
         flushNotifications: () =>
           Effect.promise(() => calendar.delivery).pipe(Effect.asVoid),
-      },
-      people: {
-        addOtherContact: (contact) =>
-          Effect.sync(() => addOtherContact(state.people, contact)),
-        addConnection: (person) =>
-          Effect.sync(() => addConnection(state.people, person)),
-        updatePerson: (resourceName, patch) =>
-          Effect.sync(() => updatePerson(state.people, resourceName, patch)),
-        removeOtherContact: (resourceName) =>
-          Effect.sync(() => removeOtherContact(state.people, resourceName)),
-        expireTokens: () =>
-          Effect.sync(() => {
-            state.people.epoch += 1;
-          }),
-        revokeAccess: () =>
-          Effect.sync(() => {
-            state.people.revoked = true;
-          }),
       },
       postmaster: {
         forbid: (domain) =>
