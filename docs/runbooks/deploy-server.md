@@ -14,7 +14,7 @@ The API runs on AWS App Runner (`avazal-server`, `us-east-2`) behind `api.avazal
 
 Knobs: `SKIP_BUILD=1 REVISION=<sha>` deploys an image already in ECR, `SKIP_MIGRATE=1` skips migrations, `ROLLBACK_ON_FAILURE=0` leaves a failed deploy in place for debugging.
 
-The `Deploy server` workflow runs the same script. It runs on `workflow_dispatch`, and on every push to `main` once the repository variable `SERVER_DEPLOY_ENABLED` is `true`.
+The `Deploy server` workflow runs the same script. It runs on `workflow_dispatch`, and on every push to `main` once the repository variable `SERVER_DEPLOY_ENABLED` is `true`. It uses the IAM user `avazal-ci`, whose inline policy `deploy-avazal-server` is not managed in this repository. That policy can read `avazal/server/core/DATABASE_URL`, so anyone who can dispatch the workflow can migrate production.
 
 Before a deploy whose migrations drop or truncate data (see `packages/db/drizzle/data-loss.json`), take a backup with `pg_dump` 18 (`/opt/homebrew/opt/postgresql@18/bin/pg_dump -Fc`) of the direct URL and check it restores into a scratch database.
 
