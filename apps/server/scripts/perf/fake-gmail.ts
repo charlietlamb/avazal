@@ -1,5 +1,7 @@
 import { GmailFake, makeGmailFake } from "@avazal/gmail-fake";
+import { BunRuntime } from "@effect/platform-bun";
 import { Clock, Console, Effect, Layer } from "effect";
+import { serveControl } from "../e2e/control-server";
 
 const SEED = Number(process.argv[2] ?? 1000);
 const CONTROL_PORT = Number(process.argv[3] ?? 4590);
@@ -19,39 +21,24 @@ const program = Effect.gen(function* () {
       ...(index % 10 === 0 ? { labelIds: ["SENT"] } : {}),
     });
   }
-  const runtime = yield* Effect.runtime<never>();
-  const deliver = (subject: string) =>
-    Effect.runPromise(
-      fake
-        .deliver({ from: "live@example.com", subject, text: subject })
-        .pipe(Effect.provide(runtime.context))
+  yield* serveControl<never>(CONTROL_PORT, async (request, run) => {
+    const subject = new URL(request.url).searchParams.get("subject") ?? "";
+    const message = await run(
+      fake.deliver({ from: "live@example.com", subject, text: subject })
     );
-  yield* Effect.acquireRelease(
-    Effect.sync(() =>
-      Bun.serve({
-        hostname: "127.0.0.1",
-        port: CONTROL_PORT,
-        fetch: async (request) => {
-          const subject =
-            new URL(request.url).searchParams.get("subject") ?? "";
-          const message = await deliver(subject);
-          return Response.json({
-            id: message.id,
-            historyId: message.historyId,
-            internalDate: message.internalDate,
-          });
-        },
-      })
-    ),
-    (server) => Effect.promise(() => server.stop(true))
-  );
+    return Response.json({
+      id: message.id,
+      historyId: message.historyId,
+      internalDate: message.internalDate,
+    });
+  });
   yield* Console.log(
     `fake gmail ${fake.baseUrl} seeded=${SEED} control=${CONTROL_PORT}`
   );
   return yield* Effect.never;
 });
 
-Effect.runPromise(
+BunRuntime.runMain(
   program.pipe(
     Effect.provide(Layer.scoped(GmailFake, makeGmailFake("owner@example.com"))),
     Effect.scoped

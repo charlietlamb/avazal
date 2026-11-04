@@ -4,7 +4,14 @@ import {
   type SlackFakeShape,
 } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
+import { BunRuntime } from "@effect/platform-bun";
 import { Console, Duration, Effect, Layer } from "effect";
+import {
+  type ControlRoutes,
+  type RouteInput,
+  routeTable,
+  serveControl,
+} from "./control-server";
 
 const FAKE_PORT = Number(process.argv[2] ?? 3079);
 const CONTROL_PORT = Number(process.argv[3] ?? 3080);
@@ -53,18 +60,9 @@ interface MediaRequest {
   readonly width: number;
 }
 
-type Run = <A>(effect: Effect.Effect<A, never, SlackFake>) => Promise<A>;
+type ControlInput = RouteInput<SlackFake> & { readonly fake: SlackFakeShape };
 
-interface ControlInput {
-  readonly fake: SlackFakeShape;
-  readonly request: Request;
-  readonly run: Run;
-  readonly url: URL;
-}
-
-const ROUTES: Readonly<
-  Record<string, ((input: ControlInput) => Promise<unknown>) | undefined>
-> = {
+const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
   "GET /healthz": async () => "ok",
   "GET /requests": ({ fake, run }) => run(fake.requests()),
   "GET /scheduled": ({ fake, run }) => run(fake.scheduled()),
@@ -192,32 +190,13 @@ const seed = Effect.gen(function* () {
 
 const program = Effect.gen(function* () {
   const fake = yield* SlackFake;
-  const runtime = yield* Effect.runtime<SlackFake>();
-  const run: Run = (effect) =>
-    Effect.runPromise(effect.pipe(Effect.provide(runtime.context)));
   yield* seed;
-  yield* Effect.acquireRelease(
-    Effect.sync(() =>
-      Bun.serve({
-        hostname: "127.0.0.1",
-        port: CONTROL_PORT,
-        fetch: async (request) => {
-          const url = new URL(request.url);
-          const route = ROUTES[`${request.method} ${url.pathname}`];
-          if (route === undefined) {
-            return new Response("not found", { status: 404 });
-          }
-          return Response.json(await route({ fake, request, run, url }));
-        },
-      })
-    ),
-    (server) => Effect.promise(() => server.stop(true))
-  );
+  yield* serveControl(CONTROL_PORT, routeTable(ROUTES, { fake }));
   yield* Console.log(`fake slack ${fake.baseUrl} control=${CONTROL_PORT}`);
   return yield* Effect.never;
 });
 
-Effect.runPromise(
+BunRuntime.runMain(
   program.pipe(
     Effect.provide(
       Layer.scoped(SlackFake, makeSlackFake({ port: FAKE_PORT })).pipe(

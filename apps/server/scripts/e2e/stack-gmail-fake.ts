@@ -8,7 +8,14 @@ import {
   type GmailFakeShape,
   makeGmailFake,
 } from "@avazal/gmail-fake";
+import { BunRuntime } from "@effect/platform-bun";
 import { Console, Duration, Effect, Layer } from "effect";
+import {
+  type ControlHandler,
+  type ControlRoutes,
+  routeTable,
+  serveControl,
+} from "./control-server";
 
 type FakeAliases = Parameters<GmailFakeShape["setAliases"]>[0];
 type FakeMessageInput = Parameters<GmailFakeShape["deliver"]>[0];
@@ -91,16 +98,7 @@ const OWNER = process.env.E2E_GMAIL_OWNER ?? "olive@northwind.example";
 const FAKE_PORT = Number(process.argv[2] ?? 3077);
 const CONTROL_PORT = Number(process.argv[3] ?? 3078);
 
-interface ReadInput {
-  readonly fake: GmailFakeShape;
-  readonly request: Request;
-  readonly run: <A>(effect: Effect.Effect<A, never, GmailFake>) => Promise<A>;
-  readonly url: URL;
-}
-
-const READS: Readonly<
-  Record<string, ((input: ReadInput) => Promise<unknown>) | undefined>
-> = {
+const READS: ControlRoutes<GmailFake, { readonly fake: GmailFakeShape }> = {
   "GET /healthz": async () => "ok",
   "GET /sent": ({ fake, run }) => run(fake.sent()),
   "POST /deliver": async ({ fake, request, run }) =>
@@ -118,39 +116,28 @@ const READS: Readonly<
     jevAnswer((await request.json()) as JevRequest),
 };
 
+const controls =
+  (fake: GmailFakeShape): ControlHandler<GmailFake> =>
+  async (request, run) => {
+    const control = CONTROLS[new URL(request.url).pathname];
+    if (control === undefined || request.method !== "POST") {
+      return new Response("not found", { status: 404 });
+    }
+    await run(control(fake, (await request.json()) as never));
+    return new Response(null, { status: 204 });
+  };
+
 const program = Effect.gen(function* () {
   const fake = yield* GmailFake;
-  const runtime = yield* Effect.runtime<GmailFake>();
-  const run = <A>(effect: Effect.Effect<A, never, GmailFake>) =>
-    Effect.runPromise(effect.pipe(Effect.provide(runtime.context)));
-  yield* Effect.acquireRelease(
-    Effect.sync(() =>
-      Bun.serve({
-        hostname: "127.0.0.1",
-        port: CONTROL_PORT,
-        fetch: async (request) => {
-          const url = new URL(request.url);
-          const reply = READS[`${request.method} ${url.pathname}`];
-          if (reply) {
-            return Response.json(await reply({ fake, request, url, run }));
-          }
-          const path = url.pathname;
-          const control = CONTROLS[path];
-          if (control && request.method === "POST") {
-            await run(control(fake, (await request.json()) as never));
-            return new Response(null, { status: 204 });
-          }
-          return new Response("not found", { status: 404 });
-        },
-      })
-    ),
-    (server) => Effect.promise(() => server.stop(true))
+  yield* serveControl(
+    CONTROL_PORT,
+    routeTable(READS, { fake }, controls(fake))
   );
   yield* Console.log(`fake gmail ${fake.baseUrl} control=${CONTROL_PORT}`);
   return yield* Effect.never;
 });
 
-Effect.runPromise(
+BunRuntime.runMain(
   program.pipe(
     Effect.provide(Layer.scoped(GmailFake, makeGmailFake(OWNER, FAKE_PORT))),
     Effect.scoped

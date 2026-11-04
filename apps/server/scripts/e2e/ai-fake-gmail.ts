@@ -3,7 +3,9 @@ import {
   type GmailFakeShape,
   makeGmailFake,
 } from "@avazal/gmail-fake";
+import { BunRuntime } from "@effect/platform-bun";
 import { Clock, Console, Effect, Layer } from "effect";
+import { serveControl } from "./control-server";
 
 type FakeMessageInput = Parameters<GmailFakeShape["deliver"]>[0];
 
@@ -111,32 +113,18 @@ const seed = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   const fake = yield* GmailFake;
   yield* seed;
-  const runtime = yield* Effect.runtime<GmailFake>();
-  const run = <A>(effect: Effect.Effect<A, never, GmailFake>) =>
-    Effect.runPromise(effect.pipe(Effect.provide(runtime.context)));
-  yield* Effect.acquireRelease(
-    Effect.sync(() =>
-      Bun.serve({
-        hostname: "127.0.0.1",
-        port: CONTROL_PORT,
-        fetch: async (request) => {
-          const path = new URL(request.url).pathname;
-          if (path === "/sent") {
-            return Response.json(await run(fake.sent()));
-          }
-          const input = (await request.json()) as FakeMessageInput;
-          const message = await run(fake.deliver({ to: OWNER, ...input }));
-          return Response.json(message);
-        },
-      })
-    ),
-    (server) => Effect.promise(() => server.stop(true))
-  );
+  yield* serveControl<GmailFake>(CONTROL_PORT, async (request, run) => {
+    if (new URL(request.url).pathname === "/sent") {
+      return Response.json(await run(fake.sent()));
+    }
+    const input = (await request.json()) as FakeMessageInput;
+    return Response.json(await run(fake.deliver({ to: OWNER, ...input })));
+  });
   yield* Console.log(`fake gmail ${fake.baseUrl} control=${CONTROL_PORT}`);
   return yield* Effect.never;
 });
 
-Effect.runPromise(
+BunRuntime.runMain(
   program.pipe(
     Effect.provide(Layer.scoped(GmailFake, makeGmailFake(OWNER))),
     Effect.scoped
