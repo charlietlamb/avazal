@@ -1,7 +1,7 @@
 import { or, type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Effect } from "effect";
-import type { Sealed } from "./interactions";
 import { ContactEmails, ContactInteractions } from "./sealed-tables";
+import type { Sealed } from "./types";
 
 const ADDRESSES_PER_QUERY = 500;
 

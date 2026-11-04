@@ -2,12 +2,12 @@ import { Database } from "@avazal/db/client";
 import { Transient } from "@avazal/google-sync/errors";
 import { toMailAccountId } from "@avazal/mail/account";
 import { Context, Effect, Layer } from "effect";
-import { sealedRows } from "../repositories/interactions";
 import {
   accountsWithPeople,
   deletePeople,
   peopleAddresses,
 } from "../repositories/people";
+import { sealedRows } from "../repositories/types";
 import { ContactJobs } from "./contact-jobs";
 import { ContactProjection } from "./contact-projection";
 

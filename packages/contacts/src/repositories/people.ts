@@ -1,8 +1,8 @@
 import { googleSyncState, peopleProfile } from "@avazal/db/schema";
 import { and, eq, like } from "drizzle-orm";
 import { Effect } from "effect";
-import type { Db, Sealed } from "./interactions";
 import { PeopleProfiles } from "./sealed-tables";
+import type { Db, Sealed } from "./types";
 
 const PEOPLE_RESOURCES = like(googleSyncState.resource, "people:%");
 

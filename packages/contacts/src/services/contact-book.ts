@@ -7,17 +7,16 @@ import type {
 } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/principal";
 import { Context, DateTime, Effect, Layer, type Option } from "effect";
-import {
-  contactDetails,
-  contactList,
-  contactUpdates,
-  latestThreads,
-  notifyContactsChanged,
-} from "../repositories/contact-book";
+import { contactDetails, latestThreads } from "../repositories/contact-detail";
 import {
   ContactDirectory,
   ContactDirectoryLive,
 } from "../repositories/contact-directory";
+import { contactList } from "../repositories/contact-summaries";
+import {
+  contactUpdates,
+  notifyContactsChanged,
+} from "../repositories/contact-updates";
 
 const LIST_LIMIT = 50;
 

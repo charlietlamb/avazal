@@ -1,0 +1,56 @@
+import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { Database } from "@avazal/db/client";
+import { contact } from "@avazal/db/schema";
+import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
+import { encodeHintPayload } from "@avazal/mail/hint-payload";
+import type { ContactPatch } from "@avazal/schema/contacts";
+import type { Session } from "@avazal/schema/principal";
+import { and, eq, sql } from "drizzle-orm";
+import { Effect } from "effect";
+import { ownedBy } from "./contact-summaries";
+import { Contacts } from "./sealed-tables";
+import type { Db, Sealed } from "./types";
+
+const updateContact = (
+  db: Db,
+  sealed: Sealed,
+  owner: Session,
+  contactId: string,
+  patch: ContactPatch,
+  now: Date
+) =>
+  Effect.gen(function* () {
+    const [values] = yield* sealed.seal(Contacts, [
+      { id: contactId, organizationId: owner.organizationId, ...patch },
+    ]);
+    if (values === undefined) {
+      return false;
+    }
+    const rows = yield* Effect.promise(() =>
+      db
+        .update(contact)
+        .set({ ...values, updatedAt: now })
+        .where(and(ownedBy(owner), eq(contact.id, contactId)))
+        .returning({ id: contact.id })
+    );
+    return rows.length > 0;
+  });
+
+export const contactUpdates = Effect.gen(function* () {
+  const db = yield* Database;
+  const sealed = yield* SealedTables;
+  return (owner: Session, contactId: string, patch: ContactPatch, now: Date) =>
+    updateContact(db, sealed, owner, contactId, patch, now);
+});
+
+export const notifyContactsChanged = (
+  db: Db,
+  owner: { readonly organizationId: string; readonly userId: string }
+) =>
+  db.execute(
+    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${encodeHintPayload({
+      kind: "contacts",
+      organizationId: owner.organizationId,
+      userId: owner.userId,
+    })})`
+  );

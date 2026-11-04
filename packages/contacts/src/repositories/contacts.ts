@@ -5,8 +5,8 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import type { ContactFacts } from "../domain/project-contact";
 import { byAddressChunks, emailIsOneOf } from "./addresses";
-import type { Db, Owner, Sealed } from "./interactions";
 import { ContactEmails, Contacts } from "./sealed-tables";
+import type { Db, Owner, Sealed } from "./types";
 
 export interface DerivedContact extends ContactFacts {
   readonly company: string | null;

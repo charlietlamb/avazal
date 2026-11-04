@@ -6,123 +6,18 @@ import {
   contactInteraction,
   mailThread,
 } from "@avazal/db/schema";
-import { MAIL_EVENTS_CHANNEL } from "@avazal/mail/event-log";
-import { encodeHintPayload } from "@avazal/mail/hint-payload";
 import { MailThreads } from "@avazal/mail/sealed-tables";
-import {
-  type ContactDetail,
-  ContactId,
-  type ContactPatch,
-  type ContactSummary,
-} from "@avazal/schema/contacts";
+import type { ContactDetail } from "@avazal/schema/contacts";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, lte, sql } from "drizzle-orm";
-import { Effect, Option, Schema } from "effect";
+import { and, desc, eq, lte } from "drizzle-orm";
+import { Effect, Option } from "effect";
 import { interactionIsWithOneOf } from "./addresses";
-import {
-  contactAddresses,
-  displayName,
-  lastInteractionAt,
-  strengthRank,
-} from "./contacts";
-import type { Db, Sealed } from "./interactions";
+import { ownedBy, summaries, summaryColumns } from "./contact-summaries";
 import { meetingSourceId } from "./meetings";
 import { CalendarEventsTable } from "./sealed-calendar";
-import { Contacts } from "./sealed-tables";
+import type { Db, Sealed } from "./types";
 
 const RECENT = 5;
-
-const toContactId = Schema.decodeUnknownSync(ContactId);
-
-const ownedBy = (owner: Session) =>
-  and(
-    eq(contact.organizationId, owner.organizationId),
-    eq(contact.userId, owner.userId)
-  );
-
-const summaryColumns = {
-  id: contact.id,
-  organizationId: contact.organizationId,
-  name: contact.name,
-  nameOverride: contact.nameOverride,
-  photoUrl: contact.photoUrl,
-  company: contact.company,
-  title: contact.title,
-  strength: contact.strength,
-  pinned: contact.pinned,
-  lastInteractionAt: lastInteractionAt(),
-};
-
-const addressesOf = (db: Db, sealed: Sealed, contactIds: readonly string[]) =>
-  Effect.gen(function* () {
-    const rows =
-      contactIds.length === 0
-        ? []
-        : yield* contactAddresses(db, sealed, contactIds);
-    const byContact = Map.groupBy(rows, (row) => row.contactId);
-    return (contactId: string) =>
-      (byContact.get(contactId) ?? []).map((row) => row.address).toSorted();
-  });
-
-type StoredSummary = Pick<
-  typeof contact.$inferSelect,
-  | "company"
-  | "id"
-  | "name"
-  | "nameOverride"
-  | "organizationId"
-  | "photoUrl"
-  | "pinned"
-  | "strength"
-  | "title"
-> & { readonly lastInteractionAt: Date | null };
-
-const summaries = (db: Db, sealed: Sealed, stored: readonly StoredSummary[]) =>
-  Effect.gen(function* () {
-    const opened = yield* sealed.open(Contacts, stored);
-    const emailsOf = yield* addressesOf(
-      db,
-      sealed,
-      opened.map((row) => row.id)
-    );
-    return opened.map(({ nameOverride, organizationId, name, ...row }) => {
-      const emails = emailsOf(row.id);
-      const email = emails[0] ?? "";
-      return {
-        summary: {
-          ...row,
-          id: toContactId(row.id),
-          name: displayName({ name, nameOverride }) ?? email,
-          email,
-          strength: row.strength,
-        },
-        emails,
-      };
-    });
-  });
-
-const listContacts = (
-  db: Db,
-  sealed: Sealed,
-  owner: Session,
-  limit: number
-): Effect.Effect<readonly ContactSummary[]> =>
-  Effect.gen(function* () {
-    const rows = yield* Effect.promise(() =>
-      db
-        .select(summaryColumns)
-        .from(contact)
-        .where(and(ownedBy(owner), eq(contact.hidden, false)))
-        .orderBy(
-          desc(contact.pinned),
-          strengthRank(contact.strength),
-          sql`${lastInteractionAt()} desc nulls last`,
-          contact.id
-        )
-        .limit(limit)
-    );
-    return (yield* summaries(db, sealed, rows)).map(({ summary }) => summary);
-  });
 
 const threadsWithAny = (
   db: Db,
@@ -320,54 +215,3 @@ export const contactDetails: Effect.Effect<
       return Option.fromNullable(stored);
     });
 });
-
-export const contactList = Effect.gen(function* () {
-  const db = yield* Database;
-  const sealed = yield* SealedTables;
-  return (owner: Session, limit: number) =>
-    listContacts(db, sealed, owner, limit);
-});
-
-const updateContact = (
-  db: Db,
-  sealed: Sealed,
-  owner: Session,
-  contactId: string,
-  patch: ContactPatch,
-  now: Date
-) =>
-  Effect.gen(function* () {
-    const [values] = yield* sealed.seal(Contacts, [
-      { id: contactId, organizationId: owner.organizationId, ...patch },
-    ]);
-    if (values === undefined) {
-      return false;
-    }
-    const rows = yield* Effect.promise(() =>
-      db
-        .update(contact)
-        .set({ ...values, updatedAt: now })
-        .where(and(ownedBy(owner), eq(contact.id, contactId)))
-        .returning({ id: contact.id })
-    );
-    return rows.length > 0;
-  });
-
-export const contactUpdates = Effect.gen(function* () {
-  const db = yield* Database;
-  const sealed = yield* SealedTables;
-  return (owner: Session, contactId: string, patch: ContactPatch, now: Date) =>
-    updateContact(db, sealed, owner, contactId, patch, now);
-});
-
-export const notifyContactsChanged = (
-  db: Db,
-  owner: { readonly organizationId: string; readonly userId: string }
-) =>
-  db.execute(
-    sql`SELECT pg_notify(${MAIL_EVENTS_CHANNEL}, ${encodeHintPayload({
-      kind: "contacts",
-      organizationId: owner.organizationId,
-      userId: owner.userId,
-    })})`
-  );

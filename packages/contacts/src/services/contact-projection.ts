@@ -8,7 +8,7 @@ import {
   isEligible,
 } from "../domain/derive-contact";
 import { meetingInteractions, threadInteractions } from "../domain/interaction";
-import { notifyContactsChanged } from "../repositories/contact-book";
+import { notifyContactsChanged } from "../repositories/contact-updates";
 import {
   contactAddresses,
   contactsByAddress,
@@ -21,19 +21,21 @@ import {
 } from "../repositories/contacts";
 import { accountHasHistory, historyOf } from "../repositories/history";
 import {
-  type Db,
   insertInteractions,
-  type Owner,
   ownerOfAccount,
   ownerOfUser,
-  type Sealed,
-  sealedRows,
   type ThreadMail,
   threadMail,
   threadPage,
   threadsOf,
 } from "../repositories/interactions";
 import { meetingsOf, replaceMeetings } from "../repositories/meetings";
+import {
+  type Db,
+  type Owner,
+  type Sealed,
+  sealedRows,
+} from "../repositories/types";
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;

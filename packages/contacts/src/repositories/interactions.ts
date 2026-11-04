@@ -6,29 +6,12 @@ import {
   mailMessage,
 } from "@avazal/db/schema";
 import { MailMessages } from "@avazal/mail/sealed-tables";
-import { parseAddress, parseAddressList } from "@avazal/schema/recipient";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Array as Arr, Effect } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
-import type { ThreadMessage } from "../domain/interaction";
+import { type StoredMail, toStoredMail } from "../domain/thread-message";
 import { ContactInteractions } from "./sealed-tables";
-
-export type Db = typeof Database.Service;
-
-export type Sealed = typeof SealedTables.Service;
-
-export const sealedRows = SealedTables;
-
-export interface Owner {
-  readonly addresses: readonly string[];
-  readonly organizationId: string;
-  readonly userId: string;
-}
-
-interface StoredMail extends ThreadMessage {
-  readonly bulk: boolean;
-  readonly names: ReadonlyMap<string, string>;
-}
+import type { Db, Owner, Sealed } from "./types";
 
 const CHUNK = 1000;
 
@@ -119,32 +102,6 @@ const selectThreadMail = (
       )
     )
     .orderBy(asc(mailMessage.threadId), asc(mailMessage.internalDate));
-
-const toStoredMail = (row: {
-  readonly at: Date;
-  readonly ccAddress: string;
-  readonly fromAddress: string;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly id: string;
-  readonly threadId: string;
-  readonly toAddress: string;
-}): StoredMail => {
-  const parties = [
-    parseAddress(row.fromAddress),
-    ...parseAddressList(`${row.toAddress},${row.ccAddress}`),
-  ];
-  return {
-    id: row.id,
-    threadId: row.threadId,
-    at: row.at,
-    from: parseAddress(row.fromAddress).email,
-    recipients: parties.slice(1).map((party) => party.email),
-    bulk: row.headers["list-unsubscribe"] !== undefined,
-    names: new Map(
-      parties.flatMap((p) => (p.name ? [[p.email, p.name] as const] : []))
-    ),
-  };
-};
 
 export type ThreadMail = (
   accountId: string,

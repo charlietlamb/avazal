@@ -7,14 +7,10 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { Meeting } from "../domain/interaction";
-import {
-  type Db,
-  insertInteractions,
-  type Owner,
-  type Sealed,
-} from "./interactions";
+import { insertInteractions } from "./interactions";
 import { CalendarEventsTable } from "./sealed-calendar";
 import { ContactInteractions } from "./sealed-tables";
+import type { Db, Owner, Sealed } from "./types";
 
 const sourcePrefix = (accountId: string) => `cal:${accountId}:`;
 
