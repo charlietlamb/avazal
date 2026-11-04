@@ -15,12 +15,11 @@ export type OrganizationId = typeof OrganizationId.Type;
 export const MemberId = AuthId("MemberId");
 export type MemberId = typeof MemberId.Type;
 
-export const Owner = Schema.Struct({
+export const Session = Schema.Struct({
   organizationId: Schema.String,
   userId: Schema.String,
 });
-export type Owner = typeof Owner.Type;
-export type Session = Owner;
+export type Session = typeof Session.Type;
 
 export const Member = Schema.TaggedStruct("Member", {
   userId: UserId,

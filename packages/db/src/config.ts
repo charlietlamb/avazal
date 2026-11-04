@@ -1,6 +1,6 @@
 import { Config, Context, Layer, Redacted } from "effect";
 
-export interface DatabaseConfigShape {
+interface DatabaseConfigShape {
   readonly url: Redacted.Redacted<string>;
 }
 

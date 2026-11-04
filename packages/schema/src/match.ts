@@ -1,7 +1,7 @@
 const WHITESPACE = /\s+/;
 const WORD_START = /[^\p{L}\p{N}]/u;
 
-export interface MatchSpan {
+interface MatchSpan {
   readonly end: number;
   readonly start: number;
 }

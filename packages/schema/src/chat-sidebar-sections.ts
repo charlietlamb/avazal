@@ -60,7 +60,7 @@ export const missingDefaults = (
 ): readonly SidebarSection[] =>
   DEFAULT_SECTIONS.filter((section) => !types.has(section.type));
 
-export const SIDEBAR_SNAPSHOT_MAX_SECTIONS = 200;
+const SIDEBAR_SNAPSHOT_MAX_SECTIONS = 200;
 export const SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS = 5000;
 
 export const SlackSidebarSection = Schema.Struct({

@@ -4,8 +4,6 @@ export const HealthResponseSchema = Schema.Struct({
   ok: Schema.Boolean,
 });
 
-export type HealthResponse = typeof HealthResponseSchema.Type;
-
 export const DeepHealthResponseSchema = Schema.Struct({
   ok: Schema.Boolean,
   revision: Schema.String,

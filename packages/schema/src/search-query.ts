@@ -8,7 +8,7 @@ export interface SearchFilters {
   readonly in: readonly string[];
 }
 
-export interface Phrase {
+interface Phrase {
   readonly prefixLast: boolean;
   readonly words: readonly string[];
 }

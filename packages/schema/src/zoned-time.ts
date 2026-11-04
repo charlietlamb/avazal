@@ -6,7 +6,7 @@ export interface LocalDate {
   readonly year: number;
 }
 
-export interface LocalDateTime extends LocalDate {
+interface LocalDateTime extends LocalDate {
   readonly hour: number;
   readonly minute: number;
 }

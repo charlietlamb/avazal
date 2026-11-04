@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { ExternalId } from "./chat-ids";
 
-export const MESSAGE_IMPORT_MAX = 1000;
+const MESSAGE_IMPORT_MAX = 1000;
 
 export const MessageImportBatch = Schema.Struct({
   memberId: ExternalId,

@@ -40,7 +40,7 @@ export const WorkspaceStatus = Schema.Literal(
 );
 export type WorkspaceStatus = typeof WorkspaceStatus.Type;
 
-export const HISTORY_DAYS = [30, 90, 365] as const;
+const HISTORY_DAYS = [30, 90, 365] as const;
 export const DEFAULT_HISTORY_DAYS = 90;
 export const ALL_HISTORY = "all" as const;
 export const ALL_HISTORY_STORED_DAYS = 36_500 as const;
