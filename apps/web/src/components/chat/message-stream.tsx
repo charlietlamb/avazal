@@ -16,6 +16,7 @@ import { MessageLoading } from "@/components/chat/message-loading";
 import { MessageStreamRow } from "@/components/chat/message-stream-row";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { useUnreadLine } from "@/components/chat/use-unread-line";
+import { whenIdle } from "@/lib/when-idle";
 
 const continues = (next: StreamItem | undefined) =>
   next?.kind === "message" && next.grouped;
@@ -78,6 +79,13 @@ export function MessageStream({
     scroller,
   });
   const recheckOlder = useEffectEvent(() => older.load());
+  const warmOlder = useEffectEvent(() => older.warm());
+  useEffect(() => {
+    if (!hasOlder || loading) {
+      return;
+    }
+    return whenIdle(warmOlder);
+  }, [hasOlder, loading, conversation.id]);
   useEffect(() => {
     onCaughtUpChange?.(line.caughtUp);
   }, [line.caughtUp, onCaughtUpChange]);
