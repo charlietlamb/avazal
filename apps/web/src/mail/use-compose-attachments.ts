@@ -2,11 +2,7 @@ import type { Attachment } from "@avazal/schema/attachment";
 import { useMutation } from "@tanstack/react-query";
 import { type DragEvent, useReducer, useRef, useState } from "react";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import {
-  presignAttachment,
-  putToBucket,
-  removeAttachment,
-} from "@/mail/attachments-api";
+import { removeAttachment, uploadAttachment } from "@/mail/attachments-api";
 import { composeProblem } from "@/mail/compose-api";
 import {
   type AttachmentChip,
@@ -22,6 +18,7 @@ import {
 interface Upload {
   readonly file: File;
   readonly id: string;
+  readonly signal: AbortSignal;
 }
 
 const UPLOAD_FAILED = "Couldn't upload. Remove it and try again.";
@@ -47,22 +44,17 @@ export function useComposeAttachments({
 
   const upload = useMutation({
     meta: INLINE_ERRORS,
-    mutationFn: async ({ id, file }: Upload): Promise<Attachment> => {
-      const presigned = await presignAttachment({
-        filename: file.name,
-        contentType: contentTypeOf(file),
-        size: file.size,
-      });
-      const controller = new AbortController();
-      controllers.current.set(id, controller);
-      await putToBucket(
-        presigned,
+    mutationFn: ({ id, file, signal }: Upload): Promise<Attachment> =>
+      uploadAttachment(
+        {
+          filename: file.name,
+          contentType: contentTypeOf(file),
+          size: file.size,
+        },
         file,
         (progress) => dispatch({ type: "progressed", id, progress }),
-        controller.signal
-      );
-      return presigned.attachment;
-    },
+        signal
+      ),
     onSuccess: (attachment, { id }) => {
       controllers.current.delete(id);
       dispatch({ type: "settled", id });
@@ -108,7 +100,9 @@ export function useComposeAttachments({
     });
     for (const { id, file, problem } of queued) {
       if (problem === null) {
-        upload.mutate({ id, file });
+        const controller = new AbortController();
+        controllers.current.set(id, controller);
+        upload.mutate({ id, file, signal: controller.signal });
       }
     }
   };

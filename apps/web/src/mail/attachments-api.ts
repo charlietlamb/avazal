@@ -20,12 +20,18 @@ class BucketUploadError extends Error {
   }
 }
 
-export const presignAttachment = async (input: AttachmentUploadInput) => {
-  const response = await request(ATTACHMENTS_PATH, jsonBody("POST", input));
+const presignAttachment = async (
+  input: AttachmentUploadInput,
+  signal: AbortSignal
+) => {
+  const response = await request(ATTACHMENTS_PATH, {
+    ...jsonBody("POST", input),
+    signal,
+  });
   return decodeUpload(await response.json());
 };
 
-export const putToBucket = (
+const putToBucket = (
   upload: AttachmentUpload,
   file: Blob,
   onProgress: (fraction: number) => void,
@@ -51,6 +57,18 @@ export const putToBucket = (
     signal.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(file);
   });
+
+export const uploadAttachment = async (
+  input: AttachmentUploadInput,
+  file: Blob,
+  onProgress: (fraction: number) => void,
+  signal: AbortSignal
+) => {
+  const presigned = await presignAttachment(input, signal);
+  signal.throwIfAborted();
+  await putToBucket(presigned, file, onProgress, signal);
+  return presigned.attachment;
+};
 
 export const removeAttachment = async (key: string) => {
   const id = key.slice(key.lastIndexOf("/") + 1);
