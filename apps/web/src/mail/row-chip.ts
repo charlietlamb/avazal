@@ -2,6 +2,7 @@ import type { SmartLabel, ThreadRow } from "@avazal/schema/mail-ai";
 import { plural } from "@avazal/ui/lib/plural";
 import { daysBetween } from "@avazal/ui/lib/time-label";
 import { isOverdue } from "@/mail/list-items";
+import { typicalReplySpan } from "@/mail/mail-time";
 import { type MailView, matchView } from "@/mail/mail-view";
 
 type ChipTone = "ai" | "waiting" | "attention" | "neutral";
@@ -13,20 +14,12 @@ export interface RowChip {
 
 const READY = new Set(["Ready"]);
 
-const DAY_HOURS = 24;
-
-const HOURS_PER_DAY_ROUNDING = 20;
-
 const usually = (hours: number | null) => {
   if (hours === null) {
     return null;
   }
-  if (hours < HOURS_PER_DAY_ROUNDING) {
-    const rounded = Math.max(1, Math.round(hours));
-    return `Usually ${plural(rounded, "hour")}`;
-  }
-  const days = Math.max(1, Math.round(hours / DAY_HOURS));
-  return `Usually ${plural(days, "day")}`;
+  const { unit, count } = typicalReplySpan(hours);
+  return `Usually ${plural(count, unit)}`;
 };
 
 const draftsViewChip = (thread: ThreadRow): RowChip | null => {
@@ -96,6 +89,7 @@ export const rowChip = (
   });
 
 const HOUR_MS = 3_600_000;
+const DAY_HOURS = 24;
 
 export const waitingElapsed = (thread: ThreadRow, now: Date) => {
   const since = thread.waiting?.since ?? thread.lastMessageAt;

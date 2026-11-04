@@ -18,6 +18,7 @@ import { inboxLimit } from "@/mail/inbox-limits";
 import { fetchLabels } from "@/mail/labels-api";
 import { fetchInboxPage, fetchThreadDetail } from "@/mail/mail-api";
 import type { MailView } from "@/mail/mail-view";
+import { isImporting } from "@/mail/mailbox-status";
 import { listScheduledSends } from "@/mail/outbox-api";
 
 const MISSING_INLINE: ErrorMeta = { inlineErrors: ["NotFound"] };
@@ -25,11 +26,10 @@ const SENDERS_STALE_MS = 5 * 60_000;
 const SCHEDULED_STALE_MS = 30_000;
 const HOLDS_POLL_MS = 30_000;
 const IMPORT_POLL_MS = 2000;
-const IMPORTING = new Set(["Connecting", "Backfilling"]);
 
 const importing = (page: InboxPage | undefined) =>
   page?.mailboxes.some(
-    (mailbox) => IMPORTING.has(mailbox.status) || mailbox.sorting !== null
+    (mailbox) => isImporting(mailbox) || mailbox.sorting !== null
   ) ?? false;
 
 const MAIL_KEY = ["mail"] as const;
