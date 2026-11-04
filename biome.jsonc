@@ -15,6 +15,26 @@
   "javascript": {
     "globals": ["Bun"]
   },
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "close": "Use a local close handler; the global closes the window.",
+              "open": "Use window.open explicitly.",
+              "name": "Use a local binding; the global is window.name.",
+              "status": "Use a local binding; the global is window.status.",
+              "stop": "Use a local binding; the global stops page loading.",
+              "event": "Use the handler's event argument.",
+              "length": "Use a local binding; the global is window.length."
+            }
+          }
+        }
+      }
+    }
+  },
   "overrides": [
     {
       "includes": ["apps/web/src/components/mail/draft-editor.tsx"],
