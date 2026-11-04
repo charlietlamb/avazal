@@ -1,12 +1,15 @@
 import { expect } from "bun:test";
 import { ChatDirectoryLive } from "@avazal/chat/chat-directory";
 import { ChatLookupsLive } from "@avazal/chat/chat-lookups";
-import { RateBudgets, RateBudgetsLive } from "@avazal/chat/rate-budgets";
+import {
+  RateBudgetsLive,
+  RateBudgetsUnlimited,
+} from "@avazal/chat/rate-budgets";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
-import { Clock, Config, Console, Duration, Effect, Layer } from "effect";
+import { Clock, Config, Console, Effect, Layer } from "effect";
 import { ChatIngest } from "../src/services/ingest";
 import { connect, harness, queuedJobs, signed } from "./harness";
 import {
@@ -43,17 +46,9 @@ const backfillSize = Config.integer("CHAT_LOAD_BACKFILL").pipe(
   Config.withDefault(1000)
 );
 
-const UnpacedBudgets = Layer.succeed(
-  RateBudgets,
-  RateBudgets.of({
-    reserve: () => Effect.succeed(Duration.zero),
-    penalize: () => Effect.void,
-  })
-);
-
 const MODES = [
   { pacing: "slack budgets", budgets: RateBudgetsLive },
-  { pacing: "unpaced", budgets: UnpacedBudgets },
+  { pacing: "unpaced", budgets: RateBudgetsUnlimited },
 ] as const;
 
 const connected = (slug: string) =>

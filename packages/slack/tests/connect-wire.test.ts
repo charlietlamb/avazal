@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { FetchHttpClient } from "@effect/platform";
-import { Duration, Effect, Either, Layer, Option, Redacted } from "effect";
+import { Effect, Either, Layer, Option, Redacted } from "effect";
 import { SlackConfig } from "../src/config";
 import { Empty } from "../src/schemas/responses";
 import { SlackWire, SlackWireLive } from "../src/wire";
@@ -30,10 +30,7 @@ test("Connect decline uses documented GET without credentials in URL and never r
           signingSecret: Option.none(),
           socketMode: false,
         }),
-        Layer.succeed(RateBudgets, {
-          reserve: () => Effect.succeed(Duration.zero),
-          penalize: () => Effect.void,
-        })
+        RateBudgetsUnlimited
       )
     )
   );

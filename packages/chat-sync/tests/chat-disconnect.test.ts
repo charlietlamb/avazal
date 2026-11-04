@@ -4,7 +4,7 @@ import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatBotGrants } from "@avazal/chat/chat-bot-grants";
 import { ChatDeletion } from "@avazal/chat/chat-deletion";
 import { ChatProviders, makeChatProviders } from "@avazal/chat/chat-provider";
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { Transient } from "@avazal/google-sync/errors";
 import { ChatAccountId, type ChatProviderId } from "@avazal/schema/chat-ids";
 import { SlackConfig } from "@avazal/slack/config";
@@ -14,7 +14,7 @@ import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
-import { Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
+import { Effect, Layer, Option, Redacted, Ref } from "effect";
 import {
   ChatDisconnect,
   ChatDisconnectLive,
@@ -134,14 +134,6 @@ const Providers = Layer.effect(
   Effect.map(makeSlackProvider, (slack) => makeChatProviders([slack]))
 );
 
-const NoBudget = Layer.succeed(
-  RateBudgets,
-  RateBudgets.of({
-    reserve: () => Effect.succeed(Duration.zero),
-    penalize: () => Effect.void,
-  })
-);
-
 const Live = ChatDisconnectLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -154,7 +146,7 @@ const Live = ChatDisconnectLive.pipe(
     )
   ),
   Layer.provideMerge(SlackWireLive),
-  Layer.provideMerge(Layer.mergeAll(Config, NoBudget)),
+  Layer.provideMerge(Layer.mergeAll(Config, RateBudgetsUnlimited)),
   Layer.provideMerge(
     Layer.mergeAll(
       Layer.scoped(SlackFake, makeSlackFake()),

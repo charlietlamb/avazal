@@ -1,16 +1,8 @@
 import { expect, test } from "bun:test";
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import { FetchHttpClient } from "@effect/platform";
-import {
-  Duration,
-  Effect,
-  Either,
-  Layer,
-  Option,
-  Redacted,
-  Schema,
-} from "effect";
+import { Effect, Either, Layer, Option, Redacted, Schema } from "effect";
 import { SlackConfig } from "../src/config";
 import { setProfilePhoto } from "../src/slack-profile-photo";
 import { SlackWire, SlackWireLive } from "../src/wire";
@@ -51,10 +43,7 @@ const withServer = async (
           signingSecret: Option.none(),
           socketMode: false,
         }),
-        Layer.succeed(RateBudgets, {
-          reserve: () => Effect.succeed(Duration.zero),
-          penalize: () => Effect.void,
-        })
+        RateBudgetsUnlimited
       )
     )
   );
