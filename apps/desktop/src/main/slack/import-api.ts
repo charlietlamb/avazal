@@ -1,3 +1,4 @@
+import { SlackTypingSeen } from "@avazal/schema/chat-api";
 import {
   activeSlackConnections,
   type SlackConnectionRef,
@@ -50,6 +51,9 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
     readonly plan: (
       workspaceId: string
     ) => Effect.Effect<ImportPlan, ImportApiError>;
+    readonly typingSeen: (
+      seen: typeof SlackTypingSeen.Encoded
+    ) => Effect.Effect<void, ImportApiError>;
   }
 >() {}
 
@@ -74,8 +78,10 @@ const validJsonBody = <A, I>(
     Effect.flatMap((value) => jsonBody(path, schema, value))
   );
 
-const put = (body: string): RequestInit => ({
-  method: "PUT",
+const NO_CONTENT = 204;
+
+const send = (method: "POST" | "PUT", body: string): RequestInit => ({
+  method,
   headers: { "content-type": "application/json" },
   body,
 });
@@ -112,10 +118,12 @@ export const makeImportApi = ({
         (response) => new ImportApiFailed({ path, status: response.status })
       ),
       Effect.flatMap((response) =>
-        Effect.tryPromise({
-          try: (): Promise<unknown> => response.json(),
-          catch: () => new ImportApiMalformed({ path }),
-        })
+        response.status === NO_CONTENT
+          ? Effect.succeed<unknown>(null)
+          : Effect.tryPromise({
+              try: (): Promise<unknown> => response.json(),
+              catch: () => new ImportApiMalformed({ path }),
+            })
       ),
       Effect.flatMap((json) =>
         decode(json).pipe(
@@ -141,7 +149,11 @@ export const makeImportApi = ({
       const path = workspacePath(workspaceId, "followed-threads");
       return validJsonBody(path, FollowedThreadsSnapshot, snapshot).pipe(
         Effect.flatMap((body) =>
-          call(path, put(body), Schema.decodeUnknown(FollowedThreadsImported))
+          call(
+            path,
+            send("PUT", body),
+            Schema.decodeUnknown(FollowedThreadsImported)
+          )
         ),
         Effect.withSpan("ImportApi.importThreads")
       );
@@ -150,16 +162,25 @@ export const makeImportApi = ({
       const path = workspacePath(workspaceId, "sidebar-import");
       return validJsonBody(path, SlackSidebarSnapshot, snapshot).pipe(
         Effect.flatMap((body) =>
-          call(path, put(body), Schema.decodeUnknown(SidebarImported))
+          call(path, send("PUT", body), Schema.decodeUnknown(SidebarImported))
         ),
         Effect.withSpan("ImportApi.importSidebar")
+      );
+    },
+    typingSeen: (seen) => {
+      const path = "/v1/realtime/slack-typing";
+      return validJsonBody(path, SlackTypingSeen, seen).pipe(
+        Effect.flatMap((body) =>
+          call(path, send("POST", body), () => Effect.void)
+        ),
+        Effect.withSpan("ImportApi.typingSeen")
       );
     },
     importBatch: (workspaceId, batch) => {
       const path = workspacePath(workspaceId, "messages/import");
       return jsonBody(path, MessageImportBatch, batch).pipe(
         Effect.flatMap((body) =>
-          call(path, put(body), Schema.decodeUnknown(MessageImported))
+          call(path, send("PUT", body), Schema.decodeUnknown(MessageImported))
         ),
         Effect.catchIf(
           (error) =>

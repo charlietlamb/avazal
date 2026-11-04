@@ -3,7 +3,7 @@ import type { ChatProviderId } from "@avazal/schema/chat-ids";
 
 const SLACK: ChatCapabilities = {
   presence: "poll-one",
-  typing: "avazal-only",
+  typing: "provider",
   readState: "write+poll",
   threadReadState: "avazal-only",
   threads: "all-conversations",
@@ -36,6 +36,7 @@ const TEAMS: ChatCapabilities = {
 const SANDBOX: ChatCapabilities = {
   ...SLACK,
   presence: "avazal-only",
+  typing: "avazal-only",
   readState: "avazal-only",
   linkOut: null,
 };

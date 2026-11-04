@@ -922,6 +922,14 @@ export const TypingRequest = Schema.Struct({
 });
 export type TypingRequest = typeof TypingRequest.Type;
 
+export const SlackTypingSeen = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  channelId: ExternalId,
+  threadRootId: Schema.optional(ExternalId),
+  memberId: ExternalId,
+});
+export type SlackTypingSeen = typeof SlackTypingSeen.Type;
+
 export const ReadRequest = Schema.Struct({
   conversationId: ConversationId,
   messageId: ExternalId,
@@ -939,6 +947,12 @@ export class RealtimeApi extends HttpApiGroup.make("realtime")
   .add(
     HttpApiEndpoint.post("typing", "/v1/realtime/typing")
       .setPayload(TypingRequest)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.post("slackTyping", "/v1/realtime/slack-typing")
+      .setPayload(SlackTypingSeen)
       .addSuccess(HttpApiSchema.NoContent)
       .addError(HttpApiError.NotFound)
   )

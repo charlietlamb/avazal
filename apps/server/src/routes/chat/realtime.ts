@@ -36,6 +36,15 @@ export const RealtimeLive = HttpApiBuilder.group(
             Effect.annotateLogs({ conversationId: payload.conversationId })
           )
         )
+        .handle("slackTyping", ({ payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            found(realtime.slackTyping(member, payload))
+          ).pipe(
+            Effect.asVoid,
+            Effect.withSpan("RealtimeApi.slackTyping"),
+            Effect.annotateLogs({ workspaceId: payload.workspaceId })
+          )
+        )
         .handle("read", ({ payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             writes.read(member, payload)

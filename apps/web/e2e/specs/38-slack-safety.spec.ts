@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
   composer,
@@ -7,15 +6,16 @@ import {
   prepareChat,
   sidebarLink,
 } from "../chat";
+import {
+  disconnectSlack,
+  linkSlack,
+  SLACK,
+  SLACK_CONTROL,
+  slackControl,
+  slackWorkspaceId,
+} from "../slack-fake";
 import { toasts } from "../support";
 
-const SLACK_CONTROL = process.env.E2E_SLACK_CONTROL_URL;
-const SLACK = {
-  alice: "U0ALICE",
-  bob: "U0BOB",
-  general: "C0GENERAL",
-  random: "C0RANDOM",
-} as const;
 const SETTLE_MS = 1500;
 const SYNC_TIMEOUT_MS = 60_000;
 const SLASH_TOAST = "Slash commands aren't supported in Avazal yet";
@@ -31,19 +31,6 @@ interface FakeRequest {
   readonly tokenUserId?: string;
 }
 
-interface WorkspaceRow {
-  readonly account: { readonly id: string };
-  readonly workspace: { readonly id: string; readonly provider: string };
-}
-
-const slackControl = async <A>(path: string, body?: unknown): Promise<A> => {
-  const response = await fetch(`${SLACK_CONTROL}${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  return response.json();
-};
-
 const slackRequests = () => slackControl<readonly FakeRequest[]>("/requests");
 
 const slackCallsSince = async (mark: number, method: string) =>
@@ -55,61 +42,6 @@ const members = (channel: string) =>
   slackControl<readonly string[]>(`/members?channel=${channel}`);
 
 const settle = (page: Page) => page.waitForTimeout(SETTLE_MS);
-
-const linkSlack = async (page: Page) => {
-  await page.goto("/");
-  const started = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/oauth2/link", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
-    });
-    return { status: response.status, body: await response.text() };
-  });
-  expect(started.status, started.body).toBe(200);
-  const { url }: { readonly url: string } = JSON.parse(started.body);
-  const consent = await fetch(url, { redirect: "manual" });
-  const callback = consent.headers.get("location");
-  expect(callback, "slack consent redirect").not.toBeNull();
-  await page.goto(callback ?? "");
-};
-
-const slackConnections = async (page: Page) => {
-  const response = await page.request.get("/v1/chat/workspaces");
-  const rows: readonly WorkspaceRow[] = response.ok()
-    ? await response.json()
-    : [];
-  return rows.filter((row) => row.workspace.provider === "slack");
-};
-
-const slackWorkspaceId = async (page: Page) => {
-  let id = "";
-  await expect(async () => {
-    id = (await slackConnections(page))[0]?.workspace.id ?? "";
-    expect(id).not.toBe("");
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  return id;
-};
-
-const disconnectSlack = async (browser: Browser) => {
-  if (!existsSync(CHAT_STATE)) {
-    return;
-  }
-  const context = await browser.newContext({ storageState: CHAT_STATE });
-  const page = await context.newPage();
-  await page.goto("/");
-  for (const row of await slackConnections(page)) {
-    await page.evaluate(async (accountId) => {
-      await fetch(`/v1/chat/accounts/${accountId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-    }, row.account.id);
-  }
-  await expect.poll(async () => (await slackConnections(page)).length).toBe(0);
-  await context.close();
-};
 
 let workspaceId = "";
 

@@ -33,7 +33,9 @@ export const presenceKey = (
   memberId: ExternalId
 ) => `${workspaceId}:${memberId}`;
 
-const sameTyping = (a: TypingSignal, b: TypingSignal) =>
+export type TypingPlace = Omit<TypingSignal, "workspaceId">;
+
+const sameTyping = (a: TypingPlace, b: TypingPlace) =>
   a.conversationId === b.conversationId &&
   a.threadRootId === b.threadRootId &&
   a.memberId === b.memberId;
@@ -63,6 +65,14 @@ export const withTyping = (
     { ...signal, expiresAt: now + TYPING_TTL_MS },
   ],
 });
+
+export const withSpoken = (
+  state: RealtimeState,
+  spoken: TypingPlace
+): RealtimeState => {
+  const typing = state.typing.filter((entry) => !sameTyping(entry, spoken));
+  return typing.length === state.typing.length ? state : { ...state, typing };
+};
 
 export const typingIn = (
   state: RealtimeState,

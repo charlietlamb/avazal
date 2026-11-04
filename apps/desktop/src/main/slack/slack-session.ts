@@ -4,6 +4,7 @@ import { browserAgent, readOnlyBlocks, signInBlocks } from "./request-policy";
 
 export const SLACK_PARTITION = "persist:slack";
 const DESKTOP_HEADER = "x-avazal-desktop";
+const WEBSOCKET_SCHEME = /^wss:/;
 
 export interface SlackSession {
   readonly headers: Readonly<Record<string, string>>;
@@ -63,4 +64,17 @@ export const openSlackSession = (): SlackSession => {
   };
   guardRequests(slack, marker);
   return slack;
+};
+
+const SLACK_ORIGIN = "https://app.slack.com";
+
+export const socketHeaders = async (slack: SlackSession, url: string) => {
+  const cookies = await slack.session.cookies.get({
+    url: url.replace(WEBSOCKET_SCHEME, "https:"),
+  });
+  return {
+    cookie: cookies.map(({ name, value }) => `${name}=${value}`).join("; "),
+    origin: SLACK_ORIGIN,
+    "user-agent": slack.session.getUserAgent(),
+  };
 };

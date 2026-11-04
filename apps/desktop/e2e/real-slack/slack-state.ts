@@ -68,8 +68,13 @@ const bootToken = async (state: SlackState) =>
     await slackPage(state, `https://${SLACK_DOMAIN}.slack.com/`)
   )?.[1] ?? null;
 
+export const slackToken = async (state: SlackState) =>
+  state.token ?? (await bootToken(state));
+
+export const slackCookieHeader = cookieHeader;
+
 export const checkSlackState = async (state: SlackState) => {
-  const token = state.token ?? (await bootToken(state));
+  const token = await slackToken(state);
   if (token === null) {
     return {
       ok: false as const,

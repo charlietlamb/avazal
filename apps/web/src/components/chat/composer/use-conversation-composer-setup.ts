@@ -53,7 +53,7 @@ export function useConversationComposerSetup({
   const ownSeed = seed?.target === target ? seed : null;
   const restore = useRef<(content: RichText) => void>(IGNORE);
   const draft = useDraftSync(conversation, threadRootId, restore);
-  const typing = useTypingSignal(conversation.id, threadRootId);
+  const typing = useTypingSignal(conversation, threadRootId);
   const [held, setHeld] = useState<ComposerSubmission | null>(null);
   const deliver = (submission: ComposerSubmission) =>
     chat.send({

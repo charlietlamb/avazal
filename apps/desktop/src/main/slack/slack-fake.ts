@@ -1,3 +1,4 @@
+import type { SlackTypingSeen } from "@avazal/schema/chat-api";
 import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
 import type { FollowedThreadsSnapshot } from "@avazal/schema/chat-followed-threads";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
@@ -141,6 +142,8 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
             ? {}
             : { enterprise_id: options.enterpriseId }),
         });
+      case "rtm.connect":
+        return ok({ url: "wss://slack.test/live", self: { id: memberId } });
       case "client.counts":
         return ok({
           channels: [...channels.values()].map((channel) => ({
@@ -288,6 +291,7 @@ export const makeFakeServer = (options: {
     };
   };
 
+  const typingSeen: (typeof SlackTypingSeen.Encoded)[] = [];
   const threadSnapshots: (typeof FollowedThreadsSnapshot.Encoded)[] = [];
   const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
   const layer = Layer.succeed(
@@ -318,6 +322,10 @@ export const makeFakeServer = (options: {
           skipped: 0,
         });
       },
+      typingSeen: (seen) =>
+        Effect.sync(() => {
+          typingSeen.push(seen);
+        }),
       importThreads: (_workspaceId, snapshot) => {
         threadSnapshots.push(snapshot);
         return Effect.succeed({
@@ -335,6 +343,7 @@ export const makeFakeServer = (options: {
     batches,
     threadSnapshots,
     sidebarSnapshots,
+    typingSeen,
     layer,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),
   };

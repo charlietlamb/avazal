@@ -14,6 +14,7 @@ import {
   typingIn,
   typingLabel,
   withPresences,
+  withSpoken,
   withTyping,
 } from "./realtime-model";
 
@@ -71,6 +72,27 @@ describe("typing", () => {
     );
     expect(typingIn(state, design, null, 2000)).toEqual([jim]);
     expect(typingIn(state, design, root, 2000)).toEqual([maya]);
+  });
+
+  test("a typist's message in that place clears them, nobody else", () => {
+    const root = ExternalId.make("1.000100");
+    const state = withTyping(
+      withTyping(
+        withTyping(EMPTY_REALTIME, typing(maya), 1000),
+        typing(jim),
+        1000
+      ),
+      typing(maya, root),
+      1000
+    );
+    const spoke = withSpoken(state, {
+      conversationId: design,
+      threadRootId: null,
+      memberId: maya,
+    });
+    expect(typingIn(spoke, design, null, 2000)).toEqual([jim]);
+    expect(typingIn(spoke, design, root, 2000)).toEqual([maya]);
+    expect(withSpoken(spoke, typing(ExternalId.make("U0ANA")))).toBe(spoke);
   });
 
   test("labels name one or two people, then summarise", () => {

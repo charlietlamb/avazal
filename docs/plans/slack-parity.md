@@ -91,7 +91,7 @@ What it takes for Avazal's Slack to match the Slack desktop client, screen by sc
 | Me messages | `/me` italic | `me_message` subtype; `chat.meMessage` | T3 | Full | Italic row |
 | Message metadata | Hidden app data | `include_all_metadata=true` on history; `message_metadata_*` events (`metadata.message:read`) | — | Full | Not shown; used for Work Objects |
 | Ephemeral messages | "Only visible to you" | Not delivered to other apps | — | None | — |
-| Typing indicator | "Maya is typing…" | `user_typing` is RTM-only | — | None | Leave out |
+| Typing indicator | "Maya is typing…" | `user_typing` is RTM-only; the desktop live sync reads and sends it on the Slack client connection (`rtm.connect`) | — | Desktop live sync only | Both ways while the desktop app is signed in to Slack; web-only users see Avazal typists only |
 | Read receipts | Slack has none | — | — | None | — |
 | Free-plan history limit | Older than 90 days hidden | `is_limited` on history; plan from `team.billing.info` | T3 | Full | Show Slack's "hidden by plan" notice; never show older cache |
 | EKM redacted message | "Content unavailable" | `ekm_access_denied` subtype | — | Full | Same notice |

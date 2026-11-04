@@ -1,0 +1,211 @@
+import { describe, expect, test } from "bun:test";
+import {
+  Duration,
+  Effect,
+  Layer,
+  Logger,
+  LogLevel,
+  Queue,
+  Stream,
+  TestClock,
+  TestContext,
+} from "effect";
+import { slackPacerLayer } from "./pacer";
+import { makeFakeServer, makeFakeSlack } from "./slack-fake";
+import { SlackLive, SlackLiveLayer } from "./slack-live";
+import { SlackSocket } from "./slack-socket";
+import { SlackWebLive } from "./web-api";
+
+const thread = "1800000001.000100";
+
+const makeGateway = () => {
+  const opened: string[] = [];
+  const sent: unknown[] = [];
+  let current: Queue.Queue<string> | null = null;
+  const layer = Layer.succeed(
+    SlackSocket,
+    SlackSocket.of({
+      open: (url) =>
+        Effect.gen(function* () {
+          const frames = yield* Queue.unbounded<string>();
+          opened.push(url);
+          current = frames;
+          yield* Queue.offer(frames, JSON.stringify({ type: "hello" }));
+          return {
+            frames: Stream.fromQueue(frames, { shutdown: true }),
+            send: (text: string) =>
+              Effect.sync(() => {
+                sent.push(JSON.parse(text));
+              }),
+          };
+        }),
+    })
+  );
+  const push = (frame: object) =>
+    Effect.suspend(() => {
+      const frames = current;
+      return frames === null
+        ? Effect.void
+        : Effect.flatMap(Queue.isShutdown(frames), (closed) =>
+            closed ? Effect.void : Queue.offer(frames, JSON.stringify(frame))
+          );
+    });
+  const drop = Effect.suspend(() =>
+    current === null ? Effect.void : Queue.shutdown(current)
+  );
+  return { layer, opened, sent, push, drop };
+};
+
+const setup = (options: { readonly signedOut?: boolean } = {}) => {
+  const slack = makeFakeSlack({
+    channels: [],
+    signedOut: options.signedOut ?? false,
+  });
+  const server = makeFakeServer({ channels: [] });
+  const gateway = makeGateway();
+  const web = SlackWebLive.pipe(
+    Layer.provide(slack.transport),
+    Layer.provide(
+      slackPacerLayer({ interval: Duration.zero, jitter: Duration.zero })
+    )
+  );
+  const layer = SlackLiveLayer.pipe(
+    Layer.provide(web),
+    Layer.provide(server.layer),
+    Layer.provide(gateway.layer)
+  );
+  const run = <A, E>(program: Effect.Effect<A, E, SlackLive>) =>
+    Effect.runPromise(
+      program.pipe(
+        Effect.provide(layer),
+        Effect.provide(TestContext.TestContext),
+        Logger.withMinimumLogLevel(LogLevel.Error)
+      )
+    );
+  return { slack, server, gateway, run };
+};
+
+const settle = TestClock.adjust(Duration.millis(10));
+
+const connected = Effect.flatMap(SlackLive, (live) =>
+  Effect.zipRight(live.connect, settle)
+);
+
+describe("slack live connection", () => {
+  test("a teammate typing in Slack reaches Avazal with its channel and thread", async () => {
+    const { gateway, server, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({ type: "user_typing", channel: "C1", user: "U2" });
+        yield* gateway.push({
+          type: "user_typing",
+          channel: "C1",
+          user: "U3",
+          thread_ts: thread,
+        });
+        yield* settle;
+      })
+    );
+    expect(gateway.opened).toEqual(["wss://slack.test/live"]);
+    expect(server.typingSeen).toEqual([
+      { workspaceId: "chws_1", channelId: "C1", memberId: "U2" },
+      {
+        workspaceId: "chws_1",
+        channelId: "C1",
+        threadRootId: thread,
+        memberId: "U3",
+      },
+    ]);
+  });
+
+  test("your own typing echoed back by Slack is not reported", async () => {
+    const { gateway, server, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({ type: "user_typing", channel: "C1", user: "U1" });
+        yield* settle;
+      })
+    );
+    expect(server.typingSeen).toEqual([]);
+  });
+
+  test("typing in Avazal reaches Slack at most once every three seconds", async () => {
+    const { gateway, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        const live = yield* SlackLive;
+        yield* connected;
+        const typing = live.typing({
+          workspaceId: "chws_1",
+          conversationId: "C1",
+          threadRootId: thread,
+        });
+        yield* typing;
+        yield* typing;
+        yield* TestClock.adjust(Duration.seconds(3));
+        yield* typing;
+        yield* live.typing({
+          workspaceId: "chws_9",
+          conversationId: "C1",
+          threadRootId: null,
+        });
+      })
+    );
+    const typing = gateway.sent.filter(
+      (frame) => (frame as { type: string }).type === "typing"
+    );
+    expect(typing).toEqual([
+      {
+        id: expect.any(Number),
+        type: "typing",
+        channel: "C1",
+        thread_ts: thread,
+      },
+      {
+        id: expect.any(Number),
+        type: "typing",
+        channel: "C1",
+        thread_ts: thread,
+      },
+    ]);
+  });
+
+  test("keeps the connection alive with pings and reconnects when it drops", async () => {
+    const { gateway, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* TestClock.adjust(Duration.seconds(30));
+        yield* gateway.drop;
+        yield* TestClock.adjust(Duration.seconds(5));
+      })
+    );
+    expect(gateway.sent).toContainEqual({
+      id: expect.any(Number),
+      type: "ping",
+    });
+    expect(gateway.opened).toHaveLength(2);
+  });
+
+  test("does not connect for a signed-out session, and disconnect closes it", async () => {
+    const signedOut = setup({ signedOut: true });
+    await signedOut.run(connected);
+    expect(signedOut.gateway.opened).toEqual([]);
+
+    const { gateway, server, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        const live = yield* SlackLive;
+        yield* connected;
+        yield* live.disconnect("T1");
+        yield* settle;
+        yield* gateway.push({ type: "user_typing", channel: "C1", user: "U2" });
+        yield* TestClock.adjust(Duration.minutes(2));
+      })
+    );
+    expect(gateway.opened).toHaveLength(1);
+    expect(server.typingSeen).toEqual([]);
+  });
+});

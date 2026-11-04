@@ -2,7 +2,7 @@ import type { SlackSignInRequest } from "@avazal/schema/desktop";
 import type { BrowserWindow, Session } from "electron";
 import { makeSignInSheets, type OpenSheet } from "./sign-in-sheet";
 import { slackApiPost } from "./slack-http";
-import { openSlackSession } from "./slack-session";
+import { openSlackSession, socketHeaders } from "./slack-session";
 import { makeSlackTokens } from "./slack-token";
 import type { SlackResponse } from "./slack-transport";
 import { destroyWindow } from "./slack-window";
@@ -18,6 +18,9 @@ export interface SlackView {
   readonly refresh: (teamId: string) => Promise<string | null>;
   readonly session: Session;
   readonly signIn: (request: SlackSignInRequest) => Promise<boolean>;
+  readonly socketHeaders: (
+    url: string
+  ) => Promise<Readonly<Record<string, string>>>;
   readonly token: (teamId: string) => Promise<string | null>;
 }
 
@@ -100,6 +103,7 @@ export const createSlackView = ({
     prepareSignIn,
     refresh: tokens.refresh,
     signIn,
+    socketHeaders: (url) => socketHeaders(slack, url),
     token: tokens.token,
   };
 };
