@@ -12,6 +12,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "billing:grant-access": "bun scripts/grant-access.ts",
     "chat:resync-members": "bun scripts/resync-members.ts",
+    "chat:membership-diagnostic": "bun scripts/slack-membership/diagnose.ts",
     "perf:sync": "bash scripts/perf/sync-lane.sh",
     "perf:fake-gmail": "bun scripts/perf/fake-gmail.ts",
     "perf:connect-fake": "bun scripts/perf/connect-fake.ts",
