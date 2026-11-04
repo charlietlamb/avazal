@@ -6,7 +6,7 @@ import { MailMessages } from "@avazal/mail/sealed-tables";
 import {
   DraftId,
   SenderOverride,
-  type SmartLabelId,
+  SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
@@ -19,7 +19,6 @@ import type { StoredClassification } from "../domain/supersedes";
 import type { ThreadFacts } from "../domain/thread-rows";
 import {
   type ClassificationWrite,
-  existingClassification,
   writeClassification,
 } from "./classification-writes";
 import { inboxMailboxes } from "./inbox-mailboxes";
@@ -43,6 +42,7 @@ import {
   writeOverride,
 } from "./sender-overrides";
 import { spamCandidates } from "./spam-candidates";
+import { storedClassification } from "./stored-classification";
 import {
   inboxThreadFacts,
   oneThreadFacts,
@@ -129,6 +129,7 @@ export class AiStore extends Context.Tag("@avazal/ai/AiStore")<
 const decodeOverride = Schema.decodeUnknownSync(SenderOverride);
 const decodeTab = Schema.decodeUnknownSync(StoredTab);
 const decodeDraftId = Schema.decodeUnknownSync(DraftId);
+const decodeLabelIds = Schema.decodeUnknownSync(Schema.Array(SmartLabelId));
 
 const draftOf = (row: ThreadFactsRow) =>
   row.draft_id === null || row.draft_status === null
@@ -155,7 +156,7 @@ const toThreadFacts = (row: ThreadFactsRow): ThreadFacts => ({
     row.classified_tab === null ? null : decodeTab(row.classified_tab),
   override:
     row.override_action === null ? null : decodeOverride(row.override_action),
-  labels: row.label_ids as readonly SmartLabelId[],
+  labels: decodeLabelIds(row.label_ids),
   sorting: row.sorting,
   typicalReplyHours: row.typical_reply_hours,
 });
@@ -187,9 +188,9 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId, messageId })
         ),
       classification: (messageId) =>
-        query("classification", () =>
-          existingClassification(db, messageId)
-        ).pipe(Effect.annotateLogs({ messageId })),
+        query("classification", () => storedClassification(db, messageId)).pipe(
+          Effect.annotateLogs({ messageId })
+        ),
       writeClassification: (write) =>
         query("writeClassification", () => writeClassification(db, write)).pipe(
           Effect.annotateLogs({

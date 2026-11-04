@@ -4,8 +4,9 @@ import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import type { Classification, LabelProbability } from "@avazal/schema/mail-ai";
 import { eq } from "drizzle-orm";
-import { type StoredClassification, supersedes } from "../domain/supersedes";
+import { supersedes } from "../domain/supersedes";
 import { classifiedEvent, replaceAssignments } from "./label-assignments";
+import { storedClassification } from "./stored-classification";
 
 type Db = typeof Database.Service;
 
@@ -18,21 +19,6 @@ export interface ClassificationWrite {
   readonly organizationId: string;
 }
 
-const storedColumns = {
-  tab: mailClassification.tab,
-  source: mailClassification.source,
-  fromPerson: mailClassification.fromPerson,
-  needsReply: mailClassification.needsReply,
-  labels: mailClassification.labels,
-};
-
-export const existingClassification = (db: Db, messageId: string) =>
-  db
-    .select(storedColumns)
-    .from(mailClassification)
-    .where(eq(mailClassification.messageId, messageId))
-    .then(([row]) => row as StoredClassification | undefined);
-
 export const writeClassification = (db: Db, write: ClassificationWrite) =>
   db.transaction(async (tx) => {
     const { classification } = write;
@@ -44,13 +30,8 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
     if (!message) {
       return false;
     }
-    const [existing] = await tx
-      .select(storedColumns)
-      .from(mailClassification)
-      .where(eq(mailClassification.messageId, classification.messageId));
-    if (
-      !supersedes(classification, existing as StoredClassification | undefined)
-    ) {
+    const existing = await storedClassification(tx, classification.messageId);
+    if (!supersedes(classification, existing)) {
       return false;
     }
     const values = {

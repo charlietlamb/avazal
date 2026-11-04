@@ -11,11 +11,15 @@ import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { latestInbound } from "@avazal/mail/reply";
 import { MailThreads } from "@avazal/mail/sealed-tables";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
-import type { AiSettings, LiveSend, StoredTab } from "@avazal/schema/mail-ai";
+import {
+  type AiSettings,
+  type LiveSend,
+  StoredTab,
+} from "@avazal/schema/mail-ai";
 import type { HeldReason } from "@avazal/schema/outbox";
 import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { isFromOwner } from "../domain/stored-facts";
 import { draftForThread, type StoredDraft } from "./draft-rows";
 import { heldSend, liveSend } from "./live-send";
@@ -68,12 +72,14 @@ const ownerFilter = (scope: ThreadScope) => {
 const scopeFilter = (scope: ThreadScope) =>
   and(eq(mailThread.id, scope.threadId), ownerFilter(scope));
 
+const decodeTab = Schema.decodeUnknownSync(StoredTab);
+
 const latestTab = (db: Db, messageId: string) =>
   db
     .select({ tab: mailClassification.tab })
     .from(mailClassification)
     .where(eq(mailClassification.messageId, messageId))
-    .then(([row]) => (row?.tab ?? null) as StoredTab | null);
+    .then(([row]) => (row === undefined ? null : decodeTab(row.tab)));
 
 const threadRow = (db: Db, scope: ThreadScope) =>
   db

@@ -1,17 +1,20 @@
-import type {
-  Classification,
+import {
+  type Classification,
   ClassificationSource,
   LabelProbability,
+  StoredTab,
 } from "@avazal/schema/mail-ai";
+import { Schema } from "effect";
 import { sameLabels } from "./label-questions";
 
-export interface StoredClassification {
-  readonly fromPerson: number | null;
-  readonly labels: unknown;
-  readonly needsReply: number | null;
-  readonly source: ClassificationSource;
-  readonly tab: string;
-}
+export const StoredClassification = Schema.Struct({
+  fromPerson: Schema.NullOr(Schema.Number),
+  labels: Schema.Array(LabelProbability),
+  needsReply: Schema.NullOr(Schema.Number),
+  source: ClassificationSource,
+  tab: StoredTab,
+});
+export type StoredClassification = typeof StoredClassification.Type;
 
 const isModelDecision = (source: ClassificationSource) =>
   source === "jev" || source === "rule";
@@ -35,6 +38,6 @@ export const supersedes = (
     existing.source !== next.source ||
     existing.fromPerson !== next.fromPerson ||
     existing.needsReply !== next.needsReply ||
-    !sameLabels(existing.labels as readonly LabelProbability[], next.labels)
+    !sameLabels(existing.labels, next.labels)
   );
 };

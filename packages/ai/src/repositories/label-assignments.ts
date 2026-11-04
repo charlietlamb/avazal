@@ -3,11 +3,15 @@ import { mailClassification, smartLabelAssignment } from "@avazal/db/schema";
 import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount, type Tx } from "@avazal/mail/event-log";
 import { toMailMessageId } from "@avazal/mail/events";
-import type { LabelProbability } from "@avazal/schema/mail-ai";
+import { LabelProbability } from "@avazal/schema/mail-ai";
 import { eq } from "drizzle-orm";
+import { Schema } from "effect";
 import { sameLabels } from "../domain/label-questions";
+import { storedClassification } from "./stored-classification";
 
 type Db = typeof Database.Service;
+
+const decodeLabels = Schema.decodeUnknownSync(Schema.Array(LabelProbability));
 
 export interface AssignmentWrite {
   readonly assignments: readonly LabelProbability[];
@@ -24,7 +28,7 @@ export const replaceAssignments = async (tx: Tx, write: AssignmentWrite) => {
     })
     .from(smartLabelAssignment)
     .where(eq(smartLabelAssignment.messageId, write.messageId));
-  if (sameLabels(existing as LabelProbability[], write.assignments)) {
+  if (sameLabels(decodeLabels(existing), write.assignments)) {
     return false;
   }
   await tx
@@ -60,17 +64,11 @@ export interface LabelsWrite extends AssignmentWrite {
 export const writeLabels = (db: Db, write: LabelsWrite) =>
   db.transaction(async (tx) => {
     await lockAccount(tx, write.accountId);
-    const [stored] = await tx
-      .select({ labels: mailClassification.labels })
-      .from(mailClassification)
-      .where(eq(mailClassification.messageId, write.messageId));
+    const stored = await storedClassification(tx, write.messageId);
     if (!stored) {
       return false;
     }
-    const labelsChanged = !sameLabels(
-      stored.labels as LabelProbability[],
-      write.labels
-    );
+    const labelsChanged = !sameLabels(stored.labels, write.labels);
     const assignmentsChanged = await replaceAssignments(tx, write);
     if (!(labelsChanged || assignmentsChanged)) {
       return false;
