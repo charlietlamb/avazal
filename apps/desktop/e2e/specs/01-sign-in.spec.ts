@@ -68,3 +68,31 @@ test("a replayed or forged handoff is rejected", async ({ browser }) => {
   await desktop.openDeepLink(deepLink(`auth/callback#token=${forged}`));
   await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible();
 });
+
+test("an open link reopens a closed window at its path", async () => {
+  const { app, window } = desktop;
+  await expect(window.locator("h1")).toBeVisible();
+  await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+    const loaded: string[] = [];
+    (globalThis as { __loaded?: string[] }).__loaded = loaded;
+    electronApp.once("browser-window-created", (_event, created) => {
+      created.webContents.once("did-navigate", (_navigation, url) =>
+        loaded.push(url)
+      );
+    });
+    for (const open of BrowserWindow.getAllWindows()) {
+      open.destroy();
+    }
+  });
+  await desktop.openDeepLink(
+    deepLink(`open?path=${encodeURIComponent("/settings")}`)
+  );
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) => ({
+        loaded: (globalThis as { __loaded?: string[] }).__loaded,
+        windows: BrowserWindow.getAllWindows().length,
+      }))
+    )
+    .toEqual({ loaded: ["app://avazal/settings"], windows: 1 });
+});

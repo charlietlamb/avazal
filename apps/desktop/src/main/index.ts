@@ -66,8 +66,19 @@ const focusWindow = () => {
   }
 };
 
+const openWindow = (path = "/") => {
+  window = createMainWindow(path);
+  window.on("closed", () => {
+    window = null;
+  });
+};
+
 const navigate = (path: string) => {
-  window?.loadURL(`${DESKTOP_ORIGIN}${path}`);
+  if (window === null) {
+    openWindow(path);
+  } else {
+    window.loadURL(`${DESKTOP_ORIGIN}${path}`);
+  }
   focusWindow();
 };
 
@@ -91,13 +102,6 @@ const openDeepLink = async (url: string) => {
   } else if (link.kind === "open") {
     navigate(link.path);
   }
-};
-
-const openWindow = () => {
-  window = createMainWindow();
-  window.on("closed", () => {
-    window = null;
-  });
 };
 
 const waitForRenderer = async (url: string) => {
@@ -157,7 +161,6 @@ const start = async () => {
       jar: ready,
     })
   );
-  auth = desktopAuth;
   handleReads({ deviceCacheKey });
   handleInvokes({
     openSlack,
@@ -196,13 +199,14 @@ const start = async () => {
   }
   openWindow();
   mark("window");
-  for (const url of queuedLinks.splice(0)) {
-    await openDeepLink(url);
-  }
   window?.webContents.once("did-finish-load", () => {
     startUpdates((state) => send("update", state)).catch(() => undefined);
     setTimeout(() => slack.sync(true), SLACK_SYNC_START_MS);
   });
+  auth = desktopAuth;
+  for (const url of queuedLinks.splice(0)) {
+    await openDeepLink(url);
+  }
 };
 
 if (config.hidden && process.platform === "darwin") {
