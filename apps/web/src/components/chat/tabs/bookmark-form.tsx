@@ -7,9 +7,11 @@ import { BookmarkField } from "@/components/chat/tabs/bookmark-field";
 
 export function BookmarkForm({
   dialog,
+  onClose,
   onSave,
 }: {
   readonly dialog: DialogState;
+  readonly onClose: () => void;
   readonly onSave: (request: BookmarkRequest) => void;
 }) {
   const initial = dialog.kind === "edit" ? dialog.bookmark : null;
@@ -19,7 +21,7 @@ export function BookmarkForm({
       const request = bookmarkRequest(value.title, value.url);
       if (request !== null) {
         onSave(request);
-        close();
+        onClose();
       }
     },
   });
@@ -65,7 +67,7 @@ export function BookmarkForm({
             <DialogFooter
               disabled={!valid}
               label={initial === null ? "Add" : "Save"}
-              onCancel={close}
+              onCancel={onClose}
               onConfirm={submit}
             >
               {values.url.trim() === "" || valid

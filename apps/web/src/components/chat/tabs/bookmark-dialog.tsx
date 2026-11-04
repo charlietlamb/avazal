@@ -30,7 +30,7 @@ export function BookmarkDialog({
       title={dialog.kind === "add" ? "Add a bookmark" : "Edit bookmark"}
       width="form"
     >
-      <BookmarkForm dialog={dialog} onSave={onSave} />
+      <BookmarkForm dialog={dialog} onClose={close} onSave={onSave} />
     </ChatDialog>
   );
 }

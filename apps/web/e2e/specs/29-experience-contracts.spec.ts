@@ -102,6 +102,33 @@ test("an empty bookmark bar does not strand a plus beneath the tabs", async ({
   );
 });
 
+test("saving or cancelling a bookmark closes only the dialog", async ({
+  page,
+}) => {
+  await sidebarLink(page, "general").click();
+  await expect(composer(page, "Message #general")).toBeVisible();
+  const openDialog = async () => {
+    const add = page.getByRole("button", { name: ADD_CONTENT });
+    const label = await add.getAttribute("aria-label");
+    await add.click();
+    if (label === "Add to channel") {
+      await page.getByRole("menuitem", { name: "Add a bookmark" }).click();
+    }
+    const dialog = page.getByRole("dialog", { name: "Add a bookmark" });
+    await expect(dialog).toBeVisible();
+    return dialog;
+  };
+  const cancelled = await openDialog();
+  await cancelled.getByRole("button", { name: "Cancel" }).click();
+  await expect(cancelled).toHaveCount(0);
+  const saved = await openDialog();
+  await saved.getByLabel("Link").fill("https://example.com/runbook");
+  await saved.getByLabel("Name").fill("Runbook");
+  await saved.getByRole("button", { name: "Add" }).click();
+  await expect(saved).toHaveCount(0);
+  await expect(composer(page, "Message #general")).toBeVisible();
+});
+
 test("conversation and thread failures can recover without leaving the view", async ({
   page,
 }) => {
