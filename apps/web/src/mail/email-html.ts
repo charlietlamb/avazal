@@ -22,8 +22,6 @@ export interface EmailTheme {
   readonly quiet: string;
 }
 
-export type { EmailSurface } from "@/mail/email-surface";
-
 export interface EmailDocument {
   readonly adapted: boolean;
   readonly hasQuoted: boolean;
