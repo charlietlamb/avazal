@@ -8,6 +8,9 @@ import { TimedColumn } from "@/calendar/timed-column";
 
 const scrollToMorning = scrollToHour(7);
 
+const columnKey = (count: number, day: LocalDate) =>
+  `${count}:${localDateKey(day)}`;
+
 export function WeekView({
   days,
   events,
@@ -29,7 +32,7 @@ export function WeekView({
         {days.map((day) => (
           <div
             className="flex min-w-0 flex-1 flex-col border-border border-l"
-            key={localDateKey(day)}
+            key={columnKey(days.length, day)}
           >
             <DayHeading day={day} today={today} />
             <AllDayLane day={day} events={events} rows={rows} />
@@ -46,7 +49,7 @@ export function WeekView({
             <TimedColumn
               day={day}
               events={events}
-              key={localDateKey(day)}
+              key={columnKey(days.length, day)}
               now={now}
               timeZone={timeZone}
             />
