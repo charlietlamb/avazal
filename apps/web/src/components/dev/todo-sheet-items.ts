@@ -175,3 +175,54 @@ export const DONE_ITEMS: readonly SheetItem[] = [
   { title: "Fix the webhook retry window", who: ["owen"], due: "2026-10-18" },
   { title: "Update the pricing table copy", who: ["ayush"] },
 ];
+
+const BASE: SheetItem = {
+  title: "When reissuing an invoice, should be able to change the due date",
+  who: ["tanvir"],
+  due: "2026-11-07",
+  pri: "medium",
+  msg: "billing",
+};
+
+export const MATRIX_ITEMS: readonly SheetItem[] = [
+  BASE,
+  { ...BASE, title: "" },
+  {
+    ...BASE,
+    title:
+      "Send invoice on an existing sub upgrade should keep the charge on the same period and not create a second invoice for the difference",
+  },
+  {
+    ...BASE,
+    title: [
+      { _tag: "Text", text: "Look into why customer " },
+      { _tag: "Text", text: "e4986aa9-1cd8-4a37-a694-cb24a027dfb6" },
+      { _tag: "Text", text: " has no invoice" },
+    ],
+  },
+  {
+    ...BASE,
+    title: [
+      {
+        _tag: "Link",
+        url: "https://autumnpricing.slack.com/archives/C09T4A5B7KQ/p1730000000000100",
+      },
+    ],
+  },
+  { title: BASE.title },
+  { ...BASE, who: ["tanvir", "owen", "charlie"] },
+  { ...BASE, who: ["gone"] },
+  { ...BASE, due: "2026-11-03" },
+  { ...BASE, due: "2026-10-30" },
+  { ...BASE, due: "2027-01-04" },
+  { ...BASE, due: "2025-12-30" },
+  { ...BASE, msg: "leadership" },
+  { ...BASE, msg: ["billing", "team"] },
+  { ...BASE, msg: "inc-2026-03-15-emergency-review" },
+  { ...BASE, msg: "C0UNKNOWN" },
+];
+
+export const MATRIX_DONE: readonly SheetItem[] = [
+  BASE,
+  { ...BASE, due: "2026-10-30" },
+];

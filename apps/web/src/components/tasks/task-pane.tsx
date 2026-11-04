@@ -28,7 +28,7 @@ export function TaskPane({
   return (
     <SidePane
       aria-label="Item details"
-      className="bg-panel"
+      className="border-transparent border-l bg-panel"
       data-design="todo-pane"
     >
       <TaskPaneHeader onClose={onClose} onStep={onStep} position={position} />

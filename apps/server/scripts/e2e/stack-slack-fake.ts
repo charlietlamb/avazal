@@ -1,4 +1,5 @@
 import {
+  type FakeListInput,
   makeSlackFake,
   SlackFake,
   type SlackFakeShape,
@@ -80,6 +81,15 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
       )
     )) ?? null,
   "GET /app-mentions": ({ fake, run }) => run(fake.appMentions()),
+  "GET /list-item": async ({ fake, run, url }) => {
+    const item = await run(
+      fake.surfaces.listItem(
+        url.searchParams.get("list") ?? "",
+        url.searchParams.get("item") ?? ""
+      )
+    );
+    return item === undefined ? null : Object.fromEntries(item.fields);
+  },
   "GET /replies": async ({ fake, run, url }) => {
     const conversation = await run(
       fake.conversation(url.searchParams.get("channel") ?? "")
@@ -140,6 +150,10 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
       })
     );
     return { channel: shared.channel, fileId: shared.fileId, ts: shared.ts };
+  },
+  "POST /list": async ({ fake, request, run }) => {
+    const input = (await request.json()) as FakeListInput;
+    return run(fake.surfaces.addList(input));
   },
   "POST /post": async ({ fake, request, run }) => {
     const input = (await request.json()) as {

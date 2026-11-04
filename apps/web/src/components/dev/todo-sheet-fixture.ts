@@ -44,7 +44,10 @@ const PEOPLE = {
   ayush: person("U0AYUSH", "Ayush"),
 } as const;
 
-type Who = keyof typeof PEOPLE;
+type Who = keyof typeof PEOPLE | "gone";
+
+const idOf = (who: Who) =>
+  who === "gone" ? ExternalId.make("U0GONE") : PEOPLE[who].externalId;
 
 export const TODO_SHEET_MEMBERS: readonly Member[] = Object.values(PEOPLE);
 
@@ -81,6 +84,7 @@ export const TODO_SHEET_CHANNELS: readonly Conversation[] = [
   channel("C0SPECK", "autumn-speck"),
   channel("C0ERRORS", "errors"),
   channel("C0LEAD", "leadership", "private"),
+  channel("C0INCIDENT", "inc-2026-03-15-emergency-review"),
 ];
 
 const CHANNEL_IDS: Readonly<Record<string, string>> = {
@@ -89,6 +93,8 @@ const CHANNEL_IDS: Readonly<Record<string, string>> = {
   "autumn-bluebell": "C0BLUEBELL",
   "autumn-speck": "C0SPECK",
   errors: "C0ERRORS",
+  leadership: "C0LEAD",
+  "inc-2026-03-15-emergency-review": "C0INCIDENT",
 };
 
 const field = (
@@ -126,7 +132,7 @@ export interface SheetItem {
   readonly context?: string;
   readonly done?: boolean;
   readonly due?: string;
-  readonly msg?: string;
+  readonly msg?: string | readonly string[];
   readonly pri?: "high" | "medium" | "low";
   readonly title: readonly Inline[] | string;
   readonly who?: readonly Who[];
@@ -156,7 +162,7 @@ const valuesOf = (item: SheetItem, index: number): Task["values"] => {
       : {
           Assignee: {
             _tag: "People",
-            ids: item.who.map((who) => PEOPLE[who].externalId),
+            ids: item.who.map(idOf),
           },
         }),
     ...(item.due === undefined
@@ -167,7 +173,14 @@ const valuesOf = (item: SheetItem, index: number): Task["values"] => {
       : { Priority: { _tag: "Choices", ids: [item.pri] } }),
     ...(item.msg === undefined
       ? {}
-      : { Message: { _tag: "Refs", refs: [refTo(item.msg, index)] } }),
+      : {
+          Message: {
+            _tag: "Refs",
+            refs: (typeof item.msg === "string" ? [item.msg] : item.msg).map(
+              (name, at) => refTo(name, index * 10 + at)
+            ),
+          },
+        }),
     ...(item.context === undefined
       ? {}
       : { Context: text([{ _tag: "Text", text: item.context }]) }),

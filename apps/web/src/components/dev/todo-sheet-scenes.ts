@@ -8,7 +8,12 @@ import {
   openTaskId,
   tasksOf,
 } from "@/components/dev/todo-sheet-fixture";
-import { DONE_ITEMS, OPEN_ITEMS } from "@/components/dev/todo-sheet-items";
+import {
+  DONE_ITEMS,
+  MATRIX_DONE,
+  MATRIX_ITEMS,
+  OPEN_ITEMS,
+} from "@/components/dev/todo-sheet-items";
 import { COMPLETED_OPEN } from "@/tasks/completed-section";
 
 const TODO_SHEET_BOARDS = [
@@ -22,6 +27,7 @@ const TODO_SHEET_BOARDS = [
   "t9",
   "t10",
   "t11",
+  "t12",
   "t13-empty",
   "t13-loading",
   "t13-elsewhere",
@@ -83,6 +89,10 @@ const SCENES: Readonly<Record<TodoSheetBoard, TodoSheetScene>> = {
       groupBy: "Priority",
       collapsed: ["", COMPLETED_OPEN],
     },
+  }),
+  t12: scene({
+    tasks: tasksOf(MATRIX_ITEMS, MATRIX_DONE),
+    view: { ...DEFAULT_TASK_VIEW, collapsed: [COMPLETED_OPEN] },
   }),
   "t13-empty": scene({ item: openTaskId(OPEN_ITEMS.length - 1) }),
   "t13-loading": scene({ comments: "pending", item: openTaskId(0) }),

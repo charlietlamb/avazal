@@ -1,6 +1,6 @@
 # Todo sheet spec
 
-Source: Paper file "Charlie 2", page "Todo sheet", boards T0–T13 in dark and light. Status: approved by Charlie for build, 4 November 2026. Exported reference values and images live in `docs/design/todo-sheet/`; read its `README.md`. "Todos" boards L1–L9 and "Avazal run" board 39 are now on "Avazal run · superseded". The code still follows `conversation-spec.md`, "List tab (39)", until this lands. Index rows 119 to 121.
+Source: Paper file "Charlie 2", page "Todo sheet", boards T0–T13 in dark and light. Status: approved by Charlie for build, 4 November 2026; built 4 November 2026 (see Build notes). Exported reference values and images live in `docs/design/todo-sheet/`; read its `README.md`. "Todos" boards L1–L9 and "Avazal run" board 39 are now on "Avazal run · superseded". `conversation-spec.md`, "List tab (39)", now points here. Index rows 119 to 121.
 
 Shells come from "Avazal chat · compact" C3 and C4, the only full shell with a light version and the real `#team` tabs. They carry the same frame as "0 · App frame".
 
@@ -134,14 +134,31 @@ Paths are under `/v1/chat/conversations/:conversationId`.
 
 Nothing drawn needs a new route, so nothing is marked Parked.
 
+## Build notes · 4 November 2026
+
+Preview every board on `/dev/todo-sheet?board=t1` … `t11`, `t13-empty`, `t13-loading`, `t13-elsewhere` (add `&item=F0TODOSHEET:Rec001` for a selected item), light and dark. The fixture is the board data from `todo-sheet/source/sheet.ts.txt` on a 3 November 2026 clock, so "Nov 4" and "Today" read as drawn. `bun run --cwd apps/web todo-sheet:parity` renders each board at 1184 × 796, DPR 2, and compares boxes, paint styles and the `2x/` images; it writes `apps/web/test-results/todo-sheet/report.md`. `node scripts/e2e/mac.ts --grep "" --command "cd apps/web && bash e2e/todo-sheet/run.sh" --results apps/web/test-results/todo-sheet` runs it on the macOS Devbox for text pixels.
+
+Decisions the boards settled where the spec was silent or differed:
+
+- Dates: only "Today" is relative; "Tomorrow" and "Yesterday" went, as T1 draws tomorrow as "Nov 4".
+- Group order: choices follow option order; people follow first appearance in the open rows (T4: Tanvir, Charlie, Owen). The no-value group is last.
+- New item sits after the open rows only when the sheet isn't grouped (T4 and T11 go straight to Completed); it still appears while adding.
+- Completed open is stored as the reserved key `@completed:open` in `view.collapsed`, so existing saved views read as collapsed with no migration. Grouping keeps the key.
+- Empty values sort last in both directions.
+- Multi-value filter chips name every value ("is High, Medium").
+- The pane uses the shared resizable divider (`side-panes-spec.md`) as its visible 1px line and keeps a transparent 1px `border-l`, so its content sits exactly where the board's does (805–1184). The divider takes 1px from the body: 803px instead of 804, with the line in the shared `border-subtle`.
+- The open check's 1.5px ring is an inset ring: Chrome floors a 1.5px border to 1px, the ring paints the same 3 device pixels Paper does.
+- The done toast is the shared panel toast without an icon; the title editor uses `shadow-dropdown`; comments, their 24px avatars (`ChatAvatar size="comment"`) and the composer are the shared chat parts; the empty states use `EmptyState variant="sheet"`.
+
 ## Gaps
 
-- Completed collapsed by default: `TaskView.collapsed` lists collapsed keys and `DEFAULT_TASK_VIEW` is empty. Needs a reserved key and a default, client side. Saved views need a migration rule.
-- Restoring a hidden column: `toggleHidden` exists but no UI turns a column back on today. Columns (+N) fixes this.
+- Completed collapsed by default: built (see Build notes).
+- Restoring a hidden column: built, Columns (+N) lists Hidden and No room fields.
+- Assignee search: built in `picker-menu.tsx` (`search` prop), client side over the list's people.
 - Open and done counts: derived on the client from the done field. Lists with no done field keep "48 items" and have no Completed section.
-- Message pill: `TaskRef.label` can be null. `LinkInline` resolves the channel name; the pill falls back to "Message".
+- Message pill: `TaskRef.label` is null from Slack, so `message-refs.tsx` resolves the channel from the permalink against the directory (`#` public, lock private) and falls back to "Message" with no glyph.
 - Message preview in the pane: not drawn. L8 quoted the message, but an item only holds the link. Needs a lookup by permalink.
 - Completion time: no field says when an item was done. Completed sorts by `updatedAt`, which any edit changes.
 - Hold before moving: client state only, lost on reload. Comment count on rows: not drawn. `Task.comments` is null from the Slack mapping.
-- Assignee search: client side over `TaskSource.members`. Not in `picker-menu.tsx` yet.
-- Overdue and mentions change `field-view.tsx` and `rich-line.tsx` for sheet cells only. `DESIGN.md` needs the `sheet` row height and the retired `grid` variant in the same change.
+- Overdue and mentions: built in `field-view.tsx` and `sheet-inline.tsx`; `DESIGN.md` documents the `sheet` row and the retired `grid` variant.
+- The 24px comment avatars render through the shared `Message.Avatar` and carry no `design:todo-avatar` key, so the parity report lists them as missing boxes.

@@ -14,7 +14,10 @@ const STAY = () => undefined;
 
 function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
   return (
-    <SidePane aria-label="Item details" className="bg-panel">
+    <SidePane
+      aria-label="Item details"
+      className="border-transparent border-l bg-panel"
+    >
       <SidePane.Header size="pane">
         <SidePane.Header.Actions className="ml-auto">
           <IconButton aria-label="Close" onClick={onClose}>
