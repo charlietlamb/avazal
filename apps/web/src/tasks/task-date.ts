@@ -63,3 +63,21 @@ export const formatTaskDate = (iso: string, today: string) => {
   const label = `${MONTHS[Number(match[2]) - 1] ?? ""} ${Number(match[3])}`;
   return match[1] === today.slice(0, 4) ? label : `${label}, ${match[1]}`;
 };
+
+export const dayOf = (iso: string): Date => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1);
+};
+
+export const isoDayOf = (date: Date) =>
+  localDateKey({
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  });
+
+export const shiftDay = (iso: string, days: number) => {
+  const date = dayOf(iso);
+  date.setDate(date.getDate() + days);
+  return isoDayOf(date);
+};

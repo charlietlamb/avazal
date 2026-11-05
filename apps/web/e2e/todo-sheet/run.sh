@@ -12,7 +12,7 @@ if ! curl -sf -m 5 "$DESIGN_BASE_URL/dev/todo-sheet" >/dev/null 2>&1; then
     curl -sf -m 5 "$DESIGN_BASE_URL/dev/todo-sheet" >/dev/null 2>&1 && break
     sleep 2
   done
-  curl -sf -m 60 "$DESIGN_BASE_URL/dev/todo-sheet?board=t1" >/dev/null
+  curl -sf -m 60 "$DESIGN_BASE_URL/dev/todo-sheet?board=01-views-open" >/dev/null
 fi
 status=0
 bun x playwright test -c e2e/todo-sheet.config.ts "$@" || status=$?

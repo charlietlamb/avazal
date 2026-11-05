@@ -6,7 +6,7 @@ import { AvazalApi } from "@avazal/schema/avazal-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { FileFilter, FileSort } from "@avazal/schema/chat-surfaces";
 import { CurrentMember } from "@avazal/schema/principal";
-import { taskSourceKey } from "@avazal/schema/tasks";
+import { taskViewKey } from "@avazal/schema/tasks";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { answered, stored } from "./chat-errors";
@@ -21,15 +21,21 @@ const fileQuery = (urlParams: {
   ...(urlParams.query === undefined ? {} : { query: urlParams.query }),
 });
 
-const viewKey = (path: {
-  readonly conversationId: ConversationId;
-  readonly fileId: ExternalId;
-}) =>
-  taskSourceKey({
-    _tag: "SlackList",
-    conversationId: path.conversationId,
-    fileId: path.fileId,
-  });
+const viewKey = (
+  path: {
+    readonly conversationId: ConversationId;
+    readonly fileId: ExternalId;
+  },
+  urlParams: { readonly view?: string | undefined }
+) =>
+  taskViewKey(
+    {
+      _tag: "SlackList",
+      conversationId: path.conversationId,
+      fileId: path.fileId,
+    },
+    urlParams.view
+  );
 
 export const ChatSurfacesApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -187,20 +193,20 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             Effect.annotateLogs(path)
           )
         )
-        .handle("taskView", ({ path }) =>
+        .handle("taskView", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            views.get(member, viewKey(path))
+            views.get(member, viewKey(path, urlParams))
           ).pipe(
             Effect.withSpan("ChatSurfacesApi.taskView"),
-            Effect.annotateLogs(path)
+            Effect.annotateLogs({ ...path, ...urlParams })
           )
         )
-        .handle("saveTaskView", ({ path, payload }) =>
+        .handle("saveTaskView", ({ path, urlParams, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            views.set(member, viewKey(path), payload)
+            views.set(member, viewKey(path, urlParams), payload)
           ).pipe(
             Effect.withSpan("ChatSurfacesApi.saveTaskView"),
-            Effect.annotateLogs(path)
+            Effect.annotateLogs({ ...path, ...urlParams })
           )
         );
     })

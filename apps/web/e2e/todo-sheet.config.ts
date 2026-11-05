@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: TODO_SHEET_BASE_URL,
-    viewport: { width: 1184, height: 796 },
+    viewport: { width: 1176, height: 620 },
     deviceScaleFactor: 2,
     reducedMotion: "reduce",
     launchOptions: {

@@ -1,3 +1,4 @@
+import { commentListOf, commentRoots, commentThread } from "../list-comments";
 import { threadRootOf } from "../messages";
 import {
   flagParam,
@@ -104,6 +105,13 @@ export const conversationsMethods: MethodFamily = {
     };
   }),
   "conversations.history": userMethod(({ state, params }, caller) => {
+    const list = commentListOf(
+      state.workspace,
+      requiredParam(params, "channel")
+    );
+    if (list !== undefined) {
+      return messagePage(commentRoots(list), params, 100);
+    }
     const conversation = joinedConversation(
       state.workspace,
       requiredParam(params, "channel"),
@@ -112,6 +120,17 @@ export const conversationsMethods: MethodFamily = {
     return messagePage([...conversation.messages].reverse(), params, 100);
   }),
   "conversations.replies": userMethod(({ state, params }, caller) => {
+    const list = commentListOf(
+      state.workspace,
+      requiredParam(params, "channel")
+    );
+    if (list !== undefined) {
+      return messagePage(
+        commentThread(list, requiredParam(params, "ts")),
+        params,
+        1000
+      );
+    }
     const conversation = joinedConversation(
       state.workspace,
       requiredParam(params, "channel"),

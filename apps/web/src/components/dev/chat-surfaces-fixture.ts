@@ -253,6 +253,8 @@ const edgeTask = (id: string, values: Task["values"]): Task => ({
   createdBy: null,
   updatedAt: null,
   comments: null,
+  position: null,
+  viewPositions: {},
 });
 
 const EDGE_TASKS: readonly Task[] = [
@@ -294,6 +296,8 @@ export const FIXTURE_TASKS: TaskSource = {
   members: FIXTURE_MEMBERS,
   link: link(`lists/T0AUTUMN/${LAUNCH_TRACKER_FILE.id}`),
   capabilities: { create: true, comments: "native" },
+  views: [],
+  defaultView: null,
 };
 
 const devBookmark = (id: string, title: string, url: string): Bookmark => ({

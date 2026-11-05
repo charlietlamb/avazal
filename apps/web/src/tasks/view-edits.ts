@@ -5,7 +5,6 @@ import type {
   TaskFilter,
   TaskView,
 } from "@avazal/schema/tasks";
-import { COMPLETED_OPEN } from "@/tasks/completed-section";
 
 export type ViewEdit = (view: TaskView) => TaskView;
 
@@ -27,19 +26,20 @@ export const sortBy =
 
 export const clearSort: ViewEdit = (view) => ({ ...view, sorts: [] });
 
+/* Keys like "@view:edited" mark the saved view itself rather than a group. */
+const RESERVED = "@";
+
 export const groupBy =
   (fieldId: string | null): ViewEdit =>
   (view) => ({
     ...view,
     groupBy: fieldId,
-    collapsed: view.collapsed.filter((key) => key === COMPLETED_OPEN),
+    collapsed: view.collapsed.filter((key) => key.startsWith(RESERVED)),
   });
 
 export const toggleCollapsed =
   (key: string | null): ViewEdit =>
   (view) => ({ ...view, collapsed: toggle(view.collapsed, key ?? "") });
-
-export const toggleCompleted: ViewEdit = toggleCollapsed(COMPLETED_OPEN);
 
 export const showColumn =
   (fieldId: string): ViewEdit =>

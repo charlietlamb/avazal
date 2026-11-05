@@ -22,6 +22,7 @@ import type {
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
 import type {
+  ListView,
   Task,
   TaskCapabilities,
   TaskCreate,
@@ -264,9 +265,11 @@ export interface CanvasContent {
 
 export interface TaskContent {
   readonly capabilities: TaskCapabilities;
+  readonly defaultView: string | null;
   readonly fields: readonly TaskField[];
   readonly tasks: readonly Task[];
   readonly title: string;
+  readonly views: readonly ListView[];
 }
 
 export interface TaskThread {

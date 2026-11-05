@@ -312,7 +312,7 @@ export const makeSession = (
     ...makePresence({ read, write, now }),
     ...makeSearch(read),
     ...writes,
-    ...makeSurfaces({ call: writeCall, download }),
+    ...makeSurfaces({ call: writeCall, download, listed: deps.appListed }),
     ...makeAdmin({
       conversationInfo,
       now,

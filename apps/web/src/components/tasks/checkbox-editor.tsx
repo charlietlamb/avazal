@@ -1,6 +1,7 @@
 import type { EditorProps } from "@/components/tasks/editor-props";
 
 export function CheckboxEditor({
+  cell,
   design,
   field,
   lane,
@@ -13,6 +14,7 @@ export function CheckboxEditor({
     <button
       aria-label={`${field.name}: ${checked ? "done" : "not done"}`}
       className={lane}
+      data-cell={cell}
       data-design={design}
       onClick={() => save({ _tag: "Checkbox", checked: !checked })}
       type="button"

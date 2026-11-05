@@ -207,7 +207,7 @@ export const fixtureSurfacesBackend = (
         comments = new Map(comments).set(itemId, [...thread, message]);
         return message;
       }),
-    saveTaskView: (_conversationId, _fileId, next) =>
+    saveTaskView: (_conversationId, _fileId, _viewId, next) =>
       reply(() => {
         view = next;
         return view;
@@ -222,6 +222,8 @@ export const fixtureSurfacesBackend = (
           createdBy: null,
           updatedAt: null,
           comments: 0,
+          position: null,
+          viewPositions: {},
         };
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;

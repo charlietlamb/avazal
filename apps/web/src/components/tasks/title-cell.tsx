@@ -1,13 +1,115 @@
-import { EMPTY_VALUE, type Task, type TaskField } from "@avazal/schema/tasks";
+import {
+  EMPTY_VALUE,
+  type FieldValue,
+  type Task,
+  type TaskField,
+} from "@avazal/schema/tasks";
 import { cn } from "@avazal/ui/lib/utils";
+import { CellInput } from "@/components/tasks/cell-input";
 import { FieldView } from "@/components/tasks/field-view";
-import { PencilGlyph } from "@/components/tasks/sheet-icons";
+import {
+  CommentGlyph,
+  PencilGlyph,
+  TitleLinkGlyph,
+} from "@/components/tasks/sheet-icons";
 import { TaskCheck } from "@/components/tasks/task-check";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { TitleEditor } from "@/components/tasks/title-editor";
+import { useCellEdit } from "@/components/tasks/use-cell-edit";
+import { cellKey } from "@/tasks/cell-focus";
+import { withoutProtocol } from "@/tasks/long-ids";
 import { isTaskDone } from "@/tasks/task-done";
 
-const TITLE_TEXT = "min-w-0 flex-1 truncate text-left text-label leading-4.5";
+const onlyLink = (value: FieldValue): string | null => {
+  const [block, ...others] = value._tag === "Text" ? value.rich.blocks : [];
+  const [inline, ...rest] = block?._tag === "Section" ? block.inlines : [];
+  return others.length === 0 && rest.length === 0 && inline?._tag === "Link"
+    ? (inline.text ?? withoutProtocol(inline.url))
+    : null;
+};
+
+function TitleText({
+  done,
+  field,
+  task,
+}: {
+  readonly done: boolean;
+  readonly field: TaskField;
+  readonly task: Task;
+}) {
+  const { today } = useTasks();
+  const value = task.values[field.id] ?? EMPTY_VALUE;
+  const link = onlyLink(value);
+  if (value._tag === "Empty") {
+    return <span className="truncate text-ink-subtle">Untitled</span>;
+  }
+  if (link === null) {
+    return (
+      <FieldView
+        context={{ done, faint: done, place: "sheet", today }}
+        field={field}
+        value={value}
+      />
+    );
+  }
+  return (
+    <>
+      <TitleLinkGlyph className="shrink-0 text-ink-faint" />
+      <span
+        className={cn(
+          "truncate",
+          done ? "text-ink-faint" : "text-ink-secondary"
+        )}
+      >
+        {link}
+      </span>
+    </>
+  );
+}
+
+function TitleTail({
+  editable,
+  onRename,
+  task,
+}: {
+  readonly editable: boolean;
+  readonly onRename: () => void;
+  readonly task: Task;
+}) {
+  const count = task.comments ?? 0;
+  return (
+    <span className="relative flex shrink-0 items-center justify-end">
+      {count > 0 ? (
+        <span
+          className={cn(
+            "flex items-center gap-0.75 text-ink-faint",
+            editable && "group-hover/row:invisible"
+          )}
+          data-design="todo-comments"
+        >
+          <CommentGlyph />
+          <span className="text-ink-muted text-xs tabular-nums leading-4">
+            {count}
+          </span>
+        </span>
+      ) : null}
+      {editable ? (
+        <button
+          aria-label="Rename"
+          className={cn(
+            "invisible flex size-6 items-center justify-center rounded-item bg-chip text-ink-muted outline-none focus-visible:visible group-hover/row:visible",
+            count > 0 && "absolute right-0"
+          )}
+          data-design="todo-rename"
+          onClick={onRename}
+          tabIndex={-1}
+          type="button"
+        >
+          <PencilGlyph />
+        </button>
+      ) : null}
+    </span>
+  );
+}
 
 export function TitleCell({
   field,
@@ -16,66 +118,44 @@ export function TitleCell({
   readonly field: TaskField;
   readonly task: Task;
 }) {
-  const { doneField, editing, open, save, setEditing, today } = useTasks();
+  const { doneField, open } = useTasks();
+  const { active, commit, initial, start } = useCellEdit(task, field);
   const done = isTaskDone(task, doneField);
-  const value = task.values[field.id] ?? EMPTY_VALUE;
-  const renaming = editing?.itemId === task.id && editing.fieldId === field.id;
-  const rename = () => setEditing({ itemId: task.id, fieldId: field.id });
   const withCheck = doneField !== undefined;
   return (
     <span
-      className="relative flex h-full min-w-0 flex-1 items-center gap-2.5 pr-2 pl-6"
+      className={cn(
+        "flex min-h-8 min-w-0 flex-1 gap-2.5 pr-2",
+        withCheck ? "pl-3.5" : "pl-6",
+        active ? "items-start bg-selected py-1.75" : "h-full items-center"
+      )}
       data-design="todo-title"
     >
-      {withCheck ? <TaskCheck done={done} task={task} /> : null}
-      <button
-        className={cn(
-          TITLE_TEXT,
-          "flex h-full items-center outline-none focus-visible:underline",
-          renaming && "opacity-0"
-        )}
-        onClick={() => open(task.id)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && field.editable) {
-            event.preventDefault();
-            rename();
-          }
-        }}
-        type="button"
-      >
-        {value._tag === "Empty" ? (
-          <span className="truncate text-ink-subtle">Untitled</span>
-        ) : (
-          <FieldView
-            context={{ done, faint: done, place: "sheet", today }}
-            field={field}
-            value={value}
-          />
-        )}
-      </button>
-      {field.editable && !renaming ? (
+      {withCheck ? (
+        <span className={cn("flex", active && "pt-0.5")}>
+          <TaskCheck done={done} task={task} />
+        </span>
+      ) : null}
+      {active ? (
+        <CellInput
+          initial={initial}
+          label="Rename item"
+          onExit={commit("Text")}
+          wrap
+        />
+      ) : (
         <button
-          aria-label="Rename"
-          className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm bg-chip text-icon opacity-0 outline-none focus-visible:opacity-100 group-hover/row:opacity-100"
-          data-design="todo-rename"
-          onClick={rename}
+          className="flex h-full min-w-0 flex-1 items-center gap-1.25 text-left text-label leading-4.5 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+          data-cell={cellKey(task.id, field.id)}
+          onClick={() => open(task.id)}
           type="button"
         >
-          <PencilGlyph />
+          <TitleText done={done} field={field} task={task} />
         </button>
-      ) : null}
-      {renaming ? (
-        <TitleEditor
-          className={withCheck ? "left-10" : "left-4"}
-          onCancel={() => setEditing(null)}
-          onSave={(next) => {
-            save(task.id, field.id, next);
-            setEditing(null);
-          }}
-          place="row"
-          value={value}
-        />
-      ) : null}
+      )}
+      {active ? null : (
+        <TitleTail editable={field.editable} onRename={start} task={task} />
+      )}
     </span>
   );
 }

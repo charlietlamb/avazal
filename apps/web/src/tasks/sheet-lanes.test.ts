@@ -29,29 +29,37 @@ const shape = (available: number) => {
 };
 
 describe("fitLanes", () => {
-  test("T1: the full sheet drops only Context", () => {
-    expect(shape(1184)).toEqual({
+  test("01: the 1128px table keeps every lane", () => {
+    expect(shape(1128)).toEqual({
       lanes: [
-        ["Assignee", 156],
-        ["Due date", 120],
+        ["Assignee", 150],
+        ["Due date", 104],
         ["Priority", 96],
-        ["Message", 188],
+        ["Message", 150],
+        ["Context", 172],
       ],
-      dropped: ["Context"],
+      dropped: [],
     });
   });
 
-  test("T2: with the 380px pane open, Priority and Message drop too", () => {
-    expect(shape(804)).toEqual({
+  test("05: beside the pane Priority, Message and Context drop", () => {
+    expect(shape(756)).toEqual({
       lanes: [
-        ["Assignee", 156],
-        ["Due date", 156],
+        ["Assignee", 150],
+        ["Due date", 104],
       ],
       dropped: ["Priority", "Message", "Context"],
     });
   });
 
-  test("a narrow sheet keeps only the title", () => {
-    expect(shape(500).lanes).toEqual([]);
+  test("13: the narrow window keeps Assignee and Due date", () => {
+    expect(shape(712).dropped).toEqual(["Priority", "Message", "Context"]);
+  });
+
+  test("too narrow for any lane keeps only the title", () => {
+    expect(shape(420)).toEqual({
+      lanes: [],
+      dropped: ["Assignee", "Due date", "Priority", "Message", "Context"],
+    });
   });
 });

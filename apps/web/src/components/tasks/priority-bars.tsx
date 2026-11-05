@@ -1,9 +1,9 @@
 import { cn } from "@avazal/ui/lib/utils";
 
 const BARS = [
-  { x: 1, y: 7, height: 4 },
-  { x: 4.75, y: 4, height: 7 },
-  { x: 8.5, y: 1, height: 10 },
+  { x: 2, y: 10, height: 4 },
+  { x: 6.5, y: 6.5, height: 7.5 },
+  { x: 11, y: 3, height: 11 },
 ] as const;
 
 export function PriorityBars({
@@ -13,16 +13,16 @@ export function PriorityBars({
   readonly done?: boolean;
   readonly level: number;
 }) {
-  const on = done ? "fill-ink-faint" : "fill-ink-body";
+  const on = done ? "fill-ink-faint" : "fill-ink-secondary";
   return (
-    <svg aria-hidden="true" className="size-3 shrink-0" viewBox="0 0 12 12">
+    <svg aria-hidden="true" className="size-3.25 shrink-0" viewBox="0 0 16 16">
       {BARS.map((bar, index) => (
         <rect
           className={cn(index < level ? on : "fill-ink-ghost")}
           height={bar.height}
           key={bar.x}
-          rx={0.75}
-          width={2.5}
+          rx={1}
+          width={3}
           x={bar.x}
           y={bar.y}
         />

@@ -58,6 +58,8 @@ export const toTask = (
       item.created_by === undefined ? null : ExternalId.make(item.created_by),
     updatedAt: dateOf(item.updated_timestamp),
     comments: null,
+    position: item.position ?? null,
+    viewPositions: item.view_positions ?? {},
   };
 };
 

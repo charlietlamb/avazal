@@ -1,19 +1,13 @@
+import type { Task } from "@avazal/schema/tasks";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
-import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
-import { cn } from "@avazal/ui/lib/utils";
-import { useServiceLabel } from "@/components/chat/chat-context";
-import {
   CloseGlyph,
-  OutGlyph,
   PaneDownGlyph,
   PaneUpGlyph,
 } from "@/components/tasks/sheet-icons";
+import { TaskMenu } from "@/components/tasks/task-menu";
 import type { TaskPanePosition } from "@/components/tasks/task-pane";
+import { PANE_TITLE } from "@/components/tasks/task-pane-title";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 const BUTTON = "size-7 rounded-sm disabled:opacity-35";
@@ -22,13 +16,14 @@ export function TaskPaneHeader({
   onClose,
   onStep,
   position,
+  task,
 }: {
   readonly onClose: () => void;
   readonly onStep: (delta: number) => void;
   readonly position: TaskPanePosition;
+  readonly task: Task;
 }) {
-  const { source } = useTasks();
-  const service = useServiceLabel();
+  const { setEditing } = useTasks();
   return (
     <div
       className="flex h-11 shrink-0 items-center gap-0.5 border-border border-b pr-2.5 pl-5"
@@ -55,22 +50,11 @@ export function TaskPaneHeader({
       >
         <PaneDownGlyph />
       </IconButton>
-      {source.link === null || service === null ? null : (
-        <Tooltip>
-          <TooltipTrigger render={<span className="flex" />}>
-            <a
-              aria-label={`Open in ${service}`}
-              className={cn(iconButtonVariants({ size: "md" }), BUTTON)}
-              href={source.link.webUrl}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <OutGlyph />
-            </a>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{`Open in ${service}`}</TooltipContent>
-        </Tooltip>
-      )}
+      <TaskMenu
+        className="size-7 rounded-sm hover:bg-alpha-4"
+        onRename={() => setEditing({ itemId: task.id, fieldId: PANE_TITLE })}
+        task={task}
+      />
       <IconButton
         aria-label="Close"
         className={BUTTON}

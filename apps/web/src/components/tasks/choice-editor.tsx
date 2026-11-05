@@ -6,6 +6,7 @@ import { PriorityBars } from "@/components/tasks/priority-bars";
 import { priorityLevel } from "@/tasks/priority-level";
 
 export function ChoiceEditor({
+  cell,
   design,
   field,
   lane,
@@ -19,6 +20,7 @@ export function ChoiceEditor({
   }
   return (
     <PickerMenu
+      cell={cell}
       design={design}
       lane={lane}
       multi={type.multi}

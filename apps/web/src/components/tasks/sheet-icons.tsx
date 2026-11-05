@@ -28,32 +28,62 @@ export const SearchGlyph = glyph(
   "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM13.5 13.5l-3-3",
   14
 );
-export const FilterGlyph = glyph("M2.5 4.5h11M4.5 8h7M6.5 11.5h3", 14);
-export const SortGlyph = glyph(
-  "M5 3v10M5 13l-2.5-2.5M5 13l2.5-2.5M11 13V3M11 3 8.5 5.5M11 3l2.5 2.5",
-  14
-);
-export const GroupGlyph = glyph("M2.5 4h11v3h-11zM2.5 9h11v3h-11z", 14);
 export const PlusGlyph = glyph("M8 3v10M3 8h10", 14);
-export const SmallPlusGlyph = glyph("M8 3v10M3 8h10", 12);
 export const CaretRightGlyph = glyph("M6 3.5 10.5 8 6 12.5", 10, 2);
-export const CaretDownGlyph = glyph("M3.5 6 8 10.5 12.5 6", 10, 2);
-export const PaneUpGlyph = glyph("M3.5 10 8 5.5 12.5 10", 14);
-export const PaneDownGlyph = glyph("M3.5 6 8 10.5 12.5 6", 14);
-export const OutGlyph = glyph("M5 11l6-6M6 5h5v5", 16);
-export const SmallOutGlyph = glyph("M5 11l6-6M6 5h5v5", 13);
+export const PaneUpGlyph = glyph("M8 13V3M4 7l4-4 4 4", 14, 1.4);
+export const PaneDownGlyph = glyph("M8 3v10M4 9l4 4 4-4", 14, 1.4);
 export const CloseGlyph = glyph("M4 4l8 8M12 4l-8 8", 14);
-export const SmallCloseGlyph = glyph("M4 4l8 8M12 4l-8 8", 12);
-export const PencilGlyph = glyph("M10.5 3.5l2 2L6 12l-2.6.6L4 10l6.5-6.5Z", 13);
-export const ListGlyph = glyph(
-  "M6.5 4.5h6.5M6.5 8h6.5M6.5 11.5h6.5M3 4.5h.01M3 8h.01M3 11.5h.01",
-  20
+export const PencilGlyph = glyph(
+  "m3 13 .7-2.8L10.5 3.4l2.1 2.1-6.8 6.8L3 13Z",
+  12,
+  1.4
 );
-export const AlertGlyph = glyph(
-  "M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8 5.5v3M8 10.5h.01",
-  20
+export const MenuPencilGlyph = glyph(
+  "m3 13 .7-2.8L10.5 3.4l2.1 2.1-6.8 6.8L3 13Z",
+  14,
+  1.4
 );
-export const LargeFilterGlyph = glyph("M2.5 4.5h11M4.5 8h7M6.5 11.5h3", 20);
+export const CommentGlyph = glyph(
+  "M8 2.5c3.3 0 5.5 2.1 5.5 4.8S11.3 12 8 12c-.8 0-1.5-.1-2.2-.3L3 13l.7-2.4C2.9 9.7 2.5 8.6 2.5 7.3 2.5 4.6 4.7 2.5 8 2.5Z",
+  12,
+  1.4
+);
+export const MoreGlyph = glyph("M3 8h.01M8 8h.01M13 8h.01", 14, 2.2);
+export const PanelGlyph = glyph("M2.5 3.5h11v9h-11zM9.5 3.5v9", 14, 1.4);
+export const LinkGlyph = glyph(
+  "M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1",
+  14,
+  1.4
+);
+export const TitleLinkGlyph = glyph(
+  "M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1",
+  13,
+  1.4
+);
+export const ArrowGlyph = glyph("M5 11l6-6M6 5h5v5", 11, 1.6);
+export const ToolSearchGlyph = glyph(
+  "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Zm3.6-1.4L14 14",
+  14,
+  1.4
+);
+export const TuneGlyph = glyph(
+  "M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7M11 3v3M5 10v3",
+  14,
+  1.4
+);
+export const ToolSortGlyph = glyph(
+  "M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5",
+  14,
+  1.4
+);
+export const ToolGroupGlyph = glyph(
+  "M2.5 3.5h4.5v4H2.5zM9 3.5h4.5v4H9zM2.5 9.5h4.5v3H2.5zM9 9.5h4.5v3H9z",
+  14,
+  1.4
+);
+export const SortUpGlyph = glyph("M8 13V3M4 7l4-4 4 4", 11, 1.4);
+export const ChipCloseGlyph = glyph("m4 4 8 8M12 4l-8 8", 10, 1.4);
+export const SectionCaretGlyph = glyph("m4 6 4 4 4-4", 10, 1.6);
 export const LockGlyph = glyph(
   "M4.5 7.5h7v5h-7zM6 7.5V5.5a2 2 0 0 1 4 0v2",
   12

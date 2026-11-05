@@ -1,90 +1,132 @@
-import type { TaskField, TaskView } from "@avazal/schema/tasks";
+import type { TaskField } from "@avazal/schema/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
-import { CaretDownGlyph } from "@/components/tasks/sheet-icons";
+import {
+  PaneDownGlyph,
+  SectionCaretGlyph,
+  SortUpGlyph,
+  ToolGroupGlyph,
+  TuneGlyph,
+} from "@/components/tasks/sheet-icons";
+import { useTasks } from "@/components/tasks/tasks-context";
+import { filterChoices } from "@/tasks/filter-choices";
 import {
   addFilter,
   groupBy,
   isGroupable,
   sortBy,
-  toggleFrozen,
   toggleHidden,
-  type ViewEdit,
 } from "@/tasks/view-edits";
 
+const ICON = "flex w-3.5 justify-center text-icon";
+
 export function ColumnMenu({
-  children,
   className,
   design,
-  edit,
   field,
-  view,
 }: {
-  readonly children?: ReactNode;
   readonly className: string;
   readonly design?: string;
-  readonly edit: (change: ViewEdit) => void;
   readonly field: TaskField;
-  readonly view: TaskView;
 }) {
-  const title = field.role === "title";
+  const { edit, nameOf, source, today, view } = useTasks();
+  const sorted = view.sorts[0]?.fieldId === field.id;
   return (
     <span
       className={cn(
-        "group/head relative flex h-full w-full min-w-0 items-center gap-1.5 has-[[data-head-trigger]:hover]:bg-alpha-4 has-[[data-head-trigger][data-popup-open]]:bg-alpha-4",
+        "group/head relative flex h-full w-full min-w-0 items-center gap-1 has-[[data-head-trigger]:hover]:bg-alpha-4 has-[[data-head-trigger][data-popup-open]]:bg-alpha-4",
         className
       )}
       data-design={design}
     >
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
-          aria-label={`${field.name} column`}
-          className="absolute inset-0 outline-none focus-visible:bg-alpha-4"
+          aria-label={`${field.name} field`}
+          className="absolute inset-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
           data-head-trigger=""
         />
-        <DropdownMenuContent className="w-52">
+        <DropdownMenuContent
+          align="start"
+          alignOffset={24}
+          className="w-52.5"
+          sideOffset={2}
+        >
           <DropdownMenuItem onClick={() => edit(sortBy(field.id, "asc"))}>
+            <span className={ICON}>
+              <SortUpGlyph />
+            </span>
             Sort ascending
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => edit(sortBy(field.id, "desc"))}>
+            <span className={ICON}>
+              <PaneDownGlyph />
+            </span>
             Sort descending
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <span className={ICON}>
+                <TuneGlyph />
+              </span>
+              Filter
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+              {filterChoices(field, source, today, nameOf).map((choice) => (
+                <DropdownMenuItem
+                  key={JSON.stringify(choice.op)}
+                  onClick={() =>
+                    edit(addFilter({ fieldId: field.id, op: choice.op }))
+                  }
+                >
+                  {choice.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           {isGroupable(field) ? (
             <DropdownMenuItem onClick={() => edit(groupBy(field.id))}>
-              Group by {field.name}
+              <span className={ICON}>
+                <ToolGroupGlyph />
+              </span>
+              Group by field
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuItem
-            onClick={() =>
-              edit(addFilter({ fieldId: field.id, op: { _tag: "NotEmpty" } }))
-            }
-          >
-            Only items with {field.name}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          {title ? (
-            <DropdownMenuItem onClick={() => edit(toggleFrozen)}>
-              {view.frozen > 0 ? "Unfreeze column" : "Freeze column"}
-            </DropdownMenuItem>
-          ) : (
+          {field.role === "title" ? null : (
             <DropdownMenuItem onClick={() => edit(toggleHidden(field.id))}>
-              Hide column
+              <span className={ICON} />
+              Hide field
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <span className="pointer-events-none min-w-0 truncate">{field.name}</span>
-      <span className="pointer-events-none flex flex-1 justify-end text-icon opacity-0 group-has-[[data-head-trigger]:hover]/head:opacity-100">
-        <CaretDownGlyph />
+      <span
+        className={cn(
+          "pointer-events-none min-w-0 truncate group-has-[[data-head-trigger]:hover]/head:text-ink",
+          sorted && "text-ink"
+        )}
+      >
+        {field.name}
       </span>
-      {children}
+      {sorted ? (
+        <span className="pointer-events-none flex text-ink">
+          <SortUpGlyph
+            className={cn(view.sorts[0]?.direction === "desc" && "rotate-180")}
+          />
+        </span>
+      ) : null}
+      <span className="pointer-events-none hidden flex-1 justify-end text-ink-muted group-has-[[data-head-trigger]:hover]/head:flex">
+        <SectionCaretGlyph />
+      </span>
     </span>
   );
 }

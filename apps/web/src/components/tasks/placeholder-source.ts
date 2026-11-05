@@ -22,6 +22,7 @@ const PLACEHOLDER_FIELDS = (title: string): readonly TaskField[] => [
     "priority"
   ),
   field("message", "Message", { _tag: "Ref" }, null),
+  field("context", "Context", { _tag: "Text" }, null),
 ];
 
 export const placeholderSource = (
@@ -41,9 +42,13 @@ export const placeholderSource = (
       createdBy: null,
       updatedAt: null,
       comments: null,
+      position: null,
+      viewPositions: {},
     })),
     members: [],
     link: null,
     capabilities: { create: false, comments: "none" },
+    views: [],
+    defaultView: null,
   };
 };

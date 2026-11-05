@@ -67,6 +67,11 @@ export const filterChoices = (
   return EMPTINESS;
 };
 
+const optionLabel = (field: TaskField, value: string) =>
+  field.type._tag === "Choice"
+    ? field.type.options.find((option) => option.id === value)?.label
+    : undefined;
+
 export const describeFilter = (
   filter: TaskFilter,
   field: TaskField,
@@ -81,7 +86,9 @@ export const describeFilter = (
       (value) =>
         choices.find(
           (choice) => choice.op._tag === "Is" && choice.op.values[0] === value
-        )?.label ?? value
+        )?.label ??
+        optionLabel(field, value) ??
+        value
     );
     return `${op._tag === "Is" ? "is" : "is not"} ${labels.join(", ")}`;
   }

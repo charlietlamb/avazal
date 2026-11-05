@@ -119,6 +119,8 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
             fields: launchTracker.fields,
             tasks: current,
             capabilities: { create: true, comments: "link" as const },
+            views: [],
+            defaultView: null,
           }))
         : missing("list"),
     createTask: (fileId, create) =>
@@ -139,6 +141,8 @@ export const makeSandboxSurfaces = Effect.gen(function* () {
           createdBy: null,
           updatedAt: null,
           comments: 0,
+          position: null,
+          viewPositions: {},
         };
         yield* Ref.update(tasks, (current) => [...current, task]);
         return task;

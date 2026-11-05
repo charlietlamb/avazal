@@ -55,21 +55,30 @@ export const updateTask = (
     jsonBody("PATCH", encodeUpdate(update))
   );
 
+const viewPath = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  viewId: string | null
+) =>
+  `${listPath(conversationId, fileId)}/view${viewId === null ? "" : `?view=${encodeURIComponent(viewId)}`}`;
+
 export const fetchTaskView = (
   conversationId: ConversationId,
   fileId: ExternalId,
+  viewId: string | null,
   signal?: AbortSignal
 ) =>
-  requestJson(TaskView, `${listPath(conversationId, fileId)}/view`, { signal });
+  requestJson(TaskView, viewPath(conversationId, fileId, viewId), { signal });
 
 export const saveTaskView = (
   conversationId: ConversationId,
   fileId: ExternalId,
+  viewId: string | null,
   view: TaskView
 ) =>
   requestJson(
     TaskView,
-    `${listPath(conversationId, fileId)}/view`,
+    viewPath(conversationId, fileId, viewId),
     jsonBody("PUT", encodeView(view))
   );
 

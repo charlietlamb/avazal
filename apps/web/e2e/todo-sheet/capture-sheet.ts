@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { SpecBox } from "../design/artboards";
 
-export type CapturedStyles = Readonly<Record<string, string>>;
+type CapturedStyles = Readonly<Record<string, string>>;
 
 export interface SheetElement {
   readonly box: SpecBox;

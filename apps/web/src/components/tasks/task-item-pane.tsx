@@ -41,7 +41,7 @@ export function TaskItemPane({
   readonly conversation: Conversation;
   readonly item: TaskItem;
 }) {
-  const tab = useTasksTab(conversation, item.fileId);
+  const tab = useTasksTab(conversation, item.fileId, 0);
   const [placeholder] = tab.context.source.tasks;
   if (!tab.enabled) {
     return <UnavailableItem onClose={tab.close} />;

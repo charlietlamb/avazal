@@ -35,7 +35,9 @@
     "./thread-subscriptions": "./src/schemas/thread-subscriptions.ts",
     "./followed-threads": "./src/mapping/followed-threads.ts",
     "./ts": "./src/mapping/ts.ts",
-    "./session-identity": "./src/session-identity.ts"
+    "./session-identity": "./src/session-identity.ts",
+    "./surfaces": "./src/schemas/surfaces.ts",
+    "./list-views": "./src/schemas/list-views.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

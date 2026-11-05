@@ -1,5 +1,9 @@
-import { cn } from "@avazal/ui/lib/utils";
-import { SearchGlyph, SmallCloseGlyph } from "@/components/tasks/sheet-icons";
+import { useState } from "react";
+import {
+  ChipCloseGlyph,
+  ToolSearchGlyph,
+} from "@/components/tasks/sheet-icons";
+import { TOOL } from "@/components/tasks/tool-class";
 
 export function TasksSearch({
   label,
@@ -10,39 +14,53 @@ export function TasksSearch({
   readonly onSearch: (search: string) => void;
   readonly search: string;
 }) {
-  const active = search !== "";
+  const [open, setOpen] = useState(false);
+  const shown = open || search !== "";
   return (
-    <label
-      className={cn(
-        "flex h-7 w-34 shrink-0 items-center gap-1.5 rounded-control px-2 text-icon focus-within:inset-ring focus-within:inset-ring-line-strong hover:bg-alpha-4",
-        active && "inset-ring inset-ring-line-strong"
-      )}
-      data-design="todo-search"
-    >
-      <SearchGlyph />
-      <input
-        aria-label={`Search ${label}`}
-        className="w-full min-w-0 bg-transparent text-ink text-label leading-4.5 outline-none placeholder:text-ink-subtle"
-        onChange={(event) => onSearch(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && active) {
-            event.stopPropagation();
-            onSearch("");
-          }
-        }}
-        placeholder="Search"
-        value={search}
-      />
-      {active ? (
-        <button
-          aria-label="Clear search"
-          className="flex shrink-0 rounded-xs outline-none focus-visible:inset-ring focus-visible:inset-ring-ring"
-          onClick={() => onSearch("")}
-          type="button"
+    <>
+      {shown ? (
+        <label
+          className="inset-ring inset-ring-line-strong mr-1.5 flex h-7 w-47.5 shrink-0 items-center gap-1.5 rounded-control px-2 text-ink-muted"
+          data-design="todo-search"
         >
-          <SmallCloseGlyph />
-        </button>
+          <ToolSearchGlyph className="size-3.25" />
+          <input
+            aria-label={`Search ${label}`}
+            autoFocus={open}
+            className="w-full min-w-0 bg-transparent text-ink text-label leading-4 outline-none placeholder:text-ink-faint"
+            onBlur={() => setOpen(false)}
+            onChange={(event) => onSearch(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                onSearch("");
+                setOpen(false);
+              }
+            }}
+            placeholder="Search"
+            value={search}
+          />
+          {search === "" ? null : (
+            <button
+              aria-label="Clear search"
+              className="flex shrink-0 rounded-xs outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+              onClick={() => onSearch("")}
+              type="button"
+            >
+              <ChipCloseGlyph className="size-2.75" />
+            </button>
+          )}
+        </label>
       ) : null}
-    </label>
+      <button
+        aria-label={shown ? "Focus search" : `Search ${label}`}
+        className={TOOL}
+        data-design="todo-tool"
+        onClick={() => setOpen(true)}
+        type="button"
+      >
+        <ToolSearchGlyph />
+      </button>
+    </>
   );
 }

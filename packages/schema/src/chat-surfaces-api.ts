@@ -59,6 +59,7 @@ const FilePath = Schema.Struct({
   fileId: ExternalId,
 });
 const ListItemPath = Schema.Struct({ ...FilePath.fields, itemId: ExternalId });
+const TaskViewQuery = Schema.Struct({ view: Schema.optional(Schema.String) });
 const DraftParams = Schema.Struct({
   conversationId: DraftKey.fields.conversationId,
   threadRootId: Schema.optional(ExternalId),
@@ -290,6 +291,7 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       "/v1/chat/conversations/:conversationId/lists/:fileId/view"
     )
       .setPath(FilePath)
+      .setUrlParams(TaskViewQuery)
       .addSuccess(TaskView)
       .addError(HttpApiError.NotFound)
   )
@@ -299,6 +301,7 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       "/v1/chat/conversations/:conversationId/lists/:fileId/view"
     )
       .setPath(FilePath)
+      .setUrlParams(TaskViewQuery)
       .setPayload(TaskView)
       .addSuccess(TaskView)
       .addError(HttpApiError.NotFound)

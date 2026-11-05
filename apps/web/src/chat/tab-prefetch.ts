@@ -6,21 +6,13 @@ import type {
 import type { QueryClient } from "@tanstack/react-query";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { canvasDocumentQuery } from "@/documents/canvas-document-query";
-import {
-  type TaskSourceKey,
-  tasksQuery,
-  taskViewQuery,
-} from "@/tasks/tasks-queries";
+import { type TaskSourceKey, tasksQuery } from "@/tasks/tasks-queries";
 
 export const prefetchListTab = (
   queryClient: QueryClient,
   backend: SurfacesBackend,
   key: TaskSourceKey
-) =>
-  Promise.all([
-    queryClient.prefetchQuery(tasksQuery(backend, key)),
-    queryClient.prefetchQuery(taskViewQuery(backend, key)),
-  ]);
+) => queryClient.prefetchQuery(tasksQuery(backend, key));
 
 export const prefetchCanvasTab = (
   queryClient: QueryClient,

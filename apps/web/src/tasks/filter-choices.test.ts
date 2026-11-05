@@ -16,6 +16,8 @@ const source: TaskSource = {
   members: [],
   link: null,
   capabilities: { create: true, comments: "link" },
+  views: [],
+  defaultView: null,
 };
 
 const field = (id: string): TaskField => {

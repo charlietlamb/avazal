@@ -1,10 +1,12 @@
 import { Clock, Effect } from "effect";
 import type { FakeCanvasBlocks } from "./canvas-blocks";
 import { createFile } from "./files";
+import { seedListItems } from "./list-items";
 import { SlackError } from "./params";
 import {
   type JsonObject,
   nextSequence,
+  type SlackMessageJson,
   type WorkspaceState,
 } from "./workspace-state";
 
@@ -31,11 +33,17 @@ interface FakeCanvas {
 }
 
 export interface FakeListItem {
+  readonly comments:
+    | { readonly replies: SlackMessageJson[]; readonly rootTs: string }
+    | undefined;
   readonly fields: Map<string, JsonObject>;
   readonly id: string;
+  readonly position: string;
+  readonly viewPositions: Readonly<Record<string, string>>;
 }
 
 export interface FakeList {
+  readonly creator: string;
   readonly id: string;
   readonly items: Map<string, FakeListItem>;
   readonly schema: readonly JsonObject[];
@@ -81,15 +89,6 @@ export const bookmarkJson = (
   parent_id: bookmark.parentId ?? "",
 });
 
-export const listItemJson = (list: FakeList, item: FakeListItem) => ({
-  id: item.id,
-  list_id: list.id,
-  fields: [...item.fields].map(([columnId, field]) => ({
-    ...field,
-    column_id: columnId,
-  })),
-});
-
 export interface FakeCanvasInput {
   readonly exportMarkdown?: string;
   readonly html: string;
@@ -103,6 +102,10 @@ export interface FakeCanvasInput {
 
 export interface FakeListInput {
   readonly items: readonly {
+    readonly comments?: readonly {
+      readonly text: string;
+      readonly user: string;
+    }[];
     readonly fields: Readonly<Record<string, JsonObject>>;
   }[];
   readonly schema: readonly JsonObject[];
@@ -177,16 +180,13 @@ export const makeSurfaceOperations = (
           name: input.title,
           user: input.user,
         });
-        const items = new Map(
-          input.items.map((item) => {
-            const itemId = `Rec0${String(nextSequence(workspace)).padStart(6, "0")}`;
-            return [
-              itemId,
-              { id: itemId, fields: new Map(Object.entries(item.fields)) },
-            ] as const;
-          })
-        );
-        surfaces.lists.set(id, { id, schema: input.schema, items });
+        const items = seedListItems(workspace, now, id, input);
+        surfaces.lists.set(id, {
+          id,
+          creator: input.user,
+          schema: input.schema,
+          items,
+        });
         return { id, itemIds: [...items.keys()] };
       }),
     bookmarks: (channel) =>

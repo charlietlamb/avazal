@@ -1,4 +1,6 @@
 import { fileJson, visibleFileOf } from "../files";
+import { inApiOrder, listItemJson } from "../list-items";
+import { listViewsJson } from "../list-views";
 import {
   isRecord,
   jsonParam,
@@ -6,7 +8,7 @@ import {
   SlackError,
   textParam,
 } from "../params";
-import { bookmarkJson, bookmarksIn, listItemJson, listOf } from "../surfaces";
+import { bookmarkJson, bookmarksIn, listOf } from "../surfaces";
 import {
   type JsonObject,
   joinedConversation,
@@ -24,6 +26,7 @@ const VALUE_KEYS = [
   "date",
   "number",
   "checkbox",
+  "message",
 ] as const;
 
 const plainText = (value: unknown): string => {
@@ -161,7 +164,7 @@ export const surfacesMethods: MethodFamily = {
               filetype: "list",
               mode: "list",
               pretty_type: "List",
-              list_metadata: { schema: list.schema },
+              list_metadata: { schema: list.schema, ...listViewsJson(list) },
             },
     };
   }),
@@ -171,7 +174,9 @@ export const surfacesMethods: MethodFamily = {
     }
     const list = listOf(state.workspace, requiredParam(params, "list_id"));
     return {
-      items: [...list.items.values()].map((item) => listItemJson(list, item)),
+      items: inApiOrder([...list.items.values()]).map((item) =>
+        listItemJson(list, item)
+      ),
       response_metadata: { next_cursor: "" },
     };
   }),

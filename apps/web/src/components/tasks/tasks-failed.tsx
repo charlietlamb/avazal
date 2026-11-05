@@ -1,6 +1,5 @@
 import { rejectionReason } from "@/chat/surface-errors";
-import { AlertGlyph } from "@/components/tasks/sheet-icons";
-import { TasksEmpty } from "@/components/tasks/tasks-empty";
+import { TableMessage } from "@/components/tasks/table-message";
 
 export function TasksFailed({
   error,
@@ -12,15 +11,18 @@ export function TasksFailed({
   readonly onRetry: () => void;
 }) {
   return (
-    <TasksEmpty
-      action="Try again"
-      description={
-        rejectionReason(error) ??
-        "Slack didn't answer in time. Your other tabs still work."
-      }
-      icon={<AlertGlyph />}
-      onAction={onRetry}
-      title={`Couldn't load ${label}`}
-    />
+    <div
+      className="relative inset-ring inset-ring-border overflow-clip rounded-lg"
+      data-design="todo-scroll"
+    >
+      <TableMessage
+        action={{ label: "Try again", run: onRetry }}
+        description={
+          rejectionReason(error) ??
+          "Slack didn't answer in time. Your other tabs still work."
+        }
+        title={`Couldn't load ${label}`}
+      />
+    </div>
   );
 }

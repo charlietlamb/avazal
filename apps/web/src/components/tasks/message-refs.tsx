@@ -2,13 +2,13 @@ import { parseSlackLink } from "@avazal/schema/slack-link";
 import type { TaskRef } from "@avazal/schema/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { LockGlyph } from "@/components/tasks/sheet-icons";
+import { ArrowGlyph, LockGlyph } from "@/components/tasks/sheet-icons";
 
 type Glyph = "hash" | "lock" | "none";
 
-const MORE = "shrink-0 text-ink-subtle text-xs leading-4";
+export const MORE = "shrink-0 text-ink-subtle text-xs leading-4";
 
-function useRefName(ref: TaskRef): { glyph: Glyph; name: string } {
+export function useRefName(ref: TaskRef): { glyph: Glyph; name: string } {
   const { conversations } = useChatDirectory();
   const channel = parseSlackLink(ref.url)?.channel;
   const conversation =
@@ -22,7 +22,7 @@ function useRefName(ref: TaskRef): { glyph: Glyph; name: string } {
   return { glyph: conversation?.kind === "private" ? "lock" : "hash", name };
 }
 
-function MessagePill({
+export function MessagePill({
   done,
   refValue,
 }: {
@@ -32,7 +32,7 @@ function MessagePill({
   const { glyph, name } = useRefName(refValue);
   return (
     <span
-      className="flex h-5 min-w-0 items-center gap-0.75 overflow-hidden rounded-sm bg-chip px-1.5"
+      className="flex h-5 min-w-0 items-center gap-0.75 overflow-hidden rounded-item bg-chip px-1.5 group-hover/pill:bg-selected"
       data-design="todo-ref"
     >
       {glyph === "hash" ? (
@@ -42,11 +42,13 @@ function MessagePill({
       <span
         className={cn(
           "min-w-0 truncate font-medium text-xs leading-4",
-          done ? "text-ink-faint" : "text-ink-secondary"
+          done ? "text-ink-faint" : "text-ink-secondary",
+          "group-hover/pill:text-ink"
         )}
       >
         {name}
       </span>
+      <ArrowGlyph className="hidden shrink-0 text-ink group-hover/pill:block" />
     </span>
   );
 }

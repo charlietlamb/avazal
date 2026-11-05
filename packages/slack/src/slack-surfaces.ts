@@ -4,33 +4,26 @@ import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { FieldValue } from "@avazal/schema/tasks";
-import { Chunk, Effect, Option, Schema, Stream } from "effect";
-import { cursorPages } from "./cursor-pages";
+import { Effect, Option, Schema } from "effect";
 import {
   addBookmarkParams,
   editBookmarkParams,
   toBookmark,
 } from "./mapping/bookmarks";
-import {
-  canvasDownloadUrl,
-  canvasMeta,
-  isCanvas,
-  isList,
-  surfaceTitle,
-} from "./mapping/canvas";
+import { canvasDownloadUrl, canvasMeta, isCanvas } from "./mapping/canvas";
 import { messageChanges } from "./mapping/from-history";
+import { withCommentCounts } from "./mapping/task-comments";
 import { slackCell, toTask, toTaskField } from "./mapping/tasks";
 import { Empty } from "./schemas/responses";
 import {
   BookmarkResult,
   BookmarksList,
   ListItemResult,
-  ListItems,
   PinsList,
   type SlackListColumn,
-  type SlackListItem,
-  SurfaceFileInfo,
 } from "./schemas/surfaces";
+import { listCommentCounts } from "./slack-comment-counts";
+import { makeListReads } from "./slack-list-reads";
 import type { SessionCall } from "./wire";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
@@ -38,6 +31,7 @@ type Surface<A> = Effect.Effect<A, ChatWriteError>;
 export interface SurfaceDeps {
   readonly call: SessionCall<ChatWriteError>;
   readonly download: (url: string) => Surface<string>;
+  readonly listed: boolean;
 }
 
 type SurfaceMethods = Required<
@@ -57,11 +51,7 @@ type SurfaceMethods = Required<
   >
 >;
 
-const ITEM_PAGE = 100;
-const ITEM_PAGES = 10;
-
 const NOT_A_CANVAS = new Rejected({ reason: "This file isn't a canvas" });
-const NOT_A_LIST = new Rejected({ reason: "This file isn't a list" });
 
 const pinnedChanges = (
   conversationId: ExternalId,
@@ -79,62 +69,28 @@ const pinnedChanges = (
 export const makeSurfaces = ({
   call,
   download,
+  listed,
 }: SurfaceDeps): SurfaceMethods => {
-  const fileInfo = (fileId: ExternalId) =>
-    Effect.map(
-      call("files.info", { file: fileId }, SurfaceFileInfo),
-      ({ result }) => result.file
-    );
+  const commentCounts = listCommentCounts(call, listed);
 
-  const itemPages = (fileId: ExternalId) =>
-    cursorPages((cursor) =>
-      Effect.map(
-        call(
-          "slackLists.items.list",
-          { list_id: fileId, limit: ITEM_PAGE, cursor },
-          ListItems
-        ),
-        ({ result }) => result
-      )
-    );
-
-  const listItems = (fileId: ExternalId): Surface<readonly SlackListItem[]> =>
-    itemPages(fileId).pipe(
-      Stream.take(ITEM_PAGES),
-      Stream.mapConcat((page) => page.items),
-      Stream.runCollect,
-      Effect.map(Chunk.toReadonlyArray)
-    );
-
-  const findItem = (
-    fileId: ExternalId,
-    itemId: ExternalId
-  ): Surface<Option.Option<SlackListItem>> =>
-    itemPages(fileId).pipe(
-      Stream.mapConcat((page) => page.items),
-      Stream.find((item) => item.id === itemId),
-      Stream.runHead
-    );
-
-  const listColumns = (fileId: ExternalId) =>
-    Effect.flatMap(fileInfo(fileId), (file) =>
-      isList(file)
-        ? Effect.succeed({
-            title: surfaceTitle(file),
-            columns: file.list_metadata?.schema ?? [],
-          })
-        : Effect.fail(NOT_A_LIST)
-    );
+  const { fileInfo, findItem, listColumns, listContent } = makeListReads(call);
 
   const tasks = (fileId: ExternalId): Surface<TaskContent> =>
     Effect.gen(function* () {
-      const { title, columns } = yield* listColumns(fileId);
-      const items = yield* listItems(fileId);
+      const [{ title, columns, views, defaultView, items }, counts] =
+        yield* Effect.all([listContent(fileId), commentCounts(fileId)], {
+          concurrency: 2,
+        });
       return {
         title,
         fields: columns.map(toTaskField),
-        tasks: items.map((item) => toTask(columns, item)),
+        tasks: withCommentCounts(
+          items.map((item) => toTask(columns, item)),
+          counts
+        ),
         capabilities: { create: true, comments: "native" },
+        views,
+        defaultView,
       };
     });
 

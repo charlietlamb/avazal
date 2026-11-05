@@ -36,7 +36,7 @@ export function TaskCheckbox({
   return (
     <span
       className={cn(
-        "inset-ring-[1.5px] inset-ring-edge flex shrink-0 items-center justify-center rounded-full text-ink-faint group-enabled/check:group-hover/check:inset-ring-ink-faint",
+        "inset-ring-[1.25px] inset-ring-ink-subtle flex shrink-0 items-center justify-center rounded-full text-ink-faint group-enabled/check:group-hover/check:inset-ring-ink-faint",
         box
       )}
       data-design="todo-check"
