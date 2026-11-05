@@ -8,7 +8,7 @@ import {
   fileNode,
 } from "@avazal/db/schema";
 import { objectKind, summariesByRef } from "@avazal/refs/object-kinds";
-import type { DocumentId } from "@avazal/schema/documents";
+import { DocumentId } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { FileProvider } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
@@ -92,12 +92,22 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
           )
         )
         .orderBy(desc(fileNode.updatedAt))
-    ).pipe(Effect.flatMap((rows) => sealed.open(FileNodes, rows)));
+    ).pipe(
+      Effect.flatMap((rows) => sealed.open(FileNodes, rows)),
+      Effect.flatMap((rows) =>
+        Effect.forEach(rows, (row) =>
+          Schema.decodeUnknown(DocumentId)(row.id).pipe(
+            Effect.orDie,
+            Effect.map((id) => ({ ...row, id }))
+          )
+        )
+      )
+    );
 
   type Visible = Effect.Effect.Success<ReturnType<typeof visible>>[number];
 
   const summaryOf = (row: Visible): ObjectSummary => {
-    const id = row.id as DocumentId;
+    const { id } = row;
     const source = isFileProvider(row.provider) ? row.provider : "avazal";
     return {
       _tag: "Document",
@@ -123,7 +133,7 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
           return rows
             .filter(({ name }) => matchesTitle(wanted, name))
             .slice(0, limit)
-            .map(({ id }) => id as DocumentId);
+            .map(({ id }) => id);
         }),
         Effect.withSpan("DocumentObjectKind.search")
       ),
