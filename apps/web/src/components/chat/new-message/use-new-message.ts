@@ -20,7 +20,7 @@ export const useNewMessage = (onClose = closeNewMessage) => {
   const { conversations, me } = useChatDirectory();
   const service = useServiceLabel() ?? "Slack";
   const navigate = useChatNavigate();
-  const open = useOpenDirectMessage();
+  const open = useOpenDirectMessage("inline");
   const cursor = useListCursor();
   const [picked, setPicked] = useState<readonly Member[]>([]);
   const peopleQuery = usePeople("");

@@ -18,6 +18,7 @@ import {
 } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function AddPeopleDialog({
   cancelLabel = "Cancel",
@@ -37,6 +38,7 @@ export function AddPeopleDialog({
   );
   const { invite } = useChannelActions(conversation.workspaceId);
   const save = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (picked: readonly Member[]) =>
       invite({
         conversationId: conversation.id,

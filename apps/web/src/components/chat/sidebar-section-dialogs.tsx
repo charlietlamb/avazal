@@ -2,13 +2,14 @@ import { closeChannelDialog, type SectionDialog } from "@/chat/channel-dialogs";
 import { useSidebarEdit } from "@/chat/use-sidebar-sections";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
 import { SectionNameDialog } from "@/components/chat/section-name-dialog";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function SidebarSectionDialogs({
   dialog,
 }: {
   readonly dialog: SectionDialog;
 }) {
-  const edit = useSidebarEdit();
+  const edit = useSidebarEdit(INLINE_ERRORS);
   switch (dialog.kind) {
     case "section-new":
       return (

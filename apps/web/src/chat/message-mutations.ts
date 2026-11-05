@@ -31,6 +31,7 @@ import { fetchPermalink } from "@/chat/provider-link-api";
 import { openExternal } from "@/chat/provider-links";
 import { type ReadTarget, useReadMutation } from "@/chat/use-read-mutation";
 import { optimisticMutation } from "@/data/mutate";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export interface MessageActions {
   readonly copyLink: (message: ChatMessage) => void;
@@ -103,12 +104,13 @@ export function useMessageMutations(
       ({ content }) => edited(content, new Date())
     )
   );
-  const remove = useMutation(
-    messageMutation<{ readonly message: ChatMessage }>(
+  const remove = useMutation({
+    ...messageMutation<{ readonly message: ChatMessage }>(
       ({ message }) => deleteMessage(message.conversationId, message.id),
       () => tombstoned(new Date())
-    )
-  );
+    ),
+    meta: INLINE_ERRORS,
+  });
   const pin = useMutation(
     messageMutation<{
       readonly message: ChatMessage;

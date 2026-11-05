@@ -6,6 +6,8 @@ import { failureReason } from "@/chat/composer/send-failure";
 import { ToastAlertIcon, ToastBellIcon } from "@/chat/toast-icons";
 import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
 
+export type ChatFailureReport = "inline" | "toast";
+
 const NOTICE_MS = 3000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;
 

@@ -18,6 +18,7 @@ import {
   FIELD_COUNT,
   FIELD_LABEL,
 } from "@/components/chat/field-styles";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const COPY = {
   name: {
@@ -67,6 +68,7 @@ export function EditConversationDialog({
   const { update } = useChannelActions(conversation.workspaceId);
   const initial = conversation[field] ?? "";
   const save = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (value: string) =>
       update({ conversationId: conversation.id, body: bodyFor(field, value) }),
     onSuccess: onClose,

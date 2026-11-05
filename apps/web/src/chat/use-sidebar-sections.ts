@@ -18,6 +18,7 @@ import { sidebarQuery } from "@/chat/chat-queries";
 import { editSidebarSections } from "@/chat/workspace-api";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { optimisticMutation } from "@/data/mutate";
+import type { ErrorMeta } from "@/errors/error-policy";
 
 const withSections =
   (sections: readonly SidebarSection[]) => (page: SidebarPage | undefined) =>
@@ -69,10 +70,11 @@ export const sidebarEditMutation = (
   };
 };
 
-export function useSidebarEdit() {
+export function useSidebarEdit(meta?: ErrorMeta) {
   const { workspaceId } = useChatDirectory();
   const queryClient = useQueryClient();
-  return useMutation(
-    sidebarEditMutation(queryClient, workspaceId, editSidebarSections)
-  );
+  return useMutation({
+    ...sidebarEditMutation(queryClient, workspaceId, editSidebarSections),
+    meta,
+  });
 }

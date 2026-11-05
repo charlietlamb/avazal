@@ -15,16 +15,15 @@ import {
   SCRIM_BACKDROP,
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import { type KeyboardEvent, useState } from "react";
 import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { failureReason } from "@/chat/composer/send-failure";
-import { useChannelActions } from "@/chat/use-channel-actions";
 import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
 import { useChannelDirectory } from "@/chat/use-directory-data";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useServiceName } from "@/components/chat/chat-context";
+import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 
@@ -72,16 +71,13 @@ export function BrowseChannelsDialog({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const directory = useChannelDirectory(query, workspaceId);
-  const { act } = useChannelActions(workspaceId);
+  const join = useJoinChannel("inline");
   const open = (conversationId: ConversationId) => {
     onClose();
     navigate(conversationSearch(conversationId));
   };
-  const join = useMutation({
-    mutationFn: (conversationId: ConversationId) =>
-      act({ conversationId, action: "join" }).then(() => conversationId),
-    onSuccess: open,
-  });
+  const joinAndOpen = (conversationId: ConversationId) =>
+    join.mutate(conversationId, { onSuccess: () => open(conversationId) });
   const channels = directory.data?.channels ?? [];
   const publicCount = channels.filter(
     (channel) => channel.conversation.kind === "channel"
@@ -97,7 +93,7 @@ export function BrowseChannelsDialog({
       joinable(highlighted)
     ) {
       event.preventDefault();
-      join.mutate(highlighted.conversation.id);
+      joinAndOpen(highlighted.conversation.id);
     }
   };
   return (
@@ -161,7 +157,7 @@ export function BrowseChannelsDialog({
                     join.isPending && join.variables === channel.conversation.id
                   }
                   key={channel.conversation.id}
-                  onJoin={() => join.mutate(channel.conversation.id)}
+                  onJoin={() => joinAndOpen(channel.conversation.id)}
                   onSelect={() => {
                     if (!joinable(channel)) {
                       open(channel.conversation.id);

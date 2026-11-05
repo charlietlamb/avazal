@@ -1,11 +1,15 @@
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { closeChannelDialog } from "@/chat/channel-dialogs";
+import { failureReason } from "@/chat/composer/send-failure";
+import { useServiceName } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { ChatTextField } from "@/components/chat/chat-text-field";
 import { sectionNameReady } from "@/components/chat/section-name-ready";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const NAME_MAX = 80;
 
@@ -20,7 +24,9 @@ export function SectionNameDialog({
   readonly onSave: (name: string) => Promise<unknown>;
   readonly title: string;
 }) {
+  const service = useServiceName();
   const save = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: onSave,
     onSuccess: closeChannelDialog,
   });
@@ -67,6 +73,12 @@ export function SectionNameDialog({
             />
           )}
         </form.Field>
+        {save.isError ? (
+          <DialogFrame.Failure
+            reason={failureReason(save.error, service)}
+            title={`Couldn't ${confirmLabel.toLowerCase()} the section`}
+          />
+        ) : null}
         <DialogFooter
           disabled={!sectionNameReady(name, initial)}
           label={confirmLabel}

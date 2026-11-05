@@ -1,6 +1,7 @@
 import type { MemberStatus } from "@avazal/schema/chat";
 import type { ProfileRequest } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ChatFailureReport } from "@/chat/chat-toasts";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useMeMutation } from "@/components/chat/status/use-my-profile";
@@ -12,7 +13,7 @@ const requireWorkspace = (workspaceId: ChatWorkspaceId | null) => {
   return workspaceId;
 };
 
-export const useStatusMutation = () => {
+export const useStatusMutation = (report: ChatFailureReport) => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
   return useMeMutation(
@@ -21,7 +22,8 @@ export const useStatusMutation = () => {
         requireWorkspace(workspaceId),
         next ?? { emoji: null, text: "", expiresAt: null }
       ),
-    "Couldn't update your status"
+    "Couldn't update your status",
+    report
   );
 };
 
@@ -31,7 +33,8 @@ const useDndMutation = () => {
   return useMeMutation(
     (until: Date | null) =>
       backend.setMyDnd(requireWorkspace(workspaceId), { until }),
-    "Couldn't change notifications"
+    "Couldn't change notifications",
+    "toast"
   );
 };
 
@@ -43,7 +46,8 @@ const usePresenceMutation = () => {
       backend.setMyPresence(requireWorkspace(workspaceId), {
         state: away ? "away" : "auto",
       }),
-    "Couldn't change your presence"
+    "Couldn't change your presence",
+    "toast"
   );
 };
 
@@ -53,12 +57,13 @@ export const useProfileMutation = () => {
   return useMeMutation(
     (body: ProfileRequest) =>
       backend.setMyProfile(requireWorkspace(workspaceId), body),
-    "Couldn't save your profile"
+    "Couldn't save your profile",
+    "inline"
   );
 };
 
 export const useStatusActions = () => ({
   dnd: useDndMutation(),
   presence: usePresenceMutation(),
-  status: useStatusMutation(),
+  status: useStatusMutation("toast"),
 });
