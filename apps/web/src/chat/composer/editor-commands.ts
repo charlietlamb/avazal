@@ -172,6 +172,9 @@ export const convertLine = (
 export const insertPlainText = (doc: Document, text: string) =>
   exec(doc, "insertText", text);
 
+export const insertElement = (doc: Document, element: Element) =>
+  exec(doc, "insertHTML", `${element.outerHTML}${ZERO_WIDTH_SPACE}`);
+
 export const CODE_LANGUAGES = [
   { label: "Plain text", value: null },
   { label: "TypeScript", value: "typescript" },

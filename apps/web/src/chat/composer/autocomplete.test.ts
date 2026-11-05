@@ -9,6 +9,7 @@ import {
   groupSuggestions,
   lapsedMention,
   memberSuggestions,
+  mentionPriority,
   type Suggestion,
   suggestionToken,
   type TriggerMatch,
@@ -93,6 +94,18 @@ describe("suggestions", () => {
   test("members rank prefix matches first and skip deleted people", () => {
     expect(labels(memberSuggestions(members, "da"))).toEqual(["Daniel Ortiz"]);
     expect(labels(memberSuggestions(members, "an")).at(0)).toBe("Ana Ruiz");
+  });
+
+  test("members rank the conversation first, then the home org, then external people", () => {
+    const daniel = members.find((member) => member.name === "Daniel Ortiz");
+    if (daniel === undefined) {
+      throw new Error("no Daniel");
+    }
+    const priority = mentionPriority(new Set([daniel.externalId]), board.orgs);
+    const ranked = labels(memberSuggestions(members, "a", priority));
+    expect(ranked.at(0)).toBe("Daniel Ortiz");
+    expect(ranked.at(-1)).toBe("Ana Ruiz");
+    expect(labels(memberSuggestions(members, "a")).at(0)).toBe("Ana Ruiz");
   });
 
   test("broadcasts only show in channels", () => {

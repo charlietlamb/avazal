@@ -29,6 +29,7 @@ import {
 } from "@/chat/composer/editor-caret";
 import {
   type FormatCommand,
+  insertElement,
   insertLink,
   insertPlainText,
   runFormat,
@@ -40,6 +41,7 @@ import {
   NO_FORMATS,
   textBefore,
 } from "@/chat/composer/editor-dom";
+import type { PastePiece } from "@/chat/composer/paste-mentions";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
 import { splitSkinTone } from "@/chat/emoji";
@@ -55,6 +57,7 @@ export interface EditorOptions {
   readonly onBlur?: () => void;
   readonly onChange?: (content: RichText) => void;
   readonly onFiles: (files: readonly File[]) => void;
+  readonly pasteMentions: (text: string) => readonly PastePiece[];
 }
 
 export function useComposerEditor({
@@ -67,6 +70,7 @@ export function useComposerEditor({
   onBlur,
   onChange,
   onFiles,
+  pasteMentions,
 }: EditorOptions) {
   const ref = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
@@ -127,6 +131,23 @@ export function useComposerEditor({
   };
 
   const linkRange = useRef<Range | null>(null);
+
+  const pastePieces = (pieces: readonly PastePiece[]) => {
+    for (const piece of pieces) {
+      if (piece._tag === "Text") {
+        insertPlainText(document, piece.text);
+      } else {
+        insertElement(
+          document,
+          tokenElement(document, piece.token, {
+            ...labels,
+            member: () => piece.label,
+            group: () => piece.label,
+          })
+        );
+      }
+    }
+  };
 
   const withRoot = (run: (root: HTMLDivElement) => void) => {
     const root = ref.current;
@@ -315,7 +336,7 @@ export function useComposerEditor({
         const url = linkUrl(text);
         const selection = document.getSelection();
         if (url === null) {
-          insertPlainText(document, text);
+          pastePieces(pasteMentions(text));
         } else if (selection !== null && !selection.isCollapsed) {
           runFormat(event.currentTarget, "link", NO_FORMATS, url);
         } else {
