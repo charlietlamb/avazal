@@ -21,13 +21,26 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Order,
+  Schema,
+} from "effect";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import type { SyncAccount, SyncWorkspace } from "./sync-store";
 
 const toExternalId = Schema.decodeSync(ExternalId);
 
 export const ROSTER_CHUNK = 100;
+
+const byConversation = Order.mapInput(
+  Order.string,
+  (pair: { readonly conversationId: string }) => pair.conversationId
+);
 
 export interface DirectorySyncShape {
   readonly rosters: (
@@ -177,7 +190,7 @@ export const DirectorySyncLive = Layer.effect(
     const rosterPairs = (accounts: readonly SyncAccount[]) =>
       Effect.map(conversationsOf(accounts, "channels"), (owned) => {
         const covered = new Set<string>();
-        return owned.flatMap(({ account, conversationIds }) =>
+        const pairs = owned.flatMap(({ account, conversationIds }) =>
           conversationIds.flatMap((conversationId) => {
             if (covered.has(conversationId)) {
               return [];
@@ -186,6 +199,7 @@ export const DirectorySyncLive = Layer.effect(
             return [{ account, conversationId }];
           })
         );
+        return Arr.sort(pairs, byConversation);
       });
 
     const rosters = (
