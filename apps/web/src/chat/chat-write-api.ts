@@ -14,10 +14,10 @@ import type {
 } from "@avazal/schema/chat-ids";
 import { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
-import { ApiError, jsonBody, request, requestJson } from "@/lib/api";
+import { jsonBody, request, requestJson } from "@/lib/api";
+import { xhrUpload } from "@/lib/xhr-upload";
 import { operationRequest } from "./operation-request";
 
 const decodeScheduled = Schema.decodeUnknownSync(ScheduledMessage);
@@ -157,46 +157,6 @@ export interface UploadOptions {
   readonly title?: string;
 }
 
-const parseBody = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-};
-
-const postForm = (
-  path: string,
-  form: FormData,
-  onProgress: (fraction: number) => void
-) =>
-  new Promise<unknown>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", path);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        onProgress(event.loaded / event.total);
-      }
-    };
-    xhr.onload = () => {
-      const body = parseBody(xhr.responseText);
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(body);
-        return;
-      }
-      reject(
-        new ApiError(
-          path,
-          xhr.status,
-          body,
-          xhr.getResponseHeader(TRACE_ID_HEADER)
-        )
-      );
-    };
-    xhr.onerror = () => reject(new ApiError(path, 0));
-    xhr.send(form);
-  });
-
 const IGNORE_PROGRESS = () => undefined;
 
 export const uploadFile = async (
@@ -214,10 +174,11 @@ export const uploadFile = async (
     form.append("snippetType", options.snippetType);
   }
   return decodeUploaded(
-    await postForm(
-      `${workspacePath(workspaceId)}/files`,
-      form,
-      options.onProgress ?? IGNORE_PROGRESS
-    )
+    await xhrUpload({
+      body: form,
+      method: "POST",
+      onProgress: options.onProgress ?? IGNORE_PROGRESS,
+      url: `${workspacePath(workspaceId)}/files`,
+    })
   );
 };
