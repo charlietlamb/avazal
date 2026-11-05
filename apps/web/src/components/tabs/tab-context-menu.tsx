@@ -9,7 +9,7 @@ import {
   DropdownMenuShortcut,
 } from "@avazal/ui/components/dropdown-menu";
 import type { ReactNode } from "react";
-import { copyOrLog } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import type { TabView } from "@/components/tabs/tab-views";
 import type { OpenTab } from "@/tabs/tab-schema";
 import { useOpenTabs } from "@/tabs/tab-store";
@@ -31,7 +31,7 @@ export function TabContextMenu({
   const href = useTabHref();
   const last = tabs.at(-1)?.id === tab.id;
   const copyLink = () =>
-    copyOrLog(
+    copyWithNotice(
       `tab-link:${tab.id}`,
       "Link copied",
       new URL(href(tab), window.location.origin).href

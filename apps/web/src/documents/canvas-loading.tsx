@@ -1,10 +1,7 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasSkeleton } from "@/documents/canvas-skeleton";
-import {
-  CANVAS_ACTIONS,
-  HEADER_ICON_BUTTON,
-} from "@/documents/document-header-actions";
+import { CANVAS_ACTIONS } from "@/documents/document-header-actions";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { useAfter } from "@/documents/use-after";
 
@@ -24,16 +21,9 @@ export function CanvasLoading() {
             }
           />
           {RESTING_ACTIONS.map(({ icon: Icon, label }) => (
-            <Button
-              aria-label={label}
-              className={HEADER_ICON_BUTTON}
-              disabled
-              key={label}
-              size="icon-sm"
-              variant="bare"
-            >
+            <IconButton aria-label={label} disabled key={label} look="header">
               <Icon aria-hidden="true" />
-            </Button>
+            </IconButton>
           ))}
         </>
       }

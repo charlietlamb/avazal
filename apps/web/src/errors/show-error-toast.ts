@@ -16,6 +16,7 @@ import {
   signOut,
   signOutAll,
   switchAccount,
+  switchWorkspace,
 } from "@/lib/auth-session-actions";
 import { updatePermissions } from "@/settings/update-permissions";
 
@@ -37,6 +38,9 @@ export const startAddAccount = attempt(addAccount);
 
 export const startSwitchAccount = (sessionToken: string) =>
   attempt(() => switchAccount(sessionToken))();
+
+export const startSwitchWorkspace = (organizationId: string) =>
+  attempt(() => switchWorkspace(organizationId))();
 
 export const startSignOut = attempt(() => signOut());
 

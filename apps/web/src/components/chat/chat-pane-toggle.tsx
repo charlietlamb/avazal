@@ -1,5 +1,5 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { validateChatSearch } from "@/chat/chat-search";
@@ -45,14 +45,13 @@ export function ChatPaneToggle() {
     }
   };
   return (
-    <Button
+    <IconButton
       aria-label="Side pane"
       aria-pressed={open}
+      look="titlebar"
       onClick={toggle}
-      size="icon-sm"
-      variant="titlebar"
     >
       <PaneGlyph className="size-3.75" />
-    </Button>
+    </IconButton>
   );
 }

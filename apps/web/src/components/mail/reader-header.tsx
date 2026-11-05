@@ -1,5 +1,5 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar";
-import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { ICON_BUTTON_LOOKS } from "@avazal/ui/lib/icon-button-looks";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MailLink } from "@/components/mail/mail-link";
 
@@ -12,7 +12,7 @@ export function ReaderHeader() {
         <MailLink
           aria-keyshortcuts="Escape"
           aria-label="Back to list"
-          className={buttonVariants({ variant: "ghost", size: "mail-icon" })}
+          className={ICON_BUTTON_LOOKS.mail}
           go={CLOSE_READER}
         >
           <ArrowLeftIcon />

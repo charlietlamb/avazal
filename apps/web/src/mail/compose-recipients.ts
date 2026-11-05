@@ -1,10 +1,12 @@
+import { RecipientLine } from "@avazal/schema/recipient";
+import { Schema } from "effect";
 import { hasModifier, isPlainEnter, type KeyPress } from "@/lib/modifier-keys";
 import { type Address, formatAddress, parseAddress } from "@/mail/addresses";
 
 const sameEmail = (left: string, right: string) =>
   left.toLowerCase() === right.toLowerCase();
 
-const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const isRecipientLine = Schema.is(RecipientLine);
 const TRAILING_SEPARATORS = /[\s,;]+$/;
 const WHITESPACE = /\s+/;
 
@@ -28,7 +30,7 @@ const uniqueMatch = (known: readonly Address[], text: string) => {
 };
 
 const isEmailAddress = (text: string) =>
-  EMAIL.test(parseAddress(text.replace(TRAILING_SEPARATORS, "").trim()).email);
+  isRecipientLine(text.replace(TRAILING_SEPARATORS, "").trim());
 
 export const resolveRecipient = (
   text: string,
@@ -38,8 +40,8 @@ export const resolveRecipient = (
   if (query === "") {
     return null;
   }
-  const typed = parseAddress(query);
-  if (EMAIL.test(typed.email)) {
+  if (isRecipientLine(query)) {
+    const typed = parseAddress(query);
     return (
       known.find((contact) => sameEmail(contact.email, typed.email)) ?? typed
     );

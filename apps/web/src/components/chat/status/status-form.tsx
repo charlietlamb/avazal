@@ -44,7 +44,7 @@ export function StatusForm({
 }) {
   const { now, workspaceName } = useChatDirectory();
   const service = useServiceLabel() ?? "Slack";
-  const save = useStatusMutation();
+  const save = useStatusMutation("inline");
   const initial: StatusDraft = {
     clearAfter: status?.expiresAt ? null : "never",
     emoji: status?.emoji ?? DEFAULT_STATUS_EMOJI,

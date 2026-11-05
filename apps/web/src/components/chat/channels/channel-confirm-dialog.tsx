@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useServiceName } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function ChannelConfirmDialog({
   confirmLabel,
@@ -23,7 +24,11 @@ export function ChannelConfirmDialog({
   readonly title: string;
 }) {
   const service = useServiceName();
-  const confirm = useMutation({ mutationFn: onConfirm, onSuccess: onClose });
+  const confirm = useMutation({
+    meta: INLINE_ERRORS,
+    mutationFn: onConfirm,
+    onSuccess: onClose,
+  });
   return (
     <ChatDialog
       description={description}

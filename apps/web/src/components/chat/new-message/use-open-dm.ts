@@ -3,21 +3,23 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatKeys } from "@/chat/chat-keys";
 import { patchChatSearch } from "@/chat/chat-search-patches";
-import { showChatNotice } from "@/chat/chat-toasts";
+import { type ChatFailureReport, showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
-export const useOpenDirectMessage = () => {
+export const useOpenDirectMessage = (report: ChatFailureReport) => {
   const backend = useDirectoryBackend();
   const client = useQueryClient();
   const navigate = useNavigate();
   const service = useServiceName();
   const { workspaceId } = useChatDirectory();
   return useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (memberIds: readonly ExternalId[]) => {
       if (workspaceId === null) {
         throw new Error("No chat workspace");
@@ -42,11 +44,14 @@ export const useOpenDirectMessage = () => {
         }),
       }).catch(() => undefined);
     },
-    onError: (error) =>
-      showChatNotice(
-        "open-dm",
-        "Couldn't open the conversation",
-        failureReason(error, service)
-      ),
+    onError: (error) => {
+      if (report === "toast") {
+        showChatFailure(
+          "open-dm",
+          "Couldn't open the conversation",
+          failureReason(error, service)
+        );
+      }
+    },
   });
 };

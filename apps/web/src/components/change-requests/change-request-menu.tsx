@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import {
   Popover,
   PopoverContent,
@@ -29,13 +29,12 @@ export function ChangeRequestMenu() {
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
         render={
-          <Button
+          <IconButton
             aria-label="Request a change"
             aria-pressed={open}
             data-design="change-request"
-            size="icon-sm"
+            look="titlebar"
             title="Request a change"
-            variant="titlebar"
           />
         }
       >

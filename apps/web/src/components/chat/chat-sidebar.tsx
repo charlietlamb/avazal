@@ -1,7 +1,7 @@
 import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/chat-view";
@@ -60,9 +60,10 @@ export function ChatSidebar({
             />
             <span className="flex w-14.5 shrink-0 items-center justify-end gap-0.5 [&>button]:text-ink-faint">
               {connection === null ? null : (
-                <Button
+                <IconButton
                   aria-label="Search"
                   className="text-ink-faint"
+                  look="mail"
                   nativeButton={false}
                   render={
                     <ChatLink
@@ -73,11 +74,9 @@ export function ChatSidebar({
                       }
                     />
                   }
-                  size="mail-icon"
-                  variant="ghost"
                 >
                   <SearchIcon />
-                </Button>
+                </IconButton>
               )}
               <SidebarToggle />
             </span>

@@ -1,7 +1,7 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
-import { showChatFailure } from "@/chat/chat-toasts";
+import { type ChatFailureReport, showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
@@ -9,6 +9,7 @@ import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const useMyProfile = () => {
   const backend = useDirectoryBackend();
@@ -18,13 +19,15 @@ export const useMyProfile = () => {
 
 export const useMeMutation = <Input>(
   run: (input: Input) => Promise<MemberProfile>,
-  failure: string
+  failure: string,
+  report: ChatFailureReport
 ) => {
   const backend = useDirectoryBackend();
   const client = useQueryClient();
   const service = useServiceName();
   const { me, workspaceId } = useChatDirectory();
   return useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: run,
     retry: false,
     onSuccess: (profile) => {
@@ -43,7 +46,14 @@ export const useMeMutation = <Input>(
         })
         .catch(() => undefined);
     },
-    onError: (error) =>
-      showChatFailure(`me:${failure}`, failure, failureReason(error, service)),
+    onError: (error) => {
+      if (report === "toast") {
+        showChatFailure(
+          `me:${failure}`,
+          failure,
+          failureReason(error, service)
+        );
+      }
+    },
   });
 };

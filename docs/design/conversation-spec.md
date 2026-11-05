@@ -188,7 +188,7 @@ Step 4 (reuse `packages/ui/src/components/ring-spinner.tsx`).
 | 41 pins | `GET …/conversations/:id/pins`. | Unpin `DEL …/messages/:messageId/pin`. |
 | 30, 43–47 stream | `GET …/conversations/:id/messages?before|after|around` → `MessagePage { messages, members, readCursor, hasOlder, hasNewer, backfilling }`; typing and read hints from `GET /v1/chat/events`. | Read `POST /v1/realtime/read`; typing `POST /v1/realtime/typing`. |
 
-Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are Slack link-outs (no write routes).
+Gaps: adding a tab, huddles, templates, workflows, apps and moving a channel are Slack link-outs (no write routes). Bare URLs in chat text and plain-text mail share one linkifier (`apps/web/src/lib/linkify.ts`, 5 November 2026): a link stops at whitespace, `<`, `>`, `"` and CJK punctuation, drops trailing `.,;:!?'"*_`, keeps a closing `)`, `]` or `}` only when it is balanced inside the URL, must parse as an http(s) URL with a dot, and a `www.` link opens as `https://`. Plain-text mail used to open `www.` links over `http://`, and chat used to drop every closing bracket; no board needed, the link pill is unchanged. A failed "Open in Slack" (message, conversation or workspace link) closes the blank tab it opened and shows the failure toast "Couldn't open the link" with the reason and Retry (5 November 2026; R09 needs it drawn).
 
 ## Phase B plan (one agent, in order)
 

@@ -1,17 +1,16 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { PlusIcon } from "@/components/icons/app-icons";
 
 export function NewTabButton({ onClick }: { readonly onClick: () => void }) {
   return (
-    <Button
+    <IconButton
       aria-label="New tab"
       data-tab-new=""
+      look="titlebar"
       onClick={onClick}
-      size="icon-sm"
       title="New tab (⌘T)"
-      variant="titlebar"
     >
       <PlusIcon />
-    </Button>
+    </IconButton>
   );
 }

@@ -1,5 +1,4 @@
 import type { Document } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
 import { CopyButton } from "@avazal/ui/components/copy-button";
 import {
   DropdownMenu,
@@ -7,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -94,12 +94,7 @@ export function ConnectedCanvasDocument({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              aria-label={CANVAS_ACTIONS.more.label}
-              className={HEADER_ICON_BUTTON}
-              size="icon-sm"
-              variant="bare"
-            />
+            <IconButton aria-label={CANVAS_ACTIONS.more.label} look="header" />
           }
         >
           <CANVAS_ACTIONS.more.icon aria-hidden="true" />

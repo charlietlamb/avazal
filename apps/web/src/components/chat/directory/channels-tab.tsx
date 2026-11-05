@@ -28,7 +28,7 @@ export function ChannelsTab() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ChannelFilter>(NO_CHANNEL_FILTER);
   const directory = useChannelDirectory(query);
-  const join = useJoinChannel();
+  const join = useJoinChannel("toast");
   const loaded = directory.data?.channels ?? null;
   const shown = filterChannels(loaded ?? PLACEHOLDER_CHANNELS, filter);
   const patch = (next: Partial<ChannelFilter>) =>

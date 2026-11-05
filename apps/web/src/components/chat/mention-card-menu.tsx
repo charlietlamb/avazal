@@ -14,11 +14,11 @@ import {
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-search-patches";
-import { copyOrLog } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import { useEmailMember } from "@/components/chat/use-email-member";
 
 const copyEmail = (email: string) =>
-  copyOrLog("copy:Email", "Email copied", email);
+  copyWithNotice("copy:Email", "Email copied", email);
 
 export function MentionCardMenu({
   className,

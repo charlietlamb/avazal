@@ -6,6 +6,7 @@ import { failureReason } from "@/chat/composer/send-failure";
 import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { MessageQuote } from "@/components/chat/message-quote";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function DeleteMessageDialog({
   message,
@@ -19,6 +20,7 @@ export function DeleteMessageDialog({
   const label = useServiceLabel();
   const service = label ?? "The chat service";
   const remove = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: async () => {
       if (message !== null) {
         await onDelete(message);

@@ -1,5 +1,4 @@
 import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
-import { Button } from "@avazal/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -29,11 +29,10 @@ export function ThreadMoreMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
+          <IconButton
             aria-label={`More for mail from ${name}`}
             className="text-icon"
-            size="mail-icon"
-            variant="ghost"
+            look="mail"
           />
         }
       >

@@ -8,7 +8,7 @@ import {
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { copyOrLog } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 import { CopyIcon, DotsIcon } from "@/components/chat/chat-icons";
 
 export function ProfileMoreMenu({ member }: { readonly member: Member }) {
@@ -26,7 +26,7 @@ export function ProfileMoreMenu({ member }: { readonly member: Member }) {
       <DropdownMenuContent align="end" className="w-57.5">
         <DropdownMenuItem
           onClick={() =>
-            copyOrLog(
+            copyWithNotice(
               `copy-id:${member.externalId}`,
               "Member ID copied",
               member.externalId
@@ -38,7 +38,7 @@ export function ProfileMoreMenu({ member }: { readonly member: Member }) {
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() =>
-            copyOrLog(
+            copyWithNotice(
               `copy-name:${member.externalId}`,
               "Display name copied",
               member.displayName ?? member.name

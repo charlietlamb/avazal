@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { SearchIcon } from "@/components/icons/app-icons";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AccountTitleMenu } from "@/components/shell/account-title-menu";
@@ -15,15 +15,14 @@ export function SidebarBrandControls({
     <>
       <AccountTitleMenu user={user} />
       <span className="flex shrink-0 items-center gap-0.5">
-        <Button
+        <IconButton
           aria-label="Search and commands"
           className="text-icon"
+          look="mail"
           onClick={() => run("menu.toggle")}
-          size="mail-icon"
-          variant="ghost"
         >
           <SearchIcon />
-        </Button>
+        </IconButton>
         <SidebarToggle />
       </span>
     </>

@@ -8,7 +8,7 @@ export function PreviewNotice({
 }: {
   readonly conversation: Conversation;
 }) {
-  const join = useJoinChannel();
+  const join = useJoinChannel("toast");
   return (
     <Notice variant="card">
       <Notice.Icon render={<HashIcon />} />

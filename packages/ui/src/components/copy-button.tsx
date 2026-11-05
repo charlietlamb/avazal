@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { useCopy } from "@avazal/ui/hooks/use-copy";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 
@@ -17,15 +17,14 @@ export function CopyButton({
   const Glyph = copied ? CheckIcon : CopyIcon;
 
   return (
-    <Button
+    <IconButton
       aria-label={copied ? "Copied" : label}
       className={className}
+      look={size === "inline" ? "bare-xs" : "bare"}
       onClick={() => copy(value)}
-      size={size === "inline" ? "icon-xs" : "icon-sm"}
       type="button"
-      variant="bare"
     >
       <Glyph />
-    </Button>
+    </IconButton>
   );
 }

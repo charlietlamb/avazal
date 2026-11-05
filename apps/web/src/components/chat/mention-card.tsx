@@ -37,7 +37,7 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
   const presence = useLivePresence(self ? null : memberId, fetched);
   const look = presenceLook(presence, now);
   const status = member.status?.text ? member.status : null;
-  const openDm = useOpenDirectMessage();
+  const openDm = useOpenDirectMessage("toast");
   return (
     <SkeletonScope loading={query.isPending}>
       <div className="flex flex-col gap-3 p-3.5">

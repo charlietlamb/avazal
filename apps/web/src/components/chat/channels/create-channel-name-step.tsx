@@ -14,6 +14,7 @@ import { TemplateLinkRow } from "@/components/chat/channels/template-link-row";
 import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function CreateChannelNameStep({
   onClose,
@@ -27,6 +28,7 @@ export function CreateChannelNameStep({
   const { create } = useChannelActions(workspaceId);
   const service = useServiceLabel() ?? "Slack";
   const save = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (body: Parameters<typeof create>[0]) => create(body),
     onSuccess: onCreated,
   });

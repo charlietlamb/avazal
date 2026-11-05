@@ -1,6 +1,6 @@
 import type { DraftTimes } from "@avazal/schema/mail-ai";
 import { addDays, type LocalDate } from "@avazal/schema/zoned-time";
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,24 +56,22 @@ export function ThreadDayPane({
           {relativeDay(day, today)}
         </span>
         <span className="ml-auto flex gap-0.5">
-          <Button
+          <IconButton
             aria-label="Previous day"
             className="text-icon"
+            look="mail"
             onClick={() => setDay(addDays(day, -1))}
-            size="mail-icon"
-            variant="ghost"
           >
             <CaretLeftIcon />
-          </Button>
-          <Button
+          </IconButton>
+          <IconButton
             aria-label="Next day"
             className="text-icon"
+            look="mail"
             onClick={() => setDay(addDays(day, 1))}
-            size="mail-icon"
-            variant="ghost"
           >
             <CaretRightIcon />
-          </Button>
+          </IconButton>
         </span>
       </div>
       <DayStrip day={day} onDay={setDay} today={today} />

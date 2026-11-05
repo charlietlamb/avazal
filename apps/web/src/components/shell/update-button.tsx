@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { ArrowCircleUpIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useDesktopUpdate } from "@/lib/use-desktop-update";
 
@@ -20,15 +21,14 @@ export function UpdateButton() {
     );
   }
   return (
-    <Button
+    <IconButton
       aria-label="Reload Avazal"
       data-design="update"
+      look="titlebar"
       onClick={() => window.location.reload()}
-      size="icon-sm"
       title="Reload Avazal"
-      variant="titlebar"
     >
       <ArrowClockwiseIcon className="size-4" />
-    </Button>
+    </IconButton>
   );
 }

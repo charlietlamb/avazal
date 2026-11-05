@@ -239,7 +239,7 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 | Highlighted row | `menu-selected` fill, name medium `ink`, trailing `<Kbd>↵</Kbd>` after the kind. |
 | Unread conversation | name semibold `ink`, then `<Badge variant="dot" />` before the kind. People rows show a 16px `rounded-tile` avatar instead of a glyph. |
 | Match | the typed prefix semibold `ink`, the rest `ink-muted` (split in `CommandMenuRow` with the query; `menuScore` already ranks). |
-| Empty query | groups Recent (last five places across chat and mail), Go to, Actions. Needs a recent-places source. |
+| Empty query | groups Recent (last five places across chat and mail), Go to, Actions. Needs a recent-places source. A recent place follows the app filter of its tab group (`recent-place-space.ts` over `tabGroup`): Files home and documents under Files, the calendar under Calendar, settings places only under All. |
 | Typed | one ranked list; group labels only when both conversations and commands match. |
 | Search row | always last, after a `MENU_SEPARATOR`: search glyph, `Search messages for "des"`, trailing "⇧↵" as `CommandShortcut`. ⇧↵ runs it from any row. |
 | Nothing matches | a 13 / 20 `ink-faint` line "No conversation or command called that." (`pt-2.5 pb-2 px-2.5`), then the search row alone, pre-selected, with `<Kbd>↵</Kbd>`. Replaces "Nothing matches". |
@@ -277,7 +277,7 @@ What each board reads and writes. Routes are in `packages/schema/src/chat-api.ts
 | R08 ⌘K | Conversations from the sidebar page; recent places are local; "Search messages for …" opens `GET /v1/chat/search`. | Actions run their own routes (pause → `me/dnd`, new message → `POST …/dms`). |
 | R09 toasts | Local only. | Retry re-runs the failed call. |
 
-Gaps: none in this section.
+Gaps: R08 does not draw the app filters with recent places; Files home and settings places moved out of the Email filter on 5 November 2026 (board R08 needs a filtered Recent group drawn). A failed workspace switch in the account menu (R02) stays on the current workspace and shows the shared error toast for its cause, with Try again; R09 needs it drawn.
 
 ## Known follow-ups for phase 2
 

@@ -1,4 +1,5 @@
 import { copyText } from "@avazal/ui/lib/copy-text";
+import { notifyError } from "@avazal/ui/lib/notify";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const COPY_RESET_MS = 1500;
@@ -29,6 +30,7 @@ export function useCopy() {
         (error: unknown) => {
           setCopied(false);
           console.error("Copy failed", error);
+          notifyError({ id: "copy-failed", title: "Couldn't copy" });
         }
       ),
     [clearReset]

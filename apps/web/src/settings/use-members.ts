@@ -4,6 +4,7 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient } from "@/lib/auth-client";
 import { unwrap } from "@/lib/auth-result";
 import { fullOrganizationQuery } from "@/settings/settings-queries";
@@ -48,6 +49,7 @@ export function useMemberActions(): MemberActions {
     onSettled,
   });
   const remove = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (memberId: string) =>
       unwrap(
         authClient.organization.removeMember({ memberIdOrEmail: memberId })

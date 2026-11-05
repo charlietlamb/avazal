@@ -1,5 +1,4 @@
 import type { FileNode } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
 import { CopyButton } from "@avazal/ui/components/copy-button";
 import {
   DropdownMenu,
@@ -7,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { DotsThreeIcon, ExportIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { DocumentBreadcrumb } from "@/documents/document-breadcrumb";
@@ -46,25 +46,16 @@ export function DocumentHeader({
           label="Copy Markdown"
           value={markdown}
         />
-        <Button
+        <IconButton
           aria-label="Export Markdown"
-          className={HEADER_ICON_BUTTON}
+          look="header"
           onClick={() => downloadMarkdown(name, markdown)}
-          size="icon-sm"
-          variant="bare"
         >
           <ExportIcon aria-hidden="true" />
-        </Button>
+        </IconButton>
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={
-              <Button
-                aria-label="More actions"
-                className={HEADER_ICON_BUTTON}
-                size="icon-sm"
-                variant="bare"
-              />
-            }
+            render={<IconButton aria-label="More actions" look="header" />}
           >
             <DotsThreeIcon aria-hidden="true" />
           </DropdownMenuTrigger>

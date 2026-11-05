@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { useRouter } from "@tanstack/react-router";
 import { BackGlyph, ForwardGlyph } from "@/components/tabs/tab-icons";
@@ -13,24 +13,22 @@ export function TitlebarNav() {
       className="titlebar-nav flex shrink-0 items-center justify-end gap-1.5 desktop:pr-1.5"
       data-sidebar-hidden={open && !isMobile ? undefined : ""}
     >
-      <Button
+      <IconButton
         aria-label="Back"
         disabled={!moves.back}
+        look="titlebar"
         onClick={() => history.back()}
-        size="icon-sm"
-        variant="titlebar"
       >
         <BackGlyph />
-      </Button>
-      <Button
+      </IconButton>
+      <IconButton
         aria-label="Forward"
         disabled={!moves.forward}
+        look="titlebar"
         onClick={() => history.forward()}
-        size="icon-sm"
-        variant="titlebar"
       >
         <ForwardGlyph />
-      </Button>
+      </IconButton>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { TrashIcon } from "@phosphor-icons/react";
 import { AttachButton } from "@/components/mail/attach-button";
 import { SendButton } from "@/components/mail/send-button";
@@ -57,15 +58,14 @@ export function ComposeFooter({
           {notice}
         </p>
         <AttachButton onFiles={onAttach} />
-        <Button
+        <IconButton
           aria-label="Discard draft"
           disabled={sending}
+          look="mail-quiet"
           onClick={onDiscard}
-          size="mail-icon"
-          variant="quiet"
         >
           <TrashIcon />
-        </Button>
+        </IconButton>
       </div>
     </div>
   );

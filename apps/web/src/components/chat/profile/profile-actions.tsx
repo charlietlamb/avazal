@@ -19,7 +19,7 @@ export function ProfileActions({
   readonly onSetStatus: () => void;
   readonly self: boolean;
 }) {
-  const open = useOpenDirectMessage();
+  const open = useOpenDirectMessage("toast");
   return (
     <div className="flex gap-2">
       {self ? (

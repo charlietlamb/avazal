@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { useDirectoryBackend } from "@/chat/directory-backend";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const channelRefreshKeys = (
   workspaceId: ChatWorkspaceId | null,
@@ -44,11 +45,13 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
   const channelRefresh = useChannelRefresh(workspaceId);
   const refresh = () => channelRefresh();
   const create = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (body: { readonly name: string; readonly private: boolean }) =>
       backend.createChannel(workspaceId, body),
     onSuccess: refresh,
   });
   const update = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: ({
       body,
       conversationId,
@@ -59,6 +62,7 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
     onSuccess: refresh,
   });
   const act = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: ({
       action,
       conversationId,
@@ -69,6 +73,7 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
     onSuccess: (_result, { action }) => channelRefresh(action),
   });
   const invite = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: ({
       conversationId,
       memberIds,
@@ -79,6 +84,7 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
     onSuccess: refresh,
   });
   const kick = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: ({
       conversationId,
       memberId,

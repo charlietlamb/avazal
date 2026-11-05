@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
@@ -32,24 +32,22 @@ export function CarouselBlock({ block, id }: BlockProps<"carousel">) {
         >
           {block.cards.length ? index + 1 : 0} of {block.cards.length}
         </span>
-        <Button
+        <IconButton
           aria-label="Previous card"
           disabled={index === 0}
+          look="ghost"
           onClick={() => setSelected(index - 1)}
-          size="icon-sm"
-          variant="ghost"
         >
           <CaretLeftIcon />
-        </Button>
-        <Button
+        </IconButton>
+        <IconButton
           aria-label="Next card"
           disabled={index >= block.cards.length - 1}
+          look="ghost"
           onClick={() => setSelected(index + 1)}
-          size="icon-sm"
-          variant="ghost"
         >
           <CaretRightIcon />
-        </Button>
+        </IconButton>
       </div>
     </section>
   );

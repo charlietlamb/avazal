@@ -7,6 +7,7 @@ import { useState } from "react";
 import { sidebarQuery } from "@/chat/chat-queries";
 import { resetSidebarSections } from "@/chat/workspace-api";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function ResetSidebarRow({
   connection,
@@ -17,6 +18,7 @@ export function ResetSidebarRow({
   const queryClient = useQueryClient();
   const workspaceId = connection.workspace.id;
   const reset = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: () => resetSidebarSections(workspaceId),
     onSettled: () =>
       queryClient.invalidateQueries({

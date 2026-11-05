@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { plainSegments } from "@/mail/plain-links";
+import { linkSegments } from "@/lib/linkify";
 import {
   openObjectOnClick,
   useOpenObjectLink,
@@ -7,7 +7,7 @@ import {
 
 export function PlainText({ text }: { readonly text: string }) {
   const openLink = openObjectOnClick(useOpenObjectLink());
-  return plainSegments(text).map((segment) =>
+  return linkSegments(text).map((segment) =>
     segment.kind === "link" ? (
       <a
         className="text-ink underline underline-offset-2"

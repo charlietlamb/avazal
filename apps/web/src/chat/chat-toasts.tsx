@@ -6,18 +6,10 @@ import { failureReason } from "@/chat/composer/send-failure";
 import { ToastAlertIcon, ToastBellIcon } from "@/chat/toast-icons";
 import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
 
+export type ChatFailureReport = "inline" | "toast";
+
 const NOTICE_MS = 3000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;
-
-export const copyWithNotice = (id: string, title: string, text: string) =>
-  copyText(text).then(() => showChatNotice(id, title));
-
-const logCopyFailure = (error: unknown) => {
-  console.error("Copy failed", error);
-};
-
-export const copyOrLog = (id: string, title: string, text: string) =>
-  copyWithNotice(id, title, text).catch(logCopyFailure);
 
 export const showChatNotice = (id: string, title: string, detail = "") =>
   panelToasts.show(
@@ -113,3 +105,18 @@ export const showChatReminder = (
 export const failureNotice =
   (service: string) => (id: string, title: string, error: unknown) =>
     showChatFailure(id, title, failureReason(error, service));
+
+export const copyWithNotice = (
+  id: string,
+  title: string,
+  text: string
+): Promise<void> =>
+  copyText(text).then(
+    () => showChatNotice(id, title),
+    (error: unknown) => {
+      console.error("Copy failed", error);
+      showChatFailure(id, "Couldn't copy", "", () => {
+        copyWithNotice(id, title, text);
+      });
+    }
+  );
