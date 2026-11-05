@@ -2,6 +2,13 @@ import { Schema } from "effect";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_DIMENSION = 1024;
+export const PROFILE_PHOTO_INPUT_MAX_BYTES = 10 * 1024 * 1024;
+export const PROFILE_PHOTO_MAX_SIDE = 8192;
+export const PROFILE_PHOTO_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+] as const;
 const GIF_HEADER = /^GIF8[79]a$/;
 const ImageBytes = Schema.String.pipe(
   Schema.maxLength(4 * Math.ceil(MAX_BYTES / 3)),
@@ -15,7 +22,7 @@ const Crop = Schema.Struct({
 const Upload = Schema.Struct({
   _tag: Schema.Literal("Upload"),
   image: ImageBytes,
-  mimeType: Schema.Literal("image/png", "image/jpeg", "image/gif"),
+  mimeType: Schema.Literal(...PROFILE_PHOTO_TYPES),
   crop: Schema.optional(Crop),
 });
 
@@ -105,7 +112,7 @@ export const ProfilePhotoRequest = Schema.Union(
 export type ProfilePhotoRequest = typeof ProfilePhotoRequest.Type;
 
 export const validateProfilePhotoInput = async (file: Blob) => {
-  if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+  if (file.size === 0 || file.size > PROFILE_PHOTO_INPUT_MAX_BYTES) {
     return null;
   }
   try {
@@ -116,8 +123,8 @@ export const validateProfilePhotoInput = async (file: Blob) => {
     return size &&
       size.width > 0 &&
       size.height > 0 &&
-      size.width <= 8192 &&
-      size.height <= 8192 &&
+      size.width <= PROFILE_PHOTO_MAX_SIDE &&
+      size.height <= PROFILE_PHOTO_MAX_SIDE &&
       size.width * size.height <= 16_000_000
       ? size
       : null;
