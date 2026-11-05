@@ -61,7 +61,6 @@ export interface FakeState {
   signature: string | null;
   readonly spamSenders: Set<string>;
   readonly unsafeUrls: Set<string>;
-  watchExpiration: number | undefined;
 }
 
 const API_PREFIX = "/gmail/v1/users/me";
@@ -199,8 +198,7 @@ const storeOutgoing = (
   state: FakeState,
   now: number,
   raw: string,
-  threadId: unknown,
-  label: string
+  threadId: unknown
 ) => {
   const outgoing = parseOutgoing(raw);
   const message = state.mailbox.deliver(
@@ -219,25 +217,22 @@ const storeOutgoing = (
       files: outgoing.files,
       raw,
       threadId: typeof threadId === "string" ? threadId : undefined,
-      labelIds: [label],
+      labelIds: ["SENT"],
     },
     now
   );
-  if (label === "SENT") {
-    state.sent.push({ ...message, raw });
-  }
+  state.sent.push({ ...message, raw });
   return message;
 };
 
-const createOutgoing = async (context: RouteContext, label: string) => {
+const createOutgoing = async (context: RouteContext) => {
   const body = await readJson(context.request);
   const draft = (body.message ?? body) as Record<string, unknown>;
   return storeOutgoing(
     context.state,
     context.now,
     Buffer.from(String(draft.raw ?? ""), "base64url").toString(),
-    draft.threadId,
-    label
+    draft.threadId
   );
 };
 
@@ -270,7 +265,7 @@ const uploadSend = async (state: FakeState, request: Request, now: number) => {
     return apiError(400, "INVALID_ARGUMENT", "Expected metadata and a message");
   }
   const { threadId } = JSON.parse(metadata.content) as Record<string, unknown>;
-  const message = storeOutgoing(state, now, raw.content, threadId, "SENT");
+  const message = storeOutgoing(state, now, raw.content, threadId);
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };
 
@@ -298,26 +293,13 @@ const profile = ({ state }: RouteContext) =>
     historyId: String(state.mailbox.historyId),
   });
 
-const watch = ({ state, now }: RouteContext) => {
-  state.watchExpiration = now + WATCH_TTL_MS;
-  return Response.json({
+const watch = ({ state, now }: RouteContext) =>
+  Response.json({
     historyId: String(state.mailbox.historyId),
-    expiration: String(state.watchExpiration),
+    expiration: String(now + WATCH_TTL_MS),
   });
-};
 
-const stop = ({ state }: RouteContext) => {
-  state.watchExpiration = undefined;
-  return new Response(null, { status: 204 });
-};
-
-const createDraft = async (context: RouteContext) => {
-  const message = await createOutgoing(context, "DRAFT");
-  return Response.json({
-    id: `r-${message.id}`,
-    message: { ...messageRef(message), labelIds: message.labelIds },
-  });
-};
+const stop = () => new Response(null, { status: 204 });
 
 const deliverBounces = (context: RouteContext, sent: StoredMessage) => {
   for (const recipient of recipientsOf(sent)) {
@@ -337,7 +319,7 @@ const deliverBounces = (context: RouteContext, sent: StoredMessage) => {
 };
 
 const send = async (context: RouteContext) => {
-  const message = await createOutgoing(context, "SENT");
+  const message = await createOutgoing(context);
   deliverBounces(context, message);
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };
@@ -360,18 +342,6 @@ const sendAs = ({ state }: RouteContext) =>
       })),
     ],
   });
-
-const modify = async ({ state, request, params }: RouteContext) => {
-  const body = await readJson(request);
-  const message = state.mailbox.modify(
-    params[0] ?? "",
-    stringList(body.addLabelIds),
-    stringList(body.removeLabelIds)
-  );
-  return message
-    ? Response.json(messageResource(message, "minimal", []))
-    : notFound();
-};
 
 const batchModify = async ({ state, request }: RouteContext) => {
   const body = await readJson(request);
@@ -398,10 +368,8 @@ const routes: readonly Route[] = [
   { method: "GET", pattern: /^\/settings\/sendAs$/, run: sendAs },
   { method: "POST", pattern: /^\/watch$/, run: watch },
   { method: "POST", pattern: /^\/stop$/, run: stop },
-  { method: "POST", pattern: /^\/drafts$/, run: createDraft },
   { method: "POST", pattern: /^\/messages\/send$/, run: send },
   { method: "POST", pattern: /^\/messages\/batchModify$/, run: batchModify },
-  { method: "POST", pattern: /^\/messages\/([^/]+)\/modify$/, run: modify },
   {
     method: "GET",
     pattern: /^\/messages\/([^/]+)\/attachments\/([^/]+)$/,

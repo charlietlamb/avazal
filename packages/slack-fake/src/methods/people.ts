@@ -76,15 +76,6 @@ export const peopleMethods: MethodFamily = {
     presence.snoozeUntil = undefined;
     return { dnd_enabled: true, snooze_enabled: false };
   }),
-  "dnd.info": userMethod(({ state, params }, caller) => {
-    const userId = textParam(params, "user") ?? caller.userId;
-    const until = presenceOf(state.workspace, userId).snoozeUntil;
-    return {
-      dnd_enabled: true,
-      snooze_enabled: until !== undefined,
-      ...(until === undefined ? {} : { snooze_endtime: until }),
-    };
-  }),
   "usergroups.list": userMethod(({ state, params }) => ({
     usergroups: [...state.workspace.usergroups.values()].map((group) => ({
       id: group.id,

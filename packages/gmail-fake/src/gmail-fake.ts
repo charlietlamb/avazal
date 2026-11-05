@@ -97,7 +97,6 @@ export interface GmailFakeShape {
   readonly failNext: (path: string, status: number) => Effect.Effect<void>;
   readonly fileAsSpam: (address: string) => Effect.Effect<void>;
   readonly flagUnsafe: (url: string) => Effect.Effect<void>;
-  readonly grantedScopes: () => Effect.Effect<readonly string[]>;
   readonly labelsOf: (
     messageId: string
   ) => Effect.Effect<readonly string[] | undefined>;
@@ -125,7 +124,6 @@ export interface GmailFakeShape {
   readonly signInAs: (email: string | undefined) => Effect.Effect<void>;
   readonly subject: string;
   readonly tokenUrl: string;
-  readonly watchExpiration: () => Effect.Effect<number | undefined>;
 }
 
 export class GmailFake extends Context.Tag("@avazal/gmail-fake/GmailFake")<
@@ -173,7 +171,6 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       rateLimitedUntil: undefined,
       sent: [],
       signature: null,
-      watchExpiration: undefined,
     };
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
@@ -263,7 +260,6 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
         Effect.sync(() => {
           state.signature = html;
         }),
-      watchExpiration: () => Effect.sync(() => state.watchExpiration),
       consentAs: (email) =>
         Effect.sync(() => {
           state.consent.nextIdentity = email;
@@ -276,10 +272,6 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
         Effect.sync(() => {
           state.consent.refuseNext = true;
         }),
-      grantedScopes: () =>
-        Effect.sync(() => [
-          ...(state.consent.granted.get(state.mailbox.emailAddress) ?? []),
-        ]),
       signInAs: (email) =>
         Effect.sync(() => {
           state.consent.signedInAs = email;
