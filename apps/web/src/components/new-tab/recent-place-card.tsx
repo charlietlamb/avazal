@@ -1,3 +1,4 @@
+import { plural } from "@avazal/ui/lib/plural";
 import { shortAge } from "@avazal/ui/lib/time-label";
 import { useQuery } from "@tanstack/react-query";
 import { messagesQuery } from "@/chat/chat-queries";
@@ -93,11 +94,7 @@ function MailCard({
       badge={null}
       label={recentPlaceKind(place)}
       mark={view.mark}
-      meta={
-        count === undefined
-          ? null
-          : `${count} ${count === 1 ? "message" : "messages"}`
-      }
+      meta={count === undefined ? null : plural(count, "message")}
       onOpen={onOpen}
       preview={
         missing(query, false) ? (
