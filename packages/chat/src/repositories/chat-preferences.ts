@@ -1,4 +1,5 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Database } from "@avazal/db/client";
 import { memberSettings } from "@avazal/db/schema";
 import type {
@@ -6,15 +7,17 @@ import type {
   ChatPreferencesPatch,
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
 import { Preferences } from "./sealed-tables";
 import type { Db, Tx } from "./tx";
 
 const lockPreferences = (tx: Tx, session: Session) =>
-  tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext(${`chat-preferences:${session.organizationId}:${session.userId}`}))`
+  advisoryXactLock(
+    tx,
+    `chat-preferences:${session.organizationId}:${session.userId}`,
+    "hashtext"
   );
 
 export interface ChatPreferencesStoreShape {

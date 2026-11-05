@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./advisory-lock": "./src/advisory-lock.ts",
     "./client": "./src/client.ts",
     "./config": "./src/config.ts",
     "./listen": "./src/listen.ts",

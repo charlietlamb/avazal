@@ -1,6 +1,7 @@
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { chatSidebarSection, chatSidebarSectionItem } from "@avazal/db/schema";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { type AccountScope, appendChatEvents } from "./chat-events";
 import type { Tx } from "./tx";
 
@@ -8,9 +9,7 @@ type SectionRow = typeof chatSidebarSection.$inferInsert;
 type ItemRow = typeof chatSidebarSectionItem.$inferInsert;
 
 export const lockSidebar = (tx: Tx, accountId: ChatAccountId) =>
-  tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext(${`sidebar:${accountId}`}))`
-  );
+  advisoryXactLock(tx, `sidebar:${accountId}`, "hashtext");
 
 export const writeSidebar = async (
   tx: Tx,

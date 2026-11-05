@@ -1,4 +1,5 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import type { Database } from "@avazal/db/client";
 import { memberSettings, smartLabel } from "@avazal/db/schema";
 import type { RunEffect, Tx } from "@avazal/mail/event-log";
@@ -9,7 +10,7 @@ import {
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { ownSettings, settingsTarget } from "./member-settings";
 import { sealOne } from "./seal-one";
@@ -128,9 +129,7 @@ const lockedLabels = async (
   run: RunEffect,
   userId: string
 ) => {
-  await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext(${`smart_labels:${userId}`}))`
-  );
+  await advisoryXactLock(tx, `smart_labels:${userId}`, "hashtext");
   return run(listLabels(tx, sealed, userId));
 };
 

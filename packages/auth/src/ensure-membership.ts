@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { Effect, Either } from "effect";
 import {
   autoJoinOrganizationId,
@@ -101,9 +101,7 @@ const makeEnsureMembership =
     (await existingMember(db, userId)) ??
     withLockSlot(() =>
       db.transaction(async (tx) => {
-        await tx.execute(
-          sql`SELECT pg_advisory_xact_lock(hashtext(${`membership:${userId}`}))`
-        );
+        await advisoryXactLock(tx, `membership:${userId}`, "hashtext");
         return settleMembership(tx, api, userId);
       })
     );

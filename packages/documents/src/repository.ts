@@ -1,3 +1,4 @@
+import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import type { Database } from "@avazal/db/client";
 import {
   documentBinding,
@@ -10,7 +11,7 @@ import {
   DocumentInvalid,
   DocumentNotFound,
 } from "@avazal/schema/documents";
-import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { requireParent } from "./folder-ancestry";
 
 export type DocumentDatabase = typeof Database.Service;
@@ -26,9 +27,7 @@ export const nodeWhere = (org: string, id: string) =>
     isNull(fileNode.archivedAt)
   );
 export const lockOrganization = (tx: DocumentTransaction, org: string) =>
-  tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${`documents:${org}`}, 0))`
-  );
+  advisoryXactLock(tx, `documents:${org}`, "hashtextextended");
 export const requireNode = async (
   db: DocumentDatabase | DocumentTransaction,
   org: string,
