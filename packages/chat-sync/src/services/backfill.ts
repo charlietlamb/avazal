@@ -93,8 +93,10 @@ export const BackfillLive = Layer.effect(
         }
         const { conversation, before } = item.value;
         const cutoff = yield* historyCutoff(workspace.value);
-        const page = yield* access
-          .asAccount(workspace.value, conversation.accountId, (session) =>
+        const page = yield* access.asAccount(
+          workspace.value,
+          conversation.accountId,
+          (session) =>
             session.history(conversation.externalId, {
               limit: NEWEST_PAGE,
               ...Option.match(before, {
@@ -102,30 +104,20 @@ export const BackfillLive = Layer.effect(
                 onSome: (id) => ({ before: id }),
               }),
             })
-          )
-          .pipe(
-            Effect.catchTag("Transient", (error) =>
-              Effect.logWarning("chat backfill page skipped").pipe(
-                Effect.annotateLogs({ reason: error.reason }),
-                Effect.as(
-                  Option.some({ changes: [], next: Option.none<string>() })
-                )
-              )
-            )
-          );
-        const fetched = Option.getOrElse(page, () => ({
-          changes: [],
-          next: Option.none<string>(),
-        }));
-        yield* chatStore.apply(workspaceId, fetched.changes);
-        yield* members.afterApply(workspaceId, fetched.changes);
-        yield* backfills.record({
-          conversation,
-          next: fetched.next,
-          cutoff:
-            Option.isSome(fetched.next) && pastCutoff(fetched.changes, cutoff),
-          takeOver: false,
-        });
+        );
+        if (Option.isSome(page)) {
+          const fetched = page.value;
+          yield* chatStore.apply(workspaceId, fetched.changes);
+          yield* members.afterApply(workspaceId, fetched.changes);
+          yield* backfills.record({
+            conversation,
+            next: fetched.next,
+            cutoff:
+              Option.isSome(fetched.next) &&
+              pastCutoff(fetched.changes, cutoff),
+            takeOver: false,
+          });
+        }
         if (Option.isNone(only)) {
           yield* jobs
             .enqueue({ _tag: "ChatHistoryStep", workspaceId })

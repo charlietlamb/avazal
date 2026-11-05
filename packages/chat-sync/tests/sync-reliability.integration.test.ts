@@ -218,6 +218,53 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
         expect(yield* liveIn(general)).toHaveLength(1);
       })
   );
+
+  it.effect(
+    "a transient history failure leaves the backfill open for the retry",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* syncOnly("reliability_history_retry");
+        const db = yield* Database;
+        const fake = yield* SlackFake;
+        const sync = yield* ChatSync;
+        const backfillOf = Effect.promise(() =>
+          db
+            .select({
+              id: chatConversation.id,
+              progressAt: chatConversation.backfillProgressAt,
+              completedAt: chatConversation.backfillCompletedAt,
+            })
+            .from(chatConversation)
+            .where(
+              and(
+                eq(chatConversation.workspaceId, workspaceId),
+                eq(chatConversation.externalId, general)
+              )
+            )
+        ).pipe(Effect.map(([row]) => row));
+        const before = yield* backfillOf;
+        if (before === undefined) {
+          return yield* Effect.dieMessage("general missing");
+        }
+        const step: ChatJob = {
+          _tag: "ChatHistoryStep",
+          workspaceId,
+          conversationId: toConversationId(before.id),
+        };
+        yield* Effect.forEach(
+          [1, 2, 3, 4],
+          () => fake.failNext("conversations.history", 503),
+          { discard: true }
+        );
+
+        const failed = yield* sync.handle(step).pipe(Effect.flip);
+
+        expect(failed._tag).toBe("Transient");
+        expect(yield* backfillOf).toEqual(before);
+        yield* sync.handle(step);
+        expect((yield* backfillOf)?.completedAt).not.toBeNull();
+      })
+  );
 });
 
 it.live(harness(true, {}, RateBudgetsUnlimited), 60_000)(
