@@ -14,11 +14,13 @@ import {
   useChatDirectory,
   useServiceLabel,
 } from "@/components/chat/chat-context";
-import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
+import {
+  type SelfDialog,
+  SelfDialogs,
+} from "@/components/chat/profile/self-dialogs";
 import { ActiveRow } from "@/components/chat/status/active-row";
 import { isPaused } from "@/components/chat/status/dnd-durations";
 import { PauseMenu } from "@/components/chat/status/pause-menu";
-import { StatusDialog } from "@/components/chat/status/status-dialog";
 import { StatusField } from "@/components/chat/status/status-field";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
@@ -34,7 +36,7 @@ import {
 } from "@/components/shell/account-menu-items";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
-type AccountDialog = "status" | "edit" | "pause" | null;
+type AccountDialog = SelfDialog | "pause";
 
 export function AccountMenu({
   trigger,
@@ -125,14 +127,11 @@ export function AccountMenu({
         open={dialog === "pause"}
         timeZone={browserTimeZone()}
       />
-      <StatusDialog
+      <SelfDialogs
+        dialog={dialog}
+        member={member}
         onClose={() => setDialog(null)}
-        open={dialog === "status"}
-        status={member.status}
       />
-      {dialog === "edit" ? (
-        <EditProfileDialog member={member} onClose={() => setDialog(null)} />
-      ) : null}
     </>
   );
 }

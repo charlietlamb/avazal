@@ -11,22 +11,22 @@ import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
-import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import { ProfileActions } from "@/components/chat/profile/profile-actions";
 import { ProfileBadges } from "@/components/chat/profile/profile-badges";
 import { ProfileContact } from "@/components/chat/profile/profile-contact";
 import { ProfileMeta } from "@/components/chat/profile/profile-meta";
-import { StatusDialog } from "@/components/chat/status/status-dialog";
+import {
+  type SelfDialog,
+  SelfDialogs,
+} from "@/components/chat/profile/self-dialogs";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/mail/nav-icons";
-
-type ProfileDialog = "status" | "edit" | null;
 
 export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();
   const { me, members, workspaceId } = useChatDirectory();
-  const [dialog, setDialog] = useState<ProfileDialog>(null);
+  const [dialog, setDialog] = useState<SelfDialog>(null);
   const query = useQuery(profileQuery(backend, workspaceId, memberId));
   const placeholder = placeholderProfile(memberId);
   const profile = query.data ?? {
@@ -93,14 +93,11 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
           <ProfileContact member={member} />
         </SidePane.Body>
       </SkeletonScope>
-      <StatusDialog
+      <SelfDialogs
+        dialog={dialog}
+        member={member}
         onClose={() => setDialog(null)}
-        open={dialog === "status"}
-        status={member.status}
       />
-      {dialog === "edit" ? (
-        <EditProfileDialog member={member} onClose={() => setDialog(null)} />
-      ) : null}
     </SidePane>
   );
 }
