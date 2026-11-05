@@ -6,7 +6,6 @@ import { useMessageMutations } from "@/chat/message-mutations";
 import { useChatData } from "@/chat/use-chat-data";
 import { useChatEvents } from "@/chat/use-chat-events";
 import { useRealtimeHeartbeat } from "@/chat/use-realtime";
-import { ChatAlerts } from "@/components/chat/chat-alerts";
 import { ChatScreen } from "@/components/chat/chat-screen";
 import { useSessionUser } from "@/lib/auth-session-actions";
 import { inboxUnread, inboxUnreadQuery } from "@/mail/inbox-unread";
@@ -44,8 +43,6 @@ export function ChatPage({
       user={user}
       view={view}
       withFiles
-    >
-      <ChatAlerts rows={data.sidebar.data?.rows ?? []} view={view} />
-    </ChatScreen>
+    />
   );
 }

@@ -1,4 +1,3 @@
-import type { LaterItem } from "@avazal/schema/chat-saved";
 import {
   addDays,
   localDateTime,
@@ -66,19 +65,3 @@ export const reminderLabel = (
   const when = dayClock(remindAt, now, timeZone);
   return remindAt <= now ? `Overdue · ${when}` : when;
 };
-
-export const reminderId = (item: LaterItem) =>
-  `${item.conversationId}:${item.messageId}:${item.remindAt?.toISOString() ?? ""}`;
-
-export const dueReminders = (
-  items: readonly LaterItem[],
-  now: Date,
-  fired: ReadonlySet<string>
-) =>
-  items.filter(
-    (item) =>
-      item.state === "in_progress" &&
-      item.remindAt !== null &&
-      item.remindAt <= now &&
-      !fired.has(reminderId(item))
-  );

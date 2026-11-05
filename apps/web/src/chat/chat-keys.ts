@@ -101,10 +101,3 @@ const isScope = (scope: string) => (queryKey: QueryKey) =>
   queryKey[0] === ROOT && queryKey[2] === scope;
 
 export const isSidebarKey = isScope(SIDEBAR);
-export const isMessagesKey = isScope(MESSAGES);
-export const isActivityKey = isScope(ACTIVITY);
-
-export const isWorkspaceKey = (
-  queryKey: QueryKey,
-  workspaceId: ChatWorkspaceId
-) => queryKey[0] === ROOT && queryKey[1] === workspaceId;

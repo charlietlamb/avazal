@@ -19,9 +19,14 @@ export function useDesktopAttention(needsReply: number | undefined) {
     if (before !== undefined && needsReply > before && !document.hasFocus()) {
       desktop
         .invoke("notify", {
+          id: `mail:needs-reply:${needsReply}:${Date.now()}`,
+          reason: "mail",
+          delivery: "native",
+          at: new Date(),
           title: "Avazal",
           body: attentionCopy(needsReply - before),
           path: NEEDS_REPLY_PATH,
+          place: null,
         })
         .catch(() => undefined);
     }

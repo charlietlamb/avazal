@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { SlackSendOutcome, SlackSendRequest } from "./desktop-slack-send";
+import { Notice } from "./notice";
 
 export const SignInFlow = Schema.Literal("signIn", "addAccount");
 export type SignInFlow = typeof SignInFlow.Type;
@@ -20,13 +21,6 @@ export const MenuCommand = Schema.Struct({
   hint: Schema.optional(Schema.String),
 });
 export type MenuCommand = typeof MenuCommand.Type;
-
-export const MailNotification = Schema.Struct({
-  title: Schema.String,
-  body: Schema.String,
-  path: Schema.String,
-});
-export type MailNotification = typeof MailNotification.Type;
 
 export const UpdateState = Schema.Union(
   Schema.Struct({ status: Schema.Literal("idle") }),
@@ -99,7 +93,7 @@ export const DesktopInvoke = {
   link: LinkRequest,
   setMenu: Schema.Array(MenuCommand),
   setBadge: Schema.Number,
-  notify: MailNotification,
+  notify: Schema.typeSchema(Notice),
   requestUpdate: Schema.Null,
   installUpdate: Schema.Null,
 } as const;
@@ -133,6 +127,7 @@ export const DesktopEvent = {
   signInFailed: Schema.String,
   update: UpdateState,
   slackImport: SlackImportStatuses,
+  notice: Notice,
 } as const;
 export type DesktopEvent = {
   readonly [K in keyof typeof DesktopEvent]: (typeof DesktopEvent)[K]["Type"];

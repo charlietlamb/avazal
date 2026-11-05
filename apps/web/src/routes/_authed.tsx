@@ -12,6 +12,7 @@ import { useDesktopTabKeys } from "@/lib/use-desktop-tab-keys";
 import { usePressNavigation } from "@/lib/use-press-navigation";
 import { usePrimaryInputKey } from "@/lib/use-primary-input-key";
 import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
+import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
 import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
 import { useTabNavigation } from "@/tabs/use-tab-navigation";
@@ -28,6 +29,7 @@ function AuthedLayout() {
   useRememberTimeZone(live.data?.user.id);
   useSlackLinks();
   useDesktopBadge();
+  useNotices(live.data?.user.id ?? null);
   useDesktopTabKeys();
   usePrimaryInputKey();
   usePressNavigation();
