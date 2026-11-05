@@ -11,6 +11,7 @@ export const snapshotOf = async <T>(
 type Snapshot = readonly (readonly [QueryKey, unknown])[];
 
 interface Optimistic<Vars, Result> {
+  readonly failed?: (vars: Vars) => void;
   readonly latestWins?: MutationKey;
   readonly patch: (vars: Vars) => void;
   readonly run: (vars: Vars) => Promise<Result>;
@@ -20,7 +21,7 @@ interface Optimistic<Vars, Result> {
 
 export const optimisticMutation = <Vars, Result = unknown>(
   queryClient: QueryClient,
-  { latestWins, patch, run, scope, settle }: Optimistic<Vars, Result>
+  { failed, latestWins, patch, run, scope, settle }: Optimistic<Vars, Result>
 ) => {
   const isLatest = () =>
     latestWins === undefined ||
@@ -43,13 +44,14 @@ export const optimisticMutation = <Vars, Result = unknown>(
       patch(vars);
       return snapshot;
     },
-    onError: (_error: unknown, _vars: Vars, snapshot: Snapshot | undefined) => {
+    onError: (_error: unknown, vars: Vars, snapshot: Snapshot | undefined) => {
       if (!isLatest()) {
         return;
       }
       for (const [queryKey, data] of snapshot ?? []) {
         queryClient.setQueryData(queryKey, data);
       }
+      failed?.(vars);
     },
     onSettled: (_data: Result | undefined, _error: unknown, vars: Vars) =>
       isLatest() ? (settle ?? invalidate)(vars) : undefined,

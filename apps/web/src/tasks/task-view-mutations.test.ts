@@ -34,8 +34,13 @@ describe("taskViewMutation", () => {
   test("a failed save restores the view the server still has", async () => {
     const client = new QueryClient();
     client.setQueryData(taskViewKey(KEY, "@open"), DEFAULT_TASK_VIEW);
-    const options = taskViewMutation(client, KEY, "@open", () =>
-      Promise.reject(new Error("offline"))
+    const failed: TaskView[] = [];
+    const options = taskViewMutation(
+      client,
+      KEY,
+      "@open",
+      () => Promise.reject(new Error("offline")),
+      (view) => failed.push(view)
     );
     await new MutationObserver(client, options)
       .mutate(SORTED)
@@ -43,6 +48,37 @@ describe("taskViewMutation", () => {
     expect(client.getQueryData(taskViewKey(KEY, "@open"))).toEqual(
       DEFAULT_TASK_VIEW
     );
+    expect(failed).toEqual([SORTED]);
+  });
+
+  test("a failed save that a later save replaces is not reported", async () => {
+    const client = new QueryClient();
+    const failed: TaskView[] = [];
+    const first = deferred<void>();
+    let calls = 0;
+    const options = taskViewMutation(
+      client,
+      KEY,
+      "@open",
+      async () => {
+        calls += 1;
+        if (calls === 1) {
+          await first.promise;
+          throw new Error("offline");
+        }
+      },
+      (view) => failed.push(view)
+    );
+    const firstSave = new MutationObserver(client, options)
+      .mutate(SORTED)
+      .catch(() => undefined);
+    const secondSave = new MutationObserver(client, options).mutate(
+      DEFAULT_TASK_VIEW
+    );
+    await settle();
+    first.resolve();
+    await Promise.all([firstSave, secondSave]);
+    expect(failed).toEqual([]);
   });
 
   test("an edit is not overwritten by a first load still in flight", async () => {
@@ -58,7 +94,8 @@ describe("taskViewMutation", () => {
       client,
       KEY,
       "@open",
-      () => new Promise(() => undefined)
+      () => new Promise(() => undefined),
+      () => undefined
     );
     new MutationObserver(client, options).mutate(SORTED).catch(() => undefined);
     await settle();
@@ -73,13 +110,19 @@ describe("taskViewMutation", () => {
     const saved: TaskView[] = [];
     const first = deferred<void>();
     let calls = 0;
-    const options = taskViewMutation(client, KEY, "@open", async (view) => {
-      calls += 1;
-      if (calls === 1) {
-        await first.promise;
-      }
-      saved.push(view);
-    });
+    const options = taskViewMutation(
+      client,
+      KEY,
+      "@open",
+      async (view) => {
+        calls += 1;
+        if (calls === 1) {
+          await first.promise;
+        }
+        saved.push(view);
+      },
+      () => undefined
+    );
     const firstSave = new MutationObserver(client, options).mutate(SORTED);
     const secondSave = new MutationObserver(client, options).mutate(
       DEFAULT_TASK_VIEW
