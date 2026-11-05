@@ -1,4 +1,3 @@
-import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   useCommandMenuQuery,
@@ -6,11 +5,10 @@ import {
 } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";
 import { threadKey } from "@/command-menu/recent-place-key";
+import { useListedViews } from "@/command-menu/use-listed-views";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { menuThreads, toViewThreads } from "@/mail/command-menu-items";
-import { inboxQuery } from "@/mail/mail-queries";
-import { LISTED_VIEWS } from "@/mail/mail-view";
 import { objectKind } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
 import { useObjectSearch } from "@/search/use-object-search";
@@ -25,13 +23,7 @@ export function useObjectPlacesSource() {
   const text = useCommandMenuQuery();
   const navigate = useNavigate();
   const found = useObjectSearch(text, OBJECT_LIMIT, wanted);
-  const listed = useQueries({
-    queries: LISTED_VIEWS.map((view) => ({
-      ...inboxQuery(view),
-      enabled: wanted,
-    })),
-    combine: listedKeys,
-  });
+  const listed = useListedViews(listedKeys);
   useCommandSource({
     scope: "global",
     build: () => [
