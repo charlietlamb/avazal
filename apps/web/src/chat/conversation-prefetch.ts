@@ -27,11 +27,10 @@ import {
   bookmarksQuery,
   conversationFilesQuery,
 } from "@/chat/surfaces-queries";
+import { prefetchCanvasTab, prefetchListTab } from "@/chat/tab-prefetch";
 import { selectConnection } from "@/chat/workspace-state";
-import { canvasDocumentQuery } from "@/documents/canvas-document-query";
 import { preloadRichEditor } from "@/documents/editor-preload";
 import { whenIdle } from "@/lib/when-idle";
-import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 
 const WARM_LIMIT = 8;
 const THREAD_WARM_LIMIT = 5;
@@ -52,23 +51,21 @@ const warmTabs = async (
   const lists = capabilities.lists ? fileTabIds(conversation.tabs, "list") : [];
   await Promise.all([
     ...canvases.map((fileId) =>
-      queryClient.prefetchQuery(
-        canvasDocumentQuery(
-          queryClient,
-          API_SURFACES_BACKEND,
-          id,
-          conversationId,
-          fileId
-        )
+      prefetchCanvasTab(
+        queryClient,
+        API_SURFACES_BACKEND,
+        id,
+        conversationId,
+        fileId
       )
     ),
-    ...lists.flatMap((fileId) => {
-      const key = { workspaceId: id, conversationId, fileId };
-      return [
-        queryClient.prefetchQuery(tasksQuery(API_SURFACES_BACKEND, key)),
-        queryClient.prefetchQuery(taskViewQuery(API_SURFACES_BACKEND, key)),
-      ];
-    }),
+    ...lists.map((fileId) =>
+      prefetchListTab(queryClient, API_SURFACES_BACKEND, {
+        workspaceId: id,
+        conversationId,
+        fileId,
+      })
+    ),
   ]);
 };
 
