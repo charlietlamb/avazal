@@ -90,6 +90,11 @@ function Host({
   );
 }
 
+const nextTask = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve);
+  });
+
 const mount = async ({ stale = false } = {}) => {
   const calls: Calls = { discarded: [], sent: [] };
   const store = createMailUiStore();
@@ -127,9 +132,9 @@ const mount = async ({ stale = false } = {}) => {
     return found;
   };
   const run = (step: () => void) =>
-    act(() => {
+    act(async () => {
       step();
-      return Promise.resolve();
+      await nextTask();
     });
   return {
     calls,
