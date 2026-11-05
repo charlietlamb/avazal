@@ -1,6 +1,7 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { HeadphonesIcon } from "@phosphor-icons/react";
-import { HeaderActions } from "@/components/chat/header-actions";
+import { HeaderBell } from "@/components/chat/header-bell";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HuddlesBody } from "@/components/chat/huddles/huddles-body";
@@ -12,7 +13,10 @@ export function HuddlesScreen() {
         <HeaderBar.Note>
           Live and recent huddles in your channels and DMs
         </HeaderBar.Note>
-        <HeaderActions label="Huddles options" more={false} />
+        <HeaderBell
+          className={iconButtonVariants({ size: "xs", variant: "faint" })}
+          muted={false}
+        />
       </HomeHeader>
       <HuddlesBody />
     </HomeScreen>
