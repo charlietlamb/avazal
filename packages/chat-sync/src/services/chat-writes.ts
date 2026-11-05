@@ -1,6 +1,5 @@
 import { ChatLookups } from "@avazal/chat/chat-lookups";
 import type { SentMessage } from "@avazal/chat/chat-provider";
-import { ChatScheduledMetadata } from "@avazal/chat/chat-scheduled-metadata";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
 import type {
@@ -23,11 +22,12 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { CLOCK_SKEW } from "../domain/message-trust";
-import { deliveredButStale } from "../domain/write-rejection";
+import { readWrites } from "./chat-read-writes";
+import { scheduledWrites } from "./chat-scheduled-writes";
 import { contentUpdate } from "./content-update";
+import { storedMessage } from "./stored-message";
 import {
   type ConversationWriter,
-  requireOperation,
   WriteContext,
   type WriteError,
   WriteNotFound,
@@ -136,7 +136,6 @@ export const ChatWritesLive = Layer.effect(
   ChatWrites,
   Effect.gen(function* () {
     const context = yield* WriteContext;
-    const metadata = yield* ChatScheduledMetadata;
     const lookups = yield* ChatLookups;
     const store = yield* ChatStore;
     const now = Effect.map(
@@ -144,17 +143,7 @@ export const ChatWritesLive = Layer.effect(
       (millis) => new Date(millis)
     );
 
-    const stored = (writer: ConversationWriter, messageId: ExternalId) =>
-      lookups
-        .message(writer.viewer.accountId, writer.conversationId, messageId)
-        .pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.fail(new WriteNotFound()),
-              onSome: Effect.succeed,
-            })
-          )
-        );
+    const stored = storedMessage(lookups);
 
     const live = (writer: ConversationWriter, messageId: ExternalId) =>
       Effect.flatMap(stored(writer, messageId), (message) =>
@@ -410,101 +399,7 @@ export const ChatWritesLive = Layer.effect(
         );
       }).pipe(Effect.withSpan("ChatWrites.act"));
 
-    const schedule: ChatWritesShape["schedule"] = (
-      session,
-      conversationId,
-      request
-    ) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inConversation(session, conversationId);
-        if (!writer.capabilities.scheduleSend) {
-          return yield* new Rejected({
-            reason: "Scheduled messages are not available here",
-          });
-        }
-        yield* requireOperation(writer, "schedule");
-        const scheduledSend = yield* writer.run((chat) =>
-          chat.schedule(writer.conversationExternalId, {
-            content: request.content,
-            broadcast: request.broadcast,
-            fileIds: request.fileIds,
-            sendAt: request.sendAt,
-            ...(request.threadRootId === undefined
-              ? {}
-              : { threadRootId: request.threadRootId }),
-          })
-        );
-        const message = {
-          id: scheduledSend.id,
-          conversationId,
-          threadRootId: scheduledSend.threadRootId,
-          sendAt: scheduledSend.sendAt,
-          content: scheduledSend.content,
-        } satisfies ScheduledMessage;
-        yield* metadata
-          .save(writer.viewer, message, request)
-          .pipe(
-            deliveredButStale(
-              "Scheduled in Slack. Refresh before making another change."
-            )
-          );
-        return message;
-      }).pipe(Effect.withSpan("ChatWrites.schedule"));
-
-    const scheduled: ChatWritesShape["scheduled"] = (session, workspaceId) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inWorkspace(session, workspaceId);
-        if (!writer.capabilities.scheduleSend) {
-          return [];
-        }
-        const snapshot = yield* metadata.snapshot(writer.viewer);
-        const sends = yield* writer.run((chat) => chat.scheduled());
-        yield* metadata.prune(
-          writer.viewer,
-          snapshot,
-          sends.map((entry) => entry.id)
-        );
-        const ids = yield* lookups.conversationIds(
-          writer.viewer.accountId,
-          sends.map((entry) => entry.conversationId)
-        );
-        const messages = sends.flatMap((entry): readonly ScheduledMessage[] => {
-          const conversationId = ids.get(entry.conversationId);
-          return conversationId === undefined
-            ? []
-            : [
-                {
-                  id: entry.id,
-                  conversationId,
-                  threadRootId: entry.threadRootId,
-                  threadUnknown: entry.threadRootId === null,
-                  sendAt: entry.sendAt,
-                  content: entry.content,
-                },
-              ];
-        });
-        return yield* metadata.merge(writer.viewer, messages);
-      }).pipe(Effect.withSpan("ChatWrites.scheduled"));
-
-    const unschedule: ChatWritesShape["unschedule"] = (
-      session,
-      conversationId,
-      scheduledId
-    ) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inConversation(session, conversationId);
-        yield* requireOperation(writer, "schedule");
-        yield* writer.run((chat) =>
-          chat.unschedule(writer.conversationExternalId, scheduledId)
-        );
-        yield* metadata
-          .remove(writer.viewer, conversationId, scheduledId)
-          .pipe(
-            deliveredButStale(
-              "Canceled in Slack. Refresh to update the local schedule."
-            )
-          );
-      }).pipe(Effect.withSpan("ChatWrites.unschedule"));
+    const { schedule, scheduled, unschedule } = yield* scheduledWrites;
 
     const upload: ChatWritesShape["upload"] = (session, workspaceId, input) =>
       Effect.gen(function* () {
@@ -518,56 +413,7 @@ export const ChatWritesLive = Layer.effect(
         } satisfies UploadedFile;
       }).pipe(Effect.withSpan("ChatWrites.upload"));
 
-    const read: ChatWritesShape["read"] = (session, request) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inConversation(
-          session,
-          request.conversationId
-        );
-        const message = yield* stored(writer, request.messageId);
-        const { threadRootId } = request;
-        if (threadRootId !== undefined) {
-          const following = yield* lookups.following(
-            writer.viewer.accountId,
-            writer.conversationId,
-            threadRootId
-          );
-          return yield* store.apply(writer.workspaceId, [
-            {
-              _tag: "ThreadStateSet",
-              conversationId: writer.conversationExternalId,
-              rootId: threadRootId,
-              memberId: writer.viewer.memberId,
-              following: Option.getOrElse(following, () => false),
-              lastReadMessageId: request.messageId,
-              source: "avazal",
-            },
-          ]);
-        }
-        yield* store.apply(writer.workspaceId, [
-          {
-            _tag: "ReadCursorSet",
-            conversationId: writer.conversationExternalId,
-            memberId: writer.viewer.memberId,
-            messageId: request.messageId,
-            at: message.sentAt,
-            rewind: request.unread,
-          },
-        ]);
-        if (writer.capabilities.readState === "write+poll") {
-          yield* writer
-            .run((chat) =>
-              chat.markRead(writer.conversationExternalId, request.messageId)
-            )
-            .pipe(
-              Effect.catchTag("Rejected", (error) =>
-                Effect.logWarning("provider read cursor not moved").pipe(
-                  Effect.annotateLogs({ reason: error.reason })
-                )
-              )
-            );
-        }
-      }).pipe(Effect.withSpan("ChatWrites.read"));
+    const { read } = yield* readWrites;
 
     return ChatWrites.of({
       send,
