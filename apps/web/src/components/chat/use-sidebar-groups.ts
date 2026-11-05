@@ -43,12 +43,12 @@ export function useSidebarGroups({
   readonly sections: readonly SidebarSection[];
   readonly slackSidebar: SlackSidebarPrefs | null;
 }) {
-  const { members } = useChatDirectory();
+  const { members, now } = useChatDirectory();
   const { preferences } = useChatPreferences();
   const state = connection === null ? null : workspaceState(connection);
   const groups = sidebarGroups(sections, rows, activeId, {
     hideMuted: preferences.hideMuted,
-    now: Date.now(),
+    now: now.getTime(),
     show: preferences.sidebarFilter,
     slack: slackSidebar,
     sort: preferences.sort,
