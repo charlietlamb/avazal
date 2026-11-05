@@ -1,5 +1,4 @@
 import type { LaterKey, LaterState } from "@avazal/schema/chat-saved";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import {
   ArchiveIcon,
@@ -23,7 +22,7 @@ import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
-import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LaterRow } from "@/components/chat/later/later-row";
 
@@ -89,27 +88,26 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
       <HomeHeader
         icon={BookmarkSimpleIcon}
         tabs={
-          <HeaderBar
-            className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
-            size="sm"
+          <HomeTabBar
+            aside={
+              <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
+                Only in Avazal
+              </span>
+            }
+            label="Later"
           >
-            <HomeTabs label="Later">
-              {TABS.map((tab) => (
-                <HomeTab
-                  active={tab.state === state}
-                  count={countOf(tab)}
-                  icon={TAB_ICONS[tab.state]}
-                  key={tab.state}
-                  to={{ kind: "later", state: tab.state }}
-                >
-                  {tab.label}
-                </HomeTab>
-              ))}
-            </HomeTabs>
-            <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
-              Only in Avazal
-            </span>
-          </HeaderBar>
+            {TABS.map((tab) => (
+              <HomeTab
+                active={tab.state === state}
+                count={countOf(tab)}
+                icon={TAB_ICONS[tab.state]}
+                key={tab.state}
+                to={{ kind: "later", state: tab.state }}
+              >
+                {tab.label}
+              </HomeTab>
+            ))}
+          </HomeTabBar>
         }
         title="Later"
       />

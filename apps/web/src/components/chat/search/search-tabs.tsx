@@ -1,5 +1,4 @@
 import type { SearchCounts, SearchType } from "@avazal/schema/chat-search-api";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
 import {
   ChatCircleIcon,
   ChatTextIcon,
@@ -12,7 +11,7 @@ import {
 import { SEARCH_TYPES, TYPE_LABEL } from "@/chat/search-filters";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HomeTab } from "@/components/chat/home/home-tab";
-import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 
 const ICONS: Readonly<Record<SearchType, Icon>> = {
   messages: ChatTextIcon,
@@ -37,23 +36,18 @@ export function SearchTabs({
     (candidate) => candidate !== "canvases" || capabilities?.canvases === true
   );
   return (
-    <HeaderBar
-      className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
-      size="sm"
-    >
-      <HomeTabs label="Result types">
-        {types.map((candidate) => (
-          <HomeTab
-            active={candidate === type}
-            count={counts[candidate]}
-            icon={ICONS[candidate]}
-            key={candidate}
-            to={{ kind: "search", query, type: candidate }}
-          >
-            {TYPE_LABEL[candidate]}
-          </HomeTab>
-        ))}
-      </HomeTabs>
-    </HeaderBar>
+    <HomeTabBar label="Result types">
+      {types.map((candidate) => (
+        <HomeTab
+          active={candidate === type}
+          count={counts[candidate]}
+          icon={ICONS[candidate]}
+          key={candidate}
+          to={{ kind: "search", query, type: candidate }}
+        >
+          {TYPE_LABEL[candidate]}
+        </HomeTab>
+      ))}
+    </HomeTabBar>
   );
 }

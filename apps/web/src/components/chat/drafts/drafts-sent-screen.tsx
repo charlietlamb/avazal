@@ -1,4 +1,3 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import {
   ClockIcon,
@@ -21,7 +20,7 @@ import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
-import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 
@@ -35,38 +34,33 @@ export function DraftsSentScreen({ tab }: { readonly tab: DraftsTab }) {
       <HomeHeader
         icon={PaperPlaneTiltIcon}
         tabs={
-          <HeaderBar
-            className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
-            size="sm"
-          >
-            <HomeTabs label="Drafts and sent">
+          <HomeTabBar label="Drafts and sent">
+            <HomeTab
+              active={tab === "drafts"}
+              count={lists.drafts?.length ?? null}
+              icon={PencilSimpleIcon}
+              to={{ kind: "drafts", tab: "drafts" }}
+            >
+              Drafts
+            </HomeTab>
+            {scheduleSend ? (
               <HomeTab
-                active={tab === "drafts"}
-                count={lists.drafts?.length ?? null}
-                icon={PencilSimpleIcon}
-                to={{ kind: "drafts", tab: "drafts" }}
+                active={tab === "scheduled"}
+                count={lists.scheduled?.length ?? null}
+                icon={ClockIcon}
+                to={{ kind: "drafts", tab: "scheduled" }}
               >
-                Drafts
+                Scheduled
               </HomeTab>
-              {scheduleSend ? (
-                <HomeTab
-                  active={tab === "scheduled"}
-                  count={lists.scheduled?.length ?? null}
-                  icon={ClockIcon}
-                  to={{ kind: "drafts", tab: "scheduled" }}
-                >
-                  Scheduled
-                </HomeTab>
-              ) : null}
-              <HomeTab
-                active={tab === "sent"}
-                icon={PaperPlaneTiltIcon}
-                to={{ kind: "drafts", tab: "sent" }}
-              >
-                Sent
-              </HomeTab>
-            </HomeTabs>
-          </HeaderBar>
+            ) : null}
+            <HomeTab
+              active={tab === "sent"}
+              icon={PaperPlaneTiltIcon}
+              to={{ kind: "drafts", tab: "sent" }}
+            >
+              Sent
+            </HomeTab>
+          </HomeTabBar>
         }
         title="Drafts & sent"
       />
