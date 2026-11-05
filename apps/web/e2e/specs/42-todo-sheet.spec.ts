@@ -139,12 +139,18 @@ test.describe("todo sheet", () => {
     ).toHaveAttribute("data-active", "");
 
     await page.getByRole("button", { name: "Sort" }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Due date" }).click();
+    await page
+      .getByRole("menu", { name: "Sort" })
+      .getByRole("menuitemcheckbox", { name: "Due date" })
+      .click();
     await page.keyboard.press("Escape");
     await expect(page.locator(ROW).first()).toContainText("Look into why");
 
     await page.getByRole("button", { name: "Group" }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Assignee" }).click();
+    await page
+      .getByRole("menu", { name: "Group" })
+      .getByRole("menuitemcheckbox", { name: "Assignee" })
+      .click();
     await page.keyboard.press("Escape");
     const groups = page.locator('[data-design="todo-group"]');
     await expect(groups.first()).toContainText("Charlie Lamb");
