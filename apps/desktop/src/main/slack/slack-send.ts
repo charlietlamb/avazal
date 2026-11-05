@@ -3,9 +3,9 @@ import type {
   SlackSendRequest,
 } from "@avazal/schema/desktop-slack-send";
 import { postMessageForm } from "@avazal/slack/post-params";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { ImportApi } from "./import-api";
-import { signedInAs } from "./slack-account";
+import { sessionTeam } from "./session-team";
 import type { SlackWebError } from "./slack-errors";
 import { SlackWeb } from "./web-api";
 
@@ -76,28 +76,11 @@ export const SlackSendLive = Layer.effect(
         );
 
     const send = (request: SlackSendRequest) =>
-      Effect.gen(function* () {
-        const connections = yield* api.connections.pipe(Effect.option);
-        if (Option.isNone(connections)) {
-          return notSent("Avazal is unreachable");
-        }
-        const connection = connections.value.find(
-          (candidate) => candidate.workspaceId === request.workspaceId
-        );
-        if (connection === undefined) {
-          return notSent("no Slack connection on this device");
-        }
-        const sameAccount = yield* signedInAs(web, connection).pipe(
-          Effect.option
-        );
-        if (Option.isNone(sameAccount)) {
-          return notSent("no Slack session");
-        }
-        if (!sameAccount.value) {
-          return notSent("signed in to Slack as someone else");
-        }
-        return yield* post(connection.teamId, request);
-      }).pipe(
+      sessionTeam(web, api, request.workspaceId).pipe(
+        Effect.matchEffect({
+          onFailure: (reason) => Effect.succeed(notSent(reason)),
+          onSuccess: (teamId) => post(teamId, request),
+        }),
         Effect.tap((outcome) =>
           Effect.annotateCurrentSpan({ outcome: outcome._tag })
         ),

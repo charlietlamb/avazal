@@ -6,6 +6,7 @@ import {
   type BrowserWindow,
   Notification,
   net,
+  powerMonitor,
   safeStorage,
   session,
 } from "electron";
@@ -17,6 +18,7 @@ import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
 import { makeMediaCache } from "./media-cache";
 import { setAppMenu } from "./menu";
+import { startNotices } from "./notices";
 import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
 import { harden } from "./security";
@@ -48,6 +50,7 @@ registerAppScheme();
 
 let window: BrowserWindow | null = null;
 let auth: Promise<DesktopAuth> | null = null;
+let wakeNotices: (() => void) | null = null;
 const queuedLinks: string[] = [];
 
 const send = <K extends keyof DesktopEvent>(
@@ -92,7 +95,10 @@ const openDeepLink = async (url: string) => {
   if (link.kind === "callback") {
     await auth
       .then((ready) => ready.completeSignIn(link.token))
-      .then(() => navigate("/"))
+      .then(() => {
+        wakeNotices?.();
+        navigate("/");
+      })
       .catch((error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error);
         send("signInFailed", reason);
@@ -147,6 +153,22 @@ const start = async () => {
       join(app.getPath("userData"), "slack-full-sync-off.json")
     ),
   });
+  const notices = startNotices({
+    apiUrl: config.apiUrl,
+    jar,
+    native: !config.hidden,
+    shownFile: join(app.getPath("userData"), "notices-shown.json"),
+    window: () => window,
+    deliverInApp: (notice) => send("notice", notice),
+    showNative: ({ title, body, path }) => {
+      const notification = new Notification({ title, body });
+      notification.on("click", () => navigate(path));
+      notification.show();
+    },
+  });
+  powerMonitor.on("resume", notices.wake);
+  powerMonitor.on("unlock-screen", notices.wake);
+  wakeNotices = notices.wake;
   let cookieJar: CookieJar | null = null;
   jar.then(
     (ready) => {
@@ -161,6 +183,7 @@ const start = async () => {
       return;
     }
     slack.dispose();
+    notices.stop();
   });
   serveApp({
     apiUrl: config.apiUrl,
@@ -182,7 +205,11 @@ const start = async () => {
     })
   );
   handleReads({ deviceCacheKey });
-  handleCalls({ sendSlackMessage: slack.send });
+  handleCalls({
+    readSlackListComments: slack.readListComments,
+    sendSlackMessage: slack.send,
+    writeSlackListView: slack.writeListView,
+  });
   handleInvokes({
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
@@ -209,16 +236,9 @@ const start = async () => {
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu,
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+    notify: notices.deliver,
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),
-    notify: ({ title, body, path }) => {
-      if (config.hidden) {
-        return;
-      }
-      const notification = new Notification({ title, body });
-      notification.on("click", () => navigate(path));
-      notification.show();
-    },
   });
   if (config.rendererDevUrl) {
     await waitForRenderer(config.rendererDevUrl);

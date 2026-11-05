@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { authClient, listDeviceSessions } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { listDeviceSessions } from "@/lib/auth-session-actions";
 import { deviceAccounts } from "@/lib/device-accounts";
 
 export const DEVICE_SESSIONS_KEY = ["device-sessions"] as const;

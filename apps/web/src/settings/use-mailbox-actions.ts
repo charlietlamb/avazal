@@ -5,7 +5,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { startGmailConnect } from "@/errors/show-error-toast";
-import { authClient, unwrap } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
 import { refreshWithMail } from "@/settings/refresh-with-mail";
 import { postReimport } from "@/settings/settings-api";
 import { mailboxesQuery } from "@/settings/settings-queries";

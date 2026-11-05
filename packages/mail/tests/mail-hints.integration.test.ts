@@ -2,13 +2,13 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { DatabaseConfig } from "@avazal/db/config";
 import { mailAccount } from "@avazal/db/schema";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
 import { refusingProxy } from "@avazal/testing/refusing-proxy";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
 import { Chunk, Context, Effect, Fiber, Layer, Redacted, Stream } from "effect";
-import type { MailAccountId } from "../src/domain/account";
 import {
   appendEvents,
   MAIL_EVENTS_CHANNEL,

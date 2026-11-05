@@ -2,7 +2,7 @@ import type { SummaryOf } from "@avazal/schema/refs/object-summary";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
 import { openOutside } from "@/lib/open-outside";
 import {
   closestAt,

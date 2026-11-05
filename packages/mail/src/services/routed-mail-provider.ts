@@ -1,8 +1,8 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { eq } from "drizzle-orm";
 import { Cache, Duration, Effect, Layer } from "effect";
-import type { MailAccountId } from "../domain/account";
 import { ProviderUnavailable } from "../domain/errors";
 import {
   MailProvider,

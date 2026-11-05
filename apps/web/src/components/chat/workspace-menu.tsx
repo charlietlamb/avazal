@@ -20,7 +20,7 @@ import { ClockIcon, LinkIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
-import { patchChatSearch, workspaceSearch } from "@/chat/chat-view";
+import { patchChatSearch, workspaceSearch } from "@/chat/chat-search-patches";
 import { historyLabel } from "@/chat/history-depth";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";

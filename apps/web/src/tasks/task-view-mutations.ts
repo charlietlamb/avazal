@@ -12,9 +12,10 @@ import { type TaskSourceKey, taskViewKey } from "@/tasks/tasks-queries";
 export const taskViewMutation = (
   queryClient: QueryClient,
   key: TaskSourceKey,
+  viewId: string,
   run: (view: TaskView) => Promise<unknown>
 ) => {
-  const queryKey = taskViewKey(key);
+  const queryKey = taskViewKey(key, viewId);
   return {
     ...optimisticMutation<TaskView>(queryClient, {
       latestWins: queryKey,
@@ -23,16 +24,16 @@ export const taskViewMutation = (
       scope: () => [queryKey],
     }),
     meta: INLINE_ERRORS,
-    scope: { id: `task-view:${key.fileId}` },
+    scope: { id: `task-view:${key.fileId}:${viewId}` },
   };
 };
 
-export function useSaveTaskView(key: TaskSourceKey) {
+export function useSaveTaskView(key: TaskSourceKey, viewId: string) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const mutation = useMutation(
-    taskViewMutation(queryClient, key, (view) =>
-      backend.saveTaskView(key.conversationId, key.fileId, view)
+    taskViewMutation(queryClient, key, viewId, (view) =>
+      backend.saveTaskView(key.conversationId, key.fileId, viewId, view)
     )
   );
   return (view: TaskView) => mutation.mutate(view);

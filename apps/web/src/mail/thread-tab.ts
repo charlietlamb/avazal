@@ -1,5 +1,5 @@
 import type { ThreadRow } from "@avazal/schema/mail-ai";
-import type { ThreadTab } from "@/tabs/tab-model";
+import type { ThreadTab } from "@/tabs/tab-schema";
 
 export const threadTabOf = (row: ThreadRow): ThreadTab => ({
   id: row.id,

@@ -16,7 +16,7 @@ import {
   isDocumentTab,
   isSectionTab,
   isThreadTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 import { useOpenTab } from "@/tabs/use-open-tab";
 
 const SHOWN = 5;

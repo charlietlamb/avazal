@@ -13,8 +13,8 @@ import {
   UserIcon,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
+import { profileSearch } from "@/chat/chat-search-patches";
 import { copyOrLog } from "@/chat/chat-toasts";
-import { profileSearch } from "@/chat/chat-view";
 import { useEmailMember } from "@/components/chat/use-email-member";
 
 const copyEmail = (email: string) =>

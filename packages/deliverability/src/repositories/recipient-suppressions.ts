@@ -3,7 +3,7 @@ import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailRecipientSuppression } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { and, eq, gt, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { RecipientSuppression, SuppressionReason } from "../domain/records";

@@ -30,8 +30,9 @@ import {
   SendNeedsConfirmation,
 } from "@avazal/schema/send-errors";
 import { Option, Schema } from "effect";
+import { fromStatus, type Received } from "@/errors/app-error-status";
 import { ApiError } from "@/lib/api";
-import { AuthRequestError } from "@/lib/auth-client";
+import { AuthRequestError } from "@/lib/auth-result";
 
 const Context = {
   message: Schema.NullOr(Schema.String),
@@ -131,11 +132,6 @@ const decodeTagged = Schema.decodeUnknownOption(
 
 type KnownBody = Option.Option.Value<ReturnType<typeof decodeKnown>>;
 
-interface Received {
-  readonly message: string | null;
-  readonly traceId: string | null;
-}
-
 const fromKnown = (body: KnownBody, received: Received): AppError => {
   switch (body._tag) {
     case "HttpApiDecodeError":
@@ -174,37 +170,6 @@ const fromBody = (body: unknown, traceId: string | null) =>
       }),
     });
   });
-
-type StatusTag =
-  | "BadRequest"
-  | "Unauthorized"
-  | "Forbidden"
-  | "NotFound"
-  | "Conflict"
-  | "ServerUnreachable"
-  | "ServerError";
-
-const BY_STATUS: Readonly<Record<number, StatusTag>> = {
-  400: "BadRequest",
-  401: "Unauthorized",
-  403: "Forbidden",
-  404: "NotFound",
-  409: "Conflict",
-  502: "ServerUnreachable",
-  503: "ServerUnreachable",
-  504: "ServerUnreachable",
-};
-
-const fromStatus = (status: number, received: Received): AppError => {
-  if (status === 429) {
-    return { _tag: "RateLimited", ...received, retryAfterSeconds: null };
-  }
-  const tag: StatusTag | null =
-    BY_STATUS[status] ?? (status >= 500 ? "ServerError" : null);
-  return tag === null
-    ? { _tag: "Unknown", ...received, serverTag: null }
-    : { _tag: tag, ...received };
-};
 
 const AUTH_STATUSES: ReadonlySet<number> = new Set([401, 403, 404]);
 

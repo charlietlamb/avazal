@@ -1,12 +1,12 @@
-import type { Transient } from "@avazal/google-sync/errors";
-import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { MailJobs } from "@avazal/mail/mail-jobs";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   ConnectedMailbox,
   SenderRule,
 } from "@avazal/schema/mail-settings";
 import type { Session } from "@avazal/schema/principal";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   ownedMailboxes,

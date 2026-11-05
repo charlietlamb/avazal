@@ -4,10 +4,9 @@ import {
   mailAccount,
   mailClassification,
 } from "@avazal/db/schema";
-import { MailAccountId } from "@avazal/mail/account";
-import { MailMessageId } from "@avazal/mail/events";
 import { MailStore } from "@avazal/mail/mail-store";
 import { mailEventsOf } from "@avazal/mail/testing/fake-gmail-account";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

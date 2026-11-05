@@ -5,7 +5,7 @@ import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
 import { UpdateButton } from "@/components/shell/update-button";
 import { TabStrip } from "@/components/tabs/tab-strip";
-import type { Section } from "@/tabs/tab-model";
+import type { Section } from "@/tabs/tab-schema";
 import type { TabActions } from "@/tabs/use-tab-actions";
 
 export function TabBar({

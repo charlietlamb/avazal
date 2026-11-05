@@ -1,20 +1,25 @@
 import type { ChatSession } from "@avazal/chat/chat-provider";
 import { Rejected } from "@avazal/chat/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import { Effect, Option } from "effect";
+import type { TaskCommentThread } from "@avazal/schema/task-comments";
+import { Effect, Option, Schema } from "effect";
+import { historyChanges } from "./mapping/from-history";
 import {
   commentChannel,
   commentThread,
   taskThreadOf,
 } from "./mapping/task-comments";
+import { MessagePage } from "./schemas/responses";
 
 const NO_COMMENTS = new Rejected({
   reason: "Comments for this item aren't available here",
 });
 
 type TaskCommentMethods = Required<
-  Pick<ChatSession, "taskComments" | "commentOnTask">
+  Pick<ChatSession, "taskComments" | "taskCommentsFrom" | "commentOnTask">
 >;
+
+const decodePage = Schema.decodeUnknown(MessagePage);
 
 export const makeTaskComments = ({
   replies,
@@ -35,8 +40,26 @@ export const makeTaskComments = ({
       return thread ?? (yield* NO_COMMENTS);
     });
 
+  const taskCommentsFrom = (fileId: ExternalId, page: TaskCommentThread) =>
+    Effect.gen(function* () {
+      const channel = commentChannel(fileId);
+      const read = yield* decodePage({ messages: page.messages }).pipe(
+        Effect.mapError(() => NO_COMMENTS)
+      );
+      const thread =
+        channel === null
+          ? null
+          : taskThreadOf(
+              channel,
+              historyChanges(channel, read.messages),
+              page.more
+            );
+      return thread ?? (yield* NO_COMMENTS);
+    }).pipe(Effect.withSpan("SlackSession.taskCommentsFrom"));
+
   return {
     taskComments,
+    taskCommentsFrom,
     commentOnTask: (thread, content) =>
       send(thread.conversationId, {
         broadcast: false,

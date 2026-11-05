@@ -7,13 +7,12 @@ import {
   mailMessage,
   mailThread,
 } from "@avazal/db/schema";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { MailAccountId } from "../src/domain/account";
-import { MailMessageId } from "../src/domain/events";
 import type { ProviderMessage } from "../src/ports/mail-provider";
 import {
   type ChangeBatch,

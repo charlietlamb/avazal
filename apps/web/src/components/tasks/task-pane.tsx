@@ -31,7 +31,12 @@ export function TaskPane({
       className="border-transparent border-l bg-panel"
       data-design="todo-pane"
     >
-      <TaskPaneHeader onClose={onClose} onStep={onStep} position={position} />
+      <TaskPaneHeader
+        onClose={onClose}
+        onStep={onStep}
+        position={position}
+        task={task}
+      />
       <SidePane.Body data-design="todo-pane-body">
         {title === undefined ? null : (
           <TaskPaneTitle field={title} task={task} />

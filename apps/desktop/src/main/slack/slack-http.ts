@@ -1,4 +1,5 @@
-import { Option, Schema } from "effect";
+import { parseRetryAfter } from "@avazal/schema/provider-retry";
+import { Duration, Option, Schema } from "effect";
 import { net, type Session } from "electron";
 import type { SlackSession } from "./slack-session";
 import type { SlackResponse } from "./slack-transport";
@@ -85,10 +86,10 @@ export const slackRequest = (
     request.end();
   });
 
-const retryAfterMs = (header: string | undefined) => {
-  const value = Number(header);
-  return Number.isFinite(value) && value >= 0 ? value * 1000 : null;
-};
+const retryAfterMs = (header: string | undefined) =>
+  Option.getOrNull(
+    Option.map(parseRetryAfter(header, Date.now()), Duration.toMillis)
+  );
 
 export const slackApiPost = async (
   slack: SlackSession,

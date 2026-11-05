@@ -1,12 +1,12 @@
 import { type ChatProviderError, OutcomeUnknown } from "@avazal/chat/errors";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
-import { retryAfter, transientBackoff } from "@avazal/google-sync/google-api";
-import type { ExternalId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/provider-errors";
+import { retryAfter, transientBackoff } from "@avazal/schema/provider-retry";
 import {
   HttpClient,
   HttpClientRequest,

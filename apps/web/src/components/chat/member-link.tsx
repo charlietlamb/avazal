@@ -3,7 +3,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { profileSearch } from "@/chat/chat-view";
+import { profileSearch } from "@/chat/chat-search-patches";
 
 export function MemberLink({
   children,

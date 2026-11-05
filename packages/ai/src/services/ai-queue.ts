@@ -1,4 +1,3 @@
-import { Transient } from "@avazal/google-sync/errors";
 import { type JobQueueShape, makeJobQueue } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
 import {
@@ -6,6 +5,7 @@ import {
   jobQueueConfig,
 } from "@avazal/jobs/job-queue-config";
 import { SqsClient } from "@avazal/jobs/sqs-client";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Array as Arr, Config, Context, Effect, Layer } from "effect";
 import { type AiJob, AiLane, encodeAiJob, laneOf } from "../domain/jobs";
 

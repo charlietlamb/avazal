@@ -1,12 +1,12 @@
 import { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState, mailAccount } from "@avazal/db/schema";
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
 import {
   type MailAccountId,
-  SYNCING_STATUSES,
   toMailAccountId,
-} from "../domain/account";
+} from "@avazal/schema/mail-events";
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+import { SYNCING_STATUSES } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
 import { statusOf } from "./events";
 import type { MailStoreShape } from "./mail-store";

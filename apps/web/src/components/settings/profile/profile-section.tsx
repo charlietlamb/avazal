@@ -6,7 +6,8 @@ import {
   type ProfileUser,
 } from "@/components/settings/profile/profile-details";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { authClient, unwrap } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
 import { useInlineTextForm } from "@/settings/use-inline-text-form";
 
 const FORM_ID = "profile-form";

@@ -6,7 +6,7 @@ import {
   isHomeTab,
   isSectionTab,
   isSettingsTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 
 const CHAT_KIND: Readonly<Record<ChatTabGlyph, string>> = {
   channel: "Channel",

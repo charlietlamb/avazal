@@ -5,8 +5,9 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { failureNotice, showChatFailure } from "@/chat/chat-toasts";
+import { failureNotice } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/tasks-queries";
@@ -66,6 +67,8 @@ const draftTask = (id: ExternalId, values: Values): Task => ({
   createdBy: null,
   updatedAt: null,
   comments: null,
+  position: null,
+  viewPositions: {},
 });
 
 const taskSourceCache = (queryClient: QueryClient, key: TaskSourceKey) => {
@@ -176,7 +179,12 @@ export function useTaskMutations(key: TaskSourceKey, service: string) {
           value: vars.value,
         }),
       (id, title, _error, vars) =>
-        showChatFailure(id, title, "", () => setValue.mutate(vars))
+        showTodoToast({
+          action: { label: "Retry", run: () => setValue.mutate(vars) },
+          duration: Number.POSITIVE_INFINITY,
+          id,
+          title,
+        })
     )
   );
   const create = useMutation(

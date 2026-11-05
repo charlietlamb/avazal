@@ -1,4 +1,3 @@
-import type { Transient } from "@avazal/google-sync/errors";
 import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
 import type {
   LabelPreview,
@@ -7,6 +6,7 @@ import type {
   SmartLabelInput,
 } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 import { LabelNotFound, type ThreadNotFound } from "../domain/label-errors";
 import { AiStore } from "../repositories/ai-store";

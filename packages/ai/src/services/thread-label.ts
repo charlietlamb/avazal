@@ -1,6 +1,9 @@
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
 import type { SmartLabelId } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  type MailMessageId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Effect } from "effect";

@@ -1,6 +1,8 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import type { TaskThread } from "@avazal/chat/chat-provider";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Task } from "@avazal/schema/tasks";
+import type { CommentRoot } from "../schemas/list-comments";
 
 const LIST_FILE = /^F[A-Z0-9]+$/;
 const COMMENT_ROOT = "list_record_comment";
@@ -44,3 +46,33 @@ export const taskThreadOf = (
     more,
   };
 };
+
+export interface CommentCounts {
+  readonly byItem: ReadonlyMap<string, number>;
+  readonly complete: boolean;
+}
+
+export const commentCounts = (
+  roots: readonly (CommentRoot | null)[],
+  complete: boolean
+): CommentCounts => {
+  const byItem = new Map<string, number>();
+  for (const root of roots) {
+    if (root !== null) {
+      const itemId = root.slack_list.list_record_id;
+      byItem.set(itemId, (byItem.get(itemId) ?? 0) + (root.reply_count ?? 0));
+    }
+  }
+  return { complete, byItem };
+};
+
+export const withCommentCounts = (
+  tasks: readonly Task[],
+  counts: CommentCounts | null
+): readonly Task[] =>
+  counts === null
+    ? tasks
+    : tasks.map((task) => ({
+        ...task,
+        comments: counts.byItem.get(task.id) ?? (counts.complete ? 0 : null),
+      }));

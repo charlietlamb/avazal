@@ -1,6 +1,7 @@
 import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import type { LinkedAccount } from "@avazal/auth/account-hooks";
 import { makeBrandedId } from "@avazal/ids";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import {
   Context,
   DateTime,
@@ -10,7 +11,6 @@ import {
   PubSub,
   Schema,
 } from "effect";
-import { MailAccountId } from "../domain/account";
 import {
   MailboxWithoutOrganization,
   WrongGoogleAccount,

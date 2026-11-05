@@ -5,7 +5,7 @@ import { type RateBudgets, RateBudgetsLive } from "@avazal/chat/rate-budgets";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account, chatWorkspace } from "@avazal/db/schema";
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { SlackConfig } from "@avazal/slack/config";
 import { signBody } from "@avazal/slack/signature";
 import { makeSlackProvider } from "@avazal/slack/slack-provider";

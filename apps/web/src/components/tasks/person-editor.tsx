@@ -6,6 +6,7 @@ import { PickerMenu } from "@/components/tasks/picker-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 export function PersonEditor({
+  cell,
   design,
   field,
   lane,
@@ -16,6 +17,7 @@ export function PersonEditor({
   const { people } = useTasks();
   return (
     <PickerMenu
+      cell={cell}
       design={design}
       lane={lane}
       multi={field.type._tag === "Person" && field.type.multi}
@@ -35,7 +37,7 @@ export function PersonEditor({
         ),
         text: person.name,
       }))}
-      search="Search people"
+      search="Find a person"
       selected={value._tag === "People" ? value.ids : []}
     >
       {view}

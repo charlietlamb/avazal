@@ -188,6 +188,17 @@ export const fixtureSurfacesBackend = (
         return tasks;
       }),
     fetchTaskView: () => reply(() => view),
+    readTaskCommentThread: () => Promise.resolve(null),
+    canWriteSlackViews: () => false,
+    writeSlackListView: () =>
+      Promise.reject(new Error("Saving views to Slack needs the desktop app")),
+    commentThroughDesktop: () => Promise.resolve(false),
+    postTaskCommentThread: (conversationId, _fileId, itemId) =>
+      reply(() => ({
+        messages: commentsOn(conversationId, itemId),
+        members: tasks.members,
+        more: false,
+      })),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
       reply(() => ({
         messages: commentsOn(conversationId, itemId),
@@ -207,7 +218,7 @@ export const fixtureSurfacesBackend = (
         comments = new Map(comments).set(itemId, [...thread, message]);
         return message;
       }),
-    saveTaskView: (_conversationId, _fileId, next) =>
+    saveTaskView: (_conversationId, _fileId, _viewId, next) =>
       reply(() => {
         view = next;
         return view;
@@ -222,6 +233,8 @@ export const fixtureSurfacesBackend = (
           createdBy: null,
           updatedAt: null,
           comments: 0,
+          position: null,
+          viewPositions: {},
         };
         tasks = { ...tasks, tasks: [...tasks.tasks, task] };
         return task;

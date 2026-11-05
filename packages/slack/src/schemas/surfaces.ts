@@ -1,5 +1,7 @@
 import { Option, Schema } from "effect";
 import { SlackFile } from "./file";
+import { LenientNumber, LenientPositions } from "./lenient";
+import { SlackListViews } from "./list-views";
 import { SlackMessage } from "./message";
 import { paged } from "./responses";
 
@@ -57,6 +59,8 @@ export const SurfaceFile = Schema.Struct({
   list_metadata: Schema.optional(
     Schema.Struct({
       schema: Schema.optional(Schema.Array(SlackListColumn)),
+      default_view: Schema.optional(Schema.NullOr(Schema.String)),
+      views: Schema.optional(SlackListViews),
     })
   ),
 });
@@ -107,6 +111,8 @@ export const SlackListItem = Schema.Struct({
   date_created: Schema.optional(Schema.Unknown),
   created_by: Schema.optional(Schema.String),
   updated_timestamp: Schema.optional(Schema.Unknown),
+  position: Schema.optional(LenientNumber),
+  view_positions: Schema.optional(LenientPositions),
 });
 
 export const ListItemResult = Schema.Struct({ item: SlackListItem });

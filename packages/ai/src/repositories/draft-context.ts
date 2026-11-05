@@ -7,7 +7,6 @@ import {
   schedulingPreferences,
   user,
 } from "@avazal/db/schema";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { latestInbound } from "@avazal/mail/reply";
 import { MailThreads } from "@avazal/mail/sealed-tables";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
@@ -16,6 +15,10 @@ import {
   type LiveSend,
   StoredTab,
 } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { HeldReason } from "@avazal/schema/outbox";
 import { parseAddress } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";

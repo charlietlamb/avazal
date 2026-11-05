@@ -12,10 +12,11 @@ import {
   FIXTURE_WORKSPACE_ID,
 } from "@/components/dev/chat-fixture-board";
 
-/* Rows from Paper "Todo sheet" (docs/design/todo-sheet/source/sheet.ts.txt), dated against a 3 November 2026 clock. */
-export const TODO_SHEET_TODAY = new Date(2026, 10, 3, 12, 43);
+/* Rows from the Paper generators in docs/design/todo-sheet-v2/source, on the 4 November 2026 clock they were drawn against. */
+export const TODO_SHEET_TODAY = new Date(2026, 10, 4, 12, 0);
 export const TODO_SHEET_FILE = ExternalId.make("F0TODOSHEET");
 export const TODO_SHEET_CONVERSATION = conversationIdOf("C0TEAM");
+export const TODO_SHEET_ME = ExternalId.make("U0CHARLIE");
 
 const person = (externalId: string, name: string): Member => ({
   workspaceId: FIXTURE_WORKSPACE_ID,
@@ -38,10 +39,9 @@ const person = (externalId: string, name: string): Member => ({
 });
 
 const PEOPLE = {
-  tanvir: person("U0TANVIR5", "Tanvir Ahmed"),
   charlie: person("U0CHARLIE", "Charlie Lamb"),
+  tanvir: person("U0TANVIR5", "Tanvir"),
   owen: person("U0OWEN6", "Owen"),
-  ayush: person("U0AYUSH", "Ayush"),
 } as const;
 
 type Who = keyof typeof PEOPLE | "gone";
@@ -79,23 +79,11 @@ const channel = (
 
 export const TODO_SHEET_CHANNELS: readonly Conversation[] = [
   channel("C0TEAM", "team"),
+  channel("C0READYMAG", "autumn-readymag", "private"),
+  channel("C0INCIDENTS", "incidents"),
   channel("C0BILLING", "billing"),
-  channel("C0BLUEBELL", "autumn-bluebell"),
-  channel("C0SPECK", "autumn-speck"),
-  channel("C0ERRORS", "errors"),
-  channel("C0LEAD", "leadership", "private"),
-  channel("C0INCIDENT", "inc-2026-03-15-emergency-review"),
+  channel("C0ESCALATE", "suzy-escalations-enterprise"),
 ];
-
-const CHANNEL_IDS: Readonly<Record<string, string>> = {
-  team: "C0TEAM",
-  billing: "C0BILLING",
-  "autumn-bluebell": "C0BLUEBELL",
-  "autumn-speck": "C0SPECK",
-  errors: "C0ERRORS",
-  leadership: "C0LEAD",
-  "inc-2026-03-15-emergency-review": "C0INCIDENT",
-};
 
 const field = (
   id: string,
@@ -129,10 +117,12 @@ export const TODO_SHEET_FIELDS: readonly TaskField[] = [
 ];
 
 export interface SheetItem {
+  readonly comments?: number;
   readonly context?: string;
   readonly done?: boolean;
   readonly due?: string;
-  readonly msg?: string | readonly string[];
+  readonly id: number;
+  readonly msg?: readonly (string | null)[];
   readonly pri?: "high" | "medium" | "low";
   readonly title: readonly Inline[] | string;
   readonly who?: readonly Who[];
@@ -143,13 +133,13 @@ const text = (inlines: readonly Inline[]): FieldValue => ({
   rich: { blocks: [{ _tag: "Section", inlines }] },
 });
 
-const refTo = (name: string, index: number): TaskRef => ({
+const refTo = (channelId: string | null, at: number): TaskRef => ({
   kind: "message",
-  url: `https://autumn.slack.com/archives/${CHANNEL_IDS[name] ?? name}/p17300000000${String(index).padStart(5, "0")}`,
+  url: `https://autumn.slack.com/archives/${channelId ?? "C0GONE"}/p1793700000${String(at).padStart(6, "0")}`,
   label: null,
 });
 
-const valuesOf = (item: SheetItem, index: number): Task["values"] => {
+const valuesOf = (item: SheetItem): Task["values"] => {
   const title =
     typeof item.title === "string"
       ? [{ _tag: "Text" as const, text: item.title }]
@@ -159,12 +149,7 @@ const valuesOf = (item: SheetItem, index: number): Task["values"] => {
     Done: { _tag: "Checkbox", checked: item.done === true },
     ...(item.who === undefined
       ? {}
-      : {
-          Assignee: {
-            _tag: "People",
-            ids: item.who.map(idOf),
-          },
-        }),
+      : { Assignee: { _tag: "People", ids: item.who.map(idOf) } }),
     ...(item.due === undefined
       ? {}
       : { Due: { _tag: "Date", date: item.due } }),
@@ -176,9 +161,7 @@ const valuesOf = (item: SheetItem, index: number): Task["values"] => {
       : {
           Message: {
             _tag: "Refs",
-            refs: (typeof item.msg === "string" ? [item.msg] : item.msg).map(
-              (name, at) => refTo(name, index * 10 + at)
-            ),
+            refs: item.msg.map((id, at) => refTo(id, item.id * 10 + at)),
           },
         }),
     ...(item.context === undefined
@@ -189,43 +172,22 @@ const valuesOf = (item: SheetItem, index: number): Task["values"] => {
 
 const HOUR_MS = 3_600_000;
 
-const sheetTask = (
-  id: string,
-  item: SheetItem,
-  index: number,
-  updatedAt: Date
-): Task => ({
-  id: ExternalId.make(id),
-  values: valuesOf(item, index),
-  createdAt: null,
-  createdBy: null,
-  updatedAt,
-  comments: null,
-});
+export const sheetTaskId = (id: number) =>
+  ExternalId.make(`Rec${String(id).padStart(3, "0")}`);
 
-export const openTaskId = (index: number) =>
-  `Rec0${String(index).padStart(2, "0")}`;
-export const doneTaskId = (index: number) =>
-  `Rec1${String(index).padStart(2, "0")}`;
-
-export const tasksOf = (
-  open: readonly SheetItem[],
-  done: readonly SheetItem[]
-): readonly Task[] => [
-  ...open.map((item, index) =>
-    sheetTask(
-      openTaskId(index),
-      item,
-      index,
-      new Date(TODO_SHEET_TODAY.getTime() - (index + 1) * HOUR_MS)
+/* Positions follow the board order while the list order is reversed, the way Slack's API returns rows. */
+export const tasksOf = (items: readonly SheetItem[]): readonly Task[] =>
+  items
+    .map(
+      (item, index): Task => ({
+        id: sheetTaskId(item.id),
+        values: valuesOf(item),
+        createdAt: null,
+        createdBy: null,
+        updatedAt: new Date(TODO_SHEET_TODAY.getTime() - item.id * HOUR_MS),
+        comments: item.comments ?? 0,
+        position: 1_793_567_470 + index,
+        viewPositions: {},
+      })
     )
-  ),
-  ...done.map((item, index) =>
-    sheetTask(
-      doneTaskId(index),
-      { ...item, done: true },
-      index + open.length,
-      new Date(TODO_SHEET_TODAY.getTime() - (index + 1) * 24 * HOUR_MS)
-    )
-  ),
-];
+    .toReversed();

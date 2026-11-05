@@ -1,7 +1,7 @@
 import { Billing } from "@avazal/billing/billing";
-import type { Transient } from "@avazal/google-sync/errors";
 import { SendAs } from "@avazal/mail/send-as";
 import { Classification, type SenderOverride } from "@avazal/schema/mail-ai";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Clock, Context, DateTime, Effect, Either, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";

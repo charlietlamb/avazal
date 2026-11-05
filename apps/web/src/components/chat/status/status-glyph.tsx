@@ -1,6 +1,6 @@
 import type { MemberStatus } from "@avazal/schema/chat";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
-import { shortcodeText } from "@/chat/emoji";
 
 const CALENDAR_EMOJI: ReadonlySet<string> = new Set([
   ":calendar:",

@@ -1,5 +1,5 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import type { MailboxRelease } from "@avazal/mail/disconnect-mailbox";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { DateTime, Effect } from "effect";
 import { CalendarProvider } from "../ports/calendar-provider";
 import { Calendars, type StoredCalendar } from "../repositories/calendars";

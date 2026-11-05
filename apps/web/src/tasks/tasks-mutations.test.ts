@@ -25,6 +25,8 @@ const task = (id: string, title: string): Task => ({
   createdBy: null,
   updatedAt: null,
   comments: null,
+  position: null,
+  viewPositions: {},
 });
 
 const SOURCE: TaskSource = {
@@ -39,6 +41,8 @@ const SOURCE: TaskSource = {
   members: [],
   link: null,
   capabilities: { create: true, comments: "none" },
+  views: [],
+  defaultView: null,
 };
 
 const deferred = () => {

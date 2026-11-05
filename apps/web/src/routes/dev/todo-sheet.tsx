@@ -15,7 +15,7 @@ export const Route = createFileRoute("/dev/todo-sheet")({
     readonly board?: unknown;
     readonly item?: unknown;
   }): TodoSheetSearch => ({
-    board: isTodoSheetBoard(search.board) ? search.board : "t1",
+    board: isTodoSheetBoard(search.board) ? search.board : "01-views-open",
     ...(typeof search.item === "string" ? { item: search.item } : {}),
   }),
   component: DevTodoSheetRoute,

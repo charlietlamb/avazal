@@ -1,21 +1,6 @@
+import type { MailAccountStatus } from "@avazal/schema/mail-events";
 import { Schema } from "effect";
 
-export const MailAccountId = Schema.TemplateLiteral(
-  "macc_",
-  Schema.String
-).pipe(Schema.brand("MailAccountId"));
-export type MailAccountId = typeof MailAccountId.Type;
-export const toMailAccountId = Schema.decodeUnknownSync(MailAccountId);
-
-export const MailAccountStatus = Schema.Union(
-  Schema.TaggedStruct("Connecting", {}),
-  Schema.TaggedStruct("Backfilling", {}),
-  Schema.TaggedStruct("Live", {}),
-  Schema.TaggedStruct("Degraded", { reason: Schema.String }),
-  Schema.TaggedStruct("ReauthRequired", {}),
-  Schema.TaggedStruct("Disconnected", {})
-);
-export type MailAccountStatus = typeof MailAccountStatus.Type;
 type StatusTag = MailAccountStatus["_tag"];
 
 export const SYNCING_STATUSES = [

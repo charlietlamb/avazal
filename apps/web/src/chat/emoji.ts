@@ -1,16 +1,11 @@
 import type { ChatEmoji } from "@avazal/schema/chat";
 import { SkinTone } from "@avazal/schema/chat-rich-text";
+import { STANDARD_GLYPHS, toneGlyph } from "@avazal/schema/emoji-text";
 import { Schema } from "effect";
-import catalog from "./emoji-catalog.json";
 
-const STANDARD: ReadonlyMap<string, string> = new Map(
-  Object.entries(catalog.glyphs)
-);
-const TONES: Readonly<Record<string, Readonly<Record<number, string>>>> =
-  catalog.tones;
-const STANDARD_NAMES = [...STANDARD.keys()];
+const STANDARD_NAMES = [...STANDARD_GLYPHS.keys()];
 export const standardEmojiNames = (): readonly string[] => STANDARD_NAMES;
-export const standardGlyph = (name: string) => STANDARD.get(name);
+export const standardGlyph = (name: string) => STANDARD_GLYPHS.get(name);
 
 export interface EmojiGlyph {
   readonly text: string | null;
@@ -43,7 +38,7 @@ export const withSkinTone = (
   if (tone === undefined || glyph.text === null) {
     return glyph;
   }
-  const text = TONES[glyph.text]?.[tone];
+  const text = toneGlyph(glyph.text, tone);
   return text === undefined ? glyph : { text, url: null };
 };
 
@@ -61,7 +56,7 @@ export const emojiGlyph = (name: string, custom: EmojiSet): EmojiGlyph => {
       current = entry.aliasFor;
       continue;
     }
-    const text = STANDARD.get(current) ?? `:${name}:`;
+    const text = STANDARD_GLYPHS.get(current) ?? `:${name}:`;
     return withSkinTone({ text, url: null }, tone);
   }
   return { text: `:${name}:`, url: null };
@@ -78,15 +73,3 @@ export const skinToneName = (
     ? base
     : withTone(base, tone);
 };
-
-const SHORTCODE = /:([a-z0-9_+-]+):(?::skin-tone-([2-6]):)?/g;
-export const shortcodeText = (text: string) =>
-  text.replace(SHORTCODE, (match, name: string, tone: string | undefined) => {
-    const glyph = STANDARD.get(name);
-    return glyph === undefined
-      ? match
-      : (withSkinTone(
-          { text: glyph, url: null },
-          tone === undefined ? undefined : Number(tone)
-        ).text ?? match);
-  });

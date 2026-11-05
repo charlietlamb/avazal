@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { MailAccountId } from "@avazal/mail/account";
 import { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
 import { OutboxEntry } from "@avazal/mail/outbox-domain";
 import { SendGuard } from "@avazal/mail/send-guard";
 import type { Acknowledgement } from "@avazal/schema/deliverability";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option, Schema } from "effect";
 import { draftHeldReason } from "../src/domain/held-reason";

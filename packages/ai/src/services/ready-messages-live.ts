@@ -1,9 +1,8 @@
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
 import {
   ReadyMessages,
   type ReadyMessagesShape,
 } from "@avazal/mail/ready-messages";
+import type { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { Clock, Duration, Effect, Layer } from "effect";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
 import type { AiLane, ClassifyJob } from "../domain/jobs";

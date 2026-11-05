@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
-import { Transient } from "@avazal/google-sync/errors";
+import { MailAccountId } from "@avazal/schema/mail-events";
+import { Transient } from "@avazal/schema/provider-errors";
 import { EmailAddress } from "@avazal/schema/recipient";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { it } from "@avazal/testing/effect-test";
 import { Duration, Effect, Exit, Layer, PubSub, Ref, TestClock } from "effect";
-import { MailAccountId } from "../src/domain/account";
 import { MailProvider, type ProviderMailbox } from "../src/ports/mail-provider";
 import {
   MailboxReconnects,

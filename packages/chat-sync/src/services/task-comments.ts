@@ -6,7 +6,10 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets, type RichText } from "@avazal/schema/chat-rich-text";
 import type { Session } from "@avazal/schema/principal";
-import type { TaskComments } from "@avazal/schema/task-comments";
+import type {
+  TaskComments,
+  TaskCommentThread,
+} from "@avazal/schema/task-comments";
 import { Clock, Context, Duration, Effect, Layer, Ref } from "effect";
 import { commentMessages } from "./task-comment-messages";
 import { WriteContext, type WriteError, type Writer } from "./write-context";
@@ -24,6 +27,13 @@ export interface TaskCommentsShape {
     conversationId: ConversationId,
     fileId: ExternalId,
     itemId: ExternalId
+  ) => Effect.Effect<TaskComments, WriteError>;
+  readonly thread: (
+    session: Session,
+    conversationId: ConversationId,
+    fileId: ExternalId,
+    itemId: ExternalId,
+    page: TaskCommentThread
   ) => Effect.Effect<TaskComments, WriteError>;
 }
 
@@ -105,6 +115,20 @@ export const TaskCommentsLive = Layer.effect(
         );
       });
 
+    const present = (
+      writer: Writer,
+      conversationId: ConversationId,
+      thread: TaskThread
+    ) =>
+      Effect.gen(function* () {
+        const messages = commentMessages(conversationId, thread.changes);
+        return {
+          messages,
+          members: yield* reads.members(writer.viewer, memberIdsOf(messages)),
+          more: thread.more,
+        };
+      });
+
     const comments: TaskCommentsShape["comments"] = (
       session,
       conversationId,
@@ -114,14 +138,31 @@ export const TaskCommentsLive = Layer.effect(
       Effect.gen(function* () {
         const writer = yield* inLists(session, conversationId);
         const thread = yield* threadFor(writer, fileId, itemId);
-        const messages = commentMessages(conversationId, thread.changes);
-        return {
-          messages,
-          members: yield* reads.members(writer.viewer, memberIdsOf(messages)),
-          more: thread.more,
-        };
+        return yield* present(writer, conversationId, thread);
       }).pipe(
         Effect.withSpan("TaskComments.comments"),
+        Effect.annotateLogs({ conversationId, fileId, itemId })
+      );
+
+    /* The desktop app reads the thread through its own Slack session, which the unlisted-app throttle doesn't limit. */
+    const thread: TaskCommentsShape["thread"] = (
+      session,
+      conversationId,
+      fileId,
+      itemId,
+      page
+    ) =>
+      Effect.gen(function* () {
+        const writer = yield* inLists(session, conversationId);
+        const read = yield* writer.run((chat) =>
+          chat.taskCommentsFrom === undefined
+            ? Effect.fail(UNSUPPORTED)
+            : chat.taskCommentsFrom(fileId, page)
+        );
+        yield* remember(keyOf(writer, fileId, itemId), read);
+        return yield* present(writer, conversationId, read);
+      }).pipe(
+        Effect.withSpan("TaskComments.thread"),
         Effect.annotateLogs({ conversationId, fileId, itemId })
       );
 
@@ -139,7 +180,11 @@ export const TaskCommentsLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const writer = yield* inLists(session, conversationId);
-        const thread = yield* threadFor(writer, fileId, itemId);
+        const cached = (yield* Ref.get(known)).get(
+          keyOf(writer, fileId, itemId)
+        );
+        const thread =
+          cached?.thread ?? (yield* threadFor(writer, fileId, itemId));
         const sent = yield* writer.run((chat) =>
           chat.commentOnTask === undefined
             ? Effect.fail(UNSUPPORTED)
@@ -156,6 +201,6 @@ export const TaskCommentsLive = Layer.effect(
         Effect.annotateLogs({ conversationId, fileId, itemId })
       );
 
-    return TaskCommentsService.of({ comment, comments });
+    return TaskCommentsService.of({ comment, comments, thread });
   })
 );

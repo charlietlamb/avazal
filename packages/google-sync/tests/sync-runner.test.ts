@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
+import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import { Data, Duration, Effect, Fiber, Option, TestClock } from "effect";
-import { AuthRevoked, Transient } from "../src/domain/errors";
 import {
   type SyncFleet,
   type SyncResource,

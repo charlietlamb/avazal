@@ -2,7 +2,7 @@ import type { SearchType } from "@avazal/schema/chat-search-api";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { chatSearchQuery } from "@/chat/directory-queries";
 import {

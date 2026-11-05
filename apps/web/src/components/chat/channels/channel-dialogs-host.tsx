@@ -11,7 +11,7 @@ import {
   isSectionDialog,
   useChannelDialog,
 } from "@/chat/channel-dialogs";
-import { detailsSearch } from "@/chat/chat-view";
+import { detailsSearch } from "@/chat/chat-search-patches";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
 import { BrowseChannelsDialog } from "@/components/chat/channels/browse-channels-dialog";

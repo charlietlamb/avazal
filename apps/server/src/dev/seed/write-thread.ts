@@ -2,7 +2,6 @@ import { AiStore } from "@avazal/ai/ai-store";
 import { DraftStore } from "@avazal/ai/draft-store";
 import { makeBrandedId, makeId } from "@avazal/ids";
 import { DeliveryReports } from "@avazal/mail/delivery-reports";
-import { MailMessageId } from "@avazal/mail/events";
 import type { ProviderMessage } from "@avazal/mail/mail-provider";
 import { type AccountSyncState, MailStore } from "@avazal/mail/mail-store";
 import {
@@ -14,6 +13,7 @@ import {
   Probability,
   type SmartLabelId,
 } from "@avazal/schema/mail-ai";
+import { MailMessageId } from "@avazal/schema/mail-events";
 import { Duration, Effect } from "effect";
 import { type SeedBody, seedBody } from "./seed-body";
 import type {

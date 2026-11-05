@@ -1,6 +1,7 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import type { Acknowledgement } from "@avazal/schema/deliverability";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   OutboxId,
   OutboxSource,
@@ -8,7 +9,6 @@ import type {
 } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, type Option } from "effect";
-import type { MailAccountId } from "../domain/account";
 import type { OutboxEntry } from "../domain/outbox";
 import type { OutgoingEmail } from "../domain/outgoing";
 import type { SentMessage } from "../ports/mail-provider";

@@ -3,7 +3,7 @@ import { List } from "@avazal/ui/components/list";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { panelSearch, patchChatSearch } from "@/chat/chat-view";
+import { panelSearch, patchChatSearch } from "@/chat/chat-search-patches";
 import { durationLabel, huddleDay, participantsLine } from "@/chat/huddle-text";
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { useChatDirectory } from "@/components/chat/chat-context";

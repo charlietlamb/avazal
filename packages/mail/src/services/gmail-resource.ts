@@ -1,15 +1,16 @@
 import { GMAIL_RESOURCE } from "@avazal/db/schema";
-import type {
-  AuthRevoked,
-  RateLimited,
-  Transient,
-} from "@avazal/google-sync/errors";
 import {
   type SyncFleet,
   type SyncResource,
   SyncSignal,
   SyncState,
 } from "@avazal/google-sync/sync-resource";
+import type { MailAccountId } from "@avazal/schema/mail-events";
+import type {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/schema/provider-errors";
 import {
   Chunk,
   Clock,
@@ -19,7 +20,7 @@ import {
   Option,
   Stream,
 } from "effect";
-import { isActive, type MailAccountId } from "../domain/account";
+import { isActive } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../domain/errors";
 import { MailProvider } from "../ports/mail-provider";

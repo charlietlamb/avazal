@@ -1,206 +1,264 @@
 import { describe, expect, test } from "bun:test";
-import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
-import { ConversationId } from "@avazal/schema/chat-ids";
+import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import {
   DEFAULT_TASK_VIEW,
+  type ListView,
+  type Task,
+  type TaskField,
   type TaskSource,
   type TaskView,
+  VIEWER,
 } from "@avazal/schema/tasks";
-import { applyView } from "@/tasks/apply-view";
-import { COMPLETED_OPEN } from "@/tasks/completed-section";
+import { type ApplyInput, applyView } from "@/tasks/apply-view";
+import type { DoneHolds } from "@/tasks/done-holds";
+import { effectiveView, viewTabsOf } from "@/tasks/list-views";
 
-const NAMES: Readonly<Record<string, string>> = {
-  U0MAYA: "Maya Chen",
-  U0DANIEL: "Daniel Ortiz",
-  U0CHARLIE: "Charlie Lamb",
-  U0SARAH: "Sarah Kim",
-};
+const field = (
+  id: string,
+  type: TaskField["type"],
+  role: TaskField["role"] = null
+): TaskField => ({ id, name: id, type, role, editable: true, system: false });
 
-const source: TaskSource = {
+const FIELDS: readonly TaskField[] = [
+  field("Name", { _tag: "Text" }, "title"),
+  field("Done", { _tag: "Checkbox" }, "done"),
+  field("Owner", { _tag: "Person", multi: false }, "assignee"),
+  field("Due", { _tag: "Date" }, "due"),
+];
+
+interface Row {
+  readonly done?: boolean;
+  readonly due?: string;
+  readonly id: string;
+  readonly owner?: string;
+  readonly position: number | null;
+  readonly updated?: number;
+  readonly views?: Readonly<Record<string, number>>;
+}
+
+const taskOf = (row: Row): Task => ({
+  id: ExternalId.make(row.id),
+  values: {
+    Name: {
+      _tag: "Text",
+      rich: {
+        blocks: [
+          { _tag: "Section", inlines: [{ _tag: "Text", text: row.id }] },
+        ],
+      },
+    },
+    Done: { _tag: "Checkbox", checked: row.done === true },
+    ...(row.owner === undefined
+      ? {}
+      : { Owner: { _tag: "People", ids: [ExternalId.make(row.owner)] } }),
+    ...(row.due === undefined ? {} : { Due: { _tag: "Date", date: row.due } }),
+  },
+  createdAt: null,
+  createdBy: null,
+  updatedAt: new Date(row.updated ?? 0),
+  comments: null,
+  position: row.position,
+  viewPositions: row.views ?? {},
+});
+
+/* API order as Slack's Bug tracker returned it: 472, 475, 471, 470, 474, 473. */
+const ROWS: readonly Row[] = [
+  {
+    id: "r472",
+    position: 472,
+    owner: "U0ME",
+    due: "2026-11-09",
+    views: { View0MINE: 3 },
+  },
+  { id: "r475", position: 475, done: true, updated: 2 },
+  { id: "r471", position: 471, owner: "U0ME", views: { View0MINE: 9 } },
+  { id: "r470", position: 470, due: "2026-11-03" },
+  { id: "r474", position: 474, done: true, updated: 5, owner: "U0ME" },
+  { id: "r473", position: 473, owner: "U0YOU" },
+];
+
+const custom = (patch: Partial<ListView>): ListView => ({
+  id: "View0MINE",
+  name: "Assigned to me",
+  kind: "table",
+  preset: null,
+  columns: [],
+  filters: [{ fieldId: "Owner", op: { _tag: "Is", values: [VIEWER] } }],
+  sorts: [],
+  groupBy: null,
+  showCompleted: false,
+  ...patch,
+});
+
+const sourceOf = (views: readonly ListView[] = []): TaskSource => ({
   ref: {
     _tag: "SlackList",
-    conversationId: ConversationId.make("chcv_design"),
-    fileId: launchTracker.fileId,
+    conversationId: ConversationId.make("chcv_team"),
+    fileId: ExternalId.make("F0LIST"),
   },
-  title: launchTracker.title,
-  fields: launchTracker.fields,
-  tasks: launchTracker.tasks,
+  title: "Todo",
+  fields: FIELDS,
+  tasks: ROWS.map(taskOf),
   members: [],
   link: null,
-  capabilities: { create: true, comments: "link" },
+  capabilities: { create: true, comments: "native" },
+  views,
+  defaultView: null,
+});
+
+const run = (
+  tabId: string,
+  patch: Partial<Omit<ApplyInput, "tab" | "tabs">> = {}
+) => {
+  const source = patch.source ?? sourceOf();
+  const tabs = viewTabsOf(source);
+  const tab = tabs.find((entry) => entry.id === tabId);
+  if (tab === undefined) {
+    throw new Error(`no tab ${tabId}`);
+  }
+  return applyView({
+    holds: new Map(),
+    me: "U0ME",
+    nameOf: (id) => id,
+    search: "",
+    source,
+    tab,
+    tabs,
+    view: effectiveView(tab, undefined),
+    ...patch,
+  });
 };
 
-const run = (view: Partial<TaskView>, search = "") =>
-  applyView(
-    source,
-    { ...DEFAULT_TASK_VIEW, ...view },
-    search,
-    (id) => NAMES[id] ?? id
-  );
+const ids = (applied: ReturnType<typeof run>) =>
+  applied.ordered.map((task): string => task.id);
 
-const titles = (view: Partial<TaskView>, search = "") =>
-  run(view, search).ordered.map((task): string => task.id);
+const sorted = (view: Partial<TaskView>) => ({
+  view: { ...DEFAULT_TASK_VIEW, ...view },
+});
 
 describe("applyView", () => {
-  test("keeps source order with no filters, sorts or groups", () => {
-    const applied = run({});
-    expect(applied.groups).toHaveLength(1);
-    expect(applied.shown).toBe(6);
-    expect(applied.total).toBe(6);
+  test("Open follows Slack position, not API order", () => {
+    expect(ids(run("@open"))).toEqual(["r470", "r471", "r472", "r473"]);
   });
 
-  test("filters by choice, checkbox and emptiness", () => {
-    expect(
-      titles({
-        filters: [
-          { fieldId: "ColDone", op: { _tag: "Is", values: ["false"] } },
-        ],
-      })
-    ).toEqual(["Rec0CREDIT", "Rec0INVOICE", "Rec0FAQ", "Rec0FIRSTRUN"]);
-    expect(
-      titles({ filters: [{ fieldId: "ColMessage", op: { _tag: "Empty" } }] })
-    ).toEqual(["Rec0FAQ", "Rec0RATECARD", "Rec0PRORATION"]);
-    expect(
-      titles({
-        filters: [
-          { fieldId: "ColDue", op: { _tag: "Before", date: "2026-10-21" } },
-        ],
-      })
-    ).toEqual(["Rec0RATECARD", "Rec0PRORATION"]);
-  });
-
-  test("searches people by name, not id", () => {
-    expect(titles({}, "maya")).toEqual(["Rec0CREDIT", "Rec0FIRSTRUN"]);
-  });
-
-  test("sorts by priority rank then due date, descending flips", () => {
-    expect(
-      titles({
-        sorts: [
-          { fieldId: "ColPriority", direction: "asc" },
-          { fieldId: "ColDue", direction: "asc" },
-        ],
-      })
-    ).toEqual([
-      "Rec0INVOICE",
-      "Rec0CREDIT",
-      "Rec0FIRSTRUN",
-      "Rec0FAQ",
-      "Rec0RATECARD",
-      "Rec0PRORATION",
-    ]);
-    expect(
-      titles({ sorts: [{ fieldId: "ColDue", direction: "desc" }] })[0]
-    ).toBe("Rec0FAQ");
-  });
-
-  test("groups by priority in option order and marks collapsed groups", () => {
-    const applied = run({ groupBy: "ColPriority", collapsed: ["1"] });
-    expect(
-      applied.groups.map((group) => [
-        group.label,
-        group.tasks.length,
-        group.collapsed,
-      ])
-    ).toEqual([
-      ["High", 2, false],
-      ["Low", 2, true],
-    ]);
-    expect(applied.completed?.tasks.map((task): string => task.id)).toEqual([
-      "Rec0RATECARD",
-      "Rec0PRORATION",
+  test("All items keeps done rows in place", () => {
+    expect(ids(run("@all"))).toEqual([
+      "r470",
+      "r471",
+      "r472",
+      "r473",
+      "r474",
+      "r475",
     ]);
   });
 
-  test("Completed is collapsed by default, opens from the view and is forced open when nothing is open", () => {
-    expect(run({}).completed).toEqual(
-      expect.objectContaining({ open: false, forced: false })
+  test("Completed is newest first", () => {
+    expect(ids(run("@completed"))).toEqual(["r474", "r475"]);
+  });
+
+  test("a custom view uses its own positions and the viewer filter", () => {
+    const source = sourceOf([custom({})]);
+    expect(ids(run("View0MINE", { source }))).toEqual(["r472", "r471"]);
+  });
+
+  test("counts every tab with search and filters applied", () => {
+    const source = sourceOf([custom({})]);
+    expect([...run("@open", { source }).counts]).toEqual([
+      ["@open", 4],
+      ["@completed", 2],
+      ["@all", 6],
+      ["View0MINE", 2],
+    ]);
+    expect(run("@open", { source, search: "r47" }).counts.get("@all")).toBe(6);
+    expect(run("@open", { source, search: "r475" }).counts.get("@open")).toBe(
+      0
     );
-    expect(run({ collapsed: [COMPLETED_OPEN] }).completed?.open).toBe(true);
-    const onlyDone = run({
-      filters: [{ fieldId: "ColDone", op: { _tag: "Is", values: ["true"] } }],
-    });
-    expect(onlyDone.completed).toEqual(
-      expect.objectContaining({ open: true, forced: true })
-    );
-    expect(onlyDone.groups.flatMap((group) => group.tasks)).toEqual([]);
   });
 
-  test("counts open and done from the done field", () => {
-    expect([run({}).open, run({}).done]).toEqual([4, 2]);
+  test("a Slack view's filters are chips: other tabs count without them, removing one widens the view", () => {
+    const source = sourceOf([custom({})]);
+    const mine = run("View0MINE", { source });
+    expect(mine.counts.get("@open")).toBe(4);
+    expect(mine.counts.get("View0MINE")).toBe(2);
+    const widened = run("View0MINE", { source, view: DEFAULT_TASK_VIEW });
+    expect(ids(widened)).toHaveLength(4);
+    expect(widened.counts.get("View0MINE")).toBe(4);
   });
 
-  test("a held item keeps its section while its done value changes", () => {
-    const [first] = source.tasks;
-    if (first === undefined) {
-      throw new Error("fixture has no tasks");
+  test("a filter added on top of a Slack view also narrows the other tabs", () => {
+    const source = sourceOf([custom({})]);
+    const tab = viewTabsOf(source).find((entry) => entry.id === "View0MINE");
+    if (tab === undefined) {
+      throw new Error("no tab");
     }
-    const checked: TaskSource = {
-      ...source,
-      tasks: source.tasks.map((task) =>
-        task.id === first.id
-          ? {
-              ...task,
-              values: {
-                ...task.values,
-                ColDone: { _tag: "Checkbox", checked: true },
-              },
-            }
-          : task
-      ),
+    const base = effectiveView(tab, undefined);
+    const applied = run("View0MINE", {
+      source,
+      search: "",
+      view: {
+        ...base,
+        filters: [...base.filters, { fieldId: "Due", op: { _tag: "Empty" } }],
+      },
+    });
+    expect(applied.counts.get("@all")).toBeLessThan(6);
+  });
+
+  test("an active sort replaces position order; clearing it returns", () => {
+    const view = sorted({ sorts: [{ fieldId: "Due", direction: "asc" }] });
+    expect(ids(run("@open", view))).toEqual(["r470", "r472", "r471", "r473"]);
+    expect(ids(run("@open", sorted({})))).toEqual([
+      "r470",
+      "r471",
+      "r472",
+      "r473",
+    ]);
+  });
+
+  test("a held row stays in Open while counts move at once", () => {
+    const holds: DoneHolds = new Map([
+      [ExternalId.make("r474"), { section: "open", updatedAt: 5 }],
+    ]);
+    const applied = run("@open", { holds });
+    expect(ids(applied)).toContain("r474");
+    expect(applied.counts.get("@open")).toBe(4);
+  });
+
+  test("Nothing open when every row is done", () => {
+    const source = {
+      ...sourceOf(),
+      tasks: ROWS.map((row) => taskOf({ ...row, done: true })),
     };
-    const holds = new Map([
-      [first.id, { section: "open" as const, updatedAt: 0 }],
-    ]);
-    const held = applyView(checked, DEFAULT_TASK_VIEW, "", (id) => id, holds);
-    expect(held.groups[0]?.tasks[0]?.id).toBe(first.id);
-    expect([held.open, held.done]).toEqual([3, 3]);
-    const released = applyView(checked, DEFAULT_TASK_VIEW, "", (id) => id);
-    expect(released.groups[0]?.tasks.map((task) => task.id)).not.toContain(
-      first.id
-    );
+    expect(run("@open", { source }).nothingOpen).toBe(true);
+    expect(run("@open").nothingOpen).toBe(false);
   });
 
-  test("empty values sort last in either direction", () => {
-    const desc = titles({
-      sorts: [{ fieldId: "ColMessage", direction: "desc" }],
+  test("columns follow the Slack view's order and hide what it hides", () => {
+    const source = sourceOf([
+      custom({
+        columns: [
+          { fieldId: "Name", visible: true },
+          { fieldId: "Due", visible: true },
+          { fieldId: "Owner", visible: true },
+        ],
+      }),
+    ]);
+    const applied = run("View0MINE", {
+      source,
+      ...sorted({ hidden: ["Owner"] }),
     });
-    const asc = titles({
-      sorts: [{ fieldId: "ColMessage", direction: "asc" }],
-    });
-    expect(desc.indexOf("Rec0FAQ")).toBe(3);
-    expect(asc.indexOf("Rec0FAQ")).toBe(3);
+    expect(applied.fields.map((entry) => entry.id)).toEqual(["Name", "Due"]);
+    expect(applied.hiddenFields.map((entry) => entry.id)).toEqual(["Owner"]);
   });
 
-  test("person groups follow first appearance", () => {
-    expect(
-      run({ groupBy: "ColAssignee" }).groups.map((group) => group.label)
-    ).toEqual([
-      ...new Set(
-        source.tasks
-          .filter((task) => {
-            const done = task.values.ColDone;
-            return !(done?._tag === "Checkbox" && done.checked);
-          })
-          .map((task) => {
-            const people = task.values.ColAssignee;
-            return people?._tag === "People"
-              ? (NAMES[people.ids[0] ?? ""] ?? "")
-              : "";
-          })
-      ),
-    ]);
-  });
-
-  test("hides fields but never the title; done lives in the title cell", () => {
-    expect(
-      run({ hidden: ["ColItem", "ColStatus"] }).fields.map((field) => field.id)
-    ).toEqual([
-      "ColItem",
-      "ColAssignee",
-      "ColDue",
-      "ColPriority",
-      "ColMessage",
-    ]);
+  test("rows without a position keep API order after positioned ones", () => {
+    const source = {
+      ...sourceOf(),
+      tasks: [
+        taskOf({ id: "b", position: null }),
+        taskOf({ id: "a", position: null }),
+        taskOf({ id: "c", position: 1 }),
+      ],
+    };
+    expect(ids(run("@all", { source }))).toEqual(["c", "b", "a"]);
   });
 });

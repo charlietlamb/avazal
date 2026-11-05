@@ -14,6 +14,9 @@ export type TaskSourceRef = typeof TaskSourceRef.Type;
 
 export const taskSourceKey = (ref: TaskSourceRef) => `slack-list:${ref.fileId}`;
 
+export const taskViewKey = (ref: TaskSourceRef, viewId?: string) =>
+  viewId === undefined ? taskSourceKey(ref) : `${taskSourceKey(ref)}:${viewId}`;
+
 export const FieldRole = Schema.Literal(
   "title",
   "done",
@@ -114,6 +117,13 @@ export const Task = Schema.Struct({
   createdBy: Schema.NullOr(ExternalId),
   updatedAt: Schema.NullOr(Schema.Date),
   comments: Schema.NullOr(Schema.NonNegativeInt),
+  position: Schema.optionalWith(Schema.NullOr(Schema.Number), {
+    default: () => null,
+  }),
+  viewPositions: Schema.optionalWith(
+    Schema.Record({ key: Schema.String, value: Schema.Number }),
+    { default: () => ({}) }
+  ),
 });
 export type Task = typeof Task.Type;
 
@@ -125,17 +135,6 @@ export const TaskCapabilities = Schema.Struct({
   comments: CommentsAccess,
 });
 export type TaskCapabilities = typeof TaskCapabilities.Type;
-
-export const TaskSource = Schema.Struct({
-  ref: TaskSourceRef,
-  title: Schema.String,
-  fields: Schema.Array(TaskField),
-  tasks: Schema.Array(Task),
-  members: Schema.Array(Member),
-  link: Schema.NullOr(ProviderLink),
-  capabilities: TaskCapabilities,
-});
-export type TaskSource = typeof TaskSource.Type;
 
 export const FilterOp = Schema.Union(
   Schema.TaggedStruct("Is", { values: Schema.Array(Schema.String) }),
@@ -163,6 +162,46 @@ export const TaskSort = Schema.Struct({
 });
 export type TaskSort = typeof TaskSort.Type;
 
+/* A filter value naming whoever is looking at the list, as Slack's "viewer". */
+export const VIEWER = "@viewer";
+
+export const ListViewPreset = Schema.Literal("all", "open", "completed");
+export type ListViewPreset = typeof ListViewPreset.Type;
+
+export const ListViewColumn = Schema.Struct({
+  fieldId: Schema.String,
+  visible: Schema.Boolean,
+});
+export type ListViewColumn = typeof ListViewColumn.Type;
+
+export const ListView = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  kind: Schema.Literal("table", "board"),
+  preset: Schema.NullOr(ListViewPreset),
+  columns: Schema.Array(ListViewColumn),
+  filters: Schema.Array(TaskFilter),
+  sorts: Schema.Array(TaskSort),
+  groupBy: Schema.NullOr(Schema.String),
+  showCompleted: Schema.Boolean,
+});
+export type ListView = typeof ListView.Type;
+
+export const TaskSource = Schema.Struct({
+  ref: TaskSourceRef,
+  title: Schema.String,
+  fields: Schema.Array(TaskField),
+  tasks: Schema.Array(Task),
+  members: Schema.Array(Member),
+  link: Schema.NullOr(ProviderLink),
+  capabilities: TaskCapabilities,
+  views: Schema.optionalWith(Schema.Array(ListView), { default: () => [] }),
+  defaultView: Schema.optionalWith(Schema.NullOr(Schema.String), {
+    default: () => null,
+  }),
+});
+export type TaskSource = typeof TaskSource.Type;
+
 export const TaskView = Schema.Struct({
   filters: Schema.Array(TaskFilter),
   sorts: Schema.Array(TaskSort),
@@ -171,6 +210,7 @@ export const TaskView = Schema.Struct({
   hidden: Schema.Array(Schema.String),
   frozen: Schema.NonNegativeInt,
   widths: Schema.Record({ key: Schema.String, value: Schema.Int }),
+  edited: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type TaskView = typeof TaskView.Type;
 
@@ -182,6 +222,7 @@ export const DEFAULT_TASK_VIEW: TaskView = {
   hidden: [],
   frozen: 1,
   widths: {},
+  edited: false,
 };
 
 export const TaskValueUpdate = Schema.Struct({

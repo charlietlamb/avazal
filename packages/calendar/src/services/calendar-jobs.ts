@@ -1,6 +1,6 @@
-import { Transient } from "@avazal/google-sync/errors";
 import { JobQueue } from "@avazal/jobs";
 import { makeEnqueuer } from "@avazal/jobs/enqueuer";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
 import {
   type CalendarJob,

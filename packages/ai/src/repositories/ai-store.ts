@@ -1,8 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
 import { draftSummary } from "@avazal/schema/draft-summary";
 import {
@@ -11,6 +9,12 @@ import {
   SmartLabelId,
   StoredTab,
 } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  type MailMessageId,
+  toMailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer, Schema } from "effect";

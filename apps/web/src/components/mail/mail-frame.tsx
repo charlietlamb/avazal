@@ -20,7 +20,7 @@ import type { InboxState, ThreadState } from "@/mail/mail-state";
 import { type MailView, viewLabel, viewTitle } from "@/mail/mail-view";
 import { sectionOf } from "@/mail/section-tabs";
 import { useMailTabs } from "@/mail/use-mail-tabs";
-import { MAIL_HOME_TAB } from "@/tabs/tab-model";
+import { MAIL_HOME_TAB } from "@/tabs/tab-schema";
 
 const ALL_VIEW = { tab: "all" } as const;
 

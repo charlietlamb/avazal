@@ -1,6 +1,5 @@
+import type { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { Array as Arr, DateTime, Effect } from "effect";
-import type { MailAccountId } from "../domain/account";
-import type { MailMessageId } from "../domain/events";
 import {
   DeliveryReports,
   type ReceivedDeliveryReport,

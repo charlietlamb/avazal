@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { CalendarSync } from "@avazal/calendar/calendar-sync";
-import { MailAccountId } from "@avazal/mail/account";
 import {
   MailboxReconnects,
   MailboxReconnectsLive,
 } from "@avazal/mail/mailbox-reconnects";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { Deferred, Effect, Layer, PubSub } from "effect";
 import { GrantFollowUpsLive } from "../src/adapters/grant-follow-ups";
 

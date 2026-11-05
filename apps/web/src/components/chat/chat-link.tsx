@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
+import type { ChatView } from "@/chat/chat-view";
 import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 
 export function ChatLink({

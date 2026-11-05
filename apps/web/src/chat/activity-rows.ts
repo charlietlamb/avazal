@@ -1,9 +1,9 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ActivityItem, SidebarRow } from "@avazal/schema/chat-api";
 import { plainText } from "@avazal/schema/chat-rich-text";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { type DayGroup, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
-import { shortcodeText } from "@/chat/emoji";
 
 export interface ActivityRowModel {
   readonly conversation: Conversation | null;

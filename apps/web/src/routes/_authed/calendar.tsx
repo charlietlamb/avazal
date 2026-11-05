@@ -8,7 +8,7 @@ import {
   validateCalendarSearch,
 } from "@/calendar/calendar-search";
 import { browserTimeZone } from "@/lib/browser-time-zone";
-import { queryClient } from "@/lib/query-client";
+import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_authed/calendar")({
   ssr: false,

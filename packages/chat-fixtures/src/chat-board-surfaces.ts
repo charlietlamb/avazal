@@ -208,6 +208,8 @@ const task = (row: TrackerRow): Task => ({
   createdBy: null,
   updatedAt: null,
   comments: row.comments,
+  position: null,
+  viewPositions: {},
 });
 
 const LAUNCH_TRACKER_TASKS: readonly Task[] = [

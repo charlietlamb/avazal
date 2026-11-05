@@ -14,7 +14,8 @@ import {
 } from "@/components/settings/organization/workspace-card";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { authClient, unwrap } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
 import { brandDomain } from "@/settings/brand-refresh";
 import {
   type FullOrganization,

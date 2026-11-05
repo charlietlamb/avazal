@@ -1,14 +1,13 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { plainText } from "@avazal/schema/chat-rich-text";
+import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
 import { taskComment } from "@/components/dev/chat-task-comments-fixture";
 import { later, pending } from "@/components/dev/settle";
 import {
-  doneTaskId,
-  openTaskId,
+  sheetTaskId,
   TODO_SHEET_CONVERSATION,
   TODO_SHEET_FIELDS,
   TODO_SHEET_FILE,
@@ -17,15 +16,13 @@ import {
 } from "@/components/dev/todo-sheet-fixture";
 import type { TodoSheetScene } from "@/components/dev/todo-sheet-scenes";
 import { ApiError } from "@/lib/api";
+import { withSavedShape } from "@/tasks/list-views";
 
 const LATENCY_MS = 120;
 const REJECTED = 422;
-const FAIL = /fail/i;
+const NOT_FOUND = 404;
 
 const reply = <T>(value: () => T) => later(value, LATENCY_MS);
-
-const at = (day: number, hour: number, minute: number) =>
-  new Date(2026, 9 + Math.floor(day / 100), day % 100, hour, minute);
 
 const paragraph = (text: string) => ({
   blocks: [
@@ -33,72 +30,89 @@ const paragraph = (text: string) => ({
   ],
 });
 
+const at = (minute: number) => new Date(2026, 10, 4, 10, minute);
+
 const COMMENTS: ReadonlyMap<string, readonly ChatMessage[]> = new Map([
   [
-    openTaskId(1),
+    sheetTaskId(3),
     [
       taskComment(
         TODO_SHEET_CONVERSATION,
-        "1793700000.000101",
-        "U0OWEN6",
-        at(103, 10, 14),
-        paragraph(
-          "Credits went back to 0 on the 1st for Lumen and Craz. Both are annual prepaid, linked to a monthly Stripe price."
-        )
-      ),
-      taskComment(
-        TODO_SHEET_CONVERSATION,
-        "1793700000.000102",
+        "1793700000.000301",
         "U0TANVIR5",
-        at(103, 11, 2),
-        paragraph("The reset job reads the Stripe interval. Fix is in review.")
+        at(2),
+        paragraph("Same thing happened on the Readymag account.")
       ),
-    ],
-  ],
-  [
-    doneTaskId(1),
-    [
       taskComment(
         TODO_SHEET_CONVERSATION,
-        "1793700000.000201",
-        "U0CHARLIE",
-        at(27, 16, 5),
-        paragraph(
-          "Moved the classifier to the smaller model. Costs are back to normal."
-        )
+        "1793700000.000302",
+        "U0OWEN6",
+        at(2),
+        paragraph("I'll check the Stripe side.")
       ),
     ],
   ],
 ]);
 
+const createdView = (id: string, write: SlackListViewWrite, name: string) => ({
+  id,
+  name,
+  kind: "table" as const,
+  preset: null,
+  columns: write.columns,
+  filters: [],
+  sorts: [],
+  groupBy: null,
+  showCompleted: true,
+});
+
 const rejected = (reason: string) =>
   new ApiError("lists", REJECTED, { _tag: "ChatRejected", reason });
 
+const sourceOf = (scene: TodoSheetScene): TaskSource => ({
+  ref: {
+    _tag: "SlackList",
+    conversationId: TODO_SHEET_CONVERSATION,
+    fileId: TODO_SHEET_FILE,
+  },
+  title: "Todo",
+  fields: TODO_SHEET_FIELDS.map((field) => ({
+    ...field,
+    editable: field.editable && !scene.readOnly,
+  })),
+  tasks: scene.tasks,
+  members: TODO_SHEET_MEMBERS,
+  link: {
+    webUrl: "https://app.slack.com/client/T0AUTUMN/C0TEAM",
+    appUrl: "slack://channel?team=T0AUTUMN&id=C0TEAM",
+  },
+  capabilities: {
+    create: !scene.readOnly,
+    comments: scene.comments === "link" ? "link" : "native",
+  },
+  views: scene.views,
+  defaultView: null,
+});
+
+const loadOutcome = (scene: TodoSheetScene, source: TaskSource) => {
+  switch (scene.failure) {
+    case "load":
+      return Promise.reject(
+        new ApiError("lists", REJECTED, {
+          _tag: "ChatRejected",
+          reason: "Slack didn't answer in time. Your other tabs still work.",
+        })
+      );
+    case "access":
+      return Promise.reject(new ApiError("lists", NOT_FOUND, null));
+    default:
+      return scene.loading ? pending<TaskSource>() : reply(() => source);
+  }
+};
+
 export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
-  let source: TaskSource = {
-    ref: {
-      _tag: "SlackList",
-      conversationId: TODO_SHEET_CONVERSATION,
-      fileId: TODO_SHEET_FILE,
-    },
-    title: "Todo",
-    fields: TODO_SHEET_FIELDS,
-    tasks: scene.tasks.map((task) =>
-      scene.comments === "link"
-        ? { ...task, comments: COMMENTS.get(task.id)?.length ?? 2 }
-        : task
-    ),
-    members: TODO_SHEET_MEMBERS,
-    link: {
-      webUrl: "https://autumn.slack.com/lists/T0AUTUMN/F0TODOSHEET",
-      appUrl: "slack://file?team=T0AUTUMN&id=F0TODOSHEET",
-    },
-    capabilities: {
-      create: true,
-      comments: scene.comments === "link" ? "link" : "native",
-    },
-  };
-  let view: TaskView = scene.view;
+  let source = sourceOf(scene);
+  const views = new Map<string, TaskView>();
   let comments = COMMENTS;
   let created = 0;
   const replace = (task: Task) => {
@@ -108,15 +122,35 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
     };
     return task;
   };
-  const commentsOn = (itemId: ExternalId) => comments.get(itemId) ?? [];
+  const commentsOn = (itemId: ExternalId) =>
+    source.tasks.some((task) => task.id === itemId && (task.comments ?? 0) > 0)
+      ? (comments.get(itemId) ?? [])
+      : [];
   return {
     ...fixtureSurfacesBackend(),
-    fetchTasks: () => (scene.loading ? pending() : reply(() => source)),
-    fetchTaskView: () => reply(() => view),
-    saveTaskView: (_conversationId, _fileId, next) =>
+    fetchTasks: () => loadOutcome(scene, source),
+    canWriteSlackViews: () => scene.slackWrites,
+    writeSlackListView: (write) =>
       reply(() => {
-        view = next;
-        return view;
+        const target = write.target;
+        const viewId =
+          target._tag === "Update" ? target.viewId : `View0DEV${created + 1}`;
+        if (target._tag === "Create") {
+          created += 1;
+          source = {
+            ...source,
+            views: [...source.views, createdView(viewId, write, target.name)],
+          };
+        }
+        source = withSavedShape(source, viewId, write);
+        return viewId;
+      }),
+    fetchTaskView: (_conversationId, _fileId, viewId) =>
+      reply(() => views.get(viewId) ?? scene.view),
+    saveTaskView: (_conversationId, _fileId, viewId, next) =>
+      reply(() => {
+        views.set(viewId, next);
+        return next;
       }),
     fetchTaskComments: (_conversationId, _fileId, itemId) =>
       scene.comments === "pending"
@@ -149,16 +183,15 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
           createdBy: null,
           updatedAt: TODO_SHEET_TODAY,
           comments: 0,
+          position: null,
+          viewPositions: {},
         };
         source = { ...source, tasks: [...source.tasks, task] };
         return task;
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
       reply(() => {
-        if (
-          update.value._tag === "Text" &&
-          FAIL.test(plainText(update.value.rich))
-        ) {
+        if (scene.failure === "save") {
           throw rejected("Slack didn't accept that value.");
         }
         const current = source.tasks.find((entry) => entry.id === itemId);

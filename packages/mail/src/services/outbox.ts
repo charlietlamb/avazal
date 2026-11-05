@@ -1,5 +1,6 @@
 import { makeBrandedId } from "@avazal/ids";
 import type { Acknowledgement } from "@avazal/schema/deliverability";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import {
   OutboxId,
   type OutboxSource,
@@ -15,7 +16,6 @@ import {
   Option,
   Order,
 } from "effect";
-import type { MailAccountId } from "../domain/account";
 import {
   type AttachmentRejection,
   AttachmentUnavailable,

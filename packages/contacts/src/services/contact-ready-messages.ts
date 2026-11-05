@@ -1,5 +1,5 @@
-import type { Transient } from "@avazal/google-sync/errors";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer, Match } from "effect";
 import type { ContactJob } from "../domain/jobs";
 import { ContactJobs } from "./contact-jobs";

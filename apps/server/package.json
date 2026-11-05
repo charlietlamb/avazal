@@ -45,7 +45,6 @@
     "@avazal/documents": "workspace:*",
     "@avazal/email": "workspace:*",
     "@avazal/gmail": "workspace:*",
-    "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/keys": "workspace:*",

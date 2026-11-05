@@ -59,6 +59,10 @@ export const mailMessage = pgTable(
       table.threadId,
       table.internalDate.desc()
     ),
+    index("mail_messages_account_date_idx").on(
+      table.accountId,
+      table.internalDate.desc()
+    ),
     index("mail_messages_ready_sweep_idx")
       .on(table.internalDate.desc())
       .where(sql`NOT ${table.needsBody}`),

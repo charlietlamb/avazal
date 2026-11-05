@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
-import { Transient } from "@avazal/google-sync/errors";
 import { Outbox } from "@avazal/mail/outbox";
 import { OutboxRepository } from "@avazal/mail/outbox-repository";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { DraftId, type ReplyRequest } from "@avazal/schema/mail-ai";
 import type { OutboxId } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
+import { Transient } from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember } from "@avazal/testing/fixtures";
 import { Clock, Effect, Either, Layer, Option } from "effect";

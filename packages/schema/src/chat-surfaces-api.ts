@@ -38,7 +38,11 @@ import {
   TabTitlesQuery,
 } from "./chat-surfaces";
 import { Authentication } from "./principal";
-import { TaskCommentCreate, TaskComments } from "./task-comments";
+import {
+  TaskCommentCreate,
+  TaskComments,
+  TaskCommentThread,
+} from "./task-comments";
 import {
   Task,
   TaskCreate,
@@ -59,6 +63,7 @@ const FilePath = Schema.Struct({
   fileId: ExternalId,
 });
 const ListItemPath = Schema.Struct({ ...FilePath.fields, itemId: ExternalId });
+const TaskViewQuery = Schema.Struct({ view: Schema.optional(Schema.String) });
 const DraftParams = Schema.Struct({
   conversationId: DraftKey.fields.conversationId,
   threadRootId: Schema.optional(ExternalId),
@@ -275,6 +280,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
   )
   .add(
     HttpApiEndpoint.post(
+      "taskCommentThread",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments/thread"
+    )
+      .setPath(ListItemPath)
+      .setPayload(TaskCommentThread)
+      .addSuccess(TaskComments)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
       "commentOnTask",
       "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
     )
@@ -290,6 +306,7 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       "/v1/chat/conversations/:conversationId/lists/:fileId/view"
     )
       .setPath(FilePath)
+      .setUrlParams(TaskViewQuery)
       .addSuccess(TaskView)
       .addError(HttpApiError.NotFound)
   )
@@ -299,6 +316,7 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       "/v1/chat/conversations/:conversationId/lists/:fileId/view"
     )
       .setPath(FilePath)
+      .setUrlParams(TaskViewQuery)
       .setPayload(TaskView)
       .addSuccess(TaskView)
       .addError(HttpApiError.NotFound)

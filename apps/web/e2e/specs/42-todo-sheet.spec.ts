@@ -1,241 +1,286 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const CREDIT_NOTES = /Credit notes/;
-const OWEN = /Owen/;
-const COMPLETED_13 = /Completed 13/;
-const PRIORITY_S_IS_HIGH = /Priority\s*is High/;
-const MORE_COLUMNS = /more columns/;
-const PRIORITY_HIDDEN = /Priority.*Hidden/;
 const SHEET = "/dev/todo-sheet";
 const ROW = '[data-design="todo-row"]';
-const TOAST_MS = 6000;
+const OPEN_TITLES = [
+  "UI: Volume tiers for usage-based pricing",
+  "When agent is creating an invoice",
+  "Quantity add ons in stripe checkout?",
+  "Contracts",
+  "look into why customer",
+  "Sorry another one with agent",
+  "autumnpricing.slack.com",
+  "this looks a bit weird to me",
+];
+const OPEN_8 = /Open\s*8/;
+const OPEN_7 = /Open\s*7/;
+const COMPLETED_2 = /Completed\s*2/;
+const COMPLETED_3 = /Completed\s*3/;
+const ALL_ITEMS = /All items\s*10/;
+const ASSIGNED_8 = /Assigned to me\s*8/;
+const LOOK_INTO = /look into why customer/;
+const AVAZAL_LINK =
+  /\/chat\?conversation=.+&panel=list%3AF0TODOSHEET&item=F0TODOSHEET%3ARec006$/;
+const SLACK_LINK =
+  "https://app.slack.com/lists/T0AUTUMN/F0TODOSHEET?record_id=Rec006";
 
-const open = async (page: Page, board = "t1", item?: string) => {
+const open = async (page: Page, board = "01-views-open", item?: number) => {
   await page.goto(
-    `${SHEET}?board=${board}${item === undefined ? "" : `&item=F0TODOSHEET:${item}`}`
+    `${SHEET}?board=${board}${item === undefined ? "" : `&item=F0TODOSHEET:Rec${String(item).padStart(3, "0")}`}`
   );
-  await expect(
-    page.locator(ROW).first().getByRole("button").nth(1)
-  ).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(`${ROW} button[data-cell]`).first()).toBeVisible({
+    timeout: 60_000,
+  });
 };
 
-const row = (page: Page, title: string | RegExp) =>
+const row = (page: Page, title: string) =>
   page.locator(ROW).filter({ hasText: title });
 
-const pane = (page: Page) =>
-  page.getByRole("complementary", { name: "Item details" });
+const cell = (page: Page, title: string, lane: string) =>
+  row(page, title).locator(`[data-design="todo-${lane}"]`).first();
 
-const count = (page: Page) =>
-  page.locator('[data-design="todo-toolbar"] > span.tabular-nums');
+const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
 
-test.describe("todo sheet", () => {
-  test("clicking a title opens the pane and the arrows step through items", async ({
+const titles = (page: Page) =>
+  page.locator(`${ROW} [data-design="todo-title"] button[data-cell]`);
+
+test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+test.describe("todo sheet v2", () => {
+  test("rows follow Slack position while the API returns them reversed", async ({
     page,
   }) => {
     await open(page);
-    await row(page, "Credit notes don't look right")
-      .getByRole("button", { name: CREDIT_NOTES })
-      .click();
-    await expect(pane(page)).toContainText("Item 3 of 30");
-    await expect(pane(page)).toContainText("Credit notes don't look right");
-    await pane(page).getByRole("button", { name: "Next item" }).click();
-    await expect(pane(page)).toContainText("Item 4 of 30");
-    await expect(row(page, "When reissuing an invoice")).toHaveAttribute(
-      "data-selected",
-      "true"
-    );
-    await pane(page).getByRole("button", { name: "Close" }).click();
-    await expect(pane(page)).toHaveCount(0);
+    const shown = await titles(page).allInnerTexts();
+    expect(shown).toHaveLength(OPEN_TITLES.length);
+    for (const [index, title] of OPEN_TITLES.entries()) {
+      expect(shown[index]).toContain(title);
+    }
   });
 
-  test("a date cell edits in place and a picker sets priority", async ({
+  test("views switch between Open, Completed and All items", async ({
     page,
   }) => {
     await open(page);
-    const target = row(page, "Fix push hourly meters");
-    await target.locator('[data-design="todo-due"]').click();
-    const input = target.locator('[data-design="todo-due"] input');
-    await expect(input).toBeFocused();
-    await input.fill("Nov 20");
-    await input.press("Enter");
-    await expect(target.locator('[data-design="todo-due"]')).toHaveText(
-      "Nov 20"
-    );
-    await target.locator('[data-design="todo-priority"]').click();
-    await page.getByRole("menuitemcheckbox", { name: "High" }).click();
-    await expect(target.locator('[data-design="todo-priority"]')).toHaveText(
-      "High"
-    );
+    await expect(tab(page, OPEN_8)).toHaveAttribute("aria-selected", "true");
+    await tab(page, COMPLETED_2).click();
+    await expect(titles(page)).toHaveText([
+      "Billing retry email copy",
+      "Trial end date off by one day",
+    ]);
+    await tab(page, ALL_ITEMS).click();
+    await expect(page.locator(ROW)).toHaveCount(10);
+    await expect(page.locator(`${ROW}[data-done]`)).toHaveCount(2);
   });
 
-  test("assignee picker searches people", async ({ page }) => {
-    await open(page);
-    const target = row(page, "Can we ship a tool");
-    await target.locator('[data-design="todo-assignee"]').click();
-    await page.getByRole("textbox", { name: "Search people" }).fill("ow");
-    await expect(page.getByRole("menuitemcheckbox")).toHaveCount(1);
-    await page.getByRole("menuitemcheckbox", { name: OWEN }).click();
-    await expect(target.locator('[data-design="todo-assignee"]')).toContainText(
-      "Owen"
-    );
+  test("a custom Slack view applies its viewer and date filters", async ({
+    page,
+  }) => {
+    await open(page, "04-views-custom-slack-view");
+    await expect(titles(page)).toHaveText([
+      "UI: Volume tiers for usage-based pricing",
+      "Contracts",
+      LOOK_INTO,
+    ]);
+    await tab(page, ASSIGNED_8).click();
+    await expect(page.locator(ROW)).toHaveCount(8);
   });
 
-  test("completing an item holds it in place, Z undoes, then it moves into Completed", async ({
+  test("a text cell saves on Enter, cancels on Escape and saves on blur", async ({
     page,
   }) => {
     await open(page);
-    const title = "When reissuing an invoice";
-    const indexOf = () =>
-      page
-        .locator(ROW)
-        .allInnerTexts()
-        .then((rows) => rows.findIndex((text) => text.includes(title)));
-    const before = await indexOf();
-    await row(page, title).getByRole("button", { name: "Mark done" }).click();
-    await expect(page.getByText("Moved to Completed")).toBeVisible();
-    await expect(count(page)).toHaveText("17 open · 13 done");
-    expect(await indexOf()).toBe(before);
-    await expect(row(page, title)).toHaveAttribute("data-done", "");
-    expect(
-      await row(page, title).evaluate(
-        (node) => getComputedStyle(node).textDecorationLine
-      )
-    ).toBe("none");
-    await page.mouse.move(2, 2);
-    await page.keyboard.press("z");
-    await expect(count(page)).toHaveText("18 open · 12 done");
-    await expect(row(page, title)).not.toHaveAttribute("data-done", "");
-
-    await row(page, title).getByRole("button", { name: "Mark done" }).click();
-    await expect(row(page, title)).toHaveCount(0, { timeout: TOAST_MS + 4000 });
-    await page.getByRole("button", { name: COMPLETED_13 }).click();
-    await expect(row(page, title)).toHaveAttribute("data-done", "");
-  });
-
-  test("a done item in the pane reads Completed and its check reopens it", async ({
-    page,
-  }) => {
-    await open(page, "t8", "Rec101");
-    await expect(pane(page)).toContainText("Item 20 of 30 · Completed");
-    await pane(page).getByRole("button", { name: "Mark not done" }).click();
-    await expect(page.getByText("Back in Todo")).toBeVisible();
-    await expect(count(page)).toHaveText("19 open · 11 done");
-  });
-
-  test("filter, sort and group take the active look and narrow the count", async ({
-    page,
-  }) => {
-    await open(page);
-    await page.getByRole("button", { name: "Filter" }).click();
-    await page.getByRole("menuitem", { name: "Priority" }).hover();
-    await page.getByRole("menuitem", { name: "High" }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.locator('[data-design="todo-filter-chip"]')).toHaveText(
-      PRIORITY_S_IS_HIGH
-    );
-    await expect(count(page)).toHaveText("5 of 30");
-    await expect(
-      page.locator('[data-design="todo-tool"]').first()
-    ).toHaveAttribute("data-active", "");
-
-    await page.getByRole("button", { name: "Sort" }).click();
-    await page
-      .getByRole("menu", { name: "Sort" })
-      .getByRole("menuitemcheckbox", { name: "Due date" })
-      .click();
-    await page.keyboard.press("Escape");
-    await expect(page.locator(ROW).first()).toContainText("Look into why");
-
-    await page.getByRole("button", { name: "Group" }).click();
-    await page
-      .getByRole("menu", { name: "Group" })
-      .getByRole("menuitemcheckbox", { name: "Assignee" })
-      .click();
-    await page.keyboard.press("Escape");
-    const groups = page.locator('[data-design="todo-group"]');
-    await expect(groups.first()).toContainText("Charlie Lamb");
-    await expect(groups.last()).toContainText("Completed");
-    await expect(page.locator('[data-design="todo-new-row"]')).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Clear" }).click();
-    await expect(count(page)).toHaveText("18 open · 12 done");
-  });
-
-  test("search narrows rows and its clear button resets", async ({ page }) => {
-    await open(page);
-    await page.getByRole("textbox", { name: "Search Todo" }).fill("invoice");
-    await expect(count(page)).toHaveText("5 of 30");
-    await page.getByRole("button", { name: "Clear search" }).click();
-    await expect(count(page)).toHaveText("18 open · 12 done");
-  });
-
-  test("keyboard: N adds an item, Enter renames, Escape cancels", async ({
-    page,
-  }) => {
-    await open(page);
-    await page.mouse.move(2, 2);
-    await page.keyboard.press("n");
-    const draft = page.getByRole("textbox", { name: "New item" });
-    await expect(draft).toBeFocused();
-    await draft.fill("Write the Q4 credits FAQ");
-    await draft.press("Enter");
-    await expect(row(page, "Write the Q4 credits FAQ")).toBeVisible();
-    await draft.press("Escape");
-
-    const title = row(page, "Fix push hourly meters").getByRole("button", {
-      name: "Fix push hourly meters",
-    });
-    await title.focus();
+    const context = () => cell(page, "Contracts", "cell");
+    await context().click();
+    await page.keyboard.type("Signed by Friday");
     await page.keyboard.press("Enter");
-    const editor = page.getByRole("textbox", { name: "Rename item" });
-    await expect(editor).toBeFocused();
-    await editor.fill("Fix push hourly meters before the invoice run");
-    await editor.press("Enter");
-    await expect(
-      row(page, "Fix push hourly meters before the invoice run")
-    ).toBeVisible();
-
-    await row(page, "Credit notes")
-      .getByRole("button", { name: CREDIT_NOTES })
-      .focus();
-    await page.keyboard.press("Enter");
-    await page.getByRole("textbox", { name: "Rename item" }).fill("changed");
+    await expect(context()).toHaveText("Signed by Friday");
+    await context().click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Not this");
     await page.keyboard.press("Escape");
-    await expect(row(page, "Credit notes don't look right")).toBeVisible();
+    await expect(context()).toHaveText("Signed by Friday");
+    await context().click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Saved on blur");
+    await page.mouse.click(600, 560);
+    await expect(context()).toHaveText("Saved on blur");
+  });
+
+  test("Tab saves the title and moves to the next cell", async ({ page }) => {
+    await open(page);
+    await row(page, "Contracts").hover();
+    await row(page, "Contracts")
+      .getByRole("button", { name: "Rename" })
+      .click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Contracts review");
+    await page.keyboard.press("Tab");
+    await expect(row(page, "Contracts review")).toBeVisible();
+    await expect(cell(page, "Contracts review", "assignee")).toBeFocused();
+  });
+
+  test("a title cleared and saved reads Untitled", async ({ page }) => {
+    await open(page);
+    await row(page, "Contracts").hover();
+    await row(page, "Contracts")
+      .getByRole("button", { name: "Rename" })
+      .click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Enter");
+    await expect(row(page, "Untitled")).toBeVisible();
   });
 
   test("a failed save puts the value back and offers Retry", async ({
     page,
   }) => {
-    await open(page);
-    const target = row(page, "Add a recommended cache size");
-    await target.hover();
-    await target.getByRole("button", { name: "Rename" }).click();
-    await page
-      .getByRole("textbox", { name: "Rename item" })
-      .fill("This rename will fail");
-    await page.keyboard.press("Enter");
-    await expect(page.getByText("Couldn't save Todo")).toBeVisible();
+    await open(page, "32-editing-save-failed");
+    await cell(page, "Contracts", "due").click();
+    await page.getByRole("button", { name: "Tomorrow" }).click();
+    await expect(page.getByText("Couldn't save Due date")).toBeVisible();
+    await expect(cell(page, "Contracts", "due")).toHaveText("Today");
     await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
-    await expect(row(page, "Add a recommended cache size")).toBeVisible();
   });
 
-  test("columns that don't fit go to +N, which restores hidden ones", async ({
+  test("an invalid message link keeps the cell open and says why", async ({
     page,
   }) => {
     await open(page);
-    await page.getByRole("button", { name: "Priority column" }).click();
-    await page.getByRole("menuitem", { name: "Hide column" }).click();
+    await cell(page, "UI: Volume tiers", "message").click();
+    await page.keyboard.type("notion.so/acme");
+    await page.keyboard.press("Enter");
     await expect(
-      page.locator('[data-design="todo-head-priority"]')
-    ).toHaveCount(0);
-    await expect(page.locator('[data-design="todo-head-cell"]')).toContainText(
-      "Context"
+      page.getByText("That isn't a Slack message link")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Message" })
+    ).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("completing holds the row in Open, Undo brings it back", async ({
+    page,
+  }) => {
+    await open(page);
+    await row(page, "Contracts")
+      .getByRole("button", { name: "Mark done" })
+      .click();
+    await expect(page.getByText("Moved to Completed")).toBeVisible();
+    await expect(tab(page, OPEN_7)).toBeVisible();
+    await expect(tab(page, COMPLETED_3)).toBeVisible();
+    await expect(row(page, "Contracts")).toHaveAttribute("data-done", "");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(tab(page, OPEN_8)).toBeVisible();
+    await expect(row(page, "Contracts")).not.toHaveAttribute("data-done", "");
+  });
+
+  test("the row menu copies both links", async ({ page }) => {
+    await open(page);
+    const target = row(page, "look into why customer");
+    await target.hover();
+    await target.getByRole("button", { name: "Item actions" }).click();
+    await page.getByRole("menuitem", { name: "Copy Avazal link" }).click();
+    await expect(page.getByText("Avazal link copied")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+      AVAZAL_LINK
     );
-    await page.getByRole("button", { name: MORE_COLUMNS }).click();
-    await page.getByRole("menuitemcheckbox", { name: PRIORITY_HIDDEN }).click();
+    await target.hover();
+    await target.getByRole("button", { name: "Item actions" }).click();
+    await page.getByRole("menuitem", { name: "Copy Slack link" }).click();
+    await expect(page.getByText("Slack link copied")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      SLACK_LINK
+    );
+  });
+
+  test("keyboard: arrows move, Enter opens, E completes, R renames, ⌘C copies", async ({
+    page,
+  }) => {
+    await open(page);
+    await titles(page).first().focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(titles(page).nth(2)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(cell(page, "Quantity add ons", "assignee")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(titles(page).nth(4)).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+c");
+    await expect(page.getByText("Avazal link copied")).toBeVisible();
+    await page.keyboard.press("e");
+    await expect(page.getByText("Moved to Completed")).toBeVisible();
+    await page.keyboard.press("z");
+    await expect(row(page, "look into why customer")).not.toHaveAttribute(
+      "data-done",
+      ""
+    );
+    await titles(page).nth(3).focus();
+    await page.keyboard.press("r");
     await expect(
-      page.locator('[data-design="todo-head-priority"]')
-    ).toHaveCount(1);
+      page.getByRole("textbox", { name: "Rename item" })
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await titles(page).nth(3).focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("complementary", { name: "Item details" })
+    ).toContainText("Item 4 of 8");
+  });
+
+  test("the pane menu renames in the pane", async ({ page }) => {
+    await open(page, "48-pane-pane-menu", 3);
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    await pane.getByRole("button", { name: "Item actions" }).click();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Quantity add ons in checkout");
+    await page.keyboard.press("Enter");
+    await expect(pane).toContainText("Quantity add ons in checkout");
+    await expect(row(page, "Quantity add ons in checkout")).toBeVisible();
+  });
+
+  test("pane text edits in place: same spot, wraps, keeps its lines", async ({
+    page,
+  }) => {
+    await open(page, "05-views-item-open", 3);
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    const context = pane
+      .locator('[data-design="todo-pane-field"]')
+      .filter({ hasText: "Context" })
+      .locator("dd");
+    const reading = context.locator("button");
+    await reading.click();
+    const box = pane.getByRole("textbox", { name: "Context" });
+    await expect(box).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(
+      "Plan turns on once the invoice is paid or checkout completes"
+    );
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("- on_finalize");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("- immediately");
+    const editing = await box.boundingBox();
+    const fill = await box.evaluate(
+      (element) =>
+        getComputedStyle(element.parentElement ?? element).backgroundColor
+    );
+    expect(fill).toBe("rgba(0, 0, 0, 0)");
+    expect(editing?.height ?? 0).toBeGreaterThan(60);
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
+    await expect
+      .poll(() => reading.evaluate((element: HTMLElement) => element.innerText))
+      .toBe(
+        "Plan turns on once the invoice is paid or checkout completes\n- on_finalize\n- immediately"
+      );
+    const read = await reading.locator("span").first().boundingBox();
+    expect(Math.abs((read?.x ?? 0) - (editing?.x ?? 0))).toBeLessThanOrEqual(1);
+    expect(Math.abs((read?.y ?? 0) - (editing?.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs((read?.height ?? 0) - (editing?.height ?? 0))
+    ).toBeLessThanOrEqual(1);
   });
 });

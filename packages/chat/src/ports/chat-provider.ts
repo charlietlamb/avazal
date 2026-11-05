@@ -25,7 +25,9 @@ import type {
   ProviderLink,
   ProviderTarget,
 } from "@avazal/schema/provider-link";
+import type { TaskCommentThread } from "@avazal/schema/task-comments";
 import type {
+  ListView,
   Task,
   TaskCapabilities,
   TaskCreate,
@@ -256,9 +258,11 @@ export interface CanvasContent {
 
 export interface TaskContent {
   readonly capabilities: TaskCapabilities;
+  readonly defaultView: string | null;
   readonly fields: readonly TaskField[];
   readonly tasks: readonly Task[];
   readonly title: string;
+  readonly views: readonly ListView[];
 }
 
 export interface TaskThread {
@@ -401,6 +405,10 @@ export interface ChatSession {
   readonly taskComments?: (
     fileId: ExternalId,
     itemId: ExternalId
+  ) => Write<TaskThread>;
+  readonly taskCommentsFrom?: (
+    fileId: ExternalId,
+    page: TaskCommentThread
   ) => Write<TaskThread>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;

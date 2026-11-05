@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
-import { Transient } from "@avazal/google-sync/errors";
-import { toMailAccountId } from "@avazal/mail/account";
+import { toMailAccountId } from "@avazal/schema/mail-events";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
 import {
   accountsWithPeople,

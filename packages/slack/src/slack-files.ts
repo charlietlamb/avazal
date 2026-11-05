@@ -1,8 +1,8 @@
 import type { FileSource } from "@avazal/chat/changes";
 import type { ChatSession, FileVariant } from "@avazal/chat/chat-provider";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
-import { Transient } from "@avazal/google-sync/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { Transient } from "@avazal/schema/provider-errors";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import type { ResponseError } from "@effect/platform/HttpClientError";
 import { Effect, Option, Redacted } from "effect";

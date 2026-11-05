@@ -2,9 +2,10 @@ import {
   AttachmentUpload,
   type AttachmentUploadRequest,
 } from "@avazal/schema/attachment";
-import { Schema } from "effect";
-import { jsonBody, request } from "@/lib/api";
+import { Data, Schema } from "effect";
+import { ApiError, jsonBody, request } from "@/lib/api";
 import { saveBlob } from "@/lib/save-blob";
+import { xhrUpload } from "@/lib/xhr-upload";
 
 const ATTACHMENTS_PATH = "/v1/mail/attachments";
 
@@ -12,14 +13,9 @@ const decodeUpload = Schema.decodeUnknownSync(AttachmentUpload);
 
 export type AttachmentUploadInput = typeof AttachmentUploadRequest.Encoded;
 
-class BucketUploadError extends Error {
+class BucketUploadFailed extends Data.TaggedError("BucketUploadFailed")<{
   readonly status: number;
-
-  constructor(status: number) {
-    super(`attachment upload ${status}`);
-    this.status = status;
-  }
-}
+}> {}
 
 const presignAttachment = async (
   input: AttachmentUploadInput,
@@ -38,25 +34,17 @@ const putToBucket = (
   onProgress: (fraction: number) => void,
   signal: AbortSignal
 ) =>
-  new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", upload.url);
-    for (const [name, value] of Object.entries(upload.headers)) {
-      xhr.setRequestHeader(name, value);
-    }
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        onProgress(event.loaded / event.total);
-      }
-    };
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300
-        ? resolve()
-        : reject(new BucketUploadError(xhr.status));
-    xhr.onerror = () => reject(new BucketUploadError(0));
-    xhr.onabort = () => reject(new DOMException("aborted", "AbortError"));
-    signal.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(file);
+  xhrUpload({
+    body: file,
+    headers: upload.headers,
+    method: "PUT",
+    onProgress,
+    signal,
+    url: upload.url,
+  }).catch((error: unknown) => {
+    throw error instanceof ApiError
+      ? new BucketUploadFailed({ status: error.status })
+      : error;
   });
 
 export const uploadAttachment = async (

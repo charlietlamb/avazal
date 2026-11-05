@@ -33,21 +33,23 @@ const deferred = <T>() => {
 describe("taskViewMutation", () => {
   test("a failed save restores the view the server still has", async () => {
     const client = new QueryClient();
-    client.setQueryData(taskViewKey(KEY), DEFAULT_TASK_VIEW);
-    const options = taskViewMutation(client, KEY, () =>
+    client.setQueryData(taskViewKey(KEY, "@open"), DEFAULT_TASK_VIEW);
+    const options = taskViewMutation(client, KEY, "@open", () =>
       Promise.reject(new Error("offline"))
     );
     await new MutationObserver(client, options)
       .mutate(SORTED)
       .catch(() => undefined);
-    expect(client.getQueryData(taskViewKey(KEY))).toEqual(DEFAULT_TASK_VIEW);
+    expect(client.getQueryData(taskViewKey(KEY, "@open"))).toEqual(
+      DEFAULT_TASK_VIEW
+    );
   });
 
   test("an edit is not overwritten by a first load still in flight", async () => {
     const client = new QueryClient();
     const load = deferred<TaskView>();
     const observer = new QueryObserver(client, {
-      queryKey: taskViewKey(KEY),
+      queryKey: taskViewKey(KEY, "@open"),
       queryFn: () => load.promise,
       staleTime: Number.POSITIVE_INFINITY,
     });
@@ -55,13 +57,14 @@ describe("taskViewMutation", () => {
     const options = taskViewMutation(
       client,
       KEY,
+      "@open",
       () => new Promise(() => undefined)
     );
     new MutationObserver(client, options).mutate(SORTED).catch(() => undefined);
     await settle();
     load.resolve(DEFAULT_TASK_VIEW);
     await settle();
-    expect(client.getQueryData(taskViewKey(KEY))).toEqual(SORTED);
+    expect(client.getQueryData(taskViewKey(KEY, "@open"))).toEqual(SORTED);
     unsubscribe();
   });
 
@@ -70,7 +73,7 @@ describe("taskViewMutation", () => {
     const saved: TaskView[] = [];
     const first = deferred<void>();
     let calls = 0;
-    const options = taskViewMutation(client, KEY, async (view) => {
+    const options = taskViewMutation(client, KEY, "@open", async (view) => {
       calls += 1;
       if (calls === 1) {
         await first.promise;

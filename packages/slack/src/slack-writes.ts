@@ -8,9 +8,9 @@ import {
   OutcomeUnknown,
   Rejected,
 } from "@avazal/chat/errors";
-import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { Transient } from "@avazal/schema/provider-errors";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Clock, Effect, Option, Ref, Schedule, Schema } from "effect";
 import { fallbackText } from "./mapping/fallback-text";

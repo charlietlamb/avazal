@@ -5,10 +5,10 @@ import {
   smartLabelAssignment,
   smartLabelOverride,
 } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import { isInbound } from "@avazal/mail/provider-labels";
 import { type LabelOverrideMode, SmartLabelId } from "@avazal/schema/mail-ai";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";

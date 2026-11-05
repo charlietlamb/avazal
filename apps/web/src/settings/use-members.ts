@@ -4,7 +4,8 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
-import { authClient, unwrap } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
 import { fullOrganizationQuery } from "@/settings/settings-queries";
 
 export interface MemberActions {

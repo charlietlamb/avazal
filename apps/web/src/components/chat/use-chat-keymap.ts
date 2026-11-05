@@ -7,7 +7,7 @@ import {
   chatCommand,
   commandTarget,
 } from "@/chat/chat-keymap";
-import { patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 import type { MessageUiStore } from "@/chat/message-ui-store";
 import { newestReadable } from "@/chat/newest-readable";
 import { chatKeyBlocked } from "@/components/chat/chat-key-blocked";

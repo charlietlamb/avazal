@@ -1,15 +1,18 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { SurfaceLinkOut } from "@/components/chat/surfaces/surface-link-out";
-import { AlertGlyph } from "@/components/tasks/sheet-icons";
-import { TasksEmpty } from "@/components/tasks/tasks-empty";
+import { TableFrame } from "@/components/tasks/table-frame";
+import { TableMessage } from "@/components/tasks/table-message";
 
 export function TasksUnavailable({ to }: { readonly to: ConversationId }) {
   return (
-    <TasksEmpty
-      action={<SurfaceLinkOut to={to} />}
-      description="This list can't be read from Avazal yet."
-      icon={<AlertGlyph />}
-      title="Lists aren't available here"
-    />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col p-6">
+      <TableFrame>
+        <TableMessage
+          action={<SurfaceLinkOut to={to} />}
+          description="You may not have access to it in Slack."
+          title="This list isn't available here"
+        />
+      </TableFrame>
+    </div>
   );
 }

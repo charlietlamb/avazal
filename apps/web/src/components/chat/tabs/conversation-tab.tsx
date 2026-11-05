@@ -1,7 +1,8 @@
 import { Tabs } from "@avazal/ui/components/tabs";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { type ConversationPanel, panelSearch } from "@/chat/chat-view";
+import { panelSearch } from "@/chat/chat-search-patches";
+import type { ConversationPanel } from "@/chat/chat-view";
 import { ConversationTabFace } from "@/components/chat/tabs/conversation-tab-face";
 import { PRESS_NAVIGATE } from "@/lib/press-navigation";
 

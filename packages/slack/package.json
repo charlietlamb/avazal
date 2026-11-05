@@ -35,7 +35,10 @@
     "./thread-subscriptions": "./src/schemas/thread-subscriptions.ts",
     "./followed-threads": "./src/mapping/followed-threads.ts",
     "./ts": "./src/mapping/ts.ts",
-    "./session-identity": "./src/session-identity.ts"
+    "./session-identity": "./src/session-identity.ts",
+    "./surfaces": "./src/schemas/surfaces.ts",
+    "./list-views": "./src/schemas/list-views.ts",
+    "./list-view-writes": "./src/mapping/list-view-writes.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -48,7 +51,6 @@
   "dependencies": {
     "@avazal/chat": "workspace:*",
     "@avazal/crypto": "workspace:*",
-    "@avazal/google-sync": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "effect": "catalog:",

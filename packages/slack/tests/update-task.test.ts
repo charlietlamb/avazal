@@ -50,7 +50,11 @@ const setup = () => {
     });
   return {
     methods,
-    surfaces: makeSurfaces({ call, download: () => Effect.succeed("") }),
+    surfaces: makeSurfaces({
+      call,
+      download: () => Effect.succeed(""),
+      listed: true,
+    }),
   };
 };
 

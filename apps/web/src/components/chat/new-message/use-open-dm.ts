@@ -2,8 +2,8 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatKeys } from "@/chat/chat-keys";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 import { showChatNotice } from "@/chat/chat-toasts";
-import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import {

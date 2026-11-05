@@ -1,7 +1,7 @@
 import { ListActions } from "@avazal/ui/components/list/list-actions";
 import { ListRow } from "@avazal/ui/components/list/list-row";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 export interface DataColumn<Row> {
   readonly align?: "start" | "end";
@@ -44,7 +44,18 @@ const VARIANTS = {
     cell: "self-stretch",
     full: "h-8 border-border-subtle border-b",
   },
+  contained: {
+    head: "sticky top-0 z-2 h-8.5 bg-panel bg-[linear-gradient(var(--color-soft),var(--color-soft))] shadow-[inset_0_-1px_0_var(--color-border)]",
+    headCell: "self-stretch text-ink-muted",
+    row: "h-auto min-h-8 gap-0 rounded-none px-0 shadow-[inset_0_-1px_0_var(--color-soft)] data-selected:bg-transparent data-selected:shadow-line",
+    cell: "self-stretch",
+    full: "shadow-[inset_0_-1px_0_var(--color-soft)] data-bare:shadow-none",
+  },
 } as const;
+
+/* The outline sits over the content so the opaque sticky header can't hide its top edge. */
+const CONTAINED_FRAME =
+  "relative flex min-h-0 flex-col overflow-clip rounded-lg after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-lg after:inset-ring after:inset-ring-border";
 
 export type DataTableVariant = keyof typeof VARIANTS;
 
@@ -65,32 +76,44 @@ const laneStyle = <Row,>(column: DataColumn<Row>) =>
 export function DataTable<Row>({
   actions,
   actionsClassName = "w-16",
+  actionsHeader = null,
+  actionsReveal = "hover",
   body,
   className,
   columns,
+  frameClassName,
+  frameDesign,
   frozen = false,
   headProps,
   isSelected,
   label,
+  onKeyDown,
   rowKey,
   rowOverlay,
   rowProps,
   rows,
+  tableRef,
   variant = "list",
 }: {
   readonly actions?: (row: Row) => ReactNode;
   readonly actionsClassName?: string;
+  readonly actionsHeader?: ReactNode;
+  readonly actionsReveal?: "hover" | "always";
   readonly body?: readonly DataBlock<Row>[];
   readonly className?: string;
   readonly columns: readonly DataColumn<Row>[];
+  readonly frameClassName?: string;
+  readonly frameDesign?: string;
   readonly frozen?: boolean;
   readonly headProps?: DataAttributes;
   readonly isSelected?: (row: Row) => boolean;
   readonly label: string;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   readonly rowKey: (row: Row) => string;
   readonly rowOverlay?: (row: Row) => ReactNode;
   readonly rowProps?: (row: Row) => DataAttributes;
   readonly rows?: readonly Row[];
+  readonly tableRef?: Ref<HTMLTableElement>;
   readonly variant?: DataTableVariant;
 }) {
   const look = VARIANTS[variant];
@@ -123,14 +146,23 @@ export function DataTable<Row>({
         ))}
         {actions === undefined ? null : (
           <td className={cn("flex shrink-0 p-0", actionsClassName)}>
-            <ListActions className="w-full gap-2">{actions(row)}</ListActions>
+            <ListActions className="w-full gap-2" reveal={actionsReveal}>
+              {actions(row)}
+            </ListActions>
           </td>
         )}
       </ListRow>
     ));
   const blocks = body ?? [{ _tag: "Rows", key: "rows", rows: rows ?? [] }];
-  return (
-    <table aria-label={label} className={cn("flex flex-col", className)}>
+  const table = (
+    /* biome-ignore lint/a11y/noNoninteractiveElementInteractions: with onKeyDown the table is a grid whose cells take the arrow keys */
+    <table
+      aria-label={label}
+      className={cn("flex flex-col", className)}
+      onKeyDown={onKeyDown}
+      ref={tableRef}
+      role={onKeyDown === undefined ? undefined : "grid"}
+    >
       <thead className="contents">
         <tr
           {...headProps}
@@ -152,7 +184,9 @@ export function DataTable<Row>({
             </th>
           ))}
           {actions === undefined ? null : (
-            <td aria-hidden className={cn("shrink-0", actionsClassName)} />
+            <td className={cn("flex shrink-0 items-center", actionsClassName)}>
+              {actionsHeader}
+            </td>
           )}
         </tr>
       </thead>
@@ -164,5 +198,15 @@ export function DataTable<Row>({
         )}
       </tbody>
     </table>
+  );
+  return variant === "contained" ? (
+    <div
+      className={cn(CONTAINED_FRAME, frameClassName)}
+      data-design={frameDesign}
+    >
+      {table}
+    </div>
+  ) : (
+    table
   );
 }

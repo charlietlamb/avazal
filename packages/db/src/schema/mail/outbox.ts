@@ -46,6 +46,11 @@ export const mailOutbox = pgTable(
       [mailAccount.id, mailAccount.userId]
     ),
     index("mail_outbox_account_idx").on(table.accountId),
+    index("mail_outbox_source_idx").on(
+      table.source,
+      table.sourceId,
+      table.createdAt.desc()
+    ),
     index("mail_outbox_status_send_at_idx").on(table.status, table.sendAt),
     index("mail_outbox_provider_message_idx")
       .on(table.providerMessageId)

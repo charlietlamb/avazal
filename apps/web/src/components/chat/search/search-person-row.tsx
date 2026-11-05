@@ -4,7 +4,7 @@ import { clock12 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { type Members, memberSpeaker } from "@/chat/chat-directory";
-import { profileSearch } from "@/chat/chat-view";
+import { profileSearch } from "@/chat/chat-search-patches";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { NAME_LANE, PLACE_LANE } from "@/components/chat/list-lanes";

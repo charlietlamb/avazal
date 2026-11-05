@@ -8,12 +8,15 @@ import {
   mailAccount,
   mailMessageBody,
 } from "@avazal/db/schema";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import { toMailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { MailBodies } from "@avazal/mail/sealed-tables";
+import {
+  type MailAccountId,
+  toMailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -31,6 +34,7 @@ import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
 import { apiHarness } from "./api-client";
+import { jobsSettled } from "./jobs-settled";
 import { API_ORIGIN, accountState, WEB_URL } from "./worker-harness";
 
 const REPLY_SUBJECT = "Re: Pilot contract redlines";
@@ -331,7 +335,7 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
             state?.backfillCompletedAt !== null &&
             (state?.watchExpiresAt?.getTime() ?? 0) > Date.now()
         );
-        yield* Effect.sleep("3 seconds");
+        yield* jobsSettled;
         const after = yield* snapshot;
 
         expect(notified).toBe(0);
@@ -429,7 +433,7 @@ it.live(apiHarness({ enabled: false }), 60_000)("sandbox disabled", (it) => {
       const before = yield* snapshot;
 
       yield* runEveryJob(accountId);
-      yield* Effect.sleep("3 seconds");
+      yield* jobsSettled;
       const failure = yield* Effect.flip(
         (yield* ReplySender).reply(owner, target.threadId, {
           draftId: target.draftId,

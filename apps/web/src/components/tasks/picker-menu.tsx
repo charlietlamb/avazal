@@ -24,6 +24,7 @@ const toggled = (selected: readonly string[], id: string, multi: boolean) => {
 };
 
 export function PickerMenu({
+  cell,
   children,
   design,
   lane,
@@ -33,6 +34,7 @@ export function PickerMenu({
   search,
   selected,
 }: {
+  readonly cell?: string;
   readonly children: ReactNode;
   readonly design: string | undefined;
   readonly lane: string;
@@ -56,13 +58,18 @@ export function PickerMenu({
         }
       }}
     >
-      <DropdownMenuTrigger className={lane} data-design={design}>
+      <DropdownMenuTrigger
+        className={lane}
+        data-cell={cell}
+        data-design={design}
+      >
         {children}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
         alignOffset={8}
         className="max-h-80 w-60 overflow-y-auto"
+        sideOffset={2}
       >
         {search === undefined ? null : (
           <>

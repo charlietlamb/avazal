@@ -1,4 +1,4 @@
-import type { ChatChange, FileSource } from "@avazal/chat/changes";
+import type { FileSource } from "@avazal/chat/changes";
 import type {
   ChangePage,
   FileBody,
@@ -9,7 +9,7 @@ import {
   ChatSurfaceReads,
   type FileQuery,
 } from "@avazal/chat/chat-surface-reads";
-import { FileUnreachable, Rejected } from "@avazal/chat/errors";
+import { type FileUnreachable, Rejected } from "@avazal/chat/errors";
 import type { ChatCapabilities } from "@avazal/schema/chat";
 import {
   type ChatWorkspaceId,
@@ -39,16 +39,15 @@ import {
   type TaskValueUpdate,
   taskMemberIds,
 } from "@avazal/schema/tasks";
-import { Context, Duration, Effect, Either, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
+import { newlyPinned, unpinned } from "../domain/pin-changes";
+import { surfaceFiles } from "./chat-surface-files";
 import {
-  type ConversationWriter,
   WriteContext,
   type WriteError,
   type WriteNotFound,
   type Writer,
 } from "./write-context";
-
-const FILE_RETRY_AFTER = Duration.seconds(1);
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -170,28 +169,6 @@ const pinsSkipped = (reason: string) =>
     Effect.as(Option.none<ChangePage>())
   );
 
-const newlyPinned = (
-  stored: MessageList,
-  changes: readonly ChatChange[]
-): readonly ChatChange[] => {
-  const knownMessages = new Set(stored.messages.map((message) => message.id));
-  const knownFiles = new Set(
-    stored.messages.flatMap((message) => message.files.map((file) => file.id))
-  );
-  return changes.filter((change) => {
-    switch (change._tag) {
-      case "MessageUpserted":
-        return !knownMessages.has(change.message.id);
-      case "ReactionsReplaced":
-        return !knownMessages.has(change.messageId);
-      case "FileUpserted":
-        return !knownFiles.has(change.file.id);
-      default:
-        return true;
-    }
-  });
-};
-
 export const ChatSurfacesLive = Layer.effect(
   ChatSurfaces,
   Effect.gen(function* () {
@@ -207,26 +184,6 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.tap(context.inConversation(session, conversationId), (writer) =>
         supports(writer.capabilities, feature)
       );
-
-    const unpinned = (
-      writer: ConversationWriter,
-      stored: MessageList,
-      changes: readonly ChatChange[]
-    ): readonly ChatChange[] => {
-      const pinnedNow = new Set(
-        changes.flatMap((change) =>
-          change._tag === "MessageUpserted" ? [change.message.id] : []
-        )
-      );
-      return stored.messages
-        .filter((message) => !pinnedNow.has(message.id))
-        .map((message) => ({
-          _tag: "MessagePinned",
-          conversationId: writer.conversationExternalId,
-          messageId: message.id,
-          pinned: false,
-        }));
-    };
 
     const pins: ChatSurfacesShape["pins"] = (session, conversationId) =>
       Effect.gen(function* () {
@@ -247,7 +204,7 @@ export const ChatSurfacesLive = Layer.effect(
         const before = yield* reads.pinned(writer.viewer);
         yield* store.apply(writer.workspaceId, [
           ...newlyPinned(before, page.changes),
-          ...unpinned(writer, before, page.changes),
+          ...unpinned(writer.conversationExternalId, before, page.changes),
         ]);
         return yield* reads.pinned(writer.viewer);
       }).pipe(Effect.withSpan("ChatSurfaces.pins"));
@@ -370,51 +327,7 @@ export const ChatSurfacesLive = Layer.effect(
         Effect.annotateLogs({ conversationId, fileId, itemId })
       );
 
-    const fileBody: ChatSurfacesShape["fileBody"] = (
-      session,
-      workspaceId,
-      fileId,
-      variant,
-      options
-    ) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inWorkspace(session, workspaceId);
-        const outcome = yield* writer.run((chat) =>
-          Effect.either(chat.fileStream(fileId, variant, options))
-        );
-        if (Either.isRight(outcome)) {
-          return outcome.right;
-        }
-        const error = outcome.left;
-        if (error._tag === "Transient" || error._tag === "RateLimited") {
-          return yield* new FileUnreachable({
-            retryAfter:
-              error._tag === "RateLimited"
-                ? error.retryAfter
-                : FILE_RETRY_AFTER,
-          });
-        }
-        return yield* writer.guard(Effect.fail(error));
-      }).pipe(
-        Effect.withSpan("ChatSurfaces.fileBody", {
-          attributes: { fileId, variant },
-        })
-      );
-
-    const files: ChatSurfacesShape["files"] = (session, workspaceId, query) =>
-      Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
-        reads.files(writer.viewer, query)
-      ).pipe(Effect.withSpan("ChatSurfaces.files"));
-
-    const conversationFiles: ChatSurfacesShape["conversationFiles"] = (
-      session,
-      conversationId,
-      query
-    ) =>
-      Effect.flatMap(
-        context.inConversation(session, conversationId),
-        (writer) => reads.files(writer.viewer, { ...query, conversationId })
-      ).pipe(Effect.withSpan("ChatSurfaces.conversationFiles"));
+    const { conversationFiles, fileBody, files } = yield* surfaceFiles;
 
     const huddles: ChatSurfacesShape["huddles"] = (session, workspaceId) =>
       Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>

@@ -1,10 +1,8 @@
 import type { Task } from "@avazal/schema/tasks";
-import { plural } from "@avazal/ui/lib/plural";
 import type { ReactNode } from "react";
 import { useServiceLabel } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
-import { SmallOutGlyph } from "@/components/tasks/sheet-icons";
 import { TaskCommentComposer } from "@/components/tasks/task-comment-composer";
 import { TaskCommentMessage } from "@/components/tasks/task-comment-message";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -43,23 +41,20 @@ function CommentsSection({
   );
 }
 
-function CommentsElsewhere({ count }: { readonly count: number | null }) {
+function CommentsElsewhere() {
   const { source } = useTasks();
   const where = useServiceLabel() ?? "the original list";
   return (
     <div className="flex h-8 items-center gap-2 px-5">
       <span className="flex-1 truncate text-ink-muted text-label leading-4.5">
-        {count === null || count === 0
-          ? `Comments live in ${where}`
-          : `${plural(count, "comment")} in ${where}`}
+        {`Comments are in ${where}`}
       </span>
       <ProviderLinkOut
-        className="flex items-center gap-0.5 font-medium text-ink-secondary text-xs leading-4"
+        className="font-medium text-ink text-label leading-4.5"
         link={source.link}
         look="quiet"
       >
-        Open
-        <SmallOutGlyph className="text-icon" />
+        {`Open in ${where}`}
       </ProviderLinkOut>
     </div>
   );
@@ -82,8 +77,8 @@ function NativeComments({ task }: { readonly task: Task }) {
   const { comments, failed, loading, post } = useTaskComments(task);
   if (failed) {
     return (
-      <CommentsSection composer={null} count={task.comments}>
-        <CommentsElsewhere count={task.comments} />
+      <CommentsSection composer={null} count={null}>
+        <CommentsElsewhere />
       </CommentsSection>
     );
   }
@@ -97,7 +92,7 @@ function NativeComments({ task }: { readonly task: Task }) {
   );
   if (loading || comments === null) {
     return (
-      <CommentsSection composer={composer} count={task.comments}>
+      <CommentsSection composer={composer} count={null}>
         <CommentsLoading />
       </CommentsSection>
     );
@@ -136,8 +131,8 @@ export function TaskComments({ task }: { readonly task: Task }) {
     return <NativeComments task={task} />;
   }
   return (
-    <CommentsSection composer={null} count={task.comments}>
-      <CommentsElsewhere count={task.comments} />
+    <CommentsSection composer={null} count={null}>
+      <CommentsElsewhere />
     </CommentsSection>
   );
 }

@@ -9,7 +9,17 @@ import type {
 } from "@avazal/schema/tasks";
 import { createContext, use } from "react";
 import type { NameOf } from "@/tasks/field-keys";
+import type { ViewTab } from "@/tasks/list-views";
 import type { ViewEdit } from "@/tasks/view-edits";
+
+interface SlackViewSave {
+  readonly changed: boolean;
+  readonly discard: () => void;
+  readonly saveAsNew: (name: string) => void;
+  readonly saveToTab: (() => void) | null;
+  readonly saving: boolean;
+  readonly writable: boolean;
+}
 
 export interface CellRef {
   readonly fieldId: string;
@@ -18,6 +28,7 @@ export interface CellRef {
 
 export interface TasksContextValue {
   readonly adding: boolean;
+  readonly cells: readonly TaskField[];
   readonly conversation: Conversation;
   readonly create: (values: Task["values"]) => void;
   readonly doneField: TaskField | undefined;
@@ -26,6 +37,7 @@ export interface TasksContextValue {
   readonly nameOf: NameOf;
   readonly open: (itemId: ExternalId) => void;
   readonly people: readonly Member[];
+  readonly rows: readonly Task[];
   readonly save: (
     itemId: ExternalId,
     fieldId: string,
@@ -34,7 +46,9 @@ export interface TasksContextValue {
   readonly selected: ExternalId | null;
   readonly setAdding: (adding: boolean) => void;
   readonly setEditing: (cell: CellRef | null) => void;
+  readonly slackView: SlackViewSave;
   readonly source: TaskSource;
+  readonly tab: ViewTab;
   readonly today: string;
   readonly toggleDone: (task: Task) => void;
   readonly view: TaskView;

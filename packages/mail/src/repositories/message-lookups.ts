@@ -1,13 +1,16 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
+import {
+  type MailAccountId,
+  toMailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { parseSearchQuery } from "@avazal/schema/search-query";
 import { and, asc, eq, gt, gte, inArray, lt } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { Effect, Option } from "effect";
-import { type MailAccountId, toMailAccountId } from "../domain/account";
-import { toMailMessageId } from "../domain/events";
 import type { MailStoreShape } from "./mail-store";
 import { isSent } from "./provider-labels";
 import { addressTag, MailMessages } from "./sealed-tables";

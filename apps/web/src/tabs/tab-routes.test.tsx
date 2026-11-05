@@ -17,7 +17,7 @@ import {
   type OpenTab,
   sectionTab,
   settingsTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 import { useOpenTab } from "@/tabs/use-open-tab";
 import { useTabHref } from "@/tabs/use-tab-href";
 import { renderHook, withDom } from "@/testing/render-hook";

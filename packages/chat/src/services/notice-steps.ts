@@ -1,0 +1,143 @@
+import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat";
+import { toWorkspaceId } from "@avazal/schema/chat-ids";
+import type { Notice } from "@avazal/schema/notice";
+import type { Session } from "@avazal/schema/principal";
+import { Clock, Effect, Option, Ref } from "effect";
+import { encodeNoticeCursor, type NoticeCursor } from "../domain/notice-cursor";
+import type { NoticeLog } from "../domain/notice-log";
+import type { ChatEventsShape } from "../repositories/chat-events";
+import type { ChatPreferencesStoreShape } from "../repositories/chat-preferences";
+import type { NoticeReadsShape } from "../repositories/notice-reads";
+import type { Viewer } from "../repositories/viewer";
+import { messageNotice, reminderNotice } from "./notice-build";
+
+export interface NoticeEnvelope {
+  readonly cursor: string;
+  readonly notice: Notice;
+}
+
+export interface NoticeStepDeps {
+  readonly cursor: Ref.Ref<NoticeCursor>;
+  readonly events: ChatEventsShape;
+  readonly log: NoticeLog;
+  readonly preferences: ChatPreferencesStoreShape;
+  readonly reads: NoticeReadsShape;
+  readonly session: Session;
+}
+
+type Upserted = Extract<ChatFeedEvent, { _tag: "message.upserted" }>;
+type StoredUpsert = StoredChatEvent & { readonly event: Upserted };
+
+const EVENT_PAGE = 500;
+const MAX_PAGES = 10;
+
+const isUpsert = (stored: StoredChatEvent): stored is StoredUpsert =>
+  stored.event._tag === "message.upserted";
+
+const eventsAfter = (deps: NoticeStepDeps, viewer: Viewer, after: number) =>
+  Effect.gen(function* () {
+    const found: StoredChatEvent[] = [];
+    let last = after;
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const batch = Option.getOrElse(
+        yield* deps.events.list(
+          deps.session,
+          toWorkspaceId(viewer.workspace.id),
+          last
+        ),
+        () => []
+      );
+      found.push(...batch);
+      last = batch.at(-1)?.seq ?? last;
+      if (batch.length < EVENT_PAGE) {
+        break;
+      }
+    }
+    return { found, last };
+  });
+
+const envelope = (
+  deps: NoticeStepDeps,
+  notice: Notice | null,
+  cursor: NoticeCursor
+): NoticeEnvelope[] =>
+  notice === null || !deps.log.fresh(notice.id)
+    ? []
+    : [{ notice, cursor: encodeNoticeCursor(cursor) }];
+
+export const messageNotices = (deps: NoticeStepDeps, viewer: Viewer) =>
+  Effect.gen(function* () {
+    const workspaceId = viewer.workspace.id;
+    const at = yield* Ref.get(deps.cursor);
+    const { found, last } = yield* eventsAfter(
+      deps,
+      viewer,
+      at.seqs[workspaceId] ?? viewer.workspace.eventSeq
+    );
+    yield* Ref.update(deps.cursor, (current) => ({
+      ...current,
+      seqs: { ...current.seqs, [workspaceId]: last },
+    }));
+    const upserts = found.filter(isUpsert);
+    if (upserts.length === 0) {
+      return [];
+    }
+    const [prefs, dndUntil, now, loaded] = yield* Effect.all(
+      [
+        deps.preferences.get(deps.session),
+        deps.reads.dndUntil(viewer),
+        Clock.currentTimeMillis,
+        deps.reads.messages(
+          viewer,
+          upserts.map((stored) => stored.event)
+        ),
+      ],
+      { concurrency: "unbounded" }
+    );
+    const rules = {
+      prefs,
+      showPreview: prefs.showPreview,
+      dndUntil,
+      me: viewer.memberId,
+      now: new Date(now),
+    };
+    return upserts.flatMap((stored) => {
+      const match = loaded.find(
+        (item) =>
+          item.message.conversationId === stored.event.conversationId &&
+          item.message.id === stored.event.messageId &&
+          item.message.sentAt.getTime() > at.since
+      );
+      return envelope(
+        deps,
+        match === undefined ? null : messageNotice(workspaceId, match, rules),
+        { ...at, seqs: { ...at.seqs, [workspaceId]: stored.seq } }
+      );
+    });
+  }).pipe(Effect.withSpan("Notices.messages"));
+
+export const reminderNotices = (
+  deps: NoticeStepDeps,
+  viewers: readonly Viewer[]
+) =>
+  Effect.gen(function* () {
+    const at = yield* Ref.get(deps.cursor);
+    const now = yield* Clock.currentTimeMillis;
+    yield* Ref.update(deps.cursor, (current) => ({
+      ...current,
+      remindersAt: now,
+    }));
+    const prefs = yield* deps.preferences.get(deps.session);
+    const due = yield* Effect.forEach(viewers, (viewer) =>
+      Effect.map(
+        deps.reads.reminders(viewer, new Date(at.remindersAt), new Date(now)),
+        (items) =>
+          items.map((item) => reminderNotice(viewer.workspace.id, item, prefs))
+      )
+    );
+    return due
+      .flat()
+      .flatMap((notice) =>
+        envelope(deps, notice, { ...at, remindersAt: notice.at.getTime() })
+      );
+  }).pipe(Effect.withSpan("Notices.reminders"));

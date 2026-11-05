@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { SortGlyph } from "@/components/tasks/sheet-icons";
+import { ToolSortGlyph } from "@/components/tasks/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TOOL } from "@/components/tasks/tool-class";
 import { clearSort, sortBy } from "@/tasks/view-edits";
@@ -18,12 +18,12 @@ export function SortMenu() {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
+        aria-label="Sort"
         className={TOOL}
         data-active={sorted === undefined ? undefined : ""}
         data-design="todo-tool"
       >
-        <SortGlyph />
-        Sort
+        <ToolSortGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-52">
         {source.fields.map((field) => (

@@ -1,3 +1,4 @@
+import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
 import {
   type HttpClient,
   type HttpClientError,
@@ -5,16 +6,13 @@ import {
   type HttpClientResponse,
 } from "@effect/platform";
 import {
-  Clock,
   Data,
-  Duration,
+  type Duration,
   Effect,
   ParseResult,
   Redacted,
-  Schedule,
   Schema,
 } from "effect";
-import { AuthRevoked, Transient } from "../domain/errors";
 import { TOKEN_REFRESH_FAILED } from "../domain/sync-resource";
 
 type TokenLookup<Id> = (
@@ -96,26 +94,6 @@ export const authorizedClient = <Id>(
       })
     );
 };
-
-/* Retry-After is either delay-seconds or an HTTP date. */
-export const retryAfter = (
-  header: string | undefined,
-  fallback: Duration.Duration
-) =>
-  Effect.map(Clock.currentTimeMillis, (now) => {
-    const seconds = Number(header);
-    if (Number.isFinite(seconds) && seconds > 0) {
-      return Duration.seconds(seconds);
-    }
-    const at = header === undefined ? Number.NaN : Date.parse(header);
-    return Number.isNaN(at) ? fallback : Duration.millis(Math.max(0, at - now));
-  });
-
-export const transientBackoff = (retries: number) =>
-  Schedule.exponential("200 millis").pipe(
-    Schedule.jittered,
-    Schedule.intersect(Schedule.recurs(retries))
-  );
 
 /* Token refresh failures are counted by the token policy, so retrying them
    would trip reauth several times faster. */

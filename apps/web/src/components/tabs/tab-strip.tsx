@@ -14,14 +14,13 @@ import { TabContextMenu } from "@/components/tabs/tab-context-menu";
 import { TabOverflowMenu } from "@/components/tabs/tab-overflow-menu";
 import { useTabView } from "@/components/tabs/tab-view";
 import {
-  isBlankTab,
-  type Section,
   shownRange,
   slotsBesideMenu,
   TAB_GAP,
   TAB_MIN_WIDTH,
   tabCapacity,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-layout";
+import { isBlankTab, type Section } from "@/tabs/tab-schema";
 import {
   hideBlankTab,
   openBlankTab,

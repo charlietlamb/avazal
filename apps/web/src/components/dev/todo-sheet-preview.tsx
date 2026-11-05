@@ -1,4 +1,5 @@
 import { PanelToaster } from "@avazal/ui/components/sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { membersById } from "@/chat/chat-directory";
 import { DirectoryBackendContext } from "@/chat/directory-backend";
@@ -13,19 +14,22 @@ import { todoSheetBackend } from "@/components/dev/todo-sheet-backend";
 import {
   TODO_SHEET_CHANNELS,
   TODO_SHEET_FILE,
+  TODO_SHEET_ME,
   TODO_SHEET_MEMBERS,
   TODO_SHEET_TODAY,
 } from "@/components/dev/todo-sheet-fixture";
+import { primeMessagePreview } from "@/components/dev/todo-sheet-messages";
 import {
   type TodoSheetBoard,
   todoSheetScene,
 } from "@/components/dev/todo-sheet-scenes";
 import { TasksTab } from "@/components/tasks/tasks-tab";
+import { rememberTodoPlace } from "@/tasks/todo-places";
 
 const [TEAM] = TODO_SHEET_CHANNELS;
 
-/* The 1184 × 796 sheet frame from the Paper boards, under the shell's 80px channel header. */
-const SHEET = { width: 1184, height: 796 } as const;
+/* Paper boards are 1176 × 620 with a 34px channel tab strip; the frame is the area under it. */
+const SHEET_HEIGHT = 586;
 
 const DIRECTORY: ChatDirectory = {
   capabilities: {
@@ -49,7 +53,7 @@ const DIRECTORY: ChatDirectory = {
   ),
   emoji: new Map(),
   historyDays: 90,
-  me: TODO_SHEET_MEMBERS[1]?.externalId ?? null,
+  me: TODO_SHEET_ME,
   members: membersById(TODO_SHEET_MEMBERS),
   now: TODO_SHEET_TODAY,
   orgs: [],
@@ -73,7 +77,17 @@ export function TodoSheetPreview({
 }: {
   readonly board: TodoSheetBoard;
 }) {
-  const [backend] = useState(() => todoSheetBackend(todoSheetScene(board)));
+  const scene = todoSheetScene(board);
+  const queryClient = useQueryClient();
+  const [backend] = useState(() => {
+    primeMessagePreview(queryClient);
+    rememberTodoPlace(TODO_SHEET_FILE, {
+      itemId: null,
+      scrollTop: 0,
+      tabId: scene.tab,
+    });
+    return todoSheetBackend(scene);
+  });
   if (TEAM === undefined) {
     return null;
   }
@@ -84,7 +98,7 @@ export function TodoSheetPreview({
           <main
             className="relative flex overflow-clip bg-panel"
             data-todo-sheet-frame=""
-            style={SHEET}
+            style={{ width: scene.width, height: SHEET_HEIGHT }}
           >
             <TasksTab conversation={TEAM} fileId={TODO_SHEET_FILE} />
             <PanelToaster />

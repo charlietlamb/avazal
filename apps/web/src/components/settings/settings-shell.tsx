@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet } from "@tanstack/react-router";
 import { SettingsFrame } from "@/components/settings/settings-frame";
-import { useSessionUser } from "@/lib/auth-client";
+import { useSessionUser } from "@/lib/auth-session-actions";
 import { inboxQuery } from "@/mail/mail-queries";
 import { DEFAULT_TAB } from "@/mail/tabs";
 

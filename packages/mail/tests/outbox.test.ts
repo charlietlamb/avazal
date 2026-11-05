@@ -1,10 +1,11 @@
 import { describe, expect } from "bun:test";
+import { delaySeconds } from "@avazal/jobs";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
-import { delaySeconds } from "@avazal/jobs";
+} from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import {
   Clock,
@@ -16,7 +17,6 @@ import {
   Schema,
   TestClock,
 } from "effect";
-import { MailAccountId } from "../src/domain/account";
 import { OutgoingEmail } from "../src/domain/outgoing";
 import { Outbox, OutboxLive } from "../src/services/outbox";
 import { OutboxConfigLive } from "../src/services/outbox-config";

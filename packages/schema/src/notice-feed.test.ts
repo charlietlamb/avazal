@@ -1,0 +1,139 @@
+import { describe, expect, test } from "bun:test";
+import {
+  Chunk,
+  Effect,
+  Fiber,
+  PubSub,
+  Stream,
+  TestClock,
+  TestContext,
+} from "effect";
+import { ConversationId } from "./chat-ids";
+import { encodeNoticeFrame, NOTICE_EVENT, type Notice } from "./notice";
+import { noticeFeed, parseSse } from "./notice-feed";
+
+const notice = (id: string): Notice => ({
+  id,
+  reason: "dm",
+  title: "Bob",
+  body: id,
+  path: "/chat",
+  place: { conversationId: ConversationId.make("chcv_dm"), threadRootId: null },
+  delivery: "native",
+  at: new Date("2026-11-05T10:00:00Z"),
+});
+
+const frame = (id: string) =>
+  `id: cursor-${id}\nevent: ${NOTICE_EVENT}\ndata: ${encodeNoticeFrame(notice(id))}\n\n`;
+
+const body = (chunks: readonly string[], stayOpen: boolean) =>
+  new ReadableStream<Uint8Array>({
+    start(controller) {
+      const encoder = new TextEncoder();
+      for (const chunk of chunks) {
+        controller.enqueue(encoder.encode(chunk));
+      }
+      if (!stayOpen) {
+        controller.close();
+      }
+    },
+  });
+
+const respond = (chunks: readonly string[], stayOpen = true) =>
+  new Response(body(chunks, stayOpen), {
+    headers: { "content-type": "text/event-stream" },
+  });
+
+const scripted = (responses: readonly (() => Response)[]) => {
+  const asked: (string | null)[] = [];
+  return {
+    asked,
+    connect: (lastEventId: string | null) => {
+      asked.push(lastEventId);
+      const next = responses[asked.length - 1] ?? (() => respond([]));
+      return Promise.resolve(next());
+    },
+  };
+};
+
+const ids = (notices: Chunk.Chunk<Notice>) =>
+  Chunk.toReadonlyArray(notices).map((item) => item.id);
+
+describe("noticeFeed", () => {
+  test("reconnects from the last id it saw, without loss and in order", async () => {
+    const server = scripted([
+      () => respond([": connected\n\n", frame("a"), frame("b")], false),
+      () => respond([frame("c")]),
+    ]);
+    const seen = await Effect.runPromise(
+      noticeFeed({ connect: server.connect, wake: Stream.never }).pipe(
+        Stream.take(3),
+        Stream.runCollect
+      )
+    );
+    expect(ids(seen)).toEqual(["a", "b", "c"]);
+    expect(server.asked).toEqual([null, "cursor-b"]);
+  });
+
+  test("keeps retrying while the endpoint is missing", async () => {
+    const server = scripted([
+      () => new Response("nope", { status: 404 }),
+      () => respond([frame("a")]),
+    ]);
+    const seen = await Effect.runPromise(
+      noticeFeed({ connect: server.connect, wake: Stream.never }).pipe(
+        Stream.take(1),
+        Stream.runCollect
+      )
+    );
+    expect(ids(seen)).toEqual(["a"]);
+    expect(server.asked).toEqual([null, null]);
+  });
+
+  test("a wake reconnects straight away from the last id", async () => {
+    const program = Effect.gen(function* () {
+      const wakes = yield* PubSub.unbounded<void>();
+      const server = scripted([
+        () => respond([frame("a")]),
+        () => respond([frame("b")]),
+      ]);
+      const feed = yield* noticeFeed({
+        connect: server.connect,
+        wake: Stream.fromPubSub(wakes),
+      }).pipe(Stream.take(2), Stream.runCollect, Effect.fork);
+      yield* Effect.sleep("50 millis");
+      yield* PubSub.publish(wakes, undefined);
+      const seen = yield* Fiber.join(feed);
+      return { seen: ids(seen), asked: server.asked };
+    });
+    expect(await Effect.runPromise(program)).toEqual({
+      seen: ["a", "b"],
+      asked: [null, "cursor-a"],
+    });
+  });
+
+  test("a silent connection is dropped and reopened", async () => {
+    const program = Effect.gen(function* () {
+      const server = scripted([() => respond([]), () => respond([frame("a")])]);
+      const feed = yield* noticeFeed({
+        connect: server.connect,
+        wake: Stream.never,
+      }).pipe(Stream.take(1), Stream.runCollect, Effect.fork);
+      yield* TestClock.adjust("16 seconds");
+      yield* TestClock.adjust("1 second");
+      return ids(yield* Fiber.join(feed));
+    }).pipe(Effect.provide(TestContext.TestContext));
+    expect(await Effect.runPromise(program)).toEqual(["a"]);
+  });
+});
+
+describe("parseSse", () => {
+  test("reads id, event and multi-line data, and ignores comments", () => {
+    expect(parseSse("id: 7\nevent: notice\ndata: a\ndata: b")).toEqual({
+      id: "7",
+      event: "notice",
+      data: "a\nb",
+    });
+    expect(parseSse(": ping")).toBeNull();
+  });
+});

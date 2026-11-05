@@ -10,9 +10,9 @@ import {
   rememberUser,
 } from "@/data/device-cache/remembered-user";
 import { desktop } from "@/lib/desktop";
-import { queryClient } from "@/lib/query-client";
 import { serverUrl } from "@/lib/server/server-url";
 import { type SessionResult, sessionOf, state } from "@/lib/session-state";
+import { queryClient } from "@/query-client";
 
 const SESSION_PATH = "/api/auth/get-session";
 const ACCESS_PATH = "/v1/access";

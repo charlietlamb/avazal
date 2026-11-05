@@ -1,7 +1,6 @@
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import type { ChangePage } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
-import type { ChatProviderError } from "@avazal/chat/errors";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   Array as Arr,
@@ -15,6 +14,7 @@ import {
   Stream,
 } from "effect";
 import { changePages } from "../domain/change-pages";
+import { drainUntil } from "../domain/drain-until";
 import { listedFor, unlistedMemberships } from "../domain/unlisted-memberships";
 import { ChatJobs } from "./chat-jobs";
 import { DirectorySync } from "./directory-sync";
@@ -51,40 +51,6 @@ export interface WorkspaceSyncShape {
 export class WorkspaceSync extends Context.Tag(
   "@avazal/chat-sync/WorkspaceSync"
 )<WorkspaceSync, WorkspaceSyncShape>() {}
-
-export const drainUntil = (
-  fetch: (
-    cursor: Option.Option<string>
-  ) => Effect.Effect<ChangePage, ChatProviderError>,
-  apply: (page: ChangePage) => Effect.Effect<void>,
-  from: Option.Option<string>,
-  deadlineMillis: number
-) => {
-  const step = (
-    cursor: Option.Option<string>,
-    progressed: boolean
-  ): Effect.Effect<Option.Option<string>, ChatProviderError> =>
-    fetch(cursor).pipe(
-      Effect.flatMap((page) =>
-        Effect.zipRight(
-          apply(page),
-          Option.match(page.next, {
-            onNone: () => Effect.succeedNone,
-            onSome: (next) =>
-              Effect.flatMap(Clock.currentTimeMillis, (now) =>
-                now >= deadlineMillis
-                  ? Effect.succeedSome(next)
-                  : step(Option.some(next), true)
-              ),
-          })
-        )
-      ),
-      Effect.catchTag("RateLimited", (error) =>
-        progressed ? Effect.succeed(cursor) : Effect.fail(error)
-      )
-    );
-  return step(from, false);
-};
 
 const targetsOf = (
   active: readonly SyncAccount[],

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { AuthRequestError } from "@/lib/auth-client";
+import { AuthRequestError } from "@/lib/auth-result";
 import { invitationProblem } from "@/settings/invitation-problem";
 
 const failed = (code: string | null, status = 403) =>

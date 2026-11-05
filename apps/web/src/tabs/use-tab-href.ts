@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { isChatPath, tabLocation } from "@/tabs/tab-location";
-import { isChatHomeTab, type OpenTab } from "@/tabs/tab-model";
+import { isChatHomeTab, type OpenTab } from "@/tabs/tab-schema";
 
 export function useTabHref() {
   const router = useRouter();

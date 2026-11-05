@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Effect, Logger } from "effect";
 import { unreachable } from "../src/http/api-errors";
 

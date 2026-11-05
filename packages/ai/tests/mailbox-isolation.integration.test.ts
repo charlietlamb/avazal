@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { googleSyncState, mailAccount } from "@avazal/db/schema";
-import { MailAccountId } from "@avazal/mail/account";
 import { MailStore } from "@avazal/mail/mail-store";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember } from "@avazal/testing/fixtures";
 import { Effect } from "effect";

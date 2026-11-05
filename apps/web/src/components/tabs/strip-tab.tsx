@@ -8,7 +8,7 @@ import {
   TAB,
   TAB_LINK,
 } from "@/components/tabs/tab-styles";
-import type { TabView } from "@/components/tabs/tab-view";
+import type { TabView } from "@/components/tabs/tab-views";
 
 export function StripTab({
   active,

@@ -1,6 +1,6 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, type Tx } from "@avazal/mail/event-log";
 import type { DraftId } from "@avazal/schema/mail-ai";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 
 export interface DraftRef {
   readonly accountId: MailAccountId;

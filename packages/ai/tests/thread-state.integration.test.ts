@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { ContactProjection } from "@avazal/contacts/contact-projection";
-import type { MailAccountId } from "@avazal/mail/account";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";

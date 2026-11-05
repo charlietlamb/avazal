@@ -1,4 +1,4 @@
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Effect, Option, type Stream } from "effect";
 import { cursorStream, nextCursor } from "./cursor-stream";
 

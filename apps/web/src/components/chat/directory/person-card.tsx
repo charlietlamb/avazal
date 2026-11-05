@@ -2,7 +2,7 @@ import type { ChatOrg, Member } from "@avazal/schema/chat";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { profileSearch } from "@/chat/chat-view";
+import { profileSearch } from "@/chat/chat-search-patches";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 
 const TAG =

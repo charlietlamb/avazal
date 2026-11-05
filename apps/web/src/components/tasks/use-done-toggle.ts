@@ -3,10 +3,7 @@ import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { useRef, useState } from "react";
-import {
-  DONE_TOAST_MS,
-  showDoneToast,
-} from "@/components/tasks/show-done-toast";
+import { showTodoToast, TODO_TOAST_MS } from "@/components/tasks/todo-toast";
 import { type DoneHolds, holdOf } from "@/tasks/done-holds";
 import { isTaskDone } from "@/tasks/task-done";
 
@@ -49,11 +46,12 @@ export function useDoneToggle({
     if (release.current !== null) {
       clearTimeout(release.current);
     }
-    release.current = setTimeout(() => setHolds(NO_HOLDS), DONE_TOAST_MS);
-    showDoneToast({
+    release.current = setTimeout(() => setHolds(NO_HOLDS), TODO_TOAST_MS);
+    showTodoToast({
+      action: { key: "Z", label: "Undo", run: () => set(!done) },
       id: `${TOAST_ID}:${task.id}`,
-      onUndo: () => set(!done),
       title: done ? "Moved to Completed" : "Back in Todo",
+      undo: true,
     });
   };
 

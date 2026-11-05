@@ -1,6 +1,4 @@
-import { Transient } from "@avazal/google-sync/errors";
 import { authorizedClient } from "@avazal/google-sync/google-api";
-import type { MailAccountId } from "@avazal/mail/account";
 import type { SyncCursor } from "@avazal/mail/cursor";
 import { CursorExpired } from "@avazal/mail/errors";
 import {
@@ -13,6 +11,8 @@ import {
 } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
 import type { MessageId } from "@avazal/mail/outgoing";
+import type { MailAccountId } from "@avazal/schema/mail-events";
+import { Transient } from "@avazal/schema/provider-errors";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Array as Arr,

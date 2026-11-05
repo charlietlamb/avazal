@@ -39,13 +39,16 @@ import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { KeyLifecycleLive } from "@avazal/keys/key-lifecycle-live";
 import { OrganizationDeletionLive } from "@avazal/keys/organization-keys";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
 import { mailEventsOf } from "@avazal/mail/testing/fake-gmail-account";
 import { scopesFor } from "@avazal/schema/deliverability";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import { UserId } from "@avazal/schema/principal";
 import { SlackConfig } from "@avazal/slack/config";
 import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";

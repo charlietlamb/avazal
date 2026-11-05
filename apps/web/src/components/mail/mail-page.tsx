@@ -1,7 +1,7 @@
 import type { OutboxId } from "@avazal/schema/outbox";
 import { MailScreen } from "@/components/mail/mail-screen";
 import { startGmailConnect } from "@/errors/show-error-toast";
-import { useSessionUser } from "@/lib/auth-client";
+import { useSessionUser } from "@/lib/auth-session-actions";
 import { useMailNavigate } from "@/mail/mail-navigation";
 import type { ComposeTarget } from "@/mail/mail-search";
 import type { MailView } from "@/mail/mail-view";

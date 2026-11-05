@@ -1,48 +1,46 @@
 import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import {
-  CaretDownGlyph,
   CaretRightGlyph,
+  SectionCaretGlyph,
 } from "@/components/tasks/sheet-icons";
-
-export const FULL_ROW = "flex h-full w-full items-center gap-2.5 pl-6";
-
-const LABEL = {
-  group: "font-semibold text-ink",
-  quiet: "font-medium text-ink-muted",
-} as const;
 
 export function GroupHeader({
   count,
   label,
+  lead,
   onToggle,
   open,
-  tone,
+  quiet,
 }: {
   readonly count: number;
   readonly label: string;
-  readonly onToggle: (() => void) | null;
+  readonly lead?: ReactNode;
+  readonly onToggle: () => void;
   readonly open: boolean;
-  readonly tone: keyof typeof LABEL;
+  readonly quiet: boolean;
 }) {
-  const Caret = open ? CaretDownGlyph : CaretRightGlyph;
   return (
     <button
       aria-expanded={open}
-      className={cn(
-        FULL_ROW,
-        "text-left outline-none focus-visible:bg-alpha-4"
-      )}
-      disabled={onToggle === null}
-      onClick={onToggle ?? undefined}
+      className="flex h-7.5 w-full items-center gap-2 bg-soft pl-4 text-left outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+      data-design="todo-group"
+      onClick={onToggle}
       type="button"
     >
-      <span className="flex w-3.5 shrink-0 justify-center text-icon">
-        <Caret />
+      <span className="flex text-ink-muted">
+        {open ? <SectionCaretGlyph /> : <CaretRightGlyph />}
       </span>
-      <span className={cn("truncate text-label leading-4.5", LABEL[tone])}>
+      {lead}
+      <span
+        className={cn(
+          "truncate font-medium text-label leading-4",
+          quiet ? "text-ink-muted" : "text-ink"
+        )}
+      >
         {label}
       </span>
-      <span className="text-ink-subtle text-label tabular-nums leading-4.5">
+      <span className="text-ink-faint text-xs tabular-nums leading-4">
         {count}
       </span>
     </button>

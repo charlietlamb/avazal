@@ -6,9 +6,10 @@ import type {
 import { queryOptions } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
+import { polled, STREAMED } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
-const TASKS_STALE_MS = 30_000;
+const TASKS_STALE_MS = 10_000;
 
 export interface TaskSourceKey {
   readonly conversationId: ConversationId;
@@ -22,25 +23,29 @@ export const tasksKey = ({
   fileId,
 }: TaskSourceKey) => chatKeys.tasks(workspaceId, conversationId, fileId);
 
-export const taskViewKey = (key: TaskSourceKey) =>
-  [...tasksKey(key), "view"] as const;
+export const taskViewKey = (key: TaskSourceKey, viewId: string) =>
+  [...tasksKey(key), "view", viewId] as const;
 
 export const tasksQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
   queryOptions({
     queryKey: tasksKey(key),
     queryFn: ({ signal }) =>
       backend.fetchTasks(key.conversationId, key.fileId, signal),
-    staleTime: TASKS_STALE_MS,
+    ...polled(TASKS_STALE_MS),
     retry: false,
     meta: INLINE_ERRORS,
   });
 
-export const taskViewQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
+export const taskViewQuery = (
+  backend: SurfacesBackend,
+  key: TaskSourceKey,
+  viewId: string
+) =>
   queryOptions({
-    queryKey: taskViewKey(key),
+    queryKey: taskViewKey(key, viewId),
     queryFn: ({ signal }) =>
-      backend.fetchTaskView(key.conversationId, key.fileId, signal),
-    staleTime: Number.POSITIVE_INFINITY,
+      backend.fetchTaskView(key.conversationId, key.fileId, viewId, signal),
+    ...STREAMED,
     retry: false,
     meta: INLINE_ERRORS,
   });
@@ -57,8 +62,33 @@ export const taskCommentsQuery = (
 ) =>
   queryOptions({
     queryKey: taskCommentsKey(key, itemId),
-    queryFn: ({ signal }) =>
-      backend.fetchTaskComments(key.conversationId, key.fileId, itemId, signal),
+    queryFn: async ({ signal }) => {
+      const fromServer = () =>
+        backend.fetchTaskComments(
+          key.conversationId,
+          key.fileId,
+          itemId,
+          signal
+        );
+      const thread =
+        key.workspaceId === null
+          ? null
+          : await backend.readTaskCommentThread(
+              key.workspaceId,
+              key.fileId,
+              itemId
+            );
+      return thread === null
+        ? fromServer()
+        : backend
+            .postTaskCommentThread(
+              key.conversationId,
+              key.fileId,
+              itemId,
+              thread
+            )
+            .catch(fromServer);
+    },
     staleTime: COMMENTS_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,

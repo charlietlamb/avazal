@@ -9,8 +9,8 @@ import {
 import { Postmaster } from "@avazal/deliverability/postmaster";
 import { statsDates } from "@avazal/deliverability/postmaster-records";
 import { GmailFake } from "@avazal/gmail-fake";
-import { toMailAccountId } from "@avazal/mail/account";
 import { scopesFor } from "@avazal/schema/deliverability";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import {
   browserSession,
   type Session,

@@ -9,9 +9,13 @@ export interface TabEntry {
   readonly panel: ConversationPanel;
 }
 
-export interface TabRow {
-  readonly inline: readonly TabEntry[];
-  readonly overflow: readonly TabEntry[];
+interface Keyed {
+  readonly key: string;
+}
+
+export interface TabRow<Entry extends Keyed = TabEntry> {
+  readonly inline: readonly Entry[];
+  readonly overflow: readonly Entry[];
 }
 
 const INLINE_TAB_LIMIT = 10;
@@ -93,11 +97,11 @@ export const conversationTabs = (
     : [MESSAGES, FILES, ...ordered];
 };
 
-export const tabRow = (
-  entries: readonly TabEntry[],
+export const tabRow = <Entry extends Keyed>(
+  entries: readonly Entry[],
   activeKey: string,
   limit = INLINE_TAB_LIMIT
-): TabRow => {
+): TabRow<Entry> => {
   if (entries.length <= limit) {
     return { inline: entries, overflow: [] };
   }
@@ -120,7 +124,7 @@ export interface TabFit {
   readonly widths: ReadonlyMap<string, number>;
 }
 
-const rowWidth = (row: TabRow, fit: TabFit) => {
+const rowWidth = <Entry extends Keyed>(row: TabRow<Entry>, fit: TabFit) => {
   const items = [
     ...row.inline.map((entry) => fit.widths.get(entry.key) ?? 0),
     ...(row.overflow.length === 0 ? [] : [fit.more]),
@@ -131,12 +135,12 @@ const rowWidth = (row: TabRow, fit: TabFit) => {
   );
 };
 
-export const fitTabRow = (
-  entries: readonly TabEntry[],
+export const fitTabRow = <Entry extends Keyed>(
+  entries: readonly Entry[],
   activeKey: string,
   fit: TabFit,
   limit = INLINE_TAB_LIMIT
-): TabRow => {
+): TabRow<Entry> => {
   const most = Math.min(entries.length, limit);
   for (let count = most; count > 1; count -= 1) {
     const row = tabRow(entries, activeKey, count);

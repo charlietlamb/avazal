@@ -1,4 +1,5 @@
 import { answerMentions } from "../agents";
+import { postComment } from "../list-comments";
 import { type FakePostInput, postMessage, sentBefore } from "../messages";
 import {
   flagParam,
@@ -62,6 +63,19 @@ const reaction = (
 
 export const chatMethods: MethodFamily = {
   "chat.postMessage": userMethod(({ state, params, now, emit }, caller) => {
+    const comment = postComment(state.workspace, now, {
+      channel: requiredParam(params, "channel"),
+      text: textParam(params, "text") ?? "",
+      threadTs: textParam(params, "thread_ts") ?? "",
+      user: caller.userId,
+    });
+    if (comment !== undefined) {
+      return {
+        channel: requiredParam(params, "channel"),
+        ts: comment.ts,
+        message: comment,
+      };
+    }
     const conversation = joinedConversation(
       state.workspace,
       requiredParam(params, "channel"),

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { authClient, unwrap } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
 import { fetchAiSettings } from "@/mail/drafts-api";
 import { fetchBillingAccount } from "@/settings/billing-api";
 import { fetchSchedulingPreferences } from "@/settings/scheduling-api";

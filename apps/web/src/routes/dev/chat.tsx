@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { panesOf } from "@/chat/chat-panes";
+import { validateChatSearch } from "@/chat/chat-search";
 import {
   type ChatSearch,
   type ChatSearchInput,
   chatView,
-  validateChatSearch,
 } from "@/chat/chat-view";
 import {
   type ComposerScene,

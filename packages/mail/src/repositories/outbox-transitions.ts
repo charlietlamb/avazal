@@ -1,9 +1,8 @@
 import { mailOutbox } from "@avazal/db/schema";
+import { type MailEvent, toMailAccountId } from "@avazal/schema/mail-events";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Effect, Option } from "effect";
-import { toMailAccountId } from "../domain/account";
-import type { MailEvent } from "../domain/events";
 import { appendEvents, type Tx } from "./events";
 import type { Lease, OutboxRepositoryShape } from "./outbox";
 import {

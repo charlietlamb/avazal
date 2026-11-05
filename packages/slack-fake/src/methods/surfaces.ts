@@ -1,4 +1,7 @@
 import { fileJson, visibleFileOf } from "../files";
+import { inApiOrder, listItemJson } from "../list-items";
+import { viewEdit } from "../list-view-writes";
+import { listViewsJson } from "../list-views";
 import {
   isRecord,
   jsonParam,
@@ -6,7 +9,7 @@ import {
   SlackError,
   textParam,
 } from "../params";
-import { bookmarkJson, bookmarksIn, listItemJson, listOf } from "../surfaces";
+import { bookmarkJson, bookmarksIn, listOf } from "../surfaces";
 import {
   type JsonObject,
   joinedConversation,
@@ -24,6 +27,7 @@ const VALUE_KEYS = [
   "date",
   "number",
   "checkbox",
+  "message",
 ] as const;
 
 const plainText = (value: unknown): string => {
@@ -161,9 +165,31 @@ export const surfacesMethods: MethodFamily = {
               filetype: "list",
               mode: "list",
               pretty_type: "List",
-              list_metadata: { schema: list.schema },
+              list_metadata: { schema: list.schema, ...listViewsJson(list) },
             },
     };
+  }),
+  "lists.views.create": userMethod(({ state, params }) => {
+    const list = listOf(state.workspace, requiredParam(params, "list_id"));
+    if (textParam(params, "type") !== "table") {
+      throw new SlackError({ code: "invalid_arguments" });
+    }
+    const id = `View${list.id.slice(2)}N${nextSequence(state.workspace)}`;
+    list.viewEdits.set(id, { ...viewEdit(list, params), created: true });
+    return { id };
+  }),
+  "lists.views.update": userMethod(({ state, params }) => {
+    const list = listOf(state.workspace, requiredParam(params, "list_id"));
+    const id = requiredParam(params, "id");
+    const known = listViewsJson(list).views.some((view) => view.id === id);
+    if (!known) {
+      throw new SlackError({ code: "invalid_view" });
+    }
+    list.viewEdits.set(id, {
+      ...list.viewEdits.get(id),
+      ...viewEdit(list, params),
+    });
+    return {};
   }),
   "slackLists.items.list": userMethod(({ state, params }) => {
     if (!state.workspace.surfaces.listsAllowed) {
@@ -171,7 +197,9 @@ export const surfacesMethods: MethodFamily = {
     }
     const list = listOf(state.workspace, requiredParam(params, "list_id"));
     return {
-      items: [...list.items.values()].map((item) => listItemJson(list, item)),
+      items: inApiOrder([...list.items.values()]).map((item) =>
+        listItemJson(list, item)
+      ),
       response_metadata: { next_cursor: "" },
     };
   }),

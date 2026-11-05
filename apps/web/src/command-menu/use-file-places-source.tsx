@@ -6,7 +6,7 @@ import { useCommandSource } from "@/command-menu/command-sources";
 import { recentPlaceKey } from "@/command-menu/recent-place-key";
 import { TabMarkIcon } from "@/components/shell/tab-mark-icon";
 import { documentsQuery } from "@/documents/documents-queries";
-import type { DocumentTab } from "@/tabs/tab-model";
+import type { DocumentTab } from "@/tabs/tab-schema";
 import { useOpenTab } from "@/tabs/use-open-tab";
 
 export function useFilePlacesSource() {

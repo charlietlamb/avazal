@@ -1,3 +1,4 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import {
   Cause,
   Context,
@@ -8,7 +9,6 @@ import {
   Layer,
   Option,
 } from "effect";
-import type { MailAccountId } from "../domain/account";
 import { MailProvider } from "../ports/mail-provider";
 import { MailAccounts } from "../repositories/mail-accounts";
 

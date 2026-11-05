@@ -1,7 +1,8 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { conversationUrl } from "@/chat/channel-admin";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 import { copyOrLog } from "@/chat/chat-toasts";
-import { type DetailsTab, patchChatSearch } from "@/chat/chat-view";
+import type { DetailsTab } from "@/chat/chat-view";
 
 export const copyConversationLink = (conversation: Conversation) =>
   copyOrLog(

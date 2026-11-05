@@ -3,7 +3,7 @@ import { Avatar } from "@avazal/ui/components/avatar";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { Link } from "@tanstack/react-router";
 import { firstName, memberSpeaker } from "@/chat/chat-directory";
-import { detailsSearch } from "@/chat/chat-view";
+import { detailsSearch } from "@/chat/chat-search-patches";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { IntroSection } from "@/components/chat/intro-section";

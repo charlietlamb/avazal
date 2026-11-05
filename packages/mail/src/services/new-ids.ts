@@ -1,6 +1,6 @@
 import { makeBrandedId, makeId } from "@avazal/ids";
+import { MailMessageId } from "@avazal/schema/mail-events";
 import { Effect } from "effect";
-import { MailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 
 export const newIdsFor = (headers: readonly ProviderMessage[]) =>

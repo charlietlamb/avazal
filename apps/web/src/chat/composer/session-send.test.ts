@@ -48,7 +48,7 @@ const harness = (answer: (input: unknown) => Promise<unknown>) => {
   const serverSends: OutboxEntry[] = [];
   const send = sendThroughSession({
     call: (_channel, input) => {
-      asked.push(input);
+      asked.push(input as DesktopCallRequest["sendSlackMessage"]);
       return answer(input);
     },
     target: () => ({ externalId: ExternalId.make("C1") }),

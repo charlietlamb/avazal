@@ -1,8 +1,8 @@
 import type { KeyScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import { GmailFake } from "@avazal/gmail-fake";
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailJobs } from "@avazal/mail/mail-jobs";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { eventually } from "@avazal/testing/eventually";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";

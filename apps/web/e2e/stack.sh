@@ -125,6 +125,8 @@ PIDS+=($!)
 wait_for "gmail fake" "curl -sf -m 10 $E2E_GMAIL_CONTROL_URL/healthz >/dev/null" 30
 
 if [ -n "$SLACK_PORT" ]; then
+  export SLACK_SIGNING_SECRET=e2e-slack-signing-secret
+  export SLACK_EVENTS_URL="http://127.0.0.1:$SERVER_PORT/webhooks/slack/events"
   offline bun run apps/server/scripts/e2e/stack-slack-fake.ts "$SLACK_PORT" "$SLACK_CONTROL_PORT" >"$WORK/slack.log" 2>&1 &
   PIDS+=($!)
   SLACK_URL="http://127.0.0.1:$SLACK_PORT"

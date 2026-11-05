@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { TabBar } from "@/components/tabs/tab-bar";
 import { sectionAtPath } from "@/settings/settings-sections";
-import { settingsTab } from "@/tabs/tab-model";
+import { settingsTab } from "@/tabs/tab-schema";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
 import { useTabActions } from "@/tabs/use-tab-actions";
 

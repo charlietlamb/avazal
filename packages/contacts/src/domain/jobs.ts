@@ -1,6 +1,5 @@
 import { dedupHash } from "@avazal/jobs/dedup-hash";
-import { MailAccountId } from "@avazal/mail/account";
-import { MailMessageId } from "@avazal/mail/events";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { Schema } from "effect";
 
 export const ContactJob = Schema.Union(

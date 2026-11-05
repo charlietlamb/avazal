@@ -183,6 +183,12 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return history(params);
       case "conversations.replies":
         return replies(params);
+      case "lists.views.create":
+        return ok({ id: "View0NEW" });
+      case "lists.views.update":
+        return params.id?.startsWith("View") === true
+          ? ok({})
+          : slackError("invalid_view");
       case "users.prefs.get":
         return options.prefs === undefined
           ? slackError("unknown_method")

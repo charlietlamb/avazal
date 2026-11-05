@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { RailSpace } from "@/components/shell/rail-spaces";
-import type { OpenTab } from "@/tabs/tab-model";
+import type { OpenTab } from "@/tabs/tab-schema";
 
 export type CommandMenuApp = "all" | RailSpace;
 

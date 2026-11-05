@@ -11,7 +11,7 @@ import { LISTED_VIEWS, type MailView, viewTitle } from "@/mail/mail-view";
 import { MOVE_TARGETS, TABS } from "@/mail/tabs";
 import { threadSender, threadSubject } from "@/mail/thread-row-text";
 import { threadTabOf } from "@/mail/thread-tab";
-import type { ThreadTab } from "@/tabs/tab-model";
+import type { ThreadTab } from "@/tabs/tab-schema";
 
 export type ActionIcon =
   | "compose"

@@ -1,6 +1,8 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { authClient, unwrap, useSessionUser } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
+import { useSessionUser } from "@/lib/auth-session-actions";
 import { invitationProblem } from "@/settings/invitation-problem";
 
 const invitationQuery = (invitationId: string) =>

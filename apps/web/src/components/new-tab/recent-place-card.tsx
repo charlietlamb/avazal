@@ -8,7 +8,7 @@ import { DocumentPreview } from "@/components/new-tab/document-preview";
 import { MailPreview } from "@/components/new-tab/mail-preview";
 import { PlacePreview } from "@/components/new-tab/place-preview";
 import { RecentCard } from "@/components/new-tab/recent-card";
-import type { TabView } from "@/components/tabs/tab-view";
+import type { TabView } from "@/components/tabs/tab-views";
 import { documentQuery } from "@/documents/documents-queries";
 import { threadQuery } from "@/mail/mail-queries";
 import { recentPlaceKind } from "@/tabs/recent-place-kind";
@@ -19,7 +19,7 @@ import {
   isDocumentTab,
   isThreadTab,
   type ThreadTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 
 const PLACE_DESCRIPTIONS: Readonly<Record<string, string>> = {
   drafts: "Emails you haven't sent yet",

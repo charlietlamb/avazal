@@ -1,31 +1,37 @@
-import {
-  EMPTY_VALUE,
-  type FieldKind,
-  type FieldValue,
-  type Task,
-  type TaskField,
+import type {
+  FieldKind,
+  FieldValue,
+  Task,
+  TaskField,
 } from "@avazal/schema/tasks";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentType } from "react";
-import type { CellLook } from "@/components/tasks/cell-look";
+import { CellInput } from "@/components/tasks/cell-input";
+import { type CellLook, EDITING } from "@/components/tasks/cell-look";
 import { CheckboxEditor } from "@/components/tasks/checkbox-editor";
 import { ChoiceEditor } from "@/components/tasks/choice-editor";
+import { DateEditor } from "@/components/tasks/date-editor";
 import type { EditorProps } from "@/components/tasks/editor-props";
 import { FieldView } from "@/components/tasks/field-view";
-import { InlineEditor } from "@/components/tasks/inline-editor";
+import { MessageCell } from "@/components/tasks/message-cell";
 import { PersonEditor } from "@/components/tasks/person-editor";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { useCellEdit } from "@/components/tasks/use-cell-edit";
+import { cellKey } from "@/tasks/cell-focus";
 import { isTaskDone } from "@/tasks/task-done";
 import { isInputKind } from "@/tasks/value-input";
 
 const HINTS: Partial<Record<FieldKind, string>> = {
   Person: "Assign",
   Date: "Set date",
+  Ref: "Add link",
 };
 
 const EDITORS: Partial<Record<FieldKind, ComponentType<EditorProps>>> = {
   Choice: ChoiceEditor,
   Person: PersonEditor,
   Checkbox: CheckboxEditor,
+  Date: DateEditor,
 };
 
 const blank = (value: FieldValue, field: TaskField) =>
@@ -42,11 +48,14 @@ export function FieldCell({
   readonly look: CellLook;
   readonly task: Task;
 }) {
-  const { doneField, editing, save, setEditing, today } = useTasks();
-  const value = task.values[field.id] ?? EMPTY_VALUE;
+  const { doneField, save, today } = useTasks();
+  const { active, commit, initial, start, value } = useCellEdit(task, field);
   const empty = blank(value, field);
-  const view = empty ? (
+  const hint = (
     <span className={look.hint}>{HINTS[field.type._tag] ?? "Add"}</span>
+  );
+  const view = empty ? (
+    hint
   ) : (
     <FieldView
       context={{
@@ -60,23 +69,33 @@ export function FieldCell({
     />
   );
   const kind = field.type._tag;
-  const Editor = EDITORS[kind];
-  const onSave = (next: FieldValue) => save(task.id, field.id, next);
-
+  const cell = cellKey(task.id, field.id);
+  if (kind === "Ref") {
+    return (
+      <MessageCell design={design} field={field} look={look} task={task} />
+    );
+  }
   if (!field.editable) {
     return (
-      <span className={look.lane} data-design={design}>
+      <span
+        className={look.lane}
+        data-cell={cell}
+        data-design={design}
+        tabIndex={-1}
+      >
         {empty ? null : view}
       </span>
     );
   }
+  const Editor = EDITORS[kind];
   if (Editor !== undefined) {
     return (
       <Editor
+        cell={cell}
         design={design}
         field={field}
         lane={look.lane}
-        save={onSave}
+        save={(next) => save(task.id, field.id, next)}
         value={value}
         view={view}
       />
@@ -84,32 +103,42 @@ export function FieldCell({
   }
   if (!isInputKind(kind)) {
     return (
-      <span className={look.lane} data-design={design}>
+      <span
+        className={look.lane}
+        data-cell={cell}
+        data-design={design}
+        tabIndex={-1}
+      >
         {view}
       </span>
     );
   }
-  if (editing?.itemId === task.id && editing.fieldId === field.id) {
+  if (active && look.place === "pane") {
     return (
-      <InlineEditor
-        design={design}
-        kind={kind}
-        lane={look.lane}
-        onCancel={() => setEditing(null)}
-        onSave={(next) => {
-          onSave(next);
-          setEditing(null);
-        }}
-        value={value}
-        year={Number(today.slice(0, 4))}
-      />
+      <span className={cn(look.lane, "items-start")} data-design={design}>
+        <CellInput
+          className="text-ink-body leading-5"
+          initial={initial}
+          label={field.name}
+          onExit={commit(kind)}
+          wrap
+        />
+      </span>
+    );
+  }
+  if (active) {
+    return (
+      <span className={cn(look.lane, EDITING)} data-design={design}>
+        <CellInput initial={initial} label={field.name} onExit={commit(kind)} />
+      </span>
     );
   }
   return (
     <button
       className={look.lane}
+      data-cell={cell}
       data-design={design}
-      onClick={() => setEditing({ itemId: task.id, fieldId: field.id })}
+      onClick={start}
       type="button"
     >
       {view}

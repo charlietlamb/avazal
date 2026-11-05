@@ -2,7 +2,8 @@ import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { Attachment, TaskPreview } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { fieldWithRole } from "@avazal/schema/tasks";
-import { type ChatSearchInput, validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
+import type { ChatSearchInput } from "@/chat/chat-view";
 import { taskItemParam } from "@/chat/task-item";
 
 const UNTITLED = "Untitled";

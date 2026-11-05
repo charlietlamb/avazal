@@ -2,12 +2,12 @@ import {
   fieldWithRole,
   type Task,
   type TaskField,
-  type TaskSort,
+  TaskFilter,
   type TaskSource,
   type TaskView,
 } from "@avazal/schema/tasks";
-import { isCompletedOpen } from "@/tasks/completed-section";
-import { type DoneHolds, sectionOf, updatedRank } from "@/tasks/done-holds";
+import { Schema } from "effect";
+import type { DoneHolds } from "@/tasks/done-holds";
 import {
   compareKeys,
   type FieldKey,
@@ -15,7 +15,9 @@ import {
   type NameOf,
 } from "@/tasks/field-keys";
 import { matchesFilter } from "@/tasks/filter-match";
-import { isTaskDone } from "@/tasks/task-done";
+import type { ViewTab } from "@/tasks/list-views";
+import { inTabSection, tabFilters, withViewer } from "@/tasks/tab-filter";
+import { bySlackPosition, bySorts, newestFirst } from "@/tasks/task-order";
 
 interface TaskGroup {
   readonly collapsed: boolean;
@@ -24,30 +26,37 @@ interface TaskGroup {
   readonly tasks: readonly Task[];
 }
 
-interface CompletedSection {
-  readonly forced: boolean;
-  readonly open: boolean;
-  readonly tasks: readonly Task[];
-}
-
 export interface AppliedView {
-  readonly completed: CompletedSection | null;
-  readonly done: number;
+  readonly counts: ReadonlyMap<string, number>;
   readonly fields: readonly TaskField[];
   readonly grouped: boolean;
   readonly groups: readonly TaskGroup[];
-  readonly open: number;
+  readonly hiddenFields: readonly TaskField[];
+  readonly nothingOpen: boolean;
   readonly ordered: readonly Task[];
   readonly shown: number;
   readonly total: number;
 }
 
+export interface ApplyInput {
+  readonly holds: DoneHolds;
+  readonly me: string | null;
+  readonly nameOf: NameOf;
+  readonly search: string;
+  readonly source: TaskSource;
+  readonly tab: ViewTab;
+  readonly tabs: readonly ViewTab[];
+  readonly view: TaskView;
+}
+
+const NO_HOLDS: DoneHolds = new Map();
+
+const sameFilter = Schema.equivalence(TaskFilter);
+
 interface Bucket {
   readonly key: FieldKey | undefined;
   readonly tasks: Task[];
 }
-
-const NO_HOLDS: DoneHolds = new Map();
 
 const bucketsOf = (
   tasks: readonly Task[],
@@ -69,13 +78,17 @@ const byPresence = (left: Bucket, right: Bucket) =>
 
 const byKey = (left: Bucket, right: Bucket) => compareKeys(left.key, right.key);
 
-export function applyView(
-  source: TaskSource,
-  view: TaskView,
-  search: string,
-  nameOf: NameOf,
-  holds: DoneHolds = NO_HOLDS
-): AppliedView {
+const columnOrder = (source: TaskSource, tab: ViewTab) => {
+  const order = new Map(
+    (tab.slack?.columns ?? []).map((column, index) => [column.fieldId, index])
+  );
+  const rank = (field: TaskField) =>
+    order.get(field.id) ?? source.fields.indexOf(field) + order.size;
+  return source.fields.toSorted((left, right) => rank(left) - rank(right));
+};
+
+export function applyView(input: ApplyInput): AppliedView {
+  const { holds, me, nameOf, search, source, tab, tabs, view } = input;
   const byId = new Map(source.fields.map((field) => [field.id, field]));
   const doneField = fieldWithRole(source.fields, "done");
   const keys = (task: Task, field: TaskField) =>
@@ -84,51 +97,57 @@ export function applyView(
     const field = byId.get(fieldId);
     return field === undefined ? undefined : keys(task, field)[0];
   };
-
-  const fields = source.fields.filter(
-    (field) =>
-      field.role === "title" ||
-      (field.role !== "done" && !view.hidden.includes(field.id))
+  const ordered = columnOrder(source, tab).filter(
+    (field) => field.role !== "done"
+  );
+  const fields = ordered.filter(
+    (field) => field.role === "title" || !view.hidden.includes(field.id)
   );
   const needle = search.trim().toLowerCase();
-  const passes = (task: Task) =>
-    view.filters.every((filter) => {
+  const passes = (filters: readonly TaskFilter[]) => (task: Task) =>
+    filters.every((filter) => {
       const field = byId.get(filter.fieldId);
-      return field === undefined || matchesFilter(filter.op, keys(task, field));
-    }) &&
-    (needle === "" ||
-      fields.some((field) =>
-        keys(task, field).some((key) =>
-          key.label.toLowerCase().includes(needle)
-        )
-      ));
-  const bySorts = (sorts: readonly TaskSort[]) => (left: Task, right: Task) => {
-    for (const sort of sorts) {
-      const leftKey = firstKey(left, sort.fieldId);
-      const rightKey = firstKey(right, sort.fieldId);
-      const order = compareKeys(leftKey, rightKey);
-      if (order !== 0) {
-        const empty = leftKey === undefined || rightKey === undefined;
-        return sort.direction === "asc" || empty ? order : -order;
-      }
-    }
-    return 0;
+      return (
+        field === undefined ||
+        matchesFilter(withViewer(filter, me).op, keys(task, field))
+      );
+    });
+  const searched = (task: Task) =>
+    needle === "" ||
+    fields.some((field) =>
+      keys(task, field).some((key) => key.label.toLowerCase().includes(needle))
+    );
+  /* The open view carries its Slack filters as chips; other tabs count with their own Slack filters plus what was added here. */
+  const added = view.filters.filter(
+    (filter) =>
+      !(tab.slack?.filters ?? []).some((own) => sameFilter(own, filter))
+  );
+  const matches = (task: Task) => passes(view.filters)(task) && searched(task);
+  const counted = (candidate: ViewTab) => {
+    const section = inTabSection(candidate, doneField, NO_HOLDS);
+    const own = passes(
+      candidate.id === tab.id ? view.filters : tabFilters(candidate, me)
+    );
+    const extra = passes(candidate.id === tab.id ? [] : added);
+    return (task: Task) =>
+      section(task) && own(task) && extra(task) && searched(task);
   };
-
-  const shown = source.tasks
-    .filter((task) => passes(task) || holds.has(task.id))
-    .toSorted(bySorts(view.sorts));
-  const isDone = (task: Task) => sectionOf(task, doneField, holds) === "done";
-  const openTasks = shown.filter((task) => !isDone(task));
-  const doneTasks =
-    doneField === undefined
-      ? []
-      : shown
-          .filter(isDone)
-          .toSorted(
-            (left, right) =>
-              updatedRank(right, holds) - updatedRank(left, holds)
-          );
+  const counts = new Map(
+    tabs.map((candidate) => {
+      const member = counted(candidate);
+      return [candidate.id, source.tasks.filter(member).length] as const;
+    })
+  );
+  const apiIndex = new Map(source.tasks.map((task, index) => [task.id, index]));
+  const total = source.tasks.filter(inTabSection(tab, doneField, holds));
+  const natural =
+    tab.preset === "completed"
+      ? newestFirst(holds)
+      : bySlackPosition(tab.slack?.id ?? null, apiIndex);
+  const shown = total
+    .filter((task) => matches(task) || holds.has(task.id))
+    .toSorted(natural)
+    .toSorted(bySorts(view.sorts, firstKey));
   const group = (
     key: string | null,
     label: string,
@@ -142,8 +161,8 @@ export function applyView(
   const groupField = view.groupBy === null ? undefined : byId.get(view.groupBy);
   const groups =
     groupField === undefined
-      ? [group(null, source.title, openTasks)]
-      : bucketsOf(openTasks, (task) => keys(task, groupField)[0])
+      ? [group(null, source.title, shown)]
+      : bucketsOf(shown, (task) => keys(task, groupField)[0])
           .toSorted(groupField.type._tag === "Person" ? byPresence : byKey)
           .map((bucket) =>
             group(
@@ -152,26 +171,21 @@ export function applyView(
               bucket.tasks
             )
           );
-  const forced = openTasks.length === 0 && doneTasks.length > 0;
-  const actuallyDone = source.tasks.filter((task) =>
-    isTaskDone(task, doneField)
-  ).length;
+  const everything = source.tasks.length;
   return {
-    completed:
-      doneField === undefined
-        ? null
-        : {
-            forced,
-            open: forced || isCompletedOpen(view),
-            tasks: doneTasks,
-          },
-    done: actuallyDone,
+    counts,
     fields,
     grouped: groupField !== undefined,
     groups,
-    open: source.tasks.length - actuallyDone,
-    ordered: [...groups.flatMap((entry) => entry.tasks), ...doneTasks],
+    hiddenFields: ordered.filter((field) => view.hidden.includes(field.id)),
+    nothingOpen:
+      tab.preset === "open" &&
+      shown.length === 0 &&
+      everything > 0 &&
+      view.filters.length === 0 &&
+      needle === "",
+    ordered: groups.flatMap((entry) => (entry.collapsed ? [] : entry.tasks)),
     shown: shown.length,
-    total: source.tasks.length,
+    total: total.length,
   };
 }

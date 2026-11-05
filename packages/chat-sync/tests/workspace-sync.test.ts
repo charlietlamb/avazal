@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import type { ChangePage } from "@avazal/chat/chat-provider";
-import { RateLimited } from "@avazal/google-sync/errors";
+import { RateLimited } from "@avazal/schema/provider-errors";
 import { Duration, Effect, Option, Ref, TestClock, TestContext } from "effect";
-import { drainUntil, MEMBERS_SLICE } from "../src/services/workspace-sync";
+import { drainUntil } from "../src/domain/drain-until";
+import { MEMBERS_SLICE } from "../src/services/workspace-sync";
 
 const PAGES = 6;
 const pageGap = Duration.millis(Duration.toMillis(MEMBERS_SLICE) / 3);

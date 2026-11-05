@@ -2,6 +2,7 @@ import type { FieldValue, TaskField } from "@avazal/schema/tasks";
 import type { ReactNode } from "react";
 
 export interface EditorProps {
+  readonly cell?: string;
   readonly design: string | undefined;
   readonly field: TaskField;
   readonly lane: string;

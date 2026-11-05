@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
+import type { ChatView } from "@/chat/chat-view";
 import { patchSearch } from "@/mail/mail-navigation";
 import {
   isChatPath,
@@ -14,7 +15,7 @@ import {
   isChatHomeTab,
   isChatTab,
   type OpenTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 import { showBlankTab } from "@/tabs/tab-store";
 
 const chatRoute = (

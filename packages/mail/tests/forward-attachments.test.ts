@@ -1,8 +1,8 @@
 import { describe, expect } from "bun:test";
 import type { Attachment } from "@avazal/schema/attachment";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer, Schema } from "effect";
-import { MailAccountId } from "../src/domain/account";
 import { OutgoingEmail } from "../src/domain/outgoing";
 import { AttachmentStore } from "../src/services/attachment-store";
 import {

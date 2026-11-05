@@ -1,8 +1,8 @@
 import type { Database } from "@avazal/db/client";
 import { mailClassification, mailMessage } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
 import type { Classification, LabelProbability } from "@avazal/schema/mail-ai";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { eq } from "drizzle-orm";
 import { supersedes } from "../domain/supersedes";
 import { classifiedEvent, replaceAssignments } from "./label-assignments";

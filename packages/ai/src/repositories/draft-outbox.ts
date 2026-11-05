@@ -1,11 +1,14 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailDraft } from "@avazal/db/schema";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { lockAccount, type RunEffect } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
 import type { DraftId, DraftRecipients } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { OutboxId } from "@avazal/schema/outbox";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect } from "effect";

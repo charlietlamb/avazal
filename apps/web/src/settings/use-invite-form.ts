@@ -1,7 +1,8 @@
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { AuthRequestError, authClient, unwrap } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { AuthRequestError, unwrap } from "@/lib/auth-result";
 import { isInviteRole } from "@/settings/invite-form";
 import type { InviteRole } from "@/settings/member-access";
 import { fullOrganizationQuery } from "@/settings/settings-queries";

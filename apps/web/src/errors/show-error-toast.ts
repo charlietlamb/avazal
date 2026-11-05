@@ -9,14 +9,14 @@ import {
   type ErrorToast,
   errorToast,
 } from "@/errors/error-copy";
+import { connectGmail } from "@/lib/auth-linking";
 import {
   addAccount,
-  connectGmail,
   signInWithGoogle,
   signOut,
   signOutAll,
   switchAccount,
-} from "@/lib/auth-client";
+} from "@/lib/auth-session-actions";
 import { updatePermissions } from "@/settings/update-permissions";
 
 const attempt = (task: () => Promise<unknown>) => {

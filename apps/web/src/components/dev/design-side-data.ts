@@ -7,7 +7,7 @@ import { Schema } from "effect";
 import { DESIGN_THREADS } from "@/components/dev/design-fixtures";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
 import type { DeviceSession } from "@/lib/device-accounts";
-import type { ThreadTab } from "@/tabs/tab-model";
+import type { ThreadTab } from "@/tabs/tab-schema";
 
 const email = Schema.decodeSync(EmailAddress);
 

@@ -1,4 +1,4 @@
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Effect, Layer } from "effect";
 import { MailProvider, type ProviderMailbox } from "../src/ports/mail-provider";
 

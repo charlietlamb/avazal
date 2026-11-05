@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { chatRateBudget } from "@avazal/db/schema";
-import { RateLimited } from "@avazal/google-sync/errors";
+import { RateLimited } from "@avazal/schema/provider-errors";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 

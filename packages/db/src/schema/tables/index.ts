@@ -33,5 +33,6 @@ export * from "../mail/recipient-suppressions";
 export * from "../mail/sending-domains";
 export * from "../mail/sync-states";
 export * from "../mail/threads";
+export * from "../maintenance/runs";
 export * from "../scheduling/holds";
 export * from "../scheduling/preferences";

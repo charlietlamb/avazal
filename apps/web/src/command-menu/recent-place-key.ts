@@ -1,5 +1,5 @@
 import type { RecentPlace } from "@/command-menu/recent-places";
-import { isChatTab, isThreadTab } from "@/tabs/tab-model";
+import { isChatTab, isThreadTab } from "@/tabs/tab-schema";
 
 export const conversationKey = (id: string) => `conversation:${id}`;
 

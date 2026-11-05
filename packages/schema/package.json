@@ -28,6 +28,8 @@
     "./desktop": "./src/desktop.ts",
     "./desktop-bridge": "./src/desktop-bridge.ts",
     "./email-domain": "./src/email-domain.ts",
+    "./desktop-slack-list-comments": "./src/desktop-slack-list-comments.ts",
+    "./desktop-slack-list-views": "./src/desktop-slack-list-views.ts",
     "./desktop-slack-send": "./src/desktop-slack-send.ts",
     "./errors": "./src/errors.ts",
     "./outbox": "./src/outbox.ts",
@@ -65,6 +67,9 @@
     "./chat-ids": "./src/chat-ids.ts",
     "./chat-message": "./src/chat-message.ts",
     "./chat-rich-text": "./src/chat-rich-text.ts",
+    "./emoji-text": "./src/emoji-text.ts",
+    "./notice": "./src/notice.ts",
+    "./notice-feed": "./src/notice-feed.ts",
     "./search-query": "./src/search-query.ts",
     "./search-text": "./src/search-text.ts",
     "./principal": "./src/principal.ts",
@@ -90,7 +95,10 @@
     "./refs/parsers/gmail": "./src/refs/parsers/gmail.ts",
     "./refs/parsers/google-calendar": "./src/refs/parsers/google-calendar.ts",
     "./refs/parsers/slack": "./src/refs/parsers/slack.ts",
-    "./refs/title-match": "./src/refs/title-match.ts"
+    "./refs/title-match": "./src/refs/title-match.ts",
+    "./provider-errors": "./src/provider-errors.ts",
+    "./provider-retry": "./src/provider-retry.ts",
+    "./mail-events": "./src/mail-events.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

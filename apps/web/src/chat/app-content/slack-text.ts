@@ -1,8 +1,8 @@
 import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
 import { blockInlines, plainRichText } from "@avazal/schema/chat-rich-text";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { Schema } from "effect";
-import { shortcodeText } from "@/chat/emoji";
 
 export const TextObject = Schema.Struct({
   type: Schema.Literal("plain_text", "mrkdwn"),

@@ -1,4 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { Avatar } from "@avazal/ui/components/avatar";
 import { Button } from "@avazal/ui/components/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
@@ -10,7 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
-import { shortcodeText } from "@/chat/emoji";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
 import { ChatAvatar } from "@/components/chat/chat-avatar";

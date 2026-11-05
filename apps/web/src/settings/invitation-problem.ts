@@ -1,4 +1,4 @@
-import { AuthRequestError } from "@/lib/auth-client";
+import { AuthRequestError } from "@/lib/auth-result";
 
 export interface InvitationProblem {
   readonly description: string;

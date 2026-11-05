@@ -1,5 +1,5 @@
-import { MailAccountId } from "@avazal/mail/account";
 import { FailureClass, HealthItem } from "@avazal/schema/deliverability";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { OutboxId } from "@avazal/schema/outbox";
 import { Schema } from "effect";
 import { PostmasterRecord } from "./postmaster";

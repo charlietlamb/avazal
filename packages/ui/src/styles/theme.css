@@ -91,6 +91,7 @@
   --color-tab-updates: var(--category-updates);
   --color-tab-other: var(--ink-ghost);
   --color-chip: var(--chip);
+  --color-soft: var(--soft);
   --color-edge: var(--edge);
   --color-chip-ai: var(--chip-ai);
   --color-chip-ai-ink: var(--chip-ai-ink);
@@ -514,6 +515,7 @@
   --avatar-edge:
     inset 0 0 0 1px rgb(15 23 42 / 8%), inset 0 1px 0 rgb(255 255 255 / 18%);
   --chip: rgb(15 23 42 / 5%);
+  --soft: rgb(15 23 42 / 5%);
   --edge: rgb(15 23 42 / 12%);
   --chip-ai: rgb(18 0 255 / 7%);
   --chip-ai-ink: #3a2fd6;
@@ -683,6 +685,7 @@
   --avatar-ink: rgb(255 255 255 / 92%);
   --avatar-edge: inset 0 0 0 1px rgb(255 255 255 / 10%);
   --chip: rgb(255 255 255 / 6%);
+  --soft: rgb(255 255 255 / 5%);
   --edge: rgb(255 255 255 / 18%);
   --chip-ai: rgb(110 123 255 / 12%);
   --chip-ai-ink: #a9b1ff;

@@ -61,6 +61,7 @@ export const mailDraft = pgTable(
       table.statusTag,
       DraftStatusTag.literals
     ),
+    index("mail_drafts_account_idx").on(table.accountId),
     index("mail_drafts_message_idx").on(table.messageId),
     index("mail_drafts_outbox_idx").on(table.outboxId),
   ]

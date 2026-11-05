@@ -1,48 +1,11 @@
 import { cn } from "@avazal/ui/lib/utils";
 
-/* Widths and gaps from Paper "Todo sheet" T5, so the loading rows read as varied text. */
-const ROWS = [
-  [420, 1, 1, 1],
-  [372, 1, 1, 1],
-  [250, 0, 1, 1],
-  [330, 1, 1, 0],
-  [398, 1, 1, 1],
-  [296, 0, 1, 1],
-  [350, 1, 1, 1],
-  [280, 0, 1, 1],
-  [210, 1, 1, 1],
-  [240, 0, 1, 0],
-  [300, 1, 0, 1],
-  [322, 1, 1, 1],
-  [286, 0, 1, 0],
-  [150, 1, 0, 0],
-  [196, 0, 1, 1],
-  [338, 0, 1, 1],
-] as const;
+/* Title bar widths from board 06, as a share of the title text lane. */
+const TITLE_SHARES = [58, 74, 46, 30, 80, 66, 52, 70] as const;
 
-export const SKELETON_ROWS = ROWS.length;
+export const SKELETON_ROWS = TITLE_SHARES.length;
 
-const LANE_BARS: Readonly<Record<string, readonly [number, number, number]>> = {
-  due: [1, 40, 10],
-  priority: [2, 52, 10],
-  message: [3, 64, 20],
-};
-
-function Bar({
-  height,
-  width,
-}: {
-  readonly height: number;
-  readonly width: number;
-}) {
-  return (
-    <span
-      className="shrink-0 rounded-tile bg-alpha-4"
-      data-design="todo-skeleton"
-      style={{ width, height }}
-    />
-  );
-}
+const BAR = "h-2.5 shrink-0 rounded-tile bg-chip";
 
 export function SkeletonTitle({
   check,
@@ -51,45 +14,41 @@ export function SkeletonTitle({
   readonly check: boolean;
   readonly index: number;
 }) {
-  const [width] = ROWS[index % ROWS.length] ?? ROWS[0];
+  const share = TITLE_SHARES[index % SKELETON_ROWS] ?? TITLE_SHARES[0];
   return (
-    <span className="flex h-full min-w-0 flex-1 items-center gap-2.5 overflow-hidden pr-2 pl-6">
+    <span
+      className={cn(
+        "flex h-8 min-w-0 flex-1 items-center",
+        check ? "pl-3.5" : "pl-6"
+      )}
+      data-design="todo-skeleton"
+    >
       {check ? (
-        <span className="size-3.5 shrink-0 rounded-full bg-alpha-4" />
+        <span className="size-3.5 shrink-0 rounded-full bg-chip" />
       ) : null}
-      <Bar height={10} width={width} />
+      <span className="flex min-w-0 flex-1 pr-1.5 pl-2.5">
+        <span className={BAR} style={{ width: `${share}%` }} />
+      </span>
     </span>
   );
 }
 
+const LANE_BAR: Readonly<Record<string, (index: number) => number | null>> = {
+  assignee: () => 92,
+  due: (index) => (index % 3 === 0 ? 44 : null),
+};
+
 export function SkeletonLane({
   index,
   lane,
-  last,
 }: {
   readonly index: number;
   readonly lane: string;
-  readonly last: boolean;
 }) {
-  const row = ROWS[index % ROWS.length] ?? ROWS[0];
-  const bar = LANE_BARS[lane];
-  const shown = bar === undefined || row[bar[0]] === 1;
+  const width = LANE_BAR[lane]?.(index) ?? null;
   return (
-    <span
-      className={cn(
-        "flex h-full w-full min-w-0 items-center gap-1.5 overflow-hidden pl-3",
-        last ? "pr-6" : "pr-3"
-      )}
-    >
-      {lane === "assignee" ? (
-        <>
-          <Bar height={18} width={18} />
-          <Bar height={10} width={84} />
-        </>
-      ) : null}
-      {bar !== undefined && shown ? (
-        <Bar height={bar[2]} width={bar[1]} />
-      ) : null}
+    <span className="flex h-8 w-full items-center px-3">
+      {width === null ? null : <span className={BAR} style={{ width }} />}
     </span>
   );
 }

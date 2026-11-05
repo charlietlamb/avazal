@@ -2,9 +2,9 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-api";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { type DayGroup, groupByDay } from "@/chat/chat-time";
 import type { ChatView } from "@/chat/chat-view";
-import { shortcodeText } from "@/chat/emoji";
 import { placeholderActivity } from "@/chat/placeholders";
 
 export interface ThreadRowModel {

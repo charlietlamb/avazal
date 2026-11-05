@@ -1,7 +1,11 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { TaskCommentCreate, TaskComments } from "@avazal/schema/task-comments";
+import {
+  TaskCommentCreate,
+  TaskComments,
+  TaskCommentThread,
+} from "@avazal/schema/task-comments";
 import {
   Task,
   TaskCreate,
@@ -16,6 +20,7 @@ const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
 const encodeView = Schema.encodeSync(TaskView);
 const encodeComment = Schema.encodeSync(TaskCommentCreate);
+const encodeThread = Schema.encodeSync(TaskCommentThread);
 
 const listPath = (conversationId: ConversationId, fileId: ExternalId) =>
   `/v1/chat/conversations/${conversationId}/lists/${encodeURIComponent(fileId)}`;
@@ -55,21 +60,30 @@ export const updateTask = (
     jsonBody("PATCH", encodeUpdate(update))
   );
 
+const viewPath = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  viewId: string
+) =>
+  `${listPath(conversationId, fileId)}/view?view=${encodeURIComponent(viewId)}`;
+
 export const fetchTaskView = (
   conversationId: ConversationId,
   fileId: ExternalId,
+  viewId: string,
   signal?: AbortSignal
 ) =>
-  requestJson(TaskView, `${listPath(conversationId, fileId)}/view`, { signal });
+  requestJson(TaskView, viewPath(conversationId, fileId, viewId), { signal });
 
 export const saveTaskView = (
   conversationId: ConversationId,
   fileId: ExternalId,
+  viewId: string,
   view: TaskView
 ) =>
   requestJson(
     TaskView,
-    `${listPath(conversationId, fileId)}/view`,
+    viewPath(conversationId, fileId, viewId),
     jsonBody("PUT", encodeView(view))
   );
 
@@ -97,4 +111,16 @@ export const commentOnTask = (
     ChatMessage,
     `${itemPath(conversationId, fileId, itemId)}/comments`,
     jsonBody("POST", encodeComment({ content }))
+  );
+
+export const postTaskCommentThread = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  thread: TaskCommentThread
+) =>
+  requestJson(
+    TaskComments,
+    `${itemPath(conversationId, fileId, itemId)}/comments/thread`,
+    jsonBody("POST", encodeThread(thread))
   );

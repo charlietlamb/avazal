@@ -164,6 +164,16 @@ const REFS: Codec = {
   decode: decodeRefs,
 };
 
+const MESSAGE: Codec = {
+  ...REFS,
+  editable: true,
+  key: "message",
+  encode: (value) =>
+    value._tag === "Refs"
+      ? value.refs.filter((ref) => ref.kind === "message").map((ref) => ref.url)
+      : [],
+};
+
 const system = (codec: Codec): Codec => ({
   ...codec,
   editable: false,
@@ -203,7 +213,7 @@ const SLACK_FIELDS: Readonly<Record<string, Codec>> = {
   checkbox: CHECKBOX,
   todo_completed: role(CHECKBOX, "done"),
   link: LINK,
-  message: REFS,
+  message: MESSAGE,
   reference: REFS,
   attachment: REFS,
   channel: REFS,

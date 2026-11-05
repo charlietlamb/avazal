@@ -137,7 +137,7 @@ describe("tasks", () => {
       ["Number", null, true],
       ["Checkbox", "done", true],
       ["Person", null, false],
-      ["Ref", null, false],
+      ["Ref", null, true],
       ["Choice", "priority", true],
       ["Unknown", null, false],
     ]);
@@ -238,6 +238,36 @@ describe("tasks", () => {
       _tag: "Refused",
       reason: "This field no longer exists",
     });
+  });
+
+  test("writes a pasted message link and clears it", () => {
+    const url = "https://acme.slack.com/archives/C0TEAM/p1793000000000100";
+    const cell = slackCell(columns[7], {
+      _tag: "Refs",
+      refs: [{ kind: "message", url, label: null }],
+    });
+    expect(cell).toEqual({
+      _tag: "Cell",
+      cell: { column_id: "Col7", message: [url] },
+    });
+    expect(slackCell(columns[7], { _tag: "Empty" })).toEqual({
+      _tag: "Cell",
+      cell: { column_id: "Col7", message: [] },
+    });
+    const written = cell._tag === "Cell" ? cell.cell : {};
+    expect(
+      toTask(columns, {
+        id: "Rec1",
+        fields: [{ ...written, column_id: "Col7" }],
+      }).values.Col7
+    ).toEqual({ _tag: "Refs", refs: [{ kind: "message", url, label: null }] });
+  });
+
+  test("keeps references, files, channels and canvases read-only", () => {
+    const readOnly = ["reference", "attachment", "channel", "canvas"].map(
+      (type) => toTaskField({ id: "ColX", type }).editable
+    );
+    expect(readOnly).toEqual([false, false, false, false]);
   });
 });
 

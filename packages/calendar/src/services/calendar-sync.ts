@@ -1,11 +1,11 @@
 import { constantTimeEqual } from "@avazal/crypto/constant-time";
-import type { RateLimited, Transient } from "@avazal/google-sync/errors";
 import type { SyncFleet, SyncTrigger } from "@avazal/google-sync/sync-resource";
 import {
   SyncRunner,
   SyncRunnerLive,
   withSyncSignals,
 } from "@avazal/google-sync/sync-runner";
+import type { RateLimited, Transient } from "@avazal/schema/provider-errors";
 import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
 import {
   type CalendarError,

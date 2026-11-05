@@ -3,7 +3,6 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailComposeDraft, mailOutbox } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { AttachmentStore } from "@avazal/mail/attachment-store";
 import {
   ForwardAttachments,
@@ -12,6 +11,10 @@ import {
 } from "@avazal/mail/forward-attachments";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";

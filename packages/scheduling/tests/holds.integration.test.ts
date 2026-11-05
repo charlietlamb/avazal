@@ -2,8 +2,9 @@ import { describe, expect } from "bun:test";
 import { CalendarHarness } from "@avazal/calendar/calendar-harness";
 import { CalendarProvider } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
+import { calendarHold } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Option, TestClock } from "effect";
 import {
   NoCalendarTimeZone,
@@ -22,12 +23,32 @@ const SLOTS = [14, 15, 16].map((hour) => ({
 }));
 
 let crashesAfterInsert = 0;
+let expiresDuringPatch = false;
 
 const CrashAfterInsert = Layer.effect(
   CalendarProvider,
-  Effect.map(CalendarProvider, (google) =>
-    CalendarProvider.of({
+  Effect.gen(function* () {
+    const google = yield* CalendarProvider;
+    const db = yield* Database;
+    const expireHold = (googleEventId: string) =>
+      Effect.promise(() =>
+        db
+          .update(calendarHold)
+          .set({ state: "Expired" })
+          .where(eq(calendarHold.googleEventId, googleEventId))
+      );
+    return CalendarProvider.of({
       ...google,
+      patchEvent: (accountId, calendarId, event, changes) =>
+        google.patchEvent(accountId, calendarId, event, changes).pipe(
+          Effect.tap(() => {
+            if (!expiresDuringPatch) {
+              return Effect.void;
+            }
+            expiresDuringPatch = false;
+            return expireHold(event.id);
+          })
+        ),
       insertEvent: (accountId, calendarId, event) =>
         google.insertEvent(accountId, calendarId, event).pipe(
           Effect.tap(() => {
@@ -38,8 +59,8 @@ const CrashAfterInsert = Layer.effect(
             return Effect.die("crashed after the Google insert");
           })
         ),
-    })
-  )
+    });
+  })
 );
 
 const HoldsHarness = Layer.merge(HoldsLive, AvailabilityLive).pipe(
@@ -287,6 +308,31 @@ describe("Holds over the Google fake", () => {
         "Released",
       ]);
       expect(yield* liveEvents(accountId, calendarId)).toHaveLength(2);
+    })
+  );
+
+  test(
+    "confirm fails Changed when the hold expires while Google is patched",
+    Effect.gen(function* () {
+      const { draftId, userId } = yield* seedDraft("hold-expire-confirm");
+      const holds = yield* Holds;
+      yield* holds.hold(userId, draftId, "1d");
+      expiresDuringPatch = true;
+      const result = yield* Effect.flip(
+        holds.confirm(userId, draftId, SLOTS[1] as (typeof SLOTS)[number], {
+          summary: "Intro call",
+          attendees: ["maya@fund.example"],
+        })
+      );
+      expect(result).toMatchObject({
+        _tag: "HoldsUnavailable",
+        reason: "Changed",
+      });
+      expect(yield* states(userId, draftId)).toEqual([
+        "Held",
+        "Expired",
+        "Held",
+      ]);
     })
   );
 });

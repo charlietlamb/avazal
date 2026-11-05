@@ -3,19 +3,21 @@ import { useSyncExternalStore } from "react";
 import { createListeners, createStore, useStore } from "@/lib/external-store";
 import { storedSchema } from "@/lib/stored-schema";
 import {
-  blankTab,
   closeTab,
   fillTab,
-  isChatTab,
   navigateTab,
-  type OpenTab,
-  OpenTabs,
   openTab,
   replaceTab,
+} from "@/tabs/tab-list";
+import {
+  blankTab,
+  isChatTab,
+  type OpenTab,
+  OpenTabs,
   type Section,
   sectionTab,
   type ThreadTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 
 const EMPTY: readonly OpenTab[] = [];
 const stored = storedSchema("avazal:tabs:v1", OpenTabs, EMPTY);

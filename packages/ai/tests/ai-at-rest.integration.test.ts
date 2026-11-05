@@ -1,10 +1,10 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailThread } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/mail/account";
 import { AttachmentKey } from "@avazal/schema/attachment";
 import { CalendarDate } from "@avazal/schema/calendar";
 import { ComposeDraftId, Draft, DraftId } from "@avazal/schema/mail-ai";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { EmailAddress } from "@avazal/schema/recipient";
 import { it } from "@avazal/testing/effect-test";

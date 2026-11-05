@@ -66,6 +66,15 @@ const LOOKS = {
     descriptionTag: "p",
     actions: "pt-2.5",
   },
+  table: {
+    root: "flex flex-col items-center gap-1.5 px-6 py-24 text-center",
+    icon: "contents",
+    title: "text-balance font-medium text-ink text-title leading-5.5",
+    titleTag: "h2",
+    description: "text-pretty text-ink-muted text-label leading-5",
+    descriptionTag: "p",
+    actions: "pt-2",
+  },
   inline: {
     root: "flex min-h-14 flex-col justify-center px-4 py-2",
     icon: "contents",

@@ -1,11 +1,11 @@
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
-import type { HeldReason, OutboxId, SendFailure } from "@avazal/schema/outbox";
-import { Duration, Effect, Layer, Option, Ref } from "effect";
 import type {
-  AccountSignal,
   MailAccountId,
   MailAccountStatus,
-} from "../src/domain/account";
+} from "@avazal/schema/mail-events";
+import type { HeldReason, OutboxId, SendFailure } from "@avazal/schema/outbox";
+import { Duration, Effect, Layer, Option, Ref } from "effect";
+import type { AccountSignal } from "../src/domain/account";
 import type { OutboxEntry } from "../src/domain/outbox";
 import type { MessageId, ResolvedEmail } from "../src/domain/outgoing";
 import {

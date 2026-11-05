@@ -1,0 +1,132 @@
+import { parseSlackLink } from "@avazal/schema/slack-link";
+import {
+  EMPTY_VALUE,
+  type FieldValue,
+  type Task,
+  type TaskField,
+} from "@avazal/schema/tasks";
+import { cn } from "@avazal/ui/lib/utils";
+import { useState } from "react";
+import { CellInput } from "@/components/tasks/cell-input";
+import { type CellLook, EDITING } from "@/components/tasks/cell-look";
+import { MessagePreview } from "@/components/tasks/message-preview";
+import { MessagePill, MORE } from "@/components/tasks/message-refs";
+import { MessagesMenu } from "@/components/tasks/messages-menu";
+import { useTasks } from "@/components/tasks/tasks-context";
+import { showTodoToast } from "@/components/tasks/todo-toast";
+import { useCellEdit } from "@/components/tasks/use-cell-edit";
+import { useMessageJump } from "@/components/tasks/use-message-jump";
+import { cellKey } from "@/tasks/cell-focus";
+import { isTaskDone } from "@/tasks/task-done";
+
+const NOT_A_LINK = "That isn't a Slack message link";
+
+const messageValue = (raw: string): FieldValue | null => {
+  const url = raw.trim();
+  if (url === "") {
+    return EMPTY_VALUE;
+  }
+  return parseSlackLink(url)?.message == null
+    ? null
+    : { _tag: "Refs", refs: [{ kind: "message", url, label: null }] };
+};
+
+export function MessageCell({
+  design,
+  field,
+  look,
+  task,
+}: {
+  readonly design?: string;
+  readonly field: TaskField;
+  readonly look: CellLook;
+  readonly task: Task;
+}) {
+  const { doneField, save, setEditing } = useTasks();
+  const { active, start, value } = useCellEdit(task, field);
+  const jump = useMessageJump();
+  const [bad, setBad] = useState(false);
+  const cell = cellKey(task.id, field.id);
+  const refs = value._tag === "Refs" ? value.refs : [];
+  const [first, ...rest] = refs;
+  if (active) {
+    return (
+      <span
+        className={cn(
+          look.lane,
+          EDITING,
+          bad && "inset-ring inset-ring-destructive/60"
+        )}
+        data-design={design}
+      >
+        <CellInput
+          initial=""
+          invalid={bad}
+          label={field.name}
+          onExit={(exit, raw) => {
+            setBad(false);
+            if (exit === "cancel") {
+              setEditing(null);
+              return true;
+            }
+            const next = messageValue(raw);
+            if (next === null && exit === "blur") {
+              setEditing(null);
+              return true;
+            }
+            if (next === null) {
+              setBad(true);
+              showTodoToast({ id: "todo:link", title: NOT_A_LINK });
+              return false;
+            }
+            if (next._tag !== "Empty") {
+              save(task.id, field.id, next);
+            }
+            setEditing(null);
+            return true;
+          }}
+          placeholder="Paste a Slack link"
+        />
+      </span>
+    );
+  }
+  if (first === undefined) {
+    return field.editable ? (
+      <button
+        className={look.lane}
+        data-cell={cell}
+        data-design={design}
+        onClick={start}
+        type="button"
+      >
+        <span className={look.hint}>Add link</span>
+      </button>
+    ) : (
+      <span
+        className={look.lane}
+        data-cell={cell}
+        data-design={design}
+        tabIndex={-1}
+      />
+    );
+  }
+  return (
+    <span className={look.lane} data-design={design}>
+      <MessagePreview refValue={first}>
+        <button
+          className="group/pill flex min-w-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+          data-cell={cell}
+          onClick={(event) => jump(task, first, event.metaKey || event.ctrlKey)}
+          type="button"
+        >
+          <MessagePill done={isTaskDone(task, doneField)} refValue={first} />
+        </button>
+      </MessagePreview>
+      {rest.length === 0 ? null : (
+        <MessagesMenu refs={refs} task={task}>
+          <span className={MORE}>+{rest.length}</span>
+        </MessagesMenu>
+      )}
+    </span>
+  );
+}
