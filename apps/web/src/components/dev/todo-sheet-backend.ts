@@ -116,10 +116,10 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
     ...fixtureSurfacesBackend(),
     fetchTasks: () => loadOutcome(scene, source),
     fetchTaskView: (_conversationId, _fileId, viewId) =>
-      reply(() => views.get(viewId ?? "") ?? scene.view),
+      reply(() => views.get(viewId) ?? scene.view),
     saveTaskView: (_conversationId, _fileId, viewId, next) =>
       reply(() => {
-        views.set(viewId ?? "", next);
+        views.set(viewId, next);
         return next;
       }),
     fetchTaskComments: (_conversationId, _fileId, itemId) =>

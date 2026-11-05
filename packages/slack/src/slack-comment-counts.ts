@@ -32,6 +32,11 @@ export const listCommentCounts =
       Effect.map(({ result }) =>
         commentCounts(result.messages, result.has_more !== true)
       ),
+      Effect.tapError((error) =>
+        Effect.logDebug("slack list comment counts skipped").pipe(
+          Effect.annotateLogs({ fileId, error: error._tag })
+        )
+      ),
       Effect.option,
       Effect.timeoutOption(COUNT_WAIT),
       Effect.map((counts) => Option.getOrNull(Option.flatten(counts))),

@@ -1,4 +1,5 @@
 import type { TaskField } from "@avazal/schema/tasks";
+import { cn } from "@avazal/ui/lib/utils";
 import { PlusGlyph } from "@/components/tasks/sheet-icons";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -16,7 +17,7 @@ export function NewTaskRow({ titleField }: { readonly titleField: TaskField }) {
   };
   if (adding) {
     return (
-      <span className={`${ROW} bg-selected`} data-design="todo-new-row">
+      <span className={cn(ROW, "bg-selected")} data-design="todo-new-row">
         {doneField === undefined ? null : <TaskCheckbox checked={false} />}
         <input
           aria-label="New item"
@@ -45,7 +46,10 @@ export function NewTaskRow({ titleField }: { readonly titleField: TaskField }) {
   }
   return (
     <button
-      className={`${ROW} text-ink-subtle outline-none hover:text-ink-muted focus-visible:text-ink-muted`}
+      className={cn(
+        ROW,
+        "text-ink-subtle outline-none hover:text-ink-muted focus-visible:text-ink-muted"
+      )}
       data-design="todo-new-row"
       onClick={() => setAdding(true)}
       type="button"

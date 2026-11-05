@@ -210,6 +210,7 @@ export const TaskView = Schema.Struct({
   hidden: Schema.Array(Schema.String),
   frozen: Schema.NonNegativeInt,
   widths: Schema.Record({ key: Schema.String, value: Schema.Int }),
+  edited: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 });
 export type TaskView = typeof TaskView.Type;
 
@@ -221,6 +222,7 @@ export const DEFAULT_TASK_VIEW: TaskView = {
   hidden: [],
   frozen: 1,
   widths: {},
+  edited: false,
 };
 
 export const TaskValueUpdate = Schema.Struct({

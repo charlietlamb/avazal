@@ -5,7 +5,7 @@ import {
 } from "@avazal/schema/chat-rich-text";
 import type { FieldValue } from "@avazal/schema/tasks";
 import type { NameOf } from "@/tasks/field-keys";
-import { valueInput } from "@/tasks/value-input";
+import { sameValue, valueInput } from "@/tasks/value-input";
 
 const inlineText = (inline: Inline, nameOf: NameOf) => {
   switch (inline._tag) {
@@ -29,3 +29,15 @@ export const editableText = (value: FieldValue, nameOf: NameOf) =>
         )
         .join("\n")
     : valueInput(value);
+
+export const isEdited = ({
+  initial,
+  next,
+  raw,
+  value,
+}: {
+  readonly initial: string;
+  readonly next: FieldValue;
+  readonly raw: string;
+  readonly value: FieldValue;
+}) => raw.trim() !== initial.trim() && !sameValue(value, next);

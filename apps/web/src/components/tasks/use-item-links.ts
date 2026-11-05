@@ -41,15 +41,14 @@ export function useItemLinks() {
         }),
         "Avazal link copied"
       ),
-    copySlack: (task: Task) =>
-      copied(
-        slackItemLink(
-          workspace?.domain ?? null,
-          workspace?.externalId ?? teamOf(source.link?.webUrl) ?? "",
-          fileId,
-          task.id
-        ),
-        "Slack link copied"
-      ),
+    copySlack: (task: Task) => {
+      const team = workspace?.externalId ?? teamOf(source.link?.webUrl);
+      return team === undefined
+        ? showTodoToast({ id: "todo:copied", title: "Couldn't copy the link" })
+        : copied(
+            slackItemLink(workspace?.domain ?? null, team, fileId, task.id),
+            "Slack link copied"
+          );
+    },
   };
 }

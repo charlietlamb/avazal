@@ -12,7 +12,7 @@ import { type TaskSourceKey, taskViewKey } from "@/tasks/tasks-queries";
 export const taskViewMutation = (
   queryClient: QueryClient,
   key: TaskSourceKey,
-  viewId: string | null,
+  viewId: string,
   run: (view: TaskView) => Promise<unknown>
 ) => {
   const queryKey = taskViewKey(key, viewId);
@@ -24,11 +24,11 @@ export const taskViewMutation = (
       scope: () => [queryKey],
     }),
     meta: INLINE_ERRORS,
-    scope: { id: `task-view:${key.fileId}:${viewId ?? ""}` },
+    scope: { id: `task-view:${key.fileId}:${viewId}` },
   };
 };
 
-export function useSaveTaskView(key: TaskSourceKey, viewId: string | null) {
+export function useSaveTaskView(key: TaskSourceKey, viewId: string) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const mutation = useMutation(

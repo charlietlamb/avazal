@@ -1,7 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { type KeyboardEvent, useRef } from "react";
 
-export type CellExit = "save" | "cancel" | "next" | "previous";
+export type CellExit = "save" | "blur" | "cancel" | "next" | "previous";
 
 const TEXT =
   "field-sizing-content w-full min-w-0 resize-none bg-transparent text-ink text-label leading-4.5 outline-none placeholder:text-ink-faint [overflow-wrap:anywhere]";
@@ -47,7 +47,7 @@ export function CellInput({
       autoFocus
       className={cn(TEXT, !wrap && "overflow-hidden whitespace-pre", className)}
       defaultValue={initial}
-      onBlur={(event) => leave("save", event.currentTarget.value)}
+      onBlur={(event) => leave("blur", event.currentTarget.value)}
       onChange={() => {
         settled.current = false;
       }}

@@ -179,7 +179,7 @@ export function applyView(input: ApplyInput): AppliedView {
       everything > 0 &&
       view.filters.length === 0 &&
       needle === "",
-    ordered: groups.flatMap((entry) => entry.tasks),
+    ordered: groups.flatMap((entry) => (entry.collapsed ? [] : entry.tasks)),
     shown: shown.length,
     total: total.length,
   };

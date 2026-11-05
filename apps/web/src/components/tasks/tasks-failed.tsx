@@ -1,4 +1,6 @@
 import { rejectionReason } from "@/chat/surface-errors";
+import { TableAction } from "@/components/tasks/table-action";
+import { TableFrame } from "@/components/tasks/table-frame";
 import { TableMessage } from "@/components/tasks/table-message";
 
 export function TasksFailed({
@@ -11,18 +13,15 @@ export function TasksFailed({
   readonly onRetry: () => void;
 }) {
   return (
-    <div
-      className="relative inset-ring inset-ring-border overflow-clip rounded-lg"
-      data-design="todo-scroll"
-    >
+    <TableFrame>
       <TableMessage
-        action={{ label: "Try again", run: onRetry }}
+        action={<TableAction label="Try again" onClick={onRetry} />}
         description={
           rejectionReason(error) ??
           "Slack didn't answer in time. Your other tabs still work."
         }
         title={`Couldn't load ${label}`}
       />
-    </div>
+    </TableFrame>
   );
 }

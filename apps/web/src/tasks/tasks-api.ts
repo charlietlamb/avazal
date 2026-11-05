@@ -58,14 +58,14 @@ export const updateTask = (
 const viewPath = (
   conversationId: ConversationId,
   fileId: ExternalId,
-  viewId: string | null
+  viewId: string
 ) =>
-  `${listPath(conversationId, fileId)}/view${viewId === null ? "" : `?view=${encodeURIComponent(viewId)}`}`;
+  `${listPath(conversationId, fileId)}/view?view=${encodeURIComponent(viewId)}`;
 
 export const fetchTaskView = (
   conversationId: ConversationId,
   fileId: ExternalId,
-  viewId: string | null,
+  viewId: string,
   signal?: AbortSignal
 ) =>
   requestJson(TaskView, viewPath(conversationId, fileId, viewId), { signal });
@@ -73,7 +73,7 @@ export const fetchTaskView = (
 export const saveTaskView = (
   conversationId: ConversationId,
   fileId: ExternalId,
-  viewId: string | null,
+  viewId: string,
   view: TaskView
 ) =>
   requestJson(

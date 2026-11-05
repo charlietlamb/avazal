@@ -1,30 +1,22 @@
-import type { Task, TaskField } from "@avazal/schema/tasks";
-import {
-  type DataBlock,
-  type DataColumn,
-  DataTable,
-} from "@avazal/ui/components/data-table";
+import type { Task } from "@avazal/schema/tasks";
+import { type DataBlock, DataTable } from "@avazal/ui/components/data-table";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { sheetLook } from "@/components/tasks/cell-look";
-import { ColumnMenu } from "@/components/tasks/column-menu";
 import { ColumnsMenu } from "@/components/tasks/columns-menu";
-import { FieldCell } from "@/components/tasks/field-cell";
 import { GroupHeader } from "@/components/tasks/group-header";
 import { groupLead } from "@/components/tasks/group-lead";
 import { NewTaskRow } from "@/components/tasks/new-task-row";
 import { NothingOpenRow } from "@/components/tasks/nothing-open-row";
 import { RowActions } from "@/components/tasks/row-actions";
-import { SkeletonLane, SkeletonTitle } from "@/components/tasks/skeleton-cells";
+import { TableAction } from "@/components/tasks/table-action";
 import { TableMessage } from "@/components/tasks/table-message";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { TitleCell } from "@/components/tasks/title-cell";
 import { TODO_SCROLLER } from "@/components/tasks/use-message-jump";
 import { useSheetKeys } from "@/components/tasks/use-sheet-keys";
+import { useTaskColumns } from "@/components/tasks/use-task-columns";
 import type { TasksContent } from "@/components/tasks/use-tasks-tab";
 import { useTodoRestore } from "@/components/tasks/use-todo-restore";
 import type { AppliedView } from "@/tasks/apply-view";
-import { laneKey } from "@/tasks/lane-key";
 import type { SheetLanes } from "@/tasks/sheet-lanes";
 import { isTaskDone } from "@/tasks/task-done";
 import { toggleCollapsed } from "@/tasks/view-edits";
@@ -68,50 +60,7 @@ export function TaskTable({
     source.capabilities.create &&
     titleField !== undefined &&
     tab.preset !== "completed";
-  const indexOf = (task: Task) => source.tasks.indexOf(task);
-  const titleColumn = (field: TaskField): DataColumn<Task> => ({
-    id: field.id,
-    header: (
-      <ColumnMenu
-        className={cn("pr-2", doneField === undefined ? "pl-6" : "pl-9.5")}
-        design="todo-head-title"
-        field={field}
-      />
-    ),
-    cell: (task) =>
-      loading ? (
-        <SkeletonTitle check={doneField !== undefined} index={indexOf(task)} />
-      ) : (
-        <TitleCell field={field} task={task} />
-      ),
-  });
-  const columns: DataColumn<Task>[] = [
-    ...(titleField === undefined ? [] : [titleColumn(titleField)]),
-    ...fit.lanes.map(
-      (lane): DataColumn<Task> => ({
-        id: lane.field.id,
-        width: lane.width,
-        header: (
-          <ColumnMenu
-            className="px-3"
-            design={`todo-head-${laneKey(lane.field)}`}
-            field={lane.field}
-          />
-        ),
-        cell: (task) =>
-          loading ? (
-            <SkeletonLane index={indexOf(task)} lane={laneKey(lane.field)} />
-          ) : (
-            <FieldCell
-              design={`todo-${laneKey(lane.field)}`}
-              field={lane.field}
-              look={sheetLook(doneOf(task))}
-              task={task}
-            />
-          ),
-      })
-    ),
-  ];
+  const columns = useTaskColumns(titleField, fit, loading);
   const groupBlocks = applied.groups.flatMap((group): DataBlock<Task>[] =>
     applied.grouped
       ? [
@@ -159,7 +108,9 @@ export function TaskTable({
       full(
         "no-match",
         <TableMessage
-          action={{ label: "Clear filters", run: onClearFilters }}
+          action={
+            <TableAction label="Clear filters" onClick={onClearFilters} />
+          }
           description="Try another filter or clear them."
           title="No items match"
         />,

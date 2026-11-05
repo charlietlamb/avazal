@@ -1,6 +1,11 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ViewTab } from "@/tasks/list-views";
 
+const STEPS: Readonly<Record<string, number>> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+};
+
 export function ViewTabs({
   active,
   counts,
@@ -18,6 +23,18 @@ export function ViewTabs({
     <div
       aria-label="Views"
       className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden"
+      onKeyDown={(event) => {
+        const step = STEPS[event.key];
+        const at = tabs.findIndex((tab) => tab.id === active);
+        const next = step === undefined ? undefined : tabs[at + step];
+        if (next !== undefined) {
+          event.preventDefault();
+          onChange(next.id);
+          event.currentTarget
+            .querySelectorAll<HTMLElement>('[role="tab"]')
+            [at + (step ?? 0)]?.focus();
+        }
+      }}
       role="tablist"
     >
       {tabs.map((tab) => {
@@ -33,6 +50,7 @@ export function ViewTabs({
             key={tab.id}
             onClick={() => onChange(tab.id)}
             role="tab"
+            tabIndex={selected ? 0 : -1}
             type="button"
           >
             {tab.label}

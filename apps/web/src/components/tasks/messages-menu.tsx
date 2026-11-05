@@ -2,32 +2,10 @@ import type { Task, TaskRef } from "@avazal/schema/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import type { ReactNode } from "react";
-import { useRefName } from "@/components/tasks/message-refs";
-import { ArrowGlyph } from "@/components/tasks/sheet-icons";
-import { useMessageJump } from "@/components/tasks/use-message-jump";
-
-function MessageItem({
-  refValue,
-  task,
-}: {
-  readonly refValue: TaskRef;
-  readonly task: Task;
-}) {
-  const { glyph, name } = useRefName(refValue);
-  const jump = useMessageJump();
-  return (
-    <DropdownMenuItem
-      onClick={(event) => jump(task, refValue, event.metaKey || event.ctrlKey)}
-    >
-      <ArrowGlyph className="text-icon" />
-      {glyph === "hash" ? `#${name}` : name}
-    </DropdownMenuItem>
-  );
-}
+import { MessageItem } from "@/components/tasks/message-item";
 
 export function MessagesMenu({
   children,

@@ -45,7 +45,7 @@ export const showTodoToast = ({
       ),
       undo:
         undo && action !== undefined
-          ? { run, until: Date.now() + TODO_TOAST_MS }
+          ? { run, until: Date.now() + duration }
           : null,
     },
     duration

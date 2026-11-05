@@ -22,8 +22,8 @@ export const tasksKey = ({
   fileId,
 }: TaskSourceKey) => chatKeys.tasks(workspaceId, conversationId, fileId);
 
-export const taskViewKey = (key: TaskSourceKey, viewId: string | null) =>
-  [...tasksKey(key), "view", viewId ?? ""] as const;
+export const taskViewKey = (key: TaskSourceKey, viewId: string) =>
+  [...tasksKey(key), "view", viewId] as const;
 
 export const tasksQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
   queryOptions({
@@ -38,7 +38,7 @@ export const tasksQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
 export const taskViewQuery = (
   backend: SurfacesBackend,
   key: TaskSourceKey,
-  viewId: string | null
+  viewId: string
 ) =>
   queryOptions({
     queryKey: taskViewKey(key, viewId),

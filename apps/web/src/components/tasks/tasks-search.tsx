@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ChipCloseGlyph,
   ToolSearchGlyph,
@@ -15,6 +15,7 @@ export function TasksSearch({
   readonly search: string;
 }) {
   const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const shown = open || search !== "";
   return (
     <>
@@ -38,6 +39,7 @@ export function TasksSearch({
               }
             }}
             placeholder="Search"
+            ref={input}
             value={search}
           />
           {search === "" ? null : (
@@ -56,7 +58,10 @@ export function TasksSearch({
         aria-label={shown ? "Focus search" : `Search ${label}`}
         className={TOOL}
         data-design="todo-tool"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          input.current?.focus();
+        }}
         type="button"
       >
         <ToolSearchGlyph />

@@ -70,6 +70,10 @@ export function MessageCell({
               return true;
             }
             const next = messageValue(raw);
+            if (next === null && exit === "blur") {
+              setEditing(null);
+              return true;
+            }
             if (next === null) {
               setBad(true);
               showTodoToast({ id: "todo:link", title: NOT_A_LINK });
@@ -98,7 +102,12 @@ export function MessageCell({
         <span className={look.hint}>Add link</span>
       </button>
     ) : (
-      <span className={look.lane} data-cell={cell} data-design={design} />
+      <span
+        className={look.lane}
+        data-cell={cell}
+        data-design={design}
+        tabIndex={-1}
+      />
     );
   }
   return (

@@ -1,6 +1,7 @@
 import { fieldWithRole, type Task } from "@avazal/schema/tasks";
 import { cn } from "@avazal/ui/lib/utils";
-import { OpenItem, TaskMenu } from "@/components/tasks/task-menu";
+import { OpenItem } from "@/components/tasks/open-item";
+import { TaskMenu } from "@/components/tasks/task-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 
 export function RowActions({

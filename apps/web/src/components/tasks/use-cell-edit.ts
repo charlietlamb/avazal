@@ -2,12 +2,11 @@ import { EMPTY_VALUE, type Task, type TaskField } from "@avazal/schema/tasks";
 import type { CellExit } from "@/components/tasks/cell-input";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { focusCell } from "@/tasks/cell-focus";
-import { editableText } from "@/tasks/editable-text";
+import { editableText, isEdited } from "@/tasks/editable-text";
 import {
   type InputKind,
   isInputKind,
   parseValueInput,
-  sameValue,
 } from "@/tasks/value-input";
 
 export function useCellEdit(task: Task, field: TaskField) {
@@ -29,25 +28,29 @@ export function useCellEdit(task: Task, field: TaskField) {
     setEditing(text ? { itemId: task.id, fieldId: next.id } : null);
     focusCell(task.id, next.id);
   };
+  const leave = (exit: CellExit) => {
+    if (exit === "blur") {
+      setEditing(null);
+    } else if (exit === "save" || exit === "cancel") {
+      stay();
+    } else {
+      step(exit === "next" ? 1 : -1);
+    }
+  };
   const commit =
     (kind: InputKind) =>
     (exit: CellExit, raw: string): boolean => {
-      if (exit === "cancel") {
-        stay();
-        return true;
-      }
-      const next = parseValueInput(kind, raw, Number(today.slice(0, 4)));
-      if (next === null) {
+      const next =
+        exit === "cancel"
+          ? value
+          : parseValueInput(kind, raw, Number(today.slice(0, 4)));
+      if (next === null && exit !== "blur") {
         return false;
       }
-      if (raw.trim() !== initial.trim() && !sameValue(value, next)) {
+      if (next !== null && isEdited({ initial, next, raw, value })) {
         save(task.id, field.id, next);
       }
-      if (exit === "save") {
-        stay();
-      } else {
-        step(exit === "next" ? 1 : -1);
-      }
+      leave(exit);
       return true;
     };
   return {

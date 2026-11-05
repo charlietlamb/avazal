@@ -26,15 +26,12 @@ export const sortBy =
 
 export const clearSort: ViewEdit = (view) => ({ ...view, sorts: [] });
 
-/* Keys like "@view:edited" mark the saved view itself rather than a group. */
-const RESERVED = "@";
-
 export const groupBy =
   (fieldId: string | null): ViewEdit =>
   (view) => ({
     ...view,
     groupBy: fieldId,
-    collapsed: view.collapsed.filter((key) => key.startsWith(RESERVED)),
+    collapsed: [],
   });
 
 export const toggleCollapsed =

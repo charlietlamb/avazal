@@ -34,7 +34,22 @@ Rules:
 - Sort, filter, group and hidden fields start from the Slack view. Changes save through the existing `PUT /lists/:fileId/view`, per Slack view, and are never written to Slack.
 - An active sort replaces position order. Clearing it returns to Slack order.
 
-`slackLists.items.list` refused the session token used for this, so whether it returns `position` and `view_positions` is unverified. Confirm with a real token first. If it doesn't, find the supported source before building on it, and record the result here.
+### Checked with a real token · 5 November 2026
+
+An OAuth user token for Parity Tester from the Avazal Dev app, with `lists:read` and `lists:write`, against "Bug tracker" (`F0CDU18FCTF`) and "Untitled list" (`F0CEYNRU3PB`). `packages/contract/src/slack-lists.contract.test.ts` pins it; run it with `SLACK_LISTS_TOKEN` and `SLACK_LISTS_FILE`.
+
+| Source | What it returns |
+|---|---|
+| `files.info` | `list_metadata.views` and `default_view` exactly as above, with columns, `visible` and numeric-string `position`s. Bug tracker's `default_view` is its board view "By status"; the todo list's is `""`. Slack names the `incomplete_items` view "Incomplete items". |
+| `slackLists.items.list` | Items in API order (`472, 475, 471, 470, 474, 473`) with no `position`, `view_positions` or `thread_ts`. No parameter we tried (`view_id`, `sort_by`, `include_positions`) changes that. |
+| `slackLists.items.info` | The same fields as the list; no position. |
+| `lists.records.list` | Has `position` and `view_positions`, but refuses OAuth tokens (`not_allowed_token_type`); it only answers the web client token. |
+| `slackLists.download.start` / `.get` | A CSV in position order with columns in All items order, but no record ids, so rows can't be matched to items safely. |
+| `conversations.history` on `C` + the file id without its `F` | One `list_record_comment` root per record that has been opened or commented on, with `reply_count` and `slack_list.list_record_id`. This is the comment count. |
+| `conversations.replies` with ts `<fileId>-<recordId>` | The record's comment thread. It works for every record and creates the root if the record had none. |
+| `slackLists.items.update` | Accepts a title change, a cleared title (empty `rich_text`, which reads back as `""`), and a `message` cell as `["<permalink>"]` or `[]` to clear. |
+
+So the build carries `position` and `view_positions` from items when Slack sends them and sorts by them, the Slack fake sends them with API order different from position order, and real Slack lists show API order until Slack exposes positions to OAuth tokens (see Gaps). Columns, visibility, views, the default view and comment counts all come from real data.
 
 ## Layout (01, full-app-*)
 
@@ -103,6 +118,34 @@ Slack shows a count on the row. Records carry `thread_ts` but no count in the fi
 
 Drag to reorder, selecting several rows, subtasks, Board layout, notify when a field changes.
 
+## Build notes · 5 November 2026
+
+Preview every board on `/dev/todo-sheet?board=<board name>` (the names in `todo-sheet-v2/boards.txt`, for example `01-views-open`; add `&item=F0TODOSHEET:Rec003` for the pane), light and dark. The fixture is the generator's `ROWS` on a 4 November 2026 clock, returned in reverse with positions in board order, so every board proves position order. `apps/web/e2e/todo-sheet` renders each board at 1176 × 586 (the board under its 34px channel tab strip), DPR 2, checks the layout against the generator's geometry and compares pixels with `todo-sheet-v2/2x`; it writes `apps/web/test-results/todo-sheet/report.md`. `todo-sheet-v2/parity-report.md` has the results.
+
+Decisions the boards settled where the spec was silent:
+
+- Title minimum is 400px, not 360: board 01 keeps every lane with 416px of title and board 05 drops Priority beside the pane with 366.
+- A Slack view's own filters define the view and aren't chips (board 04 shows none); sort, group and hidden fields start from the Slack view and are editable. A saved view is used only once someone changes it (`TaskView.edited`), so untouched views keep following Slack. Saved views are keyed per Slack view (`PUT /lists/:fileId/view?view=`), and every tab's view is read when the list opens, so switching tabs doesn't reflow.
+- An active sort shows as a chip after the filters ("Due date, soonest first", board 17) and the header shows the arrow; removing the chip returns to Slack order.
+- Search keeps its icon button beside the open field (board 14).
+- Completed has no New item row (board 03).
+- Mentions in titles stay medium `ink` and long ids stay mono, as `todo-sheet-spec.md` says; the v2 generator draws plain text there.
+- Editing a title with a mention shows the mention as its name; an unchanged edit isn't saved, so the mention survives. A changed title is saved as plain text.
+- Failed saves use the plain Todo toast with Retry and stay until acted on.
+- The pane stays the shared 380px side pane; the boards draw 372.
+- Read-only lists show no hints, following the spec; board 33 draws "Add" hints on the hovered row.
+
 ## Gaps
 
-Add what the build finds here.
+- **Row order on real lists.** Slack's public API gives no row position to OAuth tokens (see "Checked with a real token"). Real lists show API order; the fake and any future token that sends `position` or `view_positions` get Slack order. Options: read positions through the desktop app's web session (`lists.records.list`), or wait for Slack.
+- **Comment counts and the history budget.** Counts come from one `conversations.history` page on the list's comment channel, read beside the items with a 2s cap; on any error or timeout the counts stay empty. Unlisted Slack apps get one history read per minute per workspace, and this read takes that slot.
+- **"Comments live in Slack" on real lists.** The cause is the same budget: `conversations.replies` is limited to one call a minute per workspace for unlisted apps, and the wire waits at most 10s, so opening a second item within a minute fails and the pane falls back. The API supports comments; only the rate limit stops them. Listing the app on the Marketplace lifts it.
+- **Wrap field** (board 19's column menu) isn't built: there is no wrapped row height in the table.
+- **Several messages** (board 41) lists each message by channel only; sender and date need one thread read per message.
+- **Message preview** (board 40) reads the message through the thread endpoint; a message that is itself a thread reply, or one Avazal hasn't imported, shows no card.
+- **Toasts** use the shared panel toaster, so their position and width follow `DESIGN.md`, not the board's centred toast.
+- **Slack link** uses the workspace's domain when Avazal knows it and `app.slack.com` otherwise; the `app` form is unverified.
+- **Saved views from v1** were stored per list without a view id and aren't read any more; v1 had one view per list and a Completed section that v2 replaces, so the old filters and sorts start over.
+- **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
+- **Back to Todo** sits above the message stream as a `line` button; no board draws it.
+- **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.

@@ -60,17 +60,26 @@ export interface LayoutReport {
 export const checkLayout = (
   elements: readonly SheetElement[],
   mainWidth: number,
-  { rows: rowsChecked }: { readonly rows: boolean }
+  {
+    rows: rowsChecked,
+    toolbar,
+  }: { readonly rows: boolean; readonly toolbar: boolean }
 ): LayoutReport => {
   const width = mainWidth - 2 * PAGE_X;
   const card = first(elements, "todo-scroll");
   const checks: Mismatch[][] = [
+    toolbar
+      ? boxCheck(
+          "todo-toolbar",
+          { x: PAGE_X, y: TOOLBAR.y, width, height: TOOLBAR.height },
+          first(elements, "todo-toolbar")?.box
+        )
+      : [],
     boxCheck(
-      "todo-toolbar",
-      { x: PAGE_X, y: TOOLBAR.y, width, height: TOOLBAR.height },
-      first(elements, "todo-toolbar")?.box
+      "todo-scroll",
+      { x: PAGE_X, y: toolbar ? TABLE_Y : PAGE_X, width },
+      card?.box
     ),
-    boxCheck("todo-scroll", { x: PAGE_X, y: TABLE_Y, width }, card?.box),
     ...all(elements, "todo-view").map((tab, index) =>
       boxCheck(
         `todo-view#${index}`,

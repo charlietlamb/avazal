@@ -103,7 +103,12 @@ export function FieldCell({
   }
   if (!isInputKind(kind)) {
     return (
-      <span className={look.lane} data-cell={cell} data-design={design}>
+      <span
+        className={look.lane}
+        data-cell={cell}
+        data-design={design}
+        tabIndex={-1}
+      >
         {view}
       </span>
     );

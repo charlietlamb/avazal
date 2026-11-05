@@ -1,115 +1,13 @@
-import {
-  EMPTY_VALUE,
-  type FieldValue,
-  type Task,
-  type TaskField,
-} from "@avazal/schema/tasks";
+import type { Task, TaskField } from "@avazal/schema/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { CellInput } from "@/components/tasks/cell-input";
-import { FieldView } from "@/components/tasks/field-view";
-import {
-  CommentGlyph,
-  PencilGlyph,
-  TitleLinkGlyph,
-} from "@/components/tasks/sheet-icons";
 import { TaskCheck } from "@/components/tasks/task-check";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { TitleTail } from "@/components/tasks/title-tail";
+import { TitleText } from "@/components/tasks/title-text";
 import { useCellEdit } from "@/components/tasks/use-cell-edit";
 import { cellKey } from "@/tasks/cell-focus";
-import { withoutProtocol } from "@/tasks/long-ids";
 import { isTaskDone } from "@/tasks/task-done";
-
-const onlyLink = (value: FieldValue): string | null => {
-  const [block, ...others] = value._tag === "Text" ? value.rich.blocks : [];
-  const [inline, ...rest] = block?._tag === "Section" ? block.inlines : [];
-  return others.length === 0 && rest.length === 0 && inline?._tag === "Link"
-    ? (inline.text ?? withoutProtocol(inline.url))
-    : null;
-};
-
-function TitleText({
-  done,
-  field,
-  task,
-}: {
-  readonly done: boolean;
-  readonly field: TaskField;
-  readonly task: Task;
-}) {
-  const { today } = useTasks();
-  const value = task.values[field.id] ?? EMPTY_VALUE;
-  const link = onlyLink(value);
-  if (value._tag === "Empty") {
-    return <span className="truncate text-ink-subtle">Untitled</span>;
-  }
-  if (link === null) {
-    return (
-      <FieldView
-        context={{ done, faint: done, place: "sheet", today }}
-        field={field}
-        value={value}
-      />
-    );
-  }
-  return (
-    <>
-      <TitleLinkGlyph className="shrink-0 text-ink-faint" />
-      <span
-        className={cn(
-          "truncate",
-          done ? "text-ink-faint" : "text-ink-secondary"
-        )}
-      >
-        {link}
-      </span>
-    </>
-  );
-}
-
-function TitleTail({
-  editable,
-  onRename,
-  task,
-}: {
-  readonly editable: boolean;
-  readonly onRename: () => void;
-  readonly task: Task;
-}) {
-  const count = task.comments ?? 0;
-  return (
-    <span className="relative flex shrink-0 items-center justify-end">
-      {count > 0 ? (
-        <span
-          className={cn(
-            "flex items-center gap-0.75 text-ink-faint",
-            editable && "group-hover/row:invisible"
-          )}
-          data-design="todo-comments"
-        >
-          <CommentGlyph />
-          <span className="text-ink-muted text-xs tabular-nums leading-4">
-            {count}
-          </span>
-        </span>
-      ) : null}
-      {editable ? (
-        <button
-          aria-label="Rename"
-          className={cn(
-            "invisible flex size-6 items-center justify-center rounded-item bg-chip text-ink-muted outline-none focus-visible:visible group-hover/row:visible",
-            count > 0 && "absolute right-0"
-          )}
-          data-design="todo-rename"
-          onClick={onRename}
-          tabIndex={-1}
-          type="button"
-        >
-          <PencilGlyph />
-        </button>
-      ) : null}
-    </span>
-  );
-}
 
 export function TitleCell({
   field,

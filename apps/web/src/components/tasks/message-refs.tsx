@@ -1,20 +1,14 @@
-import { parseSlackLink } from "@avazal/schema/slack-link";
 import type { TaskRef } from "@avazal/schema/tasks";
 import { cn } from "@avazal/ui/lib/utils";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import { ArrowGlyph, LockGlyph } from "@/components/tasks/sheet-icons";
+import { useLinkedMessage } from "@/components/tasks/use-linked-message";
 
 type Glyph = "hash" | "lock" | "none";
 
 export const MORE = "shrink-0 text-ink-subtle text-xs leading-4";
 
 export function useRefName(ref: TaskRef): { glyph: Glyph; name: string } {
-  const { conversations } = useChatDirectory();
-  const channel = parseSlackLink(ref.url)?.channel;
-  const conversation =
-    channel === null || channel === undefined
-      ? undefined
-      : conversations.get(channel);
+  const { conversation } = useLinkedMessage(ref);
   const name = conversation?.name ?? ref.label;
   if (name === null) {
     return { glyph: "none", name: "Message" };

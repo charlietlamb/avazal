@@ -3,29 +3,26 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import { type FieldValue, fieldWithRole } from "@avazal/schema/tasks";
 import { localDateKey } from "@avazal/schema/zoned-time";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { localToday } from "@/calendar/calendar-layout";
 import { memberName } from "@/chat/chat-directory";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { taskItemOf, taskItemSearch } from "@/chat/task-item";
 import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
 import { placeholderSource } from "@/components/tasks/placeholder-source";
-import type { TaskPanePosition } from "@/components/tasks/task-pane";
 import type {
   CellRef,
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
 import { useDoneToggle } from "@/components/tasks/use-done-toggle";
+import { useTaskSelection } from "@/components/tasks/use-task-selection";
 import { useViewTab } from "@/components/tasks/use-view-tab";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { type AppliedView, applyView } from "@/tasks/apply-view";
 import { fitLanes } from "@/tasks/sheet-lanes";
-import { isTaskDone } from "@/tasks/task-done";
 import { useTaskMutations } from "@/tasks/tasks-mutations";
 import { tasksQuery } from "@/tasks/tasks-queries";
 import { clearFilters } from "@/tasks/view-edits";
@@ -82,15 +79,7 @@ export function useTasksTab(
   const [ui, setUi] = useState(INITIAL_UI);
   const patchUi = (patch: Partial<TabUi>) =>
     setUi((current) => ({ ...current, ...patch }));
-  const navigate = useNavigate();
-  const shown = taskItemOf(useSearch({ strict: false }));
-  const selected = shown?.fileId === fileId ? shown.itemId : null;
-  const select = (itemId: ExternalId | null, replace = false) =>
-    navigate({
-      to: ".",
-      search: taskItemSearch(itemId === null ? null : { fileId, itemId }),
-      replace,
-    });
+  const { paneOf, select, selected } = useTaskSelection(fileId);
 
   const source = tasks.data ?? placeholderSource(conversation, fileId);
   const viewTab = useViewTab({ enabled, fileId, key, source });
@@ -116,8 +105,6 @@ export function useTasksTab(
     width
   );
   const titleField = applied.fields.find((field) => field.role === "title");
-  const selectedIndex = ordered.findIndex((task) => task.id === selected);
-  const selectedTask = source.tasks.find((task) => task.id === selected);
 
   const context: TasksContextValue = {
     adding: ui.adding,
@@ -145,18 +132,6 @@ export function useTasksTab(
     view,
   };
 
-  const position = (): TaskPanePosition => {
-    if (selectedIndex < 0 || selectedTask === undefined) {
-      return { first: true, label: source.title, last: true };
-    }
-    const completed = isTaskDone(selectedTask, doneField) ? " · Completed" : "";
-    return {
-      first: selectedIndex === 0,
-      label: `Item ${selectedIndex + 1} of ${ordered.length}${completed}`,
-      last: selectedIndex === ordered.length - 1,
-    };
-  };
-
   const loading = tasks.data === undefined;
   const narrowed = view.filters.length > 0 || ui.search.trim() !== "";
   return {
@@ -173,20 +148,7 @@ export function useTasksTab(
     error: tasks.isError && loading ? tasks.error : null,
     loading,
     narrowed,
-    pane:
-      selectedTask === undefined
-        ? null
-        : {
-            task: selectedTask,
-            position: position(),
-            onClose: () => select(null),
-            onStep: (delta: number) => {
-              const next = ordered[selectedIndex + delta];
-              if (next !== undefined) {
-                select(next.id, true);
-              }
-            },
-          },
+    pane: paneOf(source, ordered, doneField),
     retry: () => tasks.refetch().catch(() => undefined),
     search: ui.search,
     setSearch: (search: string) => patchUi({ search }),

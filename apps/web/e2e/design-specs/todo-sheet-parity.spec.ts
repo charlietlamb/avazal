@@ -28,6 +28,7 @@ const READY: Readonly<Record<string, string>> = {
   "11-data-no-access": '[data-design="todo-empty"]',
 };
 const LOADED = '[data-design="todo-title"] button';
+const NO_ACCESS = "11-data-no-access";
 const STATIC_ROWS: ReadonlySet<string> = new Set([
   "01-views-open",
   "02-views-all-items-done-in-place",
@@ -82,6 +83,7 @@ test.describe("todo sheet v2 parity", () => {
         board.item === undefined ? board.width : board.width - PANE_WIDTH;
       const layout = checkLayout(capture.elements, mainWidth, {
         rows: STATIC_ROWS.has(board.board),
+        toolbar: board.board !== NO_ACCESS,
       });
       const pixels = compareSheetPixels({
         capture: capturePng,

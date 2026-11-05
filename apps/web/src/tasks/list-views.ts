@@ -63,13 +63,10 @@ export const defaultTabOf = (
   tabs.find((tab) => tab.preset === "all") ??
   tabs[0];
 
-/* Saved views carry this key once someone changes them, so an untouched view keeps following Slack. */
-const EDITED = "@view:edited";
-
-export const markEdited = (view: TaskView): TaskView =>
-  view.collapsed.includes(EDITED)
-    ? view
-    : { ...view, collapsed: [...view.collapsed, EDITED] };
+export const markEdited = (view: TaskView): TaskView => ({
+  ...view,
+  edited: true,
+});
 
 const slackBaseView = (tab: ViewTab): TaskView => {
   const slack = tab.slack;
@@ -89,5 +86,4 @@ const slackBaseView = (tab: ViewTab): TaskView => {
 export const effectiveView = (
   tab: ViewTab,
   saved: TaskView | undefined
-): TaskView =>
-  saved?.collapsed.includes(EDITED) === true ? saved : slackBaseView(tab);
+): TaskView => (saved?.edited === true ? saved : slackBaseView(tab));

@@ -1,6 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { TaskSource } from "@avazal/schema/tasks";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useStore } from "@/lib/external-store";
 import {
@@ -43,12 +43,14 @@ export function useViewTab({
     tabs.find((entry) => entry.id === chosen) ??
     defaultTabOf(source, tabs) ??
     ALL_ITEMS;
-  const saved = useQuery({
-    ...taskViewQuery(backend, key, tab.id),
-    enabled,
-  });
+  const saved = useQueries({
+    queries: tabs.map((entry) => ({
+      ...taskViewQuery(backend, key, entry.id),
+      enabled,
+    })),
+  })[tabs.indexOf(tab)];
   const save = useSaveTaskView(key, tab.id);
-  const view = effectiveView(tab, saved.data);
+  const view = effectiveView(tab, saved?.data);
   return {
     edit: (change: ViewEdit) => save(markEdited(change(view))),
     setTab: (tabId: string) => chooseTodoTab(fileId, tabId),

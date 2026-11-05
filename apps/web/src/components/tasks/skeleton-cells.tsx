@@ -1,3 +1,5 @@
+import { cn } from "@avazal/ui/lib/utils";
+
 /* Title bar widths from board 06, as a share of the title text lane. */
 const TITLE_SHARES = [58, 74, 46, 30, 80, 66, 52, 70] as const;
 
@@ -15,7 +17,10 @@ export function SkeletonTitle({
   const share = TITLE_SHARES[index % SKELETON_ROWS] ?? TITLE_SHARES[0];
   return (
     <span
-      className="flex h-8 min-w-0 flex-1 items-center pl-3.5"
+      className={cn(
+        "flex h-8 min-w-0 flex-1 items-center",
+        check ? "pl-3.5" : "pl-6"
+      )}
       data-design="todo-skeleton"
     >
       {check ? (

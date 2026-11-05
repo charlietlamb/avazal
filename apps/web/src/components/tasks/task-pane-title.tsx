@@ -4,9 +4,9 @@ import { CellInput } from "@/components/tasks/cell-input";
 import { RichLine } from "@/components/tasks/rich-line";
 import { TaskCheck } from "@/components/tasks/task-check";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { editableText } from "@/tasks/editable-text";
+import { editableText, isEdited } from "@/tasks/editable-text";
 import { isTaskDone } from "@/tasks/task-done";
-import { parseValueInput, sameValue } from "@/tasks/value-input";
+import { parseValueInput } from "@/tasks/value-input";
 
 export const PANE_TITLE = "pane-title";
 
@@ -43,11 +43,11 @@ export function TaskPaneTitle({
           label="Rename item"
           onExit={(exit, raw) => {
             const next = parseValueInput("Text", raw, 0);
-            const changed =
+            if (
+              exit !== "cancel" &&
               next !== null &&
-              raw.trim() !== initial.trim() &&
-              !sameValue(value, next);
-            if (exit !== "cancel" && changed) {
+              isEdited({ initial, next, raw, value })
+            ) {
               save(task.id, field.id, next);
             }
             setEditing(null);
