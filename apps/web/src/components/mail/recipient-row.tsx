@@ -1,5 +1,7 @@
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode, Ref } from "react";
 import { useId } from "react";
+import { ComposeField, FIELD_LABEL } from "@/components/mail/compose-field";
 import { RecipientChip } from "@/components/mail/recipient-chip";
 import {
   RecipientSuggestions,
@@ -30,14 +32,8 @@ export function RecipientRow({
   const listId = `${id}-suggestions`;
   const input = useRecipientInput({ onRecipients, onTyped, recipients, typed });
   return (
-    <div
-      className="flex min-h-10 shrink-0 items-center gap-2 border-border-subtle border-b-thin pr-2 pl-3.5"
-      data-design="compose-field"
-    >
-      <label
-        className="flex h-7 w-13 shrink-0 items-center text-ink-faint text-xs leading-4"
-        htmlFor={id}
-      >
+    <ComposeField className="pr-2">
+      <label className={cn(FIELD_LABEL, "flex h-7 items-center")} htmlFor={id}>
         {label}
       </label>
       <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1">
@@ -91,6 +87,6 @@ export function RecipientRow({
         ) : null}
       </div>
       {trailing}
-    </div>
+    </ComposeField>
   );
 }
