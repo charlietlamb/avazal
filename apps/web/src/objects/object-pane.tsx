@@ -12,6 +12,7 @@ import { EventPane } from "@/calendar/event-pane";
 import { CloseIcon } from "@/components/icons/app-icons";
 import { DocumentReader } from "@/documents/document-reader";
 import { documentQuery } from "@/documents/documents-queries";
+import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { patchSearch } from "@/mail/mail-navigation";
 import { MailThreadBody } from "@/objects/mail-thread-body";
@@ -60,7 +61,12 @@ function DocumentBody({ id }: { readonly id: DocumentId }) {
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5 [scrollbar-gutter:stable]">
-      <DocumentReader markdown={query.data.markdown} />
+      <SlackDocumentDirectory
+        markdown={query.data.markdown}
+        workspaceId={query.data.source?.workspaceId}
+      >
+        <DocumentReader markdown={query.data.markdown} />
+      </SlackDocumentDirectory>
     </div>
   );
 }
