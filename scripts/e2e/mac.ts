@@ -101,7 +101,7 @@ const testCommand = () => {
 };
 
 const client = createDevboxClient();
-const box = await client.devboxes.get(values.devbox);
+const box = await client.devboxes.get(String(values.devbox));
 const bundle = bundleHead();
 let exitCode = 1;
 try {
@@ -117,7 +117,7 @@ try {
     throw new Error(`devbox setup failed with exit code ${setup}`);
   }
   exitCode = await run(box, `cd ${remoteRoot} && ${testCommand()}`);
-  const out = resolve(root, values.out);
+  const out = resolve(root, String(values.out));
   mkdirSync(out, { recursive: true });
   await box.display
     .screenshot()
@@ -129,7 +129,7 @@ try {
     );
   await run(
     box,
-    `cd ${remoteRoot}/${values.results}/.. && tar -czf ${remoteResults} ${values.results.split("/").at(-1) ?? "test-results"} 2>/dev/null || tar -czf ${remoteResults} --files-from /dev/null`
+    `cd ${remoteRoot}/${values.results}/.. && tar -czf ${remoteResults} ${String(values.results).split("/").at(-1) ?? "test-results"} 2>/dev/null || tar -czf ${remoteResults} --files-from /dev/null`
   );
   const archive = join(bundle.dir, "results.tgz");
   await box.fs

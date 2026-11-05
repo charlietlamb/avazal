@@ -15,7 +15,9 @@ if (key === null || !tenant) {
 }
 
 const base64url = (value: string | Buffer) =>
-  Buffer.from(value).toString("base64url");
+  (typeof value === "string" ? Buffer.from(value) : value).toString(
+    "base64url"
+  );
 
 const now = Math.floor(Date.now() / 1000);
 const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
