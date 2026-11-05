@@ -10,6 +10,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import { blankMessage, hostedFile } from "@/chat/blank-message";
 import { createListeners } from "@/lib/external-store";
 
 export type OutboxStatus =
@@ -178,39 +179,27 @@ export const unlanded = (
       )
   );
 
-const pendingFile = (file: UploadedFile): ChatFile => ({
-  id: file.fileId,
-  name: file.name,
-  title: null,
-  mimeType: file.mimeType,
-  fileType: null,
-  mode: "hosted",
-  size: file.size,
-  imageSize: null,
-  access: "ok",
-  deletedAt: null,
-});
+const pendingFile = (file: UploadedFile): ChatFile =>
+  hostedFile({
+    id: file.fileId,
+    name: file.name,
+    mimeType: file.mimeType,
+    size: file.size,
+  });
 
 export const pendingMessage = (
   entry: OutboxEntry,
   me: ExternalId | null
-): ChatMessage => ({
-  conversationId: entry.conversationId,
-  id: entry.id,
-  sentAt: entry.createdAt,
-  author: me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
-  kind: "message",
-  system: null,
-  content: entry.content,
-  attachments: [],
-  thread: null,
-  editedAt: null,
-  restricted: null,
-  files: entry.files.map(pendingFile),
-  reactions: [],
-  pinned: false,
-  deletedAt: null,
-});
+): ChatMessage =>
+  blankMessage({
+    conversationId: entry.conversationId,
+    id: entry.id,
+    sentAt: entry.createdAt,
+    author:
+      me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
+    content: entry.content,
+    files: entry.files.map(pendingFile),
+  });
 
 const sentAfter = (message: ChatMessage, at: number) =>
   message.sentAt.getTime() > at;

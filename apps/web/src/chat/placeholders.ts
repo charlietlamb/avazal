@@ -6,6 +6,8 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import { textSection } from "@avazal/schema/chat-rich-text";
+import { blankMessage } from "@/chat/blank-message";
 
 const PLACEHOLDER_LINES = [
   "Placeholder message that is about this long in the stream",
@@ -31,35 +33,16 @@ const placeholder = (
   now: Date,
   index: number,
   count: number
-): ChatMessage => ({
-  conversationId: conversation.id,
-  id: ExternalId.make(`placeholder-${index}`),
-  sentAt: new Date(now.getTime() - (count - index) * MINUTE_MS),
-  author: { _tag: "Unknown" },
-  kind: "message",
-  system: null,
-  content: {
-    blocks: [
-      {
-        _tag: "Section",
-        inlines: [
-          {
-            _tag: "Text",
-            text: PLACEHOLDER_LINES[index % PLACEHOLDER_LINES.length] ?? "",
-          },
-        ],
-      },
-    ],
-  },
-  attachments: [],
-  thread: null,
-  editedAt: null,
-  restricted: null,
-  files: [],
-  reactions: [],
-  pinned: false,
-  deletedAt: null,
-});
+): ChatMessage =>
+  blankMessage({
+    conversationId: conversation.id,
+    id: ExternalId.make(`placeholder-${index}`),
+    sentAt: new Date(now.getTime() - (count - index) * MINUTE_MS),
+    author: { _tag: "Unknown" },
+    content: textSection(
+      PLACEHOLDER_LINES[index % PLACEHOLDER_LINES.length] ?? ""
+    ),
+  });
 
 const placeholderMessages = (
   conversation: Conversation,

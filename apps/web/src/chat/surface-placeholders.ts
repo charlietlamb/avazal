@@ -1,5 +1,6 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { FileEntry, FilesPage } from "@avazal/schema/chat-surfaces";
+import { hostedFile } from "@/chat/blank-message";
 
 const NAMES = [
   "Placeholder file name.pdf",
@@ -14,18 +15,12 @@ const placeholderEntry = (
   index: number,
   now: Date
 ): FileEntry => ({
-  file: {
+  file: hostedFile({
     id: ExternalId.make(`placeholder-file-${index}`),
     name,
-    title: null,
     mimeType: null,
-    fileType: null,
-    mode: "hosted",
     size: null,
-    imageSize: null,
-    access: "ok",
-    deletedAt: null,
-  },
+  }),
   kind: "other",
   conversationId: null,
   messageId: null,

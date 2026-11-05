@@ -3,6 +3,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { TaskComments } from "@avazal/schema/task-comments";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { blankMessage } from "@/chat/blank-message";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -70,23 +71,13 @@ export function useCommentOnTask(
   return (content: RichText) =>
     mutation.mutate({
       content,
-      draft: {
+      draft: blankMessage({
         conversationId: key.conversationId,
         id: ExternalId.make(`draft-${crypto.randomUUID()}`),
         sentAt: now,
         author:
           me === null ? { _tag: "Unknown" } : { _tag: "Member", memberId: me },
-        kind: "message",
-        system: null,
         content,
-        attachments: [],
-        thread: null,
-        editedAt: null,
-        restricted: null,
-        files: [],
-        reactions: [],
-        pinned: false,
-        deletedAt: null,
-      },
+      }),
     });
 }

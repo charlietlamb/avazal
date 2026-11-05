@@ -1,9 +1,10 @@
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { type RichText, textSection } from "@avazal/schema/chat-rich-text";
 import type { ChatDraft, LaterPage } from "@avazal/schema/chat-saved";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
+import { blankMessage } from "@/chat/blank-message";
 
 const AT = new Date("2026-01-01T09:00:00Z");
 const PLACEHOLDER_CONVERSATION = ConversationId.make("chcv_placeholder");
@@ -14,32 +15,17 @@ const LINES = [
   "Another placeholder with a little more text in it",
 ] as const;
 
-const text = (index: number): RichText => ({
-  blocks: [
-    {
-      _tag: "Section",
-      inlines: [{ _tag: "Text", text: LINES[index % LINES.length] ?? "" }],
-    },
-  ],
-});
+const text = (index: number): RichText =>
+  textSection(LINES[index % LINES.length] ?? "");
 
-const message = (index: number): ChatMessage => ({
-  conversationId: PLACEHOLDER_CONVERSATION,
-  id: ExternalId.make(`placeholder-${index}`),
-  sentAt: AT,
-  author: { _tag: "Unknown" },
-  kind: "message",
-  system: null,
-  content: text(index),
-  attachments: [],
-  thread: null,
-  editedAt: null,
-  restricted: null,
-  files: [],
-  reactions: [],
-  pinned: false,
-  deletedAt: null,
-});
+const message = (index: number): ChatMessage =>
+  blankMessage({
+    conversationId: PLACEHOLDER_CONVERSATION,
+    id: ExternalId.make(`placeholder-${index}`),
+    sentAt: AT,
+    author: { _tag: "Unknown" },
+    content: text(index),
+  });
 
 const indexes = (count: number) => Array.from({ length: count }, (_, i) => i);
 
