@@ -7,12 +7,17 @@ import {
   sidebarLink,
   threadPane,
 } from "../chat";
-
-const ADD_CONTENT = /^Add (a bookmark|to channel)$/;
-const REPLIES = /\d+ repl/;
-const PROFILE = /Open .* profile/;
-const PROFILE_ENDPOINT = /\/members\/[^/?]+$/;
-const RETRY = /try again|retry/i;
+import {
+  ADD_CONTENT,
+  createChannelReturnsToOpener,
+  openDesignChannel,
+  PROFILE,
+  PROFILE_ENDPOINT,
+  profileAndThreadShareOnePane,
+  REPLIES,
+  RETRY,
+  readingAnchorIsPreserved,
+} from "../experience-contracts";
 
 test.use({ storageState: CHAT_STATE });
 test.beforeAll(async ({ browser }) => {
@@ -20,52 +25,17 @@ test.beforeAll(async ({ browser }) => {
 });
 test.beforeEach(async ({ page }) => {
   await openChat(page);
-  await sidebarLink(page, "design").click();
-  await expect(page.locator("[data-message]").first()).toBeVisible();
-  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+  await openDesignChannel(page);
 });
 
-test("returning to a channel preserves the reading anchor", async ({
-  page,
-}) => {
-  const stream = page
-    .locator("div.overflow-y-auto")
-    .filter({ has: page.locator("[data-history-edge]") });
-  await stream.evaluate((element) => {
-    element.scrollTop = 0;
-  });
-  await expect
-    .poll(() => stream.evaluate((element) => element.scrollTop))
-    .toBe(0);
-  await sidebarLink(page, "general").click();
-  await sidebarLink(page, "design").click();
-  await expect
-    .poll(() => stream.evaluate((element) => element.scrollTop))
-    .toBe(0);
-});
+test("returning to a channel preserves the reading anchor", ({ page }) =>
+  readingAnchorIsPreserved(page));
 
-test("profile and thread share one pane", async ({ page }) => {
-  await page.getByRole("link").filter({ hasText: REPLIES }).first().click();
-  const thread = threadPane(page);
-  await expect(thread).toBeVisible();
-  await thread.getByRole("link", { name: PROFILE }).first().click();
-  await expect(
-    page.getByRole("complementary", { name: "Profile" })
-  ).toBeVisible();
-  await expect(thread).toBeHidden();
-});
+test("profile and thread share one pane", ({ page }) =>
+  profileAndThreadShareOnePane(page));
 
-test("create channel dismisses back to its opener", async ({ page }) => {
-  const opener = page.getByRole("button", {
-    name: "Add channels",
-    exact: true,
-  });
-  await opener.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(opener).toBeFocused();
-});
+test("create channel dismisses back to its opener", ({ page }) =>
+  createChannelReturnsToOpener(page));
 
 test("a failed profile can recover in place", async ({ page }) => {
   const endpoint = PROFILE_ENDPOINT;
