@@ -18,7 +18,7 @@ import {
   profileChanges,
 } from "@/components/chat/profile/profile-changes";
 import { zoneCity } from "@/components/chat/status/status-time";
-import { useStatusActions } from "@/components/chat/status/use-status-actions";
+import { useProfileMutation } from "@/components/chat/status/use-status-actions";
 
 const FIELDS = [
   { key: "name", label: "Full name" },
@@ -38,7 +38,7 @@ export function EditProfileDialog({
   readonly member: Member;
   readonly onClose: () => void;
 }) {
-  const { profile } = useStatusActions();
+  const profile = useProfileMutation();
   const service = useServiceLabel() ?? "Slack";
   const [editingPhoto, setEditingPhoto] = useState(false);
   const initial = draftOf(member);

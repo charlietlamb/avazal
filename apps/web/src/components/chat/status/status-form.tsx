@@ -26,7 +26,7 @@ import {
   STATUS_TEXT_MAX,
   statusExpiresAt,
 } from "@/components/chat/status/status-presets";
-import { useStatusActions } from "@/components/chat/status/use-status-actions";
+import { useStatusMutation } from "@/components/chat/status/use-status-actions";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 interface StatusDraft {
@@ -44,7 +44,7 @@ export function StatusForm({
 }) {
   const { now, workspaceName } = useChatDirectory();
   const service = useServiceLabel() ?? "Slack";
-  const actions = useStatusActions();
+  const save = useStatusMutation();
   const initial: StatusDraft = {
     clearAfter: status?.expiresAt ? null : "never",
     emoji: status?.emoji ?? DEFAULT_STATUS_EMOJI,
@@ -53,11 +53,11 @@ export function StatusForm({
   const form = useAppForm({
     defaultValues: initial,
     onSubmit: async ({ value }) => {
-      if (actions.status.isPending) {
+      if (save.isPending) {
         return;
       }
       const text = value.text.trim();
-      await actions.status.mutateAsync(
+      await save.mutateAsync(
         text === ""
           ? null
           : {
@@ -81,7 +81,7 @@ export function StatusForm({
       description={workspaceName === null ? undefined : `For ${workspaceName}`}
       onClose={onClose}
       open
-      pending={actions.status.isPending}
+      pending={save.isPending}
       title="Set a status"
       width="form"
     >
@@ -175,9 +175,9 @@ export function StatusForm({
             </div>
           )}
         </form.Field>
-        {actions.status.isError ? (
+        {save.isError ? (
           <DialogFrame.Failure
-            reason={failureReason(actions.status.error, service)}
+            reason={failureReason(save.error, service)}
             title="Couldn't update your status"
           />
         ) : null}
@@ -185,14 +185,14 @@ export function StatusForm({
           label="Save"
           onCancel={onClose}
           onConfirm={submit}
-          pending={actions.status.isPending}
+          pending={save.isPending}
           pendingLabel="Saving…"
         >
           {status?.text ? (
             <Button
-              disabled={actions.status.isPending}
+              disabled={save.isPending}
               onClick={() => {
-                actions.status
+                save
                   .mutateAsync(null)
                   .then(onClose)
                   .catch(() => undefined);

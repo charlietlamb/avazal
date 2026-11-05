@@ -12,10 +12,10 @@ const requireWorkspace = (workspaceId: ChatWorkspaceId | null) => {
   return workspaceId;
 };
 
-export const useStatusActions = () => {
+export const useStatusMutation = () => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
-  const status = useMeMutation(
+  return useMeMutation(
     (next: MemberStatus | null) =>
       backend.setMyStatus(
         requireWorkspace(workspaceId),
@@ -23,22 +23,42 @@ export const useStatusActions = () => {
       ),
     "Couldn't update your status"
   );
-  const dnd = useMeMutation(
+};
+
+const useDndMutation = () => {
+  const backend = useDirectoryBackend();
+  const { workspaceId } = useChatDirectory();
+  return useMeMutation(
     (until: Date | null) =>
       backend.setMyDnd(requireWorkspace(workspaceId), { until }),
     "Couldn't change notifications"
   );
-  const presence = useMeMutation(
+};
+
+const usePresenceMutation = () => {
+  const backend = useDirectoryBackend();
+  const { workspaceId } = useChatDirectory();
+  return useMeMutation(
     (away: boolean) =>
       backend.setMyPresence(requireWorkspace(workspaceId), {
         state: away ? "away" : "auto",
       }),
     "Couldn't change your presence"
   );
-  const profile = useMeMutation(
+};
+
+export const useProfileMutation = () => {
+  const backend = useDirectoryBackend();
+  const { workspaceId } = useChatDirectory();
+  return useMeMutation(
     (body: ProfileRequest) =>
       backend.setMyProfile(requireWorkspace(workspaceId), body),
     "Couldn't save your profile"
   );
-  return { dnd, presence, profile, status };
 };
+
+export const useStatusActions = () => ({
+  dnd: useDndMutation(),
+  presence: usePresenceMutation(),
+  status: useStatusMutation(),
+});
