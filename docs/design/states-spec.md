@@ -63,6 +63,8 @@ Dev states: `/dev/chat?state=unavailable|empty|connecting|syncing|disconnected|e
 | Empty | The list's own query returning nothing. |
 | Skeletons | The list's own query pending. |
 
+Gaps (5 November 2026, no board yet): a failed connect or reconnect link start in the browser (`POST` link ticket) shows the shared error toast for its status (sign in again on 401, rate limit on 429, the server's copy on 5xx) instead of "Something went wrong"; R17 needs the failed-start toast drawn.
+
 ## Phase B plan
 
 1. Failure row component (shared with `DialogFailure`) with an optional action; move `InlineError`, list-tab and search failures onto it.

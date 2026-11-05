@@ -8,6 +8,7 @@ import {
   permissionResultPath,
 } from "@avazal/schema/errors";
 import { Schema } from "effect";
+import { jsonBody, requestJson } from "@/lib/api";
 import { authClient, currentPath } from "@/lib/auth-client";
 import { unwrap } from "@/lib/auth-result";
 import { desktop } from "@/lib/desktop";
@@ -35,25 +36,18 @@ const linkProvider = (providerId: string, link: ProviderLink) =>
       );
 
 const LinkTicket = Schema.Struct({ ticket: Schema.String });
-const decodeLinkTicket = Schema.decodeUnknownPromise(LinkTicket);
-
 const startLinkHop = async (providerId: string, link: ProviderLink) => {
-  const response = await fetch(LINK_TICKET_PATH, {
-    method: "POST",
-    credentials: "include",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+  const { ticket } = await requestJson(
+    LinkTicket,
+    LINK_TICKET_PATH,
+    jsonBody("POST", {
       providerId,
       ...(link.scopes ? { scopes: [...link.scopes] } : {}),
       callbackPath: link.callbackPath,
       errorPath: link.errorPath,
       returnTo: "web",
-    }),
-  });
-  if (!response.ok) {
-    throw new Error("Could not start linking.");
-  }
-  const { ticket } = await decodeLinkTicket(await response.json());
+    })
+  );
   window.location.assign(
     `${LINK_START_PATH}?ticket=${encodeURIComponent(ticket)}`
   );
