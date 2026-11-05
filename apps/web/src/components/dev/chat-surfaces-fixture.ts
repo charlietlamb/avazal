@@ -1,6 +1,3 @@
-import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
-import type { Member } from "@avazal/schema/chat";
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type {
@@ -11,18 +8,14 @@ import type {
 } from "@avazal/schema/chat-surfaces";
 import type { ProviderLink } from "@avazal/schema/provider-link";
 import type { Task, TaskSource } from "@avazal/schema/tasks";
-import {
-  conversationIdOf,
-  fixtureMembers,
-} from "@/components/dev/chat-fixture-board";
+import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
+import { conversationIdOf } from "@/components/dev/chat-fixture-board";
+import { FIXTURE_MEMBERS } from "@/components/dev/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
 import {
   LAUNCH_TRACKER_ID,
   PILOT_PLAN_ID,
 } from "@/components/dev/chat-surface-tabs";
-
-const board = chatBoard(CHAT_FIXTURE_NOW);
-export const SURFACE_MEMBERS: readonly Member[] = fixtureMembers(board);
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -257,7 +250,7 @@ export const FIXTURE_HUDDLES: HuddlesPage = {
       join: null,
     },
   ],
-  members: SURFACE_MEMBERS,
+  members: FIXTURE_MEMBERS,
 };
 
 const CANVAS_HTML = [
@@ -333,7 +326,7 @@ export const FIXTURE_TASKS: TaskSource = {
   title: launchTracker.title,
   fields: launchTracker.fields,
   tasks: [...launchTracker.tasks, ...EDGE_TASKS],
-  members: SURFACE_MEMBERS,
+  members: FIXTURE_MEMBERS,
   link: link("lists/T0AUTUMN/F0Q4TRACKER"),
   capabilities: { create: true, comments: "native" },
 };

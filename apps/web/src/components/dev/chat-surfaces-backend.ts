@@ -12,6 +12,7 @@ import {
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { FIXTURE_MEMBERS } from "@/components/dev/chat-fixture-store";
 import { FIXTURE_TAB_TITLES } from "@/components/dev/chat-surface-tabs";
 import {
   FIXTURE_BOOKMARKS,
@@ -20,7 +21,6 @@ import {
   FIXTURE_HUDDLES,
   FIXTURE_IMAGE_HREF,
   FIXTURE_TASKS,
-  SURFACE_MEMBERS,
 } from "@/components/dev/chat-surfaces-fixture";
 import {
   fixtureTaskComments,
@@ -110,7 +110,7 @@ export const fixtureSurfacesBackend = (
               (left, right) => (right.file.size ?? 0) - (left.file.size ?? 0)
             )
           : sorted,
-      members: SURFACE_MEMBERS,
+      members: FIXTURE_MEMBERS,
     };
   };
   const saveBookmark = (bookmark: Bookmark) => {
@@ -129,7 +129,7 @@ export const fixtureSurfacesBackend = (
           .toSorted(
             (left, right) => right.sharedAt.getTime() - left.sharedAt.getTime()
           ),
-        members: SURFACE_MEMBERS,
+        members: FIXTURE_MEMBERS,
       })),
     fetchHuddles: () => reply(() => FIXTURE_HUDDLES),
     fetchBookmarks: () => reply(() => bookmarks),

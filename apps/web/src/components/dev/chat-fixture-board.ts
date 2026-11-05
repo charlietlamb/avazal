@@ -44,6 +44,13 @@ const SLACK_LIKE: ChatCapabilities = {
 export const conversationIdOf = (externalId: string) =>
   ConversationId.make(`chcv_${externalId.toLowerCase()}`);
 
+export const boardEntry = (board: ChatBoard, id: string) =>
+  board.conversations.find(
+    (entry) =>
+      entry.fields.externalId === id ||
+      conversationIdOf(entry.fields.externalId) === id
+  );
+
 export const fixtureConnection = (
   board: ChatBoard,
   status: WorkspaceConnection["workspace"]["status"]

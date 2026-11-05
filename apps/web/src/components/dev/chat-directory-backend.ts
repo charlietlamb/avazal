@@ -3,32 +3,31 @@ import type { Conversation, Member } from "@avazal/schema/chat";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import {
+  boardEntry,
   conversationIdOf,
   fixtureConversation,
-  fixtureMembers,
 } from "@/components/dev/chat-fixture-board";
+import {
+  FIXTURE_BOARD as board,
+  FIXTURE_CONVERSATIONS as conversations,
+  FIXTURE_MEMBERS as members,
+} from "@/components/dev/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
 import { peopleFixture } from "@/components/dev/chat-people-fixture";
 import { searchFixture } from "@/components/dev/chat-search-fixture";
 
-const board = chatBoard(CHAT_FIXTURE_NOW);
-const members = fixtureMembers(board);
-const conversations = board.conversations.map(fixtureConversation);
 const people = peopleFixture(board);
-
-const entryOf = (conversationId: ConversationId) =>
-  board.conversations.find(
-    (entry) => conversationIdOf(entry.fields.externalId) === conversationId
-  );
 
 const memberById = (memberId: ExternalId) =>
   members.find((member) => member.externalId === memberId);
 
 const membersOf = (conversationId: ConversationId) => ({
-  members: (entryOf(conversationId)?.memberIds ?? []).flatMap((memberId) => {
-    const member = memberById(memberId);
-    return member === undefined ? [] : [member];
-  }),
+  members: (boardEntry(board, conversationId)?.memberIds ?? []).flatMap(
+    (memberId) => {
+      const member = memberById(memberId);
+      return member === undefined ? [] : [member];
+    }
+  ),
 });
 
 const matches = (needle: string, ...haystack: (string | null)[]) =>
@@ -119,7 +118,7 @@ export const FIXTURE_DIRECTORY_BACKEND: DirectoryBackend = {
   searchChat: (input) => Promise.resolve(searchFixture(input)),
   ...people.people,
   updateConversation: (conversationId) => {
-    const entry = entryOf(conversationId);
+    const entry = boardEntry(board, conversationId);
     const conversation =
       entry === undefined ? firstConversation() : fixtureConversation(entry);
     return Promise.resolve({

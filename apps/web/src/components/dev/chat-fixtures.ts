@@ -1,10 +1,4 @@
 import type {
-  BoardConversation,
-  BoardMessage,
-  ChatBoard,
-} from "@avazal/chat-fixtures/chat-board-builders";
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
-import type {
   ActivityItem,
   ActivityPage,
   ConversationDetail,
@@ -15,19 +9,28 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets } from "@avazal/schema/chat-rich-text";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
+import type {
+  BoardConversation,
+  BoardMessage,
+  ChatBoard,
+} from "@avazal/chat-fixtures/chat-board-builders";
 import { type ChatData, slot } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
 import {
+  boardEntry,
   conversationIdOf,
   fixtureConnection,
   fixtureConversation,
-  fixtureMembers,
   fixtureMessage,
   fixtureRow,
   fixtureThread,
   isTopLevel,
 } from "@/components/dev/chat-fixture-board";
+import {
+  FIXTURE_BOARD as designBoard,
+  FIXTURE_MEMBERS,
+} from "@/components/dev/chat-fixture-store";
 import { paperMessages } from "@/components/dev/chat-paper-messages";
 import { IMPORTED_SECTIONS } from "@/components/dev/chat-sections-fixture";
 import { designThreadsPage } from "@/components/dev/chat-threads-fixture";
@@ -65,8 +68,6 @@ export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
-const designBoard = chatBoard(CHAT_FIXTURE_NOW);
-
 const board: ChatBoard = {
   ...designBoard,
   conversations: [
@@ -81,17 +82,12 @@ export const CHAT_FIXTURE_TABS: readonly ConversationId[] = [
   conversationIdOf("D0MAYA"),
 ];
 
-const entryOf = (conversationId: ConversationId) =>
-  board.conversations.find(
-    (entry) => conversationIdOf(entry.fields.externalId) === conversationId
-  );
-
 const FIXTURE_CREATED_AT = new Date("2025-03-12T10:00:00Z");
 
 const detailOf = (
   conversationId: ConversationId
 ): ConversationDetail | null => {
-  const entry = entryOf(conversationId);
+  const entry = boardEntry(board, conversationId);
   if (entry === undefined) {
     return null;
   }
@@ -99,14 +95,13 @@ const detailOf = (
     conversation: fixtureConversation(entry),
     memberCount: entry.memberIds.length,
     createdBy:
-      fixtureMembers(board).find((member) => member.externalId === board.me) ??
-      null,
+      FIXTURE_MEMBERS.find((member) => member.externalId === board.me) ?? null,
     createdAt: FIXTURE_CREATED_AT,
   };
 };
 
 const membersFor = (state: ChatFixtureState) =>
-  fixtureMembers(board).map((member) =>
+  FIXTURE_MEMBERS.map((member) =>
     state === "paper" ? { ...member, displayName: member.name } : member
   );
 
@@ -148,7 +143,7 @@ const messagePage = (
   conversationId: ConversationId,
   state: ChatFixtureState
 ): MessagePage | null => {
-  const entry = entryOf(conversationId);
+  const entry = boardEntry(board, conversationId);
   if (entry === undefined) {
     return null;
   }
@@ -263,7 +258,7 @@ const activityPage = (tab: ShownActivityTab): ActivityPage => {
     conversations: designBoard.conversations
       .map(fixtureConversation)
       .filter((conversation) => ids.has(conversation.id)),
-    members: fixtureMembers(board),
+    members: FIXTURE_MEMBERS,
   };
 };
 
@@ -306,11 +301,11 @@ const UNSYNCED: ReadonlySet<string> = new Set([
 ]);
 
 const threadOf = (conversationId: ConversationId, threadId: ExternalId) => {
-  const entry = entryOf(conversationId);
+  const entry = boardEntry(board, conversationId);
   const root = entry?.messages.find((message) => message.id === threadId);
   return entry === undefined || root === undefined
     ? null
-    : fixtureThread(entry, root, fixtureMembers(board));
+    : fixtureThread(entry, root, FIXTURE_MEMBERS);
 };
 
 const UNCONNECTED: ReadonlySet<ChatFixtureState> = new Set([

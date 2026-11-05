@@ -10,16 +10,12 @@ import type {
 } from "@avazal/schema/chat-search-api";
 import type { SearchInput } from "@/chat/directory-api";
 import { queryTerms, searchInlines } from "@/chat/search-highlight";
+import { fixtureMessage } from "@/components/dev/chat-fixture-board";
 import {
-  fixtureConversation,
-  fixtureMembers,
-  fixtureMessage,
-} from "@/components/dev/chat-fixture-board";
-import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
-
-const board = chatBoard(CHAT_FIXTURE_NOW);
-const members = fixtureMembers(board);
-const conversations = board.conversations.map(fixtureConversation);
+  FIXTURE_BOARD as board,
+  FIXTURE_CONVERSATIONS as conversations,
+  FIXTURE_MEMBERS as members,
+} from "@/components/dev/chat-fixture-store";
 
 const allMessages: readonly ChatMessage[] = board.conversations.flatMap(
   (entry) => entry.messages.map((message) => fixtureMessage(entry, message))

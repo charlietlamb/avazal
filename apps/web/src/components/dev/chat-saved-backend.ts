@@ -16,18 +16,19 @@ import {
 import { messageKeyOf } from "@/chat/message-key";
 import type { SavedBackend } from "@/chat/saved-backend";
 import {
+  boardEntry,
   conversationIdOf,
-  fixtureMembers,
   fixtureMessage,
 } from "@/components/dev/chat-fixture-board";
+import {
+  FIXTURE_BOARD as board,
+  FIXTURE_MEMBERS as members,
+} from "@/components/dev/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
-
-const board = chatBoard(CHAT_FIXTURE_NOW);
-const members = fixtureMembers(board);
 
 const at = (offsetMs: number) =>
   new Date(CHAT_FIXTURE_NOW.getTime() + offsetMs);
@@ -43,14 +44,11 @@ const text = (value: string): RichText => ({
   blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
 });
 
-const entryOf = (externalId: string) =>
-  board.conversations.find((entry) => entry.fields.externalId === externalId);
-
 const boardMessages = (
   externalId: string,
   pick: (message: ChatMessage) => boolean
 ) => {
-  const entry = entryOf(externalId);
+  const entry = boardEntry(board, externalId);
   return entry === undefined
     ? []
     : entry.messages
