@@ -18,7 +18,11 @@ import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { NEWEST_PAGE } from "./backfill";
 import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
-import { SyncStore, type SyncWorkspace } from "./sync-store";
+import {
+  type SyncConversation,
+  SyncStore,
+  type SyncWorkspace,
+} from "./sync-store";
 
 export interface ReconcileShape {
   readonly reconcile: (
@@ -179,7 +183,8 @@ export const ReconcileLive = Layer.effect(
             if (CAPABILITIES[workspace.provider].readState === "write+poll") {
               yield* Effect.forEach(
                 yield* unreadAccounts(target.id),
-                (accountId) => refreshReads(accountId, [target.id]),
+                (accountId) =>
+                  refreshIn(workspace, accountId, [{ ...target, accountId }]),
                 { discard: true }
               );
             }
@@ -188,6 +193,29 @@ export const ReconcileLive = Layer.effect(
       }).pipe(
         Effect.withSpan("Reconcile.reconcile"),
         Effect.annotateLogs({ conversationId })
+      );
+
+    const refreshIn = (
+      workspace: SyncWorkspace,
+      accountId: ChatAccountId,
+      targets: readonly SyncConversation[]
+    ) =>
+      access.asAccount(workspace, accountId, (session) =>
+        Effect.forEach(
+          targets,
+          (conversation) =>
+            session.conversationInfo(conversation.externalId).pipe(
+              Effect.flatMap((page) =>
+                chatStore.apply(workspace.id, page.changes)
+              ),
+              Effect.catchTag("Transient", (error) =>
+                Effect.logWarning("read refresh skipped").pipe(
+                  Effect.annotateLogs({ reason: error.reason })
+                )
+              )
+            ),
+          { discard: true }
+        )
       );
 
     const refreshReads = (
@@ -205,29 +233,7 @@ export const ReconcileLive = Layer.effect(
           return;
         }
         yield* withWorkspace(first.workspaceId, (workspace) =>
-          Effect.forEach(
-            targets,
-            (conversation) =>
-              access
-                .asAccount(workspace, accountId, (session) =>
-                  session.conversationInfo(conversation.externalId)
-                )
-                .pipe(
-                  Effect.flatMap(
-                    Option.match({
-                      onNone: () => Effect.void,
-                      onSome: (page) =>
-                        chatStore.apply(workspace.id, page.changes),
-                    })
-                  ),
-                  Effect.catchTag("Transient", (error) =>
-                    Effect.logWarning("read refresh skipped").pipe(
-                      Effect.annotateLogs({ reason: error.reason })
-                    )
-                  )
-                ),
-            { discard: true }
-          )
+          Effect.asVoid(refreshIn(workspace, accountId, targets))
         );
       }).pipe(
         Effect.withSpan("Reconcile.refreshReads"),
