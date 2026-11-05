@@ -40,10 +40,10 @@ import {
   NO_FORMATS,
   textBefore,
 } from "@/chat/composer/editor-dom";
-import { linkUrl } from "@/chat/composer/links";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
 import { splitSkinTone } from "@/chat/emoji";
+import { linkUrl } from "@/lib/linkify";
 
 export interface EditorOptions {
   readonly autocomplete: Autocomplete | null;

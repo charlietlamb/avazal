@@ -1,24 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   linkTarget,
-  linkUrl,
   markdownLink,
   splitLinks,
   typedLink,
 } from "@/chat/composer/links";
-
-describe("linkUrl", () => {
-  test.each<[string, string | null]>([
-    ["https://a.co/x", "https://a.co/x"],
-    [" http://a.co ", "http://a.co"],
-    ["www.useautumn.com", "https://www.useautumn.com"],
-    ["a.co", null],
-    ["javascript:alert(1)", null],
-    ["two words", null],
-  ])("%p", (input, expected) => {
-    expect(linkUrl(input)).toBe(expected);
-  });
-});
 
 describe("linkTarget", () => {
   test.each<[string, string | null]>([

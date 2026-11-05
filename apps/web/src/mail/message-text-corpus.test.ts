@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { linkSegments } from "@/lib/linkify";
 import { EMAIL_CORPUS } from "@/mail/fixtures/emails";
 import { splitMessageText } from "@/mail/message-text";
-import { plainSegments } from "@/mail/plain-links";
 
 const PLAIN = EMAIL_CORPUS.flatMap((fixture) =>
   fixture.html === null ? [fixture] : []
@@ -28,7 +28,7 @@ describe("plain-text corpus", () => {
   )("%s links every URL in the body and signature", (_, fixture) => {
     const { body, signature } = splitMessageText(fixture.text);
     const links = [body, signature ?? ""].flatMap((text) =>
-      plainSegments(text).flatMap((segment) =>
+      linkSegments(text).flatMap((segment) =>
         segment.kind === "link" ? [segment.href] : []
       )
     );

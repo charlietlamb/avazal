@@ -1,4 +1,5 @@
 import { NBSP, ZERO_WIDTH_SPACE } from "@/chat/composer/chars";
+import { linkSegments, linkUrl } from "@/lib/linkify";
 
 export interface LinkShortcut {
   readonly end: number;
@@ -11,23 +12,10 @@ export type LinkPart =
   | { readonly _tag: "Text"; readonly text: string }
   | { readonly _tag: "Link"; readonly text: string; readonly url: string };
 
-const WWW = /^www\./i;
 const SCHEME = /^https?:\/\//i;
 const TRAILING_PUNCTUATION = /[.,;:!?'")\]]+$/;
 const TYPED_TOKEN = /(?:^|[\s​])([^\s​]+) $/;
 const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^\s()]+)\)$/;
-const URLS = /(?:https?:\/\/|www\.)[^\s<>]+/gi;
-
-export const linkUrl = (text: string): string | null => {
-  const trimmed = text.trim();
-  if (!(SCHEME.test(trimmed) || WWW.test(trimmed))) {
-    return null;
-  }
-  const candidate = WWW.test(trimmed) ? `https://${trimmed}` : trimmed;
-  return URL.canParse(candidate) && new URL(candidate).hostname !== ""
-    ? candidate
-    : null;
-};
 
 export const linkTarget = (text: string): string | null => {
   const trimmed = text.trim();
@@ -80,23 +68,9 @@ export const markdownLink = (textBeforeCaret: string): LinkShortcut | null => {
       };
 };
 
-export const splitLinks = (text: string): readonly LinkPart[] => {
-  const parts: LinkPart[] = [];
-  let cursor = 0;
-  for (const match of text.matchAll(URLS)) {
-    const core = withoutPunctuation(match[0]);
-    const url = linkUrl(core);
-    if (url === null) {
-      continue;
-    }
-    if (match.index > cursor) {
-      parts.push({ _tag: "Text", text: text.slice(cursor, match.index) });
-    }
-    parts.push({ _tag: "Link", text: core, url });
-    cursor = match.index + core.length;
-  }
-  if (cursor < text.length) {
-    parts.push({ _tag: "Text", text: text.slice(cursor) });
-  }
-  return parts;
-};
+export const splitLinks = (text: string): readonly LinkPart[] =>
+  linkSegments(text).map((segment) =>
+    segment.kind === "link"
+      ? { _tag: "Link", text: segment.text, url: segment.href }
+      : { _tag: "Text", text: segment.text }
+  );
