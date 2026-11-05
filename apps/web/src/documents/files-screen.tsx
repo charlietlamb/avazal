@@ -40,7 +40,7 @@ export function FilesScreen({
           className="h-svh min-h-0 bg-background text-xs"
           style={APP_SIDEBAR_STYLE}
         >
-          <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
+          <Sidebar>
             <div className="flex h-full">
               <AppRail
                 account={<MailAccountMenu user={user} />}

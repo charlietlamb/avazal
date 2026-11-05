@@ -42,7 +42,7 @@ export const MailSidebar = memo(function MailSidebar({
   const chatUnread = useChatRailUnread();
   useDesktopAttention(page?.counts.needs_reply);
   return (
-    <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
+    <Sidebar>
       <div className="flex h-full">
         <AppRail
           account={<MailAccountMenu user={user} />}

@@ -229,7 +229,7 @@ Data shape. A list is rows identified by a string `value`, grouped by optional l
 | Part | Renders | Notes |
 | --- | --- | --- |
 | `SidebarItem` | `li` | `SidebarMenuItem`; holds the button and any overlay control (the People contact-card hit area). |
-| `SidebarItem.Button` | `button` (or `render`) | `SidebarMenuButton` with `SIDEBAR_ITEM`; `active` sets `data-active`. Links pass `render` (`<MailLink go />`, `<ChatLink to />`); actions pass `onClick`. |
+| `SidebarItem.Button` | `button` (or `render`) | The sidebar menu button classes with `SIDEBAR_ITEM` (`sidebar-item/sidebar-item-button.tsx`); `active` sets `data-active`. `Sidebar` (`ui/sidebar.tsx`) is always the inset offcanvas sidebar on the left (a sheet on mobile) and takes no `variant`, `side` or `collapsible`. Links pass `render` (`<MailLink go />`, `<ChatLink to />`); actions pass `onClick`. |
 | `SidebarItem.Icon` | `span` | The 14px centred marker slot. |
 | `SidebarItem.Label` | `span` | `flex-1 truncate`. |
 | `SidebarItem.Slot` | `span` | `variant`: `count` (one 18px centred slot, 11 / 14 `ink-faint` tabular, `data-slot="sidebar-slot"`: counts, the first-sync spinner, "Pending"), `time` (28px right-aligned 11 / 14 `ink-faint` tabular, `data-slot="sidebar-time"`: DM and People times; chat reserves 56px for full clock labels), `note` (11 / 14 `ink-subtle`: "Only in Avazal"). |

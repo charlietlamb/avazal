@@ -32,7 +32,7 @@ export function SettingsSidebar({
     select: (state) => sectionAtPath(state.location.pathname)?.id ?? null,
   });
   return (
-    <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
+    <Sidebar>
       <div className="flex h-full">
         <AppRail
           account={<MailAccountMenu user={user} />}

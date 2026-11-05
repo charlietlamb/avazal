@@ -47,7 +47,7 @@ export function ChatSidebar({
     slackSidebar,
   });
   return (
-    <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
+    <Sidebar>
       <div className="flex h-full">
         {rail}
         <div className={SIDEBAR_PANEL} data-design="chat-sidebar">

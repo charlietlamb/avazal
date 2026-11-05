@@ -112,7 +112,7 @@ export function CalendarScreen({
               view,
             })}
           >
-            <Sidebar className="p-0" collapsible="offcanvas" variant="inset">
+            <Sidebar>
               <div className="flex h-full">
                 <AppRail
                   account={<MailAccountMenu user={user} />}
