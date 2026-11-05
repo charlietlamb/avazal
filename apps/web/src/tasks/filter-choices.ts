@@ -1,15 +1,18 @@
-import type {
+import {
   FilterOp,
-  TaskField,
-  TaskFilter,
-  TaskSource,
+  type TaskField,
+  type TaskFilter,
+  type TaskSource,
 } from "@avazal/schema/tasks";
+import { Schema } from "effect";
 import {
   compareKeys,
   type FieldKey,
   keysOf,
   type NameOf,
 } from "@/tasks/field-keys";
+
+const sameOp = Schema.equivalence(FilterOp);
 
 export interface FilterChoice {
   readonly label: string;
@@ -82,9 +85,7 @@ export const describeFilter = (
     );
     return `${op._tag === "Is" ? "is" : "is not"} ${labels.join(", ")}`;
   }
-  const match = choices.find(
-    (choice) => JSON.stringify(choice.op) === JSON.stringify(op)
-  );
+  const match = choices.find((choice) => sameOp(choice.op, op));
   if (match === undefined) {
     return "is filtered";
   }

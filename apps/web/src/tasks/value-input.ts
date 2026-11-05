@@ -1,9 +1,6 @@
 import { plainText } from "@avazal/schema/chat-rich-text";
-import {
-  EMPTY_VALUE,
-  type FieldKind,
-  type FieldValue,
-} from "@avazal/schema/tasks";
+import { EMPTY_VALUE, type FieldKind, FieldValue } from "@avazal/schema/tasks";
+import { Schema } from "effect";
 import { parseTaskDate } from "@/tasks/task-date";
 
 export type InputKind = Extract<FieldKind, "Text" | "Date" | "Number" | "Link">;
@@ -55,8 +52,10 @@ export const parseValueInput = (
   }
 };
 
+const equalValues = Schema.equivalence(FieldValue);
+
 export const sameValue = (left: FieldValue | undefined, right: FieldValue) =>
-  JSON.stringify(left ?? EMPTY_VALUE) === JSON.stringify(right);
+  equalValues(left ?? EMPTY_VALUE, right);
 
 const INPUT_KINDS: ReadonlySet<FieldKind> = new Set<InputKind>([
   "Text",

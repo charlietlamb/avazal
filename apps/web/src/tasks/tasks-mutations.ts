@@ -1,16 +1,16 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { FieldValue, type Task, type TaskSource } from "@avazal/schema/tasks";
+import type { FieldValue, Task, TaskSource } from "@avazal/schema/tasks";
 import {
   type QueryClient,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Schema } from "effect";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/tasks-queries";
+import { sameValue } from "@/tasks/value-input";
 
 interface ValueVars {
   readonly fieldId: string;
@@ -24,8 +24,6 @@ interface CreateVars {
 }
 
 type Values = Task["values"];
-
-const sameValue = Schema.equivalence(FieldValue);
 
 type Notice = (id: string, title: string, error: unknown) => void;
 
