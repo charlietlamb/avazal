@@ -5,9 +5,9 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { showChatFailure } from "@/chat/chat-toasts";
+import { failureNotice, showChatFailure } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
+import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/tasks-queries";
 import { sameValue } from "@/tasks/value-input";

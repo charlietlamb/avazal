@@ -4,9 +4,10 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { TaskComments } from "@avazal/schema/task-comments";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { blankMessage } from "@/chat/blank-message";
+import { failureNotice } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, taskCommentsKey } from "@/tasks/tasks-queries";
 

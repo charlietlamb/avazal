@@ -1,5 +1,13 @@
 import type { MutationKey, QueryClient, QueryKey } from "@tanstack/react-query";
 
+export const snapshotOf = async <T>(
+  queryClient: QueryClient,
+  queryKey: QueryKey
+) => {
+  await queryClient.cancelQueries({ queryKey });
+  return queryClient.getQueryData<T>(queryKey);
+};
+
 type Snapshot = readonly (readonly [QueryKey, unknown])[];
 
 interface Optimistic<Vars, Result> {

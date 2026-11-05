@@ -8,12 +8,7 @@ import type {
   BookmarkPatch,
   BookmarkRequest,
 } from "@avazal/schema/chat-surfaces";
-import {
-  type QueryClient,
-  type QueryKey,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   draftBookmark,
   patchBookmark,
@@ -22,23 +17,11 @@ import {
   withoutBookmark,
 } from "@/chat/bookmark-cache";
 import { chatKeys } from "@/chat/chat-keys";
-import { showChatFailure } from "@/chat/chat-toasts";
+import { failureNotice } from "@/chat/chat-toasts";
 import { pendingId } from "@/chat/composer/outbox";
-import { failureReason } from "@/chat/composer/send-failure";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-
-export const snapshotOf = async <T>(
-  queryClient: QueryClient,
-  queryKey: QueryKey
-) => {
-  await queryClient.cancelQueries({ queryKey });
-  return queryClient.getQueryData<T>(queryKey);
-};
-
-export const failureNotice =
-  (service: string) => (id: string, title: string, error: unknown) =>
-    showChatFailure(id, title, failureReason(error, service));
 
 type BookmarkVars =
   | { readonly kind: "add"; readonly body: BookmarkRequest }
