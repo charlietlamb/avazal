@@ -199,7 +199,7 @@ export const DocumentSyncLive = Layer.effect(
               time
             )
           );
-          return operationView(yield* databaseCall(() => ops.get(op.id)));
+          return operationView(op);
         }).pipe(Effect.withSpan("DocumentSync.publish")),
       operation: (member, id, operationId) =>
         Effect.gen(function* () {

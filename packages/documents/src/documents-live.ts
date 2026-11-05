@@ -99,11 +99,12 @@ export const DocumentsLive = Layer.effect(
         : Effect.succeed(true);
     const list = (member: Member) =>
       Effect.gen(function* () {
-        const [rows, bindings] = yield* databaseCall(() =>
-          Promise.all([
-            repo.list(member.organizationId),
-            repo.bindings(member.organizationId),
-          ])
+        const [rows, bindings] = yield* Effect.all(
+          [
+            databaseCall(() => repo.list(member.organizationId)),
+            databaseCall(() => repo.bindings(member.organizationId)),
+          ],
+          { concurrency: 2 }
         );
         const byDocument = new Map(
           bindings.map((binding) => [binding.documentId, binding])
