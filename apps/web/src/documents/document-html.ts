@@ -1,3 +1,4 @@
+import { escapeHtml } from "@avazal/schema/html-escape";
 import { fencedDivClass, splitFencedDivs } from "@avazal/slack/canvas-fences";
 import { slackFileImageId } from "@avazal/slack/canvas-images";
 import {
@@ -24,18 +25,6 @@ import {
 
 const FENCE_LINE = /^:{3,}[ \t]*(?:\{|[A-Za-z])/m;
 const CODE_OR_TAG = /(<code[^>]*>[\s\S]*?<\/code>|<[^>]*>)/;
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-const HTML_SPECIAL = /[&<>"']/g;
-
-const escapeHtml = (value: string) =>
-  value.replace(HTML_SPECIAL, (char) => HTML_ESCAPES[char] ?? char);
-
 const lineCount = (text: string) => (text === "" ? 0 : text.split("\n").length);
 
 const callout: TokenizerAndRendererExtension = {

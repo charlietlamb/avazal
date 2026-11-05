@@ -1,3 +1,4 @@
+import { escapeHtml } from "@avazal/schema/html-escape";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Resend } from "resend";
 import { EmailConfig } from "./config";
@@ -43,13 +44,6 @@ interface Message {
 
 const errorName = (error: unknown) =>
   error instanceof Error ? error.name : typeof error;
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 
 const magicLinkMessage = (
   appName: string,

@@ -1,4 +1,5 @@
 import type { ProviderBody } from "@avazal/mail/mail-provider";
+import { escapeHtml } from "@avazal/schema/html-escape";
 import iconv from "iconv-lite";
 import { deliveryReport } from "./delivery-report";
 import { htmlText, plainText } from "./mail-text";
@@ -84,9 +85,6 @@ const flowedOptions = (part: MessagePart) => {
     delsp: parameterOf(type, "delsp")?.toLowerCase() === "yes",
   };
 };
-
-const escapeHtml = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const textAsHtml = (text: string) =>
   `<div style="white-space:pre-wrap">${escapeHtml(text)}</div>`;
