@@ -1,5 +1,7 @@
 import type { DocumentId, DocumentRevisionId } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DocumentReader } from "@/documents/document-reader";
 import {
@@ -9,14 +11,25 @@ import {
 import { documentKeys, documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
+const PLACEHOLDER_MARKDOWN = [
+  "# Version title",
+  "A first paragraph of the saved version, long enough to wrap across the reader.",
+  "## A section heading",
+  "- A list item with a few words",
+  "- Another list item",
+  "A closing paragraph that runs most of the way across the line.",
+].join("\n\n");
+
 export function DocumentRevisionPreview({
   id,
-  revisionId,
+  onBack,
   onRestored,
+  revisionId,
 }: {
   readonly id: DocumentId;
-  readonly revisionId: DocumentRevisionId;
+  readonly onBack: () => void;
   readonly onRestored: () => void;
+  readonly revisionId: DocumentRevisionId;
 }) {
   const client = useQueryClient();
   const current = useQuery(documentQuery(id));
@@ -50,34 +63,45 @@ export function DocumentRevisionPreview({
     },
   });
   if (revision.isError || current.isError) {
-    return <p role="alert">Couldn't load this version. Close and try again.</p>;
+    return (
+      <DialogFrame.Failure
+        reason="Close and try again."
+        title="Couldn't load this version"
+      />
+    );
   }
-  if (revision.data === undefined || current.data === undefined) {
-    return <p role="status">Loading version…</p>;
-  }
+  const loading = revision.data === undefined || current.data === undefined;
   return (
-    <section className="grid min-w-0 gap-4">
-      <div className="max-h-[45vh] overflow-auto rounded-control border border-border p-5">
-        <DocumentReader markdown={revision.data.markdown} />
-      </div>
-      <p className="text-ink-muted text-xs">
-        {current.data.source === null
-          ? "Restore this text as a new saved version. Previous versions remain available."
-          : "Restore this text as a local draft. This replaces your saved draft and does not publish to Slack."}
-      </p>
+    <>
+      <SkeletonScope loading={loading}>
+        <section className="grid min-w-0 gap-4">
+          <div className="h-[45vh] overflow-auto rounded-control border border-border p-5">
+            <DocumentReader
+              markdown={revision.data?.markdown ?? PLACEHOLDER_MARKDOWN}
+            />
+          </div>
+          <p className="text-ink-muted text-xs">
+            {(current.data?.source ?? null) === null
+              ? "Restore this text as a new saved version. Previous versions remain available."
+              : "Restore this text as a local draft. This replaces your saved draft and does not publish to Slack."}
+          </p>
+        </section>
+      </SkeletonScope>
       {restore.isError ? (
-        <p className="text-xs" role="alert">
-          Couldn't restore. The document may have changed; close and reopen
-          history before trying again.
-        </p>
+        <DialogFrame.Failure
+          reason="The document may have changed; close and reopen history before trying again."
+          title="Couldn't restore"
+        />
       ) : null}
-      <Button
-        disabled={restore.isPending || current.isFetching}
-        onClick={() => restore.mutate()}
-        size="sm"
-      >
-        {restore.isPending ? "Restoring…" : "Restore this version"}
-      </Button>
-    </section>
+      <DialogFooter
+        cancelLabel="Back to versions"
+        disabled={loading || current.isFetching}
+        label="Restore this version"
+        onCancel={onBack}
+        onConfirm={() => restore.mutate()}
+        pending={restore.isPending}
+        pendingLabel="Restoring…"
+      />
+    </>
   );
 }

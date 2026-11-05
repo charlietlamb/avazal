@@ -65,6 +65,8 @@ Dev states: `/dev/chat?state=unavailable|empty|connecting|syncing|disconnected|e
 
 Gaps (5 November 2026, no board yet): a failed connect or reconnect link start in the browser (`POST` link ticket) shows the shared error toast for its status (sign in again on 401, rate limit on 429, the server's copy on 5xx) instead of "Something went wrong"; R17 needs the failed-start toast drawn.
 
+Gaps (5 November 2026, built without a board): Files document loading. Opening a document renders `DocumentLoading` (`apps/web/src/documents/document-loading.tsx`): the real 44px document header (breadcrumb from the file tree, "Opening…" in the status slot, the header buttons, all inert) over the 660px document column holding `CanvasSkeleton`, so the header, its buttons and the column keep their boxes when the document arrives. Version history renders five placeholder rows in `SkeletonScope` inside a fixed 320px list, and a version preview renders placeholder Markdown in `SkeletonScope` inside its fixed 45vh reader box with the footer in place. A failed history or version load is `DialogFrame.Failure` ("Couldn't load version history" / "Try again in a moment.", "Couldn't load this version" / "Close and try again."). Checked by `apps/web/e2e/design-specs/document-loading.spec.ts` (box parity and zero layout shift). Board 109 (Skeletons) needs the document, history and version preview skeletons drawn.
+
 ## Phase B plan
 
 1. Failure row component (shared with `DialogFailure`) with an optional action; move `InlineError`, list-tab and search failures onto it.

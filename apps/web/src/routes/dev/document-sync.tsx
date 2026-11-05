@@ -35,13 +35,11 @@ function DocumentSyncFixture() {
   const [dialog, setDialog] = useState<
     "create" | "history" | "properties" | null
   >(null);
-  if (document.data === undefined) {
-    return <p>Loading document…</p>;
-  }
+  const nodes = document.data === undefined ? [] : [document.data.node];
   return (
     <FilesScreen
       active={id}
-      nodes={document.data ? [document.data.node] : []}
+      nodes={nodes}
       onCreate={() => setDialog("create")}
       onSelect={() => undefined}
       tab={id}
@@ -74,7 +72,7 @@ function DocumentSyncFixture() {
         ) : (
           <OpenDocument
             id={id}
-            nodes={[document.data.node]}
+            nodes={nodes}
             onHistory={() => setDialog("history")}
             onProperties={() => setDialog("properties")}
           />
@@ -82,13 +80,17 @@ function DocumentSyncFixture() {
         {dialog === "history" ? (
           <DocumentHistory id={id} onClose={() => setDialog(null)} />
         ) : null}
-        {dialog === "create" || dialog === "properties" ? (
+        {dialog === "create" ? (
           <FilePropertiesDialog
-            dialog={
-              dialog === "create"
-                ? { kind: "create", type: "file", parentId: null }
-                : { kind: "properties", node: document.data.node }
-            }
+            dialog={{ kind: "create", type: "file", parentId: null }}
+            nodes={[]}
+            onClose={() => setDialog(null)}
+            onSaved={() => undefined}
+          />
+        ) : null}
+        {dialog === "properties" && document.data !== undefined ? (
+          <FilePropertiesDialog
+            dialog={{ kind: "properties", node: document.data.node }}
             nodes={[]}
             onClose={() => setDialog(null)}
             onSaved={() => undefined}

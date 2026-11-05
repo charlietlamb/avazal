@@ -1,6 +1,8 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents";
 import { useQuery } from "@tanstack/react-query";
+import { DocumentLoading } from "@/documents/document-loading";
 import { documentQuery } from "@/documents/documents-queries";
+import { fileAncestors } from "@/documents/file-tree";
 import { NativeDocument } from "@/documents/native-document";
 
 export function OpenDocument({
@@ -15,12 +17,13 @@ export function OpenDocument({
   readonly onHistory: () => void;
 }) {
   const document = useQuery(documentQuery(id));
+  if (document.isPending) {
+    return <DocumentLoading trail={fileAncestors(nodes, id)} />;
+  }
   if (document.data === undefined) {
     return (
       <div className="p-10 text-ink-muted" role="status">
-        {document.isError
-          ? "This document isn't available."
-          : "Loading document…"}
+        This document isn't available.
       </div>
     );
   }
