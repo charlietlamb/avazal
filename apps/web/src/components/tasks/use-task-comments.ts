@@ -1,7 +1,10 @@
 import type { Task } from "@avazal/schema/tasks";
 import { useQuery } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { useCommentOnTask } from "@/tasks/task-comment-mutations";
 import { taskCommentsQuery } from "@/tasks/tasks-queries";
@@ -9,7 +12,8 @@ import { taskCommentsQuery } from "@/tasks/tasks-queries";
 export function useTaskComments(task: Task) {
   const { source } = useTasks();
   const backend = useSurfacesBackend();
-  const { capabilities, workspaceId } = useChatDirectory();
+  const { workspaceId } = useChatDirectory();
+  const service = useServiceLabel();
   const key = {
     workspaceId,
     conversationId: source.ref.conversationId,
@@ -20,16 +24,11 @@ export function useTaskComments(task: Task) {
     ...taskCommentsQuery(backend, key, task.id),
     enabled: native,
   });
-  const post = useCommentOnTask(
-    key,
-    task.id,
-    capabilities?.linkOut?.label ?? "The chat service"
-  );
+  const post = useCommentOnTask(key, task.id, service);
   return {
     comments: query.data ?? null,
     failed: query.isError && query.data === undefined,
     loading: native && query.data === undefined && !query.isError,
-    native,
     post,
   };
 }

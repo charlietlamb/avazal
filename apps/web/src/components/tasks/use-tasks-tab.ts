@@ -14,7 +14,10 @@ import { memberName } from "@/chat/chat-directory";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { taskItemOf, taskItemSearch } from "@/chat/task-item";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { placeholderSource } from "@/components/tasks/placeholder-source";
 import type { TaskPanePosition } from "@/components/tasks/task-pane";
 import type {
@@ -69,10 +72,7 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
   const key = { workspaceId, conversationId: conversation.id, fileId };
   const tasks = useQuery({ ...tasksQuery(backend, key), enabled });
   const viewQuery = useQuery({ ...taskViewQuery(backend, key), enabled });
-  const mutations = useTaskMutations(
-    key,
-    capabilities?.linkOut?.label ?? "The chat service"
-  );
+  const mutations = useTaskMutations(key, useServiceLabel());
   const saveView = useSaveTaskView(key);
   const { listed } = useConversationMembers(conversation, NO_AUTHORS);
   const [ui, setUi] = useState(INITIAL_UI);

@@ -58,3 +58,6 @@ const EMPTY: ChatDirectory = {
 export const ChatDirectoryContext = createContext<ChatDirectory>(EMPTY);
 
 export const useChatDirectory = () => use(ChatDirectoryContext);
+
+export const useServiceLabel = () =>
+  useChatDirectory().capabilities?.linkOut?.label ?? "The chat service";
