@@ -3,7 +3,11 @@ import { Avatar } from "@avazal/ui/components/avatar";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { guestName, guestSummary } from "@/calendar/event-details";
+import {
+  guestName,
+  guestStatusLabel,
+  guestSummary,
+} from "@/calendar/event-details";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 
 const STACKED = 3;
@@ -18,12 +22,11 @@ function GuestStatus({ attendee }: { readonly attendee: Attendee }) {
       />
     );
   }
-  const label = {
-    declined: "Not going",
-    tentative: "Maybe",
-    needsAction: "Awaiting",
-  }[attendee.responseStatus];
-  return <span className="shrink-0 text-ink-faint text-xs">{label}</span>;
+  return (
+    <span className="shrink-0 text-ink-faint text-xs">
+      {guestStatusLabel(attendee.responseStatus)}
+    </span>
+  );
 }
 
 export function EventGuests({

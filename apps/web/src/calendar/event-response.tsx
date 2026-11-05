@@ -1,4 +1,4 @@
-import type { CalendarEventDetail } from "@avazal/schema/calendar-api";
+import type { Attendee } from "@avazal/schema/calendar";
 import { Button } from "@avazal/ui/components/button";
 import {
   DropdownMenu,
@@ -12,16 +12,14 @@ import { RESPONSES, responseLabel } from "@/calendar/event-details";
 import { respondMutation } from "@/calendar/respond-mutation";
 
 export function EventResponse({
-  detail,
+  eventId,
+  me,
 }: {
-  readonly detail: CalendarEventDetail;
+  readonly eventId: string;
+  readonly me: Attendee;
 }) {
   const queryClient = useQueryClient();
-  const me = detail.attendees.find(({ self }) => self);
-  const respond = useMutation(respondMutation(queryClient, detail.id));
-  if (me === undefined || me.organizer) {
-    return null;
-  }
+  const respond = useMutation(respondMutation(queryClient, eventId));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

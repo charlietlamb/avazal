@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import type { Attendee } from "@avazal/schema/calendar";
 import {
   eventWhen,
+  guestStatusLabel,
   guestSummary,
   meetingLinkOf,
   noteParts,
   plainNotes,
   responseLabel,
+  selfInvitee,
 } from "@/calendar/event-details";
 
 const guest = (
@@ -80,5 +82,19 @@ describe("event details", () => {
       { text: "https://x.co/a", link: true },
       { text: " now", link: false },
     ]);
+  });
+});
+
+describe("guests", () => {
+  test("labels every RSVP state the guest list shows", () => {
+    expect(
+      (["declined", "tentative", "needsAction"] as const).map(guestStatusLabel)
+    ).toEqual(["Not going", "Maybe", "Awaiting"]);
+  });
+
+  test("finds the viewer only when invited rather than organising", () => {
+    const me = { ...guest("me@example.com", "needsAction"), self: true };
+    expect(selfInvitee([guest("a@example.com", "accepted"), me])).toBe(me);
+    expect(selfInvitee([{ ...me, organizer: true }])).toBeUndefined();
   });
 });

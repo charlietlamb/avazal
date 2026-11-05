@@ -1,20 +1,14 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";
-import { VideoCameraIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   eventDetailQuery,
   listedEventDetail,
 } from "@/calendar/calendar-queries";
-import {
-  eventWhen,
-  meetingLinkOf,
-  noteParts,
-  plainNotes,
-} from "@/calendar/event-details";
+import { EventActions } from "@/calendar/event-actions";
+import { eventWhen, noteParts, plainNotes } from "@/calendar/event-details";
 import { EventGuests } from "@/calendar/event-guests";
-import { EventResponse } from "@/calendar/event-response";
 import { EventThreadCard } from "@/calendar/event-thread-card";
 import { CloseIcon } from "@/components/mail/nav-icons";
 
@@ -35,10 +29,6 @@ export function EventPane({
     placeholderData: () => listedEventDetail(queryClient, eventId),
   });
   const detail = query.data;
-  const meeting = detail === undefined ? null : meetingLinkOf(detail);
-  const invited =
-    detail?.attendees.some(({ organizer, self }) => self && !organizer) ??
-    false;
   return (
     <SidePane aria-label="Event details" data-event-pane>
       <SidePane.Header size="pane">
@@ -86,22 +76,7 @@ export function EventPane({
               {eventWhen(detail, timeZone)}
             </p>
           </header>
-          {meeting === null && !invited ? null : (
-            <div className="flex gap-2">
-              {meeting === null ? null : (
-                <a
-                  className="flex h-7 flex-1 items-center justify-center gap-2 rounded-control bg-brand px-3 font-medium text-label text-primary-foreground outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring/40"
-                  href={meeting}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  <VideoCameraIcon className="size-3.5" />
-                  Join meeting
-                </a>
-              )}
-              <EventResponse detail={detail} />
-            </div>
-          )}
+          <EventActions detail={detail} />
           <EventGuests attendees={detail.attendees} />
           {detail.thread === null ? null : (
             <EventThreadCard now={now} thread={detail.thread} />

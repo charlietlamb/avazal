@@ -20,6 +20,12 @@ export const RESPONSES: readonly {
 export const responseLabel = (status: Attendee["responseStatus"]) =>
   RESPONSES.find(({ value }) => value === status)?.label ?? "RSVP";
 
+export const guestStatusLabel = (status: Attendee["responseStatus"]) =>
+  status === "needsAction" ? "Awaiting" : responseLabel(status);
+
+export const selfInvitee = (attendees: readonly Attendee[]) =>
+  attendees.find(({ organizer, self }) => self && !organizer);
+
 const duration = (start: Date, end: Date) => {
   const minutes = Math.round((end.getTime() - start.getTime()) / MINUTE);
   const hours = Math.floor(minutes / HOUR_MINUTES);
