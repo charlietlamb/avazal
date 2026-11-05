@@ -1,4 +1,5 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import { scopeList } from "@avazal/schema/oauth-scope";
 import { exchangeCode, identify, revokeToken } from "@avazal/slack/oauth";
 import {
   BotIdentity,
@@ -73,9 +74,7 @@ const slackProvider = (
         Effect.map((access) => ({
           accessToken: access.authed_user.access_token,
           tokenType: access.authed_user.token_type,
-          scopes: (access.authed_user.scope ?? "")
-            .split(",")
-            .filter((scope) => scope.length > 0),
+          scopes: scopeList(access.authed_user.scope),
         }))
       )
     ),
@@ -143,7 +142,7 @@ const slackConnectProvider = (
                   ),
                 }
               : {}),
-            scopes: access.scope.split(","),
+            scopes: scopeList(access.scope),
             idToken: JSON.stringify({
               teamId: access.team.id,
               installerId: access.authed_user.id,

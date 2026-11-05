@@ -4,6 +4,7 @@ import type {
   FeaturedWorkflowList,
 } from "@avazal/schema/chat-featured-workflows";
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import { scopeSet } from "@avazal/schema/oauth-scope";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer } from "effect";
 import { deliveredButStale } from "../domain/write-rejection";
@@ -14,15 +15,13 @@ import {
   type WriteError,
 } from "./write-context";
 
-const SCOPE_SEPARATOR = /[ ,]+/;
-
 const unavailable = new Rejected({
   reason: "Featured workflows are not available here",
 });
 const read = (writer: ConversationWriter) => {
   if (
     writer.viewer.workspace.provider === "slack" &&
-    !writer.viewer.scope?.split(SCOPE_SEPARATOR).includes("bookmarks:read")
+    !scopeSet(writer.viewer.scope).has("bookmarks:read")
   ) {
     return Effect.fail(
       new Rejected({ reason: "Reconnect Slack to grant bookmarks:read" })

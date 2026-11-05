@@ -1,4 +1,5 @@
 import { Record, Schema } from "effect";
+import { scopeSet } from "./oauth-scope";
 
 export const HealthState = Schema.Literal(
   "good",
@@ -172,8 +173,6 @@ const CAPABILITY_SCOPES: Record<Capability, readonly string[]> = {
   ],
 };
 
-const SCOPE_SEPARATOR = /[\s,]+/;
-
 export const scopesFor = (
   capabilities: readonly Capability[]
 ): readonly string[] => [
@@ -190,7 +189,7 @@ export const grantState = (
   scope: string | null,
   capability: Capability
 ): GrantState => {
-  const granted = new Set((scope ?? "").split(SCOPE_SEPARATOR));
+  const granted = scopeSet(scope);
   const needed = CAPABILITY_SCOPES[capability];
   const held = needed.filter((required) => granted.has(required)).length;
   if (held === needed.length) {

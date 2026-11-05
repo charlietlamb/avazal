@@ -8,12 +8,11 @@ import type {
   ConnectResult,
 } from "@avazal/schema/chat-connect";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { scopeList } from "@avazal/schema/oauth-scope";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { ChatTokens } from "./chat-tokens";
 import { WriteContext, type WriteError, type Writer } from "./write-context";
-
-const SCOPE_SEPARATOR = /[ ,]+/;
 
 const unavailable = () =>
   new Rejected({
@@ -96,7 +95,7 @@ export const ChatConnectInvitesLive = Layer.effect(
           teamId: ExternalId.make(writer.viewer.workspace.externalId),
           actorId: writer.viewer.memberId,
           installerId: ExternalId.make(grant.installerMemberId),
-          scopes: (grant.scope ?? "").split(SCOPE_SEPARATOR),
+          scopes: scopeList(grant.scope),
         } satisfies ConnectCredentials;
       });
     return ChatConnectInvites.of({

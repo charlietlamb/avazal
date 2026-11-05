@@ -16,6 +16,7 @@ import {
   DocumentNotFound,
   DocumentStorageFailed,
 } from "@avazal/schema/documents";
+import { scopeSet } from "@avazal/schema/oauth-scope";
 import type { Member } from "@avazal/schema/principal";
 import type { Caller } from "@avazal/slack/wire";
 import { and, eq } from "drizzle-orm";
@@ -40,7 +41,6 @@ export class DocumentSourceIdentity extends Context.Tag(
     ) => Effect.Effect<DocumentSourceRef, DocumentError>;
   }
 >() {}
-const SCOPE_SEPARATOR = /[\s,]+/;
 const notFound = () => new DocumentNotFound();
 
 export const DocumentSourceIdentityLive = Layer.effect(
@@ -151,9 +151,7 @@ export const DocumentSourceIdentityLive = Layer.effect(
         );
         return {
           caller: { token, teamId: viewer.workspace.externalId },
-          canWrite: (auth.scope ?? "")
-            .split(SCOPE_SEPARATOR)
-            .includes("canvases:write"),
+          canWrite: scopeSet(auth.scope).has("canvases:write"),
         };
       }).pipe(Effect.withSpan("DocumentSourceIdentity.resolve"));
     const connect: typeof DocumentSourceIdentity.Service.connect = (

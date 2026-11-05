@@ -4,9 +4,8 @@ import {
   ChatOperations,
   type OperationAvailability,
 } from "@avazal/schema/chat-operations";
+import { scopeSet } from "@avazal/schema/oauth-scope";
 import { Schema } from "effect";
-
-const SCOPE_SEPARATOR = /[ ,]+/;
 
 const decodeOperations = Schema.decodeUnknownSync(ChatOperations);
 
@@ -29,7 +28,7 @@ export const operationsOf = (account: {
   readonly scope: string | null;
   readonly inviteKind?: ConversationKind;
 }): ChatOperations => {
-  const scopes = new Set(account.scope?.split(SCOPE_SEPARATOR).filter(Boolean));
+  const scopes = scopeSet(account.scope);
   const base: ChatOperations = {
     profilePhoto: unavailable,
     usergroups: unavailable,
