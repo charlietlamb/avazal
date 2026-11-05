@@ -7,23 +7,42 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryKey,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 
-export function useChannelActions(workspaceId: ChatWorkspaceId) {
-  const backend = useDirectoryBackend();
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    Promise.all(
-      [
+export const channelRefreshKeys = (
+  workspaceId: ChatWorkspaceId | null,
+  action?: ConversationAction
+): readonly QueryKey[] =>
+  action === "join"
+    ? [chatKeys.workspace(workspaceId)]
+    : [
         chatKeys.conversation(workspaceId),
         chatKeys.conversationMembers(workspaceId),
         chatKeys.directory(workspaceId),
         chatKeys.messages(workspaceId),
         chatKeys.sidebar(workspaceId),
-      ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+      ];
+
+export const useChannelRefresh = (workspaceId: ChatWorkspaceId | null) => {
+  const queryClient = useQueryClient();
+  return (action?: ConversationAction) =>
+    Promise.all(
+      channelRefreshKeys(workspaceId, action).map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey })
+      )
     );
+};
+
+export function useChannelActions(workspaceId: ChatWorkspaceId) {
+  const backend = useDirectoryBackend();
+  const channelRefresh = useChannelRefresh(workspaceId);
+  const refresh = () => channelRefresh();
   const create = useMutation({
     mutationFn: (body: { readonly name: string; readonly private: boolean }) =>
       backend.createChannel(workspaceId, body),
@@ -47,7 +66,7 @@ export function useChannelActions(workspaceId: ChatWorkspaceId) {
       readonly action: ConversationAction;
       readonly conversationId: ConversationId;
     }) => backend.actOnConversation(conversationId, action),
-    onSuccess: refresh,
+    onSuccess: (_result, { action }) => channelRefresh(action),
   });
   const invite = useMutation({
     mutationFn: ({

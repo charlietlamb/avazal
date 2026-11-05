@@ -1,9 +1,9 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { chatKeys } from "@/chat/chat-keys";
+import { useMutation } from "@tanstack/react-query";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
+import { useChannelRefresh } from "@/chat/use-channel-actions";
 import {
   useChatDirectory,
   useServiceName,
@@ -11,14 +11,13 @@ import {
 
 export const useJoinChannel = () => {
   const backend = useDirectoryBackend();
-  const client = useQueryClient();
   const { workspaceId } = useChatDirectory();
+  const refresh = useChannelRefresh(workspaceId);
   const service = useServiceName();
   return useMutation({
     mutationFn: (conversationId: ConversationId) =>
       backend.actOnConversation(conversationId, "join"),
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: chatKeys.workspace(workspaceId) }),
+    onSuccess: () => refresh("join"),
     onError: (error, conversationId) =>
       showChatNotice(
         `join:${conversationId}`,
