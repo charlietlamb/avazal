@@ -7,7 +7,7 @@ import {
 } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { BunRuntime } from "@effect/platform-bun";
-import { Console, Duration, Effect, Layer } from "effect";
+import { Config, Console, Duration, Effect, Layer, Option } from "effect";
 import {
   type ControlRoutes,
   type RouteInput,
@@ -231,6 +231,15 @@ const seed = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   const fake = yield* SlackFake;
   yield* seed;
+  const events = yield* Config.option(
+    Config.all([
+      Config.string("SLACK_EVENTS_URL"),
+      Config.string("SLACK_SIGNING_SECRET"),
+    ])
+  );
+  if (Option.isSome(events)) {
+    yield* fake.deliverTo(...events.value);
+  }
   yield* serveControl(CONTROL_PORT, routeTable(ROUTES, { fake }));
   yield* Console.log(`fake slack ${fake.baseUrl} control=${CONTROL_PORT}`);
   return yield* Effect.never;

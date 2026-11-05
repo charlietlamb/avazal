@@ -1,4 +1,5 @@
 import type { MemberStatus } from "@avazal/schema/chat";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { Button } from "@avazal/ui/components/button";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
@@ -7,7 +8,6 @@ import { MENU_HINT, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { failureReason } from "@/chat/composer/send-failure";
-import { shortcodeText } from "@/chat/emoji";
 import {
   CLEAR_AFTER,
   CLEAR_AFTER_LABEL,

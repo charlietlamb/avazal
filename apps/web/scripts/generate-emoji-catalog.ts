@@ -55,10 +55,13 @@ const categories = groups.map(([name, label, categories]) => ({
     )
     .map((entry) => entry.short_name),
 }));
-const writeJson = (file: string, value: unknown) =>
+const writeJson = (path: string, value: unknown) =>
   Bun.write(
-    new URL(`../src/chat/${file}`, import.meta.url),
+    new URL(path, import.meta.url),
     `${JSON.stringify(value, null, 2)}\n`
   );
-await writeJson("emoji-catalog.json", { glyphs, tones });
-await writeJson("emoji-categories.json", { categories });
+await writeJson("../../../packages/schema/src/emoji-catalog.json", {
+  glyphs,
+  tones,
+});
+await writeJson("../src/chat/emoji-categories.json", { categories });

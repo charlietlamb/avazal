@@ -1,3 +1,4 @@
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { Option, Schema } from "effect";
 import type {
   AppAction,
@@ -9,7 +10,6 @@ import type {
   SelectSource,
 } from "@/chat/app-content/app-content";
 import { plainOf, TextObject } from "@/chat/app-content/slack-text";
-import { shortcodeText } from "@/chat/emoji";
 
 const SlackOptionSchema = Schema.Struct({
   text: TextObject,

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import {
   emojiGlyph,
   emojiSet,
-  shortcodeText,
   skinToneName,
   splitSkinTone,
   standardEmojiNames,

@@ -1,6 +1,7 @@
 import type { ActivityPage, MessagePage } from "@avazal/schema/chat-api";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { plainText } from "@avazal/schema/chat-rich-text";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -14,7 +15,6 @@ import {
 import { isActivityKey, isMessagesKey, isWorkspaceKey } from "@/chat/chat-keys";
 import type { ChatView } from "@/chat/chat-view";
 import { chatViewLink } from "@/chat/chat-view-link";
-import { shortcodeText } from "@/chat/emoji";
 import { chatNotifier } from "@/chat/notify";
 import {
   type FocusedPlace,

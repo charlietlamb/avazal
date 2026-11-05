@@ -1,10 +1,10 @@
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { clock12 } from "@avazal/ui/lib/time-label";
 import { groupByDay } from "@/chat/chat-time";
-import { shortcodeText } from "@/chat/emoji";
 import { messageView } from "@/chat/message-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";

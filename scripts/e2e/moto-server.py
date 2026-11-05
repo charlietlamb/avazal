@@ -13,7 +13,7 @@ serve(
     DomainDispatcherApplication(create_backend_app),
     host="127.0.0.1",
     port=port,
-    threads=16,
+    threads=64,
     ident="moto",
     _quiet=True,
 )

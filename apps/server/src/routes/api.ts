@@ -12,6 +12,7 @@ import { CalendarApiLive } from "./calendar";
 import { ChangeRequestsApiLive } from "./change-requests";
 import { ChatChannelsApiLive } from "./chat/channels";
 import { ChatEventsApiLive } from "./chat/events";
+import { NoticesApiLive } from "./chat/notices";
 import { ChatPeopleApiLive } from "./chat/people";
 import { ChatReadApiLive } from "./chat/read";
 import { RealtimeApiLive } from "./chat/realtime";
@@ -68,6 +69,7 @@ const GroupsLive = Layer.mergeAll(
   ChatSavedApiLive,
   ChatSurfacesApiLive,
   ChatEventsApiLive,
+  NoticesApiLive,
   ChatWriteApiLive,
   RealtimeApiLive,
   ChatWebhooksApiLive,

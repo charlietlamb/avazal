@@ -1,0 +1,42 @@
+import { decodeNoticeCursor } from "@avazal/chat/notice-cursor";
+import { Notices } from "@avazal/chat/notices";
+import { AvazalApi } from "@avazal/schema/avazal-api";
+import { encodeNoticeFrame, NOTICE_EVENT } from "@avazal/schema/notice";
+import { CurrentMember } from "@avazal/schema/principal";
+import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
+import { Effect, Stream } from "effect";
+import { liveStream, sessionCheck, sseResponse } from "../../http/hint-stream";
+
+const RESUME_HEADER = "last-event-id";
+
+export const NoticesApiLive = HttpApiBuilder.group(
+  AvazalApi,
+  "notices",
+  (handlers) =>
+    Effect.gen(function* () {
+      const notices = yield* Notices;
+
+      return handlers.handle("stream", () =>
+        Effect.gen(function* () {
+          const member = yield* CurrentMember;
+          const request = yield* HttpServerRequest.HttpServerRequest;
+          const sessionValid = yield* sessionCheck(member);
+          const resume = decodeNoticeCursor(request.headers[RESUME_HEADER]);
+          const body = Stream.unwrapScoped(
+            Effect.map(notices.stream(member, resume), (envelopes) =>
+              liveStream(
+                envelopes.pipe(
+                  Stream.map(
+                    ({ cursor, notice }) =>
+                      `id: ${cursor}\nevent: ${NOTICE_EVENT}\ndata: ${encodeNoticeFrame(notice)}`
+                  )
+                ),
+                sessionValid
+              )
+            )
+          );
+          return sseResponse(body);
+        }).pipe(Effect.withSpan("NoticesApi.stream"))
+      );
+    })
+);

@@ -26,33 +26,41 @@ const latestPerKey =
     ).values(),
   ];
 
+const keepalive = (sessionValid: Effect.Effect<boolean>) =>
+  Stream.tick(KEEPALIVE).pipe(
+    Stream.zipWithIndex,
+    Stream.mapEffect(([, beat]) =>
+      beat % SESSION_CHECK_EVERY === 0 ? sessionValid : Effect.succeed(true)
+    ),
+    Stream.takeWhile(Boolean),
+    Stream.map(() => sse(": ping"))
+  );
+
+export const liveStream = (
+  lines: Stream.Stream<string>,
+  sessionValid: Effect.Effect<boolean>
+) =>
+  Stream.make(sse(`: connected\nretry: ${RECONNECT_MS}`)).pipe(
+    Stream.concat(
+      Stream.merge(lines.pipe(Stream.map(sse)), keepalive(sessionValid), {
+        haltStrategy: "either",
+      })
+    )
+  );
+
 export const hintStream = <Signal>(
   signals: Stream.Stream<Signal>,
   format: HintFormat<Signal>,
   sessionValid: Effect.Effect<boolean>
 ) =>
-  Stream.make(sse(`: connected\nretry: ${RECONNECT_MS}`)).pipe(
-    Stream.concat(
-      Stream.merge(
-        signals.pipe(
-          Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
-          Stream.mapConcat(latestPerKey(format.key)),
-          Stream.filterEffect(format.visible ?? (() => Effect.succeed(true))),
-          Stream.map((signal) => sse(format.line(signal)))
-        ),
-        Stream.tick(KEEPALIVE).pipe(
-          Stream.zipWithIndex,
-          Stream.mapEffect(([, beat]) =>
-            beat % SESSION_CHECK_EVERY === 0
-              ? sessionValid
-              : Effect.succeed(true)
-          ),
-          Stream.takeWhile(Boolean),
-          Stream.map(() => sse(": ping"))
-        ),
-        { haltStrategy: "either" }
-      )
-    )
+  liveStream(
+    signals.pipe(
+      Stream.groupedWithin(COALESCE_LIMIT, COALESCE_WINDOW),
+      Stream.mapConcat(latestPerKey(format.key)),
+      Stream.filterEffect(format.visible ?? (() => Effect.succeed(true))),
+      Stream.map(format.line)
+    ),
+    sessionValid
   );
 
 export const sseResponse = <E>(body: Stream.Stream<string, E>) =>

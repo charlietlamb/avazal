@@ -1,8 +1,8 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { Avatar } from "@avazal/ui/components/avatar";
 import { clock12 } from "@avazal/ui/lib/time-label";
 import { isPaused } from "@/chat/dnd-durations";
-import { shortcodeText } from "@/chat/emoji";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";

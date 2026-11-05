@@ -28,6 +28,7 @@ import {
   WebhooksApi,
 } from "./mail";
 import { MailSettingsApi } from "./mail-settings";
+import { NoticesApi } from "./notice";
 import { OrganizationApi } from "./organization";
 import { OutboxApi } from "./outbox-api";
 import { RefsApi } from "./refs/refs-api";
@@ -62,6 +63,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(ChatSavedApi)
   .add(ChatSurfacesApi)
   .add(ChatEventsApi)
+  .add(NoticesApi)
   .add(ChatWriteApi)
   .add(RealtimeApi)
   .add(ChatWebhooksApi)

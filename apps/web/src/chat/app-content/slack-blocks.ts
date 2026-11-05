@@ -1,5 +1,6 @@
 import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
 import { blockInlines } from "@avazal/schema/chat-rich-text";
+import { shortcodeText } from "@avazal/schema/emoji-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type {
@@ -21,7 +22,6 @@ import {
   richText,
   TextObject,
 } from "@/chat/app-content/slack-text";
-import { shortcodeText } from "@/chat/emoji";
 import { richBlock } from "./slack-rich-blocks";
 
 const FIELD_LABEL = /^\*([^*\n]+)\*\n([\s\S]*)$/;

@@ -64,6 +64,8 @@
     "./chat-ids": "./src/chat-ids.ts",
     "./chat-message": "./src/chat-message.ts",
     "./chat-rich-text": "./src/chat-rich-text.ts",
+    "./emoji-text": "./src/emoji-text.ts",
+    "./notice": "./src/notice.ts",
     "./search-query": "./src/search-query.ts",
     "./search-text": "./src/search-text.ts",
     "./principal": "./src/principal.ts",
