@@ -5,6 +5,7 @@ import { canvasWriteIssue, slackEditMarkdown } from "../src/canvas-profile";
 import { SlackCanvasSource, SlackCanvasSourceLive } from "../src/canvas-source";
 import { SandboxConfig, SandboxWire } from "./sandbox";
 import { assertSandboxTeam, SANDBOX_TEAM } from "./sandbox-team";
+import { slackWebApi } from "./slack-web-api";
 
 const PARITY = "C0CBU6N0XKK";
 const RUN = `avz-test-${Date.now().toString(36)}`;
@@ -23,39 +24,10 @@ if (token === "") {
   throw new Error("SLACK_LIVE_TOKEN is required");
 }
 
-const send = async (
-  method: string,
-  params: Json,
-  form: boolean
-): Promise<Json> => {
-  const response = await fetch(`https://slack.com/api/${method}`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": form
-        ? "application/x-www-form-urlencoded"
-        : "application/json; charset=utf-8",
-    },
-    body: form
-      ? new URLSearchParams(
-          Object.entries(params).map(([key, value]) => [
-            key,
-            typeof value === "string" ? value : JSON.stringify(value),
-          ])
-        )
-      : JSON.stringify(params),
-  });
-  if (response.status === 429) {
-    const wait = Number(response.headers.get("retry-after") ?? "5");
-    await Bun.sleep(wait * 1000);
-    return send(method, params, form);
-  }
-  const body: Json = await response.json();
-  if (body.ok !== true) {
-    throw new Error(`${method} failed: ${String(body.error)}`);
-  }
-  return body;
-};
+const { call } = slackWebApi({ token });
+
+const send = (method: string, params: Json, form: boolean) =>
+  call<Json>(method, params, form);
 
 const slack = (method: string, params: Json) => send(method, params, false);
 

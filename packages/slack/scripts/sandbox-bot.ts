@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { catalogue, type Json } from "./block-catalogue";
 import { assertSandboxTeam } from "./sandbox-team";
+import { slackWebApi } from "./slack-web-api";
 
 interface Block {
   [key: string]: Json;
@@ -80,23 +81,11 @@ async function slack(
   token = requireEnv("SLACK_BOT_TOKEN"),
   encoding: "json" | "form" = "json"
 ): Promise<SlackResponse> {
-  const response = await fetch(`https://slack.com/api/${method}`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type":
-        encoding === "json"
-          ? "application/json; charset=utf-8"
-          : "application/x-www-form-urlencoded",
-    },
-    body:
-      encoding === "json"
-        ? JSON.stringify(body)
-        : new URLSearchParams(
-            Object.entries(body).map(([key, value]) => [key, String(value)])
-          ).toString(),
-  });
-  const result: SlackResponse = await response.json();
+  const result = await slackWebApi({ token }).send<SlackResponse>(
+    method,
+    body,
+    encoding === "form"
+  );
   if (!result.ok) {
     console.error(
       `${method} failed: ${result.error} ${(result.response_metadata?.messages ?? []).join(" | ")}`

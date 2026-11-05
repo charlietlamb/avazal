@@ -1,5 +1,6 @@
 import { SQL } from "bun";
 import { assertSandboxTeam } from "./sandbox-team";
+import { slackWebApi } from "./slack-web-api";
 
 const PARITY = "C0CBU6N0XKK";
 const WAIT_MS = 30_000;
@@ -30,28 +31,10 @@ const FORM_METHODS: ReadonlySet<string> = new Set([
   "users.profile.get",
 ]);
 
-const slack = async (method: string, params: Json): Promise<Json> => {
-  const form = FORM_METHODS.has(method);
-  const response = await fetch(`https://slack.com/api/${method}`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": form
-        ? "application/x-www-form-urlencoded"
-        : "application/json; charset=utf-8",
-    },
-    body: form
-      ? new URLSearchParams(
-          Object.entries(params).map(([key, value]) => [key, String(value)])
-        ).toString()
-      : JSON.stringify(params),
-  });
-  const body: Json = await response.json();
-  if (body.ok !== true) {
-    throw new Error(`${method} failed: ${String(body.error)}`);
-  }
-  return body;
-};
+const { call } = slackWebApi({ token });
+
+const slack = (method: string, params: Json) =>
+  call<Json>(method, params, FORM_METHODS.has(method));
 
 const isJson = (value: unknown): value is Json =>
   typeof value === "object" && value !== null;
