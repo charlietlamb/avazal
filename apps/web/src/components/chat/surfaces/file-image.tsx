@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { fileTitle } from "@/chat/file-kinds";
 import type { FileVariant } from "@/chat/surfaces-api";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -42,7 +43,7 @@ export function FileImage({
   if (load.phase === "failed") {
     return (
       <ImageUnavailable
-        name={file.title ?? file.name}
+        name={fileTitle(file)}
         onRetry={retry ? load.retry : undefined}
       />
     );
@@ -50,7 +51,7 @@ export function FileImage({
   return (
     <>
       <img
-        alt={file.title ?? file.name}
+        alt={fileTitle(file)}
         className={cn(
           "size-full",
           fit === "cover" ? "object-cover" : "object-contain",

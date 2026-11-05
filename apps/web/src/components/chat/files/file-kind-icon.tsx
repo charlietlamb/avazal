@@ -1,7 +1,6 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
-import { fileKindOf } from "@/components/chat/file-kind";
-import { fileBadge } from "@/lib/file-name";
+import { fileKindOfFile } from "@/components/chat/file-kind";
 
 export function FileKindIcon({
   className,
@@ -10,7 +9,7 @@ export function FileKindIcon({
   readonly className?: string;
   readonly file: ChatFile;
 }) {
-  const { icon: Glyph, tone } = fileKindOf(fileBadge(file.name, file.fileType));
+  const { icon: Glyph, tone } = fileKindOfFile(file);
   return (
     <Glyph aria-hidden="true" className={cn("shrink-0", tone, className)} />
   );

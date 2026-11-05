@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
+import { fileTitle } from "@/chat/file-kinds";
 import { MEDIA_FRAME } from "@/components/chat/media-frame";
 import { FileImage } from "@/components/chat/surfaces/file-image";
 
@@ -33,7 +34,7 @@ export function ImageFrame({
         fit={fit}
         overlay={
           <button
-            aria-label={`Open ${file.title ?? file.name}`}
+            aria-label={`Open ${fileTitle(file)}`}
             className="absolute inset-0 outline-none"
             onClick={onOpen}
             type="button"

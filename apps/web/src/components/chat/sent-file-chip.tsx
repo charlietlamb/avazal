@@ -3,18 +3,17 @@ import type { ChatFile } from "@avazal/schema/chat-message";
 import { FileChip } from "@avazal/ui/components/file-chip";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
+import { fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { fileUrl } from "@/chat/file-urls";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DownloadIcon } from "@/components/chat/chat-icons";
-import { fileKindOf } from "@/components/chat/file-kind";
-import { fileBadge } from "@/lib/file-name";
+import { fileKindOfFile } from "@/components/chat/file-kind";
 
 export function SentFileChip({ file }: { readonly file: ChatFile }) {
   const { withFiles, workspaceId } = useChatDirectory();
-  const name = file.title ?? file.name;
-  const extension = fileBadge(file.name, file.fileType);
-  const { icon: Glyph, tone } = fileKindOf(extension);
+  const name = fileTitle(file);
+  const { icon: Glyph, tone } = fileKindOfFile(file);
   const download =
     withFiles && workspaceId !== null
       ? fileUrl(workspaceId, file.id, "full")

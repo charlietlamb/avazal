@@ -1,3 +1,4 @@
+import type { ChatFile } from "@avazal/schema/chat-message";
 import {
   FileArchiveIcon,
   FileAudioIcon,
@@ -12,6 +13,7 @@ import {
   NoteIcon,
   TableIcon,
 } from "@phosphor-icons/react";
+import { fileBadge } from "@/lib/file-name";
 
 interface FileKind {
   readonly icon: Icon;
@@ -71,3 +73,6 @@ const KINDS: Readonly<Record<string, FileKind>> = {
 
 export const fileKindOf = (extension: string): FileKind =>
   KINDS[extension.toUpperCase()] ?? OTHER;
+
+export const fileKindOfFile = (file: ChatFile): FileKind =>
+  fileKindOf(fileBadge(file.name, file.fileType));

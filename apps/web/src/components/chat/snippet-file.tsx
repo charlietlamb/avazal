@@ -3,12 +3,12 @@ import { CODE_LINE_PX, CodeText } from "@avazal/ui/components/code-text";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
+import { fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { DownloadIcon } from "@/components/chat/chat-icons";
-import { fileKindOf } from "@/components/chat/file-kind";
+import { fileKindOfFile } from "@/components/chat/file-kind";
 import { SnippetFallback } from "@/components/chat/snippet-fallback";
 import { useFileText } from "@/components/chat/use-file-text";
-import { fileBadge } from "@/lib/file-name";
 
 const FOLD_LINES = 8;
 const BYTES_PER_LINE = 36;
@@ -37,7 +37,7 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
     code === undefined ? estimatedLines(file) : code.split("\n").length;
   const folds = lines > FOLD_LINES;
   const folded = folds && !open;
-  const { icon: Glyph } = fileKindOf(fileBadge(file.name, file.fileType));
+  const { icon: Glyph } = fileKindOfFile(file);
   return (
     <div
       className="code-frame flex w-160 max-w-full flex-col overflow-hidden"
@@ -46,7 +46,7 @@ export function SnippetFile({ file }: { readonly file: ChatFile }) {
       <div className="flex h-8 shrink-0 items-center gap-1.5 border-border-subtle border-b pr-2 pl-3 text-xs">
         <Glyph className="size-3.25 shrink-0 text-ink-muted" weight="bold" />
         <span className="min-w-0 truncate font-medium text-ink-menu">
-          {file.title ?? file.name}
+          {fileTitle(file)}
         </span>
         <span className="flex-1 text-ink-subtle tabular-nums">
           {code === undefined ? null : `${lines} lines`}

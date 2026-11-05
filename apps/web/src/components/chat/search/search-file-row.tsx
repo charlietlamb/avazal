@@ -3,6 +3,7 @@ import { List } from "@avazal/ui/components/list";
 import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberName } from "@/chat/chat-directory";
+import { fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
 import { fileUrl } from "@/chat/file-urls";
 import type { SearchLookups } from "@/chat/search-lookups";
@@ -28,7 +29,7 @@ export function SearchFileRow({
     hit.conversationId === null
       ? undefined
       : lookups.conversations.get(hit.conversationId);
-  const name = file.title ?? file.name;
+  const name = fileTitle(file);
   return (
     <List.Row>
       <List.RowLink
