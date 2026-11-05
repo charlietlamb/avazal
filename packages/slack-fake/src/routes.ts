@@ -105,7 +105,19 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
   const { state } = deps;
   const name = url.pathname.slice("/api/".length);
   const now = deps.now();
-  const params = await readParams(request, url);
+  const read = await readParams(request, url).then(
+    (params) => ({ params }),
+    (error: unknown) => {
+      if (error instanceof SlackError) {
+        return { error: error.code };
+      }
+      throw error;
+    }
+  );
+  if ("error" in read) {
+    return slackError(read.error);
+  }
+  const { params } = read;
   const token = bearerOf(request, params);
   const holder =
     token === undefined ? undefined : state.workspace.tokens.get(token);

@@ -1,11 +1,26 @@
+import { Option, Schema } from "effect";
 import {
   CALENDAR_PREFIX,
   type CalendarState,
   type Channel,
+  invalidBody,
   notFound,
 } from "./calendar-state";
+import { optional, readBody } from "./json-body";
 
 const WATCH_TTL_MS = 7 * 86_400_000;
+
+const ChannelBody = Schema.Struct({
+  id: Schema.String,
+  address: Schema.String,
+  token: optional(Schema.String),
+  expiration: optional(Schema.Union(Schema.String, Schema.Number)),
+});
+
+const StopBody = Schema.Struct({
+  id: Schema.String,
+  resourceId: Schema.String,
+});
 
 const sendNotification = (
   channel: Channel,
@@ -57,12 +72,11 @@ export const watch = async (
   request: Request,
   now: number
 ) => {
-  const body = (await request.json()) as {
-    address: string;
-    expiration?: string;
-    id: string;
-    token?: string;
-  };
+  const decoded = await readBody(ChannelBody, request);
+  if (Option.isNone(decoded)) {
+    return invalidBody();
+  }
+  const body = decoded.value;
   state.nextId += 1;
   const channel: Channel = {
     id: body.id,
@@ -86,7 +100,11 @@ export const watch = async (
 };
 
 export const stop = async (state: CalendarState, request: Request) => {
-  const body = (await request.json()) as { id: string; resourceId: string };
+  const decoded = await readBody(StopBody, request);
+  if (Option.isNone(decoded)) {
+    return invalidBody();
+  }
+  const body = decoded.value;
   const channel = state.channels.get(body.id);
   if (channel?.resourceId !== body.resourceId) {
     return notFound();

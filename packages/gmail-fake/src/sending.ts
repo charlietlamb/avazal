@@ -1,10 +1,12 @@
+import { Option, Schema } from "effect";
 import { addressOf } from "./addresses";
 import { bounceReport, recipientsOf } from "./bounces";
 import type { FakeState } from "./fake-state";
+import { optional, readBody } from "./json-body";
 import type { StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
 import { messageRef } from "./resources";
-import { type RouteContext, readJson } from "./route-context";
+import { invalidJson, type RouteContext } from "./route-context";
 
 const senderOf = (state: FakeState, from: string | undefined) => {
   const verified = [
@@ -22,7 +24,7 @@ export const storeOutgoing = (
   state: FakeState,
   now: number,
   raw: string,
-  threadId: unknown
+  threadId: string | undefined
 ) => {
   const outgoing = parseOutgoing(raw);
   const message = state.mailbox.deliver(
@@ -40,7 +42,7 @@ export const storeOutgoing = (
       text: outgoing.text,
       files: outgoing.files,
       raw,
-      threadId: typeof threadId === "string" ? threadId : undefined,
+      threadId,
       labelIds: ["SENT"],
     },
     now
@@ -49,16 +51,10 @@ export const storeOutgoing = (
   return message;
 };
 
-const createOutgoing = async (context: RouteContext) => {
-  const body = await readJson(context.request);
-  const draft = (body.message ?? body) as Record<string, unknown>;
-  return storeOutgoing(
-    context.state,
-    context.now,
-    Buffer.from(String(draft.raw ?? ""), "base64url").toString(),
-    draft.threadId
-  );
-};
+const SendBody = Schema.Struct({
+  raw: optional(Schema.String),
+  threadId: optional(Schema.String),
+});
 
 const deliverBounces = (context: RouteContext, sent: StoredMessage) => {
   for (const recipient of recipientsOf(sent)) {
@@ -78,7 +74,16 @@ const deliverBounces = (context: RouteContext, sent: StoredMessage) => {
 };
 
 export const send = async (context: RouteContext) => {
-  const message = await createOutgoing(context);
+  const body = await readBody(SendBody, context.request);
+  if (Option.isNone(body)) {
+    return invalidJson();
+  }
+  const message = storeOutgoing(
+    context.state,
+    context.now,
+    Buffer.from(body.value.raw ?? "", "base64url").toString(),
+    body.value.threadId
+  );
   deliverBounces(context, message);
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };

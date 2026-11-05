@@ -57,6 +57,14 @@ export const jsonParam = (params: Params, key: string): unknown => {
 export const isRecord = (value: unknown): value is Params =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const jsonObjectOf = (body: string): unknown => {
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new SlackError({ code: "invalid_json" });
+  }
+};
+
 const bodyParams = async (request: Request): Promise<Params> => {
   const contentType = request.headers.get("content-type") ?? "";
   const body = await request.text();
@@ -64,7 +72,7 @@ const bodyParams = async (request: Request): Promise<Params> => {
     return {};
   }
   if (contentType.includes("application/json")) {
-    const parsed: unknown = JSON.parse(body);
+    const parsed = jsonObjectOf(body);
     return isRecord(parsed) ? parsed : {};
   }
   return Object.fromEntries(new URLSearchParams(body));

@@ -1,7 +1,12 @@
+import { Option, Schema } from "effect";
 import { apiError } from "./api-error";
 import type { FakeState } from "./fake-state";
+import { decodeJson, optional } from "./json-body";
 import { messageRef } from "./resources";
+import { invalidJson } from "./route-context";
 import { storeOutgoing } from "./sending";
+
+const UploadMetadata = Schema.Struct({ threadId: optional(Schema.String) });
 
 const RELATED_BOUNDARY = /boundary="?([^";]+)"?/i;
 const PART_HEAD = /\r?\n\r?\n/;
@@ -35,7 +40,15 @@ export const uploadSend = async (
   if (metadata === undefined || raw === undefined) {
     return apiError(400, "INVALID_ARGUMENT", "Expected metadata and a message");
   }
-  const { threadId } = JSON.parse(metadata.content) as Record<string, unknown>;
-  const message = storeOutgoing(state, now, raw.content, threadId);
+  const decoded = decodeJson(UploadMetadata, metadata.content);
+  if (Option.isNone(decoded)) {
+    return invalidJson();
+  }
+  const message = storeOutgoing(
+    state,
+    now,
+    raw.content,
+    decoded.value.threadId
+  );
   return Response.json({ ...messageRef(message), labelIds: message.labelIds });
 };

@@ -128,4 +128,27 @@ describe("SlackFake web API", () => {
         expect(body.user.profile.image_1024).toEndWith("U0BOB_1024.png");
       })
     ));
+  test("a malformed JSON body answers invalid_json instead of crashing", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* aliceToken;
+        const response = yield* Effect.promise(async () => {
+          const answer = await fetch(`${fake.apiUrl}/chat.postMessage`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${token}`,
+              "content-type": "application/json",
+            },
+            body: "{not json",
+          });
+          return { status: answer.status, body: await answer.json() };
+        });
+
+        expect(response).toEqual({
+          status: 200,
+          body: { ok: false, error: "invalid_json" },
+        });
+      })
+    ));
 });

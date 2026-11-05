@@ -1,4 +1,6 @@
+import { Option, Schema } from "effect";
 import type { Grant } from "./consent";
+import { optional, readBody } from "./json-body";
 
 export interface FakePostmasterDay {
   readonly date: string;
@@ -71,24 +73,38 @@ const domainResource = (domain: string, verified: boolean) => ({
   verificationState: verified ? "VERIFIED" : "UNVERIFIED",
 });
 
-interface MetricDefinition {
-  readonly baseMetric?: { readonly standardMetric?: string };
-  readonly filter?: string;
-  readonly name: string;
-}
+const MetricDefinition = Schema.Struct({
+  name: Schema.String,
+  filter: optional(Schema.String),
+  baseMetric: optional(
+    Schema.Struct({ standardMetric: optional(Schema.String) })
+  ),
+});
+type MetricDefinition = typeof MetricDefinition.Type;
 
-interface QueryBody {
-  readonly metricDefinitions?: readonly MetricDefinition[];
-  readonly timeQuery?: {
-    readonly dateList?: {
-      readonly dates?: readonly {
-        readonly day: number;
-        readonly month: number;
-        readonly year: number;
-      }[];
-    };
-  };
-}
+const QueryBody = Schema.Struct({
+  metricDefinitions: optional(Schema.Array(MetricDefinition)),
+  timeQuery: optional(
+    Schema.Struct({
+      dateList: optional(
+        Schema.Struct({
+          dates: optional(
+            Schema.Array(
+              Schema.Struct({
+                day: Schema.Number,
+                month: Schema.Number,
+                year: Schema.Number,
+              })
+            )
+          ),
+        })
+      ),
+    })
+  ),
+});
+type QueryBody = typeof QueryBody.Type;
+
+const CreateDomainBody = Schema.Struct({ domainId: Schema.String });
 
 const isoOf = (date: { day: number; month: number; year: number }) =>
   `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
@@ -214,8 +230,12 @@ const DOMAIN_ROUTES: Readonly<Record<string, DomainRoute | undefined>> = {
   "POST /domainStats:query": {
     scopes: TRAFFIC_SCOPES,
     verified: true,
-    run: async ({ domain, postmaster, request }) =>
-      queryStats(postmaster, domain, (await request.json()) as QueryBody),
+    run: async ({ domain, postmaster, request }) => {
+      const body = await readBody(QueryBody, request);
+      return Option.isNone(body)
+        ? googleError(400, "INVALID_ARGUMENT")
+        : queryStats(postmaster, domain, body.value);
+    },
   },
   "GET /complianceStatus": {
     scopes: TRAFFIC_SCOPES,
@@ -237,7 +257,11 @@ const createDomain = async (
   if (!hasAny(grant, DOMAIN_SCOPES)) {
     return scopeMissing();
   }
-  const { domainId } = (await request.json()) as { domainId: string };
+  const body = await readBody(CreateDomainBody, request);
+  if (Option.isNone(body)) {
+    return googleError(400, "INVALID_ARGUMENT");
+  }
+  const { domainId } = body.value;
   if (postmaster.forbidden.has(domainId)) {
     return googleError(409, "ALREADY_EXISTS");
   }

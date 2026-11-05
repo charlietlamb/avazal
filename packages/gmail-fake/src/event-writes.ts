@@ -1,15 +1,59 @@
+import { Option, Schema } from "effect";
 import { insertEvent, resource, updateEvent } from "./calendar-events";
 import {
   type CalendarState,
   calendarError,
   type FakeEvent,
-  type FakeEventInput,
+  invalidBody,
 } from "./calendar-state";
+import { optional, readBody } from "./json-body";
 import { type Occurrence, occurrences } from "./recurrence";
 
-interface Incoming extends Partial<FakeEventInput> {
-  readonly conferenceData?: { readonly createRequest?: unknown };
-}
+const EventTime = Schema.Union(
+  Schema.Struct({
+    dateTime: Schema.String,
+    timeZone: optional(Schema.String),
+  }),
+  Schema.Struct({ date: Schema.String })
+);
+
+const EventBody = Schema.Struct({
+  id: optional(Schema.String),
+  attendees: optional(
+    Schema.Array(
+      Schema.Struct({
+        email: Schema.String,
+        organizer: optional(Schema.Boolean),
+        responseStatus: optional(Schema.String),
+        self: optional(Schema.Boolean),
+      })
+    )
+  ),
+  conferenceData: optional(
+    Schema.Struct({ createRequest: optional(Schema.Unknown) })
+  ),
+  description: optional(Schema.String),
+  end: optional(EventTime),
+  eventType: optional(Schema.String),
+  extendedProperties: optional(
+    Schema.Struct({
+      private: optional(
+        Schema.Record({ key: Schema.String, value: Schema.String })
+      ),
+    })
+  ),
+  hangoutLink: optional(Schema.String),
+  location: optional(Schema.String),
+  recurrence: optional(Schema.Array(Schema.String)),
+  start: optional(EventTime),
+  summary: optional(Schema.String),
+  transparency: optional(Schema.Literal("opaque", "transparent")),
+  visibility: optional(
+    Schema.Literal("default", "public", "private", "confidential")
+  ),
+});
+
+type Incoming = Pick<typeof EventBody.Type, "conferenceData">;
 
 const meetLink = (body: Incoming, id: string) =>
   body.conferenceData?.createRequest === undefined
@@ -22,11 +66,11 @@ export const insert = async (
   request: Request,
   now: number
 ) => {
-  const {
-    conferenceData: _,
-    id,
-    ...body
-  } = (await request.json()) as Incoming & { readonly id?: string };
+  const decoded = await readBody(EventBody, request);
+  if (Option.isNone(decoded)) {
+    return invalidBody();
+  }
+  const { conferenceData: _, id, ...body } = decoded.value;
   if (body.start === undefined || body.end === undefined) {
     return calendarError(400, "required", "Missing end time.");
   }
@@ -86,7 +130,11 @@ export const patch = async (
       location: "If-Match",
     });
   }
-  const { conferenceData, ...changes } = (await request.json()) as Incoming;
+  const decoded = await readBody(EventBody, request);
+  if (Option.isNone(decoded)) {
+    return invalidBody();
+  }
+  const { conferenceData, ...changes } = decoded.value;
   const updated =
     updateEvent(
       state,

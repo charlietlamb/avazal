@@ -1,4 +1,6 @@
-import type { CalendarState } from "./calendar-state";
+import { Option, Schema } from "effect";
+import { type CalendarState, invalidBody } from "./calendar-state";
+import { optional, readBody } from "./json-body";
 import { type Occurrence, occurrences, startMillis } from "./recurrence";
 
 export const overlaps = (occurrence: Occurrence, from: number, to: number) =>
@@ -42,12 +44,18 @@ const busyRanges = (
   }));
 };
 
+const FreeBusyBody = Schema.Struct({
+  timeMin: Schema.String,
+  timeMax: Schema.String,
+  items: optional(Schema.Array(Schema.Struct({ id: Schema.String }))),
+});
+
 export const freeBusy = async (state: CalendarState, request: Request) => {
-  const body = (await request.json()) as {
-    items?: readonly { id: string }[];
-    timeMax: string;
-    timeMin: string;
-  };
+  const decoded = await readBody(FreeBusyBody, request);
+  if (Option.isNone(decoded)) {
+    return invalidBody();
+  }
+  const body = decoded.value;
   const from = Date.parse(body.timeMin);
   const to = Date.parse(body.timeMax);
   return Response.json({

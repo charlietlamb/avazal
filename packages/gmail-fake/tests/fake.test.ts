@@ -255,4 +255,21 @@ describe("GmailFake", () => {
         expect((yield* fake.sent()).length).toBe(1);
       })
     ));
+  test("a malformed JSON body gets Google's 400 instead of a crash", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const headers = yield* accessToken;
+        const response = yield* call(
+          `${fake.baseUrl}/gmail/v1/users/me/messages/send`,
+          { method: "POST", headers, body: "{not json" }
+        );
+
+        expect([response.status, response.body.error.status]).toEqual([
+          400,
+          "INVALID_ARGUMENT",
+        ]);
+        expect(yield* fake.sent()).toEqual([]);
+      })
+    ));
 });

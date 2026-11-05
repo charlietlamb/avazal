@@ -113,3 +113,6 @@ export const calendarError = (
   );
 
 export const notFound = () => calendarError(404, "notFound", "Not Found");
+
+export const invalidBody = () =>
+  calendarError(400, "invalid", "Invalid JSON payload received.");

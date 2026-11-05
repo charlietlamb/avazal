@@ -1,3 +1,4 @@
+import { apiError } from "./api-error";
 import type { FakeState } from "./fake-state";
 
 export interface RouteContext {
@@ -14,8 +15,5 @@ export interface Route {
   readonly run: (context: RouteContext) => Response | Promise<Response>;
 }
 
-export const readJson = async (request: Request) =>
-  (await request.json()) as Record<string, unknown>;
-
-export const stringList = (value: unknown) =>
-  Array.isArray(value) ? value.map(String) : [];
+export const invalidJson = () =>
+  apiError(400, "INVALID_ARGUMENT", "Invalid JSON payload received.");

@@ -1,17 +1,14 @@
+import { Option, Schema } from "effect";
 import { notFound } from "./api-error";
 import { API_PREFIX, type FakeState } from "./fake-state";
+import { optional, readBody } from "./json-body";
 import {
   getAttachment,
   getMessage,
   listHistory,
   listMessages,
 } from "./mail-reads";
-import {
-  type Route,
-  type RouteContext,
-  readJson,
-  stringList,
-} from "./route-context";
+import { invalidJson, type Route, type RouteContext } from "./route-context";
 import { send } from "./sending";
 
 const WATCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -53,12 +50,22 @@ const sendAs = ({ state }: RouteContext) =>
     ],
   });
 
+const Labels = Schema.Array(Schema.String);
+
+const ModifyBody = Schema.Struct({
+  ids: optional(Labels),
+  addLabelIds: optional(Labels),
+  removeLabelIds: optional(Labels),
+});
+
 const batchModify = async ({ state, request }: RouteContext) => {
-  const body = await readJson(request);
-  const add = stringList(body.addLabelIds);
-  const remove = stringList(body.removeLabelIds);
-  for (const id of stringList(body.ids)) {
-    state.mailbox.modify(id, add, remove);
+  const body = await readBody(ModifyBody, request);
+  if (Option.isNone(body)) {
+    return invalidJson();
+  }
+  const { ids = [], addLabelIds = [], removeLabelIds = [] } = body.value;
+  for (const id of ids) {
+    state.mailbox.modify(id, addLabelIds, removeLabelIds);
   }
   return new Response(null, { status: 204 });
 };
