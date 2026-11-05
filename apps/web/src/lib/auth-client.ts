@@ -19,7 +19,7 @@ import { Schema } from "effect";
 import { wipeDeviceCache } from "@/data/device-cache/persist";
 import { forgetUser } from "@/data/device-cache/remembered-user";
 import { desktop } from "@/lib/desktop";
-import { hasOtherAccount } from "@/lib/device-accounts";
+import { signOutAccount } from "@/lib/device-accounts";
 import { announceLinkStarted } from "@/lib/refresh-on-return";
 
 const DESKTOP_AUTH_BASE = "http://avazal.invalid";
@@ -150,15 +150,13 @@ export const switchWorkspace = async (organizationId: string) => {
 };
 
 export const signOut = async (returnTo = "/") => {
-  const [current, listed] = await Promise.all([
-    unwrap(authClient.getSession()),
-    listDeviceSessions().catch(() => []),
-  ]);
-  await (current && hasOtherAccount(listed, current.user.id)
-    ? unwrap(
-        authClient.multiSession.revoke({ sessionToken: current.session.token })
-      )
-    : unwrap(authClient.signOut()));
+  await signOutAccount({
+    current: () => unwrap(authClient.getSession()),
+    listed: listDeviceSessions,
+    revoke: (sessionToken) =>
+      unwrap(authClient.multiSession.revoke({ sessionToken })),
+    signOutDevice: () => unwrap(authClient.signOut()),
+  });
   await forgetDevice();
   window.location.assign(returnTo);
 };

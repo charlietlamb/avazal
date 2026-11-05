@@ -3,6 +3,7 @@ import {
   type DeviceSession,
   deviceAccounts,
   hasOtherAccount,
+  signOutAccount,
 } from "@/lib/device-accounts";
 
 const device = (id: string, email: string, name = ""): DeviceSession => ({
@@ -58,5 +59,53 @@ describe("hasOtherAccount", () => {
     expect(hasOtherAccount([charlie], "u1")).toBe(false);
     expect(hasOtherAccount([charlie, work], "u1")).toBe(true);
     expect(hasOtherAccount([], "u1")).toBe(false);
+  });
+});
+
+const signOutCalls = (
+  listed: () => Promise<readonly DeviceSession[]>,
+  current: DeviceSession | null = charlie
+) => {
+  const calls: string[] = [];
+  return {
+    calls,
+    run: () =>
+      signOutAccount({
+        current: () => Promise.resolve(current),
+        listed,
+        revoke: (token) => Promise.resolve(calls.push(`revoke ${token}`)),
+        signOutDevice: () => Promise.resolve(calls.push("signOutDevice")),
+      }),
+  };
+};
+
+describe("signOutAccount", () => {
+  test("revokes only this account when another stays signed in", async () => {
+    const { calls, run } = signOutCalls(() => Promise.resolve([charlie, work]));
+    await run();
+    expect(calls).toEqual(["revoke token-u1"]);
+  });
+
+  test("signs the device out when this is the only account", async () => {
+    const { calls, run } = signOutCalls(() => Promise.resolve([charlie]));
+    await run();
+    expect(calls).toEqual(["signOutDevice"]);
+  });
+
+  test("revokes only this account when the device list fails", async () => {
+    const { calls, run } = signOutCalls(() =>
+      Promise.reject(new Error("offline"))
+    );
+    await run();
+    expect(calls).toEqual(["revoke token-u1"]);
+  });
+
+  test("signs the device out when there is no current session", async () => {
+    const { calls, run } = signOutCalls(
+      () => Promise.reject(new Error("offline")),
+      null
+    );
+    await run();
+    expect(calls).toEqual(["signOutDevice"]);
   });
 });

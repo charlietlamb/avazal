@@ -40,3 +40,21 @@ export const hasOtherAccount = (
   listed: readonly DeviceSession[],
   userId: string
 ) => listed.some(({ user }) => user.id !== userId);
+
+interface AccountSignOut {
+  readonly current: () => Promise<DeviceSession | null>;
+  readonly listed: () => Promise<readonly DeviceSession[]>;
+  readonly revoke: (sessionToken: string) => Promise<unknown>;
+  readonly signOutDevice: () => Promise<unknown>;
+}
+
+export const signOutAccount = async (calls: AccountSignOut) => {
+  const [current, listed] = await Promise.all([
+    calls.current(),
+    calls.listed().catch(() => null),
+  ]);
+  await (current &&
+  (listed === null || hasOtherAccount(listed, current.user.id))
+    ? calls.revoke(current.session.token)
+    : calls.signOutDevice());
+};
