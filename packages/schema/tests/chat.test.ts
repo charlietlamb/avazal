@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { Either, Schema } from "effect";
 import { Conversation, MemberStatus, Workspace } from "../src/chat";
-import { DndRequest, SendMessageRequest } from "../src/chat-api";
+import { DndRequest } from "../src/chat-api";
 import { Attachment, ChatMessage } from "../src/chat-message";
 import { previewText } from "../src/chat-rich-text";
+import { SendMessageRequest } from "../src/chat-write-api";
 
 const capabilities = {
   presence: "poll-one",

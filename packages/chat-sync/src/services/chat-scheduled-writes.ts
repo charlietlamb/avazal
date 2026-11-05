@@ -1,7 +1,7 @@
 import { ChatLookups } from "@avazal/chat/chat-lookups";
 import { ChatScheduledMetadata } from "@avazal/chat/chat-scheduled-metadata";
 import { Rejected } from "@avazal/chat/errors";
-import type { ScheduledMessage } from "@avazal/schema/chat-api";
+import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
 import { Effect } from "effect";
 import { deliveredButStale } from "../domain/write-rejection";
 import type { ChatWritesShape } from "./chat-writes";

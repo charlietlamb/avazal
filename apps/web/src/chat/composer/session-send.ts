@@ -1,6 +1,6 @@
-import type { RecordSentRequest } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { RecordSentRequest } from "@avazal/schema/chat-write-api";
 import { DesktopCall } from "@avazal/schema/desktop";
 import type { DesktopBridge } from "@avazal/schema/desktop-bridge";
 import type { SlackSendOutcome } from "@avazal/schema/desktop-slack-send";

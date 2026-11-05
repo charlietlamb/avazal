@@ -1,12 +1,4 @@
-import {
-  type MessageActionRequest,
-  type ReadRequest,
-  type RecordSentRequest,
-  ScheduledMessage,
-  ScheduleMessageRequest,
-  type SendMessageRequest,
-  UploadedFile,
-} from "@avazal/schema/chat-api";
+import type { ReadRequest } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -14,6 +6,14 @@ import type {
 } from "@avazal/schema/chat-ids";
 import { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import {
+  type MessageActionRequest,
+  type RecordSentRequest,
+  ScheduledMessage,
+  ScheduleMessageRequest,
+  type SendMessageRequest,
+  UploadedFile,
+} from "@avazal/schema/chat-write-api";
 import { Schema } from "effect";
 import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
 import { jsonBody, request, requestJson } from "@/lib/api";

@@ -1,6 +1,6 @@
-import type { UploadedFile } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { UploadedFile } from "@avazal/schema/chat-write-api";
 import type { Trigger } from "@/chat/composer/autocomplete";
 
 export interface TextRange {

@@ -6,11 +6,11 @@ import { ChatSidebarEdits } from "@avazal/chat-sync/chat-sidebar-edits";
 import { ChatSidebarImport } from "@avazal/chat-sync/chat-sidebar-import";
 import { ChatWrites } from "@avazal/chat-sync/chat-writes";
 import { AvazalApi } from "@avazal/schema/avazal-api";
+import { FeaturedWorkflowList } from "@avazal/schema/chat-featured-workflows";
 import {
   ScheduledMessage,
   ScheduleMessageRequest,
-} from "@avazal/schema/chat-api";
-import { FeaturedWorkflowList } from "@avazal/schema/chat-featured-workflows";
+} from "@avazal/schema/chat-write-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Schema } from "effect";

@@ -1,7 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
 import { useLayoutEffect, useRef, useState } from "react";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
 import { useChatWrite } from "@/chat/composer/chat-write";

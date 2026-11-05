@@ -1,4 +1,3 @@
-import type { MessageActionRequest } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -6,6 +5,7 @@ import type {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import type { MessageActionRequest } from "@avazal/schema/chat-write-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import {

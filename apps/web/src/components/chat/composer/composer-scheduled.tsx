@@ -1,4 +1,4 @@
-import type { ScheduledMessage } from "@avazal/schema/chat-api";
+import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChangeScheduled } from "@/components/chat/composer/change-scheduled";
 import { ComposerHeader } from "@/components/chat/composer/composer-header";

@@ -1,9 +1,9 @@
 import { Schema } from "effect";
 import { Member } from "./chat";
-import { UploadedFile } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
 import { ChatMessage } from "./chat-message";
 import { RichText } from "./chat-rich-text";
+import { UploadedFile } from "./chat-write-api";
 
 export const DraftKey = Schema.Struct({
   conversationId: ConversationId,

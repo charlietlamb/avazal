@@ -1,11 +1,11 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatScheduledMetadata } from "@avazal/db/schema";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type {
   ScheduledMessage,
   ScheduleMessageRequest,
-} from "@avazal/schema/chat-api";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat-write-api";
 import { and, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { ScheduledMetadata } from "./sealed-tables";

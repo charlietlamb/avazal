@@ -22,7 +22,6 @@ import {
   MemberStatus,
   ProfileField,
 } from "@avazal/schema/chat";
-import { ScheduleMessageRequest, UploadedFile } from "@avazal/schema/chat-api";
 import {
   AppAuthor,
   Attachment,
@@ -31,6 +30,10 @@ import {
 import { OperationOutcome } from "@avazal/schema/chat-operation-result";
 import { plainText, RichText } from "@avazal/schema/chat-rich-text";
 import { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
+import {
+  ScheduleMessageRequest,
+  UploadedFile,
+} from "@avazal/schema/chat-write-api";
 import { Schema } from "effect";
 import { linkTags } from "../domain/link-tags";
 

@@ -1,5 +1,5 @@
-import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { plainText } from "@avazal/schema/chat-rich-text";
+import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
 import { shortcodeText } from "@avazal/schema/emoji-text";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";

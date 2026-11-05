@@ -2,16 +2,7 @@ import { ChatLookups } from "@avazal/chat/chat-lookups";
 import type { SentMessage } from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
-import type {
-  ForwardRequest,
-  MessageActionRequest,
-  ReadRequest,
-  RecordSentRequest,
-  ScheduledMessage,
-  ScheduleMessageRequest,
-  SendMessageRequest,
-  UploadedFile,
-} from "@avazal/schema/chat-api";
+import type { ReadRequest } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ConversationId,
@@ -19,6 +10,15 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import type {
+  ForwardRequest,
+  MessageActionRequest,
+  RecordSentRequest,
+  ScheduledMessage,
+  ScheduleMessageRequest,
+  SendMessageRequest,
+  UploadedFile,
+} from "@avazal/schema/chat-write-api";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { CLOCK_SKEW } from "../domain/message-trust";

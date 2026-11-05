@@ -4,7 +4,7 @@ import { chatAccount, chatScheduledMetadata } from "@avazal/db/schema";
 import type {
   ScheduledMessage,
   ScheduleMessageRequest,
-} from "@avazal/schema/chat-api";
+} from "@avazal/schema/chat-write-api";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

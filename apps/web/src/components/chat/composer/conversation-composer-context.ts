@@ -1,5 +1,5 @@
-import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ScheduledMessage } from "@avazal/schema/chat-write-api";
 import { createContext, use } from "react";
 import type { Snippet } from "@/chat/composer/use-share-snippet";
 
