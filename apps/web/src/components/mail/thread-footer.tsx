@@ -1,5 +1,6 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import { DraftPanel } from "@/components/mail/draft-panel";
+import { ReplyButton } from "@/components/mail/reply-button";
 import { SkippedBar } from "@/components/mail/skipped-bar";
 import { WaitingLine } from "@/components/mail/waiting-line";
 import { firstName } from "@/mail/addresses";
@@ -24,6 +25,8 @@ export function ThreadFooter({
   }
   const footer = readerFooter(detail);
   switch (footer.kind) {
+    case "noReply":
+      return <ReplyButton />;
     case "skipped":
       return <SkippedBar detail={detail} />;
     case "waiting":
