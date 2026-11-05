@@ -15,10 +15,11 @@ export function useMailEvents() {
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
     const mail = mailRefresher(queryClient);
-    const refresh = () => {
+    let connectedAt = 0;
+    const refresh = (olderThan?: number) => {
       setNow(new Date());
       refreshCalendar(queryClient);
-      mail.refresh();
+      mail.refresh(olderThan);
     };
     let retries = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -36,16 +37,19 @@ export function useMailEvents() {
       }
     };
     const close = connectMailEvents({
-      create: () => new EventSource("/v1/mail/events"),
+      create: () => {
+        connectedAt = Date.now();
+        return new EventSource("/v1/mail/events");
+      },
       onCalendarChanged: () => refreshCalendar(queryClient),
       onContactsChanged: () =>
         queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
       onOpen: () => {
-        refresh();
+        refresh(connectedAt);
         resume();
       },
       onMessage: (data) => {
-        refresh();
+        refresh(Date.now());
         mailFeed.hint(data).catch(retryLater);
       },
       random: Math.random,
