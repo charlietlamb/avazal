@@ -1,5 +1,6 @@
 import { slackFileImageId } from "@avazal/slack/canvas-images";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
+import { retryImageOnError } from "@/chat/image-retry";
 import type { DocumentFileHref } from "@/documents/document-html";
 import { isPlainClick } from "@/lib/plain-click";
 
@@ -10,6 +11,7 @@ export const slackImageView =
     const src = String(node.attrs.src ?? "");
     const fileId = slackFileImageId(src);
     const thumb = fileId === undefined ? null : fileHref()(fileId, "thumb");
+    const stopRetrying = retryImageOnError(dom, thumb ?? src);
     dom.src = thumb ?? src;
     dom.alt = String(node.attrs.alt ?? "");
     dom.loading = "lazy";
@@ -19,7 +21,7 @@ export const slackImageView =
     if (fileId !== undefined && fileHref()(fileId, "full") !== null) {
       dom.dataset.slackFile = fileId;
     }
-    return { dom };
+    return { dom, destroy: stopRetrying };
   };
 
 interface ImageClick {

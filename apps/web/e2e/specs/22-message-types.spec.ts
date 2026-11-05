@@ -173,6 +173,21 @@ const mediaBoxes = async (page: Page, state: "types" | "image-error") => {
     await row.scrollIntoViewIfNeeded();
   }
   await page.waitForTimeout(HYDRATED_MS);
+  if (state === "image-error") {
+    await expect
+      .poll(() =>
+        page
+          .locator("[data-message] img")
+          .evaluateAll(
+            (images, min) =>
+              images.filter(
+                (image) => image.getBoundingClientRect().width >= min
+              ).length,
+            MEDIA_MIN_PX
+          )
+      )
+      .toBe(0);
+  }
   return page
     .locator("[data-message] img, [data-message] [data-image-unavailable]")
     .evaluateAll(
@@ -192,7 +207,7 @@ const mediaBoxes = async (page: Page, state: "types" | "image-error") => {
     );
 };
 
-test("a failed image keeps its reserved box and says it is unavailable", async ({
+test("a failed image retries quietly, keeps its reserved box and then says it is unavailable", async ({
   page,
 }) => {
   const loaded = await mediaBoxes(page, "types");

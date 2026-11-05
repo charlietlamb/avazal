@@ -93,7 +93,7 @@ Owner decisions that override the boards:
 | File chip | `h-6 pl-1.5 pr-2 rounded-sm gap-1.5`, `bg-alpha-4 ring-1 ring-inset ring-border-subtle`, 13px kind glyph (tinted per kind), name 12 / 16 medium `ink-menu` capped at 200px, size 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-8 ring-line-strong`, name `ink`, the size slot swaps for a `w-10 h-4.5 rounded-tile` download button with a 12px glyph (same width reserved, nothing moves). Remote: detail "Google Drive ↗". Chips wrap in one row `gap-1.5`. |
 | Single image | box from Slack's size fitted into 420 × 260, `rounded-md ring-1 ring-inset ring-border`, reserved before load. |
 | Several images | `ImageGrid`. |
-| Image unavailable | the reserved box (single image: 420 × 160), `rounded-md bg-fill-card ring-1 ring-inset ring-border`, centred `gap-1.5`: 20px broken-image glyph `icon`, "Image unavailable" 13 / 20 medium `ink-body`, file name line 12 / 16 `ink-faint` ("pricing-hero-v1.png couldn't be loaded."), Try again unchanged. |
+| Image unavailable | the reserved box (single image: 420 × 160), `rounded-md bg-fill-card ring-1 ring-inset ring-border`, centred `gap-1.5`: 20px broken-image glyph `icon`, "Image unavailable" 13 / 20 medium `ink-body`, file name line 12 / 16 `ink-faint` ("pricing-hero-v1.png couldn't be loaded."), Try again unchanged. Shown only after three quiet attempts (about 2 s): until then the reserved box stays as the loading placeholder. While shown, the image keeps retrying in the background (up to every 30 s) and replaces the card on its own once Slack serves it. |
 
 ## Unfurls (55), legacy attachments (56), shares (57)
 
