@@ -17,11 +17,13 @@ export function useDesktopAttention(needsReply: number | undefined) {
     const before = previous.current;
     previous.current = needsReply;
     if (before !== undefined && needsReply > before && !document.hasFocus()) {
-      desktop.invoke("notify", {
-        title: "Avazal",
-        body: attentionCopy(needsReply - before),
-        path: NEEDS_REPLY_PATH,
-      });
+      desktop
+        .invoke("notify", {
+          title: "Avazal",
+          body: attentionCopy(needsReply - before),
+          path: NEEDS_REPLY_PATH,
+        })
+        .catch(() => undefined);
     }
   }, [needsReply]);
 }
