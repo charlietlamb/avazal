@@ -1,7 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Suspense, useState } from "react";
 import { CanvasSkeleton } from "@/documents/canvas-skeleton";
-import { richDocumentEditor } from "@/documents/document-editors";
+import { useRichDocumentEditor } from "@/documents/document-editors";
 import { useAfter } from "@/documents/use-after";
 
 const EDITOR_PATIENCE_MS = 3000;
@@ -15,7 +15,7 @@ export function CanvasEditor({
 }) {
   const [mounted, setReady] = useState(false);
   const ready = useAfter(EDITOR_PATIENCE_MS) || mounted;
-  const RichDocumentEditor = richDocumentEditor();
+  const RichDocumentEditor = useRichDocumentEditor();
   return (
     <div className="document-edit-frame relative flex w-full min-w-0 max-w-full flex-col">
       <div

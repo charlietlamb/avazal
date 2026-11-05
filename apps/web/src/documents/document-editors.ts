@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, useState } from "react";
 import {
   loadedRichEditor,
   loadRichEditor,
@@ -17,5 +17,8 @@ const LazyRichDocumentEditor = lazy(() =>
     default: module.RichDocumentEditor,
   }))
 );
-export const richDocumentEditor = () =>
+const richDocumentEditor = () =>
   loadedRichEditor()?.RichDocumentEditor ?? LazyRichDocumentEditor;
+
+/* Chosen once per mount: swapping the lazy wrapper for the loaded module on a later render would remount the editor and drop its focus mid-typing. */
+export const useRichDocumentEditor = () => useState(richDocumentEditor)[0];
