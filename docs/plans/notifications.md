@@ -3,8 +3,9 @@
 Charlie reported late notifications, desktop ones especially. This doc covers four things: an audit of every notification source and surface, latency measured per hop, the central pipeline that replaces the old paths, and the before and after numbers.
 
 Status (2026-11-05):
-- The server pipeline is on `main`.
-- The client switch-over waits on the API deploy (see Rollout).
+- The server pipeline is deployed. Production revision `7ff546b4` includes it.
+- The web client is on `main` and ships through Vercel.
+- The desktop client needs a desktop release.
 
 ## 1. Sources and surfaces
 
@@ -277,8 +278,8 @@ Behaviour changes, all deliberate:
 ## 6. Rollout
 
 1. Server: `Notices`, `/v1/notices/events`, rules and tests. Additive; old clients ignore it.
-2. Clients (web, desktop main, renderer) and deletion of the old path. This needs the step 1 API live. On the old API a new client would get 404s: it keeps retrying, but shows nothing until the deploy.
-3. Desktop release, after the API deploy.
+2. Clients (web, desktop main, renderer) and deletion of the old path. Landed once step 1 was live in production. Against an older API the feed gets 404 and keeps retrying quietly.
+3. Desktop release (pending).
 
 ## 7. Open product questions for Charlie
 
