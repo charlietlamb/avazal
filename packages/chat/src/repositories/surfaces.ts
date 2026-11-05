@@ -25,18 +25,18 @@ import type {
   MessageList,
 } from "@avazal/schema/chat-surfaces";
 import type { ProviderLink } from "@avazal/schema/provider-link";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
 import { messageKey } from "../domain/message-key";
-import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { keyed } from "./keyed";
 import { heldBy } from "./membership";
-import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
+import type { MessageRow, OpenedMessage } from "./rows";
 import { ChatFiles, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { ConversationViewer, Viewer } from "./viewer";
+import { visibleFiles } from "./visible-files";
 
 const FILES_CAP = 200;
 const HUDDLES_CAP = 50;
@@ -210,71 +210,14 @@ export const ChatSurfaceReadsLive = Layer.effect(
 
     const files: ChatSurfaceReadsShape["files"] = (viewer, query) =>
       Effect.gen(function* () {
-        const text = fileTextQuery(query.query ?? "");
-        const match =
-          text === null
-            ? undefined
-            : yield* sealed.match(ChatFiles, viewer.workspace.id, text);
-        const rows = yield* Effect.promise(() =>
-          db
-            .selectDistinctOn([chatFile.externalId], {
-              file: chatFile,
-              conversationId: chatMessageFile.conversationId,
-              messageId: chatMessageFile.messageId,
-              sharedBy: chatMessage.authorExternalId,
-              sharedAt: chatMessage.sentAt,
-            })
-            .from(chatFile)
-            .innerJoin(
-              chatMessageFile,
-              and(
-                eq(chatMessageFile.workspaceId, chatFile.workspaceId),
-                eq(chatMessageFile.fileExternalId, chatFile.externalId)
-              )
-            )
-            .innerJoin(
-              chatMessage,
-              and(
-                eq(chatMessage.conversationId, chatMessageFile.conversationId),
-                eq(chatMessage.externalId, chatMessageFile.messageId)
-              )
-            )
-            .innerJoin(
-              chatMembership,
-              eq(chatMembership.conversationId, chatMessageFile.conversationId)
-            )
-            .where(
-              and(
-                eq(chatFile.workspaceId, workspaceOf(viewer)),
-                isNull(chatFile.deletedAt),
-                isNull(chatMessage.deletedAt),
-                memberOf(viewer),
-                query.conversationId === undefined
-                  ? undefined
-                  : eq(chatMessageFile.conversationId, query.conversationId),
-                match
-              )
-            )
-            .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
-        );
-        const opened = yield* sealed.open(
-          ChatFiles,
-          rows.map(({ file, ...shared }) => ({ ...file, shared }))
-        );
-        const entries = opened
-          .filter((row) => text === null || ChatFiles.matches(row, text))
-          .map(({ shared, ...row }): FileEntry => {
-            const file = fileFromRow(row);
-            return {
-              file,
-              kind: fileKind(file),
-              conversationId: toConversationId(shared.conversationId),
-              messageId: toExternalId(shared.messageId),
-              sharedBy:
-                shared.sharedBy === null ? null : toExternalId(shared.sharedBy),
-              sharedAt: shared.sharedAt,
-            };
-          })
+        const found = yield* visibleFiles(db, sealed, viewer, {
+          text: query.query ?? "",
+          ...(query.conversationId === undefined
+            ? {}
+            : { conversationId: query.conversationId }),
+        });
+        const entries = found
+          .map((entry): FileEntry => ({ ...entry, kind: fileKind(entry.file) }))
           .filter((entry) => query.kind === "all" || entry.kind === query.kind)
           .toSorted(SORTS[query.sort])
           .slice(0, FILES_CAP);

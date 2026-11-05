@@ -1,34 +1,23 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
-import {
-  chatConversation,
-  chatFile,
-  chatMembership,
-  chatMessage,
-  chatMessageFile,
-} from "@avazal/db/schema";
+import { chatConversation, chatMembership } from "@avazal/db/schema";
 import type { Conversation, Member } from "@avazal/schema/chat";
-import {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { searchMembers } from "./directory";
 import { fileTextQuery } from "./file-text";
 import { titleGroups } from "./group-titles";
 import type { MemberName } from "./member-names";
 import { heldBy } from "./membership";
-import { conversationFromRow, fileFromRow } from "./rows";
-import { ChatConversations, ChatFiles } from "./sealed-tables";
+import { conversationFromRow } from "./rows";
+import { ChatConversations } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
+import { visibleFiles } from "./visible-files";
 
 const SIDE_LIMIT = 20;
 const FILE_CANDIDATES = 200;
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toExternalId = Schema.decodeUnknownSync(ExternalId);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const CHANNEL_KINDS = ["channel", "private"];
 
@@ -41,62 +30,20 @@ export const searchFiles = (
   text: string
 ): Effect.Effect<readonly FileHit[]> =>
   Effect.gen(function* () {
-    const query = fileTextQuery(text);
-    if (query === null) {
+    if (fileTextQuery(text) === null) {
       return [];
     }
-    const match = yield* sealed.match(ChatFiles, viewer.workspace.id, query);
-    const rows = yield* Effect.promise(() =>
-      db
-        .selectDistinctOn([chatFile.externalId], {
-          file: chatFile,
-          conversationId: chatMessageFile.conversationId,
-          sharedBy: chatMessage.authorExternalId,
-          sharedAt: chatMessage.sentAt,
-        })
-        .from(chatFile)
-        .innerJoin(
-          chatMessageFile,
-          and(
-            eq(chatMessageFile.workspaceId, chatFile.workspaceId),
-            eq(chatMessageFile.fileExternalId, chatFile.externalId)
-          )
-        )
-        .innerJoin(
-          chatMessage,
-          and(
-            eq(chatMessage.conversationId, chatMessageFile.conversationId),
-            eq(chatMessage.externalId, chatMessageFile.messageId)
-          )
-        )
-        .innerJoin(
-          chatMembership,
-          eq(chatMembership.conversationId, chatMessageFile.conversationId)
-        )
-        .where(
-          and(
-            eq(chatFile.workspaceId, viewer.workspace.id),
-            isNull(chatFile.deletedAt),
-            visibleTo(viewer),
-            match
-          )
-        )
-        .orderBy(asc(chatFile.externalId), desc(chatMessage.sentAt))
-        .limit(FILE_CANDIDATES)
-    );
-    const opened = yield* sealed.open(
-      ChatFiles,
-      rows.map(({ file, ...shared }) => ({ ...file, shared }))
-    );
-    return opened
-      .filter((row) => ChatFiles.matches(row, query))
+    const found = yield* visibleFiles(db, sealed, viewer, {
+      text,
+      limit: FILE_CANDIDATES,
+    });
+    return found
       .map(
-        ({ shared, ...file }): FileHit => ({
-          file: fileFromRow(file),
-          conversationId: toConversationId(shared.conversationId),
-          sharedBy:
-            shared.sharedBy === null ? null : toExternalId(shared.sharedBy),
-          sharedAt: shared.sharedAt,
+        ({ file, conversationId, sharedBy, sharedAt }): FileHit => ({
+          file,
+          conversationId,
+          sharedBy,
+          sharedAt,
         })
       )
       .toSorted(
