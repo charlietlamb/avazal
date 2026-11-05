@@ -22,6 +22,7 @@ import {
   rememberTab,
   replaceTabOnOpen,
   setCurrentTab,
+  showNewTab,
   useDismissedTab,
 } from "@/tabs/tab-store";
 
@@ -49,6 +50,17 @@ beforeEach(() => {
 });
 
 describe("blank tabs", () => {
+  test("showing the new tab reuses an open blank tab", () => {
+    start(tab("a"));
+    showNewTab();
+    const blank = ids()[1];
+    expect(blank).toStartWith("blank:");
+
+    showNewTab();
+
+    expect(ids()).toEqual(["a", blank]);
+  });
+
   test("the shown blank tab is filled by the next navigation", async () => {
     start(tab("a"));
     openBlankTab();

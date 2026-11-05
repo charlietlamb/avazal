@@ -11,6 +11,7 @@ import {
 } from "@/tabs/tab-list";
 import {
   blankTab,
+  isBlankTab,
   isChatTab,
   type OpenTab,
   OpenTabs,
@@ -76,6 +77,15 @@ export const openBlankTab = () => {
   const tab = blankTab();
   write(openTab(snapshot(), tab));
   shownBlank.set(tab.id);
+};
+
+export const showNewTab = () => {
+  const open = snapshot().find(isBlankTab);
+  if (open === undefined) {
+    openBlankTab();
+  } else {
+    shownBlank.set(open.id);
+  }
 };
 
 export const showBlankTab = (id: string) => shownBlank.set(id);

@@ -1,3 +1,4 @@
+import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import {
   SidebarProvider,
   useSidebar,
@@ -8,6 +9,7 @@ import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import { desktop } from "@/lib/desktop";
 import { handledElsewhere } from "@/lib/owns-its-keys";
 import { shellCommandFor } from "@/mail/keymap";
+import { useShownBlankTab } from "@/tabs/tab-store";
 
 const SIDEBAR_TOGGLE = "sidebar.toggle";
 
@@ -44,10 +46,13 @@ export function AppSidebarProvider({
   children,
   ...props
 }: ComponentProps<typeof SidebarProvider>) {
+  const blank = useShownBlankTab();
   return (
     <SidebarProvider {...props}>
       <SidebarShortcut />
-      {children}
+      <SidebarItem.Selection value={blank === null}>
+        {children}
+      </SidebarItem.Selection>
     </SidebarProvider>
   );
 }

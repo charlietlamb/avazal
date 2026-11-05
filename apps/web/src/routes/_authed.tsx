@@ -15,6 +15,7 @@ import { useRefreshAfterLink } from "@/lib/use-refresh-after-link";
 import { useNotices } from "@/notices/use-notices";
 import { validatePaneSearch } from "@/objects/object-pane-search";
 import { useRememberTimeZone } from "@/settings/use-remember-time-zone";
+import { useLaunchNewTab } from "@/tabs/use-launch-new-tab";
 import { useTabNavigation } from "@/tabs/use-tab-navigation";
 
 export const Route = createFileRoute("/_authed")({
@@ -35,6 +36,7 @@ function AuthedLayout() {
   usePressNavigation();
   useTabNavigation();
   useRefreshAfterLink();
+  useLaunchNewTab(Boolean(live.data) && session !== "waitlisted");
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {
     return desktop === null ? <Landing /> : <DesktopSignIn />;

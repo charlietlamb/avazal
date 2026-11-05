@@ -290,3 +290,7 @@ Desktop content panels, settings panels and sidebar positioning share `--titleba
 The far-right titlebar action is a 28px icon button with a 16px Phosphor ArrowClockwise icon, labelled “Reload Avazal”. It reloads the UI at the current URL from the installed renderer. When a downloaded desktop update is ready, the same slot shows DownloadSimple in the success colour and offers “Restart to update Avazal”.
 
 Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab list. Activity, Threads, Drafts & sent and Later close by button, middle-click, keyboard or context menu, selecting the adjacent tab. Sidebar navigation opens the home tab again.
+
+## New tab on launch
+
+The desktop app opens on the New tab screen once per launch, reusing an open blank tab if there is one. A reload keeps the current screen. While a New tab is showing, no sidebar row is selected (`SidebarItem.Selection`); the rail still marks the current space, because the sidebar still belongs to it.
