@@ -5,11 +5,9 @@ import {
   fileNode,
 } from "@avazal/db/schema";
 import type { DocumentSourceRef } from "@avazal/schema/document-sync";
-import {
-  DocumentNotFound,
-  type DocumentOperationState,
-} from "@avazal/schema/documents";
+import { DocumentNotFound } from "@avazal/schema/documents";
 import { and, eq, inArray, isNull, lt, notExists, or, sql } from "drizzle-orm";
+import { activeStates } from "./operation-states";
 import {
   type DocumentDatabase,
   lockOrganization,
@@ -18,7 +16,6 @@ import {
 export type BindingRow = typeof documentBinding.$inferSelect;
 export type OperationRow = typeof documentSyncOperation.$inferSelect;
 export type RevisionInsert = typeof documentRevision.$inferInsert;
-export const activeStates: DocumentOperationState[] = ["applying", "unknown"];
 const idle = (db: DocumentDatabase) =>
   notExists(
     db

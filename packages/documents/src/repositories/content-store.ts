@@ -24,6 +24,12 @@ export const revisionObjectKey = (revision: {
   readonly organizationId: string;
 }) =>
   `org/${revision.organizationId}/documents/${revision.documentId}/revisions/${revision.id}/body.enc`;
+export const planObjectKey = (op: {
+  readonly documentId: string;
+  readonly id: string;
+  readonly organizationId: string;
+}) =>
+  `org/${op.organizationId}/documents/${op.documentId}/operations/${op.id}/plan.enc`;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const failed = () =>

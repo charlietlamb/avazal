@@ -13,7 +13,10 @@ import { DateTime, Effect, Schema } from "effect";
 import { documentContent } from "./document-content";
 import { DocumentProviders, DocumentWriteRejected } from "./document-providers";
 import { makeOperationRepository } from "./operation-repository";
-import { DocumentContentStore } from "./repositories/content-store";
+import {
+  DocumentContentStore,
+  planObjectKey,
+} from "./repositories/content-store";
 import { databaseCall } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import type { BindingRow, OperationRow } from "./sync-repository";
@@ -107,7 +110,7 @@ export const publishExecution = Effect.gen(function* () {
     plan: typeof StoredPlan.Type
   ) =>
     Effect.gen(function* () {
-      const planKey = `org/${op.organizationId}/documents/${op.documentId}/operations/${op.id}/plan.enc`;
+      const planKey = planObjectKey(op);
       const encoded = yield* Schema.encode(StoredPlan)(plan).pipe(Effect.orDie);
       yield* content.put(op.organizationId, planKey, encoded);
       const plannedAt = yield* DateTime.nowAsDate;
@@ -243,5 +246,5 @@ export const publishExecution = Effect.gen(function* () {
         yield* mark(op, "unknown");
       }
     });
-  return { execute, reconcile, mark, ops };
+  return { execute, reconcile, mark };
 });

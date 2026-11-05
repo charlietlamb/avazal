@@ -25,16 +25,17 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
+  activeStates,
+  PUBLISH_LEASE_MS,
+  resumableStates,
+} from "./operation-states";
+import {
   type DocumentDatabase,
   type DocumentTransaction,
   lockOrganization,
   requireNode,
 } from "./repository";
-import {
-  activeStates,
-  type OperationRow,
-  type RevisionInsert,
-} from "./sync-repository";
+import type { OperationRow, RevisionInsert } from "./sync-repository";
 
 const activeOperation = alias(
   documentSyncOperation,
@@ -205,7 +206,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           state: "applying",
           fence: op.fence + 1,
           attempts: op.attempts + 1,
-          leaseUntil: new Date(now.getTime() + 60_000),
+          leaseUntil: new Date(now.getTime() + PUBLISH_LEASE_MS),
           updatedAt: now,
         })
         .where(and(matching(op), eq(documentSyncOperation.state, "queued")))
@@ -235,10 +236,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
             : null,
       })
       .where(
-        and(
-          matching(op),
-          inArray(documentSyncOperation.state, ["queued", ...activeStates])
-        )
+        and(matching(op), inArray(documentSyncOperation.state, resumableStates))
       ),
   plan: (op: OperationRow, planKey: string, now: Date) =>
     db
@@ -251,7 +249,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
       .set({
         nextStep,
         updatedAt: now,
-        leaseUntil: new Date(now.getTime() + 60_000),
+        leaseUntil: new Date(now.getTime() + PUBLISH_LEASE_MS),
       })
       .where(and(matching(op), eq(documentSyncOperation.state, "applying"))),
   finish: (
