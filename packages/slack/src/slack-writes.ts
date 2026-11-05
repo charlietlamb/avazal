@@ -31,7 +31,7 @@ import {
   UploadTarget,
 } from "./schemas/responses";
 import type { SlackMethod } from "./tiers";
-import type { Params, WireError } from "./wire";
+import { type Params, REQUEST_TIMEOUT, type WireError } from "./wire";
 
 const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 const decodeSent = Schema.decodeUnknownOption(SlackMessage);
@@ -388,7 +388,12 @@ export const makeWrites = (
         .pipe(
           Effect.mapError(
             () => new Transient({ reason: "slack upload unreachable" })
-          )
+          ),
+          Effect.timeoutFail({
+            duration: REQUEST_TIMEOUT,
+            onTimeout: () =>
+              new Transient({ reason: "slack upload timed out" }),
+          })
         );
       if (response.status >= 300) {
         return yield* new Transient({

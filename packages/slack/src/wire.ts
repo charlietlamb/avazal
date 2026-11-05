@@ -53,7 +53,7 @@ export interface Caller {
 const UNDECODABLE_RESPONSE = "undecodable_response";
 const RATE_LIMITED_ERROR = "ratelimited";
 
-const REQUEST_TIMEOUT = Duration.seconds(30);
+export const REQUEST_TIMEOUT = Duration.seconds(30);
 const MAX_BUDGET_WAIT = Duration.seconds(10);
 const RATE_LIMIT_FALLBACK = Duration.seconds(30);
 const RATE_LIMIT_RETRIES = 2;

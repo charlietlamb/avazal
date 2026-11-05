@@ -9,7 +9,7 @@ import { Effect, Option, Redacted, type Schema } from "effect";
 import { FileInfo } from "./schemas/responses";
 import { type Fetched, type FetchPlan, fetchFile } from "./slack-file-fetch";
 import type { SlackMethod } from "./tiers";
-import type { Params } from "./wire";
+import { type Params, REQUEST_TIMEOUT } from "./wire";
 
 const SLACK_FILE_HOSTS = ["slack.com", "slack-files.com"] as const;
 
@@ -74,6 +74,10 @@ export const makeFiles = ({ apiUrl, call, http, token }: FileDeps) => {
       Effect.catchTags({
         RequestError: () => Effect.fail(unreachable()),
         ResponseError: () => Effect.fail(unreachable()),
+      }),
+      Effect.timeoutFail({
+        duration: REQUEST_TIMEOUT,
+        onTimeout: () => new Transient({ reason: "slack file timed out" }),
       })
     );
 

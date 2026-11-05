@@ -2,7 +2,7 @@ import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Data, Effect, Option, Schema } from "effect";
 import { AuthTest } from "./schemas/auth-test";
 import { OAuthAccess, UserInfo } from "./schemas/responses";
-import { formBody, type Params } from "./wire";
+import { formBody, type Params, REQUEST_TIMEOUT } from "./wire";
 
 export class SlackOAuthError extends Data.TaggedError("SlackOAuthError")<{
   readonly reason: string;
@@ -39,7 +39,12 @@ export const postOAuth = <A, I>(
     );
     const request =
       token === undefined ? base : HttpClientRequest.bearerToken(base, token);
-    const response = yield* http.execute(request);
+    const response = yield* http.execute(request).pipe(
+      Effect.timeoutFail({
+        duration: REQUEST_TIMEOUT,
+        onTimeout: () => new SlackOAuthError({ reason: `${url}: timed out` }),
+      })
+    );
     const body = yield* response.text;
     const failed = decodeFailed(body);
     if (Option.isSome(failed)) {
