@@ -92,7 +92,11 @@ export function useComposerEngine({
   );
   const [local] = useState(() => attachmentStore(seeded));
   const store = shared ?? local;
-  const attachments = useSyncExternalStore(store.subscribe, store.get);
+  const attachments = useSyncExternalStore(
+    store.subscribe,
+    store.get,
+    store.get
+  );
   const mac = useMetaKeyLabel() === "⌘";
   const { labels, version } = useTokenLabels();
   const fileInput = useRef<HTMLInputElement>(null);
