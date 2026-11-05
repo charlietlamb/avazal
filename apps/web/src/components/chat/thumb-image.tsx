@@ -1,5 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { ImageUnavailable } from "@/components/chat/image-unavailable";
+import { ImageUnavailableTile } from "@/components/chat/image-unavailable-tile";
 import { MEDIA_FRAME } from "@/components/chat/media-frame";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
@@ -18,7 +18,7 @@ export function ThumbImage({
   return (
     <span className={cn(MEDIA_FRAME, "block shrink-0", className)}>
       {load.phase === "failed" ? (
-        <ImageUnavailable compact />
+        <ImageUnavailableTile />
       ) : (
         <img
           alt={alt}
