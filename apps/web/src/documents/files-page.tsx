@@ -7,12 +7,10 @@ import { useEffect, useState } from "react";
 import { DocumentHistory } from "@/documents/document-history";
 import { documentsQuery } from "@/documents/documents-queries";
 import { preloadRichEditor } from "@/documents/editor-preload";
-import {
-  type FileDialog,
-  FilePropertiesDialog,
-} from "@/documents/file-properties-dialog";
+import { FilePropertiesDialog } from "@/documents/file-properties-dialog";
 import { FilesScreen } from "@/documents/files-screen";
 import { OpenDocument } from "@/documents/open-document";
+import type { FileDialog } from "@/documents/use-file-properties";
 import { useFilesTab } from "@/documents/use-files-tab";
 import { useSessionUser } from "@/lib/auth-client";
 

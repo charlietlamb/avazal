@@ -1,32 +1,12 @@
-import { DocumentId, type FileNode } from "@avazal/schema/documents";
+import type { FileNode } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
 import { FormDialog } from "@avazal/ui/components/dialog/form-dialog";
 import { Input } from "@avazal/ui/components/input";
-import { useForm } from "@tanstack/react-form";
+import { fileAncestors } from "@/documents/file-tree";
 import {
-  skipToken,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { Schema } from "effect";
-import {
-  archiveDocument,
-  createDocument,
-  fetchDocument,
-  moveDocument,
-} from "@/documents/documents-api";
-import { documentKeys, documentsQuery } from "@/documents/documents-queries";
-import { fileAncestors, upsertNode } from "@/documents/file-tree";
-import { INLINE_ERRORS } from "@/errors/error-policy";
-
-export type FileDialog =
-  | {
-      readonly kind: "create";
-      readonly type: "file" | "folder";
-      readonly parentId: DocumentId | null;
-    }
-  | { readonly kind: "properties"; readonly node: FileNode };
+  type FileDialog,
+  useFileProperties,
+} from "@/documents/use-file-properties";
 export function FilePropertiesDialog({
   dialog,
   nodes,
@@ -38,88 +18,18 @@ export function FilePropertiesDialog({
   readonly onClose: () => void;
   readonly onSaved: (node: FileNode | null) => void;
 }) {
-  const queryClient = useQueryClient();
-  const node = dialog.kind === "properties" ? dialog.node : null;
-  const kind = dialog.kind === "create" ? dialog.type : dialog.node.kind;
-  const document = useQuery({
-    queryKey: node === null ? documentKeys.all : documentKeys.detail(node.id),
-    queryFn:
-      node?.kind === "file"
-        ? ({ signal }) => fetchDocument(node.id, signal)
-        : skipToken,
-    meta: INLINE_ERRORS,
-  });
-  const sourceManaged = Boolean(document.data?.source);
-  const canArchive =
-    node?.kind === "folder" ||
-    (document.isSuccess && document.data.source === null);
-  const folders = nodes.filter(
-    (item) =>
-      item.kind === "folder" &&
-      !fileAncestors(nodes, item.id).some(
-        (ancestor) => ancestor.id === node?.id
-      )
-  );
-  const done = (result: FileNode | null) => {
-    if (result !== null) {
-      queryClient.setQueryData<readonly FileNode[]>(
-        documentsQuery().queryKey,
-        (current) => upsertNode(current ?? [], result)
-      );
-    }
-    queryClient.invalidateQueries({ queryKey: documentKeys.all });
-    onSaved(result);
-    onClose();
-  };
-  const save = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: (value: { name: string; parentId: string }) => {
-      const parentId =
-        value.parentId === ""
-          ? null
-          : Schema.decodeUnknownSync(DocumentId)(value.parentId);
-      return node === null
-        ? createDocument({
-            name: value.name.trim(),
-            parentId,
-            kind,
-            markdown: kind === "file" ? `# ${value.name.trim()}\n` : undefined,
-          })
-        : moveDocument({
-            id: node.id,
-            name: value.name.trim(),
-            parentId,
-            expectedVersion: node.version,
-          });
-    },
-    onSuccess: done,
-  });
-  const archive = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: async () => {
-      if (node !== null) {
-        await archiveDocument(node.id, node.version);
-      }
-    },
-    onSuccess: () => done(null),
-  });
-  const form = useForm({
-    defaultValues: {
-      name: node?.name ?? "",
-      parentId:
-        (dialog.kind === "create" ? dialog.parentId : dialog.node.parentId) ??
-        "",
-    },
-    onSubmit: ({ value }) => {
-      save.mutate(value);
-    },
-  });
-  const pending = save.isPending || archive.isPending;
-  const close = () => {
-    if (!pending) {
-      onClose();
-    }
-  };
+  const {
+    archive,
+    canArchive,
+    close,
+    folders,
+    form,
+    kind,
+    node,
+    pending,
+    save,
+    sourceManaged,
+  } = useFileProperties({ dialog, nodes, onClose, onSaved });
   return (
     <FormDialog
       onClose={close}
