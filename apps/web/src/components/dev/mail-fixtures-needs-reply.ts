@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/chat-fixtures/mail-scenarios";
 import {
   CUSTOMERS_ID,
   INTROS_ID,
@@ -33,14 +34,13 @@ const PRIYA_TIMES = {
   taken: [],
 };
 
-const MAYA_REPLY =
-  "Hi Maya, great to hear. Tuesday at 3pm or Wednesday at 2pm both work, and I'll bring Sam so we can go deep on the pipeline.";
+const MAYA_REPLY = MAIL_TEXT.mayaReply;
 
 export const NEEDS_REPLY = [
   thread("mthr_maya", {
     from: MAYA,
     labels: [INVESTORS_ID],
-    subject: "Partner meeting next week?",
+    subject: MAIL_SUBJECTS.partnerMeeting,
     tab: "needs_reply",
     unread: true,
     draft: staleDraft(
@@ -79,7 +79,7 @@ export const NEEDS_REPLY = [
   thread("mthr_daniel", {
     from: DANIEL,
     labels: [CUSTOMERS_ID],
-    subject: "Pilot contract redlines",
+    subject: MAIL_SUBJECTS.redlines,
     tab: "needs_reply",
     unread: true,
     draft: readyDraft("daniel", {
@@ -153,7 +153,7 @@ export const NEEDS_REPLY = [
       { labelId: CUSTOMERS_ID, mode: "always" },
       { labelId: INVESTORS_ID, mode: "never" },
     ],
-    subject: "Intro: Avazal and Lumen Health",
+    subject: MAIL_SUBJECTS.lumenIntro,
     tab: "needs_reply",
     unread: true,
     draft: readyDraft("priya", {
@@ -181,7 +181,7 @@ export const NEEDS_REPLY = [
   thread("mthr_sarah", {
     from: SARAH,
     labels: [CUSTOMERS_ID],
-    subject: "Harbor PM call notes",
+    subject: MAIL_SUBJECTS.harborNotes,
     tab: "needs_reply",
     draft: readyDraft("sarah", {
       body: "Hi Sarah, yes. The import handles 8 years of tenant history, and we can run a test import this week so they see it before March.\n\nI'll send the export checklist today.",

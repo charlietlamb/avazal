@@ -7,7 +7,8 @@
     "./chat-boards": "./src/chat-boards.ts",
     "./chat-board-builders": "./src/chat-board-builders.ts",
     "./chat-board-blocks": "./src/chat-board-blocks.ts",
-    "./chat-board-surfaces": "./src/chat-board-surfaces.ts"
+    "./chat-board-surfaces": "./src/chat-board-surfaces.ts",
+    "./mail-scenarios": "./src/mail-scenarios.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

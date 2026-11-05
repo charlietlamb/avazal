@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS } from "@avazal/chat-fixtures/mail-scenarios";
 import { ContactId, type ContactSummary } from "@avazal/schema/contacts";
 import { ComposeDraft, ComposeDraftId } from "@avazal/schema/mail-ai";
 import { OutboxId } from "@avazal/schema/outbox";
@@ -34,7 +35,7 @@ export const DESIGN_COMPOSE: readonly ComposeDraft[] = [
     to: [],
     cc: [],
     bcc: [],
-    subject: "Hiring plan for Q1",
+    subject: MAIL_SUBJECTS.hiringPlan,
     body: "Two engineers and a designer, starting January.",
     attachments: [],
     updatedAt: october(20, 10, 40),
@@ -65,7 +66,7 @@ export const DESIGN_SCHEDULED: readonly ScheduledSend[] = [
   scheduledSend(
     "daniel",
     october(21, 20, 0),
-    "Pilot contract redlines",
+    MAIL_SUBJECTS.redlines,
     [{ email: email("danielo@harborproperty.com"), name: "Daniel Ortiz" }],
     "Signed copy attached. Looking forward to kicking off."
   ),
@@ -121,7 +122,7 @@ export const DESIGN_CONTACTS: readonly ContactSummary[] = [
 export const DESIGN_TABS = [
   {
     id: "thr_design_ana",
-    subject: "Board deck feedback",
+    subject: MAIL_SUBJECTS.boardDeck,
     from: "Ana Ruiz",
     fromEmail: "ana.ruiz@northwind.vc",
   },

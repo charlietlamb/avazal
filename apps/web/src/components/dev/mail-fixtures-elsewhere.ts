@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/chat-fixtures/mail-scenarios";
 import { CUSTOMERS_ID, INVESTORS_ID } from "@/components/dev/label-fixtures";
 import {
   at,
@@ -29,20 +30,20 @@ export const WAITING = [
         from: TOM,
         to: OWNER,
         sentAt: at(14, 16, 0),
-        text: "Do you support metered tiers, or only seat based?",
+        text: MAIL_TEXT.meteredQuestion,
       }),
       message("mmsg_tom_2", {
         from: OWNER,
         to: TOM,
         sentAt: at(16, 9, 0),
-        text: "Yes, metered tiers are supported. I've attached a sample plan for 50k events a month. Could you share your rough volumes so I can price it properly?",
+        text: MAIL_TEXT.meteredAnswer,
       }),
     ],
   }),
   thread("mthr_james", {
     from: JAMES,
     labels: [INVESTORS_ID],
-    subject: "Data room access",
+    subject: MAIL_SUBJECTS.dataRoom,
     tab: "waiting",
     waiting: { since: at(15, 11, 0), typicalReplyHours: null },
     messages: [
@@ -59,7 +60,7 @@ export const WAITING = [
 export const UPDATES = [
   thread("mthr_stripe", {
     from: STRIPE,
-    subject: "Payout of $18,420.00 is on the way",
+    subject: MAIL_SUBJECTS.stripePayout,
     tab: "updates",
     messages: [
       message("mmsg_stripe_1", {
@@ -72,7 +73,7 @@ export const UPDATES = [
   }),
   thread("mthr_linear", {
     from: LINEAR,
-    subject: "Weekly digest for Avazal",
+    subject: MAIL_SUBJECTS.weeklyDigest,
     tab: "updates",
     messages: [
       message("mmsg_linear_1", {
@@ -85,7 +86,7 @@ export const UPDATES = [
   }),
   thread("mthr_vercel", {
     from: VERCEL,
-    subject: "Deployment ready for avazal",
+    subject: MAIL_SUBJECTS.vercelDeploy,
     tab: "updates",
     override: { _tag: "Move", tab: "updates" },
     messages: [
@@ -99,7 +100,7 @@ export const UPDATES = [
   }),
   thread("mthr_lenny", {
     from: LENNY,
-    subject: "How the best teams run pricing",
+    subject: MAIL_SUBJECTS.pricingNewsletter,
     tab: "updates",
     messages: [
       message("mmsg_lenny_1", {

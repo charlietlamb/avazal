@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/chat-fixtures/mail-scenarios";
 import { ana, james, TEST_OWNER, tom } from "../people";
 import type { SeedThread } from "../seed-case";
 
@@ -10,19 +11,19 @@ const pricing: SeedThread = {
       from: tom,
       to: [TEST_OWNER],
       ago: "4 days",
-      text: "Do you support metered tiers, or only seat based?",
+      text: MAIL_TEXT.meteredQuestion,
     },
     {
       from: TEST_OWNER,
       to: [tom],
       ago: "3 days",
-      text: "Yes, metered tiers are supported. I've attached a sample plan for 50k events a month. Could you share your rough volumes so I can price it properly?",
+      text: MAIL_TEXT.meteredAnswer,
     },
   ],
 };
 
 const dataRoom: SeedThread = {
-  subject: "Data room access",
+  subject: MAIL_SUBJECTS.dataRoom,
   triage: "needs_reply",
   labels: ["Investors"],
   messages: [
@@ -42,7 +43,7 @@ const dataRoom: SeedThread = {
 };
 
 const hiringPlan: SeedThread = {
-  subject: "Hiring plan for Q1",
+  subject: MAIL_SUBJECTS.hiringPlan,
   triage: "needs_reply",
   labels: ["Investors"],
   messages: [

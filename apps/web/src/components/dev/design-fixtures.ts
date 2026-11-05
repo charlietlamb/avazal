@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/chat-fixtures/mail-scenarios";
 import {
   Draft,
   DraftId,
@@ -249,7 +250,7 @@ const NINA_MESSAGES = [
 export const DESIGN_THREADS: readonly ThreadDetail[] = [
   thread("thr_design_maya", {
     from: MAYA,
-    subject: "Partner meeting next week?",
+    subject: MAIL_SUBJECTS.partnerMeeting,
     tab: "needs_reply",
     unread: true,
     labels: [INVESTORS_ID],
@@ -271,7 +272,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   }),
   thread("thr_design_daniel", {
     from: DANIEL,
-    subject: "Pilot contract redlines",
+    subject: MAIL_SUBJECTS.redlines,
     tab: "needs_reply",
     unread: true,
     draft: DANIEL_DRAFT,
@@ -308,7 +309,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   ),
   thread("thr_design_priya", {
     from: PRIYA,
-    subject: "Intro: Avazal and Lumen Health",
+    subject: MAIL_SUBJECTS.lumenIntro,
     tab: "needs_reply",
     messages: [
       inbound(
@@ -357,7 +358,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   ),
   thread("thr_design_sarah", {
     from: SARAH,
-    subject: "Harbor PM call notes",
+    subject: MAIL_SUBJECTS.harborNotes,
     tab: "needs_reply",
     draft: SARAH_DRAFT,
     messages: [
@@ -418,7 +419,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   ),
   thread("thr_design_ana", {
     from: ANA,
-    subject: "Board deck feedback",
+    subject: MAIL_SUBJECTS.boardDeck,
     tab: "needs_reply",
     labels: [INVESTORS_ID],
     messages: [
@@ -426,7 +427,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
         "msg_design_ana_1",
         ANA,
         october(19, 17, 40),
-        "Left comments on slides 4 and 9. The pipeline slide could lead with the pilot conversion."
+        MAIL_TEXT.deckFeedback
       ),
     ],
   }),
@@ -538,7 +539,7 @@ export const DESIGN_THREADS: readonly ThreadDetail[] = [
   }),
   thread("thr_design_dataroom", {
     from: RACHEL,
-    subject: "Data room access",
+    subject: MAIL_SUBJECTS.dataRoom,
     tab: "other",
     labels: [INVESTORS_ID],
     messages: [

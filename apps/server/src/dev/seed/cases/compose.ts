@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS } from "@avazal/chat-fixtures/mail-scenarios";
 import { ana, sam } from "../people";
 import type { SeedCompose } from "../seed-case";
 
@@ -9,7 +10,7 @@ export const COMPOSE: readonly SeedCompose[] = [
   },
   {
     to: [ana],
-    subject: "Hiring plan for Q1",
+    subject: MAIL_SUBJECTS.hiringPlan,
     body: "Hi Ana, sharing where we've landed on Q1 hiring before the board meeting.",
   },
 ];

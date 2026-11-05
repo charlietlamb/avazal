@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS, MAIL_TEXT } from "@avazal/chat-fixtures/mail-scenarios";
 import {
   ana,
   daniel,
@@ -12,7 +13,7 @@ import {
 import type { SeedThread } from "../seed-case";
 
 const partnerMeeting: SeedThread = {
-  subject: "Partner meeting next week?",
+  subject: MAIL_SUBJECTS.partnerMeeting,
   triage: "needs_reply",
   labels: ["Investors"],
   messages: [
@@ -39,12 +40,12 @@ const partnerMeeting: SeedThread = {
   ],
   draft: {
     _tag: "Stale",
-    body: "Hi Maya, great to hear. Tuesday at 3pm or Wednesday at 2pm both work, and I'll bring Sam so we can go deep on the pipeline.",
+    body: MAIL_TEXT.mayaReply,
   },
 };
 
 const redlines: SeedThread = {
-  subject: "Pilot contract redlines",
+  subject: MAIL_SUBJECTS.redlines,
   triage: "needs_reply",
   labels: ["Customers"],
   messages: [
@@ -105,7 +106,7 @@ const redlines: SeedThread = {
 };
 
 const harborNotes: SeedThread = {
-  subject: "Harbor PM call notes",
+  subject: MAIL_SUBJECTS.harborNotes,
   triage: "needs_reply",
   labels: ["Customers"],
   messages: [
@@ -135,7 +136,7 @@ const harborNotes: SeedThread = {
 };
 
 const lumenIntro: SeedThread = {
-  subject: "Intro: Avazal and Lumen Health",
+  subject: MAIL_SUBJECTS.lumenIntro,
   triage: "needs_reply",
   labels: ["Intros"],
   messages: [
@@ -165,7 +166,7 @@ const renewal: SeedThread = {
 };
 
 const boardDeck: SeedThread = {
-  subject: "Board deck feedback",
+  subject: MAIL_SUBJECTS.boardDeck,
   triage: "needs_reply",
   labels: ["Investors"],
   messages: [
@@ -173,7 +174,7 @@ const boardDeck: SeedThread = {
       from: ana,
       to: [TEST_OWNER],
       ago: "54 hours",
-      text: "Left comments on slides 4 and 9. The pipeline slide could lead with the pilot conversion.",
+      text: MAIL_TEXT.deckFeedback,
     },
   ],
 };

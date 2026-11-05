@@ -1,3 +1,4 @@
+import { MAIL_SUBJECTS } from "@avazal/chat-fixtures/mail-scenarios";
 import type { Duration } from "effect";
 import { TEST_OWNER } from "../people";
 import { type Person, person, type SeedThread } from "../seed-case";
@@ -34,26 +35,26 @@ const update = ({
 export const UPDATES: readonly SeedThread[] = [
   update({
     from: person("Stripe", "notifications@stripe.com"),
-    subject: "Payout of $18,420.00 is on the way",
+    subject: MAIL_SUBJECTS.stripePayout,
     ago: "210 minutes",
     unread: true,
     text: "Your payout of $18,420.00 is on the way to your bank account ending in 4410. It should arrive on Tue, Oct 21.\n\nThis payout covers 42 charges from Oct 11 to Oct 17.",
   }),
   update({
     from: person("Linear", "digest@linear.app"),
-    subject: "Weekly digest for Avazal",
+    subject: MAIL_SUBJECTS.weeklyDigest,
     ago: "1 day",
     text: "12 issues completed, 3 in review and 5 started this week.",
   }),
   update({
     from: person("Vercel", "notifications@vercel.com"),
-    subject: "Deployment ready for avazal",
+    subject: MAIL_SUBJECTS.vercelDeploy,
     ago: "27 hours",
     text: "Production deployment of main at 4fe70a1 is ready.",
   }),
   update({
     from: person("Lenny's Newsletter", "lenny@substack.com"),
-    subject: "How the best teams run pricing",
+    subject: MAIL_SUBJECTS.pricingNewsletter,
     ago: "2 days",
     headers: NEWSLETTER,
     text: "This week: how the best teams run pricing, with lessons from 40 companies.",
