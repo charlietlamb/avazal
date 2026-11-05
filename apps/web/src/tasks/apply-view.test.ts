@@ -7,6 +7,7 @@ import {
 } from "@avazal/schema/tasks";
 import { launchTracker } from "@avazal/testing/chat-board-surfaces";
 import { applyView } from "@/tasks/apply-view";
+import { COMPLETED_OPEN } from "@/tasks/completed-section";
 
 const NAMES: Readonly<Record<string, string>> = {
   U0MAYA: "Maya Chen",
@@ -38,9 +39,7 @@ const run = (view: Partial<TaskView>, search = "") =>
   );
 
 const titles = (view: Partial<TaskView>, search = "") =>
-  run(view, search).groups.flatMap((group) =>
-    group.tasks.map((task): string => task.id)
-  );
+  run(view, search).ordered.map((task): string => task.id);
 
 describe("applyView", () => {
   test("keeps source order with no filters, sorts or groups", () => {
@@ -60,7 +59,7 @@ describe("applyView", () => {
     ).toEqual(["Rec0CREDIT", "Rec0INVOICE", "Rec0FAQ", "Rec0FIRSTRUN"]);
     expect(
       titles({ filters: [{ fieldId: "ColMessage", op: { _tag: "Empty" } }] })
-    ).toEqual(["Rec0RATECARD", "Rec0FAQ", "Rec0PRORATION"]);
+    ).toEqual(["Rec0FAQ", "Rec0RATECARD", "Rec0PRORATION"]);
     expect(
       titles({
         filters: [
@@ -85,10 +84,10 @@ describe("applyView", () => {
     ).toEqual([
       "Rec0INVOICE",
       "Rec0CREDIT",
-      "Rec0RATECARD",
-      "Rec0PRORATION",
       "Rec0FIRSTRUN",
       "Rec0FAQ",
+      "Rec0RATECARD",
+      "Rec0PRORATION",
     ]);
     expect(
       titles({ sorts: [{ fieldId: "ColDue", direction: "desc" }] })[0]
@@ -105,8 +104,91 @@ describe("applyView", () => {
       ])
     ).toEqual([
       ["High", 2, false],
-      ["Medium", 2, false],
       ["Low", 2, true],
+    ]);
+    expect(applied.completed?.tasks.map((task): string => task.id)).toEqual([
+      "Rec0RATECARD",
+      "Rec0PRORATION",
+    ]);
+  });
+
+  test("Completed is collapsed by default, opens from the view and is forced open when nothing is open", () => {
+    expect(run({}).completed).toEqual(
+      expect.objectContaining({ open: false, forced: false })
+    );
+    expect(run({ collapsed: [COMPLETED_OPEN] }).completed?.open).toBe(true);
+    const onlyDone = run({
+      filters: [{ fieldId: "ColDone", op: { _tag: "Is", values: ["true"] } }],
+    });
+    expect(onlyDone.completed).toEqual(
+      expect.objectContaining({ open: true, forced: true })
+    );
+    expect(onlyDone.groups.flatMap((group) => group.tasks)).toEqual([]);
+  });
+
+  test("counts open and done from the done field", () => {
+    expect([run({}).open, run({}).done]).toEqual([4, 2]);
+  });
+
+  test("a held item keeps its section while its done value changes", () => {
+    const [first] = source.tasks;
+    if (first === undefined) {
+      throw new Error("fixture has no tasks");
+    }
+    const checked: TaskSource = {
+      ...source,
+      tasks: source.tasks.map((task) =>
+        task.id === first.id
+          ? {
+              ...task,
+              values: {
+                ...task.values,
+                ColDone: { _tag: "Checkbox", checked: true },
+              },
+            }
+          : task
+      ),
+    };
+    const holds = new Map([
+      [first.id, { section: "open" as const, updatedAt: 0 }],
+    ]);
+    const held = applyView(checked, DEFAULT_TASK_VIEW, "", (id) => id, holds);
+    expect(held.groups[0]?.tasks[0]?.id).toBe(first.id);
+    expect([held.open, held.done]).toEqual([3, 3]);
+    const released = applyView(checked, DEFAULT_TASK_VIEW, "", (id) => id);
+    expect(released.groups[0]?.tasks.map((task) => task.id)).not.toContain(
+      first.id
+    );
+  });
+
+  test("empty values sort last in either direction", () => {
+    const desc = titles({
+      sorts: [{ fieldId: "ColMessage", direction: "desc" }],
+    });
+    const asc = titles({
+      sorts: [{ fieldId: "ColMessage", direction: "asc" }],
+    });
+    expect(desc.indexOf("Rec0FAQ")).toBe(3);
+    expect(asc.indexOf("Rec0FAQ")).toBe(3);
+  });
+
+  test("person groups follow first appearance", () => {
+    expect(
+      run({ groupBy: "ColAssignee" }).groups.map((group) => group.label)
+    ).toEqual([
+      ...new Set(
+        source.tasks
+          .filter((task) => {
+            const done = task.values.ColDone;
+            return !(done?._tag === "Checkbox" && done.checked);
+          })
+          .map((task) => {
+            const people = task.values.ColAssignee;
+            return people?._tag === "People"
+              ? (NAMES[people.ids[0] ?? ""] ?? "")
+              : "";
+          })
+      ),
     ]);
   });
 

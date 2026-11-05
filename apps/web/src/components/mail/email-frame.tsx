@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties } from "react";
-import type { EmailSurface } from "@/mail/email-html";
+import type { EmailSurface } from "@/mail/email-surface";
 import {
   PAPER_MIN_WIDTH,
   PAPER_PADDING,

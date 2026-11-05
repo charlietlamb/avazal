@@ -1,23 +1,15 @@
 import { expect } from "bun:test";
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient, HttpClient } from "@effect/platform";
-import { Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
+import { Effect, Layer, Option, Redacted, Ref } from "effect";
 import { SlackConfig } from "../src/config";
 import { AuthTest } from "../src/schemas/auth-test";
 import { makeSession } from "../src/slack-session";
 import { SlackWire, SlackWireLive } from "../src/wire";
-
-const NoBudget = Layer.succeed(
-  RateBudgets,
-  RateBudgets.of({
-    reserve: () => Effect.succeed(Duration.zero),
-    penalize: () => Effect.void,
-  })
-);
 
 const Config = Layer.effect(
   SlackConfig,
@@ -34,7 +26,7 @@ const Config = Layer.effect(
 );
 
 const Live = SlackWireLive.pipe(
-  Layer.provideMerge(Layer.mergeAll(Config, NoBudget)),
+  Layer.provideMerge(Layer.mergeAll(Config, RateBudgetsUnlimited)),
   Layer.provideMerge(
     Layer.mergeAll(
       Layer.scoped(SlackFake, makeSlackFake()),

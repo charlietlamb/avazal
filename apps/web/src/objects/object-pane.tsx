@@ -1,5 +1,4 @@
 import type { DocumentId } from "@avazal/schema/documents";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane";
@@ -12,6 +11,7 @@ import { EventPane } from "@/calendar/event-pane";
 import { CloseIcon } from "@/components/mail/nav-icons";
 import { DocumentReader } from "@/documents/document-reader";
 import { documentQuery } from "@/documents/documents-queries";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { patchSearch } from "@/mail/mail-navigation";
 import { MailThreadBody } from "@/objects/mail-thread-body";
 import { type PaneId, withPane } from "@/objects/object-pane-search";

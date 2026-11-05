@@ -1,5 +1,5 @@
 import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-api";
+import type { ConversationDetail, SidebarRow } from "@avazal/schema/chat-api";
 import { ChannelName } from "@avazal/schema/chat-channels-api";
 import { matchesWords } from "@avazal/schema/match";
 import { fullDate } from "@avazal/ui/lib/time-label";
@@ -84,6 +84,20 @@ export const externalOrgsOf = (
     })
   ).values(),
 ];
+
+export const rowExternalOrgs = (
+  row: Pick<SidebarRow, "groupMemberIds"> & {
+    readonly conversation: Pick<Conversation, "dmMemberId">;
+  },
+  members: ReadonlyMap<string, Member>,
+  orgs: Orgs
+): readonly ChatOrg[] =>
+  externalOrgsOf(
+    [row.conversation.dmMemberId, ...(row.groupMemberIds ?? [])].map((id) =>
+      id === null ? undefined : members.get(id)
+    ),
+    orgs
+  );
 
 export interface MemberGroup {
   readonly label: string | null;

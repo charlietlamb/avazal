@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { memberAccess } from "@/settings/member-access";
+import { invitationRoleLabel, memberAccess } from "@/settings/member-access";
 
 const target = (role: "owner" | "admin" | "member", userId = "u_other") => ({
   role,
@@ -36,5 +36,13 @@ describe("memberAccess", () => {
     expect(
       memberAccess({ me: "u_me", myRole: "owner", target: target("admin") })
     ).toEqual({ canRemove: true, roleOptions: ["owner", "admin", "member"] });
+  });
+});
+
+describe("invitationRoleLabel", () => {
+  test("labels the invited role, treating a missing role as member", () => {
+    expect(invitationRoleLabel("admin")).toBe("Admin");
+    expect(invitationRoleLabel(null)).toBe("Member");
+    expect(invitationRoleLabel(undefined)).toBe("Member");
   });
 });

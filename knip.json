@@ -14,6 +14,7 @@
         "e2e/global-setup.ts",
         "e2e/specs/**/*.spec.ts",
         "e2e/design.config.ts",
+        "e2e/todo-sheet.config.ts",
         "e2e/design-specs/**/*.spec.ts",
         "e2e/design/{run,report,export-specs,tag-layers}.ts"
       ],

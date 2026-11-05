@@ -7,40 +7,18 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useState } from "react";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { JoinButton } from "@/components/chat/directory/join-button";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import {
+  CHANNEL_FILTER_LABELS,
+  CHANNEL_FILTERS,
+  type ChannelFilter,
+  channelDescription,
+  channelMatches,
+  emptyChannelsMessage,
+} from "@/settings/channel-import-view";
 import type { ChannelRow } from "@/settings/slack-import-rows";
-
-const FILTERS = ["all", "on", "off", "external"] as const;
-type Filter = (typeof FILTERS)[number];
-
-const FILTER_LABELS: Record<Filter, string> = {
-  all: "All",
-  on: "On",
-  off: "Off",
-  external: "External",
-};
-
-const count = (messages: number) =>
-  `${messages.toLocaleString()} ${messages === 1 ? "message" : "messages"}`;
-
-const describe = (row: ChannelRow, on: boolean) => {
-  const history = on
-    ? {
-        waiting: "Waiting to import",
-        importing: `Importing… ${count(row.messages)}`,
-        complete: `${count(row.messages)} imported`,
-      }[row.history]
-    : "History not imported";
-  return [
-    row.external ? "External" : null,
-    row.joined ? null : "Not joined",
-    history,
-  ]
-    .filter((part) => part !== null)
-    .join(" · ");
-};
 
 const LOADING_ROWS = 4;
 
@@ -64,20 +42,6 @@ function LoadingRows() {
   );
 }
 
-const emptyMessage = (rows: number, query: string, filter: Filter) =>
-  rows === 0 && query.trim() === "" && filter === "all"
-    ? "No channels in this workspace yet."
-    : "No channels match.";
-
-const matches = (row: ChannelRow, on: boolean, filter: Filter, query: string) =>
-  row.title.toLowerCase().includes(query.trim().toLowerCase()) &&
-  {
-    all: true,
-    on,
-    off: !on,
-    external: row.external,
-  }[filter];
-
 export function ChannelImportList({
   joining,
   loading,
@@ -94,10 +58,12 @@ export function ChannelImportList({
   readonly rows: readonly ChannelRow[];
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<ChannelFilter>("all");
   const followsMode = (row: ChannelRow) => mode === "all" && row.joined;
   const isOn = (row: ChannelRow) => followsMode(row) || row.enabled;
-  const shown = rows.filter((row) => matches(row, isOn(row), filter, query));
+  const shown = rows.filter((row) =>
+    channelMatches(row, isOn(row), filter, query)
+  );
   const on = rows.filter(isOn).length;
   return (
     <SettingsCard
@@ -115,10 +81,10 @@ export function ChannelImportList({
         </SearchField>
         <SettingsLane kind="control">
           <OptionSelect
-            label={(value) => FILTER_LABELS[value]}
+            label={(value) => CHANNEL_FILTER_LABELS[value]}
             name="Show"
             onChange={setFilter}
-            options={FILTERS}
+            options={CHANNEL_FILTERS}
             value={filter}
           />
         </SettingsLane>
@@ -127,7 +93,9 @@ export function ChannelImportList({
         <List.Row key={row.conversationId}>
           <List.Content>
             <List.Title>{row.title}</List.Title>
-            <List.Description>{describe(row, isOn(row))}</List.Description>
+            <List.Description>
+              {channelDescription(row, isOn(row))}
+            </List.Description>
           </List.Content>
           <SettingsLane className="gap-3" kind="control">
             {row.joined ? null : (
@@ -150,7 +118,7 @@ export function ChannelImportList({
         <List.Row>
           <List.Content>
             <List.Description>
-              {emptyMessage(rows.length, query, filter)}
+              {emptyChannelsMessage(rows.length, query, filter)}
             </List.Description>
           </List.Content>
         </List.Row>

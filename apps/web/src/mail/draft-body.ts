@@ -160,10 +160,3 @@ export const draftParagraphs = (
   }
   return paragraphs;
 };
-
-export const draftTagLabel = (gaps: number) => {
-  if (gaps <= 0) {
-    return { tag: "Draft", gaps: null };
-  }
-  return { tag: "Draft", gaps: plural(gaps, "gap") };
-};

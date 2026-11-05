@@ -1,3 +1,5 @@
+import { parseAddress } from "@avazal/schema/recipient";
+import { displayName } from "./address";
 import { stripQuotedAndSignature, truncate } from "./excerpt";
 import { stripMarkup } from "./neutralize";
 
@@ -11,6 +13,22 @@ export interface PromptMessage {
   readonly fromOwner: boolean;
   readonly text: string;
 }
+
+export interface StoredPromptMessage {
+  readonly at: Date;
+  readonly fromAddress: string;
+  readonly fromOwner: boolean;
+  readonly text: string;
+}
+
+export const toPromptMessage = (
+  message: StoredPromptMessage
+): PromptMessage => ({
+  at: message.at,
+  from: displayName(parseAddress(message.fromAddress)),
+  fromOwner: message.fromOwner,
+  text: message.text,
+});
 
 export const asData = (text: string) =>
   stripMarkup(text).replaceAll("<", "&lt;").replaceAll(">", "&gt;");

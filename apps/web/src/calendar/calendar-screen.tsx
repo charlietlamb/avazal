@@ -1,5 +1,4 @@
 import type { InboxPage } from "@avazal/schema/mail";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,8 +15,11 @@ import {
 import { daysWindow, rangeDays } from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
+import { EventColorsContext, eventColors } from "@/calendar/event-colors";
 import { EventPane } from "@/calendar/event-pane";
 import { EventSelectionContext } from "@/calendar/event-selection";
+import { workingStart } from "@/calendar/opening-scroll";
+import { settlingPollMs } from "@/calendar/settling-poll";
 import { CONNECTABLE } from "@/chat/provider-display";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailHomeContext } from "@/components/mail/mail-link";
@@ -32,8 +34,10 @@ import { AppSidebarProvider } from "@/components/shell/app-sidebar-provider";
 import { APP_SIDEBAR_STYLE } from "@/components/shell/app-sidebar-style";
 import { RailPlusButton } from "@/components/shell/rail-plus-button";
 import { startAddAccount } from "@/errors/show-error-toast";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { inboxUnread } from "@/mail/inbox-unread";
+import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";
 import { sectionTab } from "@/tabs/tab-model";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
@@ -57,8 +61,6 @@ export interface CalendarScreenProps extends CalendarPlace {
   readonly user: SidebarUserInfo | null;
 }
 
-const SETTLING_POLL_MS = 1000;
-
 export function CalendarScreen({
   date,
   eventId,
@@ -78,9 +80,10 @@ export function CalendarScreen({
     ...calendarsQuery(),
     refetchInterval: (query) =>
       connected === true && query.state.data?.length === 0
-        ? SETTLING_POLL_MS
+        ? settlingPollMs(query.state.dataUpdateCount)
         : false,
   });
+  const preferences = useQuery(schedulingPreferencesQuery);
   const queryClient = useQueryClient();
   const events = useQuery({
     ...calendarEventsQuery(window),
@@ -167,16 +170,23 @@ export function CalendarScreen({
                     {calendars.data?.length === 0 ? (
                       <ConnectCalendar connected={connected === true} />
                     ) : (
-                      <CalendarBody
-                        date={date}
-                        days={days}
-                        events={events.data ?? []}
-                        now={now}
-                        onPlace={onPlace}
-                        timeZone={timeZone}
-                        today={today}
-                        view={view}
-                      />
+                      <EventColorsContext
+                        value={eventColors(calendars.data ?? [])}
+                      >
+                        <CalendarBody
+                          date={date}
+                          days={days}
+                          events={events.data ?? []}
+                          now={now}
+                          onPlace={onPlace}
+                          timeZone={timeZone}
+                          today={today}
+                          view={view}
+                          workStart={workingStart(
+                            preferences.data?.workingHours ?? []
+                          )}
+                        />
+                      </EventColorsContext>
                     )}
                   </main>
                 </EventSelectionContext>

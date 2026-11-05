@@ -1,6 +1,6 @@
 import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { RecordStrip } from "@/components/settings/sending-health/record-strip";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { startPermissionUpdate } from "@/errors/show-error-toast";
@@ -20,17 +20,16 @@ export function PostmasterSetupRow({
   readonly setup: PendingSetup;
 }) {
   const verifying = setup._tag === "Verifying";
-  const latest = useRef({ busy, onSetUp });
-  latest.current = { busy, onSetUp };
+  const verify = useEffectEvent(() => {
+    if (!busy) {
+      onSetUp();
+    }
+  });
   useEffect(() => {
     if (!verifying) {
       return;
     }
-    const timer = window.setInterval(() => {
-      if (!latest.current.busy) {
-        latest.current.onSetUp();
-      }
-    }, VERIFY_EVERY_MS);
+    const timer = window.setInterval(verify, VERIFY_EVERY_MS);
     return () => window.clearInterval(timer);
   }, [verifying]);
   const copy = postmasterCopy(setup);

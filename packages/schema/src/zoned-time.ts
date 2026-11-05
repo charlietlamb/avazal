@@ -6,7 +6,7 @@ export interface LocalDate {
   readonly year: number;
 }
 
-export interface LocalDateTime extends LocalDate {
+interface LocalDateTime extends LocalDate {
   readonly hour: number;
   readonly minute: number;
 }
@@ -58,20 +58,6 @@ export const addDays = (date: LocalDate, days: number): LocalDate => {
 };
 
 export const weekday = (date: LocalDate) => civil(date).getUTCDay();
-
-const TIME_ZONE_CHECK_MS = 60_000;
-let knownTimeZone = { at: Number.NEGATIVE_INFINITY, timeZone: "UTC" };
-
-export const browserTimeZone = () => {
-  const now = Date.now();
-  if (now - knownTimeZone.at >= TIME_ZONE_CHECK_MS) {
-    knownTimeZone = {
-      at: now,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    };
-  }
-  return knownTimeZone.timeZone;
-};
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

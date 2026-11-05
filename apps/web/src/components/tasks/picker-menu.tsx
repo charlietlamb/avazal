@@ -6,15 +6,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { PickerSearch } from "@/components/tasks/picker-search";
 
 export interface PickerOption {
   readonly id: string;
   readonly label: ReactNode;
+  readonly text: string;
 }
-
-export const CELL_BUTTON =
-  "group/cell flex h-full w-full min-w-0 items-center px-3 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
 
 const toggled = (selected: readonly string[], id: string, multi: boolean) => {
   if (!multi) {
@@ -27,24 +26,52 @@ const toggled = (selected: readonly string[], id: string, multi: boolean) => {
 
 export function PickerMenu({
   children,
+  design,
+  lane,
   multi,
   onChange,
   options,
+  search,
   selected,
 }: {
   readonly children: ReactNode;
+  readonly design: string | undefined;
+  readonly lane: string;
   readonly multi: boolean;
   readonly onChange: (ids: readonly string[]) => void;
   readonly options: readonly PickerOption[];
+  readonly search?: string;
   readonly selected: readonly string[];
 }) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = options.filter((option) =>
+    option.text.toLowerCase().includes(needle)
+  );
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className={CELL_BUTTON}>
+    <DropdownMenu
+      modal={false}
+      onOpenChange={(open) => {
+        if (!open) {
+          setQuery("");
+        }
+      }}
+    >
+      <DropdownMenuTrigger className={lane} data-design={design}>
         {children}
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-80 w-56 overflow-y-auto">
-        {options.map((option) => (
+      <DropdownMenuContent
+        align="start"
+        alignOffset={8}
+        className="max-h-80 w-60 overflow-y-auto"
+      >
+        {search === undefined ? null : (
+          <>
+            <PickerSearch label={search} onChange={setQuery} value={query} />
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {shown.map((option) => (
           <DropdownMenuCheckboxItem
             checked={selected.includes(option.id)}
             closeOnClick={!multi}

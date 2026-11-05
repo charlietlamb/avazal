@@ -32,14 +32,6 @@ const shiftUnread = (page: InboxPage, row: ThreadRow, shift: Shift) => ({
   labelUnreadCounts: shiftLabels(page.labelUnreadCounts, row, shift),
 });
 
-export const findThreadRow = (
-  pages: readonly (InboxPage | undefined)[],
-  threadId: string
-): ThreadRow | null =>
-  pages
-    .flatMap((page) => page?.threads ?? [])
-    .find((thread) => thread.id === threadId) ?? null;
-
 export const withoutThread = (page: InboxPage, row: ThreadRow): InboxPage => ({
   ...page,
   ...(row.unread ? shiftUnread(page, row, less) : {}),

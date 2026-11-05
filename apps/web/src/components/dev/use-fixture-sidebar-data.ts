@@ -2,7 +2,7 @@ import type {
   CalendarEventView,
   CalendarView,
 } from "@avazal/schema/calendar-api";
-import { addDays, browserTimeZone } from "@avazal/schema/zoned-time";
+import { addDays } from "@avazal/schema/zoned-time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { localToday } from "@/calendar/calendar-layout";
@@ -18,6 +18,7 @@ import {
 import { at, FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { inboxQuery, labelsQuery, scheduledQuery } from "@/mail/mail-queries";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 
@@ -32,18 +33,35 @@ const FIXTURE_CALENDARS: readonly CalendarView[] = [
     accountId: "macc_charlie",
     googleId: "charlie@avazal.com",
     summary: "Charlie Lamb",
-    color: null,
+    color: "#3E8E7E",
     primary: true,
     selected: true,
     timeZone: browserTimeZone(),
   },
+  ...[
+    { id: "cal_product", summary: "Product", color: "#4471D0" },
+    { id: "cal_hiring", summary: "Hiring", color: "#E0A033" },
+    { id: "cal_personal", summary: "Personal", color: "#CE7492" },
+    { id: "cal_plain", summary: "No colour", color: null },
+  ].map((calendar) => ({
+    ...calendar,
+    accountId: "macc_charlie",
+    googleId: `${calendar.id}@avazal.com`,
+    primary: false,
+    selected: true,
+    timeZone: browserTimeZone(),
+  })),
 ];
+
+const PRODUCT = { calendarId: "cal_product" };
+const HIRING = { calendarId: "cal_hiring" };
 
 const meeting = (
   id: string,
   title: string,
   start: Date,
-  end: Date
+  end: Date,
+  look: Partial<CalendarEventView> = {}
 ): CalendarEventView => ({
   id,
   calendarId: "cal_work",
@@ -53,6 +71,7 @@ const meeting = (
   availability: "busy",
   status: "confirmed",
   meetingLink: null,
+  ...look,
 });
 
 export const FIXTURE_EVENTS: readonly CalendarEventView[] = [
@@ -63,6 +82,37 @@ export const FIXTURE_EVENTS: readonly CalendarEventView[] = [
   meeting("evt_maya", "Maya / partners", at(21, 15), at(21, 16)),
   meeting("evt_hiring", "Hiring sync", at(22, 9), at(22, 9, 30)),
   meeting("evt_demo", "Customer demo", at(23, 13), at(23, 14)),
+  meeting("evt_deploy", "Deploy check", at(19, 8, 30), at(19, 8, 35)),
+  meeting("evt_design", "Design review", at(19, 9), at(19, 9, 30), PRODUCT),
+  meeting(
+    "evt_investor",
+    "Investor update",
+    at(19, 10),
+    at(19, 10, 45),
+    PRODUCT
+  ),
+  meeting("evt_hire", "Hiring panel", at(19, 11), at(19, 11, 30), HIRING),
+  meeting("evt_call", "Customer call", at(19, 11, 15), at(19, 12)),
+  meeting("evt_lunch", "Lunch", at(19, 13), at(19, 14), {
+    calendarId: "cal_personal",
+    availability: "free",
+  }),
+  meeting("evt_hold", "Hold for Owen", at(19, 14, 30), at(19, 14, 45), {
+    status: "tentative",
+  }),
+  meeting(
+    "evt_tegus",
+    "Tegus Consulting - Intro Call!",
+    at(20, 14),
+    at(20, 14, 15)
+  ),
+  meeting("evt_base", "Base consulting call", at(20, 14, 15), at(20, 14, 30)),
+  meeting("evt_owen", "Sync with Owen", at(23, 10, 30), at(23, 10, 45)),
+  meeting("evt_ayush", "Sync with Ayush", at(23, 10, 45), at(23, 11)),
+  meeting("evt_john", "Sync with John", at(23, 11), at(23, 11, 15)),
+  meeting("evt_plain", "No calendar colour", at(22, 11), at(22, 12), {
+    calendarId: "cal_plain",
+  }),
 ];
 
 const overlapping = (from: Date, to: Date) =>

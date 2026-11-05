@@ -7,18 +7,20 @@ export function TaskCommentMessage({
   readonly message: ChatMessage;
 }) {
   return (
-    <Message message={message} place="thread">
-      <Message.Row className="px-5">
-        <Message.Avatar />
-        <Message.Content>
-          <Message.Header>
-            <Message.Author />
-            <Message.Time />
-            <Message.Edited />
-          </Message.Header>
-          <Message.Body tone="quiet" />
-        </Message.Content>
-      </Message.Row>
-    </Message>
+    <div data-design="todo-comment">
+      <Message message={message} place="thread">
+        <Message.Row className="px-5 py-1.5">
+          <Message.Avatar size="comment" />
+          <Message.Content>
+            <Message.Header>
+              <Message.Author />
+              <Message.Time />
+              <Message.Edited />
+            </Message.Header>
+            <Message.Body tone="quiet" />
+          </Message.Content>
+        </Message.Row>
+      </Message>
+    </div>
   );
 }

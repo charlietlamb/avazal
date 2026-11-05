@@ -3,7 +3,6 @@ import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { List } from "@avazal/ui/components/list";
-import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { CapabilityRow } from "@/components/settings/mailboxes/capability-row";
 import { SettingsLane } from "@/components/settings/settings-lane";
@@ -11,21 +10,20 @@ import { ContactAvatar } from "@/contacts/contact-avatar";
 import { MAILBOX_CAPABILITIES } from "@/settings/capability-row";
 import { mailboxRowView } from "@/settings/mailbox-row";
 
-const REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"]);
-
 export function MailboxRow({
   mailbox,
   onDisconnect,
   onReconnect,
   onReimport,
+  reimporting,
 }: {
   readonly mailbox: ConnectedMailbox;
   readonly onDisconnect: () => Promise<unknown>;
   readonly onReconnect: () => void;
-  readonly onReimport: () => Promise<unknown>;
+  readonly onReimport: () => void;
+  readonly reimporting: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const reimport = useMutation({ mutationFn: onReimport });
   const view = mailboxRowView(mailbox);
   return (
     <>
@@ -46,14 +44,14 @@ export function MailboxRow({
         {view.canDisconnect ? (
           <SettingsLane kind="action">
             <span className="flex items-center gap-1.5">
-              {REIMPORTABLE.has(mailbox.status) ? (
+              {view.canReimport ? (
                 <Button
-                  disabled={reimport.isPending}
-                  onClick={() => reimport.mutate()}
+                  disabled={reimporting}
+                  onClick={onReimport}
                   size="mail"
                   variant="line"
                 >
-                  {reimport.isPending ? "Re-importing…" : "Re-import"}
+                  {reimporting ? "Re-importing…" : "Re-import"}
                 </Button>
               ) : null}
               <Button

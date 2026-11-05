@@ -1,6 +1,7 @@
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
+import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { useState } from "react";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export type InlineSaveState = "idle" | "saved" | "failed";
 
@@ -34,19 +35,15 @@ export const requiredText = Schema.standardSchemaV1(
   Schema.Trim.pipe(Schema.nonEmptyString({ message: () => "Can't be empty" }))
 );
 
-function useSaveState() {
-  const [saveState, setSaveState] = useState<InlineSaveState>("idle");
-  const trackSave = async (save: () => Promise<void>) => {
-    setSaveState("idle");
-    try {
-      await save();
-      setSaveState("saved");
-    } catch {
-      setSaveState("failed");
-    }
-  };
-  return { saveState, trackSave };
-}
+const saveStateOf = (save: {
+  readonly isError: boolean;
+  readonly isSuccess: boolean;
+}): InlineSaveState => {
+  if (save.isError) {
+    return "failed";
+  }
+  return save.isSuccess ? "saved" : "idle";
+};
 
 export function useInlineTextForm({
   onSave,
@@ -55,17 +52,18 @@ export function useInlineTextForm({
   readonly onSave: (value: string) => Promise<unknown>;
   readonly value: string;
 }) {
-  const { saveState, trackSave } = useSaveState();
+  const save = useMutation({ mutationFn: onSave, meta: INLINE_ERRORS });
   const form = useAppForm({
     defaultValues: { value },
-    onSubmit: ({ value: submitted, formApi }) =>
-      trackSave(async () => {
-        const trimmed = submitted.value.trim();
-        await onSave(trimmed);
-        formApi.reset({ value: trimmed });
-      }),
+    onSubmit: ({ value: submitted, formApi }) => {
+      const trimmed = submitted.value.trim();
+      return save
+        .mutateAsync(trimmed)
+        .then(() => formApi.reset({ value: trimmed }))
+        .catch(() => undefined);
+    },
   });
-  return { form, saveState };
+  return { form, saveState: saveStateOf(save) };
 }
 
 export type InlineTextForm = ReturnType<typeof useInlineTextForm>["form"];

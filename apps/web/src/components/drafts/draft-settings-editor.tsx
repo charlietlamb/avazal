@@ -2,6 +2,7 @@ import type { AiSettings } from "@avazal/schema/mail-ai";
 import { DraftSettingsCard } from "@/components/drafts/draft-settings-card";
 import { DraftSettingsFrame } from "@/components/drafts/draft-settings-frame";
 import { LeaveGuard } from "@/components/settings/leave-guard";
+import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
 import { useInstructionsForm } from "@/drafts/use-instructions-form";
 
 export function DraftSettingsEditor({
@@ -9,7 +10,7 @@ export function DraftSettingsEditor({
   update,
 }: {
   readonly settings: AiSettings;
-  readonly update: (settings: AiSettings) => Promise<AiSettings>;
+  readonly update: DraftSettingsActions["update"];
 }) {
   const { dirty, failed, form, instructions, submitting } = useInstructionsForm(
     { settings, update }

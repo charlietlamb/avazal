@@ -120,10 +120,13 @@ export type FirstSync = "importing" | "sorting";
 
 const STILL_IMPORTING = new Set(["Connecting", "Backfilling"]);
 
+export const isImporting = ({ status }: Pick<InboxMailbox, "status">) =>
+  STILL_IMPORTING.has(status);
+
 export const firstSync = (
   mailboxes: readonly MailboxSync[]
 ): FirstSync | null => {
-  if (mailboxes.some(({ status }) => STILL_IMPORTING.has(status))) {
+  if (mailboxes.some(isImporting)) {
     return "importing";
   }
   return mailboxes.some(

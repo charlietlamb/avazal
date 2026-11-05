@@ -1,7 +1,7 @@
 import { isObjectId, type ObjectId, prefixOf } from "../object-id";
 import type { ObjectRef } from "../object-ref";
 
-export const APP_ORIGIN = "https://www.avazal.com";
+const APP_ORIGIN = "https://www.avazal.com";
 
 const APP_HOSTS: ReadonlySet<string> = new Set([
   "avazal.com",

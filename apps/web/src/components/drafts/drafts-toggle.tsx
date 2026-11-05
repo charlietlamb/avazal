@@ -3,6 +3,10 @@ import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import {
+  AI_SETTINGS_SCOPE,
+  type DraftSettingsActions,
+} from "@/drafts/draft-settings-state";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const TOGGLE_ID = "drafts-enabled";
@@ -12,14 +16,15 @@ export function DraftsToggle({
   update,
 }: {
   readonly settings: AiSettings;
-  readonly update: (settings: AiSettings) => Promise<AiSettings>;
+  readonly update: DraftSettingsActions["update"];
 }) {
   const mutation = useMutation({
-    mutationFn: update,
+    mutationFn: (draftsEnabled: boolean) => update({ draftsEnabled }),
     meta: INLINE_ERRORS,
+    scope: AI_SETTINGS_SCOPE,
   });
   const checked = mutation.isPending
-    ? mutation.variables.draftsEnabled
+    ? mutation.variables
     : settings.draftsEnabled;
   return (
     <List.Row className="min-h-14 gap-4">
@@ -42,9 +47,7 @@ export function DraftsToggle({
         <Switch
           checked={checked}
           id={TOGGLE_ID}
-          onCheckedChange={(draftsEnabled) =>
-            mutation.mutate({ ...settings, draftsEnabled })
-          }
+          onCheckedChange={(draftsEnabled) => mutation.mutate(draftsEnabled)}
         />
       </SettingsLane>
     </List.Row>

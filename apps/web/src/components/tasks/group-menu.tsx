@@ -6,7 +6,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { RowsIcon } from "@phosphor-icons/react";
+import { GroupGlyph } from "@/components/tasks/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TOOL } from "@/components/tasks/tool-class";
 import { groupBy, isGroupable } from "@/tasks/view-edits";
@@ -19,9 +19,10 @@ export function GroupMenu() {
       <DropdownMenuTrigger
         className={TOOL}
         data-active={grouped === undefined ? undefined : ""}
+        data-design="todo-tool"
       >
-        <RowsIcon />
-        {grouped?.name ?? "Group"}
+        <GroupGlyph />
+        Group
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-52">
         <DropdownMenuGroup>

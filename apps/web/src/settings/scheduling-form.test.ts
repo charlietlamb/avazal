@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { WeeklyRange } from "@avazal/schema/scheduling";
+import { TimeZone, type WeeklyRange } from "@avazal/schema/scheduling";
+import { Schema } from "effect";
 import {
   addRange,
   blocksSummary,
@@ -11,6 +12,7 @@ import {
   rangeProblem,
   rangesOn,
   removeRange,
+  timeZoneOptions,
   updateRange,
   withValue,
 } from "@/settings/scheduling-form";
@@ -69,6 +71,17 @@ describe("scheduling form", () => {
 });
 
 describe("scheduling options", () => {
+  test("offers only zones the schema accepts, in order, with UTC and the saved zone", () => {
+    const current = Schema.decodeSync(TimeZone)("Europe/London");
+    const options = timeZoneOptions(current);
+    expect(options.every(Schema.is(TimeZone))).toBe(true);
+    expect(options).toContain(current);
+    expect(options).toContain(Schema.decodeSync(TimeZone)("UTC"));
+    expect([...options].sort((a, b) => a.localeCompare(b))).toEqual([
+      ...options,
+    ]);
+  });
+
   test("names durations the way people say them", () => {
     expect(durationLabel(0)).toBe("None");
     expect(durationLabel(45)).toBe("45 min");

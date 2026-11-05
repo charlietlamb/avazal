@@ -1,7 +1,7 @@
 import { type Capability, DomainHealth } from "@avazal/schema/deliverability";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/api";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const ROOT = "/v1/mail/sending-health";
 

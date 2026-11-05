@@ -16,13 +16,15 @@ export const initialDraftSettings = (state: DraftSettingsFixture) =>
 
 export const fixtureDraftSettingsActions = (
   state: DraftSettingsFixture,
+  settings: AiSettings,
   save: (settings: AiSettings) => void
 ): DraftSettingsActions => ({
-  update: (settings) => {
+  update: (patch) => {
     if (state === "save-error") {
       return Promise.reject(new Error("Save failed"));
     }
-    save(settings);
-    return settle(settings);
+    const saved = { ...settings, ...patch };
+    save(saved);
+    return settle(saved);
   },
 });

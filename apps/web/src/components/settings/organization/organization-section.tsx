@@ -5,10 +5,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  InlineTextFormElement,
-  InlineTextSave,
-} from "@/components/settings/inline-text-row";
+import { FormSaveActions } from "@/components/settings/form-save-actions";
+import { InlineTextFormElement } from "@/components/settings/inline-text-row";
 import { JoiningCard } from "@/components/settings/organization/joining-card";
 import {
   WorkspaceCard,
@@ -80,7 +78,7 @@ function GeneralForm({
   );
   return (
     <SettingsSection
-      actions={<InlineTextSave disabled={!manager} form={form} id={FORM_ID} />}
+      actions={<FormSaveActions disabled={!manager} form={form} id={FORM_ID} />}
       description="Your workspace name, logo and who can join."
       section="organization"
     >

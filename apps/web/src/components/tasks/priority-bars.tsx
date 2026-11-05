@@ -6,12 +6,19 @@ const BARS = [
   { x: 8.5, y: 1, height: 10 },
 ] as const;
 
-export function PriorityBars({ level }: { readonly level: number }) {
+export function PriorityBars({
+  done = false,
+  level,
+}: {
+  readonly done?: boolean;
+  readonly level: number;
+}) {
+  const on = done ? "fill-ink-faint" : "fill-ink-body";
   return (
     <svg aria-hidden="true" className="size-3 shrink-0" viewBox="0 0 12 12">
       {BARS.map((bar, index) => (
         <rect
-          className={cn(index < level ? "fill-ink-body" : "fill-ink-ghost")}
+          className={cn(index < level ? on : "fill-ink-ghost")}
           height={bar.height}
           key={bar.x}
           rx={0.75}

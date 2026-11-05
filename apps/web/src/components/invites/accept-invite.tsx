@@ -1,12 +1,9 @@
-import { Button } from "@avazal/ui/components/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { Link } from "@tanstack/react-router";
 import {
   InvitationDetails,
   type InvitationSummary,
 } from "@/components/invites/invitation-details";
-import { startGoogleSignIn } from "@/errors/show-error-toast";
-import type { InvitationProblem } from "@/settings/invitation-problem";
+import { InvitationProblemCard } from "@/components/invites/invitation-problem-card";
 import { useInvitation } from "@/settings/use-invitation";
 
 const NOOP = () => undefined;
@@ -17,39 +14,6 @@ const PLACEHOLDER: InvitationSummary = {
   organizationName: "your workspace",
   role: "member",
 };
-
-function ProblemCard({ problem }: { readonly problem: InvitationProblem }) {
-  return (
-    <>
-      <div className="flex flex-col gap-2">
-        <span className="font-medium text-ink-faint text-xs leading-4">
-          Invitation
-        </span>
-        <h1 className="font-semibold text-heading text-ink leading-7 tracking-heading">
-          {problem.title}
-        </h1>
-        <p className="text-ink-muted text-label leading-5">
-          {problem.description}
-        </p>
-      </div>
-      <div className="flex justify-end gap-2">
-        <Button
-          nativeButton={false}
-          render={<Link to="/" />}
-          size="mail"
-          variant={problem.switchAccount ? "quiet" : "line"}
-        >
-          Go to your inbox
-        </Button>
-        {problem.switchAccount ? (
-          <Button onClick={startGoogleSignIn} size="mail" variant="brand">
-            Sign in with Google
-          </Button>
-        ) : null}
-      </div>
-    </>
-  );
-}
 
 export function AcceptInvite({
   invitationId,
@@ -69,7 +33,7 @@ export function AcceptInvite({
   return (
     <main className="flex min-h-svh items-center justify-center bg-background px-4">
       <section className="panel-edge flex w-full max-w-100 flex-col gap-6 rounded-panel bg-panel p-6 shadow-panel">
-        {blocking ? <ProblemCard problem={problem} /> : null}
+        {blocking ? <InvitationProblemCard problem={problem} /> : null}
         {invitation && !blocking ? (
           <InvitationDetails
             accepting={accepting}

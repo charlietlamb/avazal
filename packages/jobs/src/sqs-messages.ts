@@ -1,6 +1,7 @@
 import type {
   Message,
   ReceiveMessageCommandInput,
+  SendMessageBatchRequestEntry,
   SendMessageCommandInput,
 } from "@aws-sdk/client-sqs";
 import { Option } from "effect";
@@ -29,35 +30,45 @@ export const deferUntilOf = (message: Message): Option.Option<number> =>
     message.MessageAttributes?.[DEFER_UNTIL]?.StringValue
   ).pipe(Option.map(Number), Option.filter(Number.isFinite));
 
+const messageEntry = (fifo: boolean, message: OutgoingMessage) => ({
+  MessageBody: message.body,
+  ...(fifo
+    ? {
+        MessageGroupId: message.groupId,
+        MessageDeduplicationId: message.deduplicationId,
+      }
+    : {}),
+  ...(fifo || message.delaySeconds === undefined
+    ? {}
+    : { DelaySeconds: message.delaySeconds }),
+  ...(message.deferUntil === undefined
+    ? {}
+    : {
+        MessageAttributes: {
+          [DEFER_UNTIL]: {
+            DataType: "Number",
+            StringValue: String(message.deferUntil),
+          },
+        },
+      }),
+});
+
 export const sendMessageInput = (
   queueUrl: string,
   message: OutgoingMessage
-): SendMessageCommandInput => {
-  const fifo = isFifoQueue(queueUrl);
-  return {
-    QueueUrl: queueUrl,
-    MessageBody: message.body,
-    ...(fifo
-      ? {
-          MessageGroupId: message.groupId,
-          MessageDeduplicationId: message.deduplicationId,
-        }
-      : {}),
-    ...(fifo || message.delaySeconds === undefined
-      ? {}
-      : { DelaySeconds: message.delaySeconds }),
-    ...(message.deferUntil === undefined
-      ? {}
-      : {
-          MessageAttributes: {
-            [DEFER_UNTIL]: {
-              DataType: "Number",
-              StringValue: String(message.deferUntil),
-            },
-          },
-        }),
-  };
-};
+): SendMessageCommandInput => ({
+  QueueUrl: queueUrl,
+  ...messageEntry(isFifoQueue(queueUrl), message),
+});
+
+export const batchEntries = (
+  queueUrl: string,
+  messages: readonly OutgoingMessage[]
+): SendMessageBatchRequestEntry[] =>
+  messages.map((message, index) => ({
+    Id: String(index),
+    ...messageEntry(isFifoQueue(queueUrl), message),
+  }));
 
 export const receiveMessageInput = (
   config: JobQueueConfigShape

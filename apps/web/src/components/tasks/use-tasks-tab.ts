@@ -1,10 +1,9 @@
 import type { Conversation, Member } from "@avazal/schema/chat";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import {
   DEFAULT_TASK_VIEW,
+  type FieldValue,
   fieldWithRole,
-  type Task,
-  type TaskSource,
 } from "@avazal/schema/tasks";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -14,59 +13,22 @@ import { useConversationMembers } from "@/chat/conversation-members";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { taskItemOf, taskItemSearch } from "@/chat/task-item";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { placeholderSource } from "@/components/tasks/placeholder-source";
+import type { TaskPanePosition } from "@/components/tasks/task-pane";
 import type {
   CellRef,
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
+import { useDoneToggle } from "@/components/tasks/use-done-toggle";
 import { type AppliedView, applyView } from "@/tasks/apply-view";
-import { useSaveTaskView, useTaskMutations } from "@/tasks/tasks-mutations";
+import { isTaskDone } from "@/tasks/task-done";
+import { useSaveTaskView } from "@/tasks/task-view-mutations";
+import { useTaskMutations } from "@/tasks/tasks-mutations";
 import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 import { isoDay } from "@/tasks/value-input";
 import { clearFilters } from "@/tasks/view-edits";
 
-const PLACEHOLDER_TASKS = 4;
 const NO_AUTHORS: readonly ExternalId[] = [];
-
-const placeholder = (
-  conversation: Conversation,
-  fileId: ExternalId
-): TaskSource => ({
-  ref: { _tag: "SlackList", conversationId: conversation.id, fileId },
-  title: "Placeholder list",
-  fields: [
-    {
-      id: "title",
-      name: "Item",
-      type: { _tag: "Text" },
-      role: "title",
-      editable: false,
-      system: false,
-    },
-  ],
-  tasks: Array.from({ length: PLACEHOLDER_TASKS }, (_, index) => ({
-    id: ExternalId.make(`placeholder-${index}`),
-    values: {
-      title: {
-        _tag: "Text",
-        rich: {
-          blocks: [
-            {
-              _tag: "Section",
-              inlines: [{ _tag: "Text", text: "Placeholder item title" }],
-            },
-          ],
-        },
-      },
-    },
-    createdAt: null,
-    createdBy: null,
-    updatedAt: null,
-    comments: null,
-  })),
-  members: [],
-  link: null,
-  capabilities: { create: false, comments: "none" },
-});
 
 interface TabUi {
   readonly adding: boolean;
@@ -74,11 +36,7 @@ interface TabUi {
   readonly search: string;
 }
 
-const INITIAL_UI: TabUi = {
-  adding: false,
-  editing: null,
-  search: "",
-};
+const INITIAL_UI: TabUi = { adding: false, editing: null, search: "" };
 
 const mergePeople = (
   listed: readonly Member[],
@@ -128,33 +86,48 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
       replace,
     });
 
-  const source = tasks.data ?? placeholder(conversation, fileId);
+  const source = tasks.data ?? placeholderSource(conversation, fileId);
   const view = viewQuery.data ?? DEFAULT_TASK_VIEW;
+  const doneField = fieldWithRole(source.fields, "done");
+  const save = (itemId: ExternalId, fieldId: string, value: FieldValue) =>
+    mutations.setValue({ itemId, fieldId, value });
+  const done = useDoneToggle({ doneField, save });
   const nameOf = (memberId: string) => memberName(members, memberId);
-  const applied = applyView(source, view, ui.search, nameOf);
-  const visible: readonly Task[] = applied.groups.flatMap((group) =>
-    group.collapsed ? [] : group.tasks
-  );
-  const selectedIndex = visible.findIndex((task) => task.id === selected);
+  const applied = applyView(source, view, ui.search, nameOf, done.holds);
+  const ordered = applied.ordered;
+  const selectedIndex = ordered.findIndex((task) => task.id === selected);
   const selectedTask = source.tasks.find((task) => task.id === selected);
 
   const context: TasksContextValue = {
     adding: ui.adding,
     conversation,
     create: mutations.create,
-    doneField: fieldWithRole(source.fields, "done"),
+    doneField,
     edit: (change) => saveView(change(view)),
     editing: ui.editing,
     nameOf,
     open: (itemId) => select(itemId),
     people: mergePeople(listed, source.members),
-    save: (itemId, fieldId, value) =>
-      mutations.setValue({ itemId, fieldId, value }),
+    save,
+    selected,
     setAdding: (adding) => patchUi({ adding }),
     setEditing: (editing) => patchUi({ editing }),
     source,
     today: isoDay(now),
+    toggleDone: done.toggle,
     view,
+  };
+
+  const position = (): TaskPanePosition => {
+    if (selectedIndex < 0 || selectedTask === undefined) {
+      return { first: true, label: source.title, last: true };
+    }
+    const completed = isTaskDone(selectedTask, doneField) ? " · Completed" : "";
+    return {
+      first: selectedIndex === 0,
+      label: `Item ${selectedIndex + 1} of ${ordered.length}${completed}`,
+      last: selectedIndex === ordered.length - 1,
+    };
   };
 
   const loading = tasks.data === undefined;
@@ -170,18 +143,16 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
     enabled,
     error: tasks.isError && loading ? tasks.error : null,
     loading,
+    narrowed: view.filters.length > 0 || ui.search.trim() !== "",
     pane:
       selectedTask === undefined
         ? null
         : {
             task: selectedTask,
-            position:
-              selectedIndex < 0
-                ? source.title
-                : `Item ${selectedIndex + 1} of ${visible.length}`,
+            position: position(),
             onClose: () => select(null),
             onStep: (delta: number) => {
-              const next = visible[selectedIndex + delta];
+              const next = ordered[selectedIndex + delta];
               if (next !== undefined) {
                 select(next.id, true);
               }

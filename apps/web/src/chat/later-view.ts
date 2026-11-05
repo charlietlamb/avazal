@@ -2,12 +2,12 @@ import { formatSize } from "@avazal/schema/attachment";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { shortcodeText } from "@/chat/emoji";
-import { fileExtension } from "@/mail/compose-attachments";
+import { fileBadge } from "@/lib/file-name";
 
 const fileSummary = (file: ChatFile) =>
   [
     file.title ?? file.name,
-    fileExtension(file.name) || (file.fileType ?? "").toUpperCase(),
+    fileBadge(file.name, file.fileType?.toUpperCase()),
     file.size === null ? "" : formatSize(file.size),
   ]
     .filter((part) => part !== "")

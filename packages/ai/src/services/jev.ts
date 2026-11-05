@@ -2,6 +2,7 @@ import { HttpClient, HttpClientRequest } from "@effect/platform";
 import {
   Config,
   Context,
+  Duration,
   Effect,
   Layer,
   Record,
@@ -63,8 +64,11 @@ export interface JevConfigShape {
   readonly apiKey: Redacted.Redacted<string>;
   readonly model: string;
   readonly retrySchedule: Schedule.Schedule<unknown>;
+  readonly timeout: Duration.Duration;
   readonly url: string;
 }
+
+export const JEV_TIMEOUT = Duration.seconds(15);
 
 const JEV_RETRY = Schedule.exponential("200 millis").pipe(
   Schedule.intersect(Schedule.recurs(4))
@@ -98,6 +102,10 @@ export const makeJev = (config: JevConfigShape) =>
         }
         return yield* response.json;
       }).pipe(
+        Effect.timeoutFail({
+          duration: config.timeout,
+          onTimeout: () => new JevError({ reason: "jev timeout" }),
+        }),
         Effect.catchTags({
           HttpBodyError: () => new JevError({ reason: "jev body unencodable" }),
           RequestError: () => new JevError({ reason: "jev request failed" }),
@@ -144,6 +152,7 @@ const JevConfig = Config.all({
   apiKey: Config.redacted("TYPESAFE_API_KEY"),
   model: Config.string("JEV_MODEL").pipe(Config.withDefault("jev-1.13.0")),
   url: Config.string("TYPESAFE_API_URL").pipe(Config.withDefault(JEV_URL)),
+  timeout: Config.duration("JEV_TIMEOUT").pipe(Config.withDefault(JEV_TIMEOUT)),
 });
 
 export const JevLive = Layer.effect(

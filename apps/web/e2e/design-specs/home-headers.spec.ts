@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 for (const theme of ["light", "dark"] as const) {
   test(`Home headers share geometry and tabs · ${theme}`, async ({ page }) => {
@@ -51,15 +52,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
     const plan = page.locator("[data-plan]").first();
     const trigger = plan.getByRole("button").first();
-    await expect
-      .poll(
-        () =>
-          trigger.evaluate((element) =>
-            Object.keys(element).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(trigger);
     await trigger.scrollIntoViewIfNeeded();
     const width = (await trigger.boundingBox())?.width ?? 0;
     expect(width).toBeLessThan((await plan.boundingBox())?.width ?? 0);

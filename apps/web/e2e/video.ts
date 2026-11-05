@@ -1,20 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { expectHydrated } from "./hydration";
 
 const VIDEO_SCENE = "/dev/chat?conversation=chcv_c0video";
 
 const HYDRATION_LIMIT_MS = 60_000;
 
 export const waitForHydration = (page: Page) =>
-  page.waitForFunction(
-    () => {
-      const poster = document.querySelector("[data-video-poster] button");
-      return (
-        poster !== null &&
-        Object.keys(poster).some((key) => key.startsWith("__react"))
-      );
-    },
-    null,
-    { timeout: HYDRATION_LIMIT_MS }
+  expectHydrated(
+    page.locator("[data-video-poster] button").first(),
+    HYDRATION_LIMIT_MS
   );
 
 export const openVideoScene = async (page: Page) => {

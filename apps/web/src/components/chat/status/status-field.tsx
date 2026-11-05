@@ -1,5 +1,4 @@
 import type { MemberStatus } from "@avazal/schema/chat";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
 import { MENU_FIELD, MENU_HINT } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
@@ -10,6 +9,7 @@ import {
   AccountCloseIcon,
   AccountSmileIcon,
 } from "@/components/shell/account-menu-icons";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const FIELD_ITEM =
   "h-full flex-1 gap-2 rounded-none px-0 data-highlighted:bg-transparent";

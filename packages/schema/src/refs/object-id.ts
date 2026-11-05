@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const OBJECT_PREFIXES = ["mthr", "cevt", "doc", "chcv"] as const;
+const OBJECT_PREFIXES = ["mthr", "cevt", "doc", "chcv"] as const;
 
 export const ObjectPrefix = Schema.Literal(...OBJECT_PREFIXES);
 export type ObjectPrefix = typeof ObjectPrefix.Type;

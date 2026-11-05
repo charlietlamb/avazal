@@ -1,16 +1,15 @@
+import { HoldsUnavailable } from "@avazal/schema/holds";
 import type { MeetingAcceptance } from "@avazal/schema/mail-ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Schema } from "effect";
 import { useState } from "react";
 import { apiErrorBody } from "@/lib/api";
 import { confirmMeeting } from "@/mail/holds-api";
 import { draftHoldsQuery } from "@/mail/mail-queries";
 
-const conflictOf = apiErrorBody(
-  Schema.Struct({ reason: Schema.Literal("Conflict") })
-);
+const holdsUnavailable = apiErrorBody(HoldsUnavailable);
 
-const isConflict = (error: unknown) => conflictOf(error) !== null;
+const isConflict = (error: unknown) =>
+  holdsUnavailable(error)?.reason === "Conflict";
 
 export function useMeetingInvite(
   draftId: string,

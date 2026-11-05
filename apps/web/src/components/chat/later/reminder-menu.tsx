@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +18,7 @@ import { dayClock } from "@/chat/saved-time";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
 import { SendTimeDialog } from "@/components/mail/send-time-dialog";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 export function ReminderMenu({
   defaultOpen = false,

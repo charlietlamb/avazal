@@ -1,4 +1,4 @@
-import { XIcon } from "@phosphor-icons/react";
+import { SmallCloseGlyph } from "@/components/tasks/sheet-icons";
 
 export function FilterChip({
   description,
@@ -10,16 +10,19 @@ export function FilterChip({
   readonly onRemove: () => void;
 }) {
   return (
-    <span className="flex h-6 items-center gap-1.5 rounded-sm pr-1 pl-2 text-xs shadow-line">
-      <span className="text-ink-muted">{name}</span>
-      <span className="font-medium text-ink-body">{description}</span>
+    <span
+      className="flex h-6 shrink-0 items-center gap-1 rounded-sm bg-chip pr-1 pl-2 text-xs leading-4"
+      data-design="todo-filter-chip"
+    >
+      <span className="text-ink-faint">{name}</span>
+      <span className="font-medium text-ink-secondary">{description}</span>
       <button
         aria-label={`Remove ${name} filter`}
-        className="flex size-4 items-center justify-center rounded-xs text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+        className="flex rounded-xs text-icon outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ring"
         onClick={onRemove}
         type="button"
       >
-        <XIcon className="size-2.5" weight="bold" />
+        <SmallCloseGlyph />
       </button>
     </span>
   );

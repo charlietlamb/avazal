@@ -36,6 +36,10 @@ export const prepareSlackSignIn = (connection: WorkspaceConnection) => {
     .catch(() => undefined);
 };
 
+export const refreshSlackImport = () => {
+  desktop?.invoke("refreshSlackImport", null).catch(() => undefined);
+};
+
 const accountEmail = () =>
   authClient
     .getSession()

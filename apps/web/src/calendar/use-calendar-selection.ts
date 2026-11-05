@@ -1,5 +1,10 @@
 import type { CalendarView } from "@avazal/schema/calendar-api";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { selectCalendars } from "@/calendar/calendar-api";
 import {
   calendarsQuery,
@@ -7,6 +12,18 @@ import {
 } from "@/calendar/calendar-queries";
 
 const SELECTION = ["calendar-selection"] as const;
+
+export const toggleCalendar = (queryClient: QueryClient, id: string) => {
+  const { queryKey } = calendarsQuery();
+  queryClient.cancelQueries({ queryKey }).catch(() => undefined);
+  const next = (queryClient.getQueryData(queryKey) ?? []).map((calendar) =>
+    calendar.id === id
+      ? { ...calendar, selected: !calendar.selected }
+      : calendar
+  );
+  queryClient.setQueryData(queryKey, next);
+  return next.filter(({ selected }) => selected).map((calendar) => calendar.id);
+};
 
 export interface CalendarSelection {
   readonly calendars: readonly CalendarView[] | undefined;
@@ -29,16 +46,6 @@ export const useCalendarSelection = (): CalendarSelection => {
     },
     onError: () => queryClient.invalidateQueries({ queryKey }),
   });
-  const toggle = (id: string) => {
-    const next = (queryClient.getQueryData(queryKey) ?? []).map((calendar) =>
-      calendar.id === id
-        ? { ...calendar, selected: !calendar.selected }
-        : calendar
-    );
-    queryClient.setQueryData(queryKey, next);
-    select.mutate(
-      next.filter(({ selected }) => selected).map((calendar) => calendar.id)
-    );
-  };
+  const toggle = (id: string) => select.mutate(toggleCalendar(queryClient, id));
   return { calendars: calendars.data, toggle };
 };

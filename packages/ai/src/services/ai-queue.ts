@@ -7,7 +7,7 @@ import {
 } from "@avazal/jobs/job-queue-config";
 import { SqsClient } from "@avazal/jobs/sqs-client";
 import { Array as Arr, Config, Context, Effect, Layer } from "effect";
-import { type AiJob, type AiLane, encodeAiJob, laneOf } from "../domain/jobs";
+import { type AiJob, AiLane, encodeAiJob, laneOf } from "../domain/jobs";
 
 export type AiQueueShape = Readonly<Record<AiLane, JobQueueShape>>;
 
@@ -54,22 +54,25 @@ export const AiQueueLive = Layer.unwrapEffect(
   Effect.map(AiQueueConfig, AiQueueWith)
 );
 
-const ENQUEUE_CONCURRENCY = 10;
+const envelopeOf = (job: AiJob) => {
+  const body = encodeAiJob(job);
+  return {
+    groupId: job.accountId,
+    deduplicationId: createHash("sha256").update(body).digest("hex"),
+    body,
+  };
+};
 
 export const enqueueAiJobs = (jobs: readonly AiJob[]) =>
   Effect.gen(function* () {
     const queue = yield* AiQueue;
     yield* Effect.forEach(
-      jobs,
-      (job) => {
-        const body = encodeAiJob(job);
-        return queue[laneOf(job)].send({
-          groupId: job.accountId,
-          deduplicationId: createHash("sha256").update(body).digest("hex"),
-          body,
-        });
-      },
-      { concurrency: ENQUEUE_CONCURRENCY, discard: true }
+      AiLane.literals,
+      (lane) =>
+        queue[lane].sendBatch(
+          jobs.filter((job) => laneOf(job) === lane).map(envelopeOf)
+        ),
+      { concurrency: "unbounded", discard: true }
     );
   }).pipe(
     Effect.mapError((error) => new Transient({ reason: error.reason })),

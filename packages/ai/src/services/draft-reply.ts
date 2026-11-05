@@ -6,30 +6,20 @@ import { replyAlias } from "@avazal/mail/send-as-domain";
 import { Preferences } from "@avazal/scheduling/preferences";
 import { Proposals } from "@avazal/scheduling/proposals";
 import { DraftId, type DraftStatus } from "@avazal/schema/mail-ai";
-import type {
-  Acceptance,
-  MeetingRequest,
-  ProposedSlots,
-} from "@avazal/schema/meeting";
 import { parseAddress } from "@avazal/schema/recipient";
-import type { TimeZone } from "@avazal/schema/scheduling";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
-import { displayName } from "../domain/address";
-import { draftRecipients, recipientEmails } from "../domain/draft-recipients";
 import { draftRequest } from "../domain/draft-request";
 import { pickExamples } from "../domain/examples";
 import type { DraftJob } from "../domain/jobs";
-import type { PromptMessage } from "../domain/prompt-thread";
 import { shouldDraft } from "../domain/should-draft";
-import { acceptedSlot } from "../domain/slot-acceptance";
 import type { DraftContext } from "../repositories/draft-context";
 import { DraftStore } from "../repositories/draft-store";
 import { type DraftOutcome, generateChecked } from "./draft-attempts";
-import { toDraftFacts } from "./draft-facts";
+import { promptThread, toDraftFacts } from "./draft-facts";
 import { DraftModel, type DraftModelFailed } from "./draft-model";
-import { extractMeetingRequest } from "./meeting-requests";
-import { aliasEmails } from "./owner-aliases";
-import { classifySlotReply } from "./slot-acceptances";
+import { proposeTimes } from "./meeting-requests";
+import { aliasEmails, optionalAliases } from "./owner-aliases";
+import { acceptSlotReply } from "./slot-acceptances";
 
 export type DraftResult = "ready" | "failed" | "skipped" | "unchanged";
 
@@ -57,15 +47,10 @@ export const DraftReplyLive = Layer.effect(
     const billing = yield* Billing;
     const preferences = yield* Preferences;
     const proposals = yield* Proposals;
-    const model = Layer.succeed(DraftModel, yield* DraftModel);
-
-    const promptThread = (context: DraftContext) =>
-      context.messages.map((message) => ({
-        at: message.internalDate,
-        from: displayName(parseAddress(message.fromAddress)),
-        fromOwner: message.fromOwner,
-        text: message.text ?? message.snippet,
-      }));
+    const services = Context.make(DraftStore, store).pipe(
+      Context.add(Proposals, proposals),
+      Context.add(DraftModel, yield* DraftModel)
+    );
 
     const promptParts = (context: DraftContext, signature: string | null) =>
       Effect.gen(function* () {
@@ -83,122 +68,6 @@ export const DraftReplyLive = Layer.effect(
         return { thread, examples };
       });
 
-    const openProposal = (context: DraftContext) => {
-      const draft = context.draft;
-      const reply = latestInbound(context.messages);
-      const offered = draft?.proposedSlots;
-      return draft?.status._tag === "Sent" &&
-        offered &&
-        offered.slots.length > 0 &&
-        reply !== undefined &&
-        reply.internalDate > draft.generatedAt &&
-        draft.acceptance?.messageId !== reply.id
-        ? Option.some({ draft, offered, reply })
-        : Option.none();
-    };
-
-    const acceptReply = (
-      context: DraftContext,
-      timeZone: TimeZone,
-      ownAddresses: readonly string[]
-    ) =>
-      Effect.gen(function* () {
-        const open = openProposal(context);
-        if (Option.isNone(open)) {
-          return Option.none<Acceptance>();
-        }
-        const { draft, offered, reply } = open.value;
-        const now = yield* DateTime.nowAsDate;
-        const acceptance = yield* classifySlotReply({
-          offered,
-          thread: promptThread(context),
-          timeZone,
-          today: now,
-        }).pipe(Effect.provide(model));
-        const slot = acceptedSlot(acceptance, offered);
-        if (slot !== undefined) {
-          const taken = yield* proposals.recheck(context.userId, {
-            request: offered.request,
-            slots: [slot],
-          });
-          yield* store.writeAcceptance({
-            draft,
-            now,
-            acceptance: {
-              messageId: reply.id,
-              by: displayName(parseAddress(reply.fromAddress)),
-              request: offered.request,
-              slot,
-              attendees: recipientEmails(
-                draftRecipients({
-                  draft,
-                  messages: context.messages,
-                  ownAddresses,
-                })
-              ),
-              conflict: taken.length > 0,
-            },
-          });
-        }
-        yield* Effect.logInfo("slot reply classified").pipe(
-          Effect.annotateLogs({ acceptance: acceptance._tag })
-        );
-        return Option.some(acceptance);
-      }).pipe(Effect.withSpan("DraftReply.acceptReply"));
-
-    const requestFor = (
-      context: DraftContext,
-      thread: readonly PromptMessage[],
-      timeZone: TimeZone,
-      today: Date,
-      acceptance: Option.Option<Acceptance>
-    ) => {
-      const answer = Option.getOrUndefined(acceptance);
-      if (answer?._tag === "Accepted" || answer?._tag === "Declined") {
-        return Effect.succeed(Option.none<MeetingRequest>());
-      }
-      if (answer?._tag === "CounterProposed") {
-        return Effect.succeed(Option.some(answer.request));
-      }
-      return context.draft?.proposedSlots
-        ? Effect.succeed(Option.some(context.draft.proposedSlots.request))
-        : extractMeetingRequest({ thread, timeZone, today }).pipe(
-            Effect.provide(model)
-          );
-    };
-
-    const proposeTimes = (
-      context: DraftContext,
-      thread: readonly PromptMessage[],
-      timeZone: TimeZone,
-      today: Date,
-      acceptance: Option.Option<Acceptance>
-    ) =>
-      Effect.gen(function* () {
-        const meeting = yield* requestFor(
-          context,
-          thread,
-          timeZone,
-          today,
-          acceptance
-        );
-        if (Option.isNone(meeting)) {
-          return Option.none<ProposedSlots>();
-        }
-        const request = meeting.value;
-        const proposed = yield* proposals.propose(
-          context.userId,
-          request,
-          timeZone
-        );
-        return Option.orElseSome(proposed, () => ({
-          request,
-          slots: [],
-          taken: [],
-          computedAt: today,
-        }));
-      });
-
     const run = (job: DraftJob) =>
       Effect.gen(function* () {
         const context = yield* store.context({
@@ -214,8 +83,8 @@ export const DraftReplyLive = Layer.effect(
         );
         const trigger =
           job.requestedAt === undefined ? "automatic" : "requested";
-        const aliases = yield* Effect.option(sendAs.aliases(context.accountId));
-        const acceptance = yield* acceptReply(context, timeZone, [
+        const aliases = yield* optionalAliases(sendAs, context.accountId);
+        const acceptance = yield* acceptSlotReply(context, timeZone, [
           context.owner.email,
           ...aliasEmails(aliases),
         ]);
@@ -257,7 +126,7 @@ export const DraftReplyLive = Layer.effect(
             signature,
             subject: context.subject,
           })
-        ).pipe(Effect.provide(model));
+        );
         const written = yield* store.writeGenerated({
           id: yield* newDraftId,
           accountId: context.accountId,
@@ -290,6 +159,7 @@ export const DraftReplyLive = Layer.effect(
         yield* billing.track({ id: context.organizationId }, "drafts");
         return "ready" as const;
       }).pipe(
+        Effect.provide(services),
         Effect.withSpan("DraftReply.run"),
         Effect.annotateLogs({
           accountId: job.accountId,

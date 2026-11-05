@@ -1,4 +1,8 @@
-import { ClassificationSource, StoredTab } from "@avazal/schema/mail-ai";
+import {
+  ClassificationSource,
+  type LabelProbability,
+  StoredTab,
+} from "@avazal/schema/mail-ai";
 import { jsonb, pgTable, real, text } from "drizzle-orm/pg-core";
 import { oneOf, organizationId, sameTenant } from "../columns";
 import { mailMessage } from "./messages";
@@ -8,11 +12,14 @@ export const mailClassification = pgTable(
   {
     messageId: text("message_id").primaryKey(),
     organizationId: organizationId(),
-    tab: text("tab").notNull(),
-    source: text("source").notNull(),
+    tab: text("tab").$type<typeof StoredTab.Type>().notNull(),
+    source: text("source").$type<typeof ClassificationSource.Type>().notNull(),
     fromPerson: real("from_person"),
     needsReply: real("needs_reply"),
-    labels: jsonb("labels").notNull().default([]),
+    labels: jsonb("labels")
+      .$type<readonly (typeof LabelProbability.Encoded)[]>()
+      .notNull()
+      .default([]),
     model: text("model"),
   },
   (table) => [

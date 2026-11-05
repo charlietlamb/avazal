@@ -180,6 +180,7 @@ export function ChatScreen({
               }
               rows={data.sidebar.data?.rows ?? null}
               sections={data.sidebar.data?.sections ?? DEFAULT_SECTIONS}
+              slackSidebar={data.sidebar.data?.slackSidebar ?? null}
               view={view}
             />
             <AppPanel

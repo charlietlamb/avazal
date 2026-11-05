@@ -1,4 +1,9 @@
-import { Hold, type HoldExpiry } from "@avazal/schema/holds";
+import {
+  ConfirmRequest,
+  Hold,
+  type HoldExpiry,
+  HoldRequest,
+} from "@avazal/schema/holds";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";
 
@@ -6,15 +11,24 @@ const PATH = "/v1/scheduling/holds";
 
 const decodeHolds = Schema.decodeUnknownSync(Schema.Array(Hold));
 const decodeHold = Schema.decodeUnknownSync(Hold);
+const encodeHoldRequest = Schema.encodeSync(HoldRequest);
+const encodeConfirmRequest = Schema.encodeSync(ConfirmRequest);
 
-export const fetchDraftHolds = async (draftId: string) =>
+export const fetchDraftHolds = async (draftId: string, signal?: AbortSignal) =>
   decodeHolds(
-    await (await request(`${PATH}?${new URLSearchParams({ draftId })}`)).json()
+    await (
+      await request(`${PATH}?${new URLSearchParams({ draftId })}`, { signal })
+    ).json()
   );
 
 export const placeDraftHolds = async (draftId: string, expiry: HoldExpiry) =>
   decodeHolds(
-    await (await request(PATH, jsonBody("POST", { draftId, expiry }))).json()
+    await (
+      await request(
+        PATH,
+        jsonBody("POST", encodeHoldRequest({ draftId, expiry }))
+      )
+    ).json()
   );
 
 export const confirmMeeting = async (
@@ -26,7 +40,7 @@ export const confirmMeeting = async (
     await (
       await request(
         "/v1/scheduling/confirm",
-        jsonBody("POST", { draftId, force, attendees })
+        jsonBody("POST", encodeConfirmRequest({ draftId, force, attendees }))
       )
     ).json()
   );

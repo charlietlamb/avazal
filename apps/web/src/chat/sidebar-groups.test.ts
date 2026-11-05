@@ -12,6 +12,7 @@ import {
   SidebarSectionId,
   type SidebarSectionType,
 } from "@avazal/schema/chat-sidebar-sections";
+import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
 import { type SidebarGroup, sidebarGroups } from "@/chat/sidebar-groups";
 
 const row = (
@@ -113,6 +114,7 @@ describe("sidebarGroups without imported sections", () => {
           hideMuted: false,
           now: 0,
           show: "all",
+          slack: null,
           sort: "recent",
           title,
         })
@@ -128,6 +130,7 @@ describe("sidebarGroups without imported sections", () => {
       hideMuted: true,
       now: 0,
       show: "all",
+      slack: null,
       sort: "alphabetical",
       title,
     } as const;
@@ -279,6 +282,7 @@ describe("sidebarGroups show filter", () => {
         hideMuted: false,
         now,
         show,
+        slack: null,
         sort: "alphabetical",
         title: (conversation) => conversation.name ?? "",
       }
@@ -315,6 +319,108 @@ describe("sidebarGroups show filter", () => {
       "noisy",
       "pinged",
       "stale",
+    ]);
+  });
+});
+
+describe("sidebarGroups same as Slack", () => {
+  const now = Date.parse("2026-11-02T12:00:00Z");
+  const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000);
+  const rows = [
+    row("talking", { latestMessageAt: daysAgo(2) }, { activeAt: daysAgo(2) }),
+    row("joins", { latestMessageAt: daysAgo(1) }, { activeAt: daysAgo(200) }),
+    row("oldapi", { latestMessageAt: daysAgo(4) }),
+    row(
+      "unread",
+      { latestMessageAt: daysAgo(90) },
+      { unread: 2, activeAt: daysAgo(90) }
+    ),
+    row(
+      "pinged",
+      { latestMessageAt: daysAgo(90) },
+      { unread: 1, mentions: 1, activeAt: daysAgo(90) }
+    ),
+    row(
+      "quiet",
+      { latestMessageAt: daysAgo(5) },
+      { muted: true, activeAt: daysAgo(5) }
+    ),
+    row("fav", { latestMessageAt: daysAgo(90) }, { activeAt: daysAgo(90) }),
+    row("empty", {}, { activeAt: null }),
+    row(
+      "maya",
+      { kind: "dm", dmMemberId: ExternalId.make("U0MAYA") },
+      { unread: 1, mentions: 1, activeAt: daysAgo(1) }
+    ),
+    row(
+      "dan",
+      { kind: "dm", dmMemberId: ExternalId.make("U0DAN") },
+      { activeAt: daysAgo(60) }
+    ),
+  ];
+  const sections = [section("stars", ["fav"]), ...DEFAULT_SECTIONS];
+  const shown = (
+    slack: SlackSidebarPrefs | null,
+    activeId: `chcv_${string}` | null = null
+  ) =>
+    layout(
+      sidebarGroups(
+        sections,
+        rows,
+        activeId === null ? null : ConversationId.make(activeId),
+        {
+          hideMuted: false,
+          now,
+          show: "slack",
+          slack,
+          sort: "alphabetical",
+          title: (conversation) => conversation.name ?? "",
+        }
+      )
+    );
+
+  test("without Slack's preference it hides what Slack's default hides", () => {
+    expect(shown(null)).toEqual([
+      ["Starred", ["fav"]],
+      ["Channels", ["empty", "oldapi", "pinged", "quiet", "talking", "unread"]],
+      ["Direct messages", ["maya"]],
+    ]);
+  });
+
+  test("active only keeps unread, starred and open conversations", () => {
+    expect(shown({ filter: "active", hideMuted: false }, "chcv_joins")).toEqual(
+      [
+        ["Starred", ["fav"]],
+        [
+          "Channels",
+          ["empty", "joins", "oldapi", "pinged", "quiet", "talking", "unread"],
+        ],
+        ["Direct messages", ["maya"]],
+      ]
+    );
+  });
+
+  test("unread messages keeps only unread conversations", () => {
+    expect(shown({ filter: "unreads", hideMuted: false })).toEqual([
+      ["Starred", ["fav"]],
+      ["Channels", ["pinged", "unread"]],
+      ["Direct messages", ["maya"]],
+    ]);
+  });
+
+  test("mentions still keeps every unread conversation", () => {
+    expect(shown({ filter: "mentions", hideMuted: false })).toEqual([
+      ["Starred", ["fav"]],
+      ["Channels", ["pinged", "unread"]],
+      ["Direct messages", ["maya"]],
+    ]);
+  });
+
+  test("all shows everything, minus muted channels when Slack hides them", () => {
+    expect(shown({ filter: "all", hideMuted: true })).toEqual([
+      ["Starred", ["fav"]],
+      ["Channels", ["empty", "joins", "oldapi", "pinged", "talking", "unread"]],
+      ["Direct messages", ["dan", "maya"]],
     ]);
   });
 });

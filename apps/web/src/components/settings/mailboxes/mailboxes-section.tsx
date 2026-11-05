@@ -8,24 +8,34 @@ import { DkimSetupCards } from "@/components/settings/sending-health/dkim-setup-
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
+import { connectToast, permissionToast } from "@/errors/connect-copy";
+import { startGmailConnect } from "@/errors/show-error-toast";
 import { PLACEHOLDER_MAILBOX } from "@/settings/mailbox-row";
 import {
   mailboxesQuery,
   sendingHealthQuery,
 } from "@/settings/settings-queries";
-import { useConnectResult } from "@/settings/use-connect-result";
-import { useMailboxActions } from "@/settings/use-mailbox-actions";
+import {
+  type ConnectFailure,
+  useConnectResultToast,
+} from "@/settings/use-connect-result-toast";
+import {
+  useMailboxActions,
+  useReimporting,
+} from "@/settings/use-mailbox-actions";
 
 function MailboxesCard({
   mailboxes,
   onConnect,
   onDisconnect,
   onReimport,
+  reimporting,
 }: {
   readonly mailboxes: readonly ConnectedMailbox[];
   readonly onConnect: () => void;
   readonly onDisconnect: (mailbox: ConnectedMailbox) => Promise<unknown>;
-  readonly onReimport: (mailbox: ConnectedMailbox) => Promise<unknown>;
+  readonly onReimport: (mailbox: ConnectedMailbox) => void;
+  readonly reimporting: ReadonlySet<string>;
 }) {
   return (
     <SettingsCard title="Mailboxes" trailing={`${mailboxes.length} connected`}>
@@ -36,21 +46,31 @@ function MailboxesCard({
           onDisconnect={() => onDisconnect(mailbox)}
           onReconnect={onConnect}
           onReimport={() => onReimport(mailbox)}
+          reimporting={reimporting.has(mailbox.id)}
         />
       ))}
     </SettingsCard>
   );
 }
 
+const connectResultToast = ({ capability, error }: ConnectFailure) =>
+  capability ? permissionToast(error, capability) : connectToast(error);
+
 const NOOP = () => undefined;
 const RESOLVED = () => Promise.resolve();
 const PLACEHOLDER = [PLACEHOLDER_MAILBOX];
+const NONE: ReadonlySet<string> = new Set();
 
 export function MailboxesSection() {
   const mailboxes = useQuery(mailboxesQuery);
   const health = useQuery(sendingHealthQuery);
   const { connect, disconnect, reimport } = useMailboxActions();
-  useConnectResult();
+  const reimporting = useReimporting();
+  useConnectResultToast(
+    "/_authed/settings/mailboxes",
+    connectResultToast,
+    startGmailConnect
+  );
   return (
     <SettingsSection
       actions={
@@ -70,7 +90,8 @@ export function MailboxesSection() {
             mailboxes={PLACEHOLDER}
             onConnect={NOOP}
             onDisconnect={RESOLVED}
-            onReimport={RESOLVED}
+            onReimport={NOOP}
+            reimporting={NONE}
           />
         }
         query={{
@@ -104,6 +125,7 @@ export function MailboxesSection() {
                   : Promise.resolve()
               }
               onReimport={(mailbox) => reimport(mailbox.id)}
+              reimporting={reimporting}
             />
           )
         }

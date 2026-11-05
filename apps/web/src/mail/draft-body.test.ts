@@ -3,7 +3,6 @@ import { DraftId, type Gap } from "@avazal/schema/mail-ai";
 import {
   type DraftSegment,
   draftParagraphs,
-  draftTagLabel,
   emptyGapIds,
   nextEmptyGap,
   parseDraftBody,
@@ -163,12 +162,6 @@ describe("moving between gaps", () => {
       null
     );
   });
-});
-
-test("labels the inbox row by unfilled gaps", () => {
-  expect(draftTagLabel(0)).toEqual({ tag: "Draft", gaps: null });
-  expect(draftTagLabel(1)).toEqual({ tag: "Draft", gaps: "1 gap" });
-  expect(draftTagLabel(3)).toEqual({ tag: "Draft", gaps: "3 gaps" });
 });
 
 describe("draftParagraphs", () => {

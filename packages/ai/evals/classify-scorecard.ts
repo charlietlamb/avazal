@@ -35,7 +35,8 @@ export const quantile = (values: readonly number[], q: number) => {
   return sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
 };
 
-const ratio = (hits: number, total: number) => (total === 0 ? 1 : hits / total);
+export const ratio = (hits: number, total: number) =>
+  total === 0 ? 1 : hits / total;
 
 const tabAccuracy = (results: readonly CaseResult[]): Bar => {
   const hits = results.filter((r) => r.tab === r.case.expected.tab).length;

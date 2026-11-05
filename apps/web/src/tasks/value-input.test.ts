@@ -8,12 +8,11 @@ import {
 } from "@/tasks/value-input";
 
 describe("task dates", () => {
-  test("reads relative days, this year and other years", () => {
+  test("reads today, this year and other years", () => {
     expect(formatTaskDate("2026-11-01", "2026-11-01")).toBe("Today");
-    expect(formatTaskDate("2026-11-02", "2026-11-01")).toBe("Tomorrow");
-    expect(formatTaskDate("2026-10-31", "2026-11-01")).toBe("Yesterday");
-    expect(formatTaskDate("2026-11-07", "2026-11-01")).toBe("7 Nov");
-    expect(formatTaskDate("2027-01-09", "2026-11-01")).toBe("9 Jan 2027");
+    expect(formatTaskDate("2026-11-02", "2026-11-01")).toBe("Nov 2");
+    expect(formatTaskDate("2026-11-07", "2026-11-01")).toBe("Nov 7");
+    expect(formatTaskDate("2027-01-04", "2026-11-01")).toBe("Jan 4, 2027");
   });
 
   test("parses typed dates in either order and rejects impossible ones", () => {

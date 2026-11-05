@@ -1,6 +1,6 @@
 import { Badge } from "@avazal/ui/components/badge";
 import type { BadgeTone } from "@avazal/ui/lib/badge-styles";
-import { fileExtension } from "@/mail/compose-attachments";
+import { fileExtension } from "@/lib/file-name";
 
 const TONES: Readonly<Record<string, BadgeTone<"file">>> = {
   PDF: "pdf",

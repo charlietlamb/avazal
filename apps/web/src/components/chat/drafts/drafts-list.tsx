@@ -1,6 +1,5 @@
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ChatDraft } from "@avazal/schema/chat-saved";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
@@ -11,6 +10,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { TrashIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const draftView = (draft: ChatDraft): ChatView => ({
   kind: "conversation",

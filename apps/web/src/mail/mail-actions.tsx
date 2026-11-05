@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, use } from "react";
 import type { MailActions } from "@/mail/mail-state";
 
 const MailActionsContext = createContext<MailActions | null>(null);
@@ -18,11 +18,11 @@ export function MailActionsProvider({
 }
 
 export function useMailActions() {
-  const actions = useContext(MailActionsContext);
+  const actions = use(MailActionsContext);
   if (!actions) {
     throw new Error("useMailActions needs a MailActionsProvider");
   }
   return actions;
 }
 
-export const useOptionalMailActions = () => useContext(MailActionsContext);
+export const useOptionalMailActions = () => use(MailActionsContext);

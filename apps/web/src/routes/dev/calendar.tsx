@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { createFileRoute } from "@tanstack/react-router";
 import { localToday } from "@/calendar/calendar-layout";
 import { CalendarScreen } from "@/calendar/calendar-screen";
@@ -12,6 +11,7 @@ import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const INBOX_VIEW = { tab: "needs_reply" } as const;
 

@@ -71,6 +71,7 @@ export const conversationGroup = ({
     hideMuted: false,
     now: 0,
     show: "all",
+    slack: null,
     sort: "alphabetical",
     title: (conversation) => conversationTitle(conversation, members),
   }).flatMap((group) => group.rows);

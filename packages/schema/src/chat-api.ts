@@ -66,6 +66,7 @@ import {
   SidebarSection,
   SlackSidebarSnapshot,
 } from "./chat-sidebar-sections";
+import { SlackSidebarPrefs } from "./chat-slack-sidebar";
 import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
 import { ResolvedRefs } from "./refs/refs-api";
@@ -114,6 +115,8 @@ export const SidebarRow = Schema.Struct({
   mentions: Schema.NonNegativeInt,
   muted: Schema.Boolean,
   closed: Schema.Boolean,
+  groupMemberIds: Schema.optional(Schema.Array(ExternalId)),
+  activeAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });
 export type SidebarRow = typeof SidebarRow.Type;
 
@@ -128,6 +131,9 @@ export const SidebarPage = Schema.Struct({
   }),
   members: Schema.Array(Member),
   orgs: Schema.Array(ChatOrg),
+  slackSidebar: Schema.optionalWith(Schema.NullOr(SlackSidebarPrefs), {
+    default: () => null,
+  }),
 });
 export type SidebarPage = typeof SidebarPage.Type;
 

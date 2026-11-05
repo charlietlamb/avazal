@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import type { ChatJob } from "@avazal/chat/jobs";
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { Database } from "@avazal/db/client";
 import {
   chatConversation,
@@ -18,7 +18,7 @@ import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull } from "drizzle-orm";
-import { Clock, Duration, Effect, Layer, Schema } from "effect";
+import { Clock, Duration, Effect, Schema } from "effect";
 import { ChatSync } from "../src/services/chat-sync";
 import { ROSTER_CHUNK } from "../src/services/directory-sync";
 import { ChatIngest } from "../src/services/ingest";
@@ -220,57 +220,55 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
   );
 });
 
-const unmetered = Layer.succeed(
-  RateBudgets,
-  RateBudgets.of({
-    reserve: () => Effect.succeed(Duration.zero),
-    penalize: () => Effect.void,
-  })
+it.live(harness(true, {}, RateBudgetsUnlimited), 60_000)(
+  "chunked rosters",
+  (it) => {
+    it.effect("member rosters run in chunks that continue themselves", () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        yield* Effect.forEach(
+          Array.from({ length: ROSTER_CHUNK + 1 }, (_, index) => index),
+          (index) =>
+            fake.addConversation({
+              id: `C0ROSTER${index}`,
+              kind: "public_channel",
+              name: `roster-${index}`,
+              members: [alice, bob],
+            }),
+          { discard: true }
+        );
+        const { workspaceId, queued } = yield* syncOnly("reliability_rosters");
+        const sync = yield* ChatSync;
+        const before = (yield* calls("conversations.members")).length;
+        const [rosters] = queued.filter(
+          (job) => job._tag === "ChatSyncRosters"
+        );
+        if (rosters === undefined) {
+          return yield* Effect.dieMessage("rosters not queued");
+        }
+
+        yield* sync.handle(rosters);
+        const firstChunk = (yield* calls("conversations.members")).length;
+        const continued = (yield* takeJobs).filter(
+          (job) => job._tag === "ChatSyncRosters"
+        );
+        expect(firstChunk - before).toBe(ROSTER_CHUNK);
+        expect(continued).toEqual([
+          { _tag: "ChatSyncRosters", workspaceId, offset: ROSTER_CHUNK },
+        ]);
+
+        yield* Effect.forEach(continued, sync.handle, { discard: true });
+        const rest =
+          (yield* calls("conversations.members")).length - firstChunk;
+        expect(rest).toBeGreaterThan(0);
+        expect(rest).toBeLessThan(ROSTER_CHUNK);
+        expect(
+          (yield* takeJobs).filter((job) => job._tag === "ChatSyncRosters")
+        ).toEqual([]);
+      })
+    );
+  }
 );
-
-it.live(harness(true, {}, unmetered), 60_000)("chunked rosters", (it) => {
-  it.effect("member rosters run in chunks that continue themselves", () =>
-    Effect.gen(function* () {
-      const fake = yield* SlackFake;
-      yield* Effect.forEach(
-        Array.from({ length: ROSTER_CHUNK + 1 }, (_, index) => index),
-        (index) =>
-          fake.addConversation({
-            id: `C0ROSTER${index}`,
-            kind: "public_channel",
-            name: `roster-${index}`,
-            members: [alice, bob],
-          }),
-        { discard: true }
-      );
-      const { workspaceId, queued } = yield* syncOnly("reliability_rosters");
-      const sync = yield* ChatSync;
-      const before = (yield* calls("conversations.members")).length;
-      const [rosters] = queued.filter((job) => job._tag === "ChatSyncRosters");
-      if (rosters === undefined) {
-        return yield* Effect.dieMessage("rosters not queued");
-      }
-
-      yield* sync.handle(rosters);
-      const firstChunk = (yield* calls("conversations.members")).length;
-      const continued = (yield* takeJobs).filter(
-        (job) => job._tag === "ChatSyncRosters"
-      );
-      expect(firstChunk - before).toBe(ROSTER_CHUNK);
-      expect(continued).toEqual([
-        { _tag: "ChatSyncRosters", workspaceId, offset: ROSTER_CHUNK },
-      ]);
-
-      yield* Effect.forEach(continued, sync.handle, { discard: true });
-      const rest = (yield* calls("conversations.members")).length - firstChunk;
-      expect(rest).toBeGreaterThan(0);
-      expect(rest).toBeLessThan(ROSTER_CHUNK);
-      expect(
-        (yield* takeJobs).filter((job) => job._tag === "ChatSyncRosters")
-      ).toEqual([]);
-    })
-  );
-});
 
 it.live(harness(false), 60_000)("throttled history backlog", (it) => {
   it.effect(

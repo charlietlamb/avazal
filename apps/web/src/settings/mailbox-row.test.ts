@@ -20,6 +20,7 @@ describe("mailboxRowView", () => {
       status: { label: "Up to date", tone: "ok" },
       canReconnect: false,
       canDisconnect: true,
+      canReimport: true,
     });
   });
 
@@ -47,6 +48,18 @@ describe("mailboxRowView", () => {
       status: { label: "Up to date", tone: "ok" },
       canReconnect: false,
       canDisconnect: false,
+      canReimport: true,
     });
+  });
+
+  test("only a live, backfilling or degraded mailbox can be re-imported", () => {
+    const reimportable = (status: string) =>
+      mailboxRowView({ ...mailbox, status }).canReimport;
+    expect(reimportable("Live")).toBe(true);
+    expect(reimportable("Backfilling")).toBe(true);
+    expect(reimportable("Degraded")).toBe(true);
+    expect(reimportable("Connecting")).toBe(false);
+    expect(reimportable("ReauthRequired")).toBe(false);
+    expect(reimportable("Disconnected")).toBe(false);
   });
 });

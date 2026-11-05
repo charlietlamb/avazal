@@ -1,5 +1,6 @@
 import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
+import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
 import { conversationTitle } from "@/chat/chat-directory";
 import { sidebarGroups } from "@/chat/sidebar-groups";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
@@ -34,11 +35,13 @@ export function useSidebarGroups({
   connection,
   rows,
   sections,
+  slackSidebar,
 }: {
   readonly activeId: string | null;
   readonly connection: WorkspaceConnection | null;
   readonly rows: readonly SidebarRow[];
   readonly sections: readonly SidebarSection[];
+  readonly slackSidebar: SlackSidebarPrefs | null;
 }) {
   const { members } = useChatDirectory();
   const { preferences } = useChatPreferences();
@@ -46,7 +49,8 @@ export function useSidebarGroups({
   const groups = sidebarGroups(sections, rows, activeId, {
     hideMuted: preferences.hideMuted,
     now: Date.now(),
-    show: preferences.sidebarShow,
+    show: preferences.sidebarFilter,
+    slack: slackSidebar,
     sort: preferences.sort,
     title: (conversation) => conversationTitle(conversation, members),
   }).filter(

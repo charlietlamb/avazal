@@ -1,9 +1,5 @@
 import type { DraftTimes } from "@avazal/schema/mail-ai";
-import {
-  addDays,
-  browserTimeZone,
-  type LocalDate,
-} from "@avazal/schema/zoned-time";
+import { addDays, type LocalDate } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
 import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
@@ -18,8 +14,10 @@ import {
 import { relativeDay } from "@/calendar/calendar-range";
 import { DayColumn } from "@/calendar/day-column";
 import { DayStrip } from "@/calendar/day-strip";
+import { EventColorsContext, eventColors } from "@/calendar/event-colors";
 import { offerBlocks } from "@/calendar/offer-blocks";
 import { DraftTimesFooter } from "@/components/mail/draft-times-footer";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const dayTitle = (day: LocalDate) => formatLocalDay(day, "EEEE d");
 
@@ -79,12 +77,14 @@ export function ThreadDayPane({
         </span>
       </div>
       <DayStrip day={day} onDay={setDay} today={today} />
-      <DayColumn
-        day={day}
-        events={events.data ?? []}
-        offers={offerBlocks(times, day, timeZone)}
-        timeZone={timeZone}
-      />
+      <EventColorsContext value={eventColors(calendars.data ?? [])}>
+        <DayColumn
+          day={day}
+          events={events.data ?? []}
+          offers={offerBlocks(times, day, timeZone)}
+          timeZone={timeZone}
+        />
+      </EventColorsContext>
       <DraftTimesFooter times={times} />
     </>
   );

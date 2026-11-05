@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 for (const theme of ["light", "dark"] as const) {
   test(`Titlebar reload keeps the current page · ${theme}`, async ({
@@ -11,15 +12,7 @@ for (const theme of ["light", "dark"] as const) {
       name: "Reload Avazal",
       exact: true,
     });
-    await expect
-      .poll(
-        () =>
-          button.evaluate((element) =>
-            Object.keys(element).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(button);
     const url = page.url();
     const bounds = await button.boundingBox();
     expect(bounds?.width).toBe(28);

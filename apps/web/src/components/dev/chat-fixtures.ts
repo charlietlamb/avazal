@@ -361,6 +361,7 @@ export const chatFixtureData = (
             sections: sectionsFor(state),
             members: membersFor(state),
             orgs: board.orgs,
+            slackSidebar: null,
           }
     ),
     messages: slot(

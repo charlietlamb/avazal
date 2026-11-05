@@ -47,9 +47,8 @@ export function useCommentOnTask(
         vars.content
       ),
     onMutate: async (vars) => {
-      const snapshot = await snapshotOf<TaskComments>(queryClient, queryKey);
+      await snapshotOf<TaskComments>(queryClient, queryKey);
       patch((messages) => [...messages, vars.draft]);
-      return snapshot;
     },
     onSuccess: (saved, vars) =>
       patch((messages) =>
@@ -57,8 +56,13 @@ export function useCommentOnTask(
           message.id === vars.draft.id ? saved : message
         )
       ),
-    onError: (error, _vars, snapshot) => {
-      queryClient.setQueryData(queryKey, snapshot);
+    onError: (error, vars) => {
+      patch((messages) =>
+        messages.filter((message) => message.id !== vars.draft.id)
+      );
+      queryClient
+        .invalidateQueries({ queryKey, exact: true })
+        .catch(() => undefined);
       notice(`task:${itemId}:comment`, "Comment not posted", error);
     },
   });

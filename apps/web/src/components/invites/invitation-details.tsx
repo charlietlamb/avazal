@@ -1,7 +1,7 @@
-import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { Button } from "@avazal/ui/components/button";
+import { InvitationHeading } from "@/components/invites/invitation-heading";
 import type { InvitationProblem } from "@/settings/invitation-problem";
-import { ROLE_LABELS } from "@/settings/member-access";
+import { invitationRoleLabel } from "@/settings/member-access";
 
 export interface InvitationSummary {
   readonly email: string;
@@ -26,21 +26,13 @@ export function InvitationDetails({
   readonly problem: InvitationProblem | null;
 }) {
   const pending = accepting || declining;
-  const role = ROLE_LABELS[parseOrganizationRole(invitation.role ?? "member")];
+  const role = invitationRoleLabel(invitation.role);
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <span className="font-medium text-ink-faint text-xs leading-4">
-          Invitation
-        </span>
-        <h1 className="font-semibold text-heading text-ink leading-7 tracking-heading">
-          Join {invitation.organizationName}
-        </h1>
-        <p className="text-ink-muted text-label leading-5">
-          {invitation.inviterEmail} invited {invitation.email} to join as{" "}
-          {role.toLowerCase()}.
-        </p>
-      </div>
+      <InvitationHeading title={`Join ${invitation.organizationName}`}>
+        {invitation.inviterEmail} invited {invitation.email} to join as{" "}
+        {role.toLowerCase()}.
+      </InvitationHeading>
       {problem ? (
         <p className="text-destructive text-xs leading-4" role="alert">
           {problem.title}. {problem.description}

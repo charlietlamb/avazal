@@ -1,8 +1,6 @@
 import { Input } from "@avazal/ui/components/input";
 import { List } from "@avazal/ui/components/list";
 import type { ReactNode } from "react";
-import { LeaveGuard } from "@/components/settings/leave-guard";
-import { SaveButton } from "@/components/settings/save-button";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import {
   type InlineSaveState,
@@ -33,37 +31,6 @@ export function InlineTextFormElement({
     >
       {children}
     </form>
-  );
-}
-
-export function InlineTextSave({
-  disabled = false,
-  form,
-  id,
-}: {
-  readonly disabled?: boolean;
-  readonly form: InlineTextForm;
-  readonly id: string;
-}) {
-  return (
-    <form.Subscribe
-      selector={(state) => ({
-        dirty: state.isDirty,
-        submitting: state.isSubmitting,
-        valid: state.canSubmit,
-      })}
-    >
-      {({ dirty, submitting, valid }) => (
-        <>
-          <LeaveGuard unsaved={dirty} />
-          <SaveButton
-            disabled={disabled || !dirty || !valid}
-            form={id}
-            saving={submitting}
-          />
-        </>
-      )}
-    </form.Subscribe>
   );
 }
 

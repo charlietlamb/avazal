@@ -66,8 +66,3 @@ export const PlusSmallIcon = glyph(
   <path d="M8 3.5v9M3.5 8h9" strokeWidth="1.4" {...STROKE} />,
   12
 );
-
-export const TickIcon = glyph(
-  <path d="m3.5 8.5 3 3 6-7" strokeWidth="2" {...STROKE} />,
-  10
-);

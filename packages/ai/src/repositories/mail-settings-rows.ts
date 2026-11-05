@@ -1,9 +1,15 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, senderOverride } from "@avazal/db/schema";
+import { grantsOf } from "@avazal/schema/deliverability";
+import { SenderOverride } from "@avazal/schema/mail-ai";
+import type {
+  ConnectedMailbox,
+  SenderRule,
+} from "@avazal/schema/mail-settings";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, ne } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { SenderOverrides } from "./sealed-tables";
 
 type Db = typeof Database.Service;
@@ -14,7 +20,7 @@ const ownedBy = (owner: Session) =>
     eq(mailAccount.userId, owner.userId)
   );
 
-export const ownedMailboxes = (db: Db, owner: Session) =>
+const storedMailboxes = (db: Db, owner: Session) =>
   db
     .select({
       id: mailAccount.id,
@@ -45,10 +51,29 @@ const storedSenderOverrides = (db: Db, owner: Session) =>
     .innerJoin(mailAccount, eq(mailAccount.id, senderOverride.accountId))
     .where(ownedBy(owner));
 
+const decodeOverride = Schema.decodeUnknownSync(SenderOverride);
+
+export const ownedMailboxes = Effect.gen(function* () {
+  const db = yield* Database;
+  return (owner: Session): Effect.Effect<readonly ConnectedMailbox[]> =>
+    Effect.promise(() => storedMailboxes(db, owner)).pipe(
+      Effect.map((rows) =>
+        rows.map(({ providerId, providerAccountId, scope, ...mailbox }) => ({
+          ...mailbox,
+          connection:
+            providerId && providerAccountId
+              ? { providerId, accountId: providerAccountId }
+              : null,
+          grants: grantsOf(scope),
+        }))
+      )
+    );
+});
+
 export const ownedSenderOverrides = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
-  return (owner: Session) =>
+  return (owner: Session): Effect.Effect<readonly SenderRule[]> =>
     Effect.promise(() => storedSenderOverrides(db, owner)).pipe(
       Effect.flatMap((rows) => sealed.open(SenderOverrides, rows)),
       Effect.map((rows) =>
@@ -58,7 +83,10 @@ export const ownedSenderOverrides = Effect.gen(function* () {
               b.updatedAt.getTime() - a.updatedAt.getTime() ||
               a.senderEmail.localeCompare(b.senderEmail)
           )
-          .map(({ senderLookup, ...rule }) => rule)
+          .map(({ senderLookup, action, ...rule }) => ({
+            ...rule,
+            override: decodeOverride(action),
+          }))
       )
     );
 });

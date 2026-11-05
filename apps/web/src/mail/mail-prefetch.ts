@@ -9,15 +9,14 @@ import {
   threadQuery,
 } from "@/mail/mail-queries";
 import { type MailSearch, mailView } from "@/mail/mail-search";
-import { isInFolder, isScheduledView, type MailView } from "@/mail/mail-view";
-import { TAB_ORDER } from "@/mail/tabs";
+import {
+  isInFolder,
+  isScheduledView,
+  LISTED_VIEWS,
+  type MailView,
+} from "@/mail/mail-view";
 
 const WARM_THREADS = 3;
-
-const WARM_VIEWS: readonly MailView[] = [
-  ...TAB_ORDER.map((tab) => ({ tab })),
-  { folder: "drafts" },
-];
 
 const isView = (target: MailTarget): target is MailView =>
   ["tab", "label", "folder", "scheduled"].some((key) => key in target);
@@ -52,7 +51,7 @@ export const prefetchTarget = (
 };
 
 const warmAround = (queryClient: QueryClient, view: MailView) => {
-  for (const other of WARM_VIEWS) {
+  for (const other of LISTED_VIEWS) {
     prefetchView(queryClient, other);
   }
   const page = queryClient.getQueryData(inboxQuery(view).queryKey);

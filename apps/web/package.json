@@ -16,6 +16,7 @@
     "perf:pages": "cd ../.. && E2E_WEB_MODE=production bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/pages.ts",
     "perf:inbox-probe": "bun scripts/perf/inbox-lane.ts",
     "design:parity": "bun e2e/design/run.ts",
+    "todo-sheet:parity": "bash e2e/todo-sheet/run.sh",
     "design:report": "bun e2e/design/report.ts",
     "design:export": "bun e2e/design/export-specs.ts",
     "design:tag": "bun e2e/design/tag-layers.ts",

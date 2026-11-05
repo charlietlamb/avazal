@@ -13,6 +13,8 @@ const { values, positionals } = parseArgs({
       default: process.env.NSC_DEVBOX ?? "avazal-e2e-mac",
     },
     grep: { type: "string", default: "@macos" },
+    command: { type: "string", default: "" },
+    results: { type: "string", default: "apps/desktop/e2e/test-results" },
     stop: { type: "boolean", default: false },
     out: { type: "string", default: "apps/desktop/e2e/test-results/mac" },
   },
@@ -89,6 +91,9 @@ const bundleHead = () => {
 };
 
 const testCommand = () => {
+  if (values.command !== "") {
+    return values.command;
+  }
   const specs = positionals.map((spec) => JSON.stringify(spec)).join(" ");
   const grep =
     values.grep === "" ? "" : `--grep ${JSON.stringify(values.grep)}`;
@@ -124,7 +129,7 @@ try {
     );
   await run(
     box,
-    `cd ${remoteRoot}/apps/desktop/e2e && tar -czf ${remoteResults} test-results 2>/dev/null || tar -czf ${remoteResults} --files-from /dev/null`
+    `cd ${remoteRoot}/${values.results}/.. && tar -czf ${remoteResults} ${values.results.split("/").at(-1) ?? "test-results"} 2>/dev/null || tar -czf ${remoteResults} --files-from /dev/null`
   );
   const archive = join(bundle.dir, "results.tgz");
   await box.fs

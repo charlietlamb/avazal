@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./jobs": "./src/domain/jobs.ts",
+    "./ai-jobs": "./src/services/ai-jobs.ts",
     "./ai-queue": "./src/services/ai-queue.ts",
     "./ai-store": "./src/repositories/ai-store.ts",
     "./classify": "./src/services/classify.ts",

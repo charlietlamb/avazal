@@ -13,6 +13,7 @@ export function CalendarBody({
   timeZone,
   today,
   view,
+  workStart,
 }: CalendarPlace & {
   readonly days: readonly LocalDate[];
   readonly events: readonly CalendarEventView[];
@@ -20,6 +21,7 @@ export function CalendarBody({
   readonly onPlace: (place: CalendarPlace) => void;
   readonly timeZone: string;
   readonly today: LocalDate;
+  readonly workStart?: number;
 }) {
   if (view === "month") {
     return (
@@ -40,6 +42,7 @@ export function CalendarBody({
       now={now}
       timeZone={timeZone}
       today={today}
+      workStart={workStart}
     />
   );
 }

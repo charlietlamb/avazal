@@ -1,6 +1,5 @@
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { Pill } from "@avazal/ui/components/pill";
 import {
@@ -14,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ProviderMark } from "@/components/chat/provider-mark";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
 import { refQuery } from "@/objects/ref-queries";

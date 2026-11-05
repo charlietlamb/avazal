@@ -2,25 +2,26 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { useEventSelection } from "@/calendar/event-selection";
 
-const SELECTED =
-  "bg-menu text-ink ring-1 ring-brand-text ring-inset shadow-floating";
+const SELECTED = "event-ring z-1 text-ink";
 
 export function EventBlock({
   children,
   className,
   eventId,
   style,
+  title,
   ...data
 }: {
   readonly children: ReactNode;
   readonly className: string;
   readonly eventId: string;
   readonly style?: CSSProperties;
+  readonly title?: string;
 } & Record<`data-${string}`, string>) {
   const selection = useEventSelection();
   if (selection === null) {
     return (
-      <div className={className} {...data} style={style}>
+      <div className={className} {...data} style={style} title={title}>
         {children}
       </div>
     );
@@ -38,6 +39,7 @@ export function EventBlock({
       onClick={() => selection.select(eventId)}
       onPointerEnter={() => selection.warm(eventId)}
       style={style}
+      title={title}
       type="button"
     >
       {children}

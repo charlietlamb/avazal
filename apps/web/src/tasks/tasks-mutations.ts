@@ -1,19 +1,16 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
-import type {
-  FieldValue,
-  Task,
-  TaskSource,
-  TaskView,
-} from "@avazal/schema/tasks";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { FieldValue, type Task, type TaskSource } from "@avazal/schema/tasks";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { Schema } from "effect";
+import { showChatFailure } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { failureNotice, snapshotOf } from "@/chat/surfaces-mutations";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import {
-  type TaskSourceKey,
-  tasksKey,
-  taskViewKey,
-} from "@/tasks/tasks-queries";
+import { type TaskSourceKey, tasksKey } from "@/tasks/tasks-queries";
 
 interface ValueVars {
   readonly fieldId: string;
@@ -21,7 +18,28 @@ interface ValueVars {
   readonly value: FieldValue;
 }
 
+interface CreateVars {
+  readonly draftId: ExternalId;
+  readonly values: Values;
+}
+
 type Values = Task["values"];
+
+const sameValue = Schema.equivalence(FieldValue);
+
+type Notice = (id: string, title: string, error: unknown) => void;
+
+type ValueNotice = (
+  id: string,
+  title: string,
+  error: unknown,
+  vars: ValueVars
+) => void;
+
+interface ValueContext {
+  readonly before: FieldValue | undefined;
+  readonly field: string | undefined;
+}
 
 const mapTasks = (
   source: TaskSource,
@@ -30,6 +48,18 @@ const mapTasks = (
 
 const replaceTask = (id: ExternalId, next: Task) => (tasks: readonly Task[]) =>
   tasks.map((task) => (task.id === id ? next : task));
+
+const withValue = (
+  values: Values,
+  fieldId: string,
+  value: FieldValue | undefined
+): Values => {
+  if (value !== undefined) {
+    return { ...values, [fieldId]: value };
+  }
+  const { [fieldId]: _removed, ...rest } = values;
+  return rest;
+};
 
 const draftTask = (id: ExternalId, values: Values): Task => ({
   id,
@@ -40,75 +70,128 @@ const draftTask = (id: ExternalId, values: Values): Task => ({
   comments: null,
 });
 
+const taskSourceCache = (queryClient: QueryClient, key: TaskSourceKey) => {
+  const queryKey = tasksKey(key);
+  return {
+    current: () => snapshotOf<TaskSource>(queryClient, queryKey),
+    patch: (update: (tasks: readonly Task[]) => readonly Task[]) =>
+      queryClient.setQueryData<TaskSource>(
+        queryKey,
+        (source) => source && mapTasks(source, update)
+      ),
+    reconcile: () => {
+      queryClient
+        .invalidateQueries({ queryKey, exact: true })
+        .catch(() => undefined);
+    },
+  };
+};
+
+const setField =
+  (vars: ValueVars, value: FieldValue | undefined) => (task: Task) =>
+    task.id === vars.itemId
+      ? { ...task, values: withValue(task.values, vars.fieldId, value) }
+      : task;
+
+const showsEdit = (vars: ValueVars, task: Task) => {
+  const shown = task.values[vars.fieldId];
+  return shown !== undefined && sameValue(shown, vars.value);
+};
+
+export const taskValueMutation = (
+  queryClient: QueryClient,
+  key: TaskSourceKey,
+  run: (vars: ValueVars) => Promise<Task>,
+  notice: ValueNotice
+) => {
+  const cache = taskSourceCache(queryClient, key);
+  return {
+    meta: INLINE_ERRORS,
+    mutationFn: run,
+    onMutate: async (vars: ValueVars): Promise<ValueContext> => {
+      const source = await cache.current();
+      const before = source?.tasks.find((task) => task.id === vars.itemId)
+        ?.values[vars.fieldId];
+      cache.patch((tasks) => tasks.map(setField(vars, vars.value)));
+      return {
+        before,
+        field: source?.fields.find((field) => field.id === vars.fieldId)?.name,
+      };
+    },
+    onSuccess: (saved: Task) => cache.patch(replaceTask(saved.id, saved)),
+    onError: (
+      error: unknown,
+      vars: ValueVars,
+      context: ValueContext | undefined
+    ) => {
+      cache.patch((tasks) =>
+        tasks.map((task) =>
+          showsEdit(vars, task) ? setField(vars, context?.before)(task) : task
+        )
+      );
+      cache.reconcile();
+      notice(
+        `task:${vars.itemId}:${vars.fieldId}`,
+        `Couldn't save ${context?.field ?? "the item"}`,
+        error,
+        vars
+      );
+    },
+  };
+};
+
+export const taskCreateMutation = (
+  queryClient: QueryClient,
+  key: TaskSourceKey,
+  run: (vars: CreateVars) => Promise<Task>,
+  notice: Notice
+) => {
+  const cache = taskSourceCache(queryClient, key);
+  return {
+    meta: INLINE_ERRORS,
+    mutationFn: run,
+    onMutate: async (vars: CreateVars) => {
+      await cache.current();
+      cache.patch((tasks) => [...tasks, draftTask(vars.draftId, vars.values)]);
+    },
+    onSuccess: (saved: Task, vars: CreateVars) =>
+      cache.patch(replaceTask(vars.draftId, saved)),
+    onError: (error: unknown, vars: CreateVars) => {
+      cache.patch((tasks) => tasks.filter((task) => task.id !== vars.draftId));
+      cache.reconcile();
+      notice("task:create", "Item not added", error);
+    },
+  };
+};
+
 export function useTaskMutations(key: TaskSourceKey, service: string) {
   const backend = useSurfacesBackend();
   const queryClient = useQueryClient();
   const notice = failureNotice(service);
-  const queryKey = tasksKey(key);
-  const patch = (update: (source: TaskSource) => TaskSource) =>
-    queryClient.setQueryData<TaskSource>(
-      queryKey,
-      (source) => source && update(source)
-    );
-
-  const setValue = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: (vars: ValueVars) =>
-      backend.updateTask(key.conversationId, key.fileId, vars.itemId, {
-        fieldId: vars.fieldId,
-        value: vars.value,
-      }),
-    onMutate: async (vars) => {
-      const snapshot = await snapshotOf<TaskSource>(queryClient, queryKey);
-      patch((source) =>
-        mapTasks(source, (tasks) =>
-          tasks.map((task) =>
-            task.id === vars.itemId
-              ? {
-                  ...task,
-                  values: { ...task.values, [vars.fieldId]: vars.value },
-                }
-              : task
-          )
-        )
-      );
-      return snapshot;
-    },
-    onSuccess: (saved) =>
-      patch((source) => mapTasks(source, replaceTask(saved.id, saved))),
-    onError: (error, vars, snapshot) => {
-      queryClient.setQueryData(queryKey, snapshot);
-      notice(`task:${vars.itemId}:${vars.fieldId}`, "Not saved", error);
-    },
-  });
-
-  const create = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: (vars: {
-      readonly draftId: ExternalId;
-      readonly values: Values;
-    }) =>
-      backend.createTask(key.conversationId, key.fileId, {
-        values: vars.values,
-      }),
-    onMutate: async (vars) => {
-      const snapshot = await snapshotOf<TaskSource>(queryClient, queryKey);
-      patch((source) =>
-        mapTasks(source, (tasks) => [
-          ...tasks,
-          draftTask(vars.draftId, vars.values),
-        ])
-      );
-      return snapshot;
-    },
-    onSuccess: (saved, vars) =>
-      patch((source) => mapTasks(source, replaceTask(vars.draftId, saved))),
-    onError: (error, _vars, snapshot) => {
-      queryClient.setQueryData(queryKey, snapshot);
-      notice("task:create", "Item not added", error);
-    },
-  });
-
+  const setValue = useMutation(
+    taskValueMutation(
+      queryClient,
+      key,
+      (vars) =>
+        backend.updateTask(key.conversationId, key.fileId, vars.itemId, {
+          fieldId: vars.fieldId,
+          value: vars.value,
+        }),
+      (id, title, _error, vars) =>
+        showChatFailure(id, title, "", () => setValue.mutate(vars))
+    )
+  );
+  const create = useMutation(
+    taskCreateMutation(
+      queryClient,
+      key,
+      (vars) =>
+        backend.createTask(key.conversationId, key.fileId, {
+          values: vars.values,
+        }),
+      notice
+    )
+  );
   return {
     setValue: (vars: ValueVars) => setValue.mutate(vars),
     create: (values: Values) =>
@@ -117,19 +200,4 @@ export function useTaskMutations(key: TaskSourceKey, service: string) {
         values,
       }),
   };
-}
-
-export function useSaveTaskView(key: TaskSourceKey) {
-  const backend = useSurfacesBackend();
-  const queryClient = useQueryClient();
-  const queryKey = taskViewKey(key);
-  const mutation = useMutation({
-    meta: INLINE_ERRORS,
-    mutationFn: (view: TaskView) =>
-      backend.saveTaskView(key.conversationId, key.fileId, view),
-    onMutate: (view) => {
-      queryClient.setQueryData(queryKey, view);
-    },
-  });
-  return (view: TaskView) => mutation.mutate(view);
 }

@@ -1,5 +1,4 @@
 import type { ComposeCreate, ComposeDraft } from "@avazal/schema/mail-ai";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +7,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { cachedSuggestions } from "@/contacts/contacts-api";
 import type { ErrorMeta } from "@/errors/error-policy";
 import { isNotFound } from "@/lib/api";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import {
   composeProblem,
   createComposeDraft,

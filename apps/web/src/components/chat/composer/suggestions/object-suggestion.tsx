@@ -1,6 +1,6 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
 import type { SuggestionProps } from "@/components/chat/composer/suggestions/suggestion-row";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { objectKind } from "@/objects/object-kinds";
 
 export function ObjectSuggestion({

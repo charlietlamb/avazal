@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Schema } from "effect";
-import { Member, type Owner, type Session } from "../src/principal";
+import { Member, type Session } from "../src/principal";
 
-const scopeOf = (owner: Owner): Session => ({
+const scopeOf = (owner: Session): Session => ({
   organizationId: owner.organizationId,
   userId: owner.userId,
 });

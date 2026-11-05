@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { Duration, Effect, Layer, Logger, LogLevel } from "effect";
 import { slackPacerLayer } from "./pacer";
 import { channelSectionsTask } from "./slack-channel-sections";
-import { makeFakeServer, makeFakeSlack } from "./slack-fake";
+import {
+  type FakeSlackOptions,
+  makeFakeServer,
+  makeFakeSlack,
+  ts,
+} from "./slack-fake";
 import { SlackSnapshotSync, slackSnapshotSyncLayer } from "./snapshot-sync";
 import { SlackWebLive } from "./web-api";
 
@@ -23,8 +28,11 @@ const wire = (
   ...extra,
 });
 
-const run = (sections: readonly Record<string, unknown>[]) => {
-  const slack = makeFakeSlack({ channels: [], sections });
+const run = (
+  sections: readonly Record<string, unknown>[],
+  extra: Partial<FakeSlackOptions> = {}
+) => {
+  const slack = makeFakeSlack({ channels: [], sections, ...extra });
   const server = makeFakeServer({ channels: [] });
   const layer = slackSnapshotSyncLayer([channelSectionsTask]).pipe(
     Layer.provide(
@@ -65,6 +73,7 @@ describe("slack channel sections", () => {
       {
         memberId: "U1",
         lastUpdated: 1_800_000_000,
+        activity: [],
         sections: [
           {
             externalId: "S1",
@@ -107,6 +116,43 @@ describe("slack channel sections", () => {
     expect(pushed[0]?.sections.map((section) => section.externalId)).toEqual([
       "A",
       "B",
+    ]);
+  });
+
+  test("adds Slack's sidebar filter and each conversation's last activity", async () => {
+    const { pushed } = await run([wire("S1", "channels", null)], {
+      channels: [
+        { id: "C1", messages: [ts(5), ts(1)] },
+        { id: "C2", messages: [] },
+      ],
+      prefs: {
+        sidebar_behavior: "hide_inactive_channels",
+        hide_muted_channels_from_sidebar: true,
+      },
+    });
+    expect([pushed[0]?.prefs, pushed[0]?.activity]).toEqual([
+      { filter: "active", hideMuted: true },
+      [{ conversationId: "C1", latestAt: "2027-01-15T08:00:05.000Z" }],
+    ]);
+  });
+
+  test("maps every Slack filter and leaves unknown or unreadable ones out", async () => {
+    const filterOf = async (prefs?: Record<string, unknown>) =>
+      (await run([], prefs === undefined ? {} : { prefs })).pushed[0]?.prefs;
+    expect(
+      await Promise.all([
+        filterOf({ sidebar_behavior: "" }),
+        filterOf({ sidebar_behavior: "hide_read_channels" }),
+        filterOf({ sidebar_behavior: "show_mentions_only" }),
+        filterOf({ sidebar_behavior: "something_new" }),
+        filterOf(),
+      ])
+    ).toEqual([
+      { filter: "all", hideMuted: false },
+      { filter: "unreads", hideMuted: false },
+      { filter: "mentions", hideMuted: false },
+      undefined,
+      undefined,
     ]);
   });
 });

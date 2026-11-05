@@ -8,6 +8,7 @@
     "./config": "./src/config.ts",
     "./migrations": "./src/migrations.ts",
     "./schema": "./src/schema.ts",
+    "./traced-query": "./src/traced-query.ts",
     "./unique-violation": "./src/unique-violation.ts",
     "./columns": "./src/schema/crypto/columns.ts"
   },

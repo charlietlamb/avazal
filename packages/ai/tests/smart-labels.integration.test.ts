@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { smartLabelOverride } from "@avazal/db/schema";
+import { JobQueue, JobQueueError } from "@avazal/jobs";
 import {
   Probability,
   SmartLabelId,
@@ -10,12 +11,13 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect, Runtime } from "effect";
+import { Effect, Layer, Runtime } from "effect";
 import { DraftStore } from "../src/repositories/draft-store";
 import { createLabel } from "../src/repositories/label-rows";
 import { SmartLabelOverrides } from "../src/repositories/sealed-tables";
+import { AiQueue } from "../src/services/ai-queue";
 import { Inbox } from "../src/services/inbox";
-import { SmartLabels } from "../src/services/smart-labels";
+import { SmartLabels, SmartLabelsLive } from "../src/services/smart-labels";
 import { drainAiJobs } from "./ai-jobs";
 import {
   askedNames,
@@ -81,6 +83,35 @@ it.live(LabelHarness, 60_000)("SmartLabels", (it) => {
         ]);
         expect(yield* labelsOf(session)).toEqual([]);
       })
+  );
+
+  it.effect("keeps a created label when its backfill cannot be queued", () =>
+    Effect.gen(function* () {
+      const session = owner(yield* seedAccount("queue-down"));
+      const queueDown = new JobQueueError({
+        reason: "queue down",
+        cause: null,
+      });
+      const down = JobQueue.of({
+        consume: () => Effect.void,
+        send: () => Effect.fail(queueDown),
+        sendBatch: () => Effect.fail(queueDown),
+      });
+      const withQueueDown = SmartLabelsLive.pipe(
+        Layer.provide(
+          Layer.succeed(AiQueue, { realtime: down, backfill: down })
+        )
+      );
+
+      const created = yield* Effect.flatMap(SmartLabels, (labels) =>
+        labels.create(session, hiring)
+      ).pipe(Effect.provide(withQueueDown));
+
+      expect(created.name).toBe("Hiring");
+      expect((yield* labelsOf(session)).map((label) => label.id)).toContain(
+        created.id
+      );
+    })
   );
 
   it.effect("allows ten labels and rejects duplicate names in any case", () =>

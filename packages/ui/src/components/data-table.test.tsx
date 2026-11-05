@@ -13,8 +13,10 @@ const table = (variant?: DataTableVariant) =>
     />
   );
 
-const classesOf = (markup: string, tag: string) =>
-  markup.match(new RegExp(`<${tag} class="([^"]*)"`))?.[1].split(" ") ?? [];
+const classesOf = (markup: string, tag: string, nth = 0) =>
+  [...markup.matchAll(new RegExp(`<${tag} class="([^"]*)"`, "g"))][
+    nth
+  ]?.[1].split(" ") ?? [];
 
 describe("DataTable variants", () => {
   test("list rows keep 16px gaps and the header pads like the rows", () => {
@@ -24,31 +26,35 @@ describe("DataTable variants", () => {
     );
   });
 
-  test("sheet cells own their padding, stretch to the row and sit under a ruled header", () => {
+  test("sheet rows are flat 32px lines under a ruled header", () => {
     const markup = table("sheet");
     const head = classesOf(markup, "tr");
-    expect(head).toContain("border-b");
+    expect(head).toEqual(expect.arrayContaining(["border-b", "border-border"]));
     expect(head).not.toContain("px-3");
-    expect(classesOf(markup, "th")).toContain("px-3");
     expect(classesOf(markup, "td")).toContain("self-stretch");
+    expect(classesOf(markup, "tr", 1)).toEqual(
+      expect.arrayContaining(["h-8", "rounded-none", "border-border-subtle"])
+    );
   });
 
-  test("grid rules every cell, renders section headers and a footer row", () => {
+  test("a body interleaves row blocks and full-width rows in order", () => {
     const markup = renderToStaticMarkup(
       <DataTable
-        columns={[{ id: "name", header: "Name", cell: (row: string) => row }]}
-        footer="New item"
-        frozen
+        body={[
+          { _tag: "Full", key: "high", content: "High" },
+          { _tag: "Rows", key: "high-rows", rows: ["Alpha"] },
+          { _tag: "Full", key: "new", content: "New item" },
+        ]}
+        columns={[
+          { id: "name", header: "Name", cell: (row: string) => row, width: 96 },
+        ]}
         label="Rows"
         rowKey={(row) => row}
-        sections={[{ key: "high", header: "High", rows: ["Alpha"] }]}
-        variant="grid"
+        variant="sheet"
       />
-    );
-    expect(classesOf(markup, "th")).toEqual(
-      expect.arrayContaining(["border-r", "sticky", "left-0"])
     );
     expect(markup.indexOf("High")).toBeLessThan(markup.indexOf("Alpha"));
     expect(markup.indexOf("Alpha")).toBeLessThan(markup.indexOf("New item"));
+    expect(markup).toContain("width:96px");
   });
 });

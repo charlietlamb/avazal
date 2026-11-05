@@ -2,58 +2,68 @@ import { Button } from "@avazal/ui/components/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
 import { useShortcutClick } from "@avazal/ui/hooks/use-shortcut-click";
 import { plural } from "@avazal/ui/lib/plural";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FilterMenu } from "@/components/tasks/filter-menu";
 import { GroupMenu } from "@/components/tasks/group-menu";
 import { SortMenu } from "@/components/tasks/sort-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
+import { TasksSearch } from "@/components/tasks/tasks-search";
 import type { AppliedView } from "@/tasks/apply-view";
 
-const countLabel = (applied: AppliedView) =>
-  applied.shown === applied.total
+const countLabel = (applied: AppliedView, narrowed: boolean) => {
+  if (narrowed) {
+    return `${applied.shown} of ${applied.total}`;
+  }
+  return applied.completed === null
     ? plural(applied.total, "item")
-    : `${applied.shown} of ${applied.total}`;
+    : `${applied.open} open · ${applied.done} done`;
+};
 
 export function TasksToolbar({
   applied,
+  loading,
+  narrowed,
   onSearch,
   search,
 }: {
   readonly applied: AppliedView;
+  readonly loading: boolean;
+  readonly narrowed: boolean;
   readonly onSearch: (search: string) => void;
   readonly search: string;
 }) {
   const { setAdding, source } = useTasks();
-  const canCreate = source.capabilities.create;
+  const canCreate = loading || source.capabilities.create;
   const newRef = useShortcutClick<HTMLButtonElement>("n", {
     disabled: !canCreate,
   });
   return (
-    <div className="flex h-13 shrink-0 items-center gap-1 px-6">
+    <div
+      className="flex h-11 shrink-0 items-center gap-1 px-6"
+      data-design="todo-toolbar"
+    >
       <h2 className="truncate font-semibold text-ink text-title tracking-control">
         {source.title}
       </h2>
-      <span className="shrink-0 pl-1.5 text-ink-subtle text-label tabular-nums">
-        {countLabel(applied)}
-      </span>
-      <span className="flex-1" />
-      <label className="flex h-7 w-40 items-center gap-1.5 rounded-control px-2 text-ink-muted focus-within:inset-ring focus-within:inset-ring-ring-line hover:bg-alpha-4">
-        <MagnifyingGlassIcon className="size-3.5 shrink-0 text-icon" />
-        <input
-          aria-label={`Search ${source.title}`}
-          className="w-full min-w-0 bg-transparent text-ink text-label outline-none placeholder:text-ink-subtle"
-          onChange={(event) => onSearch(event.currentTarget.value)}
-          placeholder="Search"
-          value={search}
+      {loading ? (
+        <span
+          className="ml-1.5 h-2.5 w-16 shrink-0 rounded-tile bg-alpha-4"
+          data-design="todo-count"
         />
-      </label>
+      ) : (
+        <span className="shrink-0 pl-1.5 text-ink-subtle text-label tabular-nums leading-4.5">
+          {countLabel(applied, narrowed)}
+        </span>
+      )}
+      <span className="flex-1" />
+      <TasksSearch label={source.title} onSearch={onSearch} search={search} />
       <FilterMenu />
       <SortMenu />
       <GroupMenu />
       {canCreate ? (
         <Button
           aria-keyshortcuts="N"
-          className="ml-1.5 gap-1.5"
+          className="ml-1.5 gap-1.5 pr-1.5"
+          data-design="todo-new-item"
           onClick={() => setAdding(true)}
           ref={newRef}
           size="mail"

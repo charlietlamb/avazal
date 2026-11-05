@@ -57,6 +57,15 @@ const LOOKS = {
     descriptionTag: "p",
     actions: "pt-2.5",
   },
+  sheet: {
+    root: "flex w-80 max-w-full flex-col items-center gap-1 text-center",
+    icon: "contents [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-ink-faint",
+    title: "text-balance pt-2 font-medium text-ink text-title leading-5",
+    titleTag: "h2",
+    description: "text-pretty text-ink-muted text-label leading-5",
+    descriptionTag: "p",
+    actions: "pt-2.5",
+  },
   inline: {
     root: "flex min-h-14 flex-col justify-center px-4 py-2",
     icon: "contents",

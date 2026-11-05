@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 const MEMBERS = /Sarah, Priya and Daniel/;
 for (const theme of ["light", "dark"] as const) {
@@ -10,15 +11,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
     const trigger = page.getByRole("button", { name: MEMBERS });
     await expect(trigger).toBeVisible();
-    await expect
-      .poll(
-        () =>
-          trigger.evaluate((e) =>
-            Object.keys(e).some((key) => key.startsWith("__reactProps"))
-          ),
-        { timeout: 30_000 }
-      )
-      .toBe(true);
+    await expectHydrated(trigger);
     await trigger.scrollIntoViewIfNeeded();
     await trigger.focus();
     await page.keyboard.press("Enter");

@@ -369,6 +369,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           dmAvatars: true,
           hideMuted: false,
           sidebarShow: "all",
+          sidebarFilter: "slack",
         },
       ]);
 
@@ -378,7 +379,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
       );
       const merged = yield* call(
         "/v1/chat/preferences",
-        put({ reminderTime: "08:30" })
+        put({ reminderTime: "08:30", sidebarFilter: "unreads" })
       );
       const bad = yield* call(
         "/v1/chat/preferences",
@@ -392,6 +393,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
         density: "compact",
         keywords: ["harbor"],
         reminderTime: "08:30",
+        sidebarFilter: "unreads",
       });
     }).pipe(Effect.scoped)
   );

@@ -5,19 +5,16 @@ import { useCommandSource } from "@/command-menu/command-sources";
 import { threadKey } from "@/command-menu/recent-place-key";
 import { MenuMailGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
-import {
-  menuThreads,
-  SEARCHED_VIEWS,
-  toViewThreads,
-} from "@/mail/command-menu-items";
+import { menuThreads, toViewThreads } from "@/mail/command-menu-items";
 import { inboxQuery } from "@/mail/mail-queries";
+import { LISTED_VIEWS } from "@/mail/mail-view";
 import { useOpenTab } from "@/tabs/use-open-tab";
 
 export function useMailPlacesSource() {
   const wanted = useCommandMenuWanted();
   const open = useOpenTab();
   const views = useQueries({
-    queries: SEARCHED_VIEWS.map((view) => ({
+    queries: LISTED_VIEWS.map((view) => ({
       ...inboxQuery(view),
       enabled: wanted,
     })),

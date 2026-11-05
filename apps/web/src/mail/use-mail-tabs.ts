@@ -1,4 +1,5 @@
 import type { ThreadRow } from "@avazal/schema/mail-ai";
+import { threadTabOf } from "@/mail/thread-tab";
 import {
   isThreadTab,
   MAIL_HOME_TAB,
@@ -7,16 +8,6 @@ import {
 } from "@/tabs/tab-model";
 import { openInNewTab, rememberTab } from "@/tabs/tab-store";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
-
-const threadTabOf = (row: ThreadRow | null) =>
-  row === null
-    ? null
-    : {
-        id: row.id,
-        subject: row.subject,
-        from: row.from,
-        fromEmail: row.fromEmail,
-      };
 
 export function useMailTabs({
   readerOpen,
@@ -27,7 +18,7 @@ export function useMailTabs({
   readonly row: ThreadRow | null;
   readonly section: Section | null;
 }) {
-  useEnsureTab(threadTabOf(row), (tab) => {
+  useEnsureTab(row === null ? null : threadTabOf(row), (tab) => {
     if (isThreadTab(tab)) {
       rememberTab(tab);
     }

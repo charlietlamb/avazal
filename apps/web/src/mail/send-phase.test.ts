@@ -3,7 +3,6 @@ import { ComposeDraftId } from "@avazal/schema/mail-ai";
 import { OutboxId, type OutboxUpdate } from "@avazal/schema/outbox";
 import {
   firstPhase,
-  latestUndoable,
   nextPhase,
   recipientLabel,
   type SendPhase,
@@ -204,22 +203,5 @@ describe("recipientLabel", () => {
       recipientLabel(["Ada Lovelace <ada@example.com>", "b@x.io", "c@x.io"]),
       recipientLabel([]),
     ]).toEqual(["Ada Lovelace", "grace", "Ada and 2 more", "your recipient"]);
-  });
-});
-
-describe("latestUndoable", () => {
-  test("picks the newest send still inside its window", () => {
-    const older = { ...send({ _tag: "Undoable" }), undoUntil: AT(4) };
-    const newer = {
-      ...send({ _tag: "Undoable" }),
-      outboxId: OutboxId.make("mout_2"),
-      undoUntil: AT(6),
-    };
-    const sent = { ...send({ _tag: "Sent" }), undoUntil: AT(9) };
-    expect([
-      String(latestUndoable([older, newer, sent], 3000)?.outboxId),
-      String(latestUndoable([older, newer, sent], 5000)?.outboxId),
-      latestUndoable([older, newer, sent], 6000),
-    ]).toEqual(["mout_2", "mout_2", undefined]);
   });
 });

@@ -44,6 +44,17 @@ export const expandedTime = (at: Date, now: Date, timeZone?: string) => {
   return `${day}, ${clock12(at, timeZone)}`;
 };
 
+const DAY_HOURS = 24;
+const HOURS_SHOWN_AS_DAYS = 20;
+
+export const typicalReplySpan = (hours: number) =>
+  hours < HOURS_SHOWN_AS_DAYS
+    ? { unit: "hour" as const, count: Math.max(1, Math.round(hours)) }
+    : {
+        unit: "day" as const,
+        count: Math.max(1, Math.round(hours / DAY_HOURS)),
+      };
+
 export const typicalReply = (hours: number | null) => {
   if (hours === null) {
     return null;
@@ -51,11 +62,11 @@ export const typicalReply = (hours: number | null) => {
   if (hours < 1) {
     return "usually replies within an hour";
   }
-  if (hours < 20) {
-    return `usually replies within ${plural(Math.round(hours), "hour")}`;
+  const { unit, count } = typicalReplySpan(hours);
+  if (unit === "hour") {
+    return `usually replies within ${plural(count, "hour")}`;
   }
-  const days = Math.max(1, Math.round(hours / 24));
-  return days === 1
+  return count === 1
     ? "usually replies within a day"
-    : `usually replies within ${days} days`;
+    : `usually replies within ${count} days`;
 };

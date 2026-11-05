@@ -1,7 +1,6 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { Badge } from "@avazal/ui/components/badge";
 import { Button } from "@avazal/ui/components/button";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { workspacesQuery } from "@/chat/chat-queries";
@@ -10,6 +9,7 @@ import { useSlackSession } from "@/chat/use-slack-session";
 import { RingSpinner } from "@/components/chat/ring-spinner";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { SettingsNotice } from "@/components/settings/settings-notice";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { ResetSidebarRow } from "@/components/settings/slack/reset-sidebar-row";
@@ -34,8 +34,9 @@ function FullSyncRow({
       (view.action === "turn_off"
         ? turnOffFullSync(connection)
         : signInToSlack(connection, view.action === "switch")
-      ).catch(() => undefined),
-    retry: false,
+      ).catch((error: unknown) =>
+        console.error("Slack Full sync failed", error)
+      ),
   });
   return (
     <List.Row>
@@ -67,29 +68,12 @@ function FullSyncRow({
   );
 }
 
-function Notice({
-  description,
-  title,
-}: {
-  readonly description: string;
-  readonly title: string;
-}) {
-  return (
-    <EmptyState variant="boxed">
-      <EmptyState.Content>
-        <EmptyState.Title>{title}</EmptyState.Title>
-        <EmptyState.Description>{description}</EmptyState.Description>
-      </EmptyState.Content>
-    </EmptyState>
-  );
-}
-
 export function FullSyncSection() {
   const workspaces = useQuery(workspacesQuery);
   const body = () => {
     if (desktop === null) {
       return (
-        <Notice
+        <SettingsNotice
           description="Full sync runs in the Avazal desktop app, where you sign in to Slack once."
           title="Open the desktop app"
         />
@@ -108,7 +92,7 @@ export function FullSyncSection() {
       >
         {(slack) =>
           slack.length === 0 ? (
-            <Notice
+            <SettingsNotice
               description="Connect Slack from the chat rail, then turn on Full sync here."
               title="No Slack workspace"
             />

@@ -1,5 +1,6 @@
 import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
+import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
 import { Button } from "@avazal/ui/components/button";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import type { ReactNode } from "react";
@@ -23,6 +24,7 @@ export function ChatSidebar({
   rail,
   rows,
   sections,
+  slackSidebar,
   view,
 }: {
   readonly connection: WorkspaceConnection | null;
@@ -32,6 +34,7 @@ export function ChatSidebar({
   readonly rail: ReactNode;
   readonly rows: readonly SidebarRow[] | null;
   readonly sections: readonly SidebarSection[];
+  readonly slackSidebar: SlackSidebarPrefs | null;
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
@@ -41,6 +44,7 @@ export function ChatSidebar({
     connection,
     rows: rows ?? [],
     sections,
+    slackSidebar,
   });
   return (
     <Sidebar className="p-0" collapsible="offcanvas" variant="inset">

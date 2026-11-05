@@ -8,75 +8,54 @@ import { MailBodies, MailMessages } from "@avazal/mail/sealed-tables";
 import { parseAddress } from "@avazal/schema/recipient";
 import { FetchHttpClient } from "@effect/platform";
 import { sql } from "drizzle-orm";
-import { Clock, Config, Effect, Layer } from "effect";
+import { Clock, Config, Effect, Layer, Schema } from "effect";
 import { displayName } from "../src/domain/address";
 import { draftRequest } from "../src/domain/draft-request";
 import { pickExamples } from "../src/domain/examples";
-import type { PromptMessage } from "../src/domain/prompt-thread";
+import { toPromptMessage } from "../src/domain/prompt-thread";
 import { generateChecked } from "../src/services/draft-attempts";
 import { DraftModelLive } from "../src/services/draft-model";
 
-interface StoredRow {
-  readonly accountId: string;
-  readonly at: string;
-  readonly fromAddress: Uint8Array;
-  readonly id: string;
-  readonly messageId: string | null;
-  readonly providerMessageId: string;
-  readonly sealedText: Uint8Array | null;
-  readonly snippet: Uint8Array;
-  readonly subject: Uint8Array;
-  readonly thread_id: string;
-  readonly toAddress: Uint8Array;
-}
+const StoredRow = Schema.Struct({
+  accountId: Schema.String,
+  at: Schema.DateFromSelf,
+  fromAddress: Schema.Uint8ArrayFromSelf,
+  id: Schema.String,
+  messageId: Schema.NullOr(Schema.String),
+  providerMessageId: Schema.String,
+  sealedText: Schema.NullOr(Schema.Uint8ArrayFromSelf),
+  snippet: Schema.Uint8ArrayFromSelf,
+  subject: Schema.Uint8ArrayFromSelf,
+  threadId: Schema.String,
+  toAddress: Schema.Uint8ArrayFromSelf,
+});
 
-interface Row {
-  readonly account_id: string;
-  readonly at: string;
-  readonly from_address: string;
-  readonly id: string;
-  readonly snippet: string;
-  readonly subject: string;
-  readonly text: string;
-  readonly thread_id: string;
-  readonly to_address: string;
-}
+const decodeRows = Schema.decodeUnknown(Schema.Array(StoredRow));
 
 const MESSAGE_COLUMNS = sql.raw(
-  'm.id, m.account_id AS "accountId", m.provider_message_id AS "providerMessageId", m.thread_id, m.subject, m.from_address AS "fromAddress", m.to_address AS "toAddress", m.internal_date AS at, m.snippet, b.message_id AS "messageId", b.sealed_text AS "sealedText"'
+  'm.id, m.account_id AS "accountId", m.provider_message_id AS "providerMessageId", m.thread_id AS "threadId", m.subject, m.from_address AS "fromAddress", m.to_address AS "toAddress", m.internal_date AS at, m.snippet, b.message_id AS "messageId", b.sealed_text AS "sealedText"'
 );
 
-const query = (
-  run: (
-    db: typeof Database.Service
-  ) => Promise<(StoredRow & Record<string, unknown>)[]>
-) =>
+const query = (run: (db: typeof Database.Service) => Promise<unknown>) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const stored = yield* decodeRows(yield* Effect.promise(() => run(db))).pipe(
+      Effect.orDie
+    );
     const rows = yield* sealed.open(
       MailBodies,
-      yield* sealed.open(MailMessages, yield* Effect.promise(() => run(db)))
+      yield* sealed.open(MailMessages, stored)
     );
-    return rows.map(
-      (row): Row => ({
-        id: row.id,
-        account_id: row.accountId,
-        thread_id: row.thread_id,
-        at: row.at,
-        subject: row.subject,
-        from_address: row.fromAddress,
-        to_address: row.toAddress,
-        snippet: row.snippet,
-        text: row.sealedText ?? row.snippet,
-      })
-    );
+    return rows.map((row) => ({ ...row, text: row.sealedText ?? row.snippet }));
   });
+
+type Row = Effect.Effect.Success<ReturnType<typeof query>>[number];
 
 const sentReplies = (owner: string, limit: number) =>
   query((db) =>
     db
-      .execute<StoredRow & Record<string, unknown>>(sql`
+      .execute(sql`
         SELECT DISTINCT ON (m.thread_id) ${MESSAGE_COLUMNS}
         FROM mail_messages m
         JOIN mail_message_bodies b ON b.message_id = m.id
@@ -97,11 +76,11 @@ const sentReplies = (owner: string, limit: number) =>
 const threadBefore = (reply: Row) =>
   query((db) =>
     db
-      .execute<StoredRow & Record<string, unknown>>(sql`
+      .execute(sql`
         SELECT ${MESSAGE_COLUMNS}
         FROM mail_messages m
         LEFT JOIN mail_message_bodies b ON b.message_id = m.id
-        WHERE m.thread_id = ${reply.thread_id} AND m.internal_date < ${reply.at}
+        WHERE m.thread_id = ${reply.threadId} AND m.internal_date < ${reply.at}
         ORDER BY m.internal_date`)
       .then((result) => result.rows)
   );
@@ -109,12 +88,12 @@ const threadBefore = (reply: Row) =>
 const otherReplies = (reply: Row) =>
   query((db) =>
     db
-      .execute<StoredRow & Record<string, unknown>>(sql`
+      .execute(sql`
         SELECT ${MESSAGE_COLUMNS}
         FROM mail_messages m
         JOIN mail_message_bodies b ON b.message_id = m.id
-        WHERE m.account_id = ${reply.account_id}
-          AND m.thread_id <> ${reply.thread_id}
+        WHERE m.account_id = ${reply.accountId}
+          AND m.thread_id <> ${reply.threadId}
           AND 'SENT' = ANY(m.provider_labels)
         ORDER BY m.internal_date DESC
         LIMIT 30`)
@@ -130,6 +109,7 @@ const quote = (text: string) =>
 
 const program = Effect.gen(function* () {
   const owner = yield* Config.string("BACKTEST_OWNER");
+  const ownerEmail = owner.toLowerCase();
   const ownerName = yield* Config.string("BACKTEST_OWNER_NAME").pipe(
     Config.withDefault("")
   );
@@ -142,22 +122,24 @@ const program = Effect.gen(function* () {
   const sections = yield* Effect.forEach(replies, (reply) =>
     Effect.gen(function* () {
       const before = yield* threadBefore(reply);
-      const latestInbound = [...before]
-        .reverse()
-        .find((row) => parseAddress(row.from_address).email !== owner);
-      const thread: PromptMessage[] = before.map((row) => ({
-        at: new Date(row.at),
-        from: row.from_address,
-        fromOwner: parseAddress(row.from_address).email === owner,
-        text: row.text,
-      }));
+      const fromOwner = (row: Row) =>
+        parseAddress(row.fromAddress).email.toLowerCase() === ownerEmail;
+      const latestInbound = before.findLast((row) => !fromOwner(row));
+      const thread = before.map((row) =>
+        toPromptMessage({
+          at: row.at,
+          fromAddress: row.fromAddress,
+          fromOwner: fromOwner(row),
+          text: row.text,
+        })
+      );
       const candidates = (yield* otherReplies(reply)).map((row) => ({
-        at: new Date(row.at),
+        at: row.at,
         text: row.text,
-        threadId: row.thread_id,
-        to: row.to_address,
+        threadId: row.threadId,
+        to: row.toAddress,
       }));
-      const sender = parseAddress(latestInbound?.from_address ?? "");
+      const sender = parseAddress(latestInbound?.fromAddress ?? "");
       const examples = pickExamples(candidates, sender.email, null);
       const outcome = yield* generateChecked(
         draftRequest({

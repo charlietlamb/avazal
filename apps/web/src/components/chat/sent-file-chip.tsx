@@ -8,12 +8,12 @@ import { fileUrl } from "@/chat/file-urls";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { fileKindOf } from "@/components/chat/file-kind";
-import { fileExtension } from "@/mail/compose-attachments";
+import { fileBadge } from "@/lib/file-name";
 
 export function SentFileChip({ file }: { readonly file: ChatFile }) {
   const { withFiles, workspaceId } = useChatDirectory();
   const name = file.title ?? file.name;
-  const extension = fileExtension(file.name) || (file.fileType ?? "");
+  const extension = fileBadge(file.name, file.fileType);
   const { icon: Glyph, tone } = fileKindOf(extension);
   const download =
     withFiles && workspaceId !== null

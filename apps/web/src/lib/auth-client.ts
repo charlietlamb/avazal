@@ -144,6 +144,11 @@ export const switchAccount = async (sessionToken: string) => {
   window.location.assign("/");
 };
 
+export const switchWorkspace = async (organizationId: string) => {
+  await unwrap(authClient.organization.setActive({ organizationId }));
+  window.location.assign("/");
+};
+
 export const signOut = async (returnTo = "/") => {
   const [current, listed] = await Promise.all([
     unwrap(authClient.getSession()),

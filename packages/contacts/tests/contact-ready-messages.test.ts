@@ -32,6 +32,10 @@ test("projects and notifies inline when the contact job cannot be queued", async
                 Effect.fail(
                   new JobQueueError({ reason: "queue down", cause: null })
                 ),
+              sendBatch: () =>
+                Effect.fail(
+                  new JobQueueError({ reason: "queue down", cause: null })
+                ),
             })
           )
         )

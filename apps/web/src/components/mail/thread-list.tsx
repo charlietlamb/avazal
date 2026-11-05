@@ -1,5 +1,4 @@
 import type { SmartLabel } from "@avazal/schema/mail-ai";
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useEffectEvent, useMemo } from "react";
@@ -10,6 +9,7 @@ import { ThreadListHeading } from "@/components/mail/thread-list-heading";
 import { threadRowFor } from "@/components/mail/thread-row";
 import { ThreadRowSkeletons } from "@/components/mail/thread-row-skeletons";
 import { useContactPhotos } from "@/contacts/use-contact-photo";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { type ListItem, type ListRow, listLayout } from "@/mail/list-items";
 import type { MailView } from "@/mail/mail-view";
 import { useMoreThreads } from "@/mail/use-more-threads";

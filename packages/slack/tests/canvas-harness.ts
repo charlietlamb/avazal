@@ -1,19 +1,12 @@
-import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { FetchHttpClient } from "@effect/platform";
-import { Duration, Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Layer, Option, Redacted } from "effect";
 import { SlackCanvasSource, SlackCanvasSourceLive } from "../src/canvas-source";
 import { SlackConfig } from "../src/config";
 import { SlackWireLive } from "../src/wire";
 
-const NoBudget = Layer.succeed(
-  RateBudgets,
-  RateBudgets.of({
-    reserve: () => Effect.succeed(Duration.zero),
-    penalize: () => Effect.void,
-  })
-);
 const config = (canvasRichWrites: boolean) =>
   Layer.effect(
     SlackConfig,
@@ -31,7 +24,9 @@ const config = (canvasRichWrites: boolean) =>
 const canvasTestLayer = (canvasRichWrites: boolean) =>
   SlackCanvasSourceLive.pipe(
     Layer.provideMerge(SlackWireLive),
-    Layer.provideMerge(Layer.mergeAll(config(canvasRichWrites), NoBudget)),
+    Layer.provideMerge(
+      Layer.mergeAll(config(canvasRichWrites), RateBudgetsUnlimited)
+    ),
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.scoped(SlackFake, makeSlackFake()),

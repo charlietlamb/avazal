@@ -1,21 +1,16 @@
-import type { FieldType } from "@avazal/schema/tasks";
+import { cn } from "@avazal/ui/lib/utils";
 import { ChoiceChip } from "@/components/tasks/choice-chip";
 import { PriorityBars } from "@/components/tasks/priority-bars";
+import { type ChoiceType, priorityLevel } from "@/tasks/priority-level";
 
-type ChoiceType = Extract<FieldType, { readonly _tag: "Choice" }>;
-
-const PRIORITY_LEVELS = 3;
 const VISIBLE_CHIPS = 2;
 
-const priorityLevel = (type: ChoiceType, id: string) => {
-  const index = type.options.findIndex((option) => option.id === id);
-  return index === -1 ? 0 : Math.max(0, PRIORITY_LEVELS - index);
-};
-
 export function ChoiceView({
+  done = false,
   ids,
   type,
 }: {
+  readonly done?: boolean;
   readonly ids: readonly string[];
   readonly type: ChoiceType;
 }) {
@@ -23,10 +18,17 @@ export function ChoiceView({
   const [first] = options;
   if (type.variant === "priority" && first !== undefined) {
     return (
-      <span className="flex min-w-0 items-center gap-2">
-        <PriorityBars level={priorityLevel(type, first.id)} />
-        <span className="truncate text-ink-body text-label">{first.label}</span>
-      </span>
+      <>
+        <PriorityBars done={done} level={priorityLevel(type, first.id)} />
+        <span
+          className={cn(
+            "truncate text-label leading-4.5",
+            done ? "text-ink-faint" : "text-ink-body"
+          )}
+        >
+          {first.label}
+        </span>
+      </>
     );
   }
   const overflow = options.length - VISIBLE_CHIPS;

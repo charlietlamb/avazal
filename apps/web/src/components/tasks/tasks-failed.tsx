@@ -1,5 +1,6 @@
-import { Notice } from "@avazal/ui/components/notice";
 import { rejectionReason } from "@/chat/surface-errors";
+import { AlertGlyph } from "@/components/tasks/sheet-icons";
+import { TasksEmpty } from "@/components/tasks/tasks-empty";
 
 export function TasksFailed({
   error,
@@ -11,18 +12,15 @@ export function TasksFailed({
   readonly onRetry: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-      <Notice variant="failure">
-        <Notice.Icon />
-        <Notice.Body>
-          <Notice.Title>{`Couldn't load ${label}`}</Notice.Title>
-          <Notice.Text>
-            {rejectionReason(error) ??
-              "Slack didn't answer in time. Your other tabs still work."}
-          </Notice.Text>
-        </Notice.Body>
-        <Notice.Action onClick={onRetry}>Try again</Notice.Action>
-      </Notice>
-    </div>
+    <TasksEmpty
+      action="Try again"
+      description={
+        rejectionReason(error) ??
+        "Slack didn't answer in time. Your other tabs still work."
+      }
+      icon={<AlertGlyph />}
+      onAction={onRetry}
+      title={`Couldn't load ${label}`}
+    />
   );
 }

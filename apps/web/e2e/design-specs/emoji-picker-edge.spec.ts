@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
 test("Picker keeps missing images contained and serializes skin tones", async ({
   page,
@@ -7,15 +8,7 @@ test("Picker keeps missing images contained and serializes skin tones", async ({
   await page.route("**/dev/logos/autumn.svg", (route) => route.abort());
   await page.goto("/dev/chat?state=types&conversation=chcv_c0types");
   const editor = page.locator('[contenteditable="true"]').first();
-  await expect
-    .poll(
-      () =>
-        editor.evaluate((element) =>
-          Object.keys(element).some((key) => key.startsWith("__reactProps"))
-        ),
-      { timeout: 30_000 }
-    )
-    .toBe(true);
+  await expectHydrated(editor);
   await page.getByRole("button", { name: "Emoji", exact: true }).click();
   await page.getByRole("tab", { name: "Custom", exact: true }).click();
   const tile = page.getByRole("button", { name: ":autumn:", exact: true });

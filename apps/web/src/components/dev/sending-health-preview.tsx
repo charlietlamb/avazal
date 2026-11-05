@@ -18,18 +18,7 @@ import { SENDING_HEALTH_DESCRIPTION } from "@/settings/health-view";
 const NOOP = () => undefined;
 
 function Block({ health }: { readonly health: DomainHealth }) {
-  return (
-    <DomainHealthBlock
-      checking={false}
-      failed={false}
-      health={health}
-      onPostmaster={NOOP}
-      onWarmUp={NOOP}
-      postmasterBusy={false}
-      postmasterFailed={false}
-      warmUpBusy={false}
-    />
-  );
+  return <DomainHealthBlock health={health} />;
 }
 
 function Body({ state }: { readonly state: SendingHealthState }) {

@@ -10,14 +10,11 @@ import {
   zonedInstant,
 } from "@avazal/schema/zoned-time";
 import { Schema } from "effect";
+import { type EventShape, eventShape } from "@/calendar/event-shape";
 
-export const HOUR_HEIGHT = 72;
-export const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-export const DAY_HEIGHT = HOURS.length * HOUR_HEIGHT;
 const DAY_MINUTES = 24 * 60;
-const MIN_BLOCK_MINUTES = 30;
-const BLOCK_LINE_HEIGHT = 16;
-const BLOCK_INSET = 4;
+const MIN_BLOCK_MINUTES = 5;
+const CAPTION_MINUTES = 9;
 const WEEKDAYS = [
   "sunday",
   "monday",
@@ -85,13 +82,6 @@ export const localDateFromKey = (key: string): LocalDate | undefined => {
   return localDateKey(addDays(date, 0)) === key ? date : undefined;
 };
 
-export const scrollToHour =
-  (hour: number) => (element: HTMLDivElement | null) => {
-    if (element !== null) {
-      element.scrollTop = hour * HOUR_HEIGHT;
-    }
-  };
-
 export const allDayOn = (event: CalendarEventView, day: LocalDate) => {
   if (event.time._tag !== "AllDay") {
     return false;
@@ -110,21 +100,14 @@ export const allDayRows = (
   );
 
 export interface TimedBlock {
+  readonly caption: boolean;
   readonly event: CalendarEventView;
   readonly height: number;
   readonly lane: number;
   readonly lanes: number;
-  readonly titleLines: number;
+  readonly shape: EventShape;
   readonly top: number;
 }
-
-const titleLinesFor = (minutes: number) =>
-  Math.max(
-    1,
-    Math.floor(
-      ((minutes / 60) * HOUR_HEIGHT - BLOCK_INSET) / BLOCK_LINE_HEIGHT
-    ) - 1
-  );
 
 const wallMinutes = (at: Date, window: CalendarWindow) => {
   if (at <= window.from) {
@@ -210,15 +193,22 @@ export const timedBlocks = (
     clusterEnd = Math.max(clusterEnd, end);
     clusters.at(-1)?.push({ event: span.event, start: span.start, end, lane });
   }
+  const starts = clusters.flat().map(({ start }) => start);
+  const roomBelow = (end: number) =>
+    !starts.some((start) => start >= end && start < end + CAPTION_MINUTES);
   return clusters.flatMap((cluster) => {
     const lanes = Math.max(...cluster.map(({ lane }) => lane)) + 1;
-    return cluster.map(({ event, start, end, lane }) => ({
-      event,
-      top: start / DAY_MINUTES,
-      height: (end - start) / DAY_MINUTES,
-      lane,
-      lanes,
-      titleLines: titleLinesFor(end - start),
-    }));
+    return cluster.map(({ event, start, end, lane }) => {
+      const shape = eventShape(end - start);
+      return {
+        caption: shape.density === "bar" && lanes === 1 && roomBelow(end),
+        event,
+        top: start / DAY_MINUTES,
+        height: (end - start) / DAY_MINUTES,
+        lane,
+        lanes,
+        shape,
+      };
+    });
   });
 };

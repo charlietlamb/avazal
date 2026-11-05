@@ -1,4 +1,3 @@
-import { browserTimeZone } from "@avazal/schema/zoned-time";
 import { clock12 } from "@avazal/ui/lib/time-label";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
@@ -7,6 +6,7 @@ import {
   statusExpiresAt,
 } from "@/components/chat/status/status-presets";
 import { untilLabel } from "@/components/chat/status/status-time";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const capitalised = (text: string) =>
   `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;

@@ -1,5 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { tracedQuery } from "@avazal/db/traced-query";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
@@ -166,8 +167,7 @@ export const AiStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
-    const query = <A>(name: string, run: () => Promise<A>) =>
-      Effect.promise(run).pipe(Effect.withSpan(`AiStore.${name}`));
+    const query = tracedQuery("AiStore");
 
     return AiStore.of({
       facts: (accountId, messageId) =>
@@ -188,11 +188,11 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId, messageId })
         ),
       classification: (messageId) =>
-        query("classification", () => storedClassification(db, messageId)).pipe(
+        query("classification")(() => storedClassification(db, messageId)).pipe(
           Effect.annotateLogs({ messageId })
         ),
       writeClassification: (write) =>
-        query("writeClassification", () => writeClassification(db, write)).pipe(
+        query("writeClassification")(() => writeClassification(db, write)).pipe(
           Effect.annotateLogs({
             accountId: write.accountId,
             messageId: write.classification.messageId,
@@ -207,7 +207,7 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ accountId })
         ),
       accountOrganization: (owner, accountId) =>
-        query("accountOrganization", () =>
+        query("accountOrganization")(() =>
           accountOrganization(db, owner, accountId)
         ).pipe(Effect.annotateLogs({ accountId })),
       writeOverride: (write) =>
@@ -218,7 +218,7 @@ export const AiStoreLive = Layer.effect(
       latestInboundFromSender: (accountId, senderEmail) =>
         sealed.lookup(MailMessages, "fromLookup", accountId, senderEmail).pipe(
           Effect.flatMap((fromSender) =>
-            query("latestInboundFromSender", () =>
+            query("latestInboundFromSender")(() =>
               latestInboundFromSender(db, fromSender, accountId)
             )
           ),
@@ -254,16 +254,16 @@ export const AiStoreLive = Layer.effect(
           Effect.annotateLogs({ threadId })
         ),
       mailboxes: (viewer, sortSince) =>
-        query("mailboxes", () => inboxMailboxes(db, viewer, sortSince)).pipe(
+        query("mailboxes")(() => inboxMailboxes(db, viewer, sortSince)).pipe(
           Effect.annotateLogs({ organizationId: viewer.organizationId })
         ),
       recentInbound: (accountId, since) =>
-        query("recentInbound", () => recentInbound(db, accountId, since)).pipe(
+        query("recentInbound")(() => recentInbound(db, accountId, since)).pipe(
           Effect.map((ids) => ids.map((id) => toMailMessageId(id))),
           Effect.annotateLogs({ accountId })
         ),
       unclassifiedReady: (window) =>
-        query("unclassifiedReady", () => unclassifiedReady(db, window)).pipe(
+        query("unclassifiedReady")(() => unclassifiedReady(db, window)).pipe(
           Effect.map((rows) =>
             rows.map((row) => ({
               accountId: toMailAccountId(row.accountId),

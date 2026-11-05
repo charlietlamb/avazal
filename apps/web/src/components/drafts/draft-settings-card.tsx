@@ -3,6 +3,7 @@ import { DRAFT_SETTINGS_FORM } from "@/components/drafts/draft-settings-frame";
 import { DraftsToggle } from "@/components/drafts/drafts-toggle";
 import { InstructionsForm } from "@/components/drafts/instructions-form";
 import { SettingsCard } from "@/components/settings/settings-card";
+import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
 
 export function DraftSettingsCard({
   failed,
@@ -17,7 +18,7 @@ export function DraftSettingsCard({
   readonly onInstructionsChange: (instructions: string) => void;
   readonly onSubmit: () => void;
   readonly settings: AiSettings;
-  readonly update: (settings: AiSettings) => Promise<AiSettings>;
+  readonly update: DraftSettingsActions["update"];
 }) {
   return (
     <SettingsCard>

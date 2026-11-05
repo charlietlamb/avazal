@@ -16,7 +16,7 @@ function UnavailableItem({ onClose }: { readonly onClose: () => void }) {
   return (
     <SidePane
       aria-label="Item details"
-      className="border-border border-l bg-panel"
+      className="border-transparent border-l bg-panel"
     >
       <SidePane.Header size="pane">
         <SidePane.Header.Actions className="ml-auto">
@@ -43,6 +43,9 @@ export function TaskItemPane({
 }) {
   const tab = useTasksTab(conversation, item.fileId);
   const [placeholder] = tab.context.source.tasks;
+  if (!tab.enabled) {
+    return <UnavailableItem onClose={tab.close} />;
+  }
   if (tab.loading && tab.error === null && placeholder !== undefined) {
     return (
       <TasksContext value={tab.context}>
@@ -50,7 +53,7 @@ export function TaskItemPane({
           <TaskPane
             onClose={tab.close}
             onStep={STAY}
-            position="Loading item"
+            position={{ first: true, label: "Loading item", last: true }}
             task={placeholder}
           />
         </SkeletonScope>

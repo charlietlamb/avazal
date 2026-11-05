@@ -1,39 +1,24 @@
 import type { ImportMode } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
-import { OptionSelect } from "@/components/settings/scheduling/option-select";
+import { OptionSelect } from "@/components/settings/option-select";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { SettingsNotice } from "@/components/settings/settings-notice";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { ChannelImportList } from "@/components/settings/slack-import/channel-import-list";
-import { useSlackImport } from "@/settings/use-slack-import";
+import { useSlackImportActions } from "@/settings/use-slack-import-actions";
+import { useSlackImportData } from "@/settings/use-slack-import-data";
 
 const MODE_LABELS: Record<ImportMode, string> = {
   all: "All channels",
   selected: "Only channels I pick",
 };
 
-function Notice({
-  description,
-  title,
-}: {
-  readonly description: string;
-  readonly title: string;
-}) {
-  return (
-    <EmptyState variant="boxed">
-      <EmptyState.Content>
-        <EmptyState.Title>{title}</EmptyState.Title>
-        <EmptyState.Description>{description}</EmptyState.Description>
-      </EmptyState.Content>
-    </EmptyState>
-  );
-}
-
 export function SlackImportSection() {
-  const slackImport = useSlackImport();
+  const slackImport = useSlackImportData();
+  const actions = useSlackImportActions(slackImport.workspaceId);
   const { settings, slack, workspaceId } = slackImport;
   const names = Object.fromEntries(
     slack.map((connection) => [
@@ -44,7 +29,7 @@ export function SlackImportSection() {
   const body = () => {
     if (slackImport.organization.data !== undefined && !slackImport.manager) {
       return (
-        <Notice
+        <SettingsNotice
           description="Only workspace owners and admins can change which channels are imported."
           title="Admins only"
         />
@@ -52,7 +37,7 @@ export function SlackImportSection() {
     }
     if (workspaceId === null) {
       return (
-        <Notice
+        <SettingsNotice
           description="Connect Slack from the chat rail to choose which channels Avazal imports."
           title="No Slack workspace"
         />
@@ -81,7 +66,7 @@ export function SlackImportSection() {
                   <OptionSelect
                     label={(value) => MODE_LABELS[value]}
                     name="Import history from"
-                    onChange={slackImport.setMode}
+                    onChange={actions.setMode}
                     options={["selected", "all"] as const}
                     value={data.mode}
                   />
@@ -89,12 +74,12 @@ export function SlackImportSection() {
               </List.Row>
             </SettingsCard>
             <ChannelImportList
-              joining={slackImport.joining ?? null}
+              joining={actions.joining ?? null}
               loading={slackImport.syncing}
               mode={data.mode}
-              onJoin={(row) => slackImport.join(row.conversationId)}
+              onJoin={(row) => actions.join(row.conversationId)}
               onToggle={(row, enabled) =>
-                slackImport.setChannel({
+                actions.setChannel({
                   conversationId: row.conversationId,
                   enabled,
                 })

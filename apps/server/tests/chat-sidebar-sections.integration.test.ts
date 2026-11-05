@@ -62,15 +62,21 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
           {
             ...base,
             id: "chss_launch",
-            type: "standard",
+            type: "standard" as const,
             name: "Launch",
             position: 1,
           },
-          { ...base, id: "chss_stars", type: "stars", name: null, position: 0 },
+          {
+            ...base,
+            id: "chss_stars",
+            type: "stars" as const,
+            name: null,
+            position: 0,
+          },
           {
             ...base,
             id: "chss_channels",
-            type: "channels",
+            type: "channels" as const,
             name: null,
             position: 2,
           },
@@ -259,6 +265,50 @@ it.live(ChatApiHarness, 180_000)("chat sidebar sections", (it) => {
             ["channels", null, false, []],
             ["direct_messages", null, true, []],
           ],
+        });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "the latest snapshot's Slack filter and activity reach the sidebar, even with the same sections",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, memberId, workspaceId } =
+          yield* connectSlack("chat-sidebar-filter", "all");
+        const importPath = `/v1/chat/workspaces/${workspaceId}/sidebar-import`;
+        const put = (body: unknown) =>
+          call(importPath, { method: "PUT", body: JSON.stringify(body) });
+        const sidebar = () =>
+          Effect.map(
+            call(`/v1/chat/sidebar?workspaceId=${workspaceId}`),
+            (response) => ({
+              slackSidebar: response.body.slackSidebar,
+              activeAt: (
+                response.body.rows as readonly {
+                  activeAt: string | null;
+                  conversation: { id: string };
+                }[]
+              ).find(
+                (row) => row.conversation.id === conversationOf(SLACK.general)
+              )?.activeAt,
+            })
+          );
+        const older = { memberId, lastUpdated: 100, sections: [] };
+        const latestAt = "2030-01-01T00:00:00.000Z";
+
+        yield* put(older);
+        const withoutFilter = yield* sidebar();
+        yield* put({
+          ...older,
+          prefs: { filter: "unreads", hideMuted: true },
+          activity: [{ conversationId: SLACK.general, latestAt }],
+        });
+        const withFilter = yield* sidebar();
+
+        expect(withoutFilter.slackSidebar).toBeNull();
+        expect(withFilter).toEqual({
+          slackSidebar: { filter: "unreads", hideMuted: true },
+          activeAt: latestAt,
         });
       }).pipe(Effect.scoped)
   );

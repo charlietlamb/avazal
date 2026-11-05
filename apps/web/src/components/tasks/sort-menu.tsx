@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
-import { ArrowsDownUpIcon } from "@phosphor-icons/react";
+import { SortGlyph } from "@/components/tasks/sheet-icons";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TOOL } from "@/components/tasks/tool-class";
 import { clearSort, sortBy } from "@/tasks/view-edits";
@@ -20,9 +20,10 @@ export function SortMenu() {
       <DropdownMenuTrigger
         className={TOOL}
         data-active={sorted === undefined ? undefined : ""}
+        data-design="todo-tool"
       >
-        <ArrowsDownUpIcon />
-        {sorted?.name ?? "Sort"}
+        <SortGlyph />
+        Sort
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-52">
         {source.fields.map((field) => (

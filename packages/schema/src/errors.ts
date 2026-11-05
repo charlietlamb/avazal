@@ -56,7 +56,7 @@ export const CONNECT_RESULT_PATH = "/settings/mailboxes";
 
 export const CHAT_CONNECT_RESULT_PATH = "/chat";
 
-export const PERMISSIONS_RESULT_PATH = "/settings/sending-health";
+const PERMISSIONS_RESULT_PATH = "/settings/sending-health";
 
 export const ConnectFailure = Schema.Literal(
   "no_organization",

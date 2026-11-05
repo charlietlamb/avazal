@@ -68,13 +68,13 @@ export const labelAssignments = (
   ),
 ];
 
-const labelKey = (labels: readonly LabelProbability[]) =>
+type StoredLabels = readonly (typeof LabelProbability.Encoded)[];
+
+const labelKey = (labels: StoredLabels) =>
   labels
     .map(({ labelId, probability }) => `${labelId}:${Math.fround(probability)}`)
     .sort()
     .join(",");
 
-export const sameLabels = (
-  a: readonly LabelProbability[],
-  b: readonly LabelProbability[]
-) => labelKey(a) === labelKey(b);
+export const sameLabels = (a: StoredLabels, b: StoredLabels) =>
+  labelKey(a) === labelKey(b);

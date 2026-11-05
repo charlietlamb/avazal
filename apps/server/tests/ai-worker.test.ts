@@ -35,6 +35,7 @@ const lane = (
       { discard: true }
     ),
   send: () => Effect.void,
+  sendBatch: () => Effect.void,
 });
 
 const destroyed = Effect.die({ _tag: "KeyDestroyed", keyId: "key" });

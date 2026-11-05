@@ -62,11 +62,7 @@ export function MembersSection() {
           ) : null
         }
       </SettingsQueryState>
-      <InviteDialog
-        invite={actions.invite}
-        onClose={() => setInviting(false)}
-        open={inviting}
-      />
+      <InviteDialog onClose={() => setInviting(false)} open={inviting} />
     </SettingsSection>
   );
 }

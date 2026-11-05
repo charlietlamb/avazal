@@ -4,7 +4,7 @@ import { httpsUrl } from "./url";
 const SEARCH = /^#search\/rfc822msgid(?::|%3A)(.+)$/i;
 const THREAD = /\/([A-Za-z0-9]{16,})$/;
 
-export const bracketed = (messageId: string) => {
+const bracketed = (messageId: string) => {
   const bare = messageId.trim().replace(/^<|>$/g, "");
   return bare === "" ? null : `<${bare}>`;
 };

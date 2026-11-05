@@ -120,11 +120,14 @@ export type ThemePreference = typeof ThemePreference.Type;
 export const SidebarShow = Schema.Literal("all", "unreads", "active");
 export type SidebarShow = typeof SidebarShow.Type;
 
+export const SidebarFilter = Schema.Literal("slack", ...SidebarShow.literals);
+export type SidebarFilter = typeof SidebarFilter.Type;
+
 export const ClockTime = Schema.String.pipe(
   Schema.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)
 );
 
-export const ChatPreferences = Schema.Struct({
+const preferenceFields = {
   desktopNotifications: Schema.Boolean,
   notifyAbout: NotifyAbout,
   threadReplies: Schema.Boolean,
@@ -140,6 +143,13 @@ export const ChatPreferences = Schema.Struct({
   dmAvatars: Schema.Boolean,
   hideMuted: Schema.Boolean,
   sidebarShow: SidebarShow,
+};
+
+export const ChatPreferences = Schema.Struct({
+  ...preferenceFields,
+  sidebarFilter: Schema.optionalWith(SidebarFilter, {
+    default: () => "slack",
+  }),
 });
 export type ChatPreferences = typeof ChatPreferences.Type;
 
@@ -159,7 +169,10 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   dmAvatars: true,
   hideMuted: false,
   sidebarShow: "all",
+  sidebarFilter: "slack",
 };
 
-export const ChatPreferencesPatch = Schema.partial(ChatPreferences);
+export const ChatPreferencesPatch = Schema.partial(
+  Schema.Struct({ ...preferenceFields, sidebarFilter: SidebarFilter })
+);
 export type ChatPreferencesPatch = typeof ChatPreferencesPatch.Type;

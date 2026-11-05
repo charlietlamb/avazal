@@ -213,7 +213,7 @@ export const ClassifierLive = Layer.effect(
         })
       );
 
-    const fallback = (job: ClassifyJob) =>
+    const fallback = (job: ClassifyJob, reason: string) =>
       Effect.gen(function* () {
         const loaded = yield* store.facts(job.accountId, job.messageId);
         if (!loaded || (yield* store.classification(job.messageId))) {
@@ -234,14 +234,18 @@ export const ClassifierLive = Layer.effect(
           model: null,
           now: yield* DateTime.nowAsDate,
         });
-        yield* Effect.logWarning("model kept failing, stored fallback");
+        yield* Effect.logWarning("model kept failing, stored fallback").pipe(
+          Effect.annotateLogs({ reason })
+        );
         return "fallback" as const;
       });
 
     const classifyAttempt = (job: ClassifyJob, attempt: number) =>
       classify(job).pipe(
         Effect.catchTag("JevError", (error) =>
-          attempt < CLASSIFY_ATTEMPTS ? Effect.fail(error) : fallback(job)
+          attempt < CLASSIFY_ATTEMPTS
+            ? Effect.fail(error)
+            : fallback(job, error.reason)
         ),
         Effect.withSpan("Classifier.classifyAttempt"),
         Effect.annotateLogs({ messageId: job.messageId, attempt })

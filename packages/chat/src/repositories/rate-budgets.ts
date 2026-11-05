@@ -109,3 +109,11 @@ export const RateBudgetsLive = Layer.effect(
     return RateBudgets.of({ reserve, penalize });
   })
 );
+
+export const RateBudgetsUnlimited = Layer.succeed(
+  RateBudgets,
+  RateBudgets.of({
+    reserve: () => Effect.succeed(Duration.zero),
+    penalize: () => Effect.void,
+  })
+);

@@ -1,48 +1,61 @@
 import type { OrganizationRole } from "@avazal/schema/access/org-permissions";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { INLINE_ERRORS } from "@/errors/error-policy";
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { authClient, unwrap } from "@/lib/auth-client";
-import type { InviteRole } from "@/settings/member-access";
 import { fullOrganizationQuery } from "@/settings/settings-queries";
 
 export interface MemberActions {
-  readonly cancelInvite: (invitationId: string) => Promise<unknown>;
+  readonly cancelInvite: (invitationId: string) => void;
   readonly changeRole: (
     memberId: string,
     role: OrganizationRole
   ) => Promise<unknown>;
-  readonly invite: (email: string, role: InviteRole) => Promise<unknown>;
   readonly remove: (memberId: string) => Promise<unknown>;
 }
 
+const CANCEL_INVITE_KEY = [...fullOrganizationQuery.queryKey, "cancel-invite"];
+
+export const useRevokingInvites = (): ReadonlySet<string> =>
+  new Set(
+    useMutationState({
+      filters: { mutationKey: CANCEL_INVITE_KEY, status: "pending" },
+      select: (mutation) => String(mutation.state.variables),
+    })
+  );
+
 export function useMemberActions(): MemberActions {
   const queryClient = useQueryClient();
-  const refreshed = () =>
+  const onSettled = () =>
     queryClient.invalidateQueries({ queryKey: fullOrganizationQuery.queryKey });
-  const options = {
-    mutationFn: (run: () => Promise<unknown>) => run(),
-    onSettled: refreshed,
-  };
-  const toasted = useMutation(options);
-  const inline = useMutation({ ...options, meta: INLINE_ERRORS });
+  const cancelInvite = useMutation({
+    mutationKey: CANCEL_INVITE_KEY,
+    mutationFn: (invitationId: string) =>
+      unwrap(authClient.organization.cancelInvitation({ invitationId })),
+    onSettled,
+  });
+  const changeRole = useMutation({
+    mutationFn: ({
+      memberId,
+      role,
+    }: {
+      memberId: string;
+      role: OrganizationRole;
+    }) => unwrap(authClient.organization.updateMemberRole({ memberId, role })),
+    onSettled,
+  });
+  const remove = useMutation({
+    mutationFn: (memberId: string) =>
+      unwrap(
+        authClient.organization.removeMember({ memberIdOrEmail: memberId })
+      ),
+    onSettled,
+  });
   return {
-    invite: (email, role) =>
-      inline.mutateAsync(() =>
-        unwrap(authClient.organization.inviteMember({ email, role }))
-      ),
-    cancelInvite: (invitationId) =>
-      toasted.mutateAsync(() =>
-        unwrap(authClient.organization.cancelInvitation({ invitationId }))
-      ),
-    changeRole: (memberId, role) =>
-      toasted.mutateAsync(() =>
-        unwrap(authClient.organization.updateMemberRole({ memberId, role }))
-      ),
-    remove: (memberId) =>
-      toasted.mutateAsync(() =>
-        unwrap(
-          authClient.organization.removeMember({ memberIdOrEmail: memberId })
-        )
-      ),
+    cancelInvite: cancelInvite.mutate,
+    changeRole: (memberId, role) => changeRole.mutateAsync({ memberId, role }),
+    remove: remove.mutateAsync,
   };
 }

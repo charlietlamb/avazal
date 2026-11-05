@@ -19,7 +19,7 @@ const Upload = Schema.Struct({
   crop: Schema.optional(Crop),
 });
 
-export const profilePhotoDimensions = (bytes: Uint8Array, mime: string) => {
+const profilePhotoDimensions = (bytes: Uint8Array, mime: string) => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (
     mime === "image/png" &&

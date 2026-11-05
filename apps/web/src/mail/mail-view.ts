@@ -5,7 +5,7 @@ import type {
   SmartLabelId,
 } from "@avazal/schema/mail-ai";
 import { FOLDERS } from "@/mail/folders";
-import { INBOX_TABS } from "@/mail/tabs";
+import { INBOX_TABS, TAB_ORDER } from "@/mail/tabs";
 
 export interface TabView {
   readonly tab: InboxTab;
@@ -92,3 +92,8 @@ export const viewKey = (view: MailView) =>
     folder: (folder) => `folder:${folder}`,
     scheduled: () => "scheduled",
   });
+
+export const LISTED_VIEWS: readonly MailView[] = [
+  ...TAB_ORDER.map((tab) => ({ tab })),
+  { folder: "drafts" },
+];

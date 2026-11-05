@@ -1,6 +1,7 @@
 import type { FieldValue } from "@avazal/schema/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
+import { KeyHints } from "@/components/tasks/key-hints";
 import {
   type InputKind,
   parseValueInput,
@@ -9,17 +10,19 @@ import {
 } from "@/tasks/value-input";
 
 export function InlineEditor({
+  design,
   kind,
+  lane,
   onCancel,
   onSave,
-  placeholder,
   value,
   year,
 }: {
+  readonly design: string | undefined;
   readonly kind: InputKind;
+  readonly lane: string;
   readonly onCancel: () => void;
   readonly onSave: (value: FieldValue) => void;
-  readonly placeholder?: string;
   readonly value: FieldValue | undefined;
   readonly year: number;
 }) {
@@ -37,14 +40,18 @@ export function InlineEditor({
     onSave(next);
   };
   return (
-    <span className="flex h-full w-full p-1">
+    <span
+      className={cn(
+        lane,
+        "relative inset-ring inset-ring-ring",
+        invalid && "inset-ring-destructive/60"
+      )}
+      data-design={design}
+    >
       <input
         aria-invalid={invalid}
         autoFocus
-        className={cn(
-          "inset-ring inset-ring-ink-faint w-full min-w-0 rounded-item bg-raised px-2 text-ink text-label leading-4.5 shadow-popup outline-none",
-          invalid && "inset-ring-destructive/60"
-        )}
+        className="h-full w-full min-w-0 bg-transparent text-ink text-label leading-4.5 outline-none"
         defaultValue={valueInput(value)}
         inputMode={kind === "Number" ? "decimal" : undefined}
         onBlur={onCancel}
@@ -60,8 +67,8 @@ export function InlineEditor({
             onCancel();
           }
         }}
-        placeholder={placeholder}
       />
+      <KeyHints className="absolute top-full right-3 z-10 mt-2" save="Save" />
     </span>
   );
 }

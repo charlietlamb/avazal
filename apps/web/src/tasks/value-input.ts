@@ -23,7 +23,6 @@ const MONTHS = [
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MONTH = /^(\d{1,2})\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?$/i;
 const MONTH_DAY = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i;
-const DAY_MS = 86_400_000;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -46,11 +45,6 @@ const monthNumber = (name: string) => {
 export const isoDay = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-const shiftDay = (iso: string, days: number) =>
-  new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-
 export const parseTaskDate = (raw: string, year: number): string | null => {
   const text = raw.trim();
   const iso = ISO_DATE.exec(text);
@@ -71,23 +65,16 @@ export const parseTaskDate = (raw: string, year: number): string | null => {
     : isoOf(Number(parts.year ?? year), month, Number(parts.day));
 };
 
-const RELATIVE: readonly (readonly [number, string])[] = [
-  [0, "Today"],
-  [1, "Tomorrow"],
-  [-1, "Yesterday"],
-];
-
 export const formatTaskDate = (iso: string, today: string) => {
-  const relative = RELATIVE.find(([days]) => shiftDay(today, days) === iso);
-  if (relative) {
-    return relative[1];
+  if (iso === today) {
+    return "Today";
   }
   const match = ISO_DATE.exec(iso);
   if (!match) {
     return iso;
   }
-  const label = `${Number(match[3])} ${MONTHS[Number(match[2]) - 1] ?? ""}`;
-  return match[1] === today.slice(0, 4) ? label : `${label} ${match[1]}`;
+  const label = `${MONTHS[Number(match[2]) - 1] ?? ""} ${Number(match[3])}`;
+  return match[1] === today.slice(0, 4) ? label : `${label}, ${match[1]}`;
 };
 
 export type InputKind = Extract<FieldKind, "Text" | "Date" | "Number" | "Link">;

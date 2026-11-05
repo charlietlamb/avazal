@@ -7,7 +7,9 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { LinkInline } from "@/components/chat/rich/link-inline";
+import type { CellPlace } from "@/components/tasks/cell-look";
 import { ChoiceView } from "@/components/tasks/choice-view";
+import { MessageRefs } from "@/components/tasks/message-refs";
 import { PeopleView } from "@/components/tasks/people-view";
 import { RichLine } from "@/components/tasks/rich-line";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
@@ -15,6 +17,8 @@ import { formatTaskDate } from "@/tasks/value-input";
 
 export interface FieldViewContext {
   readonly done: boolean;
+  readonly faint: boolean;
+  readonly place: CellPlace;
   readonly today: string;
 }
 
@@ -24,22 +28,35 @@ type Render = (
   context: FieldViewContext
 ) => ReactNode;
 
-const VALUE = "truncate text-ink-body text-label";
 const RATING_STAR = "★";
 
-const numberView: Render = (value, field) =>
+const valueClass = (faint: boolean, ...rest: (string | false)[]) =>
+  cn(
+    "truncate text-label leading-4.5",
+    faint ? "text-ink-faint" : "text-ink-body",
+    ...rest
+  );
+
+const numberView: Render = (value, field, { faint }) =>
   value._tag === "Number" ? (
     <span
-      className={cn(VALUE, "tabular-nums", field.system && "text-ink-muted")}
+      className={valueClass(
+        faint,
+        "tabular-nums",
+        field.system && !faint && "text-ink-muted"
+      )}
     >
       {value.value.toLocaleString()}
     </span>
   ) : null;
 
-const textView: Render = (value, field) =>
+const textView: Render = (value, field, { faint }) =>
   value._tag === "Text" ? (
     <RichLine
-      className={cn(VALUE, field.role === "title" && "text-ink")}
+      className={valueClass(
+        faint,
+        field.role === "title" && !faint && "text-ink"
+      )}
       rich={value.rich}
     />
   ) : null;
@@ -48,30 +65,51 @@ const linkView = (url: string) => (
   <LinkInline inline={{ _tag: "Link", url }} key={url} />
 );
 
-const VIEWS: Readonly<Record<FieldKind, Render>> = {
-  Text: textView,
-  Unknown: textView,
-  Number: numberView,
-  Choice: (value, field) =>
-    value._tag === "Choices" && field.type._tag === "Choice" ? (
-      <ChoiceView ids={value.ids} type={field.type} />
-    ) : null,
-  Person: (value, field) =>
-    value._tag === "People" ? (
-      <PeopleView ids={value.ids} muted={field.system} />
-    ) : null,
-  Date: (value, field, { done, today }) =>
-    value._tag === "Date" ? (
+const dateView: Render = (value, field, { done, faint, today }) => {
+  if (value._tag !== "Date") {
+    return null;
+  }
+  const overdue = !(done || field.system) && value.date < today;
+  return (
+    <>
+      {overdue ? (
+        <span
+          aria-label="Overdue"
+          className="size-1.5 shrink-0 rounded-full bg-attention"
+          data-design="todo-overdue"
+          role="img"
+        />
+      ) : null}
       <span
-        className={cn(
-          VALUE,
-          field.system && "text-ink-muted",
-          !(done || field.system) && value.date < today && "text-attention"
+        className={valueClass(
+          faint,
+          field.system && !faint && "text-ink-muted"
         )}
       >
         {formatTaskDate(value.date, today)}
       </span>
+    </>
+  );
+};
+
+const VIEWS: Readonly<Record<FieldKind, Render>> = {
+  Text: textView,
+  Unknown: textView,
+  Number: numberView,
+  Choice: (value, field, { faint }) =>
+    value._tag === "Choices" && field.type._tag === "Choice" ? (
+      <ChoiceView done={faint} ids={value.ids} type={field.type} />
     ) : null,
+  Person: (value, field, { faint, place }) =>
+    value._tag === "People" ? (
+      <PeopleView
+        done={faint}
+        ids={value.ids}
+        muted={field.system}
+        place={place}
+      />
+    ) : null,
+  Date: dateView,
   Checkbox: (value) => (
     <TaskCheckbox checked={value._tag === "Checkbox" && value.checked} />
   ),
@@ -84,16 +122,14 @@ const VIEWS: Readonly<Record<FieldKind, Render>> = {
         </span>
       </span>
     ) : null,
-  Vote: (value) =>
+  Vote: (value, _field, { faint }) =>
     value._tag === "Number" ? (
-      <span className={cn(VALUE, "tabular-nums")}>▲ {value.value}</span>
+      <span className={valueClass(faint, "tabular-nums")}>▲ {value.value}</span>
     ) : null,
   Link: (value) => (value._tag === "Link" ? linkView(value.url) : null),
-  Ref: (value) =>
+  Ref: (value, _field, { faint }) =>
     value._tag === "Refs" ? (
-      <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-        {value.refs.map((ref) => linkView(ref.url))}
-      </span>
+      <MessageRefs done={faint} refs={value.refs} />
     ) : null,
 };
 

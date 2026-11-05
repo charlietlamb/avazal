@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshCalendar } from "@/calendar/calendar-queries";
 import { CONTACTS_KEY } from "@/contacts/contacts-api";
-import { connectMailEvents, reconnectDelay } from "@/mail/mail-event-source";
+import { connectEventStream, reconnectDelay } from "@/lib/event-stream";
 import { mailFeed } from "@/mail/mail-feed";
 import { mailRefresher } from "@/mail/refresh-after-actions";
 
@@ -36,14 +36,16 @@ export function useMailEvents() {
         retries += 1;
       }
     };
-    const close = connectMailEvents({
+    const close = connectEventStream({
       create: () => {
         connectedAt = Date.now();
         return new EventSource("/v1/mail/events");
       },
-      onCalendarChanged: () => refreshCalendar(queryClient),
-      onContactsChanged: () =>
-        queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
+      listeners: {
+        "calendar.changed": () => refreshCalendar(queryClient),
+        "contacts.changed": () =>
+          queryClient.invalidateQueries({ queryKey: CONTACTS_KEY }),
+      },
       onOpen: () => {
         refresh(connectedAt);
         resume();
