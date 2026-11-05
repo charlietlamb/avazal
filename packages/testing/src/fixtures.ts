@@ -22,61 +22,51 @@ const seeded = (
     role,
   });
 
+const EPOCH = new Date(0);
+
+const insertMembership = (
+  organizationId: string,
+  slug: string,
+  role: OrganizationRole
+) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const userId = `user_${slug}`;
+    const memberId = `member_${slug}`;
+    yield* Effect.promise(async () => {
+      await db.insert(user).values({
+        id: userId,
+        name: slug,
+        email: `${slug}@example.com`,
+        emailVerified: true,
+        createdAt: EPOCH,
+        updatedAt: EPOCH,
+      });
+      await db.insert(member).values({
+        id: memberId,
+        organizationId,
+        userId,
+        role,
+        createdAt: EPOCH,
+      });
+    });
+    return seeded(organizationId, userId, memberId, role);
+  });
+
 export const seedOrganization = (slug: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const createdAt = new Date(0);
-    const userId = `user_${slug}`;
     const organizationId = `org_${slug}`;
-    const memberId = `member_${slug}`;
-    yield* Effect.promise(async () => {
-      await db.insert(user).values({
-        id: userId,
-        name: slug,
-        email: `${slug}@example.com`,
-        emailVerified: true,
-        createdAt,
-        updatedAt: createdAt,
-      });
-      await db
+    yield* Effect.promise(() =>
+      db
         .insert(organization)
-        .values({ id: organizationId, name: slug, slug, createdAt });
-      await db.insert(member).values({
-        id: memberId,
-        organizationId,
-        userId,
-        role: "owner",
-        createdAt,
-      });
-    });
-    return seeded(organizationId, userId, memberId, "owner");
+        .values({ id: organizationId, name: slug, slug, createdAt: EPOCH })
+    );
+    return yield* insertMembership(organizationId, slug, "owner");
   });
 
 export const seedMember = (organizationId: string, slug: string) =>
-  Effect.gen(function* () {
-    const db = yield* Database;
-    const createdAt = new Date(0);
-    const userId = `user_${slug}`;
-    const memberId = `member_${slug}`;
-    yield* Effect.promise(async () => {
-      await db.insert(user).values({
-        id: userId,
-        name: slug,
-        email: `${slug}@example.com`,
-        emailVerified: true,
-        createdAt,
-        updatedAt: createdAt,
-      });
-      await db.insert(member).values({
-        id: memberId,
-        organizationId,
-        userId,
-        role: "member",
-        createdAt,
-      });
-    });
-    return seeded(organizationId, userId, memberId, "member");
-  });
+  insertMembership(organizationId, slug, "member");
 
 export interface MailAccountSeed {
   readonly at?: Date;
