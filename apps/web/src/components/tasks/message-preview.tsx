@@ -4,6 +4,8 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from "@avazal/ui/components/preview-card";
+import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { repliesQuery } from "@/chat/chat-queries";
@@ -35,7 +37,7 @@ export function MessagePreview({
       {ready ? (
         <PreviewCardContent
           align="start"
-          className="p-0"
+          className={cn(FLOATING_SURFACE, "rounded-md p-0")}
           data-design="todo-message-preview"
           side="bottom"
           sideOffset={4}
