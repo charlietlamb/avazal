@@ -3,7 +3,7 @@ import type { ConversationId } from "@avazal/schema/chat-ids";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import {
   conversationTitle,
   conversationWithId,
@@ -87,50 +87,47 @@ export function useChatNotifications({
   const { preferences } = useChatPreferences();
   const since = useRef(new Date());
   const seen = useRef(new Set<string>());
-  const latest = useRef({ directory, muted, preferences, view });
-  latest.current = { directory, muted, preferences, view };
   const { workspaceId } = directory;
+
+  const show = (decision: NoticeDecision) => {
+    const members = directory.members;
+    const { message } = decision;
+    const notice = noticeText({
+      author: speakerOf(message.author, members).name,
+      place: placeOf(directory, members, message.conversationId),
+      preview: shortcodeText(plainText(message.content)),
+      reason: decision.reason,
+      showPreview: preferences.showPreview,
+    });
+    const link = chatViewLink(router, {
+      kind: "conversation",
+      conversationId: message.conversationId,
+      threadId: decision.threadRootId,
+    });
+    chatNotifier().show(
+      { id: message.id, path: link.path, ...notice },
+      link.open
+    );
+  };
+  const evaluate = useEffectEvent((candidates: readonly NoticeCandidate[]) => {
+    const context: NotifyContext = {
+      focused: focusedPlace(view),
+      me: directory.me,
+      muted,
+      prefs: preferences,
+      seen: seen.current,
+      since: since.current,
+    };
+    for (const decision of noticesFor(candidates, context)) {
+      seen.current.add(decision.message.id);
+      show(decision);
+    }
+  });
 
   useEffect(() => {
     if (workspaceId === null) {
       return;
     }
-    const show = (decision: NoticeDecision) => {
-      const current = latest.current;
-      const members = current.directory.members;
-      const { message } = decision;
-      const notice = noticeText({
-        author: speakerOf(message.author, members).name,
-        place: placeOf(current.directory, members, message.conversationId),
-        preview: shortcodeText(plainText(message.content)),
-        reason: decision.reason,
-        showPreview: current.preferences.showPreview,
-      });
-      const link = chatViewLink(router, {
-        kind: "conversation",
-        conversationId: message.conversationId,
-        threadId: decision.threadRootId,
-      });
-      chatNotifier().show(
-        { id: message.id, path: link.path, ...notice },
-        link.open
-      );
-    };
-    const evaluate = (candidates: readonly NoticeCandidate[]) => {
-      const current = latest.current;
-      const context: NotifyContext = {
-        focused: focusedPlace(current.view),
-        me: current.directory.me,
-        muted: current.muted,
-        prefs: current.preferences,
-        seen: seen.current,
-        since: since.current,
-      };
-      for (const decision of noticesFor(candidates, context)) {
-        seen.current.add(decision.message.id);
-        show(decision);
-      }
-    };
     return queryClient.getQueryCache().subscribe((event) => {
       if (
         event.type === "updated" &&
@@ -140,5 +137,5 @@ export function useChatNotifications({
         evaluate(candidatesIn(event.query.queryKey, event.query.state.data));
       }
     });
-  }, [router, queryClient, workspaceId]);
+  }, [queryClient, workspaceId]);
 }

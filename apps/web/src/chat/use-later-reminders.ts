@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Schema } from "effect";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { speakerOf } from "@/chat/chat-directory";
 import { showChatReminder } from "@/chat/chat-toasts";
 import { chatViewLink } from "@/chat/chat-view-link";
@@ -27,51 +27,46 @@ export function useLaterReminders() {
   const { preferences } = useChatPreferences();
   const later = useQuery(laterQuery(workspaceId, "in_progress", backend));
   const fired = useRef<Set<string> | null>(null);
-  const latest = useRef({
-    items: later.data?.items ?? [],
-    members,
-    preferences,
+  const items = later.data?.items ?? [];
+
+  const check = useEffectEvent(() => {
+    fired.current ??= new Set(firedStore.read());
+    const due = dueReminders(items, new Date(), fired.current);
+    if (due.length === 0) {
+      return;
+    }
+    for (const item of due) {
+      fired.current.add(reminderId(item));
+      const author =
+        item.message === null
+          ? "a message"
+          : speakerOf(item.message.author, members).name;
+      const title = `Reminder: ${author}`;
+      const body = laterPreview(item.message);
+      const link = chatViewLink(router, {
+        kind: "conversation",
+        conversationId: item.conversationId,
+        threadId: null,
+      });
+      const notifier = chatNotifier();
+      if (
+        preferences.desktopNotifications &&
+        notifier.permission() === "granted"
+      ) {
+        notifier.show(
+          { id: reminderId(item), path: link.path, title, body },
+          link.open
+        );
+      } else {
+        showChatReminder(reminderId(item), author, body, link.open);
+      }
+    }
+    firedStore.write([...fired.current].slice(-FIRED_LIMIT));
   });
-  latest.current = { items: later.data?.items ?? [], members, preferences };
 
   useEffect(() => {
-    const check = () => {
-      fired.current ??= new Set(firedStore.read());
-      const current = latest.current;
-      const due = dueReminders(current.items, new Date(), fired.current);
-      if (due.length === 0) {
-        return;
-      }
-      for (const item of due) {
-        fired.current.add(reminderId(item));
-        const author =
-          item.message === null
-            ? "a message"
-            : speakerOf(item.message.author, current.members).name;
-        const title = `Reminder: ${author}`;
-        const body = laterPreview(item.message);
-        const link = chatViewLink(router, {
-          kind: "conversation",
-          conversationId: item.conversationId,
-          threadId: null,
-        });
-        const notifier = chatNotifier();
-        if (
-          current.preferences.desktopNotifications &&
-          notifier.permission() === "granted"
-        ) {
-          notifier.show(
-            { id: reminderId(item), path: link.path, title, body },
-            link.open
-          );
-        } else {
-          showChatReminder(reminderId(item), author, body, link.open);
-        }
-      }
-      firedStore.write([...fired.current].slice(-FIRED_LIMIT));
-    };
     check();
     const timer = setInterval(check, CHECK_MS);
     return () => clearInterval(timer);
-  }, [router]);
+  }, []);
 }
