@@ -5,7 +5,6 @@ export interface SlackConfigShape {
   readonly appId: Option.Option<string>;
   readonly appListed: boolean;
   readonly appToken: Option.Option<Redacted.Redacted>;
-  readonly botToken: Option.Option<Redacted.Redacted>;
   readonly canvasRichWrites: boolean;
   readonly signingSecret: Option.Option<Redacted.Redacted>;
   readonly socketMode: boolean;
@@ -34,7 +33,6 @@ export const SlackConfigLive = Layer.effect(
       Config.withDefault(false)
     ),
     appToken: nonEmpty("SLACK_APP_TOKEN"),
-    botToken: nonEmpty("SLACK_BOT_TOKEN"),
     canvasRichWrites: Config.boolean("SLACK_CANVAS_RICH_WRITES").pipe(
       Config.withDefault(false)
     ),

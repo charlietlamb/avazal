@@ -59,7 +59,6 @@ const slackConfig = (listed: boolean) =>
       appListed: listed,
       canvasRichWrites: true,
       appToken: Option.none(),
-      botToken: Option.none(),
       signingSecret: Option.some(Redacted.make(SIGNING_SECRET)),
       socketMode: false,
     }))

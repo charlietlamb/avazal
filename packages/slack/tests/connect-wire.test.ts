@@ -26,7 +26,6 @@ test("Connect decline uses documented GET without credentials in URL and never r
           appListed: true,
           canvasRichWrites: true,
           appToken: Option.none(),
-          botToken: Option.none(),
           signingSecret: Option.none(),
           socketMode: false,
         }),

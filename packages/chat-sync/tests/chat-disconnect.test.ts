@@ -123,7 +123,6 @@ const Config = Layer.effect(
     appListed: true,
     canvasRichWrites: true,
     appToken: Option.none(),
-    botToken: Option.none(),
     signingSecret: Option.none(),
     socketMode: false,
   }))

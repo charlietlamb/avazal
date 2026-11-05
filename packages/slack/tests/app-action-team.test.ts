@@ -5,7 +5,7 @@ import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { SlackConfig } from "../src/config";
 import { makeSlackProvider } from "../src/slack-provider";
 import { SlackWireLive } from "../src/wire";
@@ -14,14 +14,12 @@ const Config = Layer.effect(
   SlackConfig,
   Effect.gen(function* () {
     const fake = yield* SlackFake;
-    const botToken = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
     return {
       apiUrl: fake.apiUrl,
       appId: Option.some("A0FAKEAPP"),
       appListed: true,
       canvasRichWrites: true,
       appToken: Option.none(),
-      botToken: Option.some(Redacted.make(botToken)),
       signingSecret: Option.none(),
       socketMode: false,
     };

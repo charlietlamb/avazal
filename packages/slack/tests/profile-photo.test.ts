@@ -39,7 +39,6 @@ const withServer = async (
           appListed: true,
           canvasRichWrites: true,
           appToken: Option.none(),
-          botToken: Option.none(),
           signingSecret: Option.none(),
           socketMode: false,
         }),

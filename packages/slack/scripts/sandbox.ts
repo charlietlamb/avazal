@@ -22,7 +22,6 @@ export const SandboxConfig = Layer.succeed(SlackConfig, {
   appListed: false,
   canvasRichWrites: true,
   appToken: Option.none(),
-  botToken: Option.none(),
   signingSecret: Option.none(),
   socketMode: false,
 });

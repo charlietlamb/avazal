@@ -91,14 +91,13 @@ const SlackConfigs = Layer.effect(
   SlackConfig,
   Effect.gen(function* () {
     const fake = yield* SlackFake;
-    const botToken = yield* fake.grantBotToken(TEST_APP_ID, TEST_BOT_USER);
+    yield* fake.grantBotToken(TEST_APP_ID, TEST_BOT_USER);
     return {
       apiUrl: fake.apiUrl,
       appId: Option.some(TEST_APP_ID),
       appListed: true,
       canvasRichWrites: true,
       appToken: Option.none(),
-      botToken: Option.some(Redacted.make(botToken)),
       signingSecret: Option.some(Redacted.make(TEST_SLACK_SIGNING_SECRET)),
       socketMode: false,
     };

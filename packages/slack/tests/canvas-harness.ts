@@ -16,7 +16,6 @@ const config = (canvasRichWrites: boolean) =>
       appListed: true,
       canvasRichWrites,
       appToken: Option.none(),
-      botToken: Option.none(),
       signingSecret: Option.none(),
       socketMode: false,
     }))
