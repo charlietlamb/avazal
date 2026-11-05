@@ -4,8 +4,17 @@ import { EMOJI_CATEGORIES, searchEmojiNames } from "@/chat/emoji-search";
 import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { nextEmojiIndex } from "@/components/chat/emoji-grid-nav";
 import { useStoredValue } from "@/lib/use-stored-value";
-export const EMOJI_TONES = [undefined, 2, 3, 4, 5, 6];
+export const EMOJI_TONES = [
+  { tone: undefined, label: "No skin tone" },
+  { tone: 2, label: "Light" },
+  { tone: 3, label: "Medium-light" },
+  { tone: 4, label: "Medium" },
+  { tone: 5, label: "Medium-dark" },
+  { tone: 6, label: "Dark" },
+] as const;
+
 export function useEmojiPicker(onPick: (name: string) => void) {
   const { capabilities, emoji, workspaceName } = useChatDirectory();
   const open = useOpenLink();
@@ -18,8 +27,8 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     ""
   );
   const tone = EMOJI_TONES.find(
-    (candidate) => String(candidate) === storedTone
-  );
+    (candidate) => String(candidate.tone) === storedTone
+  )?.tone;
   const grid = useRef<HTMLFieldSetElement>(null);
   const custom = capabilities?.customEmoji ? [...emoji.keys()] : [];
   const needle = query
@@ -40,7 +49,7 @@ export function useEmojiPicker(onPick: (name: string) => void) {
             ...searchEmojiNames(query),
           ]),
         ];
-  const sections =
+  const listed =
     category === "search" && needle !== ""
       ? [{ label: "Search results", names: search }]
       : [
@@ -59,7 +68,13 @@ export function useEmojiPicker(onPick: (name: string) => void) {
                 : (selected?.names ?? EMOJI_CATEGORIES[0]?.names ?? []),
           },
         ];
-  const names = sections.flatMap((section) => section.names);
+  const sections = listed.map((section, index) => ({
+    ...section,
+    start: listed
+      .slice(0, index)
+      .reduce((count, item) => count + item.names.length, 0),
+  }));
+  const names = listed.flatMap((section) => section.names);
   const shown =
     highlighted !== null && names.includes(highlighted)
       ? highlighted
@@ -70,20 +85,15 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     onPick(value);
   };
   const move = (event: KeyboardEvent, index: number) => {
-    const offsets: Readonly<Record<string, number>> = {
-      ArrowRight: 1,
-      ArrowLeft: -1,
-      ArrowDown: 9,
-      ArrowUp: -9,
-      Home: -index,
-      End: names.length - index - 1,
-    };
-    const offset = offsets[event.key];
-    if (offset === undefined) {
+    const next = nextEmojiIndex(
+      listed.map((section) => section.names.length),
+      index,
+      event.key
+    );
+    if (next === null) {
       return;
     }
     event.preventDefault();
-    const next = Math.max(0, Math.min(names.length - 1, index + offset));
     grid.current?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
   };
   return {

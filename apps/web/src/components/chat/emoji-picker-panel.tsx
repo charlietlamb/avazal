@@ -6,6 +6,7 @@ import {
   FlagIcon,
   FootballIcon,
   HamburgerIcon,
+  type Icon,
   LeafIcon,
   LightbulbIcon,
   MagnifyingGlassIcon,
@@ -21,24 +22,16 @@ import {
   useEmojiPicker,
 } from "@/components/chat/use-emoji-picker";
 
-const ICONS = [
-  SmileyIcon,
-  LeafIcon,
-  HamburgerIcon,
-  AirplaneIcon,
-  FootballIcon,
-  LightbulbIcon,
-  PeaceIcon,
-  FlagIcon,
-];
-const TONE_LABELS = [
-  "No skin tone",
-  "Light",
-  "Medium-light",
-  "Medium",
-  "Medium-dark",
-  "Dark",
-];
+const ICONS: Readonly<Record<string, Icon>> = {
+  people: SmileyIcon,
+  nature: LeafIcon,
+  food: HamburgerIcon,
+  travel: AirplaneIcon,
+  activity: FootballIcon,
+  objects: LightbulbIcon,
+  symbols: PeaceIcon,
+  flags: FlagIcon,
+};
 
 export function EmojiPickerPanel({
   onPick,
@@ -78,9 +71,9 @@ export function EmojiPickerPanel({
       >
         {[
           { name: "search", label: "Search", Icon: MagnifyingGlassIcon },
-          ...EMOJI_CATEGORIES.map((item, index) => ({
+          ...EMOJI_CATEGORIES.map((item) => ({
             ...item,
-            Icon: ICONS[index] ?? SmileyIcon,
+            Icon: ICONS[item.name] ?? SmileyIcon,
           })),
           { name: "custom", label: "Custom", Icon: SlackLogoIcon },
         ].map(({ name, label, Icon }) => (
@@ -132,7 +125,7 @@ export function EmojiPickerPanel({
         key={`${category}:${query}`}
         ref={grid}
       >
-        {sections.map((section, sectionIndex) => (
+        {sections.map((section) => (
           <Fragment key={section.label}>
             <h3 className="sticky top-0 bg-popover font-bold text-[13px] text-ink-secondary leading-[26px]">
               {section.label}
@@ -148,18 +141,7 @@ export function EmojiPickerPanel({
                     key={name}
                     onClick={() => pick(name)}
                     onFocus={() => setHighlighted(name)}
-                    onKeyDown={(event) =>
-                      move(
-                        event,
-                        index +
-                          sections
-                            .slice(0, sectionIndex)
-                            .reduce(
-                              (count, item) => count + item.names.length,
-                              0
-                            )
-                      )
-                    }
+                    onKeyDown={(event) => move(event, section.start + index)}
                     tabIndex={name === shown ? 0 : -1}
                     type="button"
                   >
@@ -197,19 +179,21 @@ export function EmojiPickerPanel({
             aria-label="Skin tone"
             className={cn(FLOATING_BAR, "absolute right-2 bottom-12 h-auto")}
           >
-            {EMOJI_TONES.map((candidate, index) => (
+            {EMOJI_TONES.map((candidate) => (
               <button
-                aria-label={TONE_LABELS[index]}
-                aria-pressed={tone === candidate}
+                aria-label={candidate.label}
+                aria-pressed={tone === candidate.tone}
                 className={cn(FLOATING_BAR_BUTTON, "size-8 text-xl")}
-                key={TONE_LABELS[index]}
+                key={candidate.label}
                 onClick={() => {
-                  store(candidate === undefined ? "" : String(candidate));
+                  store(
+                    candidate.tone === undefined ? "" : String(candidate.tone)
+                  );
                   setChoosingTone(false);
                 }}
                 type="button"
               >
-                <EmojiGlyph name="raised_hand" skinTone={candidate} />
+                <EmojiGlyph name="raised_hand" skinTone={candidate.tone} />
               </button>
             ))}
           </fieldset>
