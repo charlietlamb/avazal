@@ -11,6 +11,7 @@ import type {
   DialogState,
 } from "@/components/dev/chat-dialog-scenes";
 import {
+  BARE_STATES,
   CHAT_FIXTURE_NOW,
   CHAT_FIXTURE_TABS,
   type ChatFixtureState,
@@ -59,6 +60,7 @@ export function ChatPreview({
     CHAT_FIXTURE_NOW
   );
   const data = preview.data;
+  const showToolbar = composer !== null || !BARE_STATES.has(state);
   return (
     <SavedPreview scene={scene} state={state}>
       <SurfacesPreview brokenImages={state === "image-error"} scene={surface}>
@@ -85,12 +87,7 @@ export function ChatPreview({
               )}
             </ChatScreen>
             {composer === "editing" ? <EditingPreview data={data} /> : null}
-            {(state === "design" ||
-              state === "paper" ||
-              state === "channel-empty" ||
-              state === "types" ||
-              state === "image-error") &&
-            composer === null ? null : (
+            {showToolbar ? (
               <ChatPreviewToolbar
                 composer={composer}
                 state={state}
@@ -100,7 +97,7 @@ export function ChatPreview({
                   )?.id ?? null
                 }
               />
-            )}
+            ) : null}
           </ChatWriteContext>
         </DirectoryBackendContext>
       </SurfacesPreview>

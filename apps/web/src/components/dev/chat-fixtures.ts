@@ -55,6 +55,13 @@ export const CHAT_FIXTURE_STATES = [
   "error",
 ] as const;
 export type ChatFixtureState = (typeof CHAT_FIXTURE_STATES)[number];
+export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
+  "design",
+  "paper",
+  "channel-empty",
+  "types",
+  "image-error",
+]);
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
