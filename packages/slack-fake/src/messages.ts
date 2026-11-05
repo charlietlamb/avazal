@@ -1,3 +1,4 @@
+import type { EventCallback } from "@avazal/slack/events";
 import { SlackError } from "./params";
 import { channelTypeOf, richTextBlocks } from "./render";
 import {
@@ -13,7 +14,7 @@ import {
 } from "./workspace-state";
 
 export interface FakeEvent {
-  readonly event: JsonObject;
+  readonly event: (typeof EventCallback.Encoded)["event"];
   readonly userIds: readonly string[];
 }
 
@@ -98,7 +99,7 @@ const refreshRoot = (conversation: FakeConversation, rootTs: string) => {
 const changed = (
   workspace: WorkspaceState,
   conversation: FakeConversation,
-  event: JsonObject
+  event: FakeEvent["event"]
 ): FakeEvent => ({
   event: {
     ...event,

@@ -1,14 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type CanvasSnapshot,
+  verifiesCanvas,
+} from "@avazal/slack/canvas-contract";
+import live from "@avazal/slack/canvas-live";
+import {
+  canvasWriteIssue,
+  slackEditMarkdown,
+} from "@avazal/slack/canvas-profile";
+import {
   canvasEditError,
   storedCanvasMarkdown,
 } from "@avazal/slack-fake/canvas-markdown";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import { type CanvasSnapshot, verifiesCanvas } from "../src/canvas-contract";
-import { canvasWriteIssue, slackEditMarkdown } from "../src/canvas-profile";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
-import live from "./fixtures/canvas-live.json";
 
 interface SlackResult {
   readonly error?: string;

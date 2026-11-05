@@ -1,3 +1,5 @@
+import type { SlackMessage } from "@avazal/slack/message";
+import type { UserInfo } from "@avazal/slack/responses";
 import type { FakeAgentInput, FakeAppMention } from "./agents";
 import { SlackError } from "./params";
 import type { SurfaceState } from "./surfaces";
@@ -11,31 +13,27 @@ export interface FakeTeam {
   readonly name: string;
 }
 
-interface SlackReactionJson {
-  readonly count: number;
-  readonly name: string;
+type SlackMessageEncoded = typeof SlackMessage.Encoded;
+type SlackReactionEncoded = NonNullable<
+  SlackMessageEncoded["reactions"]
+>[number];
+type SlackUserEncoded = (typeof UserInfo.Encoded)["user"];
+
+interface SlackReactionJson extends SlackReactionEncoded {
   readonly users: readonly string[];
 }
 
-export interface SlackMessageJson {
+export interface SlackMessageJson extends SlackMessageEncoded {
   readonly edited?: { readonly ts: string; readonly user: string };
-  readonly latest_reply?: string;
   readonly reactions?: readonly SlackReactionJson[];
-  readonly reply_count?: number;
-  readonly reply_users?: readonly string[];
-  readonly reply_users_count?: number;
-  readonly subtype?: string;
   readonly text: string;
-  readonly thread_ts?: string;
-  readonly ts: string;
   readonly type: "message";
-  readonly user?: string;
   readonly [key: string]: unknown;
 }
 
-export interface SlackUserJson {
-  readonly id: string;
+export interface SlackUserJson extends SlackUserEncoded {
   readonly name: string;
+  readonly profile?: SlackUserEncoded["profile"] & JsonObject;
   readonly [key: string]: unknown;
 }
 

@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@avazal/fake-server": "workspace:*",
+    "@avazal/slack": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

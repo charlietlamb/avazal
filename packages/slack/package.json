@@ -38,7 +38,11 @@
     "./session-identity": "./src/session-identity.ts",
     "./surfaces": "./src/schemas/surfaces.ts",
     "./list-views": "./src/schemas/list-views.ts",
-    "./list-view-writes": "./src/mapping/list-view-writes.ts"
+    "./list-view-writes": "./src/mapping/list-view-writes.ts",
+    "./canvas-profile": "./src/canvas-profile.ts",
+    "./slack-session": "./src/slack-session.ts",
+    "./canvas-live": "./tests/fixtures/canvas-live.json",
+    "./events": "./src/schemas/events.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -60,7 +64,6 @@
   },
   "devDependencies": {
     "@avazal/chat-fixtures": "workspace:*",
-    "@avazal/slack-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

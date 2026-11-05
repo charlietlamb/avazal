@@ -1,21 +1,25 @@
-import { createHmac } from "node:crypto";
+import type { EventCallback } from "@avazal/slack/events";
+import { signBody } from "@avazal/slack/signature";
 import type { DeliveryTarget, FakeState } from "./fake-state";
 import type { FakeEvent } from "./messages";
 import { pushOverSocket, type SocketRetry } from "./socket";
-import { type JsonObject, nextSequence } from "./workspace-state";
+import { nextSequence } from "./workspace-state";
 
-interface Authorization {
+type EventCallbackJson = typeof EventCallback.Encoded;
+
+type Authorization = NonNullable<
+  EventCallbackJson["authorizations"]
+>[number] & {
   readonly enterprise_id: null;
   readonly is_bot: false;
   readonly is_enterprise_install: false;
   readonly team_id: string;
-  readonly user_id: string;
-}
+};
 
-export interface Envelope {
+export interface Envelope extends EventCallbackJson {
   readonly api_app_id: string;
   readonly authorizations: readonly Authorization[];
-  readonly event: JsonObject;
+  readonly event: FakeEvent["event"];
   readonly event_context: string;
   readonly event_id: string;
   readonly event_time: number;
@@ -57,9 +61,6 @@ export const buildEnvelope = (
   };
 };
 
-const signatureOf = (signingSecret: string, timestamp: string, body: string) =>
-  `v0=${createHmac("sha256", signingSecret).update(`v0:${timestamp}:${body}`).digest("hex")}`;
-
 const postToWebhook = async (
   target: DeliveryTarget,
   envelope: Envelope,
@@ -71,7 +72,7 @@ const postToWebhook = async (
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "x-slack-request-timestamp": timestamp,
-    "x-slack-signature": signatureOf(target.signingSecret, timestamp, body),
+    "x-slack-signature": signBody(target.signingSecret, timestamp, body),
   };
   if (retry.retryNum !== undefined) {
     headers["x-slack-retry-num"] = String(retry.retryNum);

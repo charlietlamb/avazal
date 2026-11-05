@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
+import { verifiesCanvas } from "@avazal/slack/canvas-contract";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import { verifiesCanvas } from "../src/canvas-contract";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
 
 const UNWRITABLE = /<!subteam|slack_date:/;

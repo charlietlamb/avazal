@@ -1,5 +1,10 @@
 import { expect } from "bun:test";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
+import { AuthTest } from "@avazal/slack/auth-test";
+import { SlackConfig } from "@avazal/slack/config";
+import { MessagePage, PostedMessage } from "@avazal/slack/responses";
+import { runSocketMode } from "@avazal/slack/socket-mode";
+import { SlackWire, SlackWireLive } from "@avazal/slack/wire";
 import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
@@ -14,11 +19,6 @@ import {
   Redacted,
   Ref,
 } from "effect";
-import { SlackConfig } from "../src/config";
-import { AuthTest } from "../src/schemas/auth-test";
-import { MessagePage, PostedMessage } from "../src/schemas/responses";
-import { runSocketMode } from "../src/socket-mode";
-import { SlackWire, SlackWireLive } from "../src/wire";
 
 const APP_TOKEN = "xapp-1-A0FAKEAPP-fake";
 const penalties = Effect.runSync(Ref.make<readonly string[]>([]));

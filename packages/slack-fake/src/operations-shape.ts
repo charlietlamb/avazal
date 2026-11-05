@@ -5,7 +5,7 @@ import type { ScopeRequest } from "./consent";
 import type { Envelope, FakeDelivery } from "./events";
 import type { FakeRequestLog } from "./harness";
 import type { FakeMediaInput } from "./media";
-import type { FakePostInput } from "./messages";
+import type { FakeEvent, FakePostInput } from "./messages";
 import type { FakeReactionInput } from "./reactions";
 import type { FakeUserInput } from "./render";
 import type { FakeConversationInput } from "./setup";
@@ -17,7 +17,6 @@ import type {
   FakePresence,
   FakeScheduled,
   FakeUsergroup,
-  JsonObject,
   SlackMessageJson,
   SlackUserJson,
 } from "./workspace-state";
@@ -86,7 +85,7 @@ export interface SlackFakeOperations {
   readonly post: (input: FakePostInput) => Effect.Effect<FakePosted>;
   readonly presence: (userId: string) => Effect.Effect<FakePresence>;
   readonly pushEvent: (
-    event: JsonObject,
+    event: FakeEvent["event"],
     userIds?: readonly string[]
   ) => Effect.Effect<{
     readonly delivery: FakeDelivery;

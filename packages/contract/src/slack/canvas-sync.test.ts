@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
+import type { CanvasSnapshot } from "@avazal/slack/canvas-contract";
+import shapes from "@avazal/slack/canvas-shapes";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import type { CanvasSnapshot } from "../src/canvas-contract";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
-import shapes from "./fixtures/canvas-shapes.json";
 
 type Fixture = Effect.Effect.Success<ReturnType<typeof canvasFixture>>;
 

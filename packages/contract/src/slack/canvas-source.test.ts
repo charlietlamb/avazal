@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
+import { SlackWire } from "@avazal/slack/wire";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Redacted, Schema } from "effect";
-import { SlackWire } from "../src/wire";
 import { CanvasTestLive, canvasFixture } from "./canvas-harness";
 
 it.live(CanvasTestLive)("Slack canvas source", (it) => {

@@ -1,14 +1,14 @@
 import { expect } from "bun:test";
 import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import { SlackConfig } from "@avazal/slack/config";
+import { makeSlackProvider } from "@avazal/slack/slack-provider";
+import { SlackWireLive } from "@avazal/slack/wire";
 import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
-import { SlackConfig } from "../src/config";
-import { makeSlackProvider } from "../src/slack-provider";
-import { SlackWireLive } from "../src/wire";
 
 const Config = Layer.effect(
   SlackConfig,

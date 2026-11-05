@@ -1,11 +1,14 @@
 import { RateBudgetsUnlimited } from "@avazal/chat/rate-budgets";
+import {
+  SlackCanvasSource,
+  SlackCanvasSourceLive,
+} from "@avazal/slack/canvas-source";
+import { SlackConfig } from "@avazal/slack/config";
+import { SlackWireLive } from "@avazal/slack/wire";
 import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Option, Redacted } from "effect";
-import { SlackCanvasSource, SlackCanvasSourceLive } from "../src/canvas-source";
-import { SlackConfig } from "../src/config";
-import { SlackWireLive } from "../src/wire";
 
 const config = (canvasRichWrites: boolean) =>
   Layer.effect(

@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { it } from "@avazal/testing/effect-test";
-import { Effect } from "effect";
-import { verifiesCanvas } from "../src/canvas-contract";
+import { verifiesCanvas } from "@avazal/slack/canvas-contract";
 import {
   canvasReadIssue,
   canvasStructure,
   canvasWriteIssue,
-} from "../src/canvas-profile";
+} from "@avazal/slack/canvas-profile";
+import realCanvases from "@avazal/slack/canvas-real";
+import { it } from "@avazal/testing/effect-test";
+import { Effect } from "effect";
 import {
   CanvasTestLive,
   canvasFixture,
   PlainCanvasTestLive,
 } from "./canvas-harness";
-import realCanvases from "./fixtures/canvas-real.json";
 
 const snapshot = (markdown: string) => ({ title: "Plan", markdown });
 const real = (name: string) =>
