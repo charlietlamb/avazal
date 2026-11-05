@@ -4,6 +4,7 @@ export interface PhaseRecord {
   readonly carded: Record<string, number>;
   readonly failed: Record<string, number>;
   readonly painted: Record<string, number>;
+  readonly previewed?: Record<string, number>;
   readonly seen: Record<string, number>;
   readonly sources: Record<string, string>;
   readonly started: number;
@@ -14,6 +15,7 @@ interface Recorder {
   failed: Record<string, number>;
   painted: Record<string, number>;
   prefix: string;
+  previewed: Record<string, number>;
   seen: Record<string, number>;
   sources: Record<string, string>;
   started: number;
@@ -33,6 +35,7 @@ const record = (prefix: string) => {
     failed: {},
     painted: {},
     prefix,
+    previewed: {},
     seen: {},
     started: performance.now(),
   };
@@ -49,6 +52,16 @@ const record = (prefix: string) => {
       mounted.add(image.alt);
       if (onScreen(image)) {
         state.seen[image.alt] ??= now;
+      }
+      const preview = image.parentElement?.querySelector<HTMLImageElement>(
+        "img[data-image-preview]"
+      );
+      if (
+        state.seen[image.alt] !== undefined &&
+        preview?.complete === true &&
+        preview.naturalWidth > 0
+      ) {
+        state.previewed[image.alt] ??= now;
       }
       const shown = image.complete && image.naturalWidth > 0;
       if (state.seen[image.alt] !== undefined && shown) {
@@ -99,6 +112,7 @@ export const startPhase = (page: Page) =>
       state.sources = {};
       state.failed = {};
       state.painted = {};
+      state.previewed = {};
       state.seen = {};
       state.started = performance.now();
     }
@@ -114,6 +128,7 @@ export const readPhase = (page: Page) =>
           sources: { ...state.sources },
           failed: { ...state.failed },
           painted: { ...state.painted },
+          previewed: { ...state.previewed },
           seen: { ...state.seen },
           started: state.started,
         };

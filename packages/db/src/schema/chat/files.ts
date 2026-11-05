@@ -18,6 +18,7 @@ export const chatFile = pgTable(
     size: integer("size"),
     urlPrivate: sealed("url_private"),
     thumbUrl: sealed("thumb_url"),
+    preview: sealed("preview"),
     width: integer("width"),
     height: integer("height"),
     durationMs: integer("duration_ms"),

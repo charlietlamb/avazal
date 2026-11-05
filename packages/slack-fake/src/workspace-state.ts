@@ -104,6 +104,7 @@ export interface FakePreview {
     readonly mimeType: string;
     readonly width: number;
   };
+  readonly tiny?: string;
   readonly width: number;
 }
 

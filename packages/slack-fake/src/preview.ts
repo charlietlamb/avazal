@@ -19,6 +19,7 @@ export const previewJson = (origin: string, file: FakeFile): JsonObject => {
   return {
     original_w: preview.width,
     original_h: preview.height,
+    ...(preview.tiny === undefined ? {} : { thumb_tiny: preview.tiny }),
     ...thumbFields,
   };
 };

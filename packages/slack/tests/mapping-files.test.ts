@@ -45,4 +45,25 @@ describe("files", () => {
         .durationMs,
     ]).toEqual([14_547, null, null]);
   });
+
+  test("images carry Slack's inline thumb_tiny as a ready-to-paint JPEG", () => {
+    const at = new Date(0);
+    const image = {
+      id: "F0CEUKR9LCE",
+      name: "f01-wide.png",
+      mimetype: "image/png",
+      filetype: "png",
+      mode: "hosted",
+      original_w: 1600,
+      original_h: 900,
+      thumb_tiny: "AwAbADCOiiitTMKKKKACiiigAooooAKKKKACiiigD//Z",
+    };
+    const preview = fileUpserted(ExternalId.make(image.id), image, at).file
+      .preview;
+    expect([
+      preview?.startsWith("data:image/jpeg;base64,/9j/"),
+      fileUpserted(ExternalId.make(image.id), { id: image.id }, at).file
+        .preview,
+    ]).toEqual([true, null]);
+  });
 });

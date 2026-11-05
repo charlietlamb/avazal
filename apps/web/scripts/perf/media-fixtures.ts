@@ -14,6 +14,7 @@ export interface MediaFixture {
     readonly path: string;
     readonly width: number;
   };
+  readonly tiny?: string;
   readonly width: number;
 }
 
@@ -89,21 +90,38 @@ export const mediaFixtures = () => {
   ];
 };
 
+/* Slack's thumb_tiny for each busy size, encoded from the generated test pattern. */
 const BUSY_SIZES = [
-  [1600, 1200],
-  [1200, 1600],
-  [2400, 1350],
-  [800, 600],
+  [
+    1600,
+    1200,
+    "AwAkADCAYHarVVatVzyHjPs/MtZ4rF71tdqxScnpXRgvtfL9RSLVWqqCrYrokLGfZ+ZRq1VWrVefIrGfZ+Za7Vi9TW12rGX71dGC+18v1FIsgVZwKgqxW8mRipPT5lGrVFFcEjTGfZ+f6FrtWL3oorowX2vl+opFoVaoorokLGfZ+Z//2Q==",
+  ],
+  [
+    1200,
+    1600,
+    "AwAwACSOLG8Vch/iqlF/rBV2HvXLUHW/jL0/zKF5/wAfT/hU0X3xUV5/x8t+FSxffFelH+HH0Gvgn6FiiiioPOKcX+sFXYP4qpRf6wVdg/irgqHoV/4y9P8AMoXn/H0/4VNF98VDef8AH034VPEPnFelH+HH0Gvhl6E2RRS0VB5+hTi/1gq7B/FVKL/WCrsH8VcFQ76/8Zen+ZRuv+PtvwqeP74qvef8fTfhU8Z+cV6MV+7j6Ba8ZehPRRRUnnn/2Q==",
+  ],
+  [
+    2400,
+    1350,
+    "AwAbADCAcVaqrVqueQ8Z9n5/oWu1Yp4NbXasWujBfa+X6ikWqtVVqzzXRIWM+z8/0KVWqq1arz5FYz7Pz/Qtdqxl+9Wz2rF710YL7Xy/UUi5xViqtWq3kicWrW+Z/9k=",
+  ],
+  [
+    800,
+    600,
+    "AwAkADCBQAeRn8at8dqqVarnmPFpK3zLIII4rGraIBFYxIJ6AH2rowX2vl+pMrlmrVVAfUVbHSuiQYz7PzKNWqq1arz5FYz7PzLXasXvW12rGX71dGC+18v1FIs4NWNo+h9qgqzW8tScVJ6FGrVFFcEi8Z9n5/oWu1YveiiujBfa+X6ikWqtdqKK6JCxn2fmf//Z",
+  ],
 ] as const;
 
 export const busyImages = (count: number) => {
   mkdirSync(DIR, { recursive: true });
   return Array.from({ length: count }, (_, index) => {
-    const [width, height] = BUSY_SIZES[index % BUSY_SIZES.length] ?? [800, 600];
-    return image(
-      `busy-${String(index + 1).padStart(2, "0")}.jpg`,
-      width,
-      height
-    );
+    const [width, height, tiny] =
+      BUSY_SIZES[index % BUSY_SIZES.length] ?? BUSY_SIZES[0];
+    return {
+      ...image(`busy-${String(index + 1).padStart(2, "0")}.jpg`, width, height),
+      tiny,
+    };
   });
 };
