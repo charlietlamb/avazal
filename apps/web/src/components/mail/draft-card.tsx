@@ -6,6 +6,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { cn } from "@avazal/ui/lib/utils";
 import { AttachmentChips } from "@/components/mail/attachment-chips";
+import { ComposingDraftFooter } from "@/components/mail/composing-draft-footer";
 import { DraftEditor } from "@/components/mail/draft-editor";
 import { DraftFooter } from "@/components/mail/draft-footer";
 import { DraftNotice } from "@/components/mail/draft-notice";
@@ -83,16 +84,25 @@ export function DraftCard({
         </div>
       ) : null}
       <SendConfirmDialog {...composer.sendDialog} />
-      <DraftFooter
-        blocked={composer.blocked}
-        compact={compact}
-        note={composer.note}
-        onAttach={attachments.add}
-        onSend={composer.attemptSend}
-        recipients={composer.recipients.summary}
-        sending={composer.send.isPending}
-        stale={stale}
-      />
+      {compact ? (
+        <ComposingDraftFooter
+          blocked={composer.blocked}
+          note={composer.note}
+          onAttach={attachments.add}
+          onSend={composer.attemptSend}
+          recipients={composer.recipients.summary}
+          sending={composer.send.isPending}
+          stale={stale}
+        />
+      ) : (
+        <DraftFooter
+          blocked={composer.blocked}
+          note={composer.note}
+          onSend={composer.attemptSend}
+          sending={composer.send.isPending}
+          stale={stale}
+        />
+      )}
     </section>
   );
 }
