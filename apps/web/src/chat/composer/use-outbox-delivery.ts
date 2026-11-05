@@ -1,27 +1,13 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
-import {
-  notifyManager,
-  type QueryClient,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { notifyManager, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
-import {
-  messagesQuery,
-  repliesQuery,
-  workspacesQuery,
-} from "@/chat/chat-queries";
+import { workspacesQuery } from "@/chat/chat-queries";
 import { useChatWrite } from "@/chat/composer/chat-write";
-import {
-  type OutboxEntry,
-  settle,
-  withReply,
-  withStreamMessage,
-} from "@/chat/composer/outbox";
 import {
   createOutboxDelivery,
   type OutboxDelivery,
   resendOnReconnect,
 } from "@/chat/composer/outbox-delivery";
+import { landEntry } from "@/chat/composer/outbox-landing";
 import { sendFailureStatus } from "@/chat/composer/send-failure";
 import { sendThroughSession } from "@/chat/composer/session-send";
 import {
@@ -29,26 +15,6 @@ import {
   useServiceName,
 } from "@/components/chat/chat-context";
 import { desktop } from "@/lib/desktop";
-
-export const land = (
-  queryClient: QueryClient,
-  entry: OutboxEntry,
-  message: ChatMessage
-) => {
-  if (entry.threadRootId === null || entry.broadcast) {
-    queryClient.setQueryData(
-      messagesQuery(entry.workspaceId, entry.conversationId).queryKey,
-      (page) => (page === undefined ? page : withStreamMessage(page, message))
-    );
-  }
-  if (entry.threadRootId !== null) {
-    queryClient.setQueryData(
-      repliesQuery(entry.workspaceId, entry.conversationId, entry.threadRootId)
-        .queryKey,
-      (page) => (page === undefined ? page : withReply(page, message))
-    );
-  }
-};
 
 export function useOutboxDelivery(): OutboxDelivery {
   const { backend, outbox } = useChatWrite();
@@ -81,8 +47,7 @@ export function useOutboxDelivery(): OutboxDelivery {
         }),
     }),
     landed: (entry, message) => {
-      settle(entry.id, message.id);
-      land(queryClient, entry, message);
+      landEntry(queryClient, entry, message);
       notifyManager.schedule(() => outbox.remove(entry.id));
     },
   });

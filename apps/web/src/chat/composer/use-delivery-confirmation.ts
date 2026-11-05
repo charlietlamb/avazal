@@ -1,13 +1,16 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useChatWrite, useOutboxEntries } from "@/chat/composer/chat-write";
 import {
   deliveryQuery,
   needsConfirmation,
 } from "@/chat/composer/delivery-query";
-import { landedCopy, settle } from "@/chat/composer/outbox";
-import { land } from "@/chat/composer/use-outbox-delivery";
+import { landedCopy, type OutboxEntry } from "@/chat/composer/outbox";
+import { landEntry } from "@/chat/composer/outbox-landing";
 import { useChatDirectory } from "@/components/chat/chat-context";
+
+const groupKey = (entry: OutboxEntry) =>
+  JSON.stringify(deliveryQuery(entry).queryKey);
 
 export function useDeliveryConfirmation() {
   const entries = useOutboxEntries().filter(needsConfirmation);
@@ -15,29 +18,39 @@ export function useDeliveryConfirmation() {
   const { me } = useChatDirectory();
   const client = useQueryClient();
   const groups = [
-    ...new Map(
-      entries.map((entry) => [
-        JSON.stringify(deliveryQuery(entry).queryKey),
-        entry,
-      ])
-    ).values(),
+    ...new Map(entries.map((entry) => [groupKey(entry), entry])).values(),
   ];
-  const results = useQueries({
+  const landed = useQueries({
     queries: groups.map((entry) => ({
       ...deliveryQuery(entry),
       refetchInterval: 5000,
       refetchIntervalInBackground: true,
     })),
+    combine: (results) => {
+      const messages = new Map(
+        groups.map((entry, index) => [
+          groupKey(entry),
+          results[index]?.data ?? [],
+        ])
+      );
+      return entries.flatMap((entry) => {
+        const copy = landedCopy(entry, messages.get(groupKey(entry)) ?? [], me);
+        return copy === undefined ? [] : [{ copy, entry }];
+      });
+    },
+  });
+  const landedKey = landed
+    .map(({ copy, entry }) => `${entry.id}:${copy.id}`)
+    .join(",");
+  const landAll = useEffectEvent(() => {
+    for (const { copy, entry } of landed) {
+      landEntry(client, entry, copy);
+      outbox.remove(entry.id);
+    }
   });
   useEffect(() => {
-    for (const entry of entries) {
-      const messages = client.getQueryData(deliveryQuery(entry).queryKey) ?? [];
-      const copy = landedCopy(entry, messages, me);
-      if (copy) {
-        settle(entry.id, copy.id);
-        land(client, entry, copy);
-        outbox.remove(entry.id);
-      }
+    if (landedKey !== "") {
+      landAll();
     }
-  }, [client, entries, me, outbox, results]);
+  }, [landedKey]);
 }
