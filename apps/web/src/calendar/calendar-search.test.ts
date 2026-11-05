@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { parseLocalDate } from "@avazal/schema/zoned-time";
 import {
   calendarPlace,
-  eventSearch,
   placeSearch,
   validateCalendarSearch,
 } from "@/calendar/calendar-search";
@@ -38,16 +37,6 @@ describe("validateCalendarSearch", () => {
     });
     expect(validateCalendarSearch({ date: "2026-10-22", event: "" })).toEqual({
       date: "2026-10-22",
-    });
-  });
-});
-
-describe("eventSearch", () => {
-  test("opens the event's day in the day view", () => {
-    expect(eventSearch(today, "evt_1")).toEqual({
-      date: "2026-10-21",
-      event: "evt_1",
-      view: "day",
     });
   });
 });

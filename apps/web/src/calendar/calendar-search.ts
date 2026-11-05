@@ -37,11 +37,6 @@ export const validateCalendarSearch = (
   };
 };
 
-export const eventSearch = (
-  date: LocalDate,
-  event: string
-): CalendarSearch => ({ date: localDateKey(date), event, view: "day" });
-
 export const calendarPlace = (
   search: CalendarSearch,
   today: LocalDate
