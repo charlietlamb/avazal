@@ -1,10 +1,10 @@
 import { clock12 } from "@avazal/ui/lib/time-label";
-import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CLEAR_AFTER_LABEL,
   type ClearAfter,
   statusExpiresAt,
-} from "@/components/chat/status/status-presets";
+} from "@/chat/status-presets";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { untilLabel } from "@/components/chat/status/status-time";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 

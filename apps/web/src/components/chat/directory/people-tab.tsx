@@ -2,10 +2,6 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
-import { queryFailure } from "@/chat/query-failure";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { SearchIcon } from "@/components/chat/chat-icons";
-import { PLACEHOLDER_PEOPLE } from "@/components/chat/directory/directory-placeholders";
 import {
   ACCOUNT_OPTIONS,
   externalOrg,
@@ -16,12 +12,13 @@ import {
   type PeopleFilter,
   timeZoneOptions,
   titleOptions,
-} from "@/components/chat/directory/people-filters";
+} from "@/chat/people-filters";
+import { queryFailure } from "@/chat/query-failure";
+import { usePeople, useUsergroups } from "@/chat/use-directory-data";
+import { useChatDirectory } from "@/components/chat/chat-context";
+import { SearchIcon } from "@/components/chat/chat-icons";
+import { PLACEHOLDER_PEOPLE } from "@/components/chat/directory/directory-placeholders";
 import { PersonCard } from "@/components/chat/directory/person-card";
-import {
-  usePeople,
-  useUsergroups,
-} from "@/components/chat/directory/use-directory-data";
 import { FilterPill } from "@/components/chat/home/filter-pill";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { ListEmpty } from "@/components/chat/home/list-empty";

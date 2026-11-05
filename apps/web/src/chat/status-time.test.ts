@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  dndEndLabel,
-  dndUntil,
-  isPaused,
-} from "@/components/chat/status/dnd-durations";
-import { statusExpiresAt } from "@/components/chat/status/status-presets";
+import { dndEndLabel, dndUntil, isPaused } from "@/chat/dnd-durations";
+import { statusExpiresAt } from "@/chat/status-presets";
 import {
   offsetLabel,
   untilLabel,

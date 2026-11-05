@@ -1,11 +1,11 @@
 import { Avatar } from "@avazal/ui/components/avatar";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
+import { externalOrg } from "@/chat/people-filters";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import type { SuggestionProps } from "@/components/chat/composer/suggestions/suggestion-row";
-import { externalOrg } from "@/components/chat/directory/people-filters";
 
 export function MemberSuggestion({
   query,

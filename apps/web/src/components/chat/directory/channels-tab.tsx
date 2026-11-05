@@ -2,8 +2,6 @@ import { List } from "@avazal/ui/components/list";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
-import { queryFailure } from "@/chat/query-failure";
-import { SearchIcon } from "@/components/chat/chat-icons";
 import {
   CHANNEL_SORT_OPTIONS,
   CHANNEL_TYPE_OPTIONS,
@@ -12,11 +10,13 @@ import {
   MEMBERSHIP_OPTIONS,
   NO_CHANNEL_FILTER,
   SHARED_OPTIONS,
-} from "@/components/chat/directory/channel-filters";
+} from "@/chat/channel-filters";
+import { queryFailure } from "@/chat/query-failure";
+import { useChannelDirectory } from "@/chat/use-directory-data";
+import { SearchIcon } from "@/components/chat/chat-icons";
 import { ChannelRow } from "@/components/chat/directory/channel-row";
 import { DirectoryCreateChannelButton } from "@/components/chat/directory/create-channel-button";
 import { PLACEHOLDER_CHANNELS } from "@/components/chat/directory/directory-placeholders";
-import { useChannelDirectory } from "@/components/chat/directory/use-directory-data";
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
 import { FilterPill } from "@/components/chat/home/filter-pill";
 import { HomeBody } from "@/components/chat/home/home-body";

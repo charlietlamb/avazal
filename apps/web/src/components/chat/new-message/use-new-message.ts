@@ -2,21 +2,18 @@ import type { Member } from "@avazal/schema/chat";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/send-failure";
 import { closeNewMessage } from "@/chat/new-message-dialog";
+import {
+  type PickerItem,
+  pickerItems,
+  withRecipients,
+} from "@/chat/new-message-picker";
 import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
+import { usePeople, useUsergroups } from "@/chat/use-directory-data";
 import { useListCursor } from "@/chat/use-list-cursor";
 import {
   useChatDirectory,
   useServiceLabel,
 } from "@/components/chat/chat-context";
-import {
-  usePeople,
-  useUsergroups,
-} from "@/components/chat/directory/use-directory-data";
-import {
-  type PickerItem,
-  pickerItems,
-  withRecipients,
-} from "@/components/chat/new-message/new-message-picker";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 
 export const useNewMessage = (onClose = closeNewMessage) => {

@@ -1,8 +1,8 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { memberSpeaker, membersById } from "@/chat/chat-directory";
+import { usePeople } from "@/chat/use-directory-data";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { usePeople } from "@/components/chat/directory/use-directory-data";
 import {
   PickerFilter,
   type PickerOption,

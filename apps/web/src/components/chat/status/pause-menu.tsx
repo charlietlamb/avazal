@@ -7,15 +7,15 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { MENU_FOOTNOTE, MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import {
-  useChatDirectory,
-  useServiceLabel,
-} from "@/components/chat/chat-context";
-import {
   DND_DURATIONS,
   DND_LABEL,
   dndEndLabel,
   dndUntil,
-} from "@/components/chat/status/dnd-durations";
+} from "@/chat/dnd-durations";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { PausedTrigger } from "@/components/chat/status/paused-trigger";
 import { AccountBellIcon } from "@/components/shell/account-menu-icons";
 import { browserTimeZone } from "@/lib/browser-time-zone";

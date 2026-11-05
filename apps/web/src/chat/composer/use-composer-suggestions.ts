@@ -17,11 +17,8 @@ import {
 } from "@/chat/composer/composer-tokens";
 import { orderSuggestions } from "@/chat/composer/suggestion-groups";
 import { emojiGlyph } from "@/chat/emoji";
+import { usePeople, useUsergroups } from "@/chat/use-directory-data";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import {
-  usePeople,
-  useUsergroups,
-} from "@/components/chat/directory/use-directory-data";
 import { useObjectSearch } from "@/search/use-object-search";
 
 const MENTION_CHANNELS = 3;

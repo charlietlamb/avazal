@@ -10,8 +10,8 @@ import {
   peopleMatching,
   usergroupsQuery,
 } from "@/chat/directory-queries";
+import { isExternal } from "@/chat/people-filters";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { isExternal } from "@/components/chat/directory/people-filters";
 
 export const usePeople = (query: string, workspace?: ChatWorkspaceId) => {
   const backend = useDirectoryBackend();

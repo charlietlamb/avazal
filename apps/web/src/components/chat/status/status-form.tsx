@@ -8,6 +8,15 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { failureReason } from "@/chat/composer/send-failure";
 import { shortcodeText } from "@/chat/emoji";
+import {
+  CLEAR_AFTER,
+  CLEAR_AFTER_LABEL,
+  type ClearAfter,
+  DEFAULT_STATUS_EMOJI,
+  STATUS_PRESETS,
+  STATUS_TEXT_MAX,
+  statusExpiresAt,
+} from "@/chat/status-presets";
 import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import {
   useChatDirectory,
@@ -17,15 +26,6 @@ import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
 import { ClearAfterLabel } from "@/components/chat/status/clear-after-label";
 import { StatusEmoji } from "@/components/chat/status/status-emoji";
-import {
-  CLEAR_AFTER,
-  CLEAR_AFTER_LABEL,
-  type ClearAfter,
-  DEFAULT_STATUS_EMOJI,
-  STATUS_PRESETS,
-  STATUS_TEXT_MAX,
-  statusExpiresAt,
-} from "@/components/chat/status/status-presets";
 import { useStatusMutation } from "@/components/chat/status/use-status-actions";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 

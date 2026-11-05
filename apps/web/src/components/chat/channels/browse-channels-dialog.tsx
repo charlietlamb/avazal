@@ -21,10 +21,10 @@ import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
+import { useChannelDirectory } from "@/chat/use-directory-data";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useServiceName } from "@/components/chat/chat-context";
-import { useChannelDirectory } from "@/components/chat/directory/use-directory-data";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 

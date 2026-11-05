@@ -1,6 +1,7 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { Avatar } from "@avazal/ui/components/avatar";
 import { clock12 } from "@avazal/ui/lib/time-label";
+import { isPaused } from "@/chat/dnd-durations";
 import { shortcodeText } from "@/chat/emoji";
 import { presenceLook } from "@/chat/realtime-model";
 import { useLivePresence } from "@/chat/use-realtime";
@@ -10,7 +11,6 @@ import {
   ClockIcon,
   PaletteIcon,
 } from "@/components/chat/profile/profile-icons";
-import { isPaused } from "@/components/chat/status/dnd-durations";
 import {
   offsetLabel,
   untilLabel,

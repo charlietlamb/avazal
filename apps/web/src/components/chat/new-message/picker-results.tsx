@@ -2,7 +2,7 @@ import { plural } from "@avazal/ui/lib/plural";
 import { MENU_ITEM, MENU_LABEL } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
-import type { PickerItem } from "@/components/chat/new-message/new-message-picker";
+import type { PickerItem } from "@/chat/new-message-picker";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 
 const SECTION: Readonly<Record<PickerItem["kind"], string>> = {

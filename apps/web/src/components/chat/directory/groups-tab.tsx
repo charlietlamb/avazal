@@ -2,17 +2,17 @@ import { List } from "@avazal/ui/components/list";
 import { SearchField } from "@avazal/ui/components/search-field";
 import { Toolbar, ToolbarSpacer } from "@avazal/ui/components/toolbar";
 import { useState } from "react";
-import { queryFailure } from "@/chat/query-failure";
-import { SearchIcon } from "@/components/chat/chat-icons";
-import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
-import { PLACEHOLDER_GROUPS } from "@/components/chat/directory/directory-placeholders";
 import {
   filterGroups,
   GROUP_SORT_OPTIONS,
   type GroupSort,
-} from "@/components/chat/directory/group-filters";
+} from "@/chat/group-filters";
+import { queryFailure } from "@/chat/query-failure";
+import { useUsergroups } from "@/chat/use-directory-data";
+import { SearchIcon } from "@/components/chat/chat-icons";
+import { CreateGroupButton } from "@/components/chat/directory/create-group-button";
+import { PLACEHOLDER_GROUPS } from "@/components/chat/directory/directory-placeholders";
 import { GroupRow } from "@/components/chat/directory/group-row";
-import { useUsergroups } from "@/components/chat/directory/use-directory-data";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SortMenu } from "@/components/chat/home/sort-menu";

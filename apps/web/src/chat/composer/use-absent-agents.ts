@@ -10,8 +10,8 @@ import { absentAgents, absentNotice } from "@/chat/composer/absent-mentions";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
+import { usePeople } from "@/chat/use-directory-data";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { usePeople } from "@/components/chat/directory/use-directory-data";
 
 const IGNORE = () => undefined;
 

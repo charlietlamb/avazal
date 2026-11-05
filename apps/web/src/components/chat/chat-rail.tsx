@@ -1,11 +1,11 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import { isPaused } from "@/chat/dnd-durations";
 import { presenceLook } from "@/chat/realtime-model";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RailPlus } from "@/components/chat/rail-plus";
 import { RailPresence } from "@/components/chat/rail-presence";
 import { SignedInMenu } from "@/components/chat/rail-signed-in-menu";
 import { AccountMenu } from "@/components/chat/status/account-menu";
-import { isPaused } from "@/components/chat/status/dnd-durations";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";

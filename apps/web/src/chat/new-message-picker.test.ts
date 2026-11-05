@@ -6,7 +6,7 @@ import {
   MAX_RECIPIENTS,
   pickerItems,
   withRecipients,
-} from "@/components/chat/new-message/new-message-picker";
+} from "@/chat/new-message-picker";
 
 const person = (name: string, fields: Partial<Member> = {}): Member => ({
   workspaceId: ChatWorkspaceId.make("chws_test"),

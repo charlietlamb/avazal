@@ -6,18 +6,15 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import {
-  filterChannels,
-  NO_CHANNEL_FILTER,
-} from "@/components/chat/directory/channel-filters";
-import { filterGroups } from "@/components/chat/directory/group-filters";
+import { filterChannels, NO_CHANNEL_FILTER } from "@/chat/channel-filters";
+import { filterGroups } from "@/chat/group-filters";
 import {
   externalOrg,
   filterPeople,
   NO_PEOPLE_FILTER,
   timeZoneOptions,
   titleOptions,
-} from "@/components/chat/directory/people-filters";
+} from "@/chat/people-filters";
 
 const WORKSPACE = ChatWorkspaceId.make("chws_test");
 const HOME = ExternalId.make("E0HOME");
