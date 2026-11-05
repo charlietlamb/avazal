@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import {
+  newOperationId,
+  OPERATION_RETENTION_MS,
+} from "@avazal/schema/chat-operation-result";
 import { Schema } from "effect";
 import {
   fetchOperationReceipt,
@@ -203,6 +207,55 @@ test("a late duplicate response cannot erase the next intent's durable receipt",
     replies[2]?.reject(new TypeError("response lost"));
     await expect(next).rejects.toThrow();
     expect(pendingIds()).toEqual([replies[2]?.id ?? ""]);
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+const storedIntent = async (path: string) => {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(
+      JSON.stringify({ actor: "actor-1", path, method: "POST" })
+    )
+  );
+  return Array.from(new Uint8Array(digest), (value) =>
+    value.toString(16).padStart(2, "0")
+  ).join("");
+};
+
+test("a stored id past retention is replaced; a current stored id is reused", async () => {
+  const now = Date.now();
+  const expired = newOperationId(now - OPERATION_RETENTION_MS - 1000);
+  const current = newOperationId(now - 60_000);
+  values.set(
+    PENDING_OPERATIONS_KEY,
+    JSON.stringify({
+      [await storedIntent("/v1/chat/expired")]: expired,
+      [await storedIntent("/v1/chat/current")]: current,
+      other: newOperationId(now - OPERATION_RETENTION_MS),
+    })
+  );
+  const ids: Array<string | null> = [];
+  const fetch = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      (url: RequestInfo | URL, init?: RequestInit) => {
+        if (url === "/api/auth/get-session") {
+          return Promise.resolve(Response.json({ user: { id: "actor-1" } }));
+        }
+        ids.push(new Headers(init?.headers).get("x-avazal-operation-id"));
+        return Promise.resolve(Response.json({ id: "ok" }));
+      },
+      { preconnect: globalThis.fetch.preconnect }
+    )
+  );
+  try {
+    await operationRequest("/v1/chat/expired", "POST", {}, decode);
+    expect(ids[0]).not.toBe(expired);
+    expect(pendingIds()).toEqual([current]);
+    await operationRequest("/v1/chat/current", "POST", {}, decode);
+    expect(ids[1]).toBe(current);
+    expect(pendingIds()).toEqual([]);
   } finally {
     fetch.mockRestore();
   }

@@ -1,7 +1,9 @@
 import {
   newOperationId,
+  OPERATION_RETENTION_MS,
   OperationId,
   OperationReceipt,
+  operationStartedAt,
 } from "@avazal/schema/chat-operation-result";
 import { Schema } from "effect";
 import { rejectionOf } from "@/chat/surface-errors";
@@ -66,9 +68,15 @@ const intentKey = async (actor: string, path: string, method: string) => {
   ).join("");
 };
 
+const isExpired = (id: string, now: number) =>
+  now - operationStartedAt(id) >= OPERATION_RETENTION_MS;
+
 const claimId = (intent: string) => {
-  const current = pending.read();
-  const id = current[intent] ?? newOperationId(Date.now());
+  const now = Date.now();
+  const current = Object.fromEntries(
+    Object.entries(pending.read()).filter(([, id]) => !isExpired(id, now))
+  );
+  const id = current[intent] ?? newOperationId(now);
   pending.write({ ...current, [intent]: id });
   return id;
 };
