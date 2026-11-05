@@ -4,12 +4,16 @@ import { chatKeys } from "@/chat/chat-keys";
 import { showChatNotice } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceName,
+} from "@/components/chat/chat-context";
 
 export const useJoinChannel = () => {
   const backend = useDirectoryBackend();
   const client = useQueryClient();
-  const { capabilities, workspaceId } = useChatDirectory();
+  const { workspaceId } = useChatDirectory();
+  const service = useServiceName();
   return useMutation({
     mutationFn: (conversationId: ConversationId) =>
       backend.actOnConversation(conversationId, "join"),
@@ -19,7 +23,7 @@ export const useJoinChannel = () => {
       showChatNotice(
         `join:${conversationId}`,
         "Couldn't join",
-        failureReason(error, capabilities?.linkOut?.label ?? "The chat service")
+        failureReason(error, service)
       ),
   });
 };

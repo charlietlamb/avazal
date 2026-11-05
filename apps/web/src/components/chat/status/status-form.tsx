@@ -9,7 +9,10 @@ import { useStore } from "@tanstack/react-form";
 import { failureReason } from "@/chat/composer/send-failure";
 import { shortcodeText } from "@/chat/emoji";
 import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
 import { ClearAfterLabel } from "@/components/chat/status/clear-after-label";
@@ -40,6 +43,7 @@ export function StatusForm({
   readonly status: MemberStatus | null;
 }) {
   const { now, workspaceName } = useChatDirectory();
+  const service = useServiceLabel() ?? "Slack";
   const actions = useStatusActions();
   const initial: StatusDraft = {
     clearAfter: status?.expiresAt ? null : "never",
@@ -173,7 +177,7 @@ export function StatusForm({
         </form.Field>
         {actions.status.isError ? (
           <DialogFrame.Failure
-            reason={failureReason(actions.status.error, "Slack")}
+            reason={failureReason(actions.status.error, service)}
             title="Couldn't update your status"
           />
         ) : null}

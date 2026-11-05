@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { DotsIcon } from "@/components/chat/chat-icons";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 
@@ -16,7 +16,7 @@ export function SentMessageMenu({
   readonly message: ChatMessage;
 }) {
   const value = useMessageActions();
-  const provider = useChatDirectory().capabilities?.linkOut?.label ?? null;
+  const provider = useServiceLabel();
   if (value === null) {
     return null;
   }

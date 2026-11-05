@@ -10,7 +10,10 @@ import { speakerOf } from "@/chat/chat-directory";
 import { downloadHref } from "@/chat/download-href";
 import { fileDay, fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { useMessageActions } from "@/components/chat/message-actions-context";
@@ -43,7 +46,7 @@ export function MediaLightbox({
   readonly onIndex: (index: number) => void;
   readonly open: boolean;
 }) {
-  const { members, now, capabilities } = useChatDirectory();
+  const { members, now } = useChatDirectory();
   const messageActions = useMessageActions();
   const fileHref = useFileHref();
   const file = files[index];
@@ -68,7 +71,7 @@ export function MediaLightbox({
     return null;
   }
   const href = fileHref(file, "full");
-  const service = capabilities?.linkOut?.label ?? null;
+  const service = useServiceLabel();
   const meta = [
     message === null ? null : speakerOf(message.author, members).name,
     message === null ? null : fileDay(message.sentAt, now),

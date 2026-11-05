@@ -3,7 +3,7 @@ import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/send-failure";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { MessageQuote } from "@/components/chat/message-quote";
 
@@ -16,8 +16,8 @@ export function DeleteMessageDialog({
   readonly onClose: () => void;
   readonly onDelete: (message: ChatMessage) => void | Promise<void>;
 }) {
-  const { capabilities } = useChatDirectory();
-  const service = capabilities?.linkOut?.label ?? "The chat service";
+  const label = useServiceLabel();
+  const service = label ?? "The chat service";
   const remove = useMutation({
     mutationFn: async () => {
       if (message !== null) {
@@ -28,7 +28,7 @@ export function DeleteMessageDialog({
   });
   return (
     <ChatDialog
-      description={`It's removed for everyone${capabilities?.linkOut ? ` in ${service}` : ""}. This can't be undone.`}
+      description={`It's removed for everyone${label === null ? "" : ` in ${label}`}. This can't be undone.`}
       onClose={onClose}
       open={message !== null}
       pending={remove.isPending}

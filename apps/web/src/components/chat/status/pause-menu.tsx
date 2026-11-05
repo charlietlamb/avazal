@@ -6,7 +6,10 @@ import {
   DropdownMenuSubTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { MENU_FOOTNOTE, MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import {
   DND_DURATIONS,
   DND_LABEL,
@@ -29,9 +32,9 @@ export function PauseMenu({
   readonly onPause: (until: Date | null) => void;
   readonly paused: Date | null;
 }) {
-  const { capabilities, now } = useChatDirectory();
+  const { now } = useChatDirectory();
   const zone = browserTimeZone();
-  const provider = capabilities?.linkOut?.label ?? null;
+  const provider = useServiceLabel();
   return (
     <DropdownMenuSub>
       {paused === null ? (

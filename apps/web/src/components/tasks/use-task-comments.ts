@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import {
   useChatDirectory,
-  useServiceLabel,
+  useServiceName,
 } from "@/components/chat/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { useCommentOnTask } from "@/tasks/task-comment-mutations";
@@ -13,7 +13,7 @@ export function useTaskComments(task: Task) {
   const { source } = useTasks();
   const backend = useSurfacesBackend();
   const { workspaceId } = useChatDirectory();
-  const service = useServiceLabel();
+  const service = useServiceName();
   const key = {
     workspaceId,
     conversationId: source.ref.conversationId,

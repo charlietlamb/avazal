@@ -2,7 +2,7 @@ import type { SearchPage, SearchType } from "@avazal/schema/chat-search-api";
 import { List } from "@avazal/ui/components/list";
 import { providerNote } from "@/chat/search-format";
 import type { SearchLookups } from "@/chat/search-lookups";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { HomeBody } from "@/components/chat/home/home-body";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { SearchFileRow } from "@/components/chat/search/search-file-row";
@@ -50,7 +50,7 @@ export function SearchResults({
   readonly terms: readonly string[];
   readonly type: SearchType;
 }) {
-  const { capabilities } = useChatDirectory();
+  const service = useServiceLabel();
   const withSide = hasMessageResults(type);
   const people = withSide ? page.people.slice(0, SIDE_ROWS) : [];
   const files = withSide ? page.files.slice(0, SIDE_ROWS) : [];
@@ -62,7 +62,7 @@ export function SearchResults({
       footer={
         withSide ? (
           <p className="px-3 pt-3.5 text-2xs text-ink-subtle">
-            {providerNote(page.provider, capabilities?.linkOut?.label ?? null)}
+            {providerNote(page.provider, service)}
           </p>
         ) : null
       }

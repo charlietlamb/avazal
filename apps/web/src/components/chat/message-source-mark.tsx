@@ -1,4 +1,7 @@
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { ProviderMark } from "@/components/chat/provider-mark";
 import { SourceMark } from "@/components/shell/source-mark";
 
@@ -11,8 +14,8 @@ export function MessageSourceMark({
   readonly noun?: string;
   readonly onOpen: () => void;
 }) {
-  const { capabilities, provider } = useChatDirectory();
-  const service = capabilities?.linkOut?.label ?? null;
+  const { provider } = useChatDirectory();
+  const service = useServiceLabel();
   if (service === null || provider === null) {
     return null;
   }

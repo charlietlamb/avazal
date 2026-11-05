@@ -29,7 +29,7 @@ import {
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
 import { CreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceName } from "@/components/chat/chat-context";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 
@@ -72,7 +72,7 @@ export function BrowseChannelsDialog({
   readonly onClose: () => void;
   readonly workspaceId: ChatWorkspaceId;
 }) {
-  const { capabilities } = useChatDirectory();
+  const service = useServiceName();
   const backend = useDirectoryBackend();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -156,10 +156,7 @@ export function BrowseChannelsDialog({
         <CommandList className="max-h-105 scroll-py-1.5 p-1.5">
           {join.isError ? (
             <p className="px-2.5 pt-2 text-destructive text-xs leading-4">
-              {failureReason(
-                join.error,
-                capabilities?.linkOut?.label ?? "The chat service"
-              )}
+              {failureReason(join.error, service)}
             </p>
           ) : null}
           {directory.data !== undefined && channels.length === 0 ? (

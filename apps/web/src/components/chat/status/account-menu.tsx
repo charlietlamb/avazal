@@ -10,7 +10,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { preferencesSearch } from "@/chat/chat-view";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
 import { ActiveRow } from "@/components/chat/status/active-row";
 import { isPaused } from "@/components/chat/status/dnd-durations";
@@ -41,7 +44,8 @@ export function AccountMenu({
   readonly user: SidebarUserInfo | null;
 }) {
   const navigate = useNavigate();
-  const { capabilities, now, workspaceName } = useChatDirectory();
+  const { now, workspaceName } = useChatDirectory();
+  const provider = useServiceLabel();
   const profile = useMyProfile().data ?? null;
   const actions = useStatusActions();
   const [dialog, setDialog] = useState<AccountDialog>(null);
@@ -82,7 +86,7 @@ export function AccountMenu({
           <ActiveRow
             away={away}
             onChange={(next) => actions.presence.mutate(next)}
-            provider={capabilities?.linkOut?.label ?? null}
+            provider={provider}
           />
           <PauseMenu
             onCustom={() => setDialog("pause")}

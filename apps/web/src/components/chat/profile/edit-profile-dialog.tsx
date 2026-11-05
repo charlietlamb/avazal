@@ -8,6 +8,7 @@ import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/send-failure";
 import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
@@ -38,6 +39,7 @@ export function EditProfileDialog({
   readonly onClose: () => void;
 }) {
   const { profile } = useStatusActions();
+  const service = useServiceLabel() ?? "Slack";
   const [editingPhoto, setEditingPhoto] = useState(false);
   const initial = draftOf(member);
   const form = useAppForm({
@@ -165,7 +167,7 @@ export function EditProfileDialog({
           )}
           {profile.isError ? (
             <DialogFrame.Failure
-              reason={failureReason(profile.error, "Slack")}
+              reason={failureReason(profile.error, service)}
               title="Couldn't save your profile"
             />
           ) : null}

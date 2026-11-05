@@ -1,6 +1,6 @@
 import type { Task } from "@avazal/schema/tasks";
 import type { ReactNode } from "react";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
 import { WithMembers } from "@/components/chat/surfaces/with-members";
 import { SmallOutGlyph } from "@/components/tasks/sheet-icons";
@@ -44,8 +44,7 @@ function CommentsSection({
 
 function CommentsElsewhere({ count }: { readonly count: number | null }) {
   const { source } = useTasks();
-  const { capabilities } = useChatDirectory();
-  const where = capabilities?.linkOut?.label ?? "the original list";
+  const where = useServiceLabel() ?? "the original list";
   return (
     <div className="flex h-8 items-center gap-2 px-5">
       <span className="flex-1 truncate text-ink-muted text-label leading-4.5">

@@ -12,6 +12,7 @@ import { useChannelActions } from "@/chat/use-channel-actions";
 import { ChannelNameField } from "@/components/chat/channels/channel-name-field";
 import { FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import { TemplateLinkRow } from "@/components/chat/channels/template-link-row";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 
 export function CreateChannelNameStep({
@@ -24,6 +25,7 @@ export function CreateChannelNameStep({
   readonly workspaceId: ChatWorkspaceId;
 }) {
   const { create } = useChannelActions(workspaceId);
+  const service = useServiceLabel() ?? "Slack";
   const save = useMutation({
     mutationFn: (body: Parameters<typeof create>[0]) => create(body),
     onSuccess: onCreated,
@@ -64,7 +66,7 @@ export function CreateChannelNameStep({
                 Name
               </label>
               <ChannelNameField
-                error={save.isError ? failureReason(save.error, "Slack") : null}
+                error={save.isError ? failureReason(save.error, service) : null}
                 id="create-channel-name"
                 onChange={(value) => {
                   save.reset();

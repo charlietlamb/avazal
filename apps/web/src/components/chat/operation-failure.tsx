@@ -8,7 +8,10 @@ import {
   fetchOperationReceipt,
   operationReceiptId,
 } from "@/chat/operation-request";
-import { useChatDirectory } from "./chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 
 const statusMessage = (outcome: OperationReceipt["outcome"] | undefined) => {
   if (outcome?._tag === "Pending" || outcome?._tag === "Unresolved") {
@@ -28,6 +31,7 @@ export function OperationFailure({
   readonly onRejected?: () => void;
 }) {
   const { workspaceId } = useChatDirectory();
+  const service = useServiceLabel() ?? "Slack";
   const id = operationReceiptId(error);
   const client = useQueryClient();
   const check = useMutation({
@@ -54,7 +58,7 @@ export function OperationFailure({
   return (
     <div className="flex flex-col gap-2">
       <DialogFrame.Failure
-        reason={message ?? failureReason(error, "Slack")}
+        reason={message ?? failureReason(error, service)}
         title={title}
       />
       {id && workspaceId ? (
@@ -70,7 +74,7 @@ export function OperationFailure({
       ) : null}
       {check.isError ? (
         <p className="text-ink-subtle text-xs">
-          Could not retrieve the receipt. Check Slack before making another
+          Could not retrieve the receipt. Check {service} before making another
           change.
         </p>
       ) : null}

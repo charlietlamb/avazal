@@ -6,7 +6,7 @@ import {
 } from "@avazal/ui/components/tooltip";
 import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import {
   CloseGlyph,
   OutGlyph,
@@ -28,8 +28,7 @@ export function TaskPaneHeader({
   readonly position: TaskPanePosition;
 }) {
   const { source } = useTasks();
-  const { capabilities } = useChatDirectory();
-  const service = capabilities?.linkOut?.label ?? null;
+  const service = useServiceLabel();
   return (
     <div
       className="flex h-11 shrink-0 items-center gap-0.5 border-border border-b pr-2.5 pl-5"

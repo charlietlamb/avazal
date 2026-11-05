@@ -1,9 +1,9 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { useForward } from "@/components/chat/composer/forward-context";
 
 export function ForwardFooter() {
-  const { capabilities } = useChatDirectory();
+  const service = useServiceLabel() ?? "Slack";
   const { actions, state } = useForward();
   return (
     <DialogFooter
@@ -14,7 +14,7 @@ export function ForwardFooter() {
       pending={state.submitting}
       pendingLabel="Forwarding…"
     >
-      Sends a link. {capabilities?.linkOut?.label ?? "Slack"} shows the preview.
+      Sends a link. {service} shows the preview.
     </DialogFooter>
   );
 }

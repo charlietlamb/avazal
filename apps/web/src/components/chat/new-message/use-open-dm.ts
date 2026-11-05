@@ -6,8 +6,10 @@ import { showChatNotice } from "@/chat/chat-toasts";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
-import { useChatDirectory } from "@/components/chat/chat-context";
-import { useServiceName } from "@/components/chat/status/use-my-profile";
+import {
+  useChatDirectory,
+  useServiceName,
+} from "@/components/chat/chat-context";
 
 export const useOpenDirectMessage = () => {
   const backend = useDirectoryBackend();

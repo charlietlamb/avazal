@@ -16,7 +16,7 @@ import {
   FIELD_COUNT,
   FIELD_LABEL,
 } from "@/components/chat/channels/field-styles";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceName } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 
 const COPY = {
@@ -63,7 +63,7 @@ export function EditConversationDialog({
   readonly field: EditField;
   readonly onClose: () => void;
 }) {
-  const { capabilities } = useChatDirectory();
+  const service = useServiceName();
   const { update } = useChannelActions(conversation.workspaceId);
   const initial = conversation[field] ?? "";
   const save = useMutation({
@@ -142,10 +142,7 @@ export function EditConversationDialog({
         </form.Field>
         {save.isError ? (
           <DialogFrame.Failure
-            reason={failureReason(
-              save.error,
-              capabilities?.linkOut?.label ?? "The chat service"
-            )}
+            reason={failureReason(save.error, service)}
             title="Couldn't save your changes"
           />
         ) : null}

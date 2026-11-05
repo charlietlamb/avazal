@@ -2,7 +2,7 @@ import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/send-failure";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceName } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 
 export function ChannelConfirmDialog({
@@ -22,7 +22,7 @@ export function ChannelConfirmDialog({
   readonly onConfirm: () => Promise<unknown>;
   readonly title: string;
 }) {
-  const { capabilities } = useChatDirectory();
+  const service = useServiceName();
   const confirm = useMutation({ mutationFn: onConfirm, onSuccess: onClose });
   return (
     <ChatDialog
@@ -36,10 +36,7 @@ export function ChannelConfirmDialog({
       {note === undefined ? null : <DialogFrame.Note>{note}</DialogFrame.Note>}
       {confirm.isError ? (
         <DialogFrame.Failure
-          reason={failureReason(
-            confirm.error,
-            capabilities?.linkOut?.label ?? "The chat service"
-          )}
+          reason={failureReason(confirm.error, service)}
           title={`Couldn't ${confirmLabel.toLowerCase()}`}
         />
       ) : null}

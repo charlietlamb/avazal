@@ -1,12 +1,15 @@
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { useOpenLink } from "@/chat/provider-links";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { ArrowOutIcon } from "@/components/chat/chat-icons";
 
 export function InvitationsLink() {
-  const { capabilities, workspaceId } = useChatDirectory();
+  const { workspaceId } = useChatDirectory();
   const open = useOpenLink();
-  const provider = capabilities?.linkOut?.label ?? null;
+  const provider = useServiceLabel();
   if (provider === null || workspaceId === null) {
     return null;
   }

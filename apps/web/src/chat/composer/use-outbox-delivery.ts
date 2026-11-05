@@ -24,7 +24,10 @@ import {
 } from "@/chat/composer/outbox-delivery";
 import { sendFailureStatus } from "@/chat/composer/send-failure";
 import { sendThroughSession } from "@/chat/composer/session-send";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceName,
+} from "@/components/chat/chat-context";
 import { desktop } from "@/lib/desktop";
 
 export const land = (
@@ -49,9 +52,9 @@ export const land = (
 
 export function useOutboxDelivery(): OutboxDelivery {
   const { backend, outbox } = useChatWrite();
-  const { capabilities, conversations } = useChatDirectory();
+  const { conversations } = useChatDirectory();
   const queryClient = useQueryClient();
-  const service = capabilities?.linkOut?.label ?? "The chat service";
+  const service = useServiceName();
   return createOutboxDelivery({
     outbox,
     isOnline: () => navigator.onLine,

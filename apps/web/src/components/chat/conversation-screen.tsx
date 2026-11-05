@@ -16,7 +16,10 @@ import { streamItems } from "@/chat/stream-items";
 import { sidePaneItem, taskItemOf, taskItemParam } from "@/chat/task-item";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useTypingClearsOnMessage } from "@/chat/use-realtime";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { ChannelComposer } from "@/components/chat/composer/channel-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation-header";
@@ -93,12 +96,12 @@ export function ConversationScreen({
   readonly conversation: Conversation;
   readonly thread: ThreadContent | null;
 }) {
-  const { capabilities, me, members, now, orgs, plan } = useChatDirectory();
+  const { me, members, now, orgs, plan } = useChatDirectory();
   const dmOrg =
     conversation.dmMemberId === null
       ? null
       : externalOrg(members.get(conversation.dmMemberId), orgsById(orgs));
-  const provider = capabilities?.linkOut?.label ?? null;
+  const provider = useServiceLabel();
   const title = conversationTitle(conversation, members);
   const authors = authorsOf(content.messages);
   const { faces, listed } = useConversationMembers(conversation, authors);

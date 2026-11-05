@@ -9,7 +9,7 @@ import { useState } from "react";
 import { MAYBE_DELIVERED } from "@/chat/composer/outbox";
 import { failureReason, sendFailureStatus } from "@/chat/composer/send-failure";
 import { useComposerEngine } from "@/chat/composer/use-composer-engine";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import type { ForwardValue } from "@/components/chat/composer/forward-context";
 
 export type ForwardMessage = (
@@ -31,8 +31,7 @@ export function useForwardComposer({
   readonly onClose: () => void;
   readonly onForward: ForwardMessage;
 }) {
-  const { capabilities } = useChatDirectory();
-  const service = capabilities?.linkOut?.label ?? "Slack";
+  const service = useServiceLabel() ?? "Slack";
   const [unconfirmed, setUnconfirmed] = useState<ReadonlySet<ConversationId>>(
     () => new Set()
   );

@@ -12,7 +12,10 @@ import { useChannelActions } from "@/chat/use-channel-actions";
 import { useOperationOutcome } from "@/chat/use-operation-outcome";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { MemberPicker } from "@/components/chat/channels/member-picker";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";
 
@@ -27,7 +30,7 @@ export function AddPeopleDialog({
   readonly onClose: () => void;
   readonly step?: string;
 }) {
-  const { capabilities, operations } = useChatDirectory();
+  const { operations } = useChatDirectory();
   const backend = useDirectoryBackend();
   const members = useQuery(
     conversationMembersQuery(backend, conversation.workspaceId, conversation.id)
@@ -60,7 +63,7 @@ export function AddPeopleDialog({
   const existing = new Set(
     (members.data?.members ?? []).map((member) => member.externalId)
   );
-  const provider = capabilities?.linkOut?.label;
+  const provider = useServiceLabel() ?? undefined;
   const submit = () => {
     form.handleSubmit().catch(() => undefined);
   };

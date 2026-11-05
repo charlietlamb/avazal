@@ -1,5 +1,5 @@
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useForward } from "@/components/chat/composer/forward-context";
 import { ForwardFooter } from "@/components/chat/forward/forward-footer";
@@ -9,8 +9,7 @@ import { ForwardTarget } from "@/components/chat/forward/forward-target";
 
 export function ForwardDialog() {
   const { actions, state } = useForward();
-  const { capabilities } = useChatDirectory();
-  const service = capabilities?.linkOut?.label ?? "Slack";
+  const service = useServiceLabel() ?? "Slack";
   return (
     <ChatDialog
       onClose={actions.close}

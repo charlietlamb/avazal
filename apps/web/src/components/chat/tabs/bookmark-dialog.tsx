@@ -3,7 +3,7 @@ import {
   type BookmarkDialog as DialogState,
   setSurfacesUi,
 } from "@/chat/surfaces-ui";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { BookmarkForm } from "@/components/chat/tabs/bookmark-form";
 
@@ -16,8 +16,7 @@ export function BookmarkDialog({
   readonly dialog: DialogState;
   readonly onSave: (request: BookmarkRequest) => void;
 }) {
-  const { capabilities } = useChatDirectory();
-  const label = capabilities?.linkOut?.label ?? null;
+  const label = useServiceLabel();
   return (
     <ChatDialog
       description={

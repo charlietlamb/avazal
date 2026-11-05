@@ -4,7 +4,7 @@ import { ArrowSquareOutIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { downloadHref } from "@/chat/download-href";
 import { fileTitle } from "@/chat/file-kinds";
 import { fileLinkAttributes } from "@/chat/file-links";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import {
   VIDEO_ACTION,
@@ -23,8 +23,7 @@ export function VideoActions({
   readonly message: ChatMessage | null;
 }) {
   const value = useMessageActions();
-  const { capabilities } = useChatDirectory();
-  const service = capabilities?.linkOut?.label ?? null;
+  const service = useServiceLabel();
   return (
     <span className={cn(VIDEO_ACTIONS, className)} data-video-actions="">
       {href === null ? null : (

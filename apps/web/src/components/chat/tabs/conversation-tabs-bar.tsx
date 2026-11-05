@@ -16,7 +16,10 @@ import { useBookmarkMutations } from "@/chat/surfaces-mutations";
 import { bookmarksQuery, tabTitlesQuery } from "@/chat/surfaces-queries";
 import { useSurfacesUi } from "@/chat/surfaces-ui";
 import { useTabWarmup } from "@/chat/use-tab-warmup";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceName,
+} from "@/components/chat/chat-context";
 import { AddTabButton } from "@/components/chat/tabs/add-tab-button";
 import { BookmarkDialog } from "@/components/chat/tabs/bookmark-dialog";
 import { BookmarksRow } from "@/components/chat/tabs/bookmarks-row";
@@ -46,7 +49,7 @@ export function ConversationTabsBar({
   const bookmarks = useQuery(
     bookmarksQuery(backend, workspaceId, conversation.id, withBookmarks)
   );
-  const service = capabilities?.linkOut?.label ?? "The chat service";
+  const service = useServiceName();
   const mutations = useBookmarkMutations(workspaceId, conversation.id, service);
   const titles = useQuery(
     tabTitlesQuery(

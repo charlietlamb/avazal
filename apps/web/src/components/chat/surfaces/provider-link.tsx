@@ -2,7 +2,7 @@ import type { ProviderLink } from "@avazal/schema/provider-link";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import { useServiceLabel } from "@/components/chat/chat-context";
 
 const LINE_BUTTON = buttonVariants({ variant: "line", size: "mail-sm" });
 
@@ -20,8 +20,7 @@ export function ProviderLinkOut({
   readonly link: ProviderLink | null;
   readonly look?: "button" | "quiet";
 }) {
-  const { capabilities } = useChatDirectory();
-  const label = capabilities?.linkOut?.label ?? null;
+  const label = useServiceLabel();
   if (link === null || label === null) {
     return null;
   }

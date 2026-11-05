@@ -3,7 +3,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import {
   usePeople,
   useUsergroups,
@@ -26,6 +29,7 @@ const EMPTY: PickerState = { active: 0, picked: [], query: "" };
 
 export const useNewMessage = (onClose = closeNewMessage) => {
   const { conversations, me } = useChatDirectory();
+  const service = useServiceLabel() ?? "Slack";
   const navigate = useNavigate();
   const open = useOpenDirectMessage();
   const [state, setState] = useState<PickerState>(EMPTY);
@@ -118,7 +122,7 @@ export const useNewMessage = (onClose = closeNewMessage) => {
     choose,
     items,
     onKey,
-    error: open.isError ? failureReason(open.error, "Slack") : null,
+    error: open.isError ? failureReason(open.error, service) : null,
     opening: open.isPending,
     picked: state.picked,
     query: state.query,

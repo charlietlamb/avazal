@@ -6,7 +6,10 @@ import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm
 import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
 import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
 import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dialog";
-import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  useChatDirectory,
+  useServiceLabel,
+} from "@/components/chat/chat-context";
 import { SnippetDialog } from "@/components/chat/composer/snippet-dialog";
 import { DeleteMessageDialog } from "@/components/chat/delete-message-dialog";
 import { DisconnectWorkspaceDialog } from "@/components/chat/disconnect-workspace-dialog";
@@ -34,9 +37,8 @@ export function ChatDialogPreview({
   readonly scene: DialogScene;
   readonly state: DialogState;
 }) {
-  const { capabilities, conversations, members, me, workspaceId } =
-    useChatDirectory();
-  const provider = capabilities?.linkOut?.label ?? null;
+  const { conversations, members, me, workspaceId } = useChatDirectory();
+  const provider = useServiceLabel();
   const [open, setOpen] = useState(true);
   const [snippet, setSnippet] = useState<{
     sharing: boolean;
