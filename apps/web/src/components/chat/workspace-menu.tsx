@@ -1,7 +1,6 @@
 import type { Workspace } from "@avazal/schema/chat";
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
-import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +29,7 @@ import { PeopleIcon } from "@/components/chat/channels/channel-icons";
 import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dialog";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
+import { DisconnectWorkspaceDialog } from "@/components/chat/disconnect-workspace-dialog";
 import { HistoryDepthItems } from "@/components/chat/history-depth-items";
 import { WorkspaceLogo } from "@/components/chat/workspace-logo";
 import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
@@ -220,14 +220,11 @@ export function WorkspaceMenu({
           workspace={workspace}
         />
       ) : null}
-      <ConfirmDialog
-        confirmLabel="Disconnect"
-        description={`Avazal stops syncing ${workspace.name} and deletes its messages and files from Avazal. ${PROVIDER_LABEL[workspace.provider]} is untouched.`}
+      <DisconnectWorkspaceDialog
         onClose={() => setConfirming(false)}
         onConfirm={() => disconnect(connection.account.id)}
         open={confirming}
-        title={`Disconnect ${workspace.name}?`}
-        tone="destructive"
+        workspace={workspace}
       />
     </>
   );

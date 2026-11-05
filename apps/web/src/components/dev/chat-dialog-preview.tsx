@@ -1,6 +1,7 @@
 import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { useState } from "react";
+import { archiveCopy, leaveCopy } from "@/chat/channel-copy";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
 import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
@@ -9,6 +10,7 @@ import { SlackConnectDialog } from "@/components/chat/channels/slack-connect-dia
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SnippetDialog } from "@/components/chat/composer/snippet-dialog";
 import { DeleteMessageDialog } from "@/components/chat/delete-message-dialog";
+import { DisconnectWorkspaceDialog } from "@/components/chat/disconnect-workspace-dialog";
 import { ForwardMessageDialog } from "@/components/chat/forward-message-dialog";
 import { NewMessageForm } from "@/components/chat/new-message/new-message-form";
 import { EditProfileDialog } from "@/components/chat/profile/edit-profile-dialog";
@@ -19,7 +21,10 @@ import type {
   DialogState,
 } from "@/components/dev/chat-dialog-scenes";
 import { fixtureConnection } from "@/components/dev/chat-fixture-board";
+import { FIXTURE_BOARD } from "@/components/dev/chat-fixture-store";
 import { connectFixture } from "@/components/dev/connect-fixture";
+
+const { workspace } = fixtureConnection(FIXTURE_BOARD, "live");
 
 export function ChatDialogPreview({
   messages,
@@ -30,7 +35,9 @@ export function ChatDialogPreview({
   readonly scene: DialogScene;
   readonly state: DialogState;
 }) {
-  const { conversations, members, me, workspaceId } = useChatDirectory();
+  const { capabilities, conversations, members, me, workspaceId } =
+    useChatDirectory();
+  const provider = capabilities?.linkOut?.label ?? null;
   const [open, setOpen] = useState(true);
   const [snippet, setSnippet] = useState<{
     sharing: boolean;
@@ -53,12 +60,7 @@ export function ChatDialogPreview({
         <SlackConnectDialog
           backend={connectFixture(state)}
           onClose={close}
-          workspace={
-            fixtureConnection(
-              chatBoard(new Date("2026-10-29T12:00:00Z")),
-              "live"
-            ).workspace
-          }
+          workspace={workspace}
         />
       );
     case "new-message":
@@ -94,31 +96,26 @@ export function ChatDialogPreview({
     case "leave":
       return (
         <ChannelConfirmDialog
-          confirmLabel="Leave channel"
-          description="You'll need an invitation to rejoin this private channel."
+          {...leaveCopy(conversation, provider)}
           onClose={close}
           onConfirm={run}
-          title="Leave #design?"
         />
       );
     case "archive":
       return (
         <ChannelConfirmDialog
-          confirmLabel="Archive channel"
-          description="Nobody will be able to post. You can still read and search it."
+          {...archiveCopy(conversation)}
           onClose={close}
           onConfirm={run}
-          title="Archive #design for everyone?"
         />
       );
     case "disconnect":
       return (
-        <ChannelConfirmDialog
-          confirmLabel="Disconnect"
-          description="Avazal stops syncing Autumn and deletes its messages and files from Avazal. Slack is untouched."
+        <DisconnectWorkspaceDialog
           onClose={close}
           onConfirm={run}
-          title="Disconnect Autumn?"
+          open
+          workspace={workspace}
         />
       );
     case "status":
