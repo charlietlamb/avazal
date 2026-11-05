@@ -1,7 +1,7 @@
+import { plain } from "@avazal/chat-fixtures/chat-board-builders";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { plain } from "@avazal/chat-fixtures/chat-board-builders";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import type { ComposerAttachment } from "@/chat/composer/composer-state";
 import {

@@ -1,4 +1,3 @@
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { useState } from "react";
 import { archiveCopy, leaveCopy } from "@/chat/channel-copy";

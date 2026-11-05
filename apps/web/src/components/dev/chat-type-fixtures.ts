@@ -1,10 +1,3 @@
-import type {
-  Attachment,
-  ChatFile,
-  SystemEvent,
-  TaskPreview,
-} from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   app,
   type BoardConversation,
@@ -27,6 +20,13 @@ import {
   CALL_NOTES_FILE,
   GITHUB,
 } from "@avazal/chat-fixtures/chat-boards";
+import type {
+  Attachment,
+  ChatFile,
+  SystemEvent,
+  TaskPreview,
+} from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
 import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
 import { RICH_FIXTURES } from "@/components/dev/chat-rich-fixtures";
 import {

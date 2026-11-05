@@ -1,4 +1,3 @@
-import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Inline } from "@avazal/schema/chat-rich-text";

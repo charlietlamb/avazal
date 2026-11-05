@@ -1,3 +1,12 @@
+import { chatFile, clockOf } from "@avazal/chat-fixtures/chat-board-builders";
+import {
+  DESIGN_BOOKMARKS,
+  LAUNCH_TRACKER_FILE,
+  launchTracker,
+  PILOT_PLAN_FILE,
+  pilotPlan,
+} from "@avazal/chat-fixtures/chat-board-surfaces";
+import { CALL_NOTES_FILE } from "@avazal/chat-fixtures/chat-boards";
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type {
@@ -9,15 +18,6 @@ import type {
 } from "@avazal/schema/chat-surfaces";
 import type { ProviderLink } from "@avazal/schema/provider-link";
 import type { Task, TaskSource } from "@avazal/schema/tasks";
-import { chatFile, clockOf } from "@avazal/chat-fixtures/chat-board-builders";
-import {
-  DESIGN_BOOKMARKS,
-  LAUNCH_TRACKER_FILE,
-  launchTracker,
-  PILOT_PLAN_FILE,
-  pilotPlan,
-} from "@avazal/chat-fixtures/chat-board-surfaces";
-import { CALL_NOTES_FILE } from "@avazal/chat-fixtures/chat-boards";
 import { atHour, conversationIdOf } from "@/components/dev/chat-fixture-board";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
