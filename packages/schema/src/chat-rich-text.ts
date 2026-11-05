@@ -109,6 +109,13 @@ export type RichText = typeof RichText.Type;
 
 export const EMPTY_RICH_TEXT: RichText = { blocks: [] };
 
+export const textSection = (text: string): RichText => ({
+  blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
+});
+
+export const plainRichText = (text: string): RichText =>
+  text === "" ? EMPTY_RICH_TEXT : textSection(text);
+
 const inlineText = (inline: Inline): string => {
   switch (inline._tag) {
     case "Text":

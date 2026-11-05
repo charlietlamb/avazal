@@ -1,9 +1,12 @@
-import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
+import {
+  plainRichText,
+  plainText,
+  type RichText,
+} from "@avazal/schema/chat-rich-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type { AppDataTable, DataCell } from "@/chat/app-content/app-content";
 import { columnAlign } from "@/chat/app-content/data-table-view";
-import { plainRich } from "@/chat/app-content/slack-text";
 
 const Cell = Schema.Union(
   Schema.Struct({ type: Schema.Literal("raw_text"), text: Schema.String }),
@@ -38,11 +41,13 @@ const NUMERIC = /^[\s+\-−$€£¥]*\d[\d,.\s]*(?:%|[kKmMbB])?\s*$/;
 
 const cell = (raw: unknown): RichText =>
   Option.match(decodeCell(raw), {
-    onNone: () => plainRich(""),
+    onNone: () => plainRichText(""),
     onSome: (decoded) =>
       decoded.type === "raw_text"
-        ? plainRich(decoded.text)
-        : Option.getOrElse(fromRichTextBlocks([decoded]), () => plainRich("")),
+        ? plainRichText(decoded.text)
+        : Option.getOrElse(fromRichTextBlocks([decoded]), () =>
+            plainRichText("")
+          ),
   });
 
 const dataCell = (text: RichText, numeric: boolean): DataCell => {
@@ -70,7 +75,7 @@ export const table = (block: TableBlock): AppDataTable => {
   );
   const rows = [header, ...body].map((row, at) =>
     numeric.map((isNumber, index) =>
-      dataCell(row[index] ?? plainRich(""), at > 0 && isNumber)
+      dataCell(row[index] ?? plainRichText(""), at > 0 && isNumber)
     )
   );
   const fallback = columnAlign(rows, width);

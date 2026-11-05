@@ -1,11 +1,11 @@
-import { plainText } from "@avazal/schema/chat-rich-text";
+import { plainRichText, plainText } from "@avazal/schema/chat-rich-text";
 import { fromRichTextBlocks } from "@avazal/slack/rich-text";
 import { Option, Schema } from "effect";
 import type { AppBlock, AppCard, AppControl, DataCell } from "./app-content";
 import { columnAlign } from "./data-table-view";
 import { ChartSchema } from "./slack-chart";
 import { control } from "./slack-elements";
-import { plainRich, richText, TextObject } from "./slack-text";
+import { richText, TextObject } from "./slack-text";
 
 const Image = Schema.Struct({
   image_url: Schema.String,
@@ -86,7 +86,7 @@ const Cell = Schema.Union(
 );
 const textOf = (value: typeof Text.Type | undefined) => {
   if (value === undefined) {
-    return plainRich("");
+    return plainRichText("");
   }
   return typeof value === "string"
     ? richText({ type: "mrkdwn", text: value })
@@ -145,20 +145,20 @@ const cellOf = (raw: unknown, id: string | null): DataCell => {
     const cell = decoded.value;
     if (cell.type === "raw_number") {
       return {
-        text: plainRich(cell.text ?? String(cell.value)),
+        text: plainRichText(cell.text ?? String(cell.value)),
         sort: cell.value,
         control: null,
       };
     }
     if (cell.type === "raw_text") {
-      return { text: plainRich(cell.text), sort: cell.text, control: null };
+      return { text: plainRichText(cell.text), sort: cell.text, control: null };
     }
     const button = control(cell.element, id);
     const label = button?.kind === "button" ? button.button.label : "";
-    return { text: plainRich(label), sort: label, control: button };
+    return { text: plainRichText(label), sort: label, control: button };
   }
   const text = Option.getOrElse(fromRichTextBlocks([raw]), () =>
-    plainRich("Unsupported cell")
+    plainRichText("Unsupported cell")
   );
   return { text, sort: plainText(text), control: null };
 };

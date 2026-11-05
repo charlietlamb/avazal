@@ -1,4 +1,4 @@
-import { plainText } from "@avazal/schema/chat-rich-text";
+import { plainText, textSection } from "@avazal/schema/chat-rich-text";
 import { EMPTY_VALUE, type FieldKind, FieldValue } from "@avazal/schema/tasks";
 import { Schema } from "effect";
 import { parseTaskDate } from "@/tasks/task-date";
@@ -22,9 +22,7 @@ export const valueInput = (value: FieldValue | undefined) => {
 
 const text = (value: string): FieldValue => ({
   _tag: "Text",
-  rich: {
-    blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
-  },
+  rich: textSection(value),
 });
 
 export const parseValueInput = (

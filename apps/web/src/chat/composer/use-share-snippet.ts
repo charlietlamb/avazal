@@ -1,6 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import { plainRichText } from "@avazal/schema/chat-rich-text";
 import { useMutation } from "@tanstack/react-query";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import type { useChatSend } from "@/chat/composer/use-chat-send";
@@ -13,15 +13,6 @@ export interface Snippet {
 }
 
 export const PLAIN_SNIPPET = "text";
-
-const plainContent = (text: string): RichText =>
-  text.trim() === ""
-    ? { blocks: [] }
-    : {
-        blocks: [
-          { _tag: "Section", inlines: [{ _tag: "Text", text: text.trim() }] },
-        ],
-      };
 
 const fileName = (snippet: Snippet) =>
   snippet.title.trim() === "" ? "Snippet" : snippet.title.trim();
@@ -49,7 +40,7 @@ export function useShareSnippet(
         conversationId: conversation.id,
         threadRootId,
         broadcast: false,
-        content: plainContent(snippet.message),
+        content: plainRichText(snippet.message.trim()),
         files: [file],
       });
     },

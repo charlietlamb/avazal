@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import { Either, Schema } from "effect";
-import { mentionTargets, plainText, RichText } from "../src/chat-rich-text";
+import {
+  EMPTY_RICH_TEXT,
+  mentionTargets,
+  plainRichText,
+  plainText,
+  RichText,
+  textSection,
+} from "../src/chat-rich-text";
 
 const throughJson = (value: RichText) =>
   Schema.decodeUnknownSync(RichText)(
@@ -89,4 +96,14 @@ test("an unknown inline and an out-of-range skin tone are rejected", () => {
       })
     )
   ).toBe(true);
+});
+
+test("plain strings become one text section, and blank input stays empty", () => {
+  expect(plainRichText("")).toEqual(EMPTY_RICH_TEXT);
+  expect(plainRichText("hi")).toEqual({
+    blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: "hi" }] }],
+  });
+  expect(textSection("")).toEqual({
+    blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: "" }] }],
+  });
 });
