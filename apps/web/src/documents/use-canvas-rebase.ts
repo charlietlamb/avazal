@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { resolveDocumentDraft } from "@/documents/document-sync-api";
 import { fetchDocumentRevision } from "@/documents/documents-api";
-import { DOCUMENTS_KEY, documentQuery } from "@/documents/documents-queries";
+import { documentKeys, documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function useCanvasRebase({
@@ -28,7 +28,7 @@ export function useCanvasRebase({
       ? draft.baseRevisionId
       : null;
   const base = useQuery({
-    queryKey: [...DOCUMENTS_KEY, document.node.id, "revision", baseId],
+    queryKey: documentKeys.revision(document.node.id, baseId),
     enabled: baseId !== null,
     queryFn: ({ signal }) => {
       if (baseId === null) {

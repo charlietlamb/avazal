@@ -6,9 +6,9 @@ import {
   publishDocument,
   refreshDocument,
 } from "@/documents/document-sync-api";
-import { DOCUMENTS_KEY, documentQuery } from "@/documents/documents-queries";
+import { documentKeys, documentQuery } from "@/documents/documents-queries";
+import { transientRetry } from "@/documents/transient-retry";
 import { INLINE_ERRORS } from "@/errors/error-policy";
-import { ApiError } from "@/lib/api";
 
 const SYNC_DELAY_MS = 900;
 const RETRY_FAILED_MS = 30_000;
@@ -17,18 +17,11 @@ export function useCanvasSync(document: Document, paused: boolean) {
   const client = useQueryClient();
   const publish = useMutation({
     mutationFn: publishDocument,
-    retry: (attempt, error) =>
-      attempt < 2 && !(error instanceof ApiError && error.status < 500),
-    retryDelay: (attempt) => 1000 * 2 ** attempt,
+    ...transientRetry,
     meta: INLINE_ERRORS,
   });
   const operation = useQuery({
-    queryKey: [
-      ...DOCUMENTS_KEY,
-      document.node.id,
-      "operation",
-      publish.data?.id,
-    ],
+    queryKey: documentKeys.operation(document.node.id, publish.data?.id),
     enabled: publish.data !== undefined,
     queryFn: ({ signal }) => {
       if (!publish.data) {

@@ -12,7 +12,7 @@ import {
 import { refreshChat, refreshWorkspace } from "@/chat/chat-queries";
 import { realtimeStore } from "@/chat/realtime-store";
 import { canvasActivity } from "@/documents/canvas-activity";
-import { DOCUMENTS_KEY } from "@/documents/documents-queries";
+import { documentKeys } from "@/documents/documents-queries";
 import { connectEventStream, type EventStreamSource } from "@/lib/event-stream";
 
 const FIRST_LOOKBACK = 100;
@@ -54,7 +54,7 @@ export const connectChatEvents = ({
       canvas: (data) =>
         Option.map(parseCanvasEvent(data), (event) => {
           canvasActivity.seen(event.fileId, event.memberId);
-          invalidate(DOCUMENTS_KEY);
+          invalidate(documentKeys.all);
         }),
       resync: () => {
         cursor = null;

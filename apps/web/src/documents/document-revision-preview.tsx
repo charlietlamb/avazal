@@ -6,7 +6,7 @@ import {
   fetchDocumentRevision,
   restoreDocument,
 } from "@/documents/documents-api";
-import { DOCUMENTS_KEY, documentQuery } from "@/documents/documents-queries";
+import { documentKeys, documentQuery } from "@/documents/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function DocumentRevisionPreview({
@@ -21,7 +21,7 @@ export function DocumentRevisionPreview({
   const client = useQueryClient();
   const current = useQuery(documentQuery(id));
   const revision = useQuery({
-    queryKey: [...DOCUMENTS_KEY, id, "revision", revisionId],
+    queryKey: documentKeys.revision(id, revisionId),
     queryFn: ({ signal }) => fetchDocumentRevision(id, revisionId, signal),
     meta: INLINE_ERRORS,
   });
@@ -45,7 +45,7 @@ export function DocumentRevisionPreview({
     },
     onSuccess: (document) => {
       client.setQueryData(documentQuery(id).queryKey, document);
-      client.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      client.invalidateQueries({ queryKey: documentKeys.all });
       onRestored();
     },
   });

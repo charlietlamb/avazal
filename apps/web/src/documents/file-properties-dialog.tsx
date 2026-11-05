@@ -16,7 +16,7 @@ import {
   fetchDocument,
   moveDocument,
 } from "@/documents/documents-api";
-import { DOCUMENTS_KEY, documentsQuery } from "@/documents/documents-queries";
+import { documentKeys, documentsQuery } from "@/documents/documents-queries";
 import { fileAncestors, upsertNode } from "@/documents/file-tree";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -42,7 +42,7 @@ export function FilePropertiesDialog({
   const node = dialog.kind === "properties" ? dialog.node : null;
   const kind = dialog.kind === "create" ? dialog.type : dialog.node.kind;
   const document = useQuery({
-    queryKey: [...DOCUMENTS_KEY, node?.id],
+    queryKey: node === null ? documentKeys.all : documentKeys.detail(node.id),
     queryFn:
       node?.kind === "file"
         ? ({ signal }) => fetchDocument(node.id, signal)
@@ -67,7 +67,7 @@ export function FilePropertiesDialog({
         (current) => upsertNode(current ?? [], result)
       );
     }
-    queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+    queryClient.invalidateQueries({ queryKey: documentKeys.all });
     onSaved(result);
     onClose();
   };

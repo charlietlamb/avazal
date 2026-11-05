@@ -16,7 +16,7 @@ import {
 } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { EVENTS_KEY } from "@/calendar/calendar-queries";
-import { DOCUMENTS_KEY } from "@/documents/documents-queries";
+import { documentsQuery } from "@/documents/documents-queries";
 import { createListeners } from "@/lib/external-store";
 import { INBOX_KEY } from "@/mail/mail-queries";
 
@@ -72,7 +72,7 @@ const SOURCES: readonly (readonly [QueryKey, Summarize])[] = [
     (data) => (data as readonly CalendarEventView[]).flatMap(eventSummary),
   ],
   [
-    [...DOCUMENTS_KEY, "list"],
+    documentsQuery().queryKey,
     (data) => (data as readonly FileNode[]).flatMap(fileSummary),
   ],
 ];
