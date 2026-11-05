@@ -1,5 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { ChatFollowUp } from "@avazal/chat/chat-provider";
+import type { ChatFollowUp } from "@avazal/chat/chat-provider-types";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Option, Schema } from "effect";
 import {

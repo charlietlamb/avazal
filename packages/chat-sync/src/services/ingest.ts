@@ -1,4 +1,4 @@
-import type { IngestRequest } from "@avazal/chat/chat-provider";
+import type { IngestRequest } from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { InvalidSignature } from "@avazal/chat/errors";
 import type {

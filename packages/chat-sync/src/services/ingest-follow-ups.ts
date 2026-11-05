@@ -1,11 +1,11 @@
 import { type ChatChange, conversationRefs } from "@avazal/chat/changes";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatDeletion } from "@avazal/chat/chat-deletion";
+import type { ChatSession } from "@avazal/chat/chat-provider";
 import type {
   ChangePage,
   ChatFollowUp,
-  ChatSession,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";

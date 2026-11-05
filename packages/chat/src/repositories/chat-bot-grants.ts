@@ -8,7 +8,7 @@ import {
 import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Clock, Context, Effect, Layer, Option } from "effect";
-import type { ConnectionIdentity } from "../ports/chat-provider";
+import type { ConnectionIdentity } from "../ports/chat-provider-types";
 import type { Viewer } from "./viewer";
 
 interface LinkedBot {

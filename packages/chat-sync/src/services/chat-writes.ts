@@ -1,5 +1,5 @@
 import { ChatLookups } from "@avazal/chat/chat-lookups";
-import type { SentMessage } from "@avazal/chat/chat-provider";
+import type { SentMessage } from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
 import type {

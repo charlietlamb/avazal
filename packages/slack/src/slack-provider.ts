@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
+import type { ChatProviderShape } from "@avazal/chat/chat-provider";
 import type {
-  ChatProviderShape,
   DecodedDelivery,
   IngestRequest,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import { InvalidSignature, Rejected } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { slackLinkOut } from "@avazal/schema/slack-deep-link";

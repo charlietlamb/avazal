@@ -1,5 +1,6 @@
 import type { FileSource } from "@avazal/chat/changes";
-import type { ChatSession, FileVariant } from "@avazal/chat/chat-provider";
+import type { ChatSession } from "@avazal/chat/chat-provider";
+import type { FileVariant } from "@avazal/chat/chat-provider-types";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Transient } from "@avazal/schema/provider-errors";

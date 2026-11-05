@@ -1,4 +1,5 @@
-import type { ChatSession, ScheduledSend } from "@avazal/chat/chat-provider";
+import type { ChatSession } from "@avazal/chat/chat-provider";
+import type { ScheduledSend } from "@avazal/chat/chat-provider-types";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect, Stream } from "effect";

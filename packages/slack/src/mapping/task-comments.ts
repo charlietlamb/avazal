@@ -1,5 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { TaskThread } from "@avazal/chat/chat-provider";
+import type { TaskThread } from "@avazal/chat/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { Task } from "@avazal/schema/tasks";
 import type { CommentRoot } from "../schemas/list-comments";

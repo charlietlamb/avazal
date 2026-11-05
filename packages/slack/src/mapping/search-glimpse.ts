@@ -1,5 +1,8 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { MessageCursor, RecentMatch } from "@avazal/chat/chat-provider";
+import type {
+  MessageCursor,
+  RecentMatch,
+} from "@avazal/chat/chat-provider-types";
 import { Option, Schema } from "effect";
 import { SlackMessage } from "../schemas/message";
 import { messageChanges } from "./from-history";

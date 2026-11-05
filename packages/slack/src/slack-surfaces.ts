@@ -1,5 +1,6 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { ChatSession, TaskContent } from "@avazal/chat/chat-provider";
+import type { ChatSession } from "@avazal/chat/chat-provider";
+import type { TaskContent } from "@avazal/chat/chat-provider-types";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import type { ExternalId } from "@avazal/schema/chat-ids";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ChangePage } from "@avazal/chat/chat-provider";
+import type { ChangePage } from "@avazal/chat/chat-provider-types";
 import { RateLimited } from "@avazal/schema/provider-errors";
 import { Duration, Effect, Option, Ref, TestClock, TestContext } from "effect";
 import { drainUntil } from "../src/domain/drain-until";

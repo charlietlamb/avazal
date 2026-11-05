@@ -1,5 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { ChatFollowUp } from "@avazal/chat/chat-provider";
+import type { ChatFollowUp } from "@avazal/chat/chat-provider-types";
 import { Option, Schema } from "effect";
 import type { EventContext, MappedEvent } from "./to-changes";
 

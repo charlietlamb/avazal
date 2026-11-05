@@ -2,7 +2,7 @@ import type {
   ProviderSearchQuery,
   RecentRequest,
   SearchMatch,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import type { SearchHas } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";
 import { SearchHit } from "../schemas/responses";

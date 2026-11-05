@@ -1,4 +1,4 @@
-import type { ChangePage } from "@avazal/chat/chat-provider";
+import type { ChangePage } from "@avazal/chat/chat-provider-types";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect, Option, Ref, Stream } from "effect";

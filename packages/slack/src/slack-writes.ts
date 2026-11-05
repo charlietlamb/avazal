@@ -1,8 +1,8 @@
+import type { ChatSession } from "@avazal/chat/chat-provider";
 import type {
-  ChatSession,
   SendRequest,
   SentMessage,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import {
   type ChatWriteError,
   OutcomeUnknown,

@@ -1,4 +1,4 @@
-import type { FileVariant } from "@avazal/chat/chat-provider";
+import type { FileVariant } from "@avazal/chat/chat-provider-types";
 import type { ChatReads } from "@avazal/chat/chat-reads";
 import type { FileUnreachable } from "@avazal/chat/errors";
 import type { ChatSurfaces } from "@avazal/chat-sync/chat-surfaces";

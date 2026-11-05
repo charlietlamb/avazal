@@ -1,6 +1,9 @@
 import { ChatDirectory } from "@avazal/chat/chat-directory";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
-import type { SearchMatch, SearchMatches } from "@avazal/chat/chat-provider";
+import type {
+  SearchMatch,
+  SearchMatches,
+} from "@avazal/chat/chat-provider-types";
 import {
   type SearchPlan,
   searchPlan,
