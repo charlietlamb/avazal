@@ -9,10 +9,8 @@ import {
   type ChatFixtureState,
 } from "@/components/dev/chat-fixtures";
 import { showDevToasts } from "@/components/dev/dev-toasts";
+import { PREVIEW_STATE_OPTION } from "@/components/dev/preview-state-nav";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-
-const OPTION =
-  "shrink-0 rounded-md px-2 py-1 text-ink-muted text-xs hover:text-ink aria-[current=page]:bg-selected aria-[current=page]:text-ink";
 
 export function ChatPreviewToolbar({
   composer = null,
@@ -32,7 +30,7 @@ export function ChatPreviewToolbar({
         {CHAT_FIXTURE_STATES.map((option) => (
           <Link
             aria-current={option === state ? "page" : undefined}
-            className={OPTION}
+            className={PREVIEW_STATE_OPTION}
             from="/dev/chat"
             key={option}
             search={(prev) => ({ ...prev, state: option })}
@@ -41,7 +39,11 @@ export function ChatPreviewToolbar({
             {option}
           </Link>
         ))}
-        <button className={OPTION} onClick={showDevToasts} type="button">
+        <button
+          className={PREVIEW_STATE_OPTION}
+          onClick={showDevToasts}
+          type="button"
+        >
           toasts
         </button>
         <ThemeToggle />
@@ -50,7 +52,7 @@ export function ChatPreviewToolbar({
         {COMPOSER_SCENES.map((option) => (
           <Link
             aria-current={option === composer ? "page" : undefined}
-            className={OPTION}
+            className={PREVIEW_STATE_OPTION}
             from="/dev/chat"
             key={option}
             search={(prev) => ({

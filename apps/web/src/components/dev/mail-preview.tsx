@@ -12,7 +12,7 @@ import {
   type DesignScene,
   DesignSceneRunner,
 } from "@/components/dev/design-scenes";
-import type { FixtureState } from "@/components/dev/dev-states";
+import { FIXTURE_STATES, type FixtureState } from "@/components/dev/dev-states";
 import { fixtureDraftRequests } from "@/components/dev/fixture-draft-requests";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import {
@@ -27,7 +27,7 @@ import {
   fixtureInbox,
   fixtureThread,
 } from "@/components/dev/mail-fixtures";
-import { MailPreviewToolbar } from "@/components/dev/mail-preview-toolbar";
+import { PreviewStateNav } from "@/components/dev/preview-state-nav";
 import { DESIGN_USER, PREVIEW_USER } from "@/components/dev/preview-user";
 import { useDesignFixtureData } from "@/components/dev/use-design-fixture-data";
 import { useFixtureDraftActions } from "@/components/dev/use-fixture-draft-actions";
@@ -106,7 +106,13 @@ export function MailPreview({
       >
         {scene === null ? null : <DesignSceneRunner scene={scene} />}
       </MailScreen>
-      {design ? null : <MailPreviewToolbar state={state} />}
+      {design ? null : (
+        <PreviewStateNav
+          current={state}
+          options={FIXTURE_STATES}
+          to="/dev/mail"
+        />
+      )}
     </>
   );
 }

@@ -1,10 +1,13 @@
-import type { LabelSettingsState } from "@/components/dev/dev-states";
+import {
+  LABEL_SETTINGS_STATES,
+  type LabelSettingsState,
+} from "@/components/dev/dev-states";
 import { fixtureQuery } from "@/components/dev/fixture-query";
 import {
   fixtureEditing,
   initialLabels,
 } from "@/components/dev/label-settings-fixtures";
-import { LabelSettingsToolbar } from "@/components/dev/label-settings-toolbar";
+import { PreviewStateNav } from "@/components/dev/preview-state-nav";
 import { SettingsPreviewFrame } from "@/components/dev/settings-preview-frame";
 import { useFixtureLabelActions } from "@/components/dev/use-fixture-label-actions";
 import { LabelSettings } from "@/components/labels/label-settings";
@@ -27,7 +30,11 @@ export function LabelSettingsPreview({
           labels={fixtureQuery(state, labels)}
         />
       </SettingsPreviewFrame>
-      <LabelSettingsToolbar state={state} />
+      <PreviewStateNav
+        current={state}
+        options={LABEL_SETTINGS_STATES}
+        to="/dev/labels"
+      />
     </>
   );
 }
