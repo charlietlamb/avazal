@@ -7,11 +7,12 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { tracedQuery } from "@avazal/db/traced-query";
 import { objectKind } from "@avazal/refs/object-kinds";
-import type { ConversationKind } from "@avazal/schema/chat";
+import { ConversationKind } from "@avazal/schema/chat";
 import {
-  type ChatWorkspaceId,
-  type ConversationId,
+  ChatWorkspaceId,
+  ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
@@ -27,19 +28,22 @@ import { ChatConversations, ChatMembers } from "./sealed-tables";
 import { ownedBy } from "./viewer";
 
 const toExternalId = Schema.decodeSync(ExternalId);
+const toConversationId = Schema.decodeUnknownSync(ConversationId);
+const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+const toKind = Schema.decodeUnknownSync(ConversationKind);
+const traced = tracedQuery("ChatObjectKind");
 
 export const makeChatObjectKind = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
   const providers = yield* ChatProviders;
-  const query = <A>(run: () => Promise<A>) => Effect.promise(run);
 
   const memberNames = (
     pairs: readonly { workspaceId: string; externalId: string }[]
   ) =>
     pairs.length === 0
       ? Effect.succeed(new Map<string, string>())
-      : query(() =>
+      : traced("memberNames")(() =>
           db
             .select({
               workspaceId: chatMember.workspaceId,
@@ -73,7 +77,7 @@ export const makeChatObjectKind = Effect.gen(function* () {
 
   const visible = (viewer: Session, match: SQL) =>
     Effect.gen(function* () {
-      const rows = yield* query(() =>
+      const rows = yield* traced("visible")(() =>
         db
           .select({
             id: chatConversation.id,
@@ -136,13 +140,13 @@ export const makeChatObjectKind = Effect.gen(function* () {
       Effect.map(
         (url): ObjectSummary => ({
           _tag: "Conversation",
-          id: row.id as ConversationId,
+          id: toConversationId(row.id),
           url: Option.getOrElse(url, () =>
-            objectUrl(row.id as ConversationId, focus.message)
+            objectUrl(toConversationId(row.id), focus.message)
           ),
           title: row.title,
-          kind: row.kind as ConversationKind,
-          workspaceId: row.workspaceId as ChatWorkspaceId,
+          kind: toKind(row.kind),
+          workspaceId: toWorkspaceId(row.workspaceId),
           message: focus.message,
           thread: focus.thread,
         })
@@ -160,7 +164,7 @@ export const makeChatObjectKind = Effect.gen(function* () {
             ...new Set(
               rows
                 .filter(({ title }) => matchesTitle(wanted, title))
-                .map(({ id }) => id as ConversationId)
+                .map(({ id }) => toConversationId(id))
             ),
           ].slice(0, limit);
         }),

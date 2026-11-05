@@ -1,5 +1,4 @@
 import { joinedMembership } from "@avazal/chat/membership";
-import { tracedQuery } from "@avazal/chat/traced-query";
 import { Database } from "@avazal/db/client";
 import {
   chatAccount,
@@ -8,6 +7,7 @@ import {
   chatMembership,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { tracedQuery } from "@avazal/db/traced-query";
 import {
   type HistoryDays,
   type ImportMode,

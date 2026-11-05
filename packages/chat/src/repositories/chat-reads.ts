@@ -9,6 +9,7 @@ import {
   chatThreadState,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { tracedQuery } from "@avazal/db/traced-query";
 import {
   ChatAccountStatus,
   type ChatEmoji,
@@ -81,7 +82,6 @@ import { sidebarSectionsOf } from "./sidebar-sections";
 import { laterOf, slackSidebarOf } from "./sidebar-slack";
 import { activeAtOf, mentionedIn, unreadOf } from "./sidebar-unread";
 import { syncProgress } from "./sync-progress";
-import { tracedQuery } from "./traced-query";
 import {
   type ConversationViewer,
   mentionTargetsFor,

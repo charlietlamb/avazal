@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { tracedQuery } from "@avazal/db/traced-query";
 import type {
   HeartbeatRequest,
   SlackTypingSeen,
@@ -22,7 +23,6 @@ import {
   watchMembers,
 } from "../repositories/presence";
 import { capabilitiesOf } from "../repositories/rows";
-import { tracedQuery } from "../repositories/traced-query";
 import {
   type ConversationViewer,
   viewerIn,

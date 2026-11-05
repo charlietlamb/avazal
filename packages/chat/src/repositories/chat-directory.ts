@@ -10,6 +10,7 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
+import { tracedQuery } from "@avazal/db/traced-query";
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { MemberProfile, UsergroupPage } from "@avazal/schema/chat-api";
 import {
@@ -43,7 +44,6 @@ import {
   searchFiles,
   searchPeople,
 } from "./search";
-import { tracedQuery } from "./traced-query";
 import { type Viewer, viewerIn } from "./viewer";
 
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
