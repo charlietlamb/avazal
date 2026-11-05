@@ -2,8 +2,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-BUN_VERSION="1.3.14"
+BUN_VERSION="$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' "$ROOT/package.json")"
 NODE_VERSION="22.21.1"
+source "$ROOT/scripts/e2e/services.sh"
 cd "$ROOT"
 
 sudo_run() {
@@ -67,7 +68,7 @@ if [ "$(uname -s)" = Darwin ] && ! ls /opt/homebrew/opt/postgresql@1[5-9]/bin/pg
 fi
 
 bun install --frozen-lockfile
-uvx --quiet --from "moto[server]==5.2.5" --with "waitress==3.0.2" python -c "import moto, waitress"
+uvx --quiet --from "moto[server]==$MOTO_VERSION" --with "waitress==$WAITRESS_VERSION" python -c "import moto, waitress"
 
 if [ "$(uname -s)" = Linux ]; then
   (cd apps/web && bunx playwright install --with-deps chromium >/dev/null)
