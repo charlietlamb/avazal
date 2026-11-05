@@ -2,6 +2,17 @@ import type { Capability } from "@avazal/schema/deliverability";
 import type { ConnectFailure } from "@avazal/schema/errors";
 import type { ErrorCopy, ErrorToast } from "@/errors/error-copy";
 
+const toastOf = (id: string, copy: ErrorCopy): ErrorToast => ({
+  id,
+  title: copy.title,
+  description: copy.description ?? null,
+  details: null,
+  action: copy.action ?? null,
+});
+
+const lookup = (copies: Readonly<Record<string, ErrorCopy>>, code: string) =>
+  Object.hasOwn(copies, code) ? copies[code] : undefined;
+
 const NOT_CONNECTED: ErrorCopy = {
   title: "Gmail couldn't be connected",
   description: "Try connecting again.",
@@ -61,32 +72,18 @@ export const permissionToast = (
 ): ErrorToast => {
   const copy =
     code === "access_denied" ? DENIED_COPY[capability] : copyFor(code);
-  return {
-    id:
-      capability === "postmaster"
-        ? `permissions:${code}`
-        : `permissions:${capability}:${code}`,
-    title: copy.title,
-    description: copy.description ?? null,
-    details: null,
-    action: copy.action ?? null,
-  };
+  return toastOf(
+    capability === "postmaster"
+      ? `permissions:${code}`
+      : `permissions:${capability}:${code}`,
+    copy
+  );
 };
 
-const copyFor = (code: string) =>
-  (Object.hasOwn(CONNECT_COPY, code) ? CONNECT_COPY[code] : undefined) ??
-  NOT_CONNECTED;
+const copyFor = (code: string) => lookup(CONNECT_COPY, code) ?? NOT_CONNECTED;
 
-export const connectToast = (code: string): ErrorToast => {
-  const copy = copyFor(code);
-  return {
-    id: `connect:${code}`,
-    title: copy.title,
-    description: copy.description ?? null,
-    details: null,
-    action: copy.action ?? null,
-  };
-};
+export const connectToast = (code: string): ErrorToast =>
+  toastOf(`connect:${code}`, copyFor(code));
 
 const SIGN_IN_RETRY: ErrorCopy = {
   title: "Google sign-in didn't finish",
@@ -112,18 +109,8 @@ const SIGN_IN_FAILED: ErrorCopy = {
   action: "retry",
 };
 
-export const signInToast = (code: string): ErrorToast => {
-  const copy =
-    (Object.hasOwn(SIGN_IN_COPY, code) ? SIGN_IN_COPY[code] : undefined) ??
-    SIGN_IN_FAILED;
-  return {
-    id: `sign-in:${code}`,
-    title: copy.title,
-    description: copy.description ?? null,
-    details: null,
-    action: copy.action ?? null,
-  };
-};
+export const signInToast = (code: string): ErrorToast =>
+  toastOf(`sign-in:${code}`, lookup(SIGN_IN_COPY, code) ?? SIGN_IN_FAILED);
 
 const chatConnectCopy = (code: string, label: string): ErrorCopy => {
   switch (code) {
@@ -151,13 +138,5 @@ const chatConnectCopy = (code: string, label: string): ErrorCopy => {
   }
 };
 
-export const chatConnectToast = (code: string, label: string): ErrorToast => {
-  const copy = chatConnectCopy(code, label);
-  return {
-    id: `chat-connect:${code}`,
-    title: copy.title,
-    description: copy.description ?? null,
-    details: null,
-    action: copy.action ?? null,
-  };
-};
+export const chatConnectToast = (code: string, label: string): ErrorToast =>
+  toastOf(`chat-connect:${code}`, chatConnectCopy(code, label));
