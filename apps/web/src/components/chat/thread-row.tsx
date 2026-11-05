@@ -11,6 +11,7 @@ import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CommentIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
+import { META_LANE, PLACE_LANE } from "@/components/chat/list-lanes";
 
 export const ThreadRow = memo(function ThreadRow({
   row,
@@ -36,7 +37,7 @@ export const ThreadRow = memo(function ThreadRow({
       >
         <span className="truncate">{speaker.name}</span>
       </List.Lane>
-      <List.Lane className="w-32.5 gap-1 font-medium text-ink-faint text-xs">
+      <List.Lane className={PLACE_LANE}>
         <ActivityPlace conversation={row.conversation} thread={false} />
       </List.Lane>
       <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -51,7 +52,7 @@ export const ThreadRow = memo(function ThreadRow({
           {plural(row.replyCount, "reply", "replies")}
         </span>
       </List.Lane>
-      <List.Meta className="w-16">
+      <List.Meta className={META_LANE}>
         <time dateTime={row.at.toISOString()}>{activityTime(row.at, now)}</time>
       </List.Meta>
     </List.Row>

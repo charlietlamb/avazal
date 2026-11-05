@@ -18,24 +18,22 @@ const ICONS: Readonly<Record<string, typeof CopyIcon>> = {
   trash: TrashIcon,
 };
 
+const TONE: Record<ButtonTone, string> = {
+  primary: "bg-brand text-primary-foreground hover:bg-brand/90",
+  default: cn(SOFT_FILL, "text-ink-menu"),
+  danger: cn(SOFT_FILL, "text-destructive"),
+};
+
 const LOOK = {
   md: {
     base: "h-7 gap-1 rounded-control px-3 text-label leading-4 tracking-control",
     arrow: "text-ink-faint text-xs leading-4",
-    tone: {
-      primary: "bg-brand text-primary-foreground hover:bg-brand/90",
-      default: cn(SOFT_FILL, "text-ink-menu"),
-      danger: cn(SOFT_FILL, "text-destructive"),
-    },
+    tone: TONE,
   },
   sm: {
     base: "h-5.5 gap-1.5 rounded-item px-2 text-xs leading-4",
     arrow: "",
-    tone: {
-      primary: "bg-brand text-primary-foreground hover:bg-brand/90",
-      danger: cn(SOFT_FILL, "text-destructive"),
-      default: cn(SOFT_FILL, "text-ink-menu"),
-    },
+    tone: TONE,
   },
 } satisfies Record<
   string,

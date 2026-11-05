@@ -1,7 +1,9 @@
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { Button } from "@avazal/ui/components/button";
+import { cn } from "@avazal/ui/lib/utils";
 import { PROVIDER_LABEL } from "@/chat/provider-display";
 import { UnpluggedIcon } from "@/components/chat/chat-icons";
+import { SYNC_CARD } from "@/components/chat/sync-card-class";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 export function SidebarDisconnectedCard({
@@ -11,7 +13,7 @@ export function SidebarDisconnectedCard({
 }) {
   return (
     <div
-      className="mx-2 mt-0.5 mb-2 flex shrink-0 flex-col gap-1.5 rounded-md bg-fill-fold p-2.5 ring-1 ring-border ring-inset"
+      className={cn(SYNC_CARD, "gap-1.5 p-2.5")}
       data-design="sidebar-disconnected-card"
     >
       <p className="flex items-center gap-2 font-medium text-ink text-label leading-5">
