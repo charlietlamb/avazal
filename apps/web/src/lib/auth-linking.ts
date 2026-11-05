@@ -36,6 +36,7 @@ const linkProvider = (providerId: string, link: ProviderLink) =>
       );
 
 const LinkTicket = Schema.Struct({ ticket: Schema.String });
+
 const startLinkHop = async (providerId: string, link: ProviderLink) => {
   const { ticket } = await requestJson(
     LinkTicket,

@@ -111,9 +111,10 @@ test("A failed label delete keeps the confirm open and explains why", async ({
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   const confirm = page.getByRole("dialog");
   await confirm.getByRole("button", { name: DELETE_LABEL }).click();
-  await expect(
-    toasts(page).filter({ hasText: "Something went wrong on our side" })
-  ).toBeVisible();
+  await expect(confirm.getByRole("alert")).toContainText(
+    "Couldn't delete label"
+  );
+  await expect(toasts(page)).toHaveCount(0);
   await expect(confirm).toBeVisible();
   await expect(
     confirm.getByRole("button", { name: DELETE_LABEL })
