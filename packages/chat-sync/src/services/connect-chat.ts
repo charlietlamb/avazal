@@ -1,7 +1,10 @@
 import { ChatAccounts, ChatAccountsLive } from "@avazal/chat/chat-accounts";
 import { ChatBotGrants, ChatBotGrantsLive } from "@avazal/chat/chat-bot-grants";
 import { ChatDeletionLive } from "@avazal/chat/chat-deletion";
-import { ChatProviders } from "@avazal/chat/chat-provider";
+import {
+  ChatProviders,
+  type ConnectionIdentity,
+} from "@avazal/chat/chat-provider";
 import { permits } from "@avazal/schema/access/org-permissions";
 import { defaultImportMode } from "@avazal/schema/chat";
 import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
@@ -62,7 +65,22 @@ export const ConnectChatLive = Layer.effect(
         if (!organizationId) {
           return yield* new ChatWithoutOrganization();
         }
-        if (!(yield* bots.link(account, organizationId))) {
+        const identity = yield* providers.forProvider("slack").pipe(
+          Effect.map((slack) => slack.connectionOf(account.accountId)),
+          Effect.orElseSucceed(() => Option.none<ConnectionIdentity>())
+        );
+        if (Option.isNone(identity)) {
+          return yield* new ChatConnectAccountMismatch();
+        }
+        const linked = yield* bots.link(
+          {
+            authAccountId: account.id,
+            identity: identity.value,
+            userId: account.userId,
+          },
+          organizationId
+        );
+        if (!linked) {
           return yield* new ChatConnectAccountMismatch();
         }
       });

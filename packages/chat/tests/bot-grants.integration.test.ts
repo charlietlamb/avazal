@@ -59,16 +59,25 @@ it.effect(
           accessToken: "encrypted-fixture-value",
         })
       );
+      const bot = {
+        authAccountId: linked.id,
+        identity: {
+          workspaceExternalId: x("T0botgrantfirst"),
+          memberId: x("U0ME"),
+        },
+        userId: linked.userId,
+      };
       expect(
         yield* grants.link(
-          { ...linked, accountId: "TWRONG:U0ME" },
+          {
+            ...bot,
+            identity: { ...bot.identity, workspaceExternalId: x("TWRONG") },
+          },
           first.owner.organizationId
         )
       ).toBe(false);
-      expect(yield* grants.link(linked, other.owner.organizationId)).toBe(
-        false
-      );
-      expect(yield* grants.link(linked, first.owner.organizationId)).toBe(true);
+      expect(yield* grants.link(bot, other.owner.organizationId)).toBe(false);
+      expect(yield* grants.link(bot, first.owner.organizationId)).toBe(true);
       const viewer = yield* Effect.promise(() =>
         viewerIn(db, first.owner, first.workspaceId)
       );

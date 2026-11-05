@@ -8,12 +8,12 @@ import {
 import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Clock, Context, Effect, Layer, Option } from "effect";
+import type { ConnectionIdentity } from "../ports/chat-provider";
 import type { Viewer } from "./viewer";
 
 interface LinkedBot {
-  readonly accountId: string;
-  readonly id: string;
-  readonly providerId: string;
+  readonly authAccountId: string;
+  readonly identity: ConnectionIdentity;
   readonly userId: string;
 }
 interface BotGrant {
@@ -54,15 +54,6 @@ export const ChatBotGrantsLive = Layer.effect(
     return ChatBotGrants.of({
       link: (linked, organizationId) =>
         Effect.gen(function* () {
-          const [teamId, memberId, ...rest] = linked.accountId.split(":");
-          if (
-            linked.providerId !== "slack-connect" ||
-            !teamId ||
-            !memberId ||
-            rest.length > 0
-          ) {
-            return false;
-          }
           const [installer] = yield* Effect.promise(() =>
             db
               .select({ id: chatAccount.id, workspaceId: chatWorkspace.id })
@@ -76,9 +67,12 @@ export const ChatBotGrantsLive = Layer.effect(
                   eq(chatAccount.organizationId, organizationId),
                   eq(chatAccount.userId, linked.userId),
                   eq(chatAccount.status, "active"),
-                  eq(chatAccount.memberExternalId, memberId),
+                  eq(chatAccount.memberExternalId, linked.identity.memberId),
                   eq(chatWorkspace.provider, "slack"),
-                  eq(chatWorkspace.externalId, teamId)
+                  eq(
+                    chatWorkspace.externalId,
+                    linked.identity.workspaceExternalId
+                  )
                 )
               )
           );
@@ -89,7 +83,7 @@ export const ChatBotGrantsLive = Layer.effect(
             db
               .select()
               .from(chatBotGrant)
-              .where(eq(chatBotGrant.authAccountId, linked.id))
+              .where(eq(chatBotGrant.authAccountId, linked.authAccountId))
           );
           if (existing && existing.organizationId !== organizationId) {
             return false;
@@ -102,14 +96,14 @@ export const ChatBotGrantsLive = Layer.effect(
                 workspaceId: installer.workspaceId,
                 organizationId,
                 installerAccountId: installer.id,
-                authAccountId: linked.id,
+                authAccountId: linked.authAccountId,
                 updatedAt,
               })
               .onConflictDoUpdate({
                 target: chatBotGrant.workspaceId,
                 set: {
                   installerAccountId: installer.id,
-                  authAccountId: linked.id,
+                  authAccountId: linked.authAccountId,
                   updatedAt,
                 },
               })
