@@ -4,7 +4,7 @@ import type { ChangePage } from "@avazal/chat/chat-provider";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
-import { type Conversation, ConversationKind } from "@avazal/schema/chat";
+import type { Conversation } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
 import type {
   ChannelDirectory,
@@ -21,12 +21,12 @@ import {
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Context, Effect, Layer, Option, Stream } from "effect";
 import { changePages } from "../domain/change-pages";
+import { channelMembers } from "./chat-channel-members";
 import { ChatImportSettings } from "./import-settings";
 import {
   type ConversationWriter,
-  requireOperation,
   WriteContext,
   type WriteError,
   WriteNotFound,
@@ -293,94 +293,7 @@ export const ChatChannelsLive = Layer.effect(
         Effect.annotateLogs({ conversationId, action })
       );
 
-    const refreshMembers = (writer: ConversationWriter) =>
-      Effect.gen(function* () {
-        const page = yield* writer.run((chat) =>
-          chat.conversationMembers(writer.conversationExternalId)
-        );
-        yield* store.apply(writer.workspaceId, page.changes);
-        return {
-          members: yield* directoryReads.conversationMembers(writer.viewer),
-        };
-      });
-
-    const members: ChatChannelsShape["members"] = (session, conversationId) =>
-      Effect.flatMap(
-        context.inConversation(session, conversationId),
-        refreshMembers
-      ).pipe(Effect.withSpan("ChatChannels.members"));
-
-    const invite: ChatChannelsShape["invite"] = (
-      session,
-      conversationId,
-      memberIds
-    ) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inConversation(session, conversationId);
-        yield* requireOperation(
-          writer,
-          "invite",
-          Schema.decodeUnknownSync(ConversationKind)(
-            writer.viewer.conversation.kind
-          )
-        );
-        if (writer.viewer.conversation.isArchived) {
-          return yield* new Rejected({
-            reason: "Archived channels cannot receive invitations",
-          });
-        }
-        const before = yield* refreshMembers(writer);
-        const current = new Set(
-          before.members.map((member) => member.externalId)
-        );
-        const missing = [...new Set(memberIds)].filter(
-          (id) => !current.has(id)
-        );
-        if (missing.length === 0) {
-          return before;
-        }
-        yield* writer.run((chat) =>
-          chat.invite(writer.conversationExternalId, missing)
-        );
-        return yield* refreshMembers(writer).pipe(
-          Effect.flatMap((after) =>
-            memberIds.every((id) =>
-              after.members.some((member) => member.externalId === id)
-            )
-              ? Effect.succeed(after)
-              : Effect.fail(
-                  new Rejected({
-                    reason:
-                      "Slack accepted the invitation but not all members are visible yet. Refresh before trying again.",
-                    outcome: "delivered",
-                  })
-                )
-          ),
-          Effect.mapError(
-            (error) =>
-              new Rejected({
-                reason:
-                  error._tag === "Rejected"
-                    ? error.reason
-                    : "Slack accepted the invitation. Refresh to see the updated members.",
-                outcome: "delivered",
-              })
-          )
-        );
-      }).pipe(Effect.withSpan("ChatChannels.invite"));
-
-    const kick: ChatChannelsShape["kick"] = (
-      session,
-      conversationId,
-      memberId
-    ) =>
-      Effect.gen(function* () {
-        const writer = yield* context.inConversation(session, conversationId);
-        yield* writer.run((chat) =>
-          chat.kick(writer.conversationExternalId, memberId)
-        );
-        return yield* refreshMembers(writer);
-      }).pipe(Effect.withSpan("ChatChannels.kick"));
+    const { invite, kick, members } = yield* channelMembers;
 
     const openDm: ChatChannelsShape["openDm"] = (
       session,
