@@ -5,6 +5,7 @@ import type { FileVariant } from "@/chat/surfaces-api";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ImageUnavailable } from "@/components/chat/image-unavailable";
+import { useMediaLoading } from "@/components/chat/media-loading";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
 export function useFileHref() {
@@ -37,6 +38,7 @@ export function FileImage({
     variant === "thumb" ? href(file, "full") : null,
   ].filter((source) => source !== null);
   const load = useImageLoad(sources);
+  const loading = useMediaLoading();
   if (load.phase === "failed") {
     return (
       <ImageUnavailable
@@ -57,7 +59,7 @@ export function FileImage({
         decoding="async"
         height={file.imageSize?.height}
         key={load.imageKey}
-        loading="lazy"
+        loading={loading}
         width={file.imageSize?.width}
         {...load.image}
       />

@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { useMediaLoading } from "@/components/chat/media-loading";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
 const UNSIZED = { width: 480, height: 270 };
@@ -17,6 +18,7 @@ export function VideoThumb({
   readonly thumb: string | null;
 }) {
   const load = useImageLoad(thumb === null ? [] : [thumb]);
+  const loading = useMediaLoading();
   const size = file.imageSize ?? UNSIZED;
   const pending = thumb !== null && load.phase === "loading";
   return (
@@ -36,7 +38,7 @@ export function VideoThumb({
           decoding="async"
           height={size.height}
           key={load.imageKey}
-          loading="lazy"
+          loading={loading}
           width={size.width}
           {...load.image}
         />

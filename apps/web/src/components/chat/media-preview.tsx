@@ -1,6 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { ImageUnavailable } from "@/components/chat/image-unavailable";
 import { MEDIA_FRAME } from "@/components/chat/media-frame";
+import { useMediaLoading } from "@/components/chat/media-loading";
 import { PlayBadge } from "@/components/chat/play-badge";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
@@ -19,6 +20,7 @@ export function MediaPreview({
   readonly url: string;
 }) {
   const load = useImageLoad([url]);
+  const loading = useMediaLoading();
   return (
     <span
       className={cn(MEDIA_FRAME, "block w-full shrink-0 bg-raised", className)}
@@ -31,7 +33,7 @@ export function MediaPreview({
           className="size-full object-cover"
           height={PREVIEW_HEIGHT}
           key={load.imageKey}
-          loading="lazy"
+          loading={loading}
           width={PREVIEW_WIDTH}
           {...load.image}
         />

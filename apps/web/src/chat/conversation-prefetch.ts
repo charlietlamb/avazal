@@ -21,6 +21,7 @@ import type { ShownActivityTab } from "@/chat/chat-view";
 import { fileTabIds } from "@/chat/conversation-tabs";
 import { API_DIRECTORY_BACKEND } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
+import { MEDIA_WARM_LIMIT, warmMedia } from "@/chat/media-warmup";
 import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
 import {
   bookmarksQuery,
@@ -34,6 +35,7 @@ import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
 
 const WARM_LIMIT = 8;
 const THREAD_WARM_LIMIT = 5;
+const IDLE_MEDIA_LIMIT = 4;
 const LANGUAGE_WARMUP = "const ready = true;";
 
 const warmTabs = async (
@@ -85,10 +87,20 @@ export const prefetchWorkspace = (
 const prefetchMessages = (
   queryClient: QueryClient,
   workspaceId: ChatWorkspaceId,
-  conversationId: ConversationId
+  conversationId: ConversationId,
+  mediaLimit = MEDIA_WARM_LIMIT
 ) =>
   Promise.all([
-    queryClient.prefetchQuery(messagesQuery(workspaceId, conversationId)),
+    queryClient
+      .prefetchQuery(messagesQuery(workspaceId, conversationId))
+      .then(() => {
+        const page = queryClient.getQueryData(
+          messagesQuery(workspaceId, conversationId).queryKey
+        );
+        if (page !== undefined) {
+          warmMedia(workspaceId, page, mediaLimit);
+        }
+      }),
     queryClient.prefetchQuery(conversationQuery(workspaceId, conversationId)),
   ]);
 
@@ -208,7 +220,12 @@ const warmConversations = async (
 ) => {
   for (const conversationId of conversationsWorthWarming(sidebar)) {
     await Promise.all([
-      prefetchMessages(queryClient, workspace.id, conversationId),
+      prefetchMessages(
+        queryClient,
+        workspace.id,
+        conversationId,
+        IDLE_MEDIA_LIMIT
+      ),
       warmTabs(queryClient, workspace, conversationId),
     ]).catch(() => undefined);
   }
