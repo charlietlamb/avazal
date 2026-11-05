@@ -1,4 +1,5 @@
 import type { Document } from "@avazal/schema/documents";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   PREVIEW,
   PREVIEW_TEXT,
@@ -27,7 +28,7 @@ export function DocumentPreview({
   const markdown = document?.draft?.markdown ?? document?.markdown ?? "";
   const task = openTask(markdown);
   return (
-    <span className={`${PREVIEW} gap-1.5`}>
+    <span className={cn(PREVIEW, "gap-1.5")}>
       {document === undefined ? null : (
         <>
           <span className={PREVIEW_TITLE}>{document.node.name}</span>

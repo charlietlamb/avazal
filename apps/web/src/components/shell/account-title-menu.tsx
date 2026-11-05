@@ -4,6 +4,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { ChevronIcon } from "@/components/mail/nav-icons";
 import {
   AccountMenuItems,
@@ -21,7 +22,11 @@ export function AccountTitleMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={`flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip ${FOCUS_RING} data-popup-open:bg-chip`}
+        className={cn(
+          "flex h-7 min-w-0 items-center gap-1.5 rounded-control px-2 outline-none hover:bg-chip",
+          FOCUS_RING,
+          "data-popup-open:bg-chip"
+        )}
         data-design="account-title"
       >
         <span className="truncate font-semibold text-ink text-label leading-4">

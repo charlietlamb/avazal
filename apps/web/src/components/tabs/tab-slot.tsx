@@ -38,7 +38,8 @@ export function TabSlot({
         <button
           aria-label={close.label}
           className={cn(
-            `absolute inset-0 items-center justify-center rounded-tile text-ink-muted outline-none hover:bg-alpha-8 hover:text-ink ${FOCUS_RING}`,
+            "absolute inset-0 items-center justify-center rounded-tile text-ink-muted outline-none hover:bg-alpha-8 hover:text-ink",
+            FOCUS_RING,
             active
               ? "flex"
               : "hidden group-focus-within/tab:flex group-hover/tab:flex"

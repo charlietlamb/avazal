@@ -1,4 +1,5 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
+import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon } from "@/components/mail/nav-icons";
 import { RailTooltip } from "@/components/shell/rail-tooltip";
 
@@ -15,7 +16,10 @@ export function RailPlusButton({
       trigger={
         <button
           aria-label={label}
-          className={`flex size-7 items-center justify-center rounded-full bg-chip text-icon outline-none hover:text-ink ${FOCUS_RING}`}
+          className={cn(
+            "flex size-7 items-center justify-center rounded-full bg-chip text-icon outline-none hover:text-ink",
+            FOCUS_RING
+          )}
           onClick={onClick}
           type="button"
         >

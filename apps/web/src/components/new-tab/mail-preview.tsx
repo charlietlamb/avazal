@@ -1,4 +1,5 @@
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
+import { cn } from "@avazal/ui/lib/utils";
 import {
   PREVIEW,
   PREVIEW_TEXT,
@@ -13,7 +14,7 @@ export function MailPreview({
 }) {
   const last = detail?.messages.at(-1);
   return (
-    <span className={`${PREVIEW} gap-1.5`}>
+    <span className={cn(PREVIEW, "gap-1.5")}>
       {detail === undefined ? null : (
         <>
           <span className="flex min-w-0 items-center gap-1.5">
