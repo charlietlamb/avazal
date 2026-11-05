@@ -175,6 +175,8 @@ export const WorkspaceSyncLive = Layer.effect(
       account: SyncAccount
     ) =>
       Effect.gen(function* () {
+        const at = new Date(yield* Clock.currentTimeMillis);
+        const joined = yield* store.joinedConversations(account.id);
         const listed = yield* Ref.make<readonly string[]>([]);
         yield* access.asAccount(workspace, account.id, (session) =>
           changePages(session.listConversations).pipe(
@@ -190,8 +192,8 @@ export const WorkspaceSyncLive = Layer.effect(
           )
         );
         const left = unlistedMemberships({
-          at: new Date(yield* Clock.currentTimeMillis),
-          joined: yield* store.joinedConversations(account.id),
+          at,
+          joined,
           listed: new Set(yield* Ref.get(listed)),
           memberId: account.memberId,
         });

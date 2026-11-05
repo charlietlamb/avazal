@@ -20,7 +20,7 @@ import { type Envelope, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect, Fiber, Schema } from "effect";
 import { ChatSync } from "../src/services/chat-sync";
 import { ChatIngest } from "../src/services/ingest";
 import { connect, drainJobs, harness, signed } from "./harness";
@@ -248,6 +248,29 @@ it.live(harness(true), 60_000)("chat membership truth", (it) => {
         expect(yield* joinedIn(accountId, ids.unjoinedShared)).toBe(false);
         expect(yield* joinedIn(accountId, ids.unjoinedPublic)).toBe(false);
         expect(yield* joinedIn(accountId, ids.joinedShared)).toBe(true);
+        expect(yield* joinedIn(accountId, general)).toBe(true);
+      })
+  );
+
+  it.effect(
+    "a join that lands while the membership pass is listing is kept",
+    () =>
+      Effect.gen(function* () {
+        const { ids, accountId, workspaceId } = yield* connected("RACE");
+        const fake = yield* SlackFake;
+        yield* fake.setLatency("600 millis");
+        const pass = yield* Effect.fork(
+          (yield* ChatSync).handle({
+            _tag: "ChatSyncMemberships",
+            workspaceId,
+            accountId,
+          })
+        );
+        yield* Effect.sleep("200 millis");
+        yield* forgeStaleMembership(workspaceId, ids.unjoinedPublic, "none");
+        yield* Fiber.join(pass).pipe(Effect.ensuring(fake.setLatency(0)));
+
+        expect(yield* joinedIn(accountId, ids.unjoinedPublic)).toBe(true);
         expect(yield* joinedIn(accountId, general)).toBe(true);
       })
   );
