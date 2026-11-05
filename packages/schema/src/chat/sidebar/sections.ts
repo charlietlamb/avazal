@@ -100,6 +100,11 @@ export const SlackSidebarSnapshot = Schema.Struct({
     )
   ),
   prefs: Schema.optional(SlackSidebarPrefs),
+  muted: Schema.optional(
+    Schema.Array(ExternalId).pipe(
+      Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)
+    )
+  ),
   activity: Schema.optional(
     Schema.Array(SlackConversationActivity).pipe(
       Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)

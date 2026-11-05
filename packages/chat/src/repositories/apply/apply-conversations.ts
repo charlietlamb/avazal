@@ -10,7 +10,17 @@ import {
   toConversationId,
 } from "@avazal/schema/chat/ids";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { ChatChangeOf } from "../../domain/changes";
 import { joinedMembership } from "../members/membership";
 import { ChatConversations } from "../sealing/sealed-tables";
@@ -244,6 +254,53 @@ export const setMembership = async (
   );
 };
 
+/* The change lists every muted conversation, so memberships it leaves out are unmuted. */
+export const setMuted = async (
+  context: ApplyContext,
+  change: ChatChangeOf<"MutedSet">
+) => {
+  const accountIds = accountsOf(context, change.memberId);
+  if (accountIds.length === 0) {
+    return;
+  }
+  const muted = change.conversationIds.flatMap(
+    (externalId) => context.conversations.get(externalId) ?? []
+  );
+  const flip = (value: boolean, which: SQL | undefined) =>
+    context.tx
+      .update(chatMembership)
+      .set({ muted: value })
+      .where(
+        and(
+          inArray(chatMembership.accountId, [...accountIds]),
+          eq(chatMembership.muted, !value),
+          which
+        )
+      )
+      .returning({
+        conversationId: chatMembership.conversationId,
+        accountId: chatMembership.accountId,
+      });
+  const changed = [
+    ...(muted.length === 0
+      ? []
+      : await flip(true, inArray(chatMembership.conversationId, muted))),
+    ...(await flip(
+      false,
+      muted.length === 0
+        ? undefined
+        : notInArray(chatMembership.conversationId, muted)
+    )),
+  ];
+  for (const row of changed) {
+    context.emit({
+      _tag: "membership.changed",
+      conversationId: toConversationId(row.conversationId),
+      accountId: toAccountId(row.accountId),
+    });
+  }
+};
+
 export const setReadCursor = async (
   context: ApplyContext,
   change: ChatChangeOf<"ReadCursorSet">
@@ -305,7 +362,8 @@ export const setThreadState = async (
         set: {
           following: change.following,
           lastReadMessageId: sql`coalesce(excluded.last_read_message_id, ${chatThreadState.lastReadMessageId})`,
-          source: change.source,
+          /* Source records who set the follow; a read alone keeps it, so Slack can still unfollow. */
+          source: sql`case when ${chatThreadState.following} = excluded.following then ${chatThreadState.source} else excluded.source end`,
         },
       });
   }

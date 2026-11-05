@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Notice } from "../chat/notices/notice";
+import { SlackActionOutcome, SlackActionRequest } from "./slack-actions";
 import {
   SlackListCommentsOutcome,
   SlackListCommentsRequest,
@@ -126,6 +127,7 @@ export const DesktopCall = {
     input: SlackListCommentsRequest,
     output: SlackListCommentsOutcome,
   },
+  slackAction: { input: SlackActionRequest, output: SlackActionOutcome },
   writeSlackListView: {
     input: SlackListViewWrite,
     output: SlackListViewOutcome,

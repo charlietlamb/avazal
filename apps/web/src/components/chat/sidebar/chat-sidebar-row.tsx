@@ -94,7 +94,11 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
   return (
     <SidebarItem>
       {isChannel(conversation) ? (
-        <SidebarChannelMenu conversation={conversation} unread={unread}>
+        <SidebarChannelMenu
+          conversation={conversation}
+          muted={row.muted}
+          unread={unread}
+        >
           {button}
         </SidebarChannelMenu>
       ) : (

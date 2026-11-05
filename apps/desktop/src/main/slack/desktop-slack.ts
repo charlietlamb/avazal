@@ -14,6 +14,10 @@ import type {
   SlackListViewWrite,
 } from "@avazal/schema/desktop/slack-list-views";
 import type {
+  SlackActionOutcome,
+  SlackActionRequest,
+} from "@avazal/schema/desktop/slack-actions";
+import type {
   SlackSendOutcome,
   SlackSendRequest,
 } from "@avazal/schema/desktop/slack-send";
@@ -28,6 +32,7 @@ import { SlackLive } from "./live/slack-live";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session/session-reset";
 import type { SlackView } from "./view";
+import { SlackActions } from "./views/slack-actions";
 import { SlackListComments } from "./views/slack-list-comments";
 import { SlackListViews } from "./views/slack-list-views";
 import { SlackSend } from "./views/slack-send";
@@ -96,44 +101,48 @@ export const makeDesktopSlack = ({
     reason: "Slack on this device is not ready",
   };
 
-  const send = (request: SlackSendRequest) =>
+  const answer = <A>(
+    effect: Effect.Effect<A, never, SlackServices>,
+    unavailable: A
+  ) =>
     Effect.runPromise(
       Effect.flatMap(ready, (slackRuntime) =>
-        Effect.tryPromise(() =>
-          slackRuntime.runPromise(
-            Effect.flatMap(SlackSend, (sender) => sender.send(request))
-          )
-        )
-      ).pipe(Effect.orElseSucceed(() => NO_RUNTIME))
+        Effect.tryPromise(() => slackRuntime.runPromise(effect))
+      ).pipe(Effect.orElseSucceed(() => unavailable))
+    );
+
+  const send = (request: SlackSendRequest) =>
+    answer(
+      Effect.flatMap(SlackSend, (sender) => sender.send(request)),
+      NO_RUNTIME
+    );
+
+  const NOT_READY: SlackActionOutcome = {
+    _tag: "NotDone",
+    reason: NO_RUNTIME.reason,
+  };
+
+  const action = (request: SlackActionRequest) =>
+    answer(
+      Effect.flatMap(SlackActions, (actions) => actions.run(request)),
+      NOT_READY
     );
 
   const readListComments = (request: SlackListCommentsRequest) =>
-    Effect.runPromise(
-      Effect.flatMap(ready, (slackRuntime) =>
-        Effect.tryPromise(() =>
-          slackRuntime.runPromise(
-            Effect.flatMap(SlackListComments, (comments) =>
-              comments.read(request)
-            )
-          )
-        )
-      ).pipe(Effect.orElseSucceed(() => NOT_READY_COMMENTS))
+    answer(
+      Effect.flatMap(SlackListComments, (comments) => comments.read(request)),
+      NOT_READY_COMMENTS
     );
 
   const NOT_READY_VIEW: SlackListViewOutcome = {
     _tag: "NotSaved",
-    reason: "Slack on this device is not ready",
+    reason: NO_RUNTIME.reason,
   };
 
   const writeListView = (request: SlackListViewWrite) =>
-    Effect.runPromise(
-      Effect.flatMap(ready, (slackRuntime) =>
-        Effect.tryPromise(() =>
-          slackRuntime.runPromise(
-            Effect.flatMap(SlackListViews, (views) => views.write(request))
-          )
-        )
-      ).pipe(Effect.orElseSucceed(() => NOT_READY_VIEW))
+    answer(
+      Effect.flatMap(SlackListViews, (views) => views.write(request)),
+      NOT_READY_VIEW
     );
 
   const withImport = (use: (slack: SlackImportShape) => Effect.Effect<void>) =>
@@ -191,6 +200,7 @@ export const makeDesktopSlack = ({
       withLive((live) => live.connect);
     },
     send,
+    action,
     readListComments,
     writeListView,
     typing: (request: SlackTypingRequest) =>

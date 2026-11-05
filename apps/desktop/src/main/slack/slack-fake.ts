@@ -96,6 +96,39 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   let rateLimited = options.rateLimitFirst ?? 0;
   const outcomes = [...(options.postOutcomes ?? [])];
   const posts: Record<string, string>[] = [];
+  const muted = new Set<string>();
+  const subscribed = new Set<string>();
+  const threadOf = (params: Record<string, string>) =>
+    channels.get(params.channel ?? "")?.threads?.[params.thread_ts ?? ""];
+
+  const setNotifications = (params: Record<string, string>) => {
+    const [pref] = JSON.parse(params.prefs ?? "[]") as { value: string }[];
+    for (const id of (params.channel_ids ?? "").split(",")) {
+      if (pref?.value === "true") {
+        muted.add(id);
+      } else {
+        muted.delete(id);
+      }
+    }
+    return ok({
+      all_notifications_prefs: {
+        channels: Object.fromEntries(
+          [...channels.keys()].map((id) => [id, { muted: muted.has(id) }])
+        ),
+      },
+    });
+  };
+
+  /* Like Slack, a follow on a message without replies succeeds but is dropped. */
+  const subscribe = (params: Record<string, string>, on: boolean) => {
+    const key = `${params.channel}:${params.thread_ts}`;
+    if (on && (threadOf(params)?.length ?? 0) > 0) {
+      subscribed.add(key);
+    } else if (!on) {
+      subscribed.delete(key);
+    }
+    return ok({});
+  };
 
   const postMessage = (params: Record<string, string>): SlackResponse => {
     const outcome = outcomes.shift() ?? "posted";
@@ -145,8 +178,14 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
       return slackError("thread_not_found");
     }
     const { page, hasMore, cursor } = paged([root, ...thread], params);
+    const subscription =
+      thread.length > 0
+        ? { subscribed: subscribed.has(`${params.channel}:${root}`) }
+        : {};
     return ok({
-      messages: asMessages(page, memberId, root),
+      messages: asMessages(page, memberId, root).map((message) =>
+        message.ts === root ? { ...message, ...subscription } : message
+      ),
       has_more: hasMore,
       response_metadata: { next_cursor: cursor },
     });
@@ -212,6 +251,12 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
           channel_sections: options.sections ?? [],
           last_updated: 1_800_000_000,
         });
+      case "users.prefs.setNotifications":
+        return setNotifications(params);
+      case "subscriptions.thread.add":
+        return subscribe(params, true);
+      case "subscriptions.thread.remove":
+        return subscribe(params, false);
       case "subscriptions.thread.getTimestamps":
         return ok({
           subscriptions: (options.followed ?? []).map((thread) => ({
@@ -245,6 +290,8 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     memberId,
     calls,
     posts,
+    muted,
+    subscribed,
     transport,
     channel: (id: string) => channels.get(id),
     post: (id: string, messageTs: string) => {

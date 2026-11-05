@@ -32,7 +32,23 @@ export type AiAssistantStatus = typeof AiAssistantStatus.Type;
 
 const Goodbye = Schema.Struct({ type: Schema.Literal("goodbye") });
 
-const Frame = Schema.Union(UserTyping, AiAssistantStatus, Goodbye);
+/* Mute and follow changes made anywhere refresh the snapshots straight away. */
+const StateChanged = Schema.Union(
+  Schema.Struct({
+    type: Schema.Literal("pref_change"),
+    name: Schema.Literal("all_notifications_prefs"),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread_subscribed", "thread_unsubscribed"),
+  })
+);
+
+const Frame = Schema.Union(
+  UserTyping,
+  AiAssistantStatus,
+  Goodbye,
+  StateChanged
+);
 export type LiveFrame = typeof Frame.Type;
 
 export const decodeFrame = Schema.decodeUnknownOption(Schema.parseJson(Frame));

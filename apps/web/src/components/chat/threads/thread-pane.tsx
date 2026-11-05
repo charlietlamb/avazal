@@ -31,6 +31,7 @@ import { useAutoRead } from "@/components/chat/stream/reading/use-auto-read";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
+import { ThreadFollowButton } from "@/components/chat/threads/thread-follow-button";
 import { ThreadSourceMark } from "@/components/chat/threads/thread-source-mark";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/icons/app-icons";
@@ -119,6 +120,9 @@ export function ThreadPane({
             {conversationTitle(conversation, members)}
           </span>
         </span>
+        {loading ? null : (
+          <ThreadFollowButton conversation={conversation} root={thread.root} />
+        )}
         <IconButton
           aria-label="Close thread"
           className="[&_svg]:size-3.5"

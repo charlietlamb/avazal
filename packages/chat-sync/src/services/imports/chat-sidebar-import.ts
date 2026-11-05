@@ -6,6 +6,7 @@ import {
 } from "@avazal/chat/domain/sidebar/sidebar-seed";
 import type { AccountScope } from "@avazal/chat/repositories/chat-events";
 import { ChatLookups } from "@avazal/chat/repositories/chat-lookups";
+import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { ChatSidebarStore } from "@avazal/chat/repositories/sidebar/chat-sidebar-store";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import {
@@ -56,6 +57,7 @@ export const ChatSidebarImportLive = Layer.effect(
     const context = yield* WriteContext;
     const lookups = yield* ChatLookups;
     const store = yield* ChatSidebarStore;
+    const chat = yield* ChatStore;
     const snapshotScope = snapshotScopeIn(context, lookups);
     const knownFor = knownIn(lookups);
 
@@ -103,6 +105,15 @@ export const ChatSidebarImportLive = Layer.effect(
       });
       if (changed) {
         yield* store.storeSnapshot(owner, snapshot);
+      }
+      if (snapshot.muted !== undefined) {
+        yield* chat.apply(writer.workspaceId, [
+          {
+            _tag: "MutedSet",
+            memberId: writer.viewer.memberId,
+            conversationIds: snapshot.muted,
+          },
+        ]);
       }
       const plan = seedPlan(snapshot.sections, known);
       const followed =
