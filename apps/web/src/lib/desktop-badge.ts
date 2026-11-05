@@ -1,9 +1,9 @@
 import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
 import type { InboxPage } from "@avazal/schema/mail";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { isDirect } from "@/chat/chat-directory";
 import { isSidebarKey } from "@/chat/chat-keys";
 import { INBOX_KEY } from "@/mail/mail-queries";
+import { chatAttention, chatUnreadOf } from "@/tabs/tab-indicator";
 
 export interface BadgeParts {
   readonly chat: number | null;
@@ -12,17 +12,8 @@ export interface BadgeParts {
 
 export const NO_BADGE_PARTS: BadgeParts = { chat: null, mail: null };
 
-const rowAttention = (row: SidebarRow) => {
-  if (row.muted) {
-    return 0;
-  }
-  return isDirect(row.conversation)
-    ? Math.max(row.unread, row.mentions)
-    : row.mentions;
-};
-
-const chatAttention = (rows: readonly SidebarRow[]) =>
-  rows.reduce((total, row) => total + rowAttention(row), 0);
+const rowsAttention = (rows: readonly SidebarRow[]) =>
+  rows.reduce((total, row) => total + chatAttention(chatUnreadOf(row)), 0);
 
 const latestNeedsReply = (queryClient: QueryClient) => {
   const latest = queryClient
@@ -42,7 +33,7 @@ const sidebarAttention = (queryClient: QueryClient) => {
     .flatMap(([, page]) => (page === undefined ? [] : [page]));
   return pages.length === 0
     ? null
-    : pages.reduce((total, page) => total + chatAttention(page.rows), 0);
+    : pages.reduce((total, page) => total + rowsAttention(page.rows), 0);
 };
 
 export const affectsBadge = (queryKey: QueryKey) =>

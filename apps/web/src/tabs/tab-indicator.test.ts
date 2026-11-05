@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   type ChatUnread,
+  chatAttention,
   chatIndicator,
   countIndicator,
   unreadIndicator,
@@ -46,5 +47,17 @@ describe("countIndicator and unreadIndicator", () => {
     expect(countIndicator(5)).toEqual({ kind: "count", count: 5 });
     expect(unreadIndicator(false)).toBeNull();
     expect(unreadIndicator(true)).toEqual({ kind: "dot" });
+  });
+});
+
+describe("chatAttention", () => {
+  test("counts unread direct messages and channel mentions, never muted rows", () => {
+    expect(chatAttention(row({ direct: true, unread: 3, mentions: 1 }))).toBe(
+      3
+    );
+    expect(chatAttention(row({ unread: 3, mentions: 1 }))).toBe(1);
+    expect(chatAttention(row({ muted: true, direct: true, unread: 3 }))).toBe(
+      0
+    );
   });
 });

@@ -1,3 +1,6 @@
+import type { SidebarRow } from "@avazal/schema/chat-api";
+import { isDirect } from "@/chat/chat-directory";
+
 export type TabIndicator =
   | { readonly kind: "count"; readonly count: number }
   | { readonly kind: "dot" };
@@ -17,14 +20,24 @@ export const countIndicator = (count: number): TabIndicator | null =>
 export const unreadIndicator = (unread: boolean): TabIndicator | null =>
   unread ? DOT : null;
 
+export const chatUnreadOf = (row: SidebarRow): ChatUnread => ({
+  direct: isDirect(row.conversation),
+  mentions: row.mentions,
+  muted: row.muted,
+  unread: row.unread,
+});
+
+export const chatAttention = (row: ChatUnread) => {
+  if (row.muted) {
+    return 0;
+  }
+  return row.direct ? Math.max(row.unread, row.mentions) : row.mentions;
+};
+
 export const chatIndicator = (
   row: ChatUnread | undefined
-): TabIndicator | null => {
-  if (row === undefined || row.muted) {
-    return null;
-  }
-  if (row.direct) {
-    return countIndicator(Math.max(row.unread, row.mentions));
-  }
-  return countIndicator(row.mentions) ?? unreadIndicator(row.unread > 0);
-};
+): TabIndicator | null =>
+  row === undefined
+    ? null
+    : (countIndicator(chatAttention(row)) ??
+      unreadIndicator(!row.muted && row.unread > 0));
