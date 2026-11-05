@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { LABEL_FORM } from "@/components/labels/label-edit-row";
-import { SaveButton } from "@/components/settings/save-button";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsFormSection } from "@/components/settings/settings-form-section";
 
 export function LabelSettingsFrame({
   children,
@@ -13,14 +12,14 @@ export function LabelSettingsFrame({
   readonly saving: boolean;
 }) {
   return (
-    <SettingsSection
-      actions={
-        <SaveButton disabled={!dirty} form={LABEL_FORM} saving={saving} />
-      }
+    <SettingsFormSection
       description="New email that matches a description gets the label."
+      dirty={dirty}
+      form={LABEL_FORM}
+      saving={saving}
       section="labels"
     >
       {children}
-    </SettingsSection>
+    </SettingsFormSection>
   );
 }

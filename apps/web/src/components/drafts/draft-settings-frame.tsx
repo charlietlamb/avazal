@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { SaveButton } from "@/components/settings/save-button";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsFormSection } from "@/components/settings/settings-form-section";
 
 export const DRAFT_SETTINGS_FORM = "draft-settings";
 
@@ -14,18 +13,14 @@ export function DraftSettingsFrame({
   readonly saving: boolean;
 }) {
   return (
-    <SettingsSection
-      actions={
-        <SaveButton
-          disabled={!dirty}
-          form={DRAFT_SETTINGS_FORM}
-          saving={saving}
-        />
-      }
+    <SettingsFormSection
       description="Avazal writes a reply for each email that needs one, in your voice."
+      dirty={dirty}
+      form={DRAFT_SETTINGS_FORM}
+      saving={saving}
       section="drafts"
     >
       {children}
-    </SettingsSection>
+    </SettingsFormSection>
   );
 }

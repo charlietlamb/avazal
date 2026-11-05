@@ -3,11 +3,11 @@ import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { useStore } from "@tanstack/react-form";
 import { LabelEditRow } from "@/components/labels/label-edit-row";
-import { LabelLeaveGuard } from "@/components/labels/label-leave-guard";
 import { LabelList } from "@/components/labels/label-list";
 import { LabelRow } from "@/components/labels/label-row";
 import { LabelSettingsFrame } from "@/components/labels/label-settings-frame";
 import { NewLabelRow } from "@/components/labels/new-label-row";
+import { LeaveGuard } from "@/components/settings/leave-guard";
 import { labelEditorMode } from "@/labels/label-editor-mode";
 import { labelSaveError } from "@/labels/label-save-error";
 import type {
@@ -53,7 +53,12 @@ export function LabelSettingsEditor({
   );
   return (
     <LabelSettingsFrame dirty={dirty} saving={submitting}>
-      <LabelLeaveGuard unsaved={dirty && !submitting} />
+      <LeaveGuard
+        blocks={({ current, next }) => current.pathname !== next.pathname}
+        description="Your changes to this label aren't saved. Leaving now discards them."
+        title="Discard changes?"
+        unsaved={dirty && !submitting}
+      />
       <LabelList count={labels.length}>
         {labels.length === 0 && mode.kind !== "create" ? (
           <List.Empty variant="inline">
