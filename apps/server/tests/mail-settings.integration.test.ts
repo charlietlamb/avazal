@@ -3,11 +3,15 @@ import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "./api-client";
-import { accountState, connectWithSession } from "./worker-harness";
+import {
+  accountState,
+  connectWithSession,
+  signUpWithSession,
+} from "./worker-harness";
 
 it.live(ApiHarness, 60_000)("mail settings", (it) => {
   it.effect(
-    "lists the user's mailboxes and sender rules, and removes a rule",
+    "lists mailboxes and sender rules, removes a rule, reimports a mailbox",
     () =>
       Effect.gen(function* () {
         const { accountId, session } = yield* connectWithSession("settings");
@@ -91,6 +95,19 @@ it.live(ApiHarness, 60_000)("mail settings", (it) => {
         expect(
           after.body.map((rule: { senderEmail: string }) => rule.senderEmail)
         ).toEqual(["ads@shop.example"]);
+
+        const stranger = yield* apiClient(
+          yield* signUpWithSession("settings-stranger")
+        );
+        const reimport = (client: typeof call, mailboxId: string) =>
+          client(`/v1/mail/mailboxes/${mailboxId}/reimport`, {
+            method: "POST",
+          });
+        expect([
+          (yield* reimport(call, accountId)).status,
+          (yield* reimport(stranger, accountId)).status,
+          (yield* reimport(call, "not-a-mailbox")).status,
+        ]).toEqual([204, 404, 404]);
       }).pipe(Effect.scoped)
   );
 });

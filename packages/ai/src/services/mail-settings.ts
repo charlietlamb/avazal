@@ -1,18 +1,28 @@
+import type { Transient } from "@avazal/google-sync/errors";
+import { MailAccountId } from "@avazal/mail/account";
+import { MailJobs } from "@avazal/mail/mail-jobs";
 import type {
   ConnectedMailbox,
   SenderRule,
 } from "@avazal/schema/mail-settings";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   ownedMailboxes,
   ownedSenderOverrides,
 } from "../repositories/mail-settings-rows";
 
+const REIMPORTABLE = new Set(["Live", "Backfilling", "Degraded"]);
+const mailboxIdOf = Schema.decodeUnknownOption(MailAccountId);
+
 export interface MailSettingsShape {
   readonly mailboxes: (
     owner: Session
   ) => Effect.Effect<readonly ConnectedMailbox[]>;
+  readonly reimport: (
+    owner: Session,
+    mailboxId: string
+  ) => Effect.Effect<boolean, Transient>;
   readonly senders: (owner: Session) => Effect.Effect<readonly SenderRule[]>;
 }
 
@@ -26,6 +36,30 @@ export const MailSettingsLive = Layer.effect(
   Effect.gen(function* () {
     const mailboxes = yield* ownedMailboxes;
     const senderOverrides = yield* ownedSenderOverrides;
+    const jobs = yield* MailJobs;
+
+    const reimport = (owner: Session, mailboxId: string) =>
+      Effect.gen(function* () {
+        const owned = yield* mailboxes(owner);
+        const reimportable = owned.some(
+          (mailbox) =>
+            mailbox.id === mailboxId && REIMPORTABLE.has(mailbox.status)
+        );
+        const accountId = mailboxIdOf(mailboxId);
+        if (!reimportable || Option.isNone(accountId)) {
+          return false;
+        }
+        yield* jobs.enqueue({
+          _tag: "BackfillPage",
+          accountId: accountId.value,
+          phase: "headers",
+        });
+        return true;
+      }).pipe(
+        Effect.withSpan("MailSettings.reimport"),
+        Effect.annotateLogs({ userId: owner.userId, mailboxId })
+      );
+
     return MailSettings.of({
       mailboxes: (owner) =>
         mailboxes(owner).pipe(
@@ -37,6 +71,7 @@ export const MailSettingsLive = Layer.effect(
           Effect.withSpan("MailSettings.senders"),
           Effect.annotateLogs({ userId: owner.userId })
         ),
+      reimport,
     });
   })
 );
