@@ -490,5 +490,35 @@ it.live(ChatApiHarness, 180_000)(
           expect(scoped.body.messages).toHaveLength(1);
         }).pipe(Effect.scoped)
     );
+
+    it.effect(
+      "a Slack search failure reports unavailable and a revoked token asks for a reconnect",
+      () =>
+        Effect.gen(function* () {
+          const fake = yield* SlackFake;
+          const { call, workspaceId } = yield* connectSlack("search-failure");
+          const searched = (query: string) =>
+            Effect.map(
+              call(`/v1/chat/search?workspaceId=${workspaceId}&q=${query}`),
+              (response) => [response.status, response.body.provider]
+            );
+          yield* Effect.forEach(
+            [1, 2, 3, 4],
+            () => fake.failNext("search.messages", 503),
+            { discard: true }
+          );
+          expect(yield* searched("outage")).toEqual([200, "unavailable"]);
+          yield* fake.refuseNext("search.messages", "invalid_auth");
+          expect(yield* searched("revoked")).toEqual([200, "unavailable"]);
+          const db = yield* Database;
+          const statuses = yield* Effect.promise(() =>
+            db
+              .select({ status: chatAccount.status })
+              .from(chatAccount)
+              .where(eq(chatAccount.workspaceId, workspaceId))
+          );
+          expect(statuses).toEqual([{ status: "reauth" }]);
+        }).pipe(Effect.scoped)
+    );
   }
 );

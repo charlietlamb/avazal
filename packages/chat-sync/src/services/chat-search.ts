@@ -42,6 +42,12 @@ const unanswered = (state: ProviderSearchState): ProviderAnswer => ({
   total: 0,
 });
 
+const skipped = (state: ProviderSearchState, reason: string) =>
+  Effect.logWarning("chat provider search unavailable").pipe(
+    Effect.annotateLogs({ state, reason }),
+    Effect.as(Either.left(state))
+  );
+
 const toExternalId = Schema.decodeSync(ExternalId);
 
 const DIRECT_KINDS: ReadonlySet<string> = new Set(["dm", "group", "self"]);
@@ -101,8 +107,8 @@ export const ChatSearchLive = Layer.effect(
       Effect.gen(function* () {
         const outcome = yield* writer
           .run((chat) =>
-            Effect.either(
-              chat.searchMessages({
+            chat
+              .searchMessages({
                 text: plan.text,
                 conversationId: conversationExternalId,
                 fromMemberId: plan.fromMemberId,
@@ -111,18 +117,25 @@ export const ChatSearchLive = Layer.effect(
                 has: plan.has,
                 count: plan.limit,
               })
-            )
+              .pipe(
+                Effect.map(Either.right),
+                Effect.catchTags({
+                  RateLimited: () => skipped("busy", "rate limited"),
+                  Transient: (error) => skipped("unavailable", error.reason),
+                  ProviderUnavailable: () =>
+                    skipped("unavailable", "provider unavailable"),
+                })
+              )
           )
-          .pipe(Effect.either);
-        if (Either.isLeft(outcome)) {
-          return unanswered("unavailable");
-        }
-        if (Either.isLeft(outcome.right)) {
-          return unanswered(
-            outcome.right.left._tag === "RateLimited" ? "busy" : "unavailable"
+          .pipe(
+            Effect.catchTag("Rejected", (error) =>
+              skipped("unavailable", error.reason)
+            )
           );
+        if (Either.isLeft(outcome)) {
+          return unanswered(outcome.left);
         }
-        return yield* resolveMatches(writer, outcome.right.right, seen);
+        return yield* resolveMatches(writer, outcome.right, seen);
       });
 
     const resolveMatches = (
