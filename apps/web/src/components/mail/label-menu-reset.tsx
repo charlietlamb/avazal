@@ -5,7 +5,7 @@ import {
   DropdownMenuSeparator,
 } from "@avazal/ui/components/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
-import { LabelDot } from "@/components/mail/label-dot";
+import { LabelMenuFace } from "@/components/mail/label-menu-face";
 import { useMailActions } from "@/mail/mail-actions";
 import { overrideMode } from "@/mail/thread-labels";
 
@@ -33,10 +33,7 @@ export function LabelMenuReset({
             key={label.id}
             onClick={() => setLabel(detail, label.id, null)}
           >
-            <span className="flex size-4 items-center justify-center">
-              <LabelDot color={label.color} />
-            </span>
-            <span className="flex-1 truncate">{label.name}</span>
+            <LabelMenuFace label={label} />
           </DropdownMenuItem>
         ))}
       </DropdownMenuGroup>

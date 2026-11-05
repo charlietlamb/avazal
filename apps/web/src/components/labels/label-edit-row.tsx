@@ -5,6 +5,7 @@ import { useStore } from "@tanstack/react-form";
 import type { KeyboardEvent } from "react";
 import { DeleteLabelButton } from "@/components/labels/delete-label-button";
 import { LabelColorMenu } from "@/components/labels/label-color-menu";
+import { LabelMarkerSlot } from "@/components/labels/label-marker-slot";
 import { descriptionValidator, nameValidator } from "@/labels/label-form";
 import type { LabelSaveError } from "@/labels/label-save-error";
 import type { LabelForm } from "@/labels/use-label-form";
@@ -53,7 +54,7 @@ export function LabelEditRow({
           form.handleSubmit();
         }}
       >
-        <span className="flex h-5 w-3 shrink-0 items-center justify-center">
+        <LabelMarkerSlot>
           <form.Field name="color">
             {(field) => (
               <LabelColorMenu
@@ -62,7 +63,7 @@ export function LabelEditRow({
               />
             )}
           </form.Field>
-        </span>
+        </LabelMarkerSlot>
         <div className="flex min-w-0 max-w-117.5 flex-1 flex-col gap-1.5">
           <form.Field name="name" validators={{ onChange: nameValidator }}>
             {(field) => (

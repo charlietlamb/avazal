@@ -1,4 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react";
+import { LabelMarkerSlot } from "@/components/labels/label-marker-slot";
 
 export function NewLabelRow({ onCreate }: { readonly onCreate: () => void }) {
   return (
@@ -8,9 +9,9 @@ export function NewLabelRow({ onCreate }: { readonly onCreate: () => void }) {
         onClick={onCreate}
         type="button"
       >
-        <span className="flex h-5 w-3 shrink-0 items-center justify-center">
+        <LabelMarkerSlot>
           <PlusIcon className="size-3" />
-        </span>
+        </LabelMarkerSlot>
         New label
       </button>
     </li>
