@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { workflowTriggerFromLink } from "./featured-workflows-api";
+import { workflowTriggerFromLink } from "./featured-workflow-link";
 
 test("workflow links accept only Slack HTTPS shortcut identities", () => {
   expect(workflowTriggerFromLink("https://slack.com/shortcuts/Ft123")).toBe(

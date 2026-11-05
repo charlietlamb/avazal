@@ -24,12 +24,9 @@ export const linkUrl = (text: string): string | null => {
     return null;
   }
   const candidate = WWW.test(trimmed) ? `https://${trimmed}` : trimmed;
-  try {
-    const url = new URL(candidate);
-    return url.hostname === "" ? null : candidate;
-  } catch {
-    return null;
-  }
+  return URL.canParse(candidate) && new URL(candidate).hostname !== ""
+    ? candidate
+    : null;
 };
 
 export const linkTarget = (text: string): string | null => {

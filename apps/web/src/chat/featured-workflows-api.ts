@@ -16,17 +16,3 @@ export const writeFeaturedWorkflows = (
   id: ConversationId,
   command: FeaturedWorkflowCommand
 ) => operationRequest(path(id), "PUT", command, decode);
-const SHORTCUT_PATH = /^\/shortcuts\/(Ft[A-Za-z0-9]+)\/?$/;
-export const workflowTriggerFromLink = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      url.hostname === "slack.com" &&
-      !url.username &&
-      !url.password
-      ? (SHORTCUT_PATH.exec(url.pathname)?.[1] ?? null)
-      : null;
-  } catch {
-    return null;
-  }
-};

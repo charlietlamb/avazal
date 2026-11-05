@@ -7,13 +7,8 @@ const WWW = /^www\./;
 const TRAILING_SLASH = /\/$/;
 const WORDLIKE = /[\p{L}\p{N}]/u;
 
-const parse = (url: string): URL | null => {
-  try {
-    return new URL(url);
-  } catch {
-    return null;
-  }
-};
+const parse = (url: string): URL | null =>
+  URL.canParse(url) ? new URL(url) : null;
 
 const bare = (url: URL) =>
   `${url.host.replace(WWW, "")}${url.pathname}`.replace(TRAILING_SLASH, "");

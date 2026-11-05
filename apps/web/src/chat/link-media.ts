@@ -8,13 +8,7 @@ export type LinkIconScheme = "light" | "dark";
 
 const SCREENSHOT_HOSTS = new Set(["cln.sh", "share.cleanshot.com"]);
 
-const parsed = (url: string) => {
-  try {
-    return new URL(url);
-  } catch {
-    return null;
-  }
-};
+const parsed = (url: string) => (URL.canParse(url) ? new URL(url) : null);
 
 export const linkIconUrl = (url: string, scheme: LinkIconScheme) => {
   const page = parsed(url);
