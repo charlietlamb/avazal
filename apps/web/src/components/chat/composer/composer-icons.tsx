@@ -1,27 +1,18 @@
-import type { ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
+import {
+  type GlyphProps,
+  ROUND_STROKE,
+  strokeGlyph,
+} from "@/components/shell/stroke-glyph";
 
-type IconProps = SVGProps<SVGSVGElement>;
-
-const line = (children: ReactNode, size = 14, defaults: IconProps = {}) =>
-  function Icon(props: IconProps) {
+const line = (children: ReactNode, size = 14, defaults: GlyphProps = {}) => {
+  const Glyph = strokeGlyph(children, size);
+  return function Icon(props: GlyphProps) {
     return (
-      <svg
-        aria-hidden="true"
-        fill="none"
-        height={size}
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.3"
-        viewBox="0 0 16 16"
-        width={size}
-        {...defaults}
-        {...props}
-      >
-        {children}
-      </svg>
+      <Glyph {...ROUND_STROKE} strokeWidth="1.3" {...defaults} {...props} />
     );
   };
+};
 
 export const UploadIcon = line(
   <path d="M8 10.5V2.5M5 5.5l3-3 3 3M3 10v2.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V10" />

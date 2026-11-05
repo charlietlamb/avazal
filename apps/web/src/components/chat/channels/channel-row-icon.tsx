@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import { ClockIcon } from "@/components/chat/channels/channel-icons";
+import { ClockIcon } from "@/components/chat/composer/composer-icons";
 import { ConversationIcon } from "@/components/chat/conversation-icon";
 
 export function ChannelRowIcon({

@@ -1,29 +1,11 @@
-import type { SVGProps } from "react";
+import { ROUND_STROKE, strokeGlyph } from "@/components/shell/stroke-glyph";
 
-type IconProps = SVGProps<SVGSVGElement>;
+const STROKE = { ...ROUND_STROKE, strokeWidth: 1.3 } as const;
 
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.3,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-const icon =
-  (paths: readonly string[], size = 14) =>
-  (props: IconProps) => (
-    <svg
-      aria-hidden="true"
-      height={size}
-      viewBox="0 0 16 16"
-      width={size}
-      {...props}
-    >
-      {paths.map((d) => (
-        <path d={d} key={d} {...STROKE} />
-      ))}
-    </svg>
+const icon = (paths: readonly string[], size = 14) =>
+  strokeGlyph(
+    paths.map((d) => <path d={d} key={d} {...STROKE} />),
+    size
   );
 
 export const ClockIcon = icon([

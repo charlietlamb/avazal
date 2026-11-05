@@ -13,13 +13,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { detailsSearch } from "@/chat/chat-view";
 import { useChatNavigate } from "@/chat/use-chat-navigate";
-import {
-  AppsIcon,
-  MoveIcon,
-  PlusIcon,
-  TemplateIcon,
-  WorkflowIcon,
-} from "@/components/chat/channels/channel-icons";
+import { MoveIcon, PlusIcon } from "@/components/chat/channels/channel-icons";
 import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import {
@@ -37,6 +31,11 @@ import {
   LinkIcon,
   PencilIcon,
 } from "@/components/chat/chat-icons";
+import {
+  AppsIcon,
+  CanvasIcon,
+  WorkflowIcon,
+} from "@/components/chat/composer/composer-icons";
 
 export function ConversationMenu({
   conversation,
@@ -96,7 +95,7 @@ export function ConversationMenu({
           to={conversation.id}
         />
         <ChannelLinkItem
-          icon={<TemplateIcon />}
+          icon={<CanvasIcon />}
           label="Add a template"
           to={conversation.id}
         />

@@ -1,27 +1,10 @@
-import type { ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
+import {
+  ROUND_STROKE as STROKE,
+  strokeGlyph,
+} from "@/components/shell/stroke-glyph";
 
-type IconProps = SVGProps<SVGSVGElement>;
-
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-const glyph =
-  (children: ReactNode, size = 14) =>
-  (props: IconProps) => (
-    <svg
-      aria-hidden="true"
-      height={size}
-      viewBox="0 0 16 16"
-      width={size}
-      {...props}
-    >
-      {children}
-    </svg>
-  );
+const glyph = (children: ReactNode, size = 14) => strokeGlyph(children, size);
 
 export const HashIcon = glyph(
   <path
