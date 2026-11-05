@@ -1,17 +1,9 @@
-import {
-  type DraftStatus,
-  draftPreview,
-  GAP_TOKEN,
-  gapTokenIds,
-  type ThreadDraftSummary,
-} from "@avazal/schema/mail-ai";
+import { GAP_TOKEN } from "@avazal/schema/mail-ai";
 
 const WHITESPACE = /\s+/g;
 
 const fillGaps = (body: string, values: Readonly<Record<string, string>>) =>
   body.replace(GAP_TOKEN, (token, id: string) => values[id] ?? token);
-
-const unfilledGaps = (body: string) => new Set(gapTokenIds(body)).size;
 
 const normalize = (text: string) => text.replace(WHITESPACE, " ").trim();
 const literalParts = (body: string) =>
@@ -46,29 +38,3 @@ export const sentAsSuggested = (
     literalParts(normalize(fillGaps(draftBody, gapValues))),
     normalize(sentBody)
   );
-
-const currentBody = (status: DraftStatus, editedBody: string | null) =>
-  status._tag === "Ready" || status._tag === "Stale"
-    ? (editedBody ?? status.draft.body)
-    : null;
-
-export const draftSummary = (
-  id: ThreadDraftSummary["id"],
-  status: DraftStatus,
-  editedBody: string | null
-): ThreadDraftSummary | undefined => {
-  if (
-    status._tag === "Sent" ||
-    status._tag === "Discarded" ||
-    status._tag === "Superseded"
-  ) {
-    return;
-  }
-  const body = currentBody(status, editedBody);
-  return {
-    id,
-    status: status._tag,
-    gaps: body === null ? 0 : unfilledGaps(body),
-    preview: body === null ? "" : draftPreview(body),
-  };
-};

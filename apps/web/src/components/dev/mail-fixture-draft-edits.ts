@@ -3,7 +3,7 @@ import type {
   ThreadDraft,
   ThreadMessage,
 } from "@avazal/schema/mail-ai";
-import { draftSummary } from "@/components/dev/mail-fixture-builders";
+import { draftSummaryField } from "@/components/dev/mail-fixture-builders";
 
 export interface DraftEdits {
   readonly drafts: Readonly<Record<string, ThreadDraft | null>>;
@@ -16,7 +16,7 @@ const withDraft = (detail: ThreadDetail, draft: ThreadDraft | null) => {
   const { draft: _previous, ...thread } = detail.thread;
   return {
     ...detail,
-    thread: { ...thread, ...draftSummary(draft) },
+    thread: { ...thread, ...draftSummaryField(draft) },
     draft,
   };
 };

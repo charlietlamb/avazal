@@ -4,6 +4,7 @@ import { tracedQuery } from "@avazal/db/traced-query";
 import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
+import { draftSummary } from "@avazal/schema/draft-summary";
 import {
   DraftId,
   SenderOverride,
@@ -13,7 +14,6 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Context, Effect, Layer, Schema } from "effect";
-import { draftSummary } from "../domain/draft-text";
 import type { MailboxSortCounts } from "../domain/sort-progress";
 import type { SpamCandidateRow } from "../domain/spam-rescue";
 import type { StoredClassification } from "../domain/supersedes";

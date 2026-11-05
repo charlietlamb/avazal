@@ -1,12 +1,11 @@
-import {
-  draftPreview,
-  gapTokenIds,
-  type SmartLabelId,
-  type ThreadDetail,
-  type ThreadDraft,
-  type ThreadDraftSummary,
-  type ThreadMessage,
-  type ThreadRow,
+import { draftSummary } from "@avazal/schema/draft-summary";
+import type {
+  SmartLabelId,
+  ThreadDetail,
+  ThreadDraft,
+  ThreadDraftSummary,
+  ThreadMessage,
+  ThreadRow,
 } from "@avazal/schema/mail-ai";
 
 export const FIXTURE_NOW = new Date(2026, 9, 19, 10, 15);
@@ -45,26 +44,15 @@ export const message = (
   attachments: [],
 });
 
-const draftBody = (draft: ThreadDraft) => {
-  const { status } = draft;
-  return status._tag === "Ready" || status._tag === "Stale"
-    ? (draft.editedBody ?? status.draft.body)
-    : "";
-};
-
-export const draftSummary = (
+export const draftSummaryField = (
   draft: ThreadDraft | null
-): { readonly draft?: ThreadDraftSummary } =>
-  draft
-    ? {
-        draft: {
-          id: draft.id,
-          status: draft.status._tag,
-          gaps: gapTokenIds(draftBody(draft)).length,
-          preview: draftPreview(draftBody(draft)),
-        },
-      }
-    : {};
+): { readonly draft?: ThreadDraftSummary } => {
+  const summary =
+    draft === null
+      ? undefined
+      : draftSummary(draft.id, draft.status, draft.editedBody);
+  return summary === undefined ? {} : { draft: summary };
+};
 
 interface ThreadInput {
   readonly draft?: ThreadDraft | null;
@@ -110,7 +98,7 @@ export const thread = (
     tab,
     labels,
     ...(waiting ? { waiting } : {}),
-    ...draftSummary(draft),
+    ...draftSummaryField(draft),
   },
   sender: { email: emailOf(from), override, labelOverrides },
   messages,

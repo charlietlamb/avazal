@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Draft, DraftId } from "@avazal/schema/mail-ai";
-import { draftSummary, sentAsSuggested } from "../src/domain/draft-text";
+import { sentAsSuggested } from "../src/domain/draft-text";
 
 const DRAFT = "Hi Maya, the 50-seat tier is {{gap:1}}. Talk {{gap:2}}?";
 
@@ -58,25 +57,5 @@ describe("sentAsSuggested", () => {
 
     expect(result).toBe(false);
     expect(performance.now() - started).toBeLessThan(200);
-  });
-});
-
-describe("draftSummary preview", () => {
-  test("previews the first line after the greeting, with gaps shown as an ellipsis", () => {
-    const summary = draftSummary(
-      DraftId.make("mdrf_preview"),
-      {
-        _tag: "Ready",
-        draft: new Draft({
-          body: "Hi Daniel,\n\nThe retention fee would be {{gap:1}} per month.",
-          gaps: [{ id: 1, label: "amount", question: "What fee?" }],
-        }),
-      },
-      null
-    );
-    expect([summary?.gaps, summary?.preview]).toEqual([
-      1,
-      "The retention fee would be … per month.",
-    ]);
   });
 });
