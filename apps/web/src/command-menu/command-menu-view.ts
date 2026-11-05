@@ -34,7 +34,7 @@ const withLiveItems = (
     ? { ...group, items: group.items.map((item) => live.get(item.key) ?? item) }
     : group;
 
-const inApp = (
+const filterToApp = (
   groups: readonly CommandMenuGroup[],
   app: CommandMenuApp
 ): readonly CommandMenuGroup[] =>
@@ -45,21 +45,21 @@ const inApp = (
         items: group.items.filter((item) => item.app === app),
       }));
 
+const firstByKey = () => {
+  const seen = new Set<string>();
+  return (item: CommandMenuItem) => {
+    const first = !seen.has(item.key);
+    seen.add(item.key);
+    return first;
+  };
+};
+
 const withoutRepeats = (
   sections: readonly CommandMenuSection[]
 ): CommandMenuSection[] => {
-  const seen = new Set<string>();
+  const first = firstByKey();
   return sections
-    .map((section) => ({
-      ...section,
-      items: section.items.filter((item) => {
-        if (seen.has(item.key)) {
-          return false;
-        }
-        seen.add(item.key);
-        return true;
-      }),
-    }))
+    .map((section) => ({ ...section, items: section.items.filter(first) }))
     .filter((section) => section.items.length > 0);
 };
 
@@ -91,18 +91,12 @@ const rankedMatches = (
   groups: readonly CommandMenuGroup[],
   query: string
 ): Ranked[] => {
-  const seen = new Set<string>();
+  const first = firstByKey();
   return groups
     .filter((group) => (group.shown ?? "always") !== "browsing")
     .flatMap((group) => group.items.map((item) => ({ group, item })))
     .filter(({ item }) => matchesWords(query, ...item.keywords))
-    .filter(({ item }) => {
-      if (seen.has(item.key)) {
-        return false;
-      }
-      seen.add(item.key);
-      return true;
-    })
+    .filter(({ item }) => first(item))
     .map((match) => ({ ...match, rank: labelRank(match.item.label, query) }))
     .toSorted((a, b) => b.rank - a.rank);
 };
@@ -135,7 +129,7 @@ export const commandMenuView = (
   app: CommandMenuApp = "all"
 ): CommandMenuView => {
   const text = query.trim();
-  const shown = inApp(groups, app);
+  const shown = filterToApp(groups, app);
   if (text === "") {
     return { sections: browse(shown, app), searchText: null };
   }

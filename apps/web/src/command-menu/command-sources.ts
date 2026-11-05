@@ -44,7 +44,7 @@ export const useCommandMenuContents = () => useStore(contents);
 
 const NO_GROUPS: readonly CommandMenuGroup[] = [];
 
-const inApp = (
+const tagWithApp = (
   groups: readonly CommandMenuGroup[],
   app: RailSpace | undefined
 ): readonly CommandMenuGroup[] =>
@@ -68,7 +68,7 @@ export function useCommandSource({
 }) {
   const id = useId();
   const open = useCommandMenuWanted();
-  const groups = open ? inApp(build(), app) : NO_GROUPS;
+  const groups = open ? tagWithApp(build(), app) : NO_GROUPS;
   const shownSearch = open ? search : undefined;
   useLayoutEffect(() => {
     sources.set(id, {
