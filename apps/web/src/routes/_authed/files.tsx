@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { documentQuery, documentsQuery } from "@/documents/documents-queries";
 import { FilesPage } from "@/documents/files-page";
 import { validateFilesSearch } from "@/documents/files-search";
-import { queryClient } from "@/lib/query-client";
+import { queryClient } from "@/query-client";
 
 const warmDocuments = async () => {
   const nodes = await queryClient.fetchQuery(documentsQuery());

@@ -14,7 +14,7 @@ import {
 import { useChatConnectResult } from "@/chat/use-chat-connect-result";
 import { selectConnection } from "@/chat/workspace-state";
 import { ChatPage } from "@/components/chat/chat-page";
-import { queryClient } from "@/lib/query-client";
+import { queryClient } from "@/query-client";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";
 
 export const Route = createFileRoute("/_authed/chat")({
