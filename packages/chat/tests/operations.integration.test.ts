@@ -4,8 +4,17 @@ import { Database } from "@avazal/db/client";
 import { chatOperation } from "@avazal/db/schema";
 import { OPERATION_RETENTION_MS } from "@avazal/schema/chat-operation-result";
 import { it } from "@avazal/testing/effect-test";
-import { eq } from "drizzle-orm";
-import { Clock, Effect, Layer, Option, Schema, TestClock } from "effect";
+import { eq, sql } from "drizzle-orm";
+import {
+  Cause,
+  Clock,
+  Effect,
+  Layer,
+  Logger,
+  Option,
+  Schema,
+  TestClock,
+} from "effect";
 import { Rejected } from "../src/domain/errors";
 import {
   ChatOperations,
@@ -127,5 +136,53 @@ it.effect(
         .pipe(Effect.either);
       expect(expired._tag).toBe("Left");
       expect(dispatched).toBe(5);
+    }).pipe(Effect.provide(live))
+);
+
+it.effect(
+  "a receipt that cannot be saved after the provider accepted is logged and reported as delivered",
+  () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const journal = yield* ChatOperations;
+      const workspace = yield* setUpWorkspace("operation-receipt");
+      const viewer = yield* Effect.promise(() =>
+        viewerIn(db, workspace.owner, workspace.workspaceId)
+      );
+      if (!viewer) {
+        return yield* Effect.dieMessage("Missing operation viewer");
+      }
+      const logged: { message: unknown; cause: Cause.Cause<unknown> }[] = [];
+      const capture = Logger.replace(
+        Logger.defaultLogger,
+        Logger.make(({ message, cause }) => {
+          logged.push({ message, cause });
+        })
+      );
+      const now = yield* Clock.currentTimeMillis;
+      const id = `${String(now).padStart(13, "0")}_${randomUUID()}`;
+      const acceptedThenJournalBreaks = Effect.promise(() =>
+        db.execute(
+          sql`ALTER TABLE ${chatOperation} ADD CONSTRAINT receipts_blocked CHECK (false) NOT VALID`
+        )
+      ).pipe(Effect.as({ id: "S1", at: new Date("2030-01-01") }));
+
+      const result = yield* journal
+        .execute(
+          viewer,
+          id,
+          "create",
+          { name: "receipt" },
+          Result,
+          acceptedThenJournalBreaks
+        )
+        .pipe(Effect.either, Effect.provide(capture));
+
+      expect(result._tag === "Left" && result.left.outcome).toBe("delivered");
+      expect(result._tag === "Left" && result.left.reconciliationId).toBe(id);
+      const entry = logged.find((log) =>
+        String(log.message).includes("chat operation receipt not saved")
+      );
+      expect(entry && Cause.isDie(entry.cause)).toBe(true);
     }).pipe(Effect.provide(live))
 );

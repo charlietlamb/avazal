@@ -192,8 +192,8 @@ export const ChatOperationsLive = Layer.effect(
             const exit = yield* restore(run).pipe(Effect.exit);
             if (Exit.isSuccess(exit)) {
               const value = yield* Schema.encode(schema)(exit.value).pipe(
-                Effect.catchAllCause(() =>
-                  Effect.fail(
+                Effect.catchAllCause(
+                  receiptLost(
                     uncertain(
                       id,
                       "The provider accepted this change, but its receipt could not be encoded. Refresh to confirm.",
@@ -206,8 +206,8 @@ export const ChatOperationsLive = Layer.effect(
                 ...record,
                 outcome: { _tag: "Succeeded", value },
               }).pipe(
-                Effect.catchAllCause(() =>
-                  Effect.fail(
+                Effect.catchAllCause(
+                  receiptLost(
                     uncertain(
                       id,
                       "The provider accepted this change, but its receipt could not be saved. Refresh to confirm.",
@@ -218,10 +218,10 @@ export const ChatOperationsLive = Layer.effect(
               );
               return exit.value;
             }
-            const error = failureOf(id, exit.cause);
+            const error = yield* failureOf(id, exit.cause);
             const outcome = failedOutcome(error);
             yield* save(viewer, id, { ...record, outcome }).pipe(
-              Effect.catchAllCause(() => Effect.fail(uncertain(id)))
+              Effect.catchAllCause(receiptLost(uncertain(id)))
             );
             return yield* new Rejected({ ...error, reconciliationId: id });
           })
@@ -265,8 +265,21 @@ const replay = <A, I>(
   }
 };
 
+const receiptLost =
+  (error: Rejected) =>
+  (cause: Cause.Cause<unknown>): Effect.Effect<never, Rejected> =>
+    Effect.logError("chat operation receipt not saved", cause).pipe(
+      Effect.zipRight(Effect.fail(error))
+    );
+
 const failureOf = (id: string, cause: Cause.Cause<Rejected>) =>
-  Option.getOrElse(Cause.failureOption(cause), () => uncertain(id));
+  Option.match(Cause.failureOption(cause), {
+    onSome: Effect.succeed,
+    onNone: () =>
+      Effect.logError("chat operation ended without a rejection", cause).pipe(
+        Effect.as(uncertain(id))
+      ),
+  });
 const failedOutcome = (error: Rejected): OperationOutcome =>
   error.outcome === undefined
     ? {
