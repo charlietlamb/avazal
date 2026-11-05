@@ -1,5 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
-import { SearchIcon } from "@/components/mail/nav-icons";
+import { SearchIcon } from "@/components/icons/app-icons";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { AccountTitleMenu } from "@/components/shell/account-title-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";

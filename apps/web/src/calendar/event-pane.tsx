@@ -10,7 +10,7 @@ import { EventActions } from "@/calendar/event-actions";
 import { eventWhen, noteParts, plainNotes } from "@/calendar/event-details";
 import { EventGuests } from "@/calendar/event-guests";
 import { EventThreadCard } from "@/calendar/event-thread-card";
-import { CloseIcon } from "@/components/mail/nav-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 
 export function EventPane({
   eventId,

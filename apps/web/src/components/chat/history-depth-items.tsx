@@ -4,7 +4,7 @@ import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { HISTORY_OPTIONS } from "@/chat/history-depth";
 import { useWorkspaceActions } from "@/chat/use-workspace-actions";
-import { CheckIcon } from "@/components/mail/nav-icons";
+import { CheckIcon } from "@/components/icons/app-icons";
 
 export function HistoryDepthItems({
   historyDays,

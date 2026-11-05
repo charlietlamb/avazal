@@ -32,7 +32,7 @@ import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/virtual-rows";
 import { InlineError } from "@/components/errors/inline-error";
-import { CloseIcon } from "@/components/mail/nav-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 
 const threadTarget = (thread: ThreadPage, message: string | undefined) => {
   if (message === undefined) {

@@ -1,7 +1,7 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { MouseEvent } from "react";
-import { CloseIcon } from "@/components/mail/nav-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 import { TabIndicatorMark } from "@/components/tabs/tab-indicator-mark";
 import type { TabIndicator } from "@/tabs/tab-indicator";
 

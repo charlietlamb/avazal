@@ -32,7 +32,7 @@ import { HashIcon, LeaveIcon } from "@/components/chat/chat-icons";
 import { DisconnectWorkspaceDialog } from "@/components/chat/disconnect-workspace-dialog";
 import { HistoryDepthItems } from "@/components/chat/history-depth-items";
 import { WorkspaceLogo } from "@/components/chat/workspace-logo";
-import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/mail/nav-icons";
+import { CheckIcon, ChevronIcon, PlusIcon } from "@/components/icons/app-icons";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const STATE_NOTE: Readonly<Record<WorkspaceState, string | null>> = {

@@ -1,7 +1,7 @@
 import { pillClass } from "@avazal/ui/lib/pill";
 import type { ComponentType, ReactNode } from "react";
 import { chipLabel } from "@/chat/search-filters";
-import { ChevronIcon, CloseIcon } from "@/components/mail/nav-icons";
+import { ChevronIcon, CloseIcon } from "@/components/icons/app-icons";
 
 export interface ChipTriggerProps {
   readonly children: ReactNode;

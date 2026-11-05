@@ -21,7 +21,7 @@ import {
   SelfDialogs,
 } from "@/components/chat/profile/self-dialogs";
 import { InlineError } from "@/components/errors/inline-error";
-import { CloseIcon } from "@/components/mail/nav-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 
 export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
   const backend = useDirectoryBackend();

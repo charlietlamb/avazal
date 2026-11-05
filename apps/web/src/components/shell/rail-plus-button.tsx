@@ -1,6 +1,6 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { PlusIcon } from "@/components/mail/nav-icons";
+import { PlusIcon } from "@/components/icons/app-icons";
 import { RailTooltip } from "@/components/shell/rail-tooltip";
 
 export function RailPlusButton({

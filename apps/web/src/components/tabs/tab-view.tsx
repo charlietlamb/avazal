@@ -14,13 +14,13 @@ import {
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { homeTab } from "@/components/chat/chat-home-tab";
 import { LockIcon } from "@/components/chat/chat-icons";
-import { MailLink } from "@/components/mail/mail-link";
 import {
   CalendarIcon,
   DraftsIcon,
   InboxIcon,
   ScheduledIcon,
-} from "@/components/mail/nav-icons";
+} from "@/components/icons/app-icons";
+import { MailLink } from "@/components/mail/mail-link";
 import { AccountSlidersIcon } from "@/components/shell/account-menu-icons";
 import { EnvelopeMark, HashMark } from "@/components/tabs/tab-icons";
 import { ContactAvatar } from "@/contacts/contact-avatar";

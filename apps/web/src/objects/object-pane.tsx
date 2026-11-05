@@ -9,7 +9,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { useState } from "react";
 import { EventPane } from "@/calendar/event-pane";
-import { CloseIcon } from "@/components/mail/nav-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
 import { DocumentReader } from "@/documents/document-reader";
 import { documentQuery } from "@/documents/documents-queries";
 import { browserTimeZone } from "@/lib/browser-time-zone";

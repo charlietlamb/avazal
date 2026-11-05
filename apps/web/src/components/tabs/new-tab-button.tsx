@@ -1,5 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
-import { PlusIcon } from "@/components/mail/nav-icons";
+import { PlusIcon } from "@/components/icons/app-icons";
 
 export function NewTabButton({ onClick }: { readonly onClick: () => void }) {
   return (

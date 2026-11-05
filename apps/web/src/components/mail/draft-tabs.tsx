@@ -1,4 +1,4 @@
-import { ComposeIcon } from "@/components/mail/nav-icons";
+import { ComposeIcon } from "@/components/icons/app-icons";
 import { StripTab } from "@/components/tabs/strip-tab";
 import { EnvelopeMark } from "@/components/tabs/tab-icons";
 import { useMailNavigate } from "@/mail/mail-navigation";

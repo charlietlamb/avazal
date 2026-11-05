@@ -7,7 +7,7 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
 import type { FilterOption } from "@/chat/filter-option";
-import { CheckIcon, ChevronIcon } from "@/components/mail/nav-icons";
+import { CheckIcon, ChevronIcon } from "@/components/icons/app-icons";
 
 export function FilterMenu<Value extends string | null>({
   children,

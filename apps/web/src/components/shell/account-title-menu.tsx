@@ -5,7 +5,7 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { ChevronIcon } from "@/components/mail/nav-icons";
+import { ChevronIcon } from "@/components/icons/app-icons";
 import {
   AccountMenuItems,
   type SidebarUserInfo,

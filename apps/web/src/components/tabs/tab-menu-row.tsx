@@ -1,7 +1,7 @@
 import { DropdownMenuItem } from "@avazal/ui/components/dropdown-menu";
 import { MENU_MARK } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { CheckIcon, CloseIcon } from "@/components/mail/nav-icons";
+import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
 import { TabIndicatorMark } from "@/components/tabs/tab-indicator-mark";
 import { INDICATOR_TONE } from "@/components/tabs/tab-styles";
 import type { TabView } from "@/components/tabs/tab-view";

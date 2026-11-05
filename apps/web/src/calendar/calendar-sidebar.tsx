@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { CalendarPlace } from "@/calendar/calendar-range";
 import { MiniMonth } from "@/calendar/mini-month";
 import { SidebarCalendars } from "@/calendar/sidebar-calendars";
-import { PlusIcon } from "@/components/mail/nav-icons";
+import { PlusIcon } from "@/components/icons/app-icons";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 
 export interface CalendarSidebarPanelProps extends CalendarPlace {

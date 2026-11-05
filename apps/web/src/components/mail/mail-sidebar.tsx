@@ -5,6 +5,12 @@ import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import { ShieldCheckIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { CONNECTABLE } from "@/chat/provider-display";
+import {
+  ComposeIcon,
+  DraftsIcon,
+  InboxIcon,
+  ScheduledIcon,
+} from "@/components/icons/app-icons";
 import { MailAccountMenu } from "@/components/mail/mail-account-menu";
 import { MailNavItem } from "@/components/mail/mail-nav-item";
 import {
@@ -12,12 +18,6 @@ import {
   type MailSidebarProps,
   sameSidebarProps,
 } from "@/components/mail/mail-sidebar-props";
-import {
-  ComposeIcon,
-  DraftsIcon,
-  InboxIcon,
-  ScheduledIcon,
-} from "@/components/mail/nav-icons";
 import { SidebarBrand } from "@/components/mail/sidebar-brand";
 import { SidebarPeople } from "@/components/mail/sidebar-people";
 import { AppRail } from "@/components/shell/app-rail";

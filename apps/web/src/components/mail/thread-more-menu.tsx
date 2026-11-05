@@ -11,9 +11,9 @@ import {
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
+import { MoreIcon } from "@/components/icons/app-icons";
 import { LabelMenuChoice } from "@/components/mail/label-menu-choice";
 import { LabelMenuReset } from "@/components/mail/label-menu-reset";
-import { MoreIcon } from "@/components/mail/nav-icons";
 import { threadSender } from "@/mail/thread-row-text";
 
 export function ThreadMoreMenu({

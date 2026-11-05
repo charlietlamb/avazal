@@ -12,7 +12,7 @@ import { chatKeys } from "@/chat/chat-keys";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { activityDoneQuery } from "@/chat/saved-queries";
-import { CheckIcon } from "@/components/mail/nav-icons";
+import { CheckIcon } from "@/components/icons/app-icons";
 import { optimisticMutation } from "@/data/mutate";
 
 const DONE_TOAST_MS = 6000;

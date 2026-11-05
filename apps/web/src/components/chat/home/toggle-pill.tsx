@@ -1,5 +1,5 @@
 import { Pill } from "@avazal/ui/components/pill";
-import { CheckIcon } from "@/components/mail/nav-icons";
+import { CheckIcon } from "@/components/icons/app-icons";
 
 export function TogglePill({
   label,

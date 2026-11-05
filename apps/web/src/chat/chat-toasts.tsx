@@ -4,7 +4,7 @@ import { copyText } from "@avazal/ui/lib/copy-text";
 import { dismissThen, panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { ToastAlertIcon, ToastBellIcon } from "@/chat/toast-icons";
-import { CheckIcon, CloseIcon } from "@/components/mail/nav-icons";
+import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
 
 const NOTICE_MS = 3000;
 const UNTIL_ACTED = Number.POSITIVE_INFINITY;

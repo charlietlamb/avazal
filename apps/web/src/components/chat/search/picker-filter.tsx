@@ -6,7 +6,7 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { FilterChip } from "@/components/chat/search/filter-chip";
-import { CheckIcon } from "@/components/mail/nav-icons";
+import { CheckIcon } from "@/components/icons/app-icons";
 
 const MAX_OPTIONS = 50;
 

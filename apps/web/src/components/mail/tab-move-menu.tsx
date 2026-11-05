@@ -12,7 +12,7 @@ import {
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { DoneIcon } from "@/components/mail/nav-icons";
+import { DoneIcon } from "@/components/icons/app-icons";
 import { TAB_CHIP, TabChipFace } from "@/components/mail/tab-chip-face";
 import { TabDot } from "@/components/mail/tab-dot";
 import { useMailActions } from "@/mail/mail-actions";

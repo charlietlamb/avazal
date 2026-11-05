@@ -12,7 +12,7 @@ import { SidebarPlaceholder } from "@/components/chat/sidebar-placeholder";
 import { SidebarSections } from "@/components/chat/sidebar-sections";
 import { useSidebarGroups } from "@/components/chat/use-sidebar-groups";
 import { WorkspaceTitle } from "@/components/chat/workspace-title";
-import { SearchIcon } from "@/components/mail/nav-icons";
+import { SearchIcon } from "@/components/icons/app-icons";
 import { SIDEBAR_PANEL } from "@/components/shell/app-sidebar-style";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 

@@ -3,7 +3,7 @@ import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
 import { openNewMessage } from "@/chat/new-message-dialog";
 import { NewMessageDialog } from "@/components/chat/new-message/new-message-dialog";
-import { ComposeIcon } from "@/components/mail/nav-icons";
+import { ComposeIcon } from "@/components/icons/app-icons";
 
 export function NewMessageNavRow() {
   useShortcut("c", { onTrigger: openNewMessage });
