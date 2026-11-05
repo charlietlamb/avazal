@@ -32,7 +32,3 @@ export const threadSubscriptionsParams = (
   fetch_threads_state: "false",
   ...(cursor === "" ? {} : { cursor }),
 });
-
-export const nextThreadSubscriptionsCursor = (
-  page: ThreadSubscriptionsPage
-): string => page.response_metadata?.next_cursor ?? "";

@@ -1,6 +1,6 @@
+import { nextCursor } from "@avazal/slack/cursor-stream";
 import { followedThreadRefs } from "@avazal/slack/followed-threads";
 import {
-  nextThreadSubscriptionsCursor,
   THREAD_SUBSCRIPTIONS_MAX_PAGES,
   THREAD_SUBSCRIPTIONS_METHOD,
   ThreadSubscriptionsPage,
@@ -28,10 +28,7 @@ export const followedThreads = (teamId: string) =>
           ),
           (page) => ({
             items: page.subscriptions,
-            next: Option.liftPredicate(
-              nextThreadSubscriptionsCursor(page),
-              (next) => next !== ""
-            ),
+            next: nextCursor(page),
           })
         ),
       THREAD_SUBSCRIPTIONS_MAX_PAGES

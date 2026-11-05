@@ -9,7 +9,8 @@ import type {
 import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Chunk, Effect, Option, type Schema, Stream } from "effect";
-import { cursorPages, nextCursor } from "./cursor-pages";
+import { cursorPages } from "./cursor-pages";
+import { nextCursor } from "./cursor-stream";
 import { conversationChanges, membershipSet } from "./mapping/conversation";
 import { toId } from "./mapping/ids";
 import { searchMatch, slackSearchQuery } from "./mapping/search";

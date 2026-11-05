@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { FOLLOWED_THREADS_MAX } from "@avazal/schema/chat-followed-threads";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
+import { nextCursor } from "../src/cursor-stream";
 import { followedThreadRefs } from "../src/mapping/followed-threads";
 import {
-  nextThreadSubscriptionsCursor,
   THREAD_SUBSCRIPTIONS_MAX_PAGES,
   THREAD_SUBSCRIPTIONS_PAGE_SIZE,
   ThreadSubscriptionsPage,
@@ -38,12 +38,10 @@ test("any all-zero last_read is unread", () => {
 test("a page without subscriptions decodes empty and ends pagination", () => {
   const page = decodePage({ ok: true });
   expect(page.subscriptions).toEqual([]);
-  expect(nextThreadSubscriptionsCursor(page)).toBe("");
+  expect(nextCursor(page)).toEqual(Option.none());
   expect(
-    nextThreadSubscriptionsCursor(
-      decodePage({ response_metadata: { next_cursor: "abc" } })
-    )
-  ).toBe("abc");
+    nextCursor(decodePage({ response_metadata: { next_cursor: "abc" } }))
+  ).toEqual(Option.some("abc"));
 });
 
 test("params carry the cursor only after the first page", () => {

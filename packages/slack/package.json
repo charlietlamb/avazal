@@ -6,6 +6,7 @@
   "exports": {
     "./app-actions": "./src/mapping/app-actions.ts",
     "./config": "./src/config.ts",
+    "./cursor-stream": "./src/cursor-stream.ts",
     "./error-codes": "./src/error-codes.ts",
     "./mrkdwn": "./src/mapping/mrkdwn.ts",
     "./post-params": "./src/mapping/post-params.ts",

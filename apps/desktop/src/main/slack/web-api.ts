@@ -1,4 +1,6 @@
 import { AuthTest } from "@avazal/slack/auth-test";
+import { nextCursor } from "@avazal/slack/cursor-stream";
+import { paged } from "@avazal/slack/responses";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SlackPacer } from "./pacer";
 import {
@@ -15,10 +17,6 @@ const PACED_METHODS: ReadonlySet<string> = new Set([
   "conversations.history",
   "conversations.replies",
 ]);
-
-const NextCursor = Schema.optional(
-  Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
-);
 
 const ChannelCount = Schema.Struct({
   id: Schema.String,
@@ -41,15 +39,13 @@ const History = Schema.Struct({
     default: () => [],
   }),
   has_more: Schema.optionalWith(Schema.Boolean, { default: () => false }),
-  response_metadata: NextCursor,
+  ...paged,
 });
 
 const toPage = (result: typeof History.Type) => ({
   messages: result.messages,
   hasMore: result.has_more,
-  next: Option.fromNullable(result.response_metadata?.next_cursor).pipe(
-    Option.filter((cursor) => result.has_more && cursor !== "")
-  ),
+  next: nextCursor(result).pipe(Option.filter(() => result.has_more)),
 });
 
 export type HistoryPage = ReturnType<typeof toPage>;

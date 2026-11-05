@@ -7,7 +7,7 @@ import type {
 } from "@avazal/schema/chat-connect";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Clock, Effect, Option, Schema } from "effect";
-import { nextCursor } from "./cursor-pages";
+import { nextCursor } from "./cursor-stream";
 import { AuthTest } from "./schemas/auth-test";
 import { ConversationInfo, Empty, paged, UserInfo } from "./schemas/responses";
 import { mapWriteError } from "./slack-writes";

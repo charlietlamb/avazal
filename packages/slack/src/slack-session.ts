@@ -10,7 +10,7 @@ import {
   type Ref,
   type Schema,
 } from "effect";
-import { nextCursor } from "./cursor-pages";
+import { nextCursor } from "./cursor-stream";
 import { conversationChanges } from "./mapping/conversation";
 import { emojiChanges } from "./mapping/emoji";
 import { fileUpserted } from "./mapping/files";

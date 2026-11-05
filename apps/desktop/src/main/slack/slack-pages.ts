@@ -1,35 +1,20 @@
-import { Chunk, Effect, HashSet, Option, Stream } from "effect";
+import { cursorStream } from "@avazal/slack/cursor-stream";
+import { Chunk, Effect, Option, Stream } from "effect";
 
 interface Paged {
   readonly next: Option.Option<string>;
-}
-
-interface PageState {
-  readonly cursor: Option.Option<string>;
-  readonly seen: HashSet.HashSet<string>;
 }
 
 export const slackPages = <P extends Paged, E, R>(
   start: Option.Option<string>,
   fetch: (cursor: Option.Option<string>) => Effect.Effect<P, E, R>
 ): Stream.Stream<P, E, R> =>
-  Stream.paginateEffect<PageState, P, E, R>(
-    { cursor: start, seen: HashSet.fromIterable(Option.toArray(start)) },
-    ({ cursor, seen }) =>
-      Effect.map(fetch(cursor), (page) => {
-        const next = Option.filter(
-          page.next,
-          (candidate) => !HashSet.has(seen, candidate)
-        );
-        return [
-          { ...page, next },
-          Option.map(next, (candidate) => ({
-            cursor: Option.some(candidate),
-            seen: HashSet.add(seen, candidate),
-          })),
-        ] as const;
-      })
-  );
+  cursorStream({
+    start,
+    fetch,
+    next: (page) => page.next,
+    onRepeat: (page) => Effect.succeed({ ...page, next: Option.none() }),
+  });
 
 export const collectPages = <A, E, R>(
   start: Option.Option<string>,
@@ -38,7 +23,12 @@ export const collectPages = <A, E, R>(
   ) => Effect.Effect<{ readonly items: readonly A[] } & Paged, E, R>,
   maxPages: number
 ) =>
-  slackPages(start, fetch).pipe(
+  cursorStream({
+    start,
+    fetch,
+    next: (page) => page.next,
+    onRepeat: Effect.succeed,
+  }).pipe(
     Stream.take(maxPages),
     Stream.runCollect,
     Effect.map((chunk) => {
