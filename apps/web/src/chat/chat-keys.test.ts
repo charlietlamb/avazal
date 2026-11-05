@@ -34,3 +34,15 @@ test("scope predicates read the key shape", () => {
     isWorkspaceKey(chatKeys.workspaces, workspace),
   ]).toEqual([true, true, true, false, true, false]);
 });
+
+test("snippet text and reading position keep their key shapes", () => {
+  expect(chatKeys.snippet("https://files/a.txt")).toEqual([
+    "chat",
+    "snippet",
+    "https://files/a.txt",
+  ]);
+  expect(chatKeys.readingPosition("chcv_a:latest")).toEqual([
+    "chat-reading",
+    "chcv_a:latest",
+  ]);
+});

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { chatKeys } from "@/chat/chat-keys";
 import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 
 const NEAR_BOTTOM_PX = 48;
@@ -86,10 +87,9 @@ export function useStickToBottom({
   });
 
   const open = useEffectEvent((element: HTMLElement) => {
-    const saved = queryClient.getQueryData<ReadingPosition>([
-      "chat-reading",
-      resetKey,
-    ]);
+    const saved = queryClient.getQueryData<ReadingPosition>(
+      chatKeys.readingPosition(resetKey)
+    );
     stuck.current = target === undefined ? (saved?.bottom ?? true) : false;
     if (target !== undefined) {
       virtualizer.scrollToIndex(target, { align: "center" });
@@ -138,10 +138,13 @@ export function useStickToBottom({
       stuck.current = atBottom;
       onBottomChange?.(atBottom);
     }
-    queryClient.setQueryData<ReadingPosition>(["chat-reading", resetKey], {
-      anchor: atBottom ? null : anchorOf(virtualizer, element),
-      bottom: atBottom,
-    });
+    queryClient.setQueryData<ReadingPosition>(
+      chatKeys.readingPosition(resetKey),
+      {
+        anchor: atBottom ? null : anchorOf(virtualizer, element),
+        bottom: atBottom,
+      }
+    );
     reachTop(element, nearTop.current);
   }, [loading, onBottomChange, queryClient, resetKey, scroller, virtualizer]);
 
