@@ -1,11 +1,4 @@
-import type { ReadCursor } from "@avazal/schema/chat";
-import type {
-  MessageActionRequest,
-  MessagePage,
-  ReadRequest,
-  SidebarPage,
-  ThreadPage,
-} from "@avazal/schema/chat-api";
+import type { MessageActionRequest } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
@@ -13,24 +6,18 @@ import type {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
-import {
-  type QueryKey,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import { copyWithNotice } from "@/chat/chat-toasts";
 import {
   deleteMessage,
   editMessage,
   forwardMessage,
-  markRead,
   runMessageAction,
   setPinned,
   setReaction,
 } from "@/chat/chat-write-api";
 import {
-  cursorAt,
   edited,
   type MessageUpdate,
   messageScope,
@@ -38,21 +25,12 @@ import {
   pinnedAs,
   reacted,
   tombstoned,
-  unreadCount,
-  unreadTarget,
-  withReadCursor,
-  withSidebarUnread,
 } from "@/chat/message-cache";
 import { messageKeyOf } from "@/chat/message-key";
 import { fetchPermalink } from "@/chat/provider-link-api";
 import { openExternal } from "@/chat/provider-links";
+import { type ReadTarget, useReadMutation } from "@/chat/use-read-mutation";
 import { optimisticMutation } from "@/data/mutate";
-
-interface ReadTarget {
-  readonly conversationId: ConversationId;
-  readonly messageId: ExternalId;
-  readonly threadRootId: ExternalId | null;
-}
 
 export interface MessageActions {
   readonly copyLink: (message: ChatMessage) => void;
@@ -75,29 +53,17 @@ export interface MessageActions {
   ) => Promise<unknown>;
 }
 
-const isReply = (message: ChatMessage) =>
-  message.thread !== null && message.thread.rootId !== message.id;
-
-interface ReadVars {
-  readonly body: ReadRequest;
-  readonly cursor: ReadCursor | null;
-  readonly unread: number;
-}
-
 export function useMessageMutations(
   workspaceId: ChatWorkspaceId | null,
   me: ExternalId | null
 ): MessageActions {
   const queryClient = useQueryClient();
+  const { markRead, markUnread } = useReadMutation(workspaceId, me);
   const messagesKey = (conversationId: ConversationId) =>
     chatKeys.messages(workspaceId, conversationId);
   const sidebarKey = chatKeys.sidebar(workspaceId);
   const scopeOf = (message: ChatMessage) =>
     messageScope(workspaceId, message.conversationId);
-  const readScope = ({ body }: ReadVars): readonly QueryKey[] => [
-    messagesKey(body.conversationId),
-    sidebarKey,
-  ];
   const patchMessage = (message: ChatMessage, update: MessageUpdate) =>
     patchCachedMessage(queryClient, workspaceId, messageKeyOf(message), update);
 
@@ -144,34 +110,14 @@ export function useMessageMutations(
     )
   );
   const pin = useMutation(
-    optimisticMutation<{
+    messageMutation<{
       readonly message: ChatMessage;
       readonly pinned: boolean;
-    }>(queryClient, {
-      run: ({ message, pinned }) =>
+    }>(
+      ({ message, pinned }) =>
         setPinned(message.conversationId, message.id, pinned),
-      scope: ({ message }) => scopeOf(message),
-      patch: ({ message, pinned }) => patchMessage(message, pinnedAs(pinned)),
-    })
-  );
-  const read = useMutation(
-    optimisticMutation<ReadVars>(queryClient, {
-      run: ({ body }) => markRead(body),
-      scope: readScope,
-      patch: ({ body, cursor, unread }) => {
-        if (cursor === null) {
-          return;
-        }
-        queryClient.setQueryData<MessagePage>(
-          messagesKey(body.conversationId),
-          (page) => page && withReadCursor(page, cursor)
-        );
-        queryClient.setQueryData<SidebarPage>(
-          sidebarKey,
-          (page) => page && withSidebarUnread(page, body.conversationId, unread)
-        );
-      },
-    })
+      ({ pinned }) => pinnedAs(pinned)
+    )
   );
   const forward = useMutation({
     mutationFn: ({
@@ -220,85 +166,6 @@ export function useMessageMutations(
         plainText(message.content)
       ),
   });
-  const threadList = (message: ChatMessage): readonly ChatMessage[] => {
-    const rootId = message.thread?.rootId ?? null;
-    const page =
-      rootId === null
-        ? undefined
-        : queryClient.getQueryData<ThreadPage>(
-            chatKeys.replies(workspaceId, message.conversationId, rootId)
-          );
-    return page === undefined ? [] : [page.root, ...page.replies];
-  };
-
-  const markUnread = (message: ChatMessage) => {
-    if (isReply(message)) {
-      const target = unreadTarget(threadList(message), message.id);
-      const rootId = message.thread?.rootId;
-      if (target !== null && rootId !== undefined) {
-        read.mutate({
-          body: {
-            conversationId: message.conversationId,
-            messageId: target.id,
-            threadRootId: rootId,
-            unread: true,
-          },
-          cursor: null,
-          unread: 0,
-        });
-      }
-      return;
-    }
-    const page = queryClient.getQueryData<MessagePage>(
-      messagesKey(message.conversationId)
-    );
-    const target =
-      page === undefined ? null : unreadTarget(page.messages, message.id);
-    if (page === undefined || target === null) {
-      return;
-    }
-    const cursor = cursorAt(target);
-    read.mutate({
-      body: {
-        conversationId: message.conversationId,
-        messageId: target.id,
-        unread: true,
-      },
-      cursor,
-      unread: unreadCount(page.messages, cursor, me),
-    });
-  };
-
-  const sendRead = (vars: ReadVars) =>
-    read.mutateAsync(vars).then(
-      () => true,
-      () => false
-    );
-
-  const markReadTo = ({
-    conversationId,
-    messageId,
-    threadRootId,
-  }: ReadTarget) => {
-    if (threadRootId !== null) {
-      return sendRead({
-        body: { conversationId, messageId, threadRootId, unread: false },
-        cursor: null,
-        unread: 0,
-      });
-    }
-    const message = queryClient
-      .getQueryData<MessagePage>(messagesKey(conversationId))
-      ?.messages.find((entry) => entry.id === messageId);
-    return sendRead({
-      body: { conversationId, messageId, unread: false },
-      cursor:
-        message === undefined
-          ? { conversationId, messageId, at: new Date() }
-          : cursorAt(message),
-      unread: 0,
-    });
-  };
 
   return {
     copyLink: (message) => link.mutate(message),
@@ -306,7 +173,7 @@ export function useMessageMutations(
     edit: (message, content) => edit.mutateAsync({ message, content }),
     forward: (message, target, note) =>
       forward.mutateAsync({ message, note, target }),
-    markRead: markReadTo,
+    markRead,
     markUnread,
     openInProvider: (message) =>
       openExternal(() => fetchPermalink(message.conversationId, message.id)),
