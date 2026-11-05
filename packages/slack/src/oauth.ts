@@ -1,7 +1,7 @@
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Data, Effect, Option, Schema } from "effect";
 import { AuthTest } from "./schemas/auth-test";
-import { OAuthAccess, UserInfo } from "./schemas/responses";
+import { Envelope, OAuthAccess, UserInfo } from "./schemas/responses";
 import { formBody, type Params, REQUEST_TIMEOUT } from "./wire";
 
 export class SlackOAuthError extends Data.TaggedError("SlackOAuthError")<{
@@ -12,16 +12,16 @@ export class SlackOAuthError extends Data.TaggedError("SlackOAuthError")<{
   }
 }
 
-const Ok = Schema.Struct({
-  ok: Schema.Literal(true),
-});
+const decodeEnvelope = Schema.decodeUnknownOption(Schema.parseJson(Envelope));
 
-const Failed = Schema.Struct({
-  ok: Schema.Literal(false),
-  error: Schema.String,
-});
-
-const decodeFailed = Schema.decodeUnknownOption(Schema.parseJson(Failed));
+const statusFailure = (url: string, status: number) => {
+  if (status === 429) {
+    return Option.some(new SlackOAuthError({ reason: `${url}: ratelimited` }));
+  }
+  return status >= 500
+    ? Option.some(new SlackOAuthError({ reason: `${url}: http ${status}` }))
+    : Option.none();
+};
 
 export const postOAuth = <A, I>(
   url: string,
@@ -45,16 +45,21 @@ export const postOAuth = <A, I>(
         onTimeout: () => new SlackOAuthError({ reason: `${url}: timed out` }),
       })
     );
+    const failedStatus = statusFailure(url, response.status);
+    if (Option.isSome(failedStatus)) {
+      return yield* failedStatus.value;
+    }
     const body = yield* response.text;
-    const failed = decodeFailed(body);
-    if (Option.isSome(failed)) {
+    const envelope = decodeEnvelope(body);
+    if (Option.isNone(envelope)) {
+      return yield* new SlackOAuthError({ reason: `${url}: ParseError` });
+    }
+    if (!envelope.value.ok) {
       return yield* new SlackOAuthError({
-        reason: `${url}: ${failed.value.error}`,
+        reason: `${url}: ${envelope.value.error ?? "unknown_error"}`,
       });
     }
-    return yield* Schema.decodeUnknown(
-      Schema.parseJson(Schema.extend(Ok, schema))
-    )(body);
+    return yield* Schema.decodeUnknown(Schema.parseJson(schema))(body);
   }).pipe(
     Effect.mapError((error) =>
       error._tag === "SlackOAuthError"
