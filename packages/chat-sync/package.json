@@ -45,16 +45,16 @@
   "dependencies": {
     "@avazal/auth": "workspace:*",
     "@avazal/chat": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/slack": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@avazal/crypto": "workspace:*",
-    "@avazal/slack": "workspace:*",
     "@avazal/slack-fake": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@effect/platform": "catalog:",
