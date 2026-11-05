@@ -60,11 +60,3 @@ const NEAR_DAYS = new Map([
 
 export const nearDay = (at: Date, now: Date, timeZone?: string) =>
   NEAR_DAYS.get(dayOffset(at, now, timeZone)) ?? null;
-
-const TWELVE_HOUR_CYCLES = new Set(["h11", "h12"]);
-
-export const localeUsesTwelveHourClock = () =>
-  TWELVE_HOUR_CYCLES.has(
-    new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions()
-      .hourCycle ?? "h23"
-  );

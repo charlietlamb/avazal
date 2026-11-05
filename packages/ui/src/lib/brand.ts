@@ -11,39 +11,3 @@ export const WORDMARK_VIEWBOX = "0 -712 3797 774";
 export const WORDMARK_MARK_TRANSFORM = "translate(0 -640) scale(29.1667)";
 
 export const WORDMARK_NAME_TRANSFORM = "translate(850 0)";
-
-const INK = "#171816";
-const PAPER = "#f7f7f7";
-const DEV_TILE = "#f97316";
-const DEV_MARK = "#ffffff";
-const TILE_MARK_TRANSFORM = "translate(14.4 14.4) scale(2.8)";
-
-export const wordmarkSvg = (fill: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK_VIEWBOX}" fill="${fill}">
-  <path transform="${WORDMARK_MARK_TRANSFORM}" d="${MARK_PATH}"/>
-  <path transform="${WORDMARK_NAME_TRANSFORM}" d="${NAME_PATH}"/>
-</svg>
-`;
-
-const faviconSvg = () =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <style>.tile{fill:${INK}}.mark{fill:${PAPER}}@media(prefers-color-scheme:dark){.tile{fill:${PAPER}}.mark{fill:${INK}}}</style>
-  <rect class="tile" width="96" height="96" rx="26"/>
-  <path class="mark" transform="${TILE_MARK_TRANSFORM}" d="${MARK_PATH}"/>
-</svg>
-`;
-
-const devFaviconSvg = () =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <rect width="96" height="96" rx="26" fill="${DEV_TILE}"/>
-  <path fill="${DEV_MARK}" transform="${TILE_MARK_TRANSFORM}" d="${MARK_PATH}"/>
-</svg>
-`;
-
-export const BRAND_ASSETS = {
-  "apps/web/public/favicon.svg": faviconSvg(),
-  "apps/web/public/favicon-dev.svg": devFaviconSvg(),
-  "apps/docs/favicon.svg": faviconSvg(),
-  "apps/docs/logo/light.svg": wordmarkSvg(INK),
-  "apps/docs/logo/dark.svg": wordmarkSvg(PAPER),
-} as const;

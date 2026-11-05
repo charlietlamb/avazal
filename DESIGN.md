@@ -409,7 +409,7 @@ A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12
 
 ### Disclosure
 
-`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. `DisclosureLink` is the inline toggle: 12px medium `brand-text` with a caret that turns when open. Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
+`packages/ui/src/components/disclosure.tsx` on Base UI Collapsible. Lane toggles such as "1 suppressed" use `DisclosureTrigger` with their own text (`health-item-row.tsx`).
 
 ### Progress
 
@@ -582,7 +582,7 @@ Chat home screens compose one set of primitives (full table with values in `docs
 
 - **Layout.** `HomeScreen` (`chat/home/home-screen.tsx`), then a header: `HeaderBar size="sm"` holding `HomeTabs` (`chat/home/home-tabs.tsx`: `Tabs variant="underline" size="sm"`) of `HomeTab`s (`chat/home/home-tab.tsx`: a `Tabs.Tab` on a `ChatLink` with an optional `Tabs.Count` that keeps its slot at 0) plus trailing children, or `HeaderBar.Title` with `HeaderBar.Note` and `HeaderActions` (bell and `HeaderMoreButton`; `chat/header-actions.tsx`, `header-more-button.tsx`, `IconButton` `faint` `xs`). Both are 32px with 24px left padding and a bottom `border` line. Then `HomeBody` (`chat/home/home-body.tsx`): the scroll container (`px-1.5 pt-2 pb-4`, stable gutter, so lists start 8px under the tabs), `SkeletonScope` while loading, the empty state in place of the children and a footer that always shows.
 - **Lists.** Every home list is a `List` (see List under Components): day groups are `List.Group`, rows are `List.Row` with a `List.RowLink` to what they open, lanes are `List.Mark`, `List.Lane`, `List.Text`, `List.Meta`, and hover actions sit in a fixed-width `List.Actions` slot that fades in (`opacity`, so nothing moves; `reveal="always"` for app buttons and Join). Later is the one `comfortable` list. Tabular lists use `DataTable` (`packages/ui/src/components/data-table.tsx`): column definitions with a width class and a cell renderer, a 32px `ink-subtle` header, `List.Row` rows with 16px gaps and hover-only actions.
-- **Toolbars.** `Toolbar`, `ToolbarSpacer`, `ToolbarDivider` and `ToolbarCount` (`packages/ui/src/components/toolbar.tsx`). `SearchField` (`packages/ui/src/components/search-field.tsx`: `SearchField` with `SearchField.Icon` (`render` the glyph) and `SearchField.Input` (`onValue`); trailing children such as a `<Kbd>`) is the inline 30px field and, with `variant="header"`, the 48px search header. Every pill and toolbar button is a `Pill` (see Pills); `FilterPill`, `TogglePill`, `SortMenu` and `FilterMenu` live in `chat/home/`.
+- **Toolbars.** `Toolbar` and `ToolbarSpacer` (`packages/ui/src/components/toolbar.tsx`). `SearchField` (`packages/ui/src/components/search-field.tsx`: `SearchField` with `SearchField.Icon` (`render` the glyph) and `SearchField.Input` (`onValue`); trailing children such as a `<Kbd>`) is the inline 30px field and, with `variant="header"`, the 48px search header. Every pill and toolbar button is a `Pill` (see Pills); `FilterPill`, `TogglePill`, `SortMenu` and `FilterMenu` live in `chat/home/`.
 - **Notes.** `List.Footnote` (`packages/ui/src/components/list/list-footnote.tsx`): the 44px info line under a list; children are the 16px glyph, `List.FootnoteText` and an optional trailing "Open in Slack ↗" or "Only in Avazal".
 
 ### Skeletons

@@ -17,19 +17,3 @@ export function Toolbar({ className, ...props }: ComponentProps<"div">) {
 export function ToolbarSpacer() {
   return <span aria-hidden className="flex-1" />;
 }
-
-export function ToolbarDivider() {
-  return <span aria-hidden className="h-4 w-px shrink-0 bg-border" />;
-}
-
-export function ToolbarCount({ className, ...props }: ComponentProps<"span">) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 text-ink-subtle text-xs tabular-nums leading-4",
-        className
-      )}
-      {...props}
-    />
-  );
-}
