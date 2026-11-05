@@ -35,8 +35,15 @@ export function FileTreeRow({
   const children = nodes.filter(
     (item) => item.parentId === node.id && item.id !== node.id
   );
-  const [expanded, setOpen] = useState(children.length > 0);
-  const open = expanded || containsNode(nodes, node.id, active);
+  const holdsActive = containsNode(nodes, node.id, active);
+  const [open, setOpen] = useState(children.length > 0 || holdsActive);
+  const [revealed, setRevealed] = useState(active);
+  if (revealed !== active) {
+    setRevealed(active);
+    if (holdsActive) {
+      setOpen(true);
+    }
+  }
   let NodeIcon = MarkdownLogoIcon;
   if (folder) {
     NodeIcon = open ? FolderOpenIcon : FolderIcon;
