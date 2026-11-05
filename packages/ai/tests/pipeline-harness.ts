@@ -4,19 +4,16 @@ import { CalendarConfig } from "@avazal/calendar/calendar-config";
 import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { ContactProjectionLive } from "@avazal/contacts/contact-projection";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
-import { Database } from "@avazal/db/client";
-import { account } from "@avazal/db/schema";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
 import { GmailQuotaLive } from "@avazal/gmail/quota";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
-import { MailAccountId } from "@avazal/mail/account";
 import { AttachmentStoreMemory } from "@avazal/mail/attachment-store-memory";
 import { DeliveryReportsNoop } from "@avazal/mail/delivery-reports";
 import { decodeMailJob } from "@avazal/mail/jobs";
-import { MailAccounts, MailAccountsLive } from "@avazal/mail/mail-accounts";
+import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailJobsLive } from "@avazal/mail/mail-jobs";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailStore, MailStoreLive } from "@avazal/mail/mail-store";
@@ -30,6 +27,7 @@ import type { ReadyMessages } from "@avazal/mail/ready-messages";
 import { type SendAs, SendAsLive } from "@avazal/mail/send-as";
 import { SendGuardAllow } from "@avazal/mail/send-guard";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import { connectFakeGmailAccount } from "@avazal/mail/testing/fake-gmail-account";
 import { AvailabilityLive } from "@avazal/scheduling/availability";
 import { HoldsLive } from "@avazal/scheduling/holds";
 import {
@@ -38,7 +36,6 @@ import {
 } from "@avazal/scheduling/preferences";
 import { ProposalsLive } from "@avazal/scheduling/proposals";
 import type { Session } from "@avazal/schema/principal";
-import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { type ConfigError, Duration, Effect, Layer, Option } from "effect";
@@ -199,43 +196,11 @@ export const pipelineHarness = <E>(
 
 export const connectAccount = (slug: string) =>
   Effect.gen(function* () {
-    const fake = yield* GmailFake;
-    const db = yield* Database;
-    const mailboxes = yield* MailAccounts;
-    const { organizationId, userId } = yield* seedOrganization(slug);
-    const sub = `sub-${slug}`;
-    yield* Effect.promise(() =>
-      db.insert(account).values({
-        id: `acct_${slug}`,
-        accountId: sub,
-        providerId: "gmail",
-        userId,
-        createdAt: new Date(0),
-        updatedAt: new Date(0),
-      })
-    );
-    const accountId = yield* mailboxes
-      .create({
-        id: MailAccountId.make(`macc_${slug}`),
-        organizationId,
-        userId,
-        authAccountId: `acct_${slug}`,
-        provider: "gmail",
-        email: fake.emailAddress,
-        now: new Date(0),
-      })
-      .pipe(Effect.flatMap(Effect.fromNullable), Effect.orDie);
-    for (const signal of ["BackfillStarted", "BackfillCompleted"] as const) {
-      yield* mailboxes.applySignal(accountId, { _tag: signal }, new Date());
-    }
-    const token = yield* Effect.promise(async () => {
-      const response = await fetch(fake.tokenUrl, {
-        method: "POST",
-        body: new URLSearchParams({ grant_type: "authorization_code" }),
+    const { accountId, organizationId, userId } =
+      yield* connectFakeGmailAccount(slug, {
+        grant: connections.control.grant,
+        signalsAt: new Date(),
       });
-      return ((await response.json()) as { access_token: string }).access_token;
-    });
-    connections.control.grant(sub, token);
     const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
     yield* (yield* MailStore).initCursor(
       accountId,

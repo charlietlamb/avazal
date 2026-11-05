@@ -3,13 +3,13 @@ import {
   googleSyncState,
   mailAccount,
   mailClassification,
-  mailEvent,
 } from "@avazal/db/schema";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailMessageId } from "@avazal/mail/events";
 import { MailStore } from "@avazal/mail/mail-store";
+import { mailEventsOf } from "@avazal/mail/testing/fake-gmail-account";
 import { seedOrganization } from "@avazal/testing/fixtures";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 
 const EPOCH = new Date(0);
@@ -119,17 +119,4 @@ export const classificationOf = (messageId: string) =>
     )
   );
 
-export const eventsOf = (accountId: MailAccountId) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db
-        .select({
-          seq: mailEvent.seq,
-          type: mailEvent.type,
-          payload: mailEvent.payload,
-        })
-        .from(mailEvent)
-        .where(eq(mailEvent.accountId, accountId))
-        .orderBy(asc(mailEvent.seq))
-    )
-  );
+export const eventsOf = mailEventsOf;

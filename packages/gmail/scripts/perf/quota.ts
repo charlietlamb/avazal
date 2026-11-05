@@ -1,4 +1,5 @@
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
+import { issueFakeToken } from "@avazal/gmail-fake/issue-token";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
@@ -14,13 +15,7 @@ const SAMPLE = 50;
 const FakeBackedLive = Layer.unwrapEffect(
   Effect.gen(function* () {
     const fake = yield* GmailFake;
-    const token = yield* Effect.promise(async () => {
-      const response = await fetch(fake.tokenUrl, {
-        method: "POST",
-        body: new URLSearchParams({ grant_type: "authorization_code" }),
-      });
-      return ((await response.json()) as { access_token: string }).access_token;
-    });
+    const token = yield* issueFakeToken(fake.tokenUrl);
     return Layer.mergeAll(
       Layer.succeed(GmailConfig, {
         gmailApiUrl: fake.baseUrl,

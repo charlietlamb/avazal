@@ -19,7 +19,6 @@ import {
   gmailSyncRow,
   googleSyncState,
   mailAccount,
-  mailEvent,
   user,
 } from "@avazal/db/schema";
 import { GooglePostmasterLive } from "@avazal/deliverability/google-postmaster";
@@ -45,6 +44,7 @@ import { OutboxConfig } from "@avazal/mail/outbox-config";
 import { ReadyMessagesNoop } from "@avazal/mail/ready-messages";
 import { TestAttachmentStore } from "@avazal/mail/test-attachment-store";
 import { TestOutboxQueue } from "@avazal/mail/test-outbox-queue";
+import { mailEventsOf } from "@avazal/mail/testing/fake-gmail-account";
 import { scopesFor } from "@avazal/schema/deliverability";
 import { UserId } from "@avazal/schema/principal";
 import { SlackConfig } from "@avazal/slack/config";
@@ -57,7 +57,7 @@ import {
 } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, Redacted } from "effect";
 import { DevSandbox, type DevSandboxShape } from "../src/dev/dev-sandbox";
 import { AiServicesLive } from "../src/layers/ai";
@@ -370,20 +370,7 @@ export const connectWithCalendar = (slug: string) =>
 export const connect = (slug: string) =>
   Effect.map(connectWithSession(slug), ({ accountId }) => accountId);
 
-export const events = (accountId: MailAccountId) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db
-        .select({
-          seq: mailEvent.seq,
-          type: mailEvent.type,
-          payload: mailEvent.payload,
-        })
-        .from(mailEvent)
-        .where(eq(mailEvent.accountId, accountId))
-        .orderBy(asc(mailEvent.seq))
-    )
-  );
+export const events = mailEventsOf;
 
 export const accountState = (accountId: MailAccountId) =>
   Effect.flatMap(Database, (db) =>

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/gmail-fake.ts",
+    "./issue-token": "./src/issue-token.ts",
     "./outgoing": "./src/outgoing.ts"
   },
   "scripts": {
