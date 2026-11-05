@@ -4,6 +4,7 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { startGmailConnect } from "@/errors/show-error-toast";
 import { authClient } from "@/lib/auth-client";
 import { unwrap } from "@/lib/auth-result";
@@ -25,6 +26,7 @@ export function useMailboxActions() {
   const queryClient = useQueryClient();
   const refresh = () => refreshWithMail(queryClient, mailboxesQuery.queryKey);
   const disconnect = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (connection: MailboxConnection) =>
       unwrap(authClient.unlinkAccount(connection)),
     onSuccess: refresh,

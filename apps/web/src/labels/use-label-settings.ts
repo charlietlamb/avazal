@@ -5,6 +5,7 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import type {
   LabelEditTarget,
   LabelSettingsActions,
@@ -30,6 +31,7 @@ export function useLabelSettings(): {
     );
 
   const remove = useMutation({
+    meta: INLINE_ERRORS,
     mutationFn: (labelId: SmartLabelId) => deleteLabel(labelId).then(refreshed),
   });
 
