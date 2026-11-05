@@ -20,12 +20,8 @@ import {
   setThreadState,
   upsertConversation,
 } from "./apply-conversations";
-import {
-  deleteMessage,
-  glimpseMessages,
-  pinMessage,
-  upsertMessages,
-} from "./apply-messages";
+import { deleteMessage, pinMessage } from "./apply-message-lifecycle";
+import { glimpseMessages, upsertMessages } from "./apply-messages";
 import { markLiveMessages } from "./apply-messages-live";
 import {
   addReaction,

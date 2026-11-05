@@ -1,14 +1,5 @@
-import {
-  chatConversation,
-  chatMember,
-  chatMention,
-  chatMessage,
-  chatMessageFile,
-  chatReaction,
-} from "@avazal/db/schema";
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import { EMPTY_RICH_TEXT, mentionTargets } from "@avazal/schema/chat-rich-text";
-import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { chatConversation, chatMember, chatMessage } from "@avazal/db/schema";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
 import { messageKey } from "../domain/message-key";
@@ -19,19 +10,15 @@ import {
 } from "../domain/message-merge";
 import { onBehalfOfPerson } from "../domain/on-behalf";
 import type { ApplyContext } from "./apply-context";
+import {
+  groupByConversation,
+  type Located,
+  replaceDerived,
+} from "./apply-derived";
 import { countReplies, rootOf } from "./apply-replies";
 import { ChatMessages } from "./sealed-tables";
 
 const CHUNK = 1000;
-
-interface Located {
-  readonly conversationId: ConversationId;
-  readonly message: IncomingMessage;
-}
-
-const groupByConversation = <A extends { readonly conversationId: string }>(
-  items: readonly A[]
-) => Map.groupBy(items, (item) => item.conversationId);
 
 const authorColumns = (message: IncomingMessage) => {
   switch (message.author._tag) {
@@ -260,60 +247,6 @@ const writeBatch = async (
   }
 };
 
-const replaceDerived = async (
-  context: ApplyContext,
-  rows: readonly Located[]
-) => {
-  for (const [conversationId, group] of groupByConversation(rows)) {
-    const ids = group.map((row) => row.message.id);
-    await context.tx
-      .delete(chatMention)
-      .where(
-        and(
-          eq(chatMention.conversationId, conversationId),
-          inArray(chatMention.messageId, ids)
-        )
-      );
-    await context.tx
-      .delete(chatMessageFile)
-      .where(
-        and(
-          eq(chatMessageFile.conversationId, conversationId),
-          inArray(chatMessageFile.messageId, ids)
-        )
-      );
-  }
-  const mentions = rows.flatMap((row) =>
-    mentionTargets(row.message.content).map((target) => ({
-      conversationId: row.conversationId,
-      messageId: row.message.id,
-      target,
-      organizationId: context.organizationId,
-      workspaceId: context.workspaceId,
-      sentAt: row.message.sentAt,
-    }))
-  );
-  for (const chunk of Arr.chunksOf(mentions, CHUNK)) {
-    await context.tx.insert(chatMention).values(chunk);
-  }
-  const files = rows.flatMap((row) =>
-    row.message.fileIds.map((fileExternalId, position) => ({
-      conversationId: row.conversationId,
-      messageId: row.message.id,
-      fileExternalId,
-      organizationId: context.organizationId,
-      workspaceId: context.workspaceId,
-      position,
-    }))
-  );
-  for (const chunk of Arr.chunksOf(files, CHUNK)) {
-    await context.tx
-      .insert(chatMessageFile)
-      .values(chunk)
-      .onConflictDoNothing();
-  }
-};
-
 const forwardThreadUpdate = (row: Located) => {
   const thread = threadColumns(row);
   return {
@@ -528,96 +461,4 @@ export const upsertMessages = async (
   }
   await bumpLatest(context, [...byMerge.write, ...byMerge.metadata]);
   emitWritten(context, located);
-};
-
-export const pinMessage = async (
-  context: ApplyContext,
-  change: ChatChangeOf<"MessagePinned">
-) => {
-  const conversationId = context.conversations.get(change.conversationId);
-  if (conversationId === undefined) {
-    return;
-  }
-  const updated = await context.tx
-    .update(chatMessage)
-    .set({ isPinned: change.pinned, syncedAt: context.now })
-    .where(
-      and(
-        eq(chatMessage.conversationId, conversationId),
-        eq(chatMessage.externalId, change.messageId),
-        isNull(chatMessage.deletedAt)
-      )
-    )
-    .returning({ externalId: chatMessage.externalId });
-  if (updated.length > 0) {
-    context.emit({
-      _tag: "message.upserted",
-      conversationId,
-      messageId: change.messageId,
-    });
-  }
-};
-
-export const deleteMessage = async (
-  context: ApplyContext,
-  change: ChatChangeOf<"MessageDeleted">
-) => {
-  const conversationId = context.conversations.get(change.conversationId);
-  if (conversationId === undefined) {
-    return;
-  }
-  const [emptied] = await context.run(
-    context.sealed.seal(ChatMessages, [
-      {
-        conversationId,
-        externalId: change.messageId,
-        organizationId: context.organizationId,
-        workspaceId: context.workspaceId,
-        sentAt: change.deletedAt,
-        kind: "message",
-        content: EMPTY_RICH_TEXT,
-        attachments: [],
-        appProfile: null,
-        system: null,
-        systemKind: null,
-        deletedAt: change.deletedAt,
-        syncedAt: context.now,
-      },
-    ])
-  );
-  if (emptied === undefined) {
-    return;
-  }
-  await context.tx
-    .insert(chatMessage)
-    .values({ ...emptied, searchTerms: [] })
-    .onConflictDoUpdate({
-      target: [chatMessage.conversationId, chatMessage.externalId],
-      set: {
-        content: emptied.content,
-        attachments: emptied.attachments,
-        searchTerms: [],
-        system: null,
-        systemKind: null,
-        editedAt: null,
-        isPinned: false,
-        deletedAt: sql`least(coalesce(${chatMessage.deletedAt}, excluded.deleted_at), excluded.deleted_at)`,
-        syncedAt: context.now,
-      },
-    });
-  for (const table of [chatMention, chatReaction, chatMessageFile]) {
-    await context.tx
-      .delete(table)
-      .where(
-        and(
-          eq(table.conversationId, conversationId),
-          eq(table.messageId, change.messageId)
-        )
-      );
-  }
-  context.emit({
-    _tag: "message.deleted",
-    conversationId,
-    messageId: change.messageId,
-  });
 };
