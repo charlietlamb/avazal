@@ -5,7 +5,6 @@ import {
   chatMessage,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ImportMode } from "@avazal/schema/chat";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
@@ -18,7 +17,6 @@ import type {
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-const decodeMode = Schema.decodeUnknownSync(ImportMode);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 const historyOf = (row: {
@@ -86,7 +84,7 @@ export const ChatImportSettingsStoreLive = Layer.effect(
             )
         );
         return Option.some<ImportSettings>({
-          mode: decodeMode(workspace.mode),
+          mode: workspace.mode,
           conversations: rows.map((row) => ({
             conversationId: toConversationId(row.id),
             enabled: row.enabled,

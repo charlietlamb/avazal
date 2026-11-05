@@ -10,13 +10,13 @@ import {
 } from "@avazal/db/schema";
 import {
   type HistoryDays,
-  ImportMode,
+  type ImportMode,
   StoredHistoryDays,
-  WorkspaceStatus,
+  type WorkspaceStatus,
 } from "@avazal/schema/chat";
 import {
   ChatAccountId,
-  ChatProviderId,
+  type ChatProviderId,
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
@@ -27,11 +27,8 @@ import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toProvider = Schema.decodeUnknownSync(ChatProviderId);
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const encodeHistoryDays = Schema.encodeSync(StoredHistoryDays);
-const decodeStatus = Schema.decodeUnknownSync(WorkspaceStatus);
-const decodeImportMode = Schema.decodeUnknownSync(ImportMode);
 
 export const importable = sql<boolean>`(${chatConversation.importEnabled} or exists (
   select 1 from ${chatWorkspace}
@@ -167,20 +164,23 @@ export const SyncStoreLive = Layer.effect(
 
     return SyncStore.of({
       setHistoryDays: (workspaceId, historyDays) =>
-        traced("setHistoryDays")(async () => {
-          const [before] = await db
-            .select({ historyDays: chatWorkspace.historyDays })
-            .from(chatWorkspace)
-            .where(eq(chatWorkspace.id, workspaceId));
-          if (before === undefined) {
-            return Option.none<HistoryDays>();
-          }
-          await db
-            .update(chatWorkspace)
-            .set({ historyDays: encodeHistoryDays(historyDays) })
-            .where(eq(chatWorkspace.id, workspaceId));
-          return Option.some(decodeHistoryDays(before.historyDays));
-        }),
+        traced("setHistoryDays")(() =>
+          db.transaction(async (tx) => {
+            const [before] = await tx
+              .select({ historyDays: chatWorkspace.historyDays })
+              .from(chatWorkspace)
+              .where(eq(chatWorkspace.id, workspaceId))
+              .for("update");
+            if (before === undefined) {
+              return Option.none<HistoryDays>();
+            }
+            await tx
+              .update(chatWorkspace)
+              .set({ historyDays: encodeHistoryDays(historyDays) })
+              .where(eq(chatWorkspace.id, workspaceId));
+            return Option.some(decodeHistoryDays(before.historyDays));
+          })
+        ),
       workspace: (workspaceId) =>
         traced("workspace")(() =>
           db
@@ -201,10 +201,7 @@ export const SyncStoreLive = Layer.effect(
             Option.map(Option.fromNullable(row), (found) => ({
               ...found,
               id: toWorkspaceId(found.id),
-              provider: toProvider(found.provider),
               externalId: ExternalId.make(found.externalId),
-              status: decodeStatus(found.status),
-              importMode: decodeImportMode(found.importMode),
             }))
           )
         ),

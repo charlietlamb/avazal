@@ -15,7 +15,6 @@ import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { operationsOf } from "@avazal/chat/operation-availability";
 import type { ChatCapabilities, ConversationKind } from "@avazal/schema/chat";
 import {
-  ChatProviderId,
   ChatWorkspaceId,
   type ConversationId,
   ExternalId,
@@ -33,7 +32,6 @@ export class WriteNotFound extends Schema.TaggedError<WriteNotFound>()(
 
 export type WriteError = WriteNotFound | Rejected;
 
-const decodeProvider = Schema.decodeUnknownSync(ChatProviderId);
 const toExternalId = Schema.decodeSync(ExternalId);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
@@ -93,7 +91,7 @@ export const WriteContextLive = Layer.effect(
 
     const writerFor = <V extends Viewer>(viewer: V) =>
       Effect.gen(function* () {
-        const providerId = decodeProvider(viewer.workspace.provider);
+        const providerId = viewer.workspace.provider;
         const capabilities = CAPABILITIES[providerId];
         const label = capabilities.linkOut?.label ?? "The chat provider";
         const provider = yield* providers
@@ -174,7 +172,7 @@ export const requireOperation = (
   inviteKind?: ConversationKind
 ) => {
   const availability = operationsOf({
-    provider: decodeProvider(writer.viewer.workspace.provider),
+    provider: writer.viewer.workspace.provider,
     status: "active",
     scope: writer.viewer.scope ?? null,
     inviteKind,
