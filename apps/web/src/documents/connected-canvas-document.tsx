@@ -56,17 +56,6 @@ export function ConnectedCanvasDocument({
     onRestored: (result) => session.accept(result),
     operation: live.operation,
   });
-  if (query.isError) {
-    return (
-      <CanvasUnavailable
-        error={query.error}
-        name={document.node.name}
-        onRetry={() => query.refetch()}
-        retrying={query.isFetching}
-        url={document.source?.url ?? null}
-      />
-    );
-  }
   const actions = (
     <>
       <CanvasPeople editing={editing} people={people} />
@@ -125,34 +114,50 @@ export function ConnectedCanvasDocument({
     </>
   );
   return (
-    <CanvasFrame
-      actions={available ? actions : null}
-      label={document.node.name}
-      outline={
-        <CanvasOutline enabled={mode !== "markdown"} scrollRef={scrollRef} />
-      }
-      scrollRef={scrollRef}
-    >
-      <SlackDocumentDirectory
-        markdown={session.markdown}
-        workspaceId={document.source?.workspaceId}
-      >
-        <div className="relative flex flex-1 flex-col" ref={marksRef}>
-          <DocumentView
-            key={session.editorKey}
-            layout="canvas"
+    <>
+      {query.isError ? (
+        <CanvasUnavailable
+          error={query.error}
+          name={document.node.name}
+          onRetry={() => query.refetch()}
+          retrying={query.isFetching}
+          url={document.source?.url ?? null}
+        />
+      ) : null}
+      <div className="contents" hidden={query.isError}>
+        <CanvasFrame
+          actions={available && !query.isError ? actions : null}
+          label={document.node.name}
+          outline={
+            <CanvasOutline
+              enabled={mode !== "markdown"}
+              scrollRef={scrollRef}
+            />
+          }
+          scrollRef={scrollRef}
+        >
+          <SlackDocumentDirectory
             markdown={session.markdown}
-            mode={mode}
-            onChange={session.change}
-          />
-          <CanvasRemoteMarks
-            container={marksRef}
-            editor={editor}
-            landing={landing}
-            markdown={session.markdown}
-          />
-        </div>
-      </SlackDocumentDirectory>
-    </CanvasFrame>
+            workspaceId={document.source?.workspaceId}
+          >
+            <div className="relative flex flex-1 flex-col" ref={marksRef}>
+              <DocumentView
+                key={session.editorKey}
+                layout="canvas"
+                markdown={session.markdown}
+                mode={mode}
+                onChange={session.change}
+              />
+              <CanvasRemoteMarks
+                container={marksRef}
+                editor={editor}
+                landing={landing}
+                markdown={session.markdown}
+              />
+            </div>
+          </SlackDocumentDirectory>
+        </CanvasFrame>
+      </div>
+    </>
   );
 }

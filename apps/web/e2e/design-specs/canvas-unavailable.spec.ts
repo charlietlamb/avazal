@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
 
-type Mode = "ok" | "down" | "denied";
+type Mode = "ok" | "down" | "denied" | "poll-down";
 
 const STALE_MS = 15_500;
 const STUCK_COPY = /while access is checked/;
@@ -45,6 +45,13 @@ async function setup(page: Page) {
           json: { _tag: "DocumentNotFound" },
         });
       }
+    }
+    if (
+      state.mode === "poll-down" &&
+      route.request().method() === "GET" &&
+      path === "/v1/documents/doc_prd"
+    ) {
+      return route.fulfill({ status: 503, json: { error: "unavailable" } });
     }
     return route.fulfill({ json: document });
   });
@@ -105,6 +112,27 @@ test("A canvas Slack won't open says so and Try again restores it", async ({
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(editor).toBeVisible({ timeout: 20_000 });
   expect(state.connects).toBeGreaterThan(before);
+  await expect(editor).toContainText("Unpublished local edit");
+  await expect(syncStatus(page)).toBeVisible();
+});
+
+test("A canvas whose document poll fails keeps its editor mounted", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { state, editor } = await setup(page);
+  const mounted = await editor.elementHandle();
+  state.mode = "poll-down";
+  await refocus(page);
+  await expect(page.getByText("Couldn't load PRD: Contracts")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(editor).toBeHidden();
+  await expect(syncStatus(page)).toHaveCount(0);
+  expect(await mounted?.evaluate((node) => node.isConnected)).toBe(true);
+  state.mode = "ok";
+  await expect(editor).toBeVisible({ timeout: 40_000 });
+  expect(await mounted?.evaluate((node) => node.isConnected)).toBe(true);
   await expect(editor).toContainText("Unpublished local edit");
   await expect(syncStatus(page)).toBeVisible();
 });
