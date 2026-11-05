@@ -80,11 +80,17 @@ export const unreadDots = (row: Locator) =>
 export const sentThreadId = async (subject: string) =>
   (await sentMessages(subject))[0]?.threadId;
 
-const query = async <Row extends Record<string, unknown>>(
+export const stackQuery = async <Row extends Record<string, unknown>>(
   sql: string,
-  values: readonly unknown[]
+  values: readonly unknown[] = []
 ) => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error(
+      "stackQuery needs the e2e stack's DATABASE_URL, or pg falls back to the local default database"
+    );
+  }
+  const client = new Client({ connectionString });
   await client.connect();
   try {
     return (await client.query<Row>(sql, [...values])).rows;
@@ -119,7 +125,7 @@ export const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 export const sendButton = (page: Page) => page.locator("[data-design=send]");
 
 export const setMailboxStatus = async (email: string, status: string) => {
-  await query("UPDATE mail_accounts SET status = $2 WHERE email = $1", [
+  await stackQuery("UPDATE mail_accounts SET status = $2 WHERE email = $1", [
     email,
     status,
   ]);
@@ -129,7 +135,7 @@ export const persistTokenFailures = async (streak: {
   readonly failures: number;
   readonly minutes: number;
 }) => {
-  await query(
+  await stackQuery(
     "UPDATE mail_accounts SET token_failing_since = token_failing_since - make_interval(mins => $1), token_failures = GREATEST(token_failures, $2) WHERE token_failing_since IS NOT NULL",
     [streak.minutes, streak.failures]
   );

@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { Client } from "pg";
-import { toasts } from "../support";
+import { stackQuery, toasts } from "../support";
 
 const MAILBOXES_URL = /\/settings\/mailboxes$/;
 const DELETE_LABEL = /^Delete label/;
@@ -16,16 +15,6 @@ const atMailHome = (url: URL) => url.pathname === "/";
 
 const settingsSave = (page: Page) =>
   page.locator("[data-design=settings-save]");
-
-const sql = async (text: string, values: readonly unknown[]) => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    return (await client.query(text, [...values])).rows;
-  } finally {
-    await client.end();
-  }
-};
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -91,11 +80,14 @@ test("A session that lost its workspace still lists the member on Members", asyn
     data: { email, password: "correct-horse-battery-staple", name: "Hal Heal" },
   });
   expect(signedUp.status()).toBe(200);
-  const [user] = await sql(`SELECT id FROM "user" WHERE email = $1`, [email]);
-  await sql("DELETE FROM member WHERE user_id = $1", [user.id]);
-  await sql(
+  const [user] = await stackQuery<{ id: string }>(
+    `SELECT id FROM "user" WHERE email = $1`,
+    [email]
+  );
+  await stackQuery("DELETE FROM member WHERE user_id = $1", [user?.id]);
+  await stackQuery(
     "UPDATE session SET active_organization_id = NULL WHERE user_id = $1",
-    [user.id]
+    [user?.id]
   );
 
   await page.goto("/settings/members");
@@ -209,7 +201,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
   await dialog.getByLabel("Email").press("Enter");
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText(email)).toBeVisible();
-  const [invite] = await sql(
+  const [invite] = await stackQuery<{ id: string }>(
     "SELECT id FROM invitation WHERE email = $1 AND status = 'pending'",
     [email]
   );
@@ -228,7 +220,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
       name: "Ivy Invitee",
     },
   });
-  await invitee.goto(`/accept-invite/${invite.id}`);
+  await invitee.goto(`/accept-invite/${invite?.id}`);
   await expect(
     invitee.getByRole("heading", { name: "Confirm your email to join" })
   ).toBeVisible();
@@ -236,7 +228,7 @@ test("An invite is sent, then accepted once the email is verified", async ({
     invitee.getByRole("button", { name: "Sign in with Google" })
   ).toBeVisible();
 
-  await sql(`UPDATE "user" SET email_verified = true WHERE email = $1`, [
+  await stackQuery(`UPDATE "user" SET email_verified = true WHERE email = $1`, [
     email,
   ]);
   await invitee.reload();
@@ -245,13 +237,13 @@ test("An invite is sent, then accepted once the email is verified", async ({
   ).toBeVisible();
   await invitee.getByRole("button", { name: "Accept and join" }).click();
   await invitee.waitForURL(atMailHome);
-  const joined = await sql(
+  const joined = await stackQuery(
     `SELECT m.role FROM member m JOIN "user" u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id WHERE u.email = $1 AND o.name = 'Avazal Test'`,
     [email]
   );
   expect(joined).toEqual([{ role: "member" }]);
   await context.close();
-  await sql(
+  await stackQuery(
     `DELETE FROM member WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
     [email]
   );

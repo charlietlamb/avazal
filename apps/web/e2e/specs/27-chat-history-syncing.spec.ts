@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, openChat, prepareChat, sidebarLink } from "../chat";
+import { stackQuery } from "../support";
 
 const CHANNEL = "general";
 const SYNCING = /^Loading history/;
@@ -17,17 +17,13 @@ test.beforeAll(async ({ browser }) => {
   await prepareChat(browser);
 });
 
-const sql = (statement: string) =>
-  execFileSync("psql", [process.env.DATABASE_URL ?? "", "-qAtc", statement], {
-    encoding: "utf8",
-  }).trim();
-
 const markBackfill = (conversationId: string, pending: boolean) =>
-  sql(
+  stackQuery(
     `update chat_conversations set
-       backfill_page_token = ${pending ? "'1700000000.000100'" : "null"},
-       backfill_completed_at = ${pending ? "null" : "now()"}
-     where id = '${conversationId}'`
+       backfill_page_token = $2,
+       backfill_completed_at = case when $3 then null else now() end
+     where id = $1`,
+    [conversationId, pending ? "1700000000.000100" : null, pending]
   );
 
 const openChannel = async (page: Page) => {
@@ -63,15 +59,16 @@ test("opening a channel with history left to fetch asks for it and lands on the 
 }) => {
   const conversationId = await openChannel(page);
   await expect(stream(page).getByText(START)).toBeVisible();
-  markBackfill(conversationId, true);
+  await markBackfill(conversationId, true);
   await page.reload();
   await expect(stream(page).getByRole("article").first()).toBeVisible();
   await expect(stream(page).getByText(START)).toBeVisible({
     timeout: LANDS_MS,
   });
   expect(
-    sql(
-      `select backfill_completed_at is not null from chat_conversations where id = '${conversationId}'`
+    await stackQuery(
+      "select backfill_completed_at is not null as completed from chat_conversations where id = $1",
+      [conversationId]
     )
-  ).toBe("t");
+  ).toEqual([{ completed: true }]);
 });
