@@ -10,6 +10,8 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { urlLink } from "@/chat/provider-links";
+import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 import { useCanvasEditors } from "@/documents/canvas-activity";
 import { CanvasDocumentView } from "@/documents/canvas-document-view";
 import { CanvasFrame } from "@/documents/canvas-frame";
@@ -77,19 +79,17 @@ export function ConnectedCanvasDocument({
         value={session.markdown}
       />
       {document.source?.url ? (
-        <a
+        <ProviderAnchor
           aria-label={CANVAS_ACTIONS.slack.label}
           className={cn(
             HEADER_ICON_BUTTON,
             "flex shrink-0 items-center justify-center outline-none focus-visible:outline-2 focus-visible:outline-ring"
           )}
-          href={document.source.url}
-          rel="noreferrer noopener"
-          target="_blank"
+          link={urlLink(document.source.url)}
           title={CANVAS_ACTIONS.slack.label}
         >
           <CANVAS_ACTIONS.slack.icon aria-hidden="true" />
-        </a>
+        </ProviderAnchor>
       ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger

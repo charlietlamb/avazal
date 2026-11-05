@@ -8,6 +8,7 @@ import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ConversationLane } from "@/components/chat/conversation-lane";
 import { HuddleFaces } from "@/components/chat/huddles/huddle-faces";
+import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 import { HuddleIcon } from "@/components/chat/surfaces/surface-icons";
 
 export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
@@ -39,17 +40,15 @@ export function LiveHuddleRow({ entry }: { readonly entry: HuddleEntry }) {
           Open thread
         </ChatLink>
         {entry.join === null ? null : (
-          <a
+          <ProviderAnchor
             className={cn(
               "flex h-6 shrink-0 items-center rounded-sm bg-brand px-2 font-medium text-primary-foreground text-xs leading-4 outline-none hover:bg-brand/90",
               FOCUS_RING
             )}
-            href={entry.join.webUrl}
-            rel="noreferrer"
-            target="_blank"
+            link={entry.join}
           >
             Join ↗
-          </a>
+          </ProviderAnchor>
         )}
       </List.Actions>
     </List.Row>

@@ -1,15 +1,11 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { parseSlackLink } from "@avazal/schema/slack-link";
+import { slackAppUrl } from "@avazal/schema/slack-deep-link";
 import { shell } from "electron";
 
-const exec = promisify(execFile);
+const OPENABLE = new Set(["slack:", "https:"]);
 
 export const openSlack = async (url: string) => {
-  if (parseSlackLink(url) === null) {
-    return;
+  const target = slackAppUrl(url) ?? url;
+  if (URL.canParse(target) && OPENABLE.has(new URL(target).protocol)) {
+    await shell.openExternal(target);
   }
-  await exec("/usr/bin/open", ["-b", "com.tinyspeck.slackmacgap", url]).catch(
-    () => shell.openExternal(url)
-  );
 };

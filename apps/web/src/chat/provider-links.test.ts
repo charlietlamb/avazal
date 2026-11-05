@@ -21,7 +21,12 @@ const stubWindow = () => {
 
 test("a resolved link navigates the opened tab without an opener", async () => {
   const tab = stubWindow();
-  openExternal(() => Promise.resolve("https://slack.test/archives/C1"));
+  openExternal(() =>
+    Promise.resolve({
+      appUrl: "slack://channel?team=T1&id=C1",
+      webUrl: "https://slack.test/archives/C1",
+    })
+  );
   await Promise.resolve();
   await Promise.resolve();
   expect(tab.location.href).toBe("https://slack.test/archives/C1");

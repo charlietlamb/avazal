@@ -235,9 +235,17 @@ export type ChatEventPage = typeof ChatEventPage.Type;
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
 
-export const ChatLink = Schema.Struct({ url: Schema.String });
+export const ChatLink = Schema.Struct({
+  url: Schema.String,
+  appUrl: Schema.optional(Schema.String),
+});
 export type ChatLink = typeof ChatLink.Type;
 const ConversationPath = Schema.Struct({ conversationId: ConversationId });
+export const ConversationLinkQuery = Schema.Struct({
+  message: Schema.optional(ExternalId),
+  thread: Schema.optional(ExternalId),
+});
+export type ConversationLinkQuery = typeof ConversationLinkQuery.Type;
 const MessagePath = Schema.Struct({
   conversationId: ConversationId,
   messageId: ExternalId,
@@ -431,6 +439,7 @@ export class ChatReadApi extends HttpApiGroup.make("chatRead")
       "/v1/chat/conversations/:conversationId/link"
     )
       .setPath(ConversationPath)
+      .setUrlParams(ConversationLinkQuery)
       .addSuccess(ChatLink)
       .addError(HttpApiError.NotFound)
   )

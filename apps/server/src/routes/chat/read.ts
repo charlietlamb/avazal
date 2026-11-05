@@ -126,9 +126,9 @@ export const ChatReadApiLive = HttpApiBuilder.group(
           )
         )
         .handle("file", serveChatFile(reads, surfaces))
-        .handle("conversationLink", ({ path }) =>
+        .handle("conversationLink", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            found(links.conversation(member, path.conversationId))
+            found(links.conversation(member, path.conversationId, urlParams))
           ).pipe(
             Effect.withSpan("ChatReadApi.conversationLink"),
             Effect.annotateLogs(path)

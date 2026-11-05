@@ -28,7 +28,10 @@ import type {
   MessageList,
 } from "@avazal/schema/chat-surfaces";
 import type { Session } from "@avazal/schema/principal";
-import type { ProviderLink } from "@avazal/schema/provider-link";
+import type {
+  ProviderLink,
+  ProviderTarget,
+} from "@avazal/schema/provider-link";
 import {
   type Task,
   type TaskCreate,
@@ -152,16 +155,14 @@ const supports = (
 
 const providerLink = (
   writer: Writer,
-  conversationExternalId: string,
-  huddle?: true
+  target: ProviderTarget
 ): ProviderLink | null =>
   writer.capabilities.linkOut === null
     ? null
-    : writer.provider.linkOut({
-        workspaceExternalId: toExternalId(writer.viewer.workspace.externalId),
-        conversationId: toExternalId(conversationExternalId),
-        ...(huddle === undefined ? {} : { huddle }),
-      });
+    : writer.provider.linkOut(
+        toExternalId(writer.viewer.workspace.externalId),
+        target
+      );
 
 const pinsSkipped = (reason: string) =>
   Effect.logWarning("chat pins refresh skipped").pipe(
@@ -312,7 +313,7 @@ export const ChatSurfacesLive = Layer.effect(
         return {
           fileId,
           ...content,
-          link: providerLink(writer, writer.conversationExternalId),
+          link: providerLink(writer, { _tag: "Canvas", fileId }),
         };
       }).pipe(Effect.withSpan("ChatSurfaces.canvas"));
 
@@ -331,7 +332,7 @@ export const ChatSurfacesLive = Layer.effect(
             writer.viewer,
             taskMemberIds(content.tasks)
           ),
-          link: providerLink(writer, writer.conversationExternalId),
+          link: providerLink(writer, { _tag: "List", fileId }),
         };
       }).pipe(
         Effect.withSpan("ChatSurfaces.tasks"),
@@ -419,7 +420,10 @@ export const ChatSurfacesLive = Layer.effect(
       Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
         reads.huddles(writer.viewer, (conversationExternalId) =>
           writer.capabilities.huddles
-            ? providerLink(writer, conversationExternalId, true)
+            ? providerLink(writer, {
+                _tag: "Conversation",
+                conversationId: conversationExternalId,
+              })
             : null
         )
       ).pipe(Effect.withSpan("ChatSurfaces.huddles"));

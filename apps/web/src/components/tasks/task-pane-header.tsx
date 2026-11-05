@@ -7,6 +7,7 @@ import {
 import { iconButtonVariants } from "@avazal/ui/lib/icon-button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useServiceLabel } from "@/components/chat/chat-context";
+import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 import {
   CloseGlyph,
   OutGlyph,
@@ -58,15 +59,13 @@ export function TaskPaneHeader({
       {source.link === null || service === null ? null : (
         <Tooltip>
           <TooltipTrigger render={<span className="flex" />}>
-            <a
+            <ProviderAnchor
               aria-label={`Open in ${service}`}
               className={cn(iconButtonVariants({ size: "md" }), BUTTON)}
-              href={source.link.webUrl}
-              rel="noreferrer"
-              target="_blank"
+              link={source.link}
             >
               <OutGlyph />
-            </a>
+            </ProviderAnchor>
           </TooltipTrigger>
           <TooltipContent side="bottom">{`Open in ${service}`}</TooltipContent>
         </Tooltip>

@@ -44,9 +44,9 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
       Effect.fail(new Transient({ reason: "the sandbox has no workspace" })),
     revoke: () => Effect.void,
     session: (_token, self) => session(self ?? SANDBOX_SELF),
-    linkOut: (target) => ({
-      appUrl: `https://sandbox.avazal.local/${target.workspaceExternalId}`,
-      webUrl: `https://sandbox.avazal.local/${target.workspaceExternalId}`,
+    linkOut: (workspaceExternalId) => ({
+      appUrl: `https://sandbox.avazal.local/${workspaceExternalId}`,
+      webUrl: `https://sandbox.avazal.local/${workspaceExternalId}`,
     }),
     act: (request) =>
       Effect.gen(function* () {

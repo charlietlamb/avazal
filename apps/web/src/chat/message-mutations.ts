@@ -27,7 +27,10 @@ import {
   tombstoned,
 } from "@/chat/message-cache";
 import { messageKeyOf } from "@/chat/message-key";
-import { fetchPermalink } from "@/chat/provider-link-api";
+import {
+  fetchConversationLink,
+  fetchPermalink,
+} from "@/chat/provider-link-api";
 import { openExternal } from "@/chat/provider-links";
 import { type ReadTarget, useReadMutation } from "@/chat/use-read-mutation";
 import { optimisticMutation } from "@/data/mutate";
@@ -176,7 +179,12 @@ export function useMessageMutations(
     markRead,
     markUnread,
     openInProvider: (message) =>
-      openExternal(() => fetchPermalink(message.conversationId, message.id)),
+      openExternal(() =>
+        fetchConversationLink(message.conversationId, {
+          message: message.id,
+          ...(message.thread === null ? {} : { thread: message.thread.rootId }),
+        })
+      ),
     pin: (message, pinned) => pin.mutate({ message, pinned }),
     react: (message, emoji, on) => reaction.mutate({ message, emoji, on }),
     remove: (message) => remove.mutateAsync({ message }).then(() => undefined),

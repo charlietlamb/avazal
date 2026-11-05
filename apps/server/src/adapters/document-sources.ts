@@ -13,6 +13,7 @@ import {
   DocumentNotFound,
   DocumentStorageFailed,
 } from "@avazal/schema/documents";
+import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
 import {
   SlackCanvasSource,
   SlackCanvasSourceLive,
@@ -163,7 +164,10 @@ const AccessLive = Layer.effect(
             .pipe(Effect.mapError(documentError));
           return {
             canWrite,
-            url: `https://app.slack.com/docs/${encodeURIComponent(binding.remoteWorkspaceId)}/${encodeURIComponent(binding.remoteObjectId)}`,
+            url: slackFileUrl(
+              encodeURIComponent(binding.remoteWorkspaceId),
+              encodeURIComponent(binding.remoteObjectId)
+            ),
           };
         }).pipe(Effect.withSpan("DocumentSourceAccess.check")),
     });

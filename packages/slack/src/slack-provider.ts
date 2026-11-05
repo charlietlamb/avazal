@@ -6,6 +6,7 @@ import type {
 } from "@avazal/chat/chat-provider";
 import { InvalidSignature, Rejected } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import { slackLinkOut } from "@avazal/schema/slack-deep-link";
 import { HttpClient } from "@effect/platform";
 import {
   Cache,
@@ -225,33 +226,7 @@ export const makeSlackProvider = Effect.gen(function* () {
       Effect.fail(
         new Rejected({ reason: "Open this action in Slack to continue" })
       ).pipe(Effect.withSpan("SlackProvider.act")),
-    linkOut: (target) => {
-      if (target.huddle === true && target.conversationId !== undefined) {
-        const huddle = new URLSearchParams({
-          team: target.workspaceExternalId,
-          id: target.conversationId,
-        });
-        return {
-          appUrl: `slack://huddle?${huddle.toString()}`,
-          webUrl: `https://app.slack.com/huddle/${target.workspaceExternalId}/${target.conversationId}`,
-        };
-      }
-      const query = new URLSearchParams({
-        team: target.workspaceExternalId,
-        ...(target.conversationId ? { id: target.conversationId } : {}),
-        ...(target.messageId ? { message: target.messageId } : {}),
-      });
-      return {
-        appUrl: `slack://${target.conversationId ? "channel" : "open"}?${query.toString()}`,
-        webUrl: [
-          "https://app.slack.com/client",
-          target.workspaceExternalId,
-          target.conversationId,
-        ]
-          .filter((part) => part !== undefined)
-          .join("/"),
-      };
-    },
+    linkOut: slackLinkOut,
   };
   return provider;
 });

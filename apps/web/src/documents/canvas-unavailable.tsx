@@ -1,5 +1,7 @@
 import { Notice } from "@avazal/ui/components/notice";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
+import { urlLink } from "@/chat/provider-links";
+import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 import { ApiError } from "@/lib/api";
 
 const LINK = buttonVariants({ variant: "hairline-chip", size: "compact-lg" });
@@ -40,14 +42,9 @@ export function CanvasUnavailable({
           Try again
         </Notice.Action>
         {url ? (
-          <a
-            className={LINK}
-            href={url}
-            rel="noreferrer noopener"
-            target="_blank"
-          >
+          <ProviderAnchor className={LINK} link={urlLink(url)}>
             Open in Slack
-          </a>
+          </ProviderAnchor>
         ) : null}
       </Notice>
     </div>

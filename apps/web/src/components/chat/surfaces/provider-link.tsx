@@ -3,6 +3,7 @@ import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useServiceLabel } from "@/components/chat/chat-context";
+import { ProviderAnchor } from "@/components/chat/surfaces/provider-anchor";
 
 const LINE_BUTTON = buttonVariants({ variant: "line", size: "mail-sm" });
 
@@ -25,26 +26,12 @@ export function ProviderLinkOut({
     return null;
   }
   const text = children ?? `Open in ${label} ↗`;
-  if (look === "quiet") {
-    return (
-      <a
-        className={cn(QUIET_LINK, className)}
-        href={link.webUrl}
-        rel="noreferrer"
-        target="_blank"
-      >
-        {text}
-      </a>
-    );
-  }
   return (
-    <a
-      className={cn(LINE_BUTTON, className)}
-      href={link.webUrl}
-      rel="noreferrer"
-      target="_blank"
+    <ProviderAnchor
+      className={cn(look === "quiet" ? QUIET_LINK : LINE_BUTTON, className)}
+      link={link}
     >
       {text}
-    </a>
+    </ProviderAnchor>
   );
 }
