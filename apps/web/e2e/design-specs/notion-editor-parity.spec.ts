@@ -1,11 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
+import { viewRendered, viewSource } from "../document-modes";
 
 async function openEditor(page: Page, markdown = "") {
   await page.goto("/dev/files");
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   await page.getByRole("textbox", { name: "Markdown document" }).fill(markdown);
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewRendered(page);
   const editor = page.getByRole("textbox", { name: "Document editor" });
   await expect(editor).toBeVisible();
   await editor.click();
@@ -143,8 +144,8 @@ test("Notion repeated Shift+Enter stays within the same paragraph", async ({
   await page.keyboard.type("Line three");
   await expect(editor.locator("p")).toHaveCount(1);
   await expect(editor.locator("p br")).toHaveCount(2);
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewSource(page);
+  await viewRendered(page);
   await expect(editor.locator("p")).toHaveCount(1);
   await expect(editor.locator("p br")).toHaveCount(2);
 });
@@ -174,11 +175,11 @@ test("Task edits and subsequent unchecked tasks survive a Markdown round trip", 
   await expect(checks).toHaveCount(2);
   await expect(checks.nth(0)).toBeChecked();
   await expect(checks.nth(1)).not.toBeChecked();
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   const source = page.getByRole("textbox", { name: "Markdown document" });
   await expect(source).toContainText("[x] Completed");
   await expect(source).toContainText("[ ] Next task");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewRendered(page);
   await expect(checks.nth(0)).toBeChecked();
   await expect(checks.nth(1)).not.toBeChecked();
 });
@@ -222,9 +223,9 @@ test("Markdown paste retains tables and literal unsupported content", async ({
   );
   await editor.press("ControlOrMeta+v");
   await expect(editor.locator("table")).toContainText("Avazal");
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   await page.getByRole("textbox", { name: "Markdown document" }).fill("");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewRendered(page);
   await editor.click();
   await page.evaluate(() =>
     navigator.clipboard.writeText(
@@ -256,8 +257,8 @@ for (const [name, markdown, selector] of [
     await page.keyboard.type("Outside block");
     await expect(after).toHaveText("Outside block");
     await expect(editor.locator(selector)).not.toContainText("Outside block");
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await viewSource(page);
+    await viewRendered(page);
     await expect(after).toHaveText("Outside block");
   });
 }
@@ -296,8 +297,8 @@ for (const seed of [1, 17, 99]) {
       await expect(editor.locator("pre")).toHaveText("preserved");
       await page.keyboard.press("Backspace");
       await expect(editor.locator(":scope > p")).toHaveCount(1);
-      await page.getByRole("button", { name: "Markdown", exact: true }).click();
-      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await viewSource(page);
+      await viewRendered(page);
       await expect(editor.locator(":scope > p")).toHaveCount(1);
       await expect(editor.locator("pre")).toHaveText("preserved");
     }

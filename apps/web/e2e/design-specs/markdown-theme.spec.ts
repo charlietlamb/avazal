@@ -1,12 +1,13 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { viewRendered, viewSource } from "../document-modes";
 
 const CONTENT =
   "---\nkind: project\n---\n\n# Northwind pilot plan\n\n## Next steps\n- [ ] Review `7.2` with Ana\n- Read [Pilot redlines](https://example.com)\n";
 for (const theme of ["light", "dark"]) {
   test(`D2 Markdown theme renders and edits in ${theme}`, async ({ page }) => {
     await page.goto("/dev/canvas-outline");
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    await viewSource(page);
     const editor = page.getByRole("textbox", { name: "Markdown document" });
     await editor.fill(CONTENT);
     await page.evaluate(
@@ -32,8 +33,13 @@ for (const theme of ["light", "dark"]) {
     await page.keyboard.type("Typed after the document");
     await page.keyboard.press("ControlOrMeta+z");
     await expect(editor).not.toContainText("Typed after the document");
-    await page.getByRole("button", { name: "Read", exact: true }).click();
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    await viewRendered(page);
+    await expect(
+      page.getByText(
+        "This document has frontmatter. Use Markdown to preserve it."
+      )
+    ).toBeVisible();
+    await viewSource(page);
     await expect(editor).toContainText("kind: project");
   });
 }

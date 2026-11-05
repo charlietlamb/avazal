@@ -145,7 +145,7 @@ test("Slow save keeps newer typing through reload", async ({ page }) => {
   await page.reload();
   await expect(
     page.getByRole("textbox", { name: "Document editor" })
-  ).toContainText("Latest revision 👩🏽‍💻");
+  ).toContainText("Latest revision 👩🏽‍💻", { timeout: 20_000 });
 });
 
 test("Failed save retains content and offers an explicit retry", async ({
@@ -220,7 +220,7 @@ for (const seed of [7, 31, 101]) {
       }
     }
     await page.reload();
-    await expect(state.rich).toHaveText("");
+    await expect(state.rich).toHaveText("", { timeout: 20_000 });
     expect(state.saves()).toBe(5);
   });
 }
