@@ -29,6 +29,7 @@
     "./history-nudge": "./src/services/history-nudge.ts",
     "./ingest": "./src/services/ingest.ts",
     "./ingest-payload": "./src/repositories/ingest-payload.ts",
+    "./member-chat-accounts": "./src/repositories/member-chat-accounts.ts",
     "./member-resolve": "./src/services/member-resolve.ts",
     "./poll-presence": "./src/services/poll-presence.ts",
     "./read-refresh": "./src/services/read-refresh.ts",

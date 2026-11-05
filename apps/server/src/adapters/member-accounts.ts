@@ -1,16 +1,10 @@
 import { MemberAccounts, type MemberRef } from "@avazal/auth/member-lifecycle";
 import { ChatDisconnect } from "@avazal/chat-sync/chat-disconnect";
+import { connectedChatAccounts } from "@avazal/chat-sync/member-chat-accounts";
 import { Database } from "@avazal/db/client";
-import { chatAccount } from "@avazal/db/schema";
 import { DisconnectMailbox } from "@avazal/mail/disconnect-mailbox";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
-import { ChatAccountId } from "@avazal/schema/chat-ids";
-import { and, eq, ne } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
-
-const decodeChatAccountIds = Schema.decodeUnknownSync(
-  Schema.Array(ChatAccountId)
-);
+import { Effect, Layer } from "effect";
 
 export const MemberAccountsLive = Layer.effect(
   MemberAccounts,
@@ -20,29 +14,15 @@ export const MemberAccountsLive = Layer.effect(
     const disconnects = yield* DisconnectMailbox;
     const chat = yield* ChatDisconnect;
 
-    const connectedChatAccounts = (member: MemberRef) =>
-      Effect.promise(() =>
-        db
-          .select({ id: chatAccount.id })
-          .from(chatAccount)
-          .where(
-            and(
-              eq(chatAccount.organizationId, member.organizationId),
-              eq(chatAccount.userId, member.userId),
-              ne(chatAccount.status, "revoked")
-            )
-          )
-      ).pipe(
-        Effect.map((rows) => decodeChatAccountIds(rows.map((row) => row.id)))
-      );
-
     const deactivate = Effect.fn("MemberAccounts.deactivate")(
       function* (member: MemberRef) {
         const mail = yield* mailboxes.sendingMailboxes(member);
         yield* Effect.forEach(mail, (mailbox) =>
           disconnects.disconnect(mailbox.id)
         );
-        const chatAccounts = yield* connectedChatAccounts(member);
+        const chatAccounts = yield* connectedChatAccounts(member).pipe(
+          Effect.provideService(Database, db)
+        );
         yield* Effect.forEach(chatAccounts, chat.disconnect);
         yield* Effect.logInfo("member accounts deactivated").pipe(
           Effect.annotateLogs({
