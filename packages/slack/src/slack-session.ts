@@ -20,8 +20,6 @@ import {
   memberChanges,
   systemMemberChanges,
 } from "./mapping/member";
-import { recentQuery } from "./mapping/search";
-import { olderThan, searchGlimpse } from "./mapping/search-glimpse";
 import type { AuthTest } from "./schemas/auth-test";
 import {
   ConversationInfo,
@@ -32,18 +30,18 @@ import {
   FileInfo,
   MessagePage,
   Permalink,
-  PresenceInfo,
-  SearchMessages,
   UserInfo,
   UsersList,
 } from "./schemas/responses";
 import { makeAdmin } from "./slack-admin";
 import { makeFiles } from "./slack-files";
+import { makePresence } from "./slack-presence";
 import { setProfilePhoto } from "./slack-profile-photo";
 import { threadReplies } from "./slack-replies";
+import { makeSearch } from "./slack-search";
 import { makeSurfaces } from "./slack-surfaces";
 import { makeTaskComments } from "./slack-task-comments";
-import { makeWrites, mapWriteError } from "./slack-writes";
+import { makeWrites } from "./slack-writes";
 import { pageLimit, type SlackMethod } from "./tiers";
 import {
   type Caller,
@@ -52,6 +50,7 @@ import {
   type SlackWireShape,
   type WireError,
 } from "./wire";
+import { mapWriteError } from "./write-errors";
 
 const ALREADY_REACTED: ReadonlySet<string> = new Set(["already_reacted"]);
 const NOT_REACTED: ReadonlySet<string> = new Set(["no_reaction"]);
@@ -195,30 +194,6 @@ export const makeSession = (
               : Option.none()
           )
       ),
-    recentMessages: (request) =>
-      Effect.map(
-        read(
-          "search.messages",
-          {
-            query: recentQuery(request),
-            sort: "timestamp",
-            sort_dir: "desc",
-            count: request.count,
-            page: request.page,
-          },
-          SearchMessages
-        ),
-        ({ result }) => {
-          const glimpses = result.messages.matches
-            .flatMap((raw) => searchGlimpse(raw) ?? [])
-            .filter(olderThan(request.before));
-          return {
-            changes: glimpses.flatMap((glimpse) => glimpse.changes),
-            matches: glimpses.map((glimpse) => glimpse.match),
-            pages: result.messages.paging?.pages ?? 1,
-          };
-        }
-      ),
     replies: (conversationId, rootId) =>
       threadReplies(
         (params) =>
@@ -265,22 +240,6 @@ export const makeSession = (
       Effect.map(read("emoji.list", {}, EmojiList), ({ result }) =>
         page(emojiChanges(result.emoji), Option.none())
       ),
-    presence: (memberIds) =>
-      Effect.gen(function* () {
-        const at = yield* now;
-        const changes = yield* Effect.forEach(memberIds, (memberId) =>
-          Effect.map(
-            read("users.getPresence", { user: memberId }, PresenceInfo),
-            ({ result }): ChatChange => ({
-              _tag: "PresenceSeen",
-              memberId,
-              state: result.presence === "active" ? "active" : "away",
-              at,
-            })
-          )
-        );
-        return page(changes, Option.none());
-      }),
     fileInfo: (fileId) =>
       Effect.gen(function* () {
         const { result } = yield* read(
@@ -346,35 +305,12 @@ export const makeSession = (
           conversationInfo(ExternalId.make(result.channel.id))
         )
       ),
-    setDnd: (until) =>
-      Effect.gen(function* () {
-        if (until === null) {
-          return yield* write("dnd.endSnooze", {});
-        }
-        const minutes = Math.max(
-          1,
-          Math.ceil(
-            (until.getTime() - (yield* Clock.currentTimeMillis)) / 60_000
-          )
-        );
-        return yield* write("dnd.setSnooze", { num_minutes: minutes });
-      }),
     setPhoto: (request) =>
       Effect.flatMap(caller.pipe(Effect.mapError(mapWriteError)), (who) =>
         setProfilePhoto(deps.wire, who, request)
       ),
-    setPresence: (state) => write("users.setPresence", { presence: state }),
-    setStatus: (status) =>
-      write("users.profile.set", {
-        profile: JSON.stringify({
-          status_text: status.text,
-          status_emoji: status.emoji ?? "",
-          status_expiration:
-            status.expiresAt === null
-              ? 0
-              : Math.floor(status.expiresAt.getTime() / 1000),
-        }),
-      }),
+    ...makePresence({ read, write, now }),
+    ...makeSearch(read),
     ...writes,
     ...makeSurfaces({ call: writeCall, download }),
     ...makeAdmin({

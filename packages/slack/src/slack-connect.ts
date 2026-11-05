@@ -10,8 +10,8 @@ import { Clock, Effect, Option, Schema } from "effect";
 import { nextCursor } from "./cursor-stream";
 import { AuthTest } from "./schemas/auth-test";
 import { ConversationInfo, Empty, paged, UserInfo } from "./schemas/responses";
-import { mapWriteError } from "./slack-writes";
 import type { Caller, SlackWireShape, WireError } from "./wire";
+import { mapWriteError } from "./write-errors";
 
 const keepRejected = (error: WireError | Rejected) =>
   error._tag === "Rejected" ? error : mapWriteError(error);

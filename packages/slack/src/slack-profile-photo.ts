@@ -2,8 +2,8 @@ import { Rejected } from "@avazal/chat/errors";
 import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import { Effect, Schema } from "effect";
 import { Empty } from "./schemas/responses";
-import { mapWriteError } from "./slack-writes";
 import type { Caller, SlackWireShape } from "./wire";
+import { mapWriteError } from "./write-errors";
 
 export const setProfilePhoto = (
   wire: SlackWireShape,

@@ -13,13 +13,11 @@ import { cursorPages } from "./cursor-pages";
 import { nextCursor } from "./cursor-stream";
 import { conversationChanges, membershipSet } from "./mapping/conversation";
 import { toId } from "./mapping/ids";
-import { searchMatch, slackSearchQuery } from "./mapping/search";
 import { teamIconUrl } from "./mapping/team";
 import {
   ConversationInfo,
   ConversationMembers,
   ConversationsList,
-  SearchMessages,
   TeamInfo,
   Usergroups,
 } from "./schemas/responses";
@@ -52,7 +50,6 @@ type AdminMethods = Pick<
   | "listChannels"
   | "listUsergroups"
   | "mutateUsergroup"
-  | "searchMessages"
   | "setProfile"
   | "teamInfo"
   | "updateConversation"
@@ -262,25 +259,6 @@ export const makeAdmin = (deps: AdminDeps): AdminMethods => {
             },
           ],
           next: Option.none(),
-        })
-      ),
-    searchMessages: (query) =>
-      Effect.map(
-        read(
-          "search.messages",
-          {
-            query: slackSearchQuery(query),
-            count: query.count,
-            sort: "timestamp",
-            sort_dir: "desc",
-          },
-          SearchMessages
-        ),
-        ({ result }) => ({
-          matches: result.messages.matches.flatMap(
-            (match) => searchMatch(match) ?? []
-          ),
-          total: result.messages.total,
         })
       ),
     setProfile: (patch) =>
