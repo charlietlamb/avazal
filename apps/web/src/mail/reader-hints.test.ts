@@ -50,9 +50,9 @@ describe("footerHints", () => {
     ]);
   });
 
-  test("an automated email offers Done and Forward", () => {
+  test("an automated email offers Done, Reply and Forward", () => {
     expect(read(thread({ tab: "updates" }))).toEqual([
-      ["e Done", "f Forward"],
+      ["e Done", "r Reply", "f Forward"],
       BROWSE,
     ]);
   });

@@ -55,7 +55,7 @@ const browsing = (start: readonly FooterHint[]): FooterHints => ({
 
 const noDraft = (tab: Tab) => {
   if (tab === "updates" || tab === "other") {
-    return [DONE, FORWARD];
+    return [DONE, REPLY, FORWARD];
   }
   return [DONE, REPLY];
 };

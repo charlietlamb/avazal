@@ -116,7 +116,7 @@ Charlie confirmed these.
 - **D-5. The P-7 artboards are part of v1.** Design them in Paper first, then add them to the in-scope table and the harness (in the follow-up PR, D-12).
 - **D-6. Done removes the sender from People.** People are the senders of Needs reply threads, so once Maya's only Needs reply thread is Done, she leaves People. Undo brings her back.
 - **D-7. Footers for Readers 1 and 4** reuse the D-4 keys, so a key means the same thing on every screen:
-  - Reader 1, automated: E Done, F Forward | K J Previous / next, Esc Back.
+  - Reader 1, automated: E Done, R Reply, F Forward | K J Previous / next, Esc Back.
   - Reader 4, from Scheduled: ⌘↵ Send now, S Reschedule, ⌘⌫ Cancel send | K J Previous / next, Esc Back. These call the existing `send-now`, `reschedule` and `cancel` outbox endpoints.
 - **D-8. Z undoes the most recent action that can still be undone**, whether that's a send, a Done or a Move. Each toast keeps its own Undo button, so an older send can still be undone with a click after a newer Done takes over Z.
 - **D-9. Unarchive restores the thread exactly as it was.** It adds `INBOX` back and doesn't touch `UNREAD`, because archive doesn't change read state (`readiesMessages: false`). The thread lands back in whatever classification it had. It also clears `mailThread.archivedAt`.
@@ -284,7 +284,7 @@ These match Readers 1–6 and 9–11.
 | Loading (Reader 10) | E Done, R Reply | K J Previous / next, Esc Back |
 | Couldn't load (Reader 11) | E Done | K J Previous / next, Esc Back |
 | Composing (Reply A, New email A) | ⌘↵ Send | Esc Close |
-| Automated (Reader 1) | E Done, F Forward | K J Previous / next, Esc Back |
+| Automated (Reader 1) | E Done, R Reply, F Forward | K J Previous / next, Esc Back |
 | From Scheduled (Reader 4) | ⌘↵ Send now, S Reschedule, ⌘⌫ Cancel send | K J Previous / next, Esc Back |
 
 - [ ] **R-5b.** Add the D-4 and D-7 bindings to `keymap.ts`, with tests. Each key means one thing everywhere:
