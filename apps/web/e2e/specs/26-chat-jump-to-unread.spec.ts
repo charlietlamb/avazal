@@ -8,6 +8,7 @@ import {
   prepareChat,
   sidebarLink,
 } from "../chat";
+import { expectNoShift, recordShifts, syntheticClick } from "../layout-shift";
 
 const MARK_READ = /^Mark as read/;
 const SEED_SCRIPT = fileURLToPath(
@@ -38,6 +39,7 @@ test.beforeAll(async ({ browser }) => {
 
 const stream = (page: Page) => page.locator("section .overflow-y-auto").first();
 const newLine = (page: Page) => stream(page).locator("[data-new-line]");
+const readLine = (page: Page) => stream(page).locator("[data-read-line]");
 const jumpPill = (page: Page) => page.getByRole("button", { name: JUMP_PILL });
 const markRead = (page: Page) => page.getByRole("button", { name: MARK_READ });
 
@@ -69,6 +71,7 @@ const scrollToBottom = (page: Page) =>
 test("the unread divider sits above the first unread and the jump pill takes you there", async ({
   page,
 }) => {
+  await recordShifts(page);
   await openChannel(page);
   const link = sidebarLink(page, CHANNEL);
 
@@ -89,10 +92,12 @@ test("the unread divider sits above the first unread and the jump pill takes you
   });
 
   await test.step("the pill scrolls to the divider between the last read and first unread message", async () => {
-    await jumpPill(page).click();
-    await expect(newLine(page)).toBeInViewport();
-    await expect(message(page, FIRST_UNREAD)).toBeInViewport();
-    await expect(jumpPill(page)).toBeHidden();
+    await expectNoShift(page, "jumping to the New line", async () => {
+      await jumpPill(page).click();
+      await expect(newLine(page)).toBeInViewport();
+      await expect(message(page, FIRST_UNREAD)).toBeInViewport();
+      await expect(jumpPill(page)).toBeHidden();
+    });
     const [above, below] = await linesAround(page);
     expect(above).toContain(LAST_READ);
     expect(below).toContain(FIRST_UNREAD);
@@ -100,9 +105,12 @@ test("the unread divider sits above the first unread and the jump pill takes you
 
   await test.step("reading to the bottom clears the divider and the unread count", async () => {
     await scrollToBottom(page);
-    await expect(newLine(page)).toHaveCount(0);
+    await expectNoShift(page, "clearing the New line", async () => {
+      await expect(newLine(page)).toHaveCount(0);
+      await expect.poll(() => sidebarUnread(link)).toBe(0);
+    });
+    await expect(readLine(page)).toHaveCSS("opacity", "0");
     await expect(jumpPill(page)).toBeHidden();
-    await expect.poll(() => sidebarUnread(link)).toBe(0);
   });
 
   await test.step("a reload after reading shows no divider and no pill", async () => {
@@ -110,6 +118,7 @@ test("the unread divider sits above the first unread and the jump pill takes you
     await expect(message(page, NEWEST)).toBeInViewport();
     await page.waitForTimeout(PAST_AUTO_READ_MS);
     await expect(newLine(page)).toHaveCount(0);
+    await expect(readLine(page)).toHaveCount(0);
     await expect(jumpPill(page)).toBeHidden();
   });
 });
@@ -118,14 +127,18 @@ test("Mark read on the pill clears the divider without scrolling", async ({
   page,
 }) => {
   seedUnread();
+  await recordShifts(page);
   await openChannel(page);
   await expect(jumpPill(page)).toBeVisible();
-  await markRead(page).click();
-  await expect(newLine(page)).toHaveCount(0);
-  await expect(jumpPill(page)).toBeHidden();
+  await expectNoShift(page, "Mark as read", async () => {
+    await syntheticClick(markRead(page));
+    await expect(newLine(page)).toHaveCount(0);
+    await expect(jumpPill(page)).toBeHidden();
+  });
   await expect(message(page, NEWEST)).toBeInViewport();
   await expect.poll(() => sidebarUnread(sidebarLink(page, CHANNEL))).toBe(0);
   await page.reload();
   await expect(message(page, NEWEST)).toBeInViewport();
   await expect(newLine(page)).toHaveCount(0);
+  await expect(readLine(page)).toHaveCount(0);
 });

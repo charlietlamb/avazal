@@ -1,6 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useState } from "react";
-import { dropNewLine, type StreamItem } from "@/chat/stream-items";
+import { dropNewLine, newLineKey, type StreamItem } from "@/chat/stream-items";
 import { useWindowAttention } from "@/lib/window-attention";
 
 interface Arrivals {
@@ -9,11 +9,6 @@ interface Arrivals {
   readonly unread: string | null;
   readonly watched: string | null;
 }
-
-const firstUnreadKey = (items: readonly StreamItem[]) => {
-  const line = items.findIndex((item) => item.kind === "new");
-  return line === -1 ? null : (items[line + 1]?.key ?? null);
-};
 
 const advance = (
   seen: Arrivals,
@@ -51,7 +46,7 @@ export function useWatchedArrivals({
   readonly loading: boolean;
 }): readonly StreamItem[] {
   const attended = useWindowAttention();
-  const unread = loading ? null : firstUnreadKey(items);
+  const unread = loading ? null : newLineKey(items);
   const [seen, setSeen] = useState<Arrivals>({
     conversationId,
     loaded: !loading,

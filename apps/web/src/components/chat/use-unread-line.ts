@@ -6,7 +6,7 @@ import { useEscapeToMarkRead } from "@/components/chat/use-escape-to-mark-read";
 import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 
 const unreadOf = (items: readonly StreamItem[]) => {
-  const start = items.findIndex((item) => item.kind === "new");
+  const start = items.findIndex((item) => item.kind === "new" && !item.read);
   if (start === -1) {
     return null;
   }

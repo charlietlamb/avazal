@@ -6,7 +6,7 @@ import { rowKey } from "@/chat/composer/outbox";
 
 export type StreamItem =
   | { readonly kind: "day"; readonly key: string; readonly label: string }
-  | { readonly kind: "new"; readonly key: string }
+  | { readonly kind: "new"; readonly key: string; readonly read: boolean }
   | {
       readonly kind: "message";
       readonly grouped: boolean;
@@ -118,7 +118,7 @@ export const streamItems = (
           ];
     day = key;
     const line: readonly StreamItem[] =
-      message.id === unreadId ? [{ kind: "new", key: "new" }] : [];
+      message.id === unreadId ? [{ kind: "new", key: "new", read: false }] : [];
     const grouped =
       divider.length === 0 && line.length === 0 && followsUp(previous, message);
     previous = message;
@@ -151,5 +151,27 @@ export const dropNewLine = (
     ...items.slice(0, line),
     regroup(items[line - 1], next),
     ...items.slice(line + 2),
+  ];
+};
+
+export const newLineKey = (items: readonly StreamItem[]) => {
+  const line = items.findIndex((item) => item.kind === "new");
+  return line === -1 ? null : (items[line + 1]?.key ?? null);
+};
+
+export const keepReadLine = (
+  items: readonly StreamItem[],
+  before: string
+): readonly StreamItem[] => {
+  const at = items.findIndex((item) => item.key === before);
+  const next = items[at];
+  if (next === undefined || items.some((item) => item.kind === "new")) {
+    return items;
+  }
+  return [
+    ...items.slice(0, at),
+    { kind: "new", key: "new", read: true },
+    next.kind === "message" ? { ...next, grouped: false } : next,
+    ...items.slice(at + 1),
   ];
 };
