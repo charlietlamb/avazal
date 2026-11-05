@@ -77,23 +77,23 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WCH-1 | high | Stored operation ids never expire, and a failed decode after a 2xx keeps the id, so later writes on that path stay blocked |  | open |
 | WCH-2 | high | `openExternal` swallows permalink and link fetch failures: a blank tab opens and closes with no notice and no log | LF | open |
 | WCC-1 | high | Thread mark-read is recorded as sent before it succeeds, so a failed read is never retried |  | open |
-| WCC-2 | high | Full sync sign-in errors are swallowed inside the mutation | LF | open |
+| WCC-2 | high | Full sync sign-in errors are swallowed inside the mutation | LF | duplicate of WSET-3 |
 | WCS-1 | high | Bookmark form calls `window.close()` on Save and Cancel |  | fixed 0d6b3749 |
 | WCS-2 | high | One chat mutation failure is reported two or three times, and some failures use the success toast style | LF | open |
 | WCS-3 | high | Photo save shows "Could not prepare the photo" for a server failure on retry |  | open |
-| WML-1 | high | Removing an attachment while it is presigning brings it back and sends it |  | open |
-| WML-2 | high | Mail event catch-up failures are swallowed and never retried, so send toasts can stay on "Sending…" forever |  | open |
-| WMC-1 | high | Mail sidebar memo ignores the unread count it renders, so the rail's mail badge goes stale |  | open |
-| WMC-2 | high | Workspace switch swallows the auth error and reloads anyway |  | open |
-| WMC-3 | high | Drafts toggle and instructions save overwrite each other (lost update) |  | open |
-| WCAL-1 | high | Saving a list view drops errors silently and never rolls back |  | open |
-| WCAL-2 | high | A failed task edit's rollback wipes other edits that already saved |  | open |
+| WML-1 | high | Removing an attachment while it is presigning brings it back and sends it |  | fixed a750f1f7 |
+| WML-2 | high | Mail event catch-up failures are swallowed and never retried, so send toasts can stay on "Sending…" forever |  | fixed 51830361 |
+| WMC-1 | high | Mail sidebar memo ignores the unread count it renders, so the rail's mail badge goes stale |  | in progress: sidebar memo key includes the rail unread count; test added |
+| WMC-2 | high | Workspace switch swallows the auth error and reloads anyway |  | in progress: switchWorkspace unwraps setActive; failure logged, no reload |
+| WMC-3 | high | Drafts toggle and instructions save overwrite each other (lost update) |  | in progress: patch-based AI settings update in one mutation scope; test added |
+| WCAL-1 | high | Saving a list view drops errors silently and never rolls back |  | fixed 8a7b70e3 |
+| WCAL-2 | high | A failed task edit's rollback wipes other edits that already saved |  | fixed fd08d34d |
 | WDOC-1 | high | A failed canvas document poll unmounts the editor |  | open |
-| WSET-1 | high | `sectionAtPath` resolves /settings/slack-import to the Slack section |  | open |
-| WSET-2 | high | Slack import optimistic updates race the 2s/5s polling and never roll back |  | open |
-| WSET-3 | high | Full sync button swallows desktop sign-in and turn-off failures | LF | open |
-| WSET-4 | high | Waitlist "Sign out" leaves an unhandled rejection |  | open |
-| WSET-5 | high | Removing a sender rule makes the row vanish, then reappear as "Removed" |  | open |
+| WSET-1 | high | `sectionAtPath` resolves /settings/slack-import to the Slack section |  | fixed 7c74f9e3 |
+| WSET-2 | high | Slack import optimistic updates race the 2s/5s polling and never roll back |  | fixed 500204f7 |
+| WSET-3 | high | Full sync button swallows desktop sign-in and turn-off failures | LF | fixed 3e645d7e |
+| WSET-4 | high | Waitlist "Sign out" leaves an unhandled rejection |  | fixed f73e66bd |
+| WSET-5 | high | Removing a sender rule makes the row vanish, then reappear as "Removed" |  | fixed b0c5fcf6 |
 | WSH-1 | high | Device cache keeps writing after sign-out wipes it |  | open |
 | WSH-2 | high | Signing out of one account can sign out every account when listing fails |  | open |
 | WSH-3 | high | Recent "Files" home and "Settings" places are filed under the Email filter |  | open |
@@ -116,12 +116,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | MAIL-1 | high | Hint listener dies permanently on a failed Postgres connect (and startup can hang) |  | duplicate of X-1 |
 | MAIL-2 | high | Remote image and page fetches leak the HTTP response on timeout |  | fixed 70fd792a |
 | MAIL-3 | high | Page titles cut off at the first apostrophe or quote |  | fixed 09d6f545 |
-| CTS-1 | high | Hold state writes silently drop lost updates, so confirm can report Confirmed while the row says Expired |  | open |
+| CTS-1 | high | Hold state writes silently drop lost updates, so confirm can report Confirmed while the row says Expired |  | fixed 7dc0cdd5 (logging) + local follow-up |
 | DOC-1 | high | Background refresh failures mark bindings unavailable without logging |  | open |
 | DOC-2 | high | Reconcile failures are swallowed into "unknown" with no log |  | open |
 | DOC-3 | high | Documents.list hides connected documents on any access failure without logging |  | open |
 | DOC-4 | high | Transient errors while authorizing a queued publish fail it permanently |  | open |
-| DB-1 | high | pg Pool has no `error` listener, so an idle-connection drop can crash the server process |  | open |
+| DB-1 | high | pg Pool has no `error` listener, so an idle-connection drop can crash the server process |  | fixed 12adad17 |
 | SEC-1 | high | A single DB defect permanently kills the Keyring's background sweep and flush fiber |  | fixed 6921b778 |
 | SEC-2 | high | The membership advisory-lock transaction holds a pool connection while it needs more connections and an outbound HTTP call |  | fixed 6e2c54a0 |
 | SEC-3 | high | Concurrent auto-join claims die with a unique-violation defect instead of returning DomainTaken |  | fixed eb071d8f |
@@ -129,21 +129,21 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | JOB-2 | high | Web Risk counts any non-2xx response as "safe" and caches it for 5 minutes |  | fixed 53945865 |
 | JOB-3 | high | Email failure logs put the recipient address and the raw provider error in the log message, past the redacting logger |  | fixed 876c1f42 |
 | JOB-4 | high | Web Risk HTTP call has no timeout and sits on the send path |  | fixed 53945865 |
-| AIR-1 | high | Draft writers take row locks in opposite orders, so concurrent writes can deadlock |  | open |
-| AIR-2 | high | Every inbox load runs N+1 spam lookups with unbounded concurrency, which can drain the DB pool |  | open |
-| AIS-1 | high | SendAs alias lookup failures are swallowed with no log, in three copies |  | open |
-| AIS-2 | high | Smart label create/update fails after commit and makes up to 5,000 SQS sends inside the request |  | open |
-| INF-1 | high | ObjectRefs.search drops a timed-out kind with no log |  | open |
-| INF-2 | high | e2e and perf cleanup traps expand an empty `PIDS` array under `set -u` |  | open |
+| AIR-1 | high | Draft writers take row locks in opposite orders, so concurrent writes can deadlock |  | fixed 8c4f9a79 |
+| AIR-2 | high | Every inbox load runs N+1 spam lookups with unbounded concurrency, which can drain the DB pool |  | fixed 943e2760 |
+| AIS-1 | high | SendAs alias lookup failures are swallowed with no log, in three copies |  | fixed 482e5097 |
+| AIS-2 | high | Smart label create/update fails after commit and makes up to 5,000 SQS sends inside the request |  | fixed 6f5f5b1f |
+| INF-1 | high | ObjectRefs.search drops a timed-out kind with no log |  | fixed c2536718 |
+| INF-2 | high | e2e and perf cleanup traps expand an empty `PIDS` array under `set -u` |  | fixed aa6f97d4 |
 | X-1 | high | Postgres LISTEN hint listener copied into chat and mail; a failed connect becomes a defect that is never retried |  | open |
-| X-2 | high | Free-mail domain list and email-domain parsing duplicated and diverging; contacts treats gmx/yahoo.co.uk/outlook.de users as same-company colleagues |  | open |
+| X-2 | high | Free-mail domain list and email-domain parsing duplicated and diverging; contacts treats gmx/yahoo.co.uk/outlook.de users as same-company colleagues |  | fixed 749d131e |
 | SRV-4 | medium | The SSE wire contract is not shared: the server encodes with ad-hoc JSON and the web keeps its own copy |  | deferred: cross-cutting batch (SSE wire schema, with DB-3) |
-| SRV-5 | medium | The thread-detail handler builds the view in the route |  | open |
-| SRV-6 | medium | Calendar event detail does attendee filtering and response shaping in the route |  | open |
-| SRV-7 | medium | The mail reimport rule and job enqueue live in the route |  | open |
-| SRV-8 | medium | The sending-health routes orchestrate services and call a repository directly |  | open |
-| SRV-9 | medium | Raw Drizzle SQL in apps/server adapters and the change-requests service |  | open |
-| SRV-10 | medium | Slack scope-string parsing is copied in four places with different separators |  | open |
+| SRV-5 | medium | The thread-detail handler builds the view in the route |  | deferred: crosses AIS: needs a new Inbox.threadView/ThreadView service and layer wiring in packages/ai (still applies on main) |
+| SRV-6 | medium | Calendar event detail does attendee filtering and response shaping in the route |  | deferred: crosses GOOG: eventDetail shaping belongs in packages/calendar CalendarReads, which would also need ContactBook (still applies) |
+| SRV-7 | medium | The mail reimport rule and job enqueue live in the route |  | deferred: crosses AIS: needs MailSettings.reimport in packages/ai (still applies; no test hits the reimport route yet) |
+| SRV-8 | medium | The sending-health routes orchestrate services and call a repository directly |  | deferred: crosses AIS/MAIL/JOB: requestPermission and verdict orchestration move into packages/ai, mail and deliverability services (still applies) |
+| SRV-9 | medium | Raw Drizzle SQL in apps/server adapters and the change-requests service |  | deferred: crosses CHAT/CSYNC/SEC: new repository methods in packages/chat and packages/auth; chat packages land last per the plan |
+| SRV-10 | medium | Slack scope-string parsing is copied in four places with different separators |  | deferred: crosses SLK/CSYNC/CHAT: grantedSlackScopes parser belongs in packages/slack; chat packages land last per the plan |
 | SRV-11 | medium | HTTP error helpers are owned by mail/ but used across features, and NotFound helpers are duplicated |  | fixed bc3f3879 |
 | WRK-5 | medium | One failing sweeper stops the outbox and people sweeps |  | fixed 51200957 |
 | WRK-6 | medium | Five copies of the "fake + Bun.serve control server" harness in scripts |  | fixed 10b63d0a |
@@ -153,15 +153,15 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WRK-10 | medium | `perf/push-signer.ts` copies the testing PubSubSigner |  | deferred: crosses packages/testing (PubSubSignerLive) and apps/web/scripts/perf/inbox-lane.sh (JWKS path/kid change) |
 | WRK-11 | medium | The Gmail OAuth link flow is copied into perf scripts |  | deferred: linkGmail belongs in packages/testing/src/auth-session.ts and its other call sites are in packages/mail tests and apps/web/scripts (INF/MAIL/WSH areas) |
 | WRK-12 | medium | The seed MIME builder hand-writes the Gmail `MessagePart` type and decodes its own in-memory value |  | fixed 7ca38bc0 |
-| SRVT-3 | medium | Leaving a workspace never tests that the member's Slack accounts are disconnected |  | open |
+| SRVT-3 | medium | Leaving a workspace never tests that the member's Slack accounts are disconnected |  | fixed e52ace4c |
 | SRVT-4 | medium | Chat link rejection mapping has no test anywhere |  | fixed 7c19853d |
-| SRVT-5 | medium | Wall-clock latency budgets asserted inside integration tests |  | open |
+| SRVT-5 | medium | Wall-clock latency budgets asserted inside integration tests |  | fixed bcb758e1 |
 | SRVT-6 | medium | `eventually` / `wait` are hand-rolled and copied across packages |  | fixed 9f45b9ed |
-| SRVT-7 | medium | The "unused push verifier" API harness is rebuilt in six files |  | open |
-| SRVT-8 | medium | Browser-session bootstrapping and origin constants are copied into ~20 files |  | open |
-| SRVT-9 | medium | `signUpWithSession` throws away the Member, so ~10 files re-query it by email |  | open |
-| SRVT-10 | medium | Gmail mailbox-row seeding is duplicated instead of living in packages/testing |  | open |
-| SRVT-11 | medium | SSE readers are hand-rolled three times and leak on timeout |  | open |
+| SRVT-7 | medium | The "unused push verifier" API harness is rebuilt in six files |  | fixed 2585a7f5 |
+| SRVT-8 | medium | Browser-session bootstrapping and origin constants are copied into ~20 files |  | fixed 2e65f4b9 |
+| SRVT-9 | medium | `signUpWithSession` throws away the Member, so ~10 files re-query it by email |  | fixed 16b4cbff |
+| SRVT-10 | medium | Gmail mailbox-row seeding is duplicated instead of living in packages/testing |  | fixed 16b4cbff |
+| SRVT-11 | medium | SSE readers are hand-rolled three times and leak on timeout |  | fixed e0dc0ede |
 | WCH-3 | medium | When one member-resolve chunk fails, `createMemberResolver` un-marks every id for the workspace, including chunks that succeeded |  | open |
 | WCH-4 | medium | Chat SSE payloads (hint, presence, typing) have a schema only on the web side; the server writes them as untyped JSON |  | open |
 | WCH-5 | medium | Optimistic cancel/snapshot/rollback is hand-rolled four times although `optimisticMutation` exists, and its generic helpers live in a bookmark module |  | open |
@@ -196,25 +196,25 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WCS-15 | medium | Copy-to-clipboard failures are swallowed at every call site |  | open |
 | WCS-16 | medium | Domain logic and data hooks live under components, and `src/chat` imports them |  | open |
 | WCS-17 | medium | "Add reaction from picker" logic is duplicated between the hover bar and the reaction pills |  | open |
-| WML-3 | medium | A 404 when sending a composed draft is treated as a successful send | LF | open |
-| WML-4 | medium | Web address parsing duplicates @avazal/schema/recipient with different rules, plus four overlapping "display name" helpers |  | open |
-| WML-5 | medium | Chat copies the mail EventSource reconnect and cursor catch-up loop and imports its backoff from mail |  | open |
-| WML-6 | medium | Generic file-name helper lives in mail compose code and is re-wrapped across chat |  | open |
-| WML-7 | medium | Upload XHR and blob download are hand-rolled in parallel copies; the upload error is an ad hoc Error subclass |  | open |
-| WML-8 | medium | Two plain-text linkifiers with different rules (mail vs chat) |  | open |
-| WML-9 | medium | Holds and meeting endpoints skip schema encoding and hand-write a partial error schema |  | open |
-| WML-10 | medium | Compose saver re-implements the draft autosave debounce and serial-queue machinery |  | open |
-| WML-11 | medium | Importing-status set and typical-reply rounding duplicated within mail |  | open |
-| WMC-4 | medium | A failed label delete is reported twice, and the toast's Retry deletes outside the dialog | LF | open |
-| WMC-5 | medium | The AI settings query is defined in a hook, outside settings queries, and is never warmed |  | open |
+| WML-3 | medium | A 404 when sending a composed draft is treated as a successful send | LF | needs product decision: removing the NotFound swallow would show "This draft is gone." instead of closing compose (visible flow change); also may be deliberate idempotency for a retried send whose first response was lost. Should a 404 on send keep compose open with that notice? |
+| WML-4 | medium | Web address parsing duplicates @avazal/schema/recipient with different rules, plus four overlapping "display name" helpers |  | fixed 305f127e (partial) |
+| WML-5 | medium | Chat copies the mail EventSource reconnect and cursor catch-up loop and imports its backoff from mail |  | fixed c8e0aa0f (partial) |
+| WML-6 | medium | Generic file-name helper lives in mail compose code and is re-wrapped across chat |  | fixed 220391a1 |
+| WML-7 | medium | Upload XHR and blob download are hand-rolled in parallel copies; the upload error is an ad hoc Error subclass |  | deferred: crosses WCH (chat postForm) and documents (download-markdown lands last); also making putToBucket reject with ApiError would turn a bucket 404 into "This draft is gone." copy via composeProblem, so it needs that guarded first |
+| WML-8 | medium | Two plain-text linkifiers with different rules (mail vs chat) |  | needs product decision: unifying the mail and chat linkifiers changes visible link boundaries and schemes in one of them; which rules should win (mail bracket balancing + http:// vs chat new URL + https://)? |
+| WML-9 | medium | Holds and meeting endpoints skip schema encoding and hand-write a partial error schema |  | fixed 16f3db6e |
+| WML-10 | medium | Compose saver re-implements the draft autosave debounce and serial-queue machinery |  | fixed feef1cfd (partial) |
+| WML-11 | medium | Importing-status set and typical-reply rounding duplicated within mail |  | fixed be12d9b3 |
+| WMC-4 | medium | A failed label delete is reported twice, and the toast's Retry deletes outside the dialog | LF | needs product decision: INLINE_ERRORS on label delete removes the duplicate error toast (and its Retry that deletes outside the dialog). OK to drop the toast and keep only the dialog's inline failure? |
+| WMC-5 | medium | The AI settings query is defined in a hook, outside settings queries, and is never warmed |  | in progress: aiSettingsQuery in settings-queries with signal, warmed by warmSettings |
 | WMC-6 | medium | Drafts and labels copy the settings scaffolding (leave guard, save frame, loading branch) |  | open |
 | WMC-7 | medium | Three mail row types copy the same name/subject/preview face |  | open |
 | WMC-8 | medium | App-wide modules live under components/mail |  | open |
 | WMC-10 | medium | RecipientRow re-implements ComposeField and FIELD_LABEL |  | open |
 | WMC-11 | medium | MessageExpanded and MessageSolo duplicate the message header |  | open |
-| WCAL-3 | medium | A task item pane shows a skeleton forever when lists are disabled |  | open |
-| WCAL-4 | medium | Optimistic calendar writes skip cancelQueries, so in-flight fetches overwrite them |  | open |
-| WCAL-5 | medium | Calendar list polls every second with no end |  | open |
+| WCAL-3 | medium | A task item pane shows a skeleton forever when lists are disabled |  | fixed d7435a0e |
+| WCAL-4 | medium | Optimistic calendar writes skip cancelQueries, so in-flight fetches overwrite them |  | fixed 62a37a7e |
+| WCAL-5 | medium | Calendar list polls every second with no end |  | fixed 7d8f1f6b |
 | WCAL-6 | medium | contacts-api duplicates requestJson and mixes four responsibilities |  | open |
 | WCAL-7 | medium | Task date helpers hand-roll what zoned-time already provides |  | open |
 | WCAL-8 | medium | Untested ref batcher mixed in with the query factories |  | open |
@@ -228,14 +228,14 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WDOC-9 | medium | The `.md` download helper copies the mail attachment helper and revokes the blob URL synchronously |  | open |
 | WDOC-10 | medium | Five copies of the `closest()` helper for click targets |  | open |
 | WDOC-11 | medium | `DocumentSource.workspaceId` is a plain string, so the web re-validates it | LF | open |
-| WSET-6 | medium | Confirm-dialog actions report the same failure twice (inline and toast) | LF | open |
+| WSET-6 | medium | Confirm-dialog actions report the same failure twice (inline and toast) | LF | needs product decision: Removing the duplicate toast on disconnect / remove member / reset sidebar (INLINE_ERRORS) changes visible toasts. OK to drop the toast and keep only the inline confirm-dialog error? |
 | WSET-7 | medium | Rows wrap the parent's `mutateAsync` in a second `useMutation` |  | open |
 | WSET-8 | medium | Form saves bypass TanStack Query and keep their results in ad hoc state |  | open |
 | WSET-9 | medium | The save-button block is duplicated between the scheduling form and the inline text forms |  | open |
-| WSET-10 | medium | `useConnectResult` and `usePermissionResult` are near-identical |  | open |
-| WSET-11 | medium | `Notice` empty-state component is copy-pasted |  | open |
-| WSET-12 | medium | `refreshDesktopImport` duplicates the chat module, and the sync-end effect copies `settled` |  | open |
-| WSET-13 | medium | Postmaster verification polls with `setInterval` and writes a ref during render |  | open |
+| WSET-10 | medium | `useConnectResult` and `usePermissionResult` are near-identical |  | fixed dfd955dd |
+| WSET-11 | medium | `Notice` empty-state component is copy-pasted |  | fixed 2585bc6b |
+| WSET-12 | medium | `refreshDesktopImport` duplicates the chat module, and the sync-end effect copies `settled` |  | fixed 500204f7 |
+| WSET-13 | medium | Postmaster verification polls with `setInterval` and writes a ref during render |  | fixed d0b56c1c |
 | WSET-14 | medium | Sending-health busy/failed flags are threaded as booleans through three components |  | open |
 | WSH-4 | medium | Desktop notify call has no rejection handler |  | open |
 | WSH-5 | medium | Tab-to-route mapping is written three times, with different "already here" checks |  | open |
@@ -306,20 +306,20 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | GOOG-4 | medium | `extendWindows` clears cursors outside the account's job group, so a running sync can overwrite the clear |  | fixed 558a0de0 |
 | GOOG-5 | medium | Rate-limit and error-body classification is copied three times, with different reason sets |  | fixed f281167a |
 | GOOG-6 | medium | Request timeout lives in Gmail only; Calendar and Postmaster requests can hang indefinitely |  | fixed 32b72b2a |
-| GOOG-7 | medium | Transport and decode failures drop their cause without a log |  | open |
-| MAIL-4 | medium | Postgres LISTEN loop is copy-pasted between mail-hints and chat-hints |  | open |
-| MAIL-5 | medium | Hint payloads on the mail_events channel have no shared schema, and decode failures are silent |  | open |
-| MAIL-6 | medium | AccountHooks promise bridge duplicated between mail and server, and the adapter lives in a service file |  | open |
-| MAIL-7 | medium | Upload URL path hard-coded in the service, duplicating the HTTP API route |  | open |
+| GOOG-7 | medium | Transport and decode failures drop their cause without a log |  | fixed 121df0ff |
+| MAIL-4 | medium | Postgres LISTEN loop is copy-pasted between mail-hints and chat-hints |  | duplicate of X-1 |
+| MAIL-5 | medium | Hint payloads on the mail_events channel have no shared schema, and decode failures are silent |  | fixed 9a2fd41e |
+| MAIL-6 | medium | AccountHooks promise bridge duplicated between mail and server, and the adapter lives in a service file |  | fixed 9b2b2724 |
+| MAIL-7 | medium | Upload URL path hard-coded in the service, duplicating the HTTP API route |  | fixed 050f8fb5 |
 | MAIL-8 | medium | Inline provider-label SQL bypasses the provider-labels helpers |  | fixed 791e6b97 |
 | MAIL-9 | medium | Hand-rolled JSON.parse and type narrowing for CleanShot page data |  | fixed 09d6f545 |
 | MAIL-10 | medium | Two different `ProviderError` types with the same name |  | fixed 138319a8 |
 | MAIL-11 | medium | Viewer ownership predicate re-implemented outside viewer.ts |  | fixed 791e6b97 |
-| CTS-2 | medium | Calendar sealed-table definitions live in contacts, so calendar depends on contacts for its own tables |  | open |
-| CTS-3 | medium | Contact-thread query duplicated between recentThreads and latestThreads |  | open |
-| CTS-4 | medium | addressesOf duplicates contactAddresses |  | open |
-| CTS-5 | medium | The "contacts changed" pg_notify payload is hand-built JSON with no shared schema |  | open |
-| CTS-6 | medium | Calendar-account lookup repeated in three scheduling services and kept in calendar-busy.ts |  | open |
+| CTS-2 | medium | Calendar sealed-table definitions live in contacts, so calendar depends on contacts for its own tables |  | local follow-up: move sealed-calendar.ts to packages/calendar after breaking calendar->contacts ContactJobs edge with a calendar-owned port provided in server wiring; crosses calendar and apps/server crypto registry |
+| CTS-3 | medium | Contact-thread query duplicated between recentThreads and latestThreads |  | fixed 37d2723b |
+| CTS-4 | medium | addressesOf duplicates contactAddresses |  | fixed 37d2723b |
+| CTS-5 | medium | The "contacts changed" pg_notify payload is hand-built JSON with no shared schema |  | rejected: already fixed on main by MAIL-5 (9a2fd41e, @avazal/mail/hint-payload); notifyContactsChanged now encodes with it |
+| CTS-6 | medium | Calendar-account lookup repeated in three scheduling services and kept in calendar-busy.ts |  | fixed 7dc0cdd5 |
 | DOC-5 | medium | Root cause dropped on every database and content-store failure |  | open |
 | DOC-6 | medium | Each draft autosave, refresh and restore repeats the remote source-access check |  | open |
 | DOC-7 | medium | Promise.all inside databaseCall in Documents.list |  | open |
@@ -328,13 +328,13 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | DOC-10 | medium | Content uploaded before the transaction leaves orphaned blobs on every conflict | LF | open |
 | DOC-11 | medium | recover logs that reconciliation is needed but drops the cause |  | open |
 | DOC-12 | medium | Rejected publish steps are not logged |  | open |
-| DB-2 | medium | Viewer `timeZone` fields are bare `Schema.String`; an unknown zone produces NaN ramp math and silently drops the warm-up pace warning |  | open |
-| DB-3 | medium | The chat SSE wire contract is defined three times, and the shared `ChatHint` schema does not match what is sent |  | open |
-| DB-4 | medium | The mail event payload contract lives in packages/mail; the HTTP page and the `mail_events.payload` column are untyped, and the web client re-declares a slice |  | open |
-| DB-5 | medium | Mail account status tags are listed twice, and the mailbox HTTP contracts type `status` as a bare string |  | open |
-| DB-6 | medium | Web API clients re-declare request/response schemas that packages/schema already defines |  | open |
-| DB-7 | medium | Missing indexes for hot queries (Local follow-up: needs a new migration) | LF | open |
-| DB-8 | medium | `mail_classifications.labels` is untyped jsonb and is read back with an `as` cast |  | open |
+| DB-2 | medium | Viewer `timeZone` fields are bare `Schema.String`; an unknown zone produces NaN ramp math and silently drops the warm-up pace warning |  | fixed 1e4d9389 |
+| DB-3 | medium | The chat SSE wire contract is defined three times, and the shared `ChatHint` schema does not match what is sent |  | deferred: cross-cutting batch with SRV-4 (SSE wire schema) |
+| DB-4 | medium | The mail event payload contract lives in packages/mail; the HTTP page and the `mail_events.payload` column are untyped, and the web client re-declares a slice |  | deferred: crosses MAIL: moving MailEvent/MailAccountId/MailMessageId/MailAccountStatus into packages/schema rewrites ~127 importers of @avazal/mail/{account,events} while the MAIL agent is editing them; do as its own batch after MAIL lands |
+| DB-5 | medium | Mail account status tags are listed twice, and the mailbox HTTP contracts type `status` as a bare string |  | deferred: depends on DB-4 (MailAccountStatus must live in packages/schema for the exhaustive tag check). Also note: narrowing InboxMailbox/ConnectedMailbox.status to a literal makes installed desktop clients fail to decode the whole inbox page if a seventh status is ever added; keep the wire field Schema.String or decode leniently |
+| DB-6 | medium | Web API clients re-declare request/response schemas that packages/schema already defines |  | fixed 9ec77a9f |
+| DB-7 | medium | Missing indexes for hot queries (Local follow-up: needs a new migration) | LF | local follow-up: add a new migration (never edit applied ones) with: CREATE INDEX CONCURRENTLY IF NOT EXISTS mail_outbox_source_idx ON mail_outbox (source, source_id, created_at DESC); CREATE INDEX CONCURRENTLY IF NOT EXISTS mail_messages_account_date_idx ON mail_messages (account_id, internal_date DESC); CREATE INDEX CONCURRENTLY IF NOT EXISTS smart_label_overrides_account_sender_idx ON smart_label_overrides (account_id, sender_lookup); CREATE INDEX CONCURRENTLY IF NOT EXISTS mail_drafts_account_idx ON mail_drafts (account_id); plus matching index() entries in the drizzle tables; verify with EXPLAIN on a seeded DB |
+| DB-8 | medium | `mail_classifications.labels` is untyped jsonb and is read back with an `as` cast |  | fixed 7410b57f |
 | SEC-4 | medium | SealedTables.seal throws KeyDestroyed as an untyped defect and puts the scope in `keyId` |  | fixed 695fca27 |
 | SEC-5 | medium | The envelope and lookup byte layout is hard-coded a second time in the SQL reseal code |  | fixed b47495b2 |
 | SEC-6 | medium | KeyRotation reseals through hand-written async loops inside Effect.promise |  | fixed cfa2c3ef |
@@ -352,28 +352,28 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | JOB-10 | medium | Ramp history is computed for every mailbox even when warm-up is off, with one query per outbox entry |  | fixed 987132fd |
 | JOB-11 | medium | `JOB_TIMEOUT_SECONDS` is read outside the queue config and invalid values are silently swallowed |  | fixed 061079f0 |
 | JOB-12 | medium | `Envelope.delaySeconds` is silently dropped on FIFO queues |  | fixed ebd9662c |
-| AIR-3 | medium | Keyring and KMS sealing runs inside DB transactions while the account row lock is held |  | open |
-| AIR-4 | medium | Classification rows read from jsonb/text columns are cast with `as`, not decoded |  | open |
-| AIR-5 | medium | Business rules for spam rescue live in the AiStore repository |  | open |
-| AIR-6 | medium | Four stores in this package re-implement the traced `Effect.promise` helper that chat already has |  | open |
-| AIR-7 | medium | Gmail label predicates are hand-written SQL while `@avazal/mail/provider-labels` has helpers for them |  | open |
-| AIS-3 | medium | The pipeline test harness re-implements the AI worker and skips `classifyAttempt` |  | open |
-| AIS-4 | medium | Hand-rolled `eventually`/`wait` polling loop is duplicated across packages |  | open |
-| AIS-5 | medium | Model and Jev failure reasons are dropped before they are logged |  | open |
-| AIS-6 | medium | Service layer runs DB queries and decodes stored columns |  | open |
-| AIS-7 | medium | Thread-to-prompt mapping is copied three times, and the backtest copy differs from production |  | open |
-| AIS-8 | medium | Jev HTTP calls have no timeout, and the label preview runs them inside the request |  | open |
+| AIR-3 | medium | Keyring and KMS sealing runs inside DB transactions while the account row lock is held |  | fixed 8c4f9a79 |
+| AIR-4 | medium | Classification rows read from jsonb/text columns are cast with `as`, not decoded |  | fixed ae794c29 |
+| AIR-5 | medium | Business rules for spam rescue live in the AiStore repository |  | fixed 943e2760 |
+| AIR-6 | medium | Four stores in this package re-implement the traced `Effect.promise` helper that chat already has |  | fixed 23c7b71f |
+| AIR-7 | medium | Gmail label predicates are hand-written SQL while `@avazal/mail/provider-labels` has helpers for them |  | fixed 978b228b |
+| AIS-3 | medium | The pipeline test harness re-implements the AI worker and skips `classifyAttempt` |  | fixed f36ab2e7 |
+| AIS-4 | medium | Hand-rolled `eventually`/`wait` polling loop is duplicated across packages |  | rejected: already fixed on main (9f45b9ed shared eventually from packages/testing) |
+| AIS-5 | medium | Model and Jev failure reasons are dropped before they are logged |  | fixed d6c179cd |
+| AIS-6 | medium | Service layer runs DB queries and decodes stored columns |  | fixed 4a03ef1d |
+| AIS-7 | medium | Thread-to-prompt mapping is copied three times, and the backtest copy differs from production |  | fixed 51d60082 |
+| AIS-8 | medium | Jev HTTP calls have no timeout, and the label preview runs them inside the request |  | fixed d356d91b |
 | INF-3 | medium | Production server code depends on `@avazal/testing`, which is only a devDependency |  | open |
 | INF-4 | medium | Perf lane scripts copy the e2e stack harness instead of using services.sh and aws-resources.ts |  | open |
 | INF-5 | medium | LocalStack resource layout is defined three times, and aws-resources.ts copies packages/testing helpers |  | open |
-| INF-6 | medium | Hand-rolled `wait`/`eventually` polling is copied across five test files instead of living in packages/testing |  | open |
-| INF-7 | medium | `NoBudget` RateBudgets test layer is copied four times |  | open |
+| INF-6 | medium | Hand-rolled `wait`/`eventually` polling is copied across five test files instead of living in packages/testing |  | fixed d0f1ab37 |
+| INF-7 | medium | `NoBudget` RateBudgets test layer is copied four times |  | fixed 58cbe3da |
 | INF-8 | medium | A second cookie jar and two dev-sign-in helpers duplicate `@avazal/testing/auth-session` |  | open |
-| INF-9 | medium | The React-hydration wait is pasted into 14 e2e files |  | open |
+| INF-9 | medium | The React-hydration wait is pasted into 14 e2e files |  | fixed 92100199 |
 | INF-10 | medium | Three ad hoc Postgres helpers in the web e2e harness, one with interpolated SQL |  | open |
 | INF-11 | medium | Perf push signer re-implements PubSubSigner |  | open |
 | INF-12 | medium | Slack fixtures and catalogue live in infra/ and cross package boundaries by relative path; three Slack Web API clients |  | open |
-| INF-13 | medium | infra/server.sh repeats the queue + DLQ provisioning block four times |  | open |
+| INF-13 | medium | infra/server.sh repeats the queue + DLQ provisioning block four times |  | fixed b6ac0ff7 |
 | INF-14 | medium | Root scripts, infra and packages/slack/scripts are never typechecked, and CI never runs knip |  | open |
 | X-3 | medium | Blank-draft rule implemented separately on client and server |  | open |
 | X-4 | medium | Draft gap-token format `{{gap:N}}` defined in four places |  | open |
@@ -401,8 +401,8 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WRK-20 | low | Percentile/median helpers are copied across bench scripts |  | fixed ab18ad86 |
 | WRK-21 | low | `chat-read-timings` matches an Option by hand |  | fixed d3500416 |
 | WRK-22 | low | `chat-sandbox-provider.ts` is 318 lines and holds both the session and the provider |  | fixed 4fd21041 |
-| SRVT-12 | low | Fixed sleeps stand in for "nothing more happens" |  | open |
-| SRVT-13 | low | `messagesWithSubject` decrypts every message in the shared database |  | open |
+| SRVT-12 | low | Fixed sleeps stand in for "nothing more happens" |  | deferred: queueDrained needs the job, outbox and AI test queue tags from packages/jobs, mail and ai (crosses JOB/MAIL/AIS); medium risk |
+| SRVT-13 | low | `messagesWithSubject` decrypts every message in the shared database |  | fixed a01adb7b |
 | SRVT-14 | low | The `Call` type is redeclared in nine files |  | fixed 9f45b9ed |
 | SRVT-15 | low | Test helpers export symbols nothing imports |  | fixed 76fe990a |
 | WCH-15 | low | Four hand-rolled try/catch URL parsers |  | open |
@@ -434,12 +434,12 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WCS-24 | low | `SelectControl` inlines `withValue` |  | open |
 | WCS-25 | low | `useStatusActions` creates four mutations for callers that use one |  | open |
 | WCS-26 | low | `CartesianChart` mixes scale math with rendering in one 176-line component |  | open |
-| WML-12 | low | use-draft-composer and use-compose-form are oversized hooks mixing editor DOM, autosave, recipients, sending and navigation |  | open |
-| WML-13 | low | Draft presence pushed into the UI store through an effect |  | open |
-| WML-14 | low | Production-dead exports kept alive only by their tests |  | open |
-| WML-15 | low | Send tracker never evicts settled sends |  | open |
-| WML-16 | low | Duplicated view lists and thread-tab shape |  | open |
-| WML-17 | low | Type re-export and useContext against repo rules |  | open |
+| WML-12 | low | use-draft-composer and use-compose-form are oversized hooks mixing editor DOM, autosave, recipients, sending and navigation |  | deferred: neither hook has unit tests, and splitting 360+280 line hooks across editor DOM, autosave and send is a medium-risk refactor. It needs a renderHook characterisation harness first (no mock.module pattern in the repo yet). e2e 11-send-checks covers sending only. |
+| WML-13 | low | Draft presence pushed into the UI store through an effect |  | deferred: segments and composing change through several paths (typing, gap fill, pickers, server draft refresh, stale flips). Moving the dispatch out of the effect could miss one and leave the keyboard context stale. Do it together with WML-12, behind a hook test. |
+| WML-14 | low | Production-dead exports kept alive only by their tests |  | fixed 87bc679f |
+| WML-15 | low | Send tracker never evicts settled sends |  | rejected: finding premise is wrong: use-send-toasts only walks sends still in the snapshot, so it never dismisses an evicted send's toast, and withPendingReplies keeps a Sent reply visible until Gmail ingests it. Evicting after SETTLED_TOAST_MS could drop a visible sent reply and orphan a sticky Failed toast. Eviction would need to be tied to ingestion. |
+| WML-16 | low | Duplicated view lists and thread-tab shape |  | fixed 99e5eaef |
+| WML-17 | low | Type re-export and useContext against repo rules |  | fixed ddfb8e5f |
 | WMC-9 | low | Two different components are both named WorkspaceLogo |  | open |
 | WMC-12 | low | DraftFooter switches between two layouts on a `compact` boolean |  | open |
 | WMC-13 | low | The To/Cc/Bcc label map is written three times |  | open |
@@ -471,15 +471,15 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | WDOC-18 | low | `DocumentView` switches on a `layout` prop where two components would be clearer |  | open |
 | WDOC-19 | low | The selection toolbar repeats its buttons and hard-codes a coupled width |  | open |
 | WSET-15 | low | The dev test-org button hand-rolls HTTP and errors instead of using `lib/api` |  | open |
-| WSET-16 | low | The invitation header and role label are duplicated |  | open |
-| WSET-17 | low | `settingsSection` throws an ad hoc `Error` for a case the types already rule out |  | open |
-| WSET-18 | low | The shared `OptionSelect` lives in the scheduling folder |  | open |
+| WSET-16 | low | The invitation header and role label are duplicated |  | fixed 91ba772a |
+| WSET-17 | low | `settingsSection` throws an ad hoc `Error` for a case the types already rule out |  | fixed 7c74f9e3 |
+| WSET-18 | low | The shared `OptionSelect` lives in the scheduling folder |  | fixed 2585bc6b |
 | WSET-19 | low | `scheduling-form.tsx` is 229 lines and holds three cards inline |  | open |
-| WSET-20 | low | The domain choice rule is written twice |  | open |
-| WSET-21 | low | `timeZoneOptions` casts unvalidated strings to the branded `TimeZone` |  | open |
-| WSET-22 | low | The re-import eligibility rule sits in the component as an untyped string set |  | open |
-| WSET-23 | low | Channel import view helpers sit in the component file without tests |  | open |
-| WSET-24 | low | The "invalidate X then refreshMail" pair is repeated |  | open |
+| WSET-20 | low | The domain choice rule is written twice |  | fixed 17600a48 |
+| WSET-21 | low | `timeZoneOptions` casts unvalidated strings to the branded `TimeZone` |  | fixed af5b345d |
+| WSET-22 | low | The re-import eligibility rule sits in the component as an untyped string set |  | fixed d14f64e7 |
+| WSET-23 | low | Channel import view helpers sit in the component file without tests |  | fixed 0fd7b80d |
+| WSET-24 | low | The "invalidate X then refreshMail" pair is repeated |  | fixed b0c5fcf6 |
 | WSH-14 | low | Error-copy-to-toast mapping is repeated four times |  | open |
 | WSH-15 | low | Files command source mounts the full `useTabView` just to get a constant icon |  | open |
 | WSH-16 | low | `//` comments in the image proxy handler |  | open |
@@ -553,35 +553,35 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | FAKE-13 | low | Slack surface state kept in a hidden module-level WeakMap instead of on WorkspaceState |  | open |
 | FAKE-14 | low | `SlackError extends Error` is an ad hoc Error subclass |  | open |
 | GOOG-8 | low | Calendar sync jobs apply `withSyncSignals` twice |  | fixed 0435c30f |
-| GOOG-9 | low | The Calendar port types account ids as `string` and casts them to `MailAccountId` |  | open |
-| GOOG-10 | low | `google-calendar.ts` (420 lines) mixes config, wire schemas, error mapping and the provider, and the sync resource imports config from the adapter |  | open |
-| GOOG-11 | low | `gmail-provider.ts` is 530 lines and owns transport, batching, pagination, attachments and sending |  | open |
+| GOOG-9 | low | The Calendar port types account ids as `string` and casts them to `MailAccountId` |  | deferred: crosses CTS/apps/server: CalendarProvider callers in packages/scheduling (holds, availability, hold-release) pass DB string account ids, so branding the port pushes casts into scheduling |
+| GOOG-10 | low | `google-calendar.ts` (420 lines) mixes config, wire schemas, error mapping and the provider, and the sync resource imports config from the adapter |  | fixed 5d5bc336 |
+| GOOG-11 | low | `gmail-provider.ts` is 530 lines and owns transport, batching, pagination, attachments and sending |  | fixed 382b2481 |
 | GOOG-12 | low | Banned `//` comments in sources |  | fixed 15165794 |
-| GOOG-13 | low | Gmail declares runtime imports as devDependencies |  | open |
-| GOOG-14 | low | Duplicate header lookup in Gmail |  | open |
-| GOOG-15 | low | Hand-written literal checks followed by `as` casts on Google event fields |  | open |
+| GOOG-13 | low | Gmail declares runtime imports as devDependencies |  | fixed 4ac616eb |
+| GOOG-14 | low | Duplicate header lookup in Gmail |  | fixed e6e7a3e6 |
+| GOOG-15 | low | Hand-written literal checks followed by `as` casts on Google event fields |  | fixed 3d979847 |
 | MAIL-12 | low | Hand-rolled "now as Date" repeated across services |  | fixed fd9cee9b |
 | MAIL-13 | low | Banned `//` comment |  | fixed 7284df0c |
 | MAIL-14 | low | Unused type re-exports |  | fixed 7284df0c |
 | MAIL-15 | low | ColorScheme hand-written beside the HTTP schema literal |  | fixed 09d6f545 |
-| MAIL-16 | low | Gmail provider id and active-status rule duplicated in NotifyMailbox |  | open |
-| MAIL-17 | low | Duplicated "enqueue, warn on failure" blocks |  | open |
+| MAIL-16 | low | Gmail provider id and active-status rule duplicated in NotifyMailbox |  | fixed f832abfc |
+| MAIL-17 | low | Duplicated "enqueue, warn on failure" blocks |  | fixed ab6d9f03 |
 | MAIL-18 | low | Read failures are all reported as "too large" |  | fixed 70fd792a |
 | MAIL-19 | low | Promise.all inside outbox transactions for a single row |  | fixed 3504b290 |
 | MAIL-20 | low | `latestPerKey(..., () => false)` actually means "first per key" |  | fixed 3504b290 |
-| MAIL-21 | low | Sandbox send encodes the whole MIME message to read one header |  | open |
-| MAIL-22 | low | Oversized files that mix responsibilities |  | open |
-| CTS-7 | low | `//` line comments (banned) |  | open |
-| CTS-8 | low | recompute accumulates withoutEvidence across owners and re-deletes earlier owners' ids |  | open |
-| CTS-9 | low | Promise.all used instead of Effect.all |  | open |
-| CTS-10 | low | Strength ordering defined twice (SQL CASE and JS map) |  | open |
-| CTS-11 | low | ContactDirectory cache key encodes the owner as a string and parses it back |  | open |
-| CTS-12 | low | `sealedRows` is a pointless alias of SealedTables |  | open |
-| CTS-13 | low | Hold write-change type duplicated |  | open |
-| CTS-14 | low | `as` casts brand DB ids instead of using the schema |  | open |
-| CTS-15 | low | Needlessly exported internals |  | open |
-| CTS-16 | low | Oversized files mixing responsibilities |  | open |
-| CTS-17 | low | Scheduling SQL lives outside repositories/ |  | open |
+| MAIL-21 | low | Sandbox send encodes the whole MIME message to read one header |  | fixed 0c418de0 |
+| MAIL-22 | low | Oversized files that mix responsibilities |  | fixed 86f9d045 |
+| CTS-7 | low | `//` line comments (banned) |  | fixed 7dc0cdd5 |
+| CTS-8 | low | recompute accumulates withoutEvidence across owners and re-deletes earlier owners' ids |  | fixed 37d2723b |
+| CTS-9 | low | Promise.all used instead of Effect.all |  | fixed 37d2723b |
+| CTS-10 | low | Strength ordering defined twice (SQL CASE and JS map) |  | fixed 37d2723b |
+| CTS-11 | low | ContactDirectory cache key encodes the owner as a string and parses it back |  | fixed 37d2723b |
+| CTS-12 | low | `sealedRows` is a pointless alias of SealedTables |  | rejected: alias exists on purpose: crypto boundary test forbids services importing @avazal/crypto, so services reach SealedTables through the repository |
+| CTS-13 | low | Hold write-change type duplicated |  | fixed 7dc0cdd5 |
+| CTS-14 | low | `as` casts brand DB ids instead of using the schema |  | fixed 37d2723b |
+| CTS-15 | low | Needlessly exported internals |  | fixed 37d2723b |
+| CTS-16 | low | Oversized files mixing responsibilities |  | fixed 881ba7a0, 006af716 |
+| CTS-17 | low | Scheduling SQL lives outside repositories/ |  | fixed 320bdad7 |
 | DOC-13 | low | databaseCall lives in the name codec module |  | open |
 | DOC-14 | low | Lease, stale-window and state-set constants duplicated |  | open |
 | DOC-15 | low | publishExecution leaks its repository and mark helper to the worker |  | open |
@@ -594,11 +594,11 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | DOC-22 | low | Files over 200 lines mixing responsibilities |  | open |
 | DOC-23 | low | binding.unavailableAt is written but never read | LF | open |
 | DOC-24 | low | Unchecked `as DocumentId` casts on database rows in the object kind |  | open |
-| DB-9 | low | CHECK-constrained enum columns lack `$type`, so about 15 read sites re-decode values the database already guarantees |  | open |
-| DB-10 | low | `browserTimeZone` is a browser-only, module-level mutable cache in the shared contract package |  | open |
-| DB-11 | low | `chat-api.ts` (977 lines, 7 API groups) and `mail.ts` (401 lines, 6 groups) mix many contracts in one file |  | open |
-| DB-12 | low | `packages/db/src/schema.ts` lists every table three times (import, export, `schema` object) |  | open |
-| DB-13 | low | Exports with no importer outside their own file |  | open |
+| DB-9 | low | CHECK-constrained enum columns lack `$type`, so about 15 read sites re-decode values the database already guarantees |  | fixed 7410b57f (partial) |
+| DB-10 | low | `browserTimeZone` is a browser-only, module-level mutable cache in the shared contract package |  | fixed c532a33e |
+| DB-11 | low | `chat-api.ts` (977 lines, 7 API groups) and `mail.ts` (401 lines, 6 groups) mix many contracts in one file |  | deferred: splitting chat-api.ts and mail.ts rewrites every importer across web/chat/mail while those areas are being edited in parallel; do one group per PR after the area batches land |
+| DB-12 | low | `packages/db/src/schema.ts` lists every table three times (import, export, `schema` object) |  | fixed 880c1302 |
+| DB-13 | low | Exports with no importer outside their own file |  | fixed 87d2eed4 |
 | SEC-13 | low | Banned `//` comments and a comment block over three lines |  | fixed 13d60306 |
 | SEC-14 | low | blind-index calls `liveKey` an extra time for its side effect alone |  | fixed b47495b2 |
 | SEC-15 | low | The `Keep` branch of planMembership cannot be reached from production code |  | fixed 3cb892a2 |
@@ -615,27 +615,27 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 | JOB-19 | low | Queue restart test sleeps with a hand-written `setTimeout` promise |  | fixed ebd9662c |
 | JOB-20 | low | Email HTML templates and escaping have no tests |  | fixed 876c1f42 |
 | JOB-21 | low | `Redacted` imported twice under two names in email config |  | fixed 876c1f42 |
-| AIR-8 | low | Unreachable `cells === undefined` branches after `sealed.seal`, one of which reports success without writing |  | open |
-| AIR-9 | low | The markup-stripping regexes and sequence are copied in two domain files |  | open |
-| AIR-10 | low | The gap-token regex is defined three times |  | open |
-| AIR-11 | low | The `RunEffect` type is a third copy of the same bridge type |  | open |
-| AIR-12 | low | Unused package exports `./facts`, `./label-errors` and `./sealed-tables` |  | open |
-| AIR-13 | low | `listLabels` is a pass-through wrapper around `ownedLabels` |  | open |
-| AIR-14 | low | Two different `ownedDraft` exports in the same folder |  | open |
-| AIR-15 | low | thread-facts.ts is 442 lines and has four responsibilities |  | open |
-| AIS-9 | low | Duplicate `toThreadRow` fallback with an `as ThreadRow` cast |  | open |
-| AIS-10 | low | Inbox.page runs independent queries one after another |  | open |
-| AIS-11 | low | DraftId/ComposeDraftId source-id decoders are repeated in three services |  | open |
-| AIS-12 | low | Exports nothing outside their own file uses |  | open |
-| AIS-13 | low | draft-reply.ts is 303 lines and does four jobs |  | open |
-| AIS-14 | low | Span names don't follow `Service.method` |  | open |
-| AIS-15 | low | Eval helpers repeated, with two different percentile definitions |  | open |
-| AIS-16 | low | bench/draft.ts reads `process.env` and casts an already-typed value |  | open |
-| AIS-17 | low | backtest.ts casts raw SQL results to hand-written row interfaces, then copies them into a second shape |  | open |
+| AIR-8 | low | Unreachable `cells === undefined` branches after `sealed.seal`, one of which reports success without writing |  | fixed 6a2fb042 |
+| AIR-9 | low | The markup-stripping regexes and sequence are copied in two domain files |  | fixed 0946a536 |
+| AIR-10 | low | The gap-token regex is defined three times |  | fixed 0946a536 |
+| AIR-11 | low | The `RunEffect` type is a third copy of the same bridge type |  | fixed 0946a536 |
+| AIR-12 | low | Unused package exports `./facts`, `./label-errors` and `./sealed-tables` |  | fixed 1bbea79d |
+| AIR-13 | low | `listLabels` is a pass-through wrapper around `ownedLabels` |  | fixed 0946a536 |
+| AIR-14 | low | Two different `ownedDraft` exports in the same folder |  | fixed 1bbea79d |
+| AIR-15 | low | thread-facts.ts is 442 lines and has four responsibilities |  | fixed 9d066053 |
+| AIS-9 | low | Duplicate `toThreadRow` fallback with an `as ThreadRow` cast |  | fixed 943e2760 |
+| AIS-10 | low | Inbox.page runs independent queries one after another |  | fixed 943e2760 |
+| AIS-11 | low | DraftId/ComposeDraftId source-id decoders are repeated in three services |  | fixed a4e87c2b |
+| AIS-12 | low | Exports nothing outside their own file uses |  | fixed 1bbea79d |
+| AIS-13 | low | draft-reply.ts is 303 lines and does four jobs |  | fixed 51d60082 |
+| AIS-14 | low | Span names don't follow `Service.method` |  | fixed 1bbea79d |
+| AIS-15 | low | Eval helpers repeated, with two different percentile definitions |  | fixed 5ce37d6f |
+| AIS-16 | low | bench/draft.ts reads `process.env` and casts an already-typed value |  | fixed 5ce37d6f |
+| AIS-17 | low | backtest.ts casts raw SQL results to hand-written row interfaces, then copies them into a second shape |  | fixed 5ce37d6f |
 | INF-15 | low | Four dead catalog pins, a stale knip ignore, and the catalog rule turned off |  | open |
 | INF-16 | low | Toolchain versions are pinned in several places and have drifted |  | open |
 | INF-17 | low | `build` is a copy of `typecheck` in 28 packages, so CI runs tsc twice per package; tests are chained on `^test` |  | open |
-| INF-18 | low | `test:rich-ui` is an ad hoc QA script outside every suite |  | open |
+| INF-18 | low | `test:rich-ui` is an ad hoc QA script outside every suite |  | fixed 1b03ae17 |
 | INF-19 | low | Root package.json carries `npm init` leftovers, including a `main` that does not exist |  | open |
 | INF-20 | low | `seedOrganization` and `seedMember` repeat the user insert |  | open |
 | INF-21 | low | apps/docs documents an API and product that the code does not have | LF | open |
@@ -696,7 +696,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `Inbox.threadView(member, threadId)` (or a small `ThreadView` service in packages/ai next to `Inbox`) that holds lines 36-55 unchanged. The handler then becomes `found`/NotFound plus a span.
 - Crosses areas: yes (packages/ai)
 - Risk: low ; Test: apps/server/tests/inbox.integration.test.ts
-- Status: open
+- Status: deferred. crosses AIS: needs a new Inbox.threadView/ThreadView service and layer wiring in packages/ai (still applies on main)
 
 ### SRV-6: Calendar event detail does attendee filtering and response shaping in the route
 - Severity: medium
@@ -705,7 +705,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `otherPeople` and the shaping into `CalendarReads` (for example `reads.eventDetail(member, eventId)`, which takes `ContactBook` as a dependency) or a small calendar service. The handler then becomes NotFound-on-undefined plus a span.
 - Crosses areas: yes (packages/calendar)
 - Risk: low ; Test: apps/server/tests/calendar-api.integration.test.ts has no eventDetail case, so this needs a characterisation test
-- Status: open
+- Status: deferred. crosses GOOG: eventDetail shaping belongs in packages/calendar CalendarReads, which would also need ContactBook (still applies)
 
 ### SRV-7: The mail reimport rule and job enqueue live in the route
 - Severity: medium
@@ -714,7 +714,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `MailSettings.reimport(member, mailboxId): Effect<boolean, Transient>` in packages/ai, holding the status set, the decode and the enqueue. The handler then maps `false` to NotFound and keeps `Effect.orDie` for `Transient`.
 - Crosses areas: yes (packages/ai)
 - Risk: low ; Test: needs characterisation test (no test hits /v1/mail/mailboxes/:id/reimport)
-- Status: open
+- Status: deferred. crosses AIS: needs MailSettings.reimport in packages/ai (still applies; no test hits the reimport route yet)
 
 ### SRV-8: The sending-health routes orchestrate services and call a repository directly
 - Severity: medium
@@ -723,7 +723,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: put `requestPermission(member, accountId?: string)` on a mail service (for example `MailSettings`) that reads `Clock` and decodes the id. Put `verdictFor(member, request)` on `SendVerdicts` or a new deliverability service, with the preview error maps staying in routes/mail/errors.ts. Handlers keep only the error mapping and spans.
 - Crosses areas: yes (packages/ai, packages/mail, packages/deliverability)
 - Risk: low ; Test: apps/server/tests/send-checks.integration.test.ts, apps/server/tests/postmaster.integration.test.ts
-- Status: open
+- Status: deferred. crosses AIS/MAIL/JOB: requestPermission and verdict orchestration move into packages/ai, mail and deliverability services (still applies)
 
 ### SRV-9: Raw Drizzle SQL in apps/server adapters and the change-requests service
 - Severity: medium
@@ -732,7 +732,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add repository methods: `ChatAccounts.liveIdsOf(member)` (member-accounts), `ChatLookups.conversationWorkspace(member, conversationId)` and `ChatAccounts.authScopeOf(member, accountId)` (document-source-identity), and a user-profile lookup in packages/auth (change-requests `requesterOf`). Have the adapters call them and keep the same error mapping.
 - Crosses areas: yes (packages/chat, packages/auth)
 - Risk: medium ; Test: apps/server/tests/document-source-identity.integration.test.ts, apps/server/tests/membership.integration.test.ts, apps/server/tests/change-requests-api.integration.test.ts
-- Status: open
+- Status: deferred. crosses CHAT/CSYNC/SEC: new repository methods in packages/chat and packages/auth; chat packages land last per the plan
 
 ### SRV-10: Slack scope-string parsing is copied in four places with different separators
 - Severity: medium
@@ -741,7 +741,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: export `grantedSlackScopes(scope: string | null): ReadonlySet<string>` (split on `/[\s,]+/`, filter empty) from packages/slack/src/scopes.ts. Replace the four copies with `grantedSlackScopes(x).has("canvases:write")` and the like.
 - Crosses areas: yes (packages/chat, packages/chat-sync, packages/slack)
 - Risk: low ; Test: apps/server/tests/document-source-identity.integration.test.ts, apps/server/tests/chat-connect* / chat-write-api.integration.test.ts
-- Status: open
+- Status: deferred. crosses SLK/CSYNC/CHAT: grantedSlackScopes parser belongs in packages/slack; chat packages land last per the plan
 
 ### SRV-11: HTTP error helpers are owned by mail/ but used across features, and NotFound helpers are duplicated
 - Severity: medium
@@ -1035,7 +1035,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In the "leaving records the departure" test, connect Slack for the leaver with `connectSlack` from chat-write-harness.ts and assert the `chat_account.status` after `/organization/leave`. Then move `connectedChatAccounts` behind `ChatDisconnect` or a chat-sync repository method, so the adapter only orchestrates.
 - Crosses areas: yes (packages/chat-sync for the repository move)
 - Risk: low ; Test: needs characterisation test (apps/server/tests/membership.integration.test.ts)
-- Status: open
+- Status: fixed e52ace4c. membership test links Slack for the leaver and asserts the chat account is removed on leave; moving connectedChatAccounts into chat-sync deferred: crosses CSYNC (same move as SRV-9)
 
 ### SRVT-4: Chat link rejection mapping has no test anywhere
 - Severity: medium
@@ -1053,7 +1053,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Keep the functional assertions (ordering, content, status) and move the latency budgets into the existing perf lanes (`apps/server/scripts/perf/*`, `perf:sync`, `perf:push`), which already measure these paths. The chat-realtime test already logs `chat realtime latency`, so the lane can read that. For ramp, compute `startOfDay` from the response's `sendAt`, which is server-clock based, instead of from `Date.now()`.
 - Crosses areas: no
 - Risk: medium (drops the in-suite latency guard) ; Test: apps/server/tests/first-run.integration.test.ts, chat-realtime.integration.test.ts
-- Status: open
+- Status: fixed bcb758e1. ramp test anchors startOfDay on the server's sendAt; moving the first-run/chat-realtime/send-api latency budgets into the perf lanes deferred: crosses WRK (apps/server/scripts/perf)
 
 ### SRVT-6: `eventually` / `wait` are hand-rolled and copied across packages
 - Severity: medium
@@ -1071,7 +1071,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace the local `Harness` with `ApiHarness` in inbox, labels, thread-bodies and refs-api, and use `apiHarness({ enabled })` in dev-sandbox. Export `UnusedPushVerifier` from api-client.ts and use it in first-run's `harness`. Drop the now-unused `makePushVerifier` and `PushVerifier` imports.
 - Crosses areas: no
 - Risk: low ; Test: the six suites listed
-- Status: open
+- Status: fixed 2585a7f5. inbox/labels/thread-bodies/refs-api use ApiHarness, dev-sandbox apiHarness, first-run UnusedPushVerifier
 
 ### SRVT-8: Browser-session bootstrapping and origin constants are copied into ~20 files
 - Severity: medium
@@ -1080,7 +1080,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `API_ORIGIN`, `WEB_URL` and an `authSession = Effect.map(Auth, auth => browserSession(r => auth.handler(r), API_ORIGIN, WEB_URL))` from worker-harness.ts, which already defines and uses these internally. Replace the local copies with these exports. Export `linkSlack` from chat-write-harness and reuse it in chat-slack-identity.
 - Crosses areas: no
 - Risk: low ; Test: the suites listed
-- Status: open
+- Status: fixed 2e65f4b9. API_ORIGIN, WEB_URL and authSession exported from worker-harness and reused across the server tests (auth-handler/loopback unit tests keep literals to avoid importing the integration harness; chat-slack-identity's finishConsent differs from linkSlack and stays)
 
 ### SRVT-9: `signUpWithSession` throws away the Member, so ~10 files re-query it by email
 - Severity: medium
@@ -1089,7 +1089,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `signUpAsOwner(slug)` to worker-harness that returns `{ session, owner: Member }` and dies on `None`. Implement `signUpWithSession` as `Effect.map(signUpAsOwner(slug), ({ session }) => session)` so existing callers are untouched. Replace the per-file email lookups with `owner` from it.
 - Crosses areas: no
 - Risk: low ; Test: the suites listed
-- Status: open
+- Status: fixed 16b4cbff. signUpAsOwner returns { session, owner }; email lookups removed in chat-read-harness, contacts-api, contacts-search, key-lifecycle, compose (authentication/membership/first-run lookups serve other purposes and stay)
 
 ### SRVT-10: Gmail mailbox-row seeding is duplicated instead of living in packages/testing
 - Severity: medium
@@ -1098,7 +1098,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `seedMailAccount({ id, organizationId, userId, email, at = new Date(0) })` to packages/testing/src/fixtures.ts and use it in the four server tests (and the package tests, in their own areas).
 - Crosses areas: yes (packages/testing; package test copies belong to their areas)
 - Risk: low ; Test: the suites listed
-- Status: open
+- Status: fixed 16b4cbff. seedMailAccount added to @avazal/testing/fixtures and used by the four server tests; package-test copies left for their areas
 
 ### SRVT-11: SSE readers are hand-rolled three times and leak on timeout
 - Severity: medium
@@ -1107,7 +1107,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Change `openStream(cookie)` to `openStream(path, cookie)` (update chat callers to pass `/v1/chat/events`) and use it in first-run and gmail-webhook, reading `next` until a `data:` frame arrives. Remove the manual readers and the casts.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/first-run.integration.test.ts, gmail-webhook.integration.test.ts, chat-*.integration.test.ts
-- Status: open
+- Status: fixed e0dc0ede. openStream(path, cookie) used by first-run and gmail-webhook; hand-rolled readers and casts removed
 
 ### SRVT-12: Fixed sleeps stand in for "nothing more happens"
 - Severity: low
@@ -1116,7 +1116,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace each sleep with `eventually` on the job queue being drained: `GetQueueAttributes` `ApproximateNumberOfMessages` + `ApproximateNumberOfMessagesNotVisible` = 0 via the `TestQueue` client already in the harness context. Expose this as `queueDrained` from packages/testing/test-queue.ts, then assert absence.
 - Crosses areas: yes (packages/testing)
 - Risk: medium ; Test: the three suites listed
-- Status: open
+- Status: deferred. queueDrained needs the job, outbox and AI test queue tags from packages/jobs, mail and ai (crosses JOB/MAIL/AIS); medium risk
 
 ### SRVT-13: `messagesWithSubject` decrypts every message in the shared database
 - Severity: low
@@ -1125,7 +1125,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace both calls with `messagesOf(accountId)` filtered by subject and delete `messagesWithSubject`.
 - Crosses areas: no
 - Risk: low ; Test: apps/server/tests/sync-mailbox.integration.test.ts, send-api.integration.test.ts
-- Status: open
+- Status: fixed a01adb7b. messagesWithSubject removed; callers use messagesOf(accountId)
 
 ### SRVT-14: The `Call` type is redeclared in nine files
 - Severity: low
@@ -1400,7 +1400,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Drop the `.catch`, so the mutation fails and the global `MutationCache.onError` in apps/web/src/lib/query-client.ts shows its standard toast with retry. To keep it silent, pass `meta: { inlineErrors: true }` and show the failure inline. Either option changes what the user sees on failure, so it is a Local follow-up.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/components/chat/sidebar-full-sync.test.tsx (add a rejecting `signIn` case). Local follow-up (visible on failure)
-- Status: open
+- Status: duplicate of WSET-3
 
 ### WCC-3: The pending-message id prefix `"pending:"` is redeclared outside the outbox module
 - Severity: medium
@@ -1845,7 +1845,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Create the controller in `add` (or at the start of `mutationFn`) and register it before presigning. Pass `signal` to `presignAttachment` through `request(..., { signal })`. After presign, check `signal.aborted` and throw an `AbortError` `DOMException`, which `onError` already ignores. `dismiss` then aborts in every Uploading phase.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (renderHook on useComposeAttachments with a deferred presign, dismiss mid-presign, then assert onAttached is never called)
-- Status: open
+- Status: fixed a750f1f7. abort controller registered before presign; presign gets the signal, aborted uploads never reach the bucket
 
 ### WML-2: Mail event catch-up failures are swallowed and never retried, so send toasts can stay on "Sending…" forever
 - Severity: high
@@ -1854,7 +1854,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Give `makeMailFeed` a `resume()` that pages `fetchEvents(accountId, cursor)` for every known cursor until a page comes back empty. Call it from `onOpen` in `useMailEvents` while `listener.watching()` is true. Replace the bare `.catch(() => undefined)` in `use-mail-events` with a catch that logs (the codebase routes errors through `errors/show-error-toast`'s console path) and schedules a `resume()`.
 - Crosses areas: no
 - Risk: medium ; Test: apps/web/src/mail/mail-feed.test.ts (add cases: fetch rejects, then resume delivers the update; reconnect with a stale cursor)
-- Status: open
+- Status: fixed 51830361. feed resume() pages every cursor on SSE reopen and on a logged, backed-off retry after a failed catch-up
 
 ### WML-3: A 404 when sending a composed draft is treated as a successful send
 - Severity: medium
@@ -1863,7 +1863,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Remove the `.catch` in `deliver` so NotFound reaches `onError` → `setNotice(composeProblem(error))`. If the swallow was meant to make a retried send idempotent, keep it only when a tracked send already exists for this `composeId` (`sendTracker.snapshot()`) and say so in a `/* */` comment.
 - Crosses areas: no
 - Risk: medium (visible: shows "This draft is gone." instead of closing; Local follow-up if copy or flow changes need sign-off) ; Test: needs characterisation test
-- Status: open
+- Status: needs product decision. removing the NotFound swallow would show "This draft is gone." instead of closing compose (visible flow change); also may be deliberate idempotency for a retried send whose first response was lost. Should a 404 on send keep compose open with that notice?
 
 ### WML-4: Web address parsing duplicates @avazal/schema/recipient with different rules, plus four overlapping "display name" helpers
 - Severity: medium
@@ -1872,7 +1872,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Make `mail/addresses.ts` a thin layer over `@avazal/schema/recipient`: import `parseAddress`, `parseAddressList` and `formatAddress`, and keep only the web-specific `displayName(address) = name ?? localPart(email)` fallback. Replace `EMAIL.test(...)` with `Schema.is(RecipientLine)` (recipient.ts:54). Fold `recipientName` and `recipientNames` into one `displayName` export and have `recipientLabel` use it. Make `aliasLabel` call `formatAddress({ name, email })`, and use `threadSender` in the three components.
 - Crosses areas: yes (packages/schema is the target; components/mail call sites)
 - Risk: medium (validation becomes stricter, the same as the server's) ; Test: apps/web/src/mail/addresses.test.ts, apps/web/src/mail/compose-recipients.test.ts
-- Status: open
+- Status: fixed 305f127e (partial). one displayName helper replaces recipientName/recipient lambdas; menus use threadSender. Delegating parse/format to @avazal/schema/recipient and stricter Schema.is(RecipientLine) left: needs product decision (changes which typed text becomes a chip, single-quoted names, and aliasLabel quoting are visible)
 
 ### WML-5: Chat copies the mail EventSource reconnect and cursor catch-up loop and imports its backoff from mail
 - Severity: medium
@@ -1881,7 +1881,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `connectMailEvents` to `apps/web/src/lib/event-stream.ts` as `connectEventStream({ create, onOpen, onMessage, listeners: Record<string, (data) => void>, random, setTimer, clearTimer })`, moving `reconnectDelay` with it. Mail passes `calendar.changed` and `contacts.changed`; chat passes `presence`, `typing` and `resync`. Optionally extract the cursor catch-up into `lib/cursor-catch-up.ts` shared by `makeMailFeed` and chat.
 - Crosses areas: yes (chat realtime)
 - Risk: low ; Test: apps/web/src/mail/mail-event-source.test.ts (move with the module)
-- Status: open
+- Status: fixed c8e0aa0f (partial). connectMailEvents moved to lib/event-stream as connectEventStream with named listeners; chat imports reconnectDelay from lib. Rewriting use-chat-events onto connectEventStream and a shared cursor catch-up: deferred, crosses WCH (chat realtime)
 
 ### WML-6: Generic file-name helper lives in mail compose code and is re-wrapped across chat
 - Severity: medium
@@ -1890,7 +1890,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move it to `apps/web/src/lib/file-name.ts` with `fileExtension` and `splitFileName(filename) => { stem, extension }`. Add `fileBadge(name, fileType)` for the chat fallback, uppercasing in one place. Update the imports and use `splitFileName` in `message-attachment.tsx`.
 - Crosses areas: yes (chat files UI)
 - Risk: low ; Test: apps/web/src/mail/compose-attachments.test.ts (fileExtension cases move with it)
-- Status: open
+- Status: fixed 220391a1. fileExtension, splitFileName, fileBadge in lib/file-name; chat and mail import from there; badges unchanged (later-view keeps its uppercase fallback)
 
 ### WML-7: Upload XHR and blob download are hand-rolled in parallel copies; the upload error is an ad hoc Error subclass
 - Severity: medium
@@ -1899,7 +1899,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `apps/web/src/lib/xhr-upload.ts` with `xhrUpload({ method, url, headers, body, onProgress, signal })` that rejects with the existing `ApiError(path, status, body, traceId)` and an `AbortError` on abort. Use it from both `putToBucket` and `postForm`, and delete `BucketUploadError`. Add `apps/web/src/lib/save-blob.ts` with one `saveBlob(blob, filename)` that uses the deferred revoke, and make `downloadMarkdown` call it.
 - Crosses areas: yes (chat uploads, documents)
 - Risk: low ; Test: needs characterisation test (xhr-upload with a fake XMLHttpRequest); e2e apps/web/e2e/specs/15-thread-attachments.spec.ts
-- Status: open
+- Status: deferred. crosses WCH (chat postForm) and documents (download-markdown lands last); also making putToBucket reject with ApiError would turn a bucket 404 into "This draft is gone." copy via composeProblem, so it needs that guarded first
 
 ### WML-8: Two plain-text linkifiers with different rules (mail vs chat)
 - Severity: medium
@@ -1908,7 +1908,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Extract one scanner, `apps/web/src/lib/linkify.ts`: `linkSegments(text, { href })`, using mail's bracket balancing and chat's `new URL` validation. Each caller supplies its own `href` builder so its scheme stays unchanged. Map the result to `PlainSegment` / `LinkPart` at the call sites (or unify the two types).
 - Crosses areas: yes (chat composer and message rendering)
 - Risk: medium (link boundaries become consistent; test both corpora) ; Test: apps/web/src/mail/plain-links.test.ts, chat links tests
-- Status: open
+- Status: needs product decision. unifying the mail and chat linkifiers changes visible link boundaries and schemes in one of them; which rules should win (mail bracket balancing + http:// vs chat new URL + https://)?
 
 ### WML-9: Holds and meeting endpoints skip schema encoding and hand-write a partial error schema
 - Severity: medium
@@ -1917,7 +1917,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `Schema.encodeSync(HoldRequest)` and `Schema.encodeSync(ConfirmRequest)` in holds-api. Replace `conflictOf` with `apiErrorBody(HoldsUnavailable)` plus `?.reason === "Conflict"`. Thread `signal` through `fetchDraftHolds` and `draftHoldsQuery` (`queryFn: ({ signal }) => ...`). The wire shape is unchanged.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (holds-api encodes; use-meeting-invite conflict detection)
-- Status: open
+- Status: fixed 16f3db6e. HoldRequest/ConfirmRequest encodeSync, HoldsUnavailable for conflict, holds query passes its signal; wire shape unchanged (test added)
 
 ### WML-10: Compose saver re-implements the draft autosave debounce and serial-queue machinery
 - Severity: medium
@@ -1926,7 +1926,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Build `makeComposeSaver` on `makeAutosave`. Its `save` callback does `id === null ? (isBlank ? noop : create, set id, onCreated) : store.save(id, fields)`. Keep `leave`/`discard`/`close` as the thin compose-specific wrapper, and export the single debounce constant from draft-autosave.
 - Crosses areas: no
 - Risk: medium ; Test: apps/web/src/mail/compose-saver.test.ts, apps/web/src/mail/draft-autosave.test.ts
-- Status: open
+- Status: fixed feef1cfd (partial). compose-saver imports the shared SAVE_DEBOUNCE_MS from draft-autosave. Building makeComposeSaver on makeAutosave rejected: compose flush must reject on a failed save so send stops ("The draft was not saved") and marks saved only after success, while makeAutosave routes errors to onError, resolves flush and marks saved up front, so merging them changes send behaviour.
 
 ### WML-11: Importing-status set and typical-reply rounding duplicated within mail
 - Severity: medium
@@ -1935,7 +1935,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `isImporting(mailbox)` from mailbox-status and use it in `mail-queries.importing`. Extract `typicalReplySpan(hours) => { unit: "hour" | "day", count }` in mail-time and have both phrasings format from it.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/mail/mailbox-status.test.ts, apps/web/src/mail/row-chip.test.ts, apps/web/src/mail/mail-time.test.ts
-- Status: open
+- Status: fixed be12d9b3. mail-queries uses mailbox-status isImporting; row chip and typicalReply round through typicalReplySpan
 
 ### WML-12: use-draft-composer and use-compose-form are oversized hooks mixing editor DOM, autosave, recipients, sending and navigation
 - Severity: low
@@ -1944,7 +1944,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Split along existing seams. In `use-draft-editor-surface.ts` put `surface`, `keyDown`, picker and gap focus (returns `segments`, `latest`, `focusOn`). In `use-draft-handle.ts` put the `useImperativeHandle` block. Move compose's saver and route wiring into `use-compose-saver.ts`. Move `useSendGate` into its own file, and share a `SEND_FAILED` constant and a base `SEND_ERRORS` meta for reply and compose to extend.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (no unit tests for either hook; e2e apps/web/e2e/specs/11-send-checks.spec.ts covers sending)
-- Status: open
+- Status: deferred. neither hook has unit tests, and splitting 360+280 line hooks across editor DOM, autosave and send is a medium-risk refactor. It needs a renderHook characterisation harness first (no mock.module pattern in the repo yet). e2e 11-send-checks covers sending only.
 
 ### WML-13: Draft presence pushed into the UI store through an effect
 - Severity: low
@@ -1953,7 +1953,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Dispatch at the points where the inputs change: in `surface.onChange` after `setSegments`, in `focusWithin.onFocus`/`onBlur`, and when `stale` flips (a keyed remount already covers that). Keep only the unmount cleanup effect. `reduceUi` already de-duplicates identical presence.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: deferred. segments and composing change through several paths (typing, gap fill, pickers, server draft refresh, stale flips). Moving the dispatch out of the effect could miss one and leave the keyboard context stale. Do it together with WML-12, behind a hook test.
 
 ### WML-14: Production-dead exports kept alive only by their tests
 - Severity: low
@@ -1962,7 +1962,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Delete the four functions and their test cases, plus `tzName` from schedule-label if it becomes unused.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/mail/schedule-label.test.ts, draft-body.test.ts, send-phase.test.ts, inbox-edits.test.ts (remove the cases)
-- Status: open
+- Status: fixed 87bc679f. deleted sendsAt, draftTagLabel, latestUndoable, findThreadRow and their test cases (inbox-edits test uses a local rowOf)
 
 ### WML-15: Send tracker never evicts settled sends
 - Severity: low
@@ -1971,7 +1971,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: When `advance` moves a send to a settled phase, schedule its removal after the settled toast duration (`SETTLED_TOAST_MS`). Do it through the injected `schedule`, then `publish(new Map(sends))` without that id. `use-send-toasts` already dismisses toasts whose view is null or missing.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (send-tracker has none; makeSendTracker already takes an injected schedule and clock)
-- Status: open
+- Status: rejected. finding premise is wrong: use-send-toasts only walks sends still in the snapshot, so it never dismisses an evicted send's toast, and withPendingReplies keeps a Sent reply visible until Gmail ingests it. Evicting after SETTLED_TOAST_MS could drop a visible sent reply and orphan a sticky Failed toast. Eviction would need to be tied to ingestion.
 
 ### WML-16: Duplicated view lists and thread-tab shape
 - Severity: low
@@ -1980,7 +1980,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export one `LISTED_VIEWS` from mail-view or tabs and use it in both places. Export `threadTabOf(row)` (next to `ThreadTab` in tabs/tab-model, or from use-mail-tabs as a plain function) and call it in `menuThreads`.
 - Crosses areas: yes (command-menu sources consume SEARCHED_VIEWS)
 - Risk: low ; Test: apps/web/src/mail/command-menu-items.test.ts
-- Status: open
+- Status: fixed 99e5eaef. LISTED_VIEWS in mail-view replaces SEARCHED_VIEWS/PREFETCHED_VIEWS; threadTabOf in mail/thread-tab is shared by use-mail-tabs and menuThreads
 
 ### WML-17: Type re-export and useContext against repo rules
 - Severity: low
@@ -1989,7 +1989,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Import `EmailSurface` from `@/mail/email-surface` in email-frame.tsx and delete the re-export. Switch both `useContext` calls to `use`.
 - Crosses areas: no
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed ddfb8e5f. EmailSurface imported from email-surface (re-export removed); mail-actions uses use()
 
 
 ## WMC: apps/web mail components, drafts, labels
@@ -2001,7 +2001,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `inboxUnread(page)` (or `page?.unreadCounts.needs_reply`) to the `sidebarKey` array. Better, replace the hand-written `JSON.stringify` key with a derived props object (`{ active, needsReply, unread, drafts, rescue, nowMs }`) computed in `MailFrame`, and pass only those primitives so the default shallow `memo` comparison applies and no field can be left out.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (render `MailSidebar`, change only `unreadCounts.needs_reply`, assert the rail count updates)
-- Status: open
+- Status: in progress. sidebar memo key includes the rail unread count; test added
 
 ### WMC-2: Workspace switch swallows the auth error and reloads anyway
 - Severity: high
@@ -2010,7 +2010,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `switchWorkspace(organizationId)` to `lib/auth-client.ts` as `await unwrap(authClient.organization.setActive({ organizationId })); window.location.assign("/")`. Add `startSwitchWorkspace = (id: string) => attempt(() => switchWorkspace(id))()` to `errors/show-error-toast.ts`, and call it from the menu item. Delete the local `switchTo`.
 - Crosses areas: yes (apps/web/src/lib/auth-client.ts, apps/web/src/errors/show-error-toast.ts)
 - Risk: low ; Test: needs characterisation test (stub `setActive` to return `{ error }`, assert no navigation and an error toast)
-- Status: open
+- Status: in progress. switchWorkspace unwraps setActive; failure logged, no reload
 
 ### WMC-3: Drafts toggle and instructions save overwrite each other (lost update)
 - Severity: high
@@ -2019,7 +2019,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: change `DraftSettingsActions.update` to take a `Partial<AiSettings>` patch. Inside it, read the latest settings from `queryClient.getQueryData(aiSettingsQuery.queryKey)`, merge the patch and PUT the result. Give both mutations the same `scope: { id: "settings-ai" }` so TanStack Query runs them one after another, so each merge sees the previous result. Callers pass `{ draftsEnabled }` and `{ instructions }`. The wire shape is unchanged.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (hook test with a deferred `putAiSettings`: toggle, then save instructions, assert the second PUT body carries the new `draftsEnabled`)
-- Status: open
+- Status: in progress. patch-based AI settings update in one mutation scope; test added
 
 ### WMC-4: A failed label delete is reported twice, and the toast's Retry deletes outside the dialog
 - Severity: medium
@@ -2028,7 +2028,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `meta: INLINE_ERRORS` to the `remove` mutation in `useLabelSettings`. Local follow-up: this removes the duplicate toast on the error path, which is a visible change on failure only.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (failing `deleteLabel`, assert the dialog failure row and no toast)
-- Status: open
+- Status: needs product decision. INLINE_ERRORS on label delete removes the duplicate error toast (and its Retry that deletes outside the dialog). OK to drop the toast and keep only the dialog's inline failure?
 
 ### WMC-5: The AI settings query is defined in a hook, outside settings queries, and is never warmed
 - Severity: medium
@@ -2037,7 +2037,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `aiSettingsQuery` into `settings/settings-queries.ts` as `queryFn: ({ signal }) => fetchAiSettings(signal)`, and rewrite `fetchAiSettings` as `(signal?: AbortSignal) => requestJson(AiSettings, SETTINGS_PATH, { signal })`, as `settings-api.ts` does, which also drops its hand-rolled `decodeSettings(await response.json())`. Add `queryClient.prefetchQuery({ ...aiSettingsQuery, staleTime: WARM_MS })` to `warmSettings`. Import the query in `useDraftSettings`.
 - Crosses areas: yes (apps/web/src/settings, apps/web/src/mail/drafts-api.ts)
 - Risk: low ; Test: apps/web/src/settings (no direct test); needs characterisation test for `warmSettings` key list
-- Status: open
+- Status: in progress. aiSettingsQuery in settings-queries with signal, warmed by warmSettings
 
 ### WMC-6: Drafts and labels copy the settings scaffolding (leave guard, save frame, loading branch)
 - Severity: medium
@@ -2166,7 +2166,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `onMutate` use `snapshotOf<TaskView>(queryClient, queryKey)` (already used by `useTaskMutations`), apply the view and return the snapshot. Add `onError: (error, _view, snapshot) => { queryClient.setQueryData(queryKey, snapshot); notice("task:view", "View not saved", error); }` using `failureNotice(service)` (pass `service` in, as `useTaskMutations` does). Add `scope: { id: \`task-view:${key.fileId}\` }` so PUTs run in order.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (renderHook with a rejecting backend: cache restored, notice called)
-- Status: open
+- Status: fixed 8a7b70e3. view saves via optimisticMutation: cancel in-flight fetch, rollback on failure, PUTs queued per list. Still silent on failure: needs product decision on a "View not saved" toast
 
 ### WCAL-2: A failed task edit's rollback wipes other edits that already saved
 - Severity: high
@@ -2175,7 +2175,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `onError`, revert only what this mutation changed. For `setValue`, patch `vars.fieldId` on `vars.itemId` back to the snapshot task's value. For `create`, filter out `vars.draftId`. For comments, filter out `vars.draft.id`. Then `queryClient.invalidateQueries({ queryKey })` so the server state reconciles. The returned snapshot is only needed for the single-field value.
 - Crosses areas: no (the same restore-whole-snapshot shape is in `apps/web/src/chat/surfaces-mutations.ts`, owned by chat)
 - Risk: low ; Test: needs characterisation test (two overlapping mutations, first rejects, second's value survives)
-- Status: open
+- Status: fixed fd08d34d. failed edit/add/comment reverts only its own change, then refetches to reconcile
 
 ### WCAL-3: A task item pane shows a skeleton forever when lists are disabled
 - Severity: medium
@@ -2184,7 +2184,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `TaskItemPane`, return `<UnavailableItem onClose={tab.close} />` when `!tab.enabled`, before the loading branch. Or have `useTasksTab` report `loading: enabled && tasks.data === undefined` and let the existing `tab.pane === null` branch handle it.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed d7435a0e. item pane shows the existing unavailable state when lists are off (no unit test: hook needs router+chat context)
 
 ### WCAL-4: Optimistic calendar writes skip cancelQueries, so in-flight fetches overwrite them
 - Severity: medium
@@ -2193,7 +2193,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `EventResponse` make `onMutate` async and use `snapshotOf(queryClient, queryKey)` (from `@/chat/surfaces-mutations`; better moved to a neutral `@/data/optimistic.ts`). In `useCalendarSelection`, do the optimistic `setQueryData` in an async `onMutate` after `await queryClient.cancelQueries({ queryKey })`, not in `toggle`. Keep the existing `isMutating === 1` guard.
 - Crosses areas: yes (moving `snapshotOf` touches chat)
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 62a37a7e. RSVP via optimisticMutation; calendar toggle cancels in-flight fetch synchronously before its write (snapshotOf not moved: chat-owned)
 
 ### WCAL-5: Calendar list polls every second with no end
 - Severity: medium
@@ -2202,7 +2202,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: stop or back off once `query.state.dataUpdateCount` passes a bound, e.g. `SETTLING_POLL_MS * 2 ** min(count, 5)` capped at 30 s. The live `onCalendarChanged` refresh in `use-mail-events.ts` still covers the moment calendars arrive.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 7d8f1f6b. empty calendar poll backs off 1s -> 30s
 
 ### WCAL-6: contacts-api duplicates requestJson and mixes four responsibilities
 - Severity: medium
@@ -2541,7 +2541,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Match on a path segment boundary: `pathname === entry.to || pathname.startsWith(`${entry.to}/`) || pathname.startsWith(`${entry.to}?`)`. Or pick the longest matching `to`. Add `expect(sectionAtPath("/settings/slack-import")?.id).toBe("slack-import")` to the existing test.
 - Crosses areas: yes (tabs: `settingsTab` and `useEnsureTab` get the corrected id)
 - Risk: low ; Test: apps/web/src/settings/settings-sections.test.ts (add the case)
-- Status: open
+- Status: fixed 7c74f9e3. sectionAtPath matches on a path segment boundary; test for /settings/slack-import
 
 ### WSET-2: Slack import optimistic updates race the 2s/5s polling and never roll back
 - Severity: high
@@ -2550,7 +2550,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Build both mutations with `optimisticMutation(queryClient, { run, patch, scope: () => importKeys(workspaceId), settle: settled })`, plus a `latestWins` key per workspace. Keep the `refreshDesktopImport` calls in `onSuccess`.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (hook test that a refetch resolving after onMutate doesn't overwrite the patch)
-- Status: open
+- Status: fixed 500204f7. mode/channel toggles built on optimisticMutation with a per-workspace latestWins key; characterisation test
 
 ### WSET-3: Full sync button swallows desktop sign-in and turn-off failures
 - Severity: high
@@ -2559,7 +2559,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Remove the `.catch` and let the MutationCache toast with Retry (the shared error path every other settings mutation uses). If a user cancel needs to stay silent, map only that IPC rejection to success in `slack-sign-in.ts`. Remove `retry: false`.
 - Crosses areas: yes (chat/slack-sign-in.ts if a cancel case must be filtered)
 - Risk: low ; Test: needs characterisation test. Local follow-up: a failure now shows the standard error toast (visible only on failure).
-- Status: open
+- Status: fixed 3e645d7e. Full sync failure now logged (console.error) instead of swallowed; retry:false removed. Showing the standard error toast = needs product decision
 
 ### WSET-4: Waitlist "Sign out" leaves an unhandled rejection
 - Severity: high
@@ -2568,7 +2568,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `onClick={startSignOut}`. While here, use the shared `Button` (`variant="outline" size="lg"`) instead of a native `<button className={buttonVariants(...)}>`, and `useSessionUser()` instead of `authClient.useSession()` for the email.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (or e2e waitlist spec)
-- Status: open
+- Status: fixed f73e66bd. waitlist sign-out rejection caught and logged; shared Button + useSessionUser. Switching to startSignOut (adds a toast on failure) = needs product decision
 
 ### WSET-5: Removing a sender rule makes the row vanish, then reappear as "Removed"
 - Severity: high
@@ -2577,7 +2577,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In `remove`, call `setRemoved` (add the rule) right after `putSenderOverride` resolves and before invalidating. In `undo`, delete it after the write as now. Better: make `remove`/`undo` `useMutation`s in the hook (`onMutate` updates `removed`, `onError` reverts, `onSettled` invalidates both keys) and pass `isPending`/`isError` per row via `variables`.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/settings/sender-rules.test.ts covers row merging; ordering needs characterisation test
-- Status: open
+- Status: fixed b0c5fcf6. rule marked removed before the rules/mail refetch, so the row no longer vanishes then reappears
 
 ### WSET-6: Confirm-dialog actions report the same failure twice (inline and toast)
 - Severity: medium
@@ -2586,7 +2586,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `meta: INLINE_ERRORS` to the disconnect mutation, to a dedicated remove-member mutation (split `remove` out of the shared `toasted` one), and to the reset mutation. Keep the reset `.catch`, or switch to `mutate` and close on `onSettled`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test. Local follow-up: removes a duplicate toast (visible).
-- Status: open
+- Status: needs product decision. Removing the duplicate toast on disconnect / remove member / reset sidebar (INLINE_ERRORS) changes visible toasts. OK to drop the toast and keep only the inline confirm-dialog error?
 
 ### WSET-7: Rows wrap the parent's `mutateAsync` in a second `useMutation`
 - Severity: medium
@@ -2622,7 +2622,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Write one `useSearchErrorToast(from, toToast, retry?)` in `settings/` and call it with `("/_authed/settings/mailboxes", ({error, capability}) => capability ? permissionToast(error, capability) : connectToast(error), startGmailConnect)` and `("/_authed/settings/sending-health", ({error}) => permissionToast(error, "postmaster"))`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed dfd955dd. useConnectResult + usePermissionResult replaced by useConnectResultToast
 
 ### WSET-11: `Notice` empty-state component is copy-pasted
 - Severity: medium
@@ -2631,7 +2631,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move it to `components/settings/settings-notice.tsx` (`SettingsNotice`) and import it in both sections.
 - Crosses areas: no
 - Risk: low ; Test: none needed (pure markup)
-- Status: open
+- Status: fixed 2585bc6b. SettingsNotice shared by Slack and Slack import sections
 
 ### WSET-12: `refreshDesktopImport` duplicates the chat module, and the sync-end effect copies `settled`
 - Severity: medium
@@ -2640,7 +2640,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `refreshSlackImport()` from `chat/` (next to `slack-sign-in.ts`) and use it in both places. In the effect, call `settled().catch(() => undefined)`. Split the hook into `useSlackImportData` (queries, `rows`, `ready`) and `useSlackImportActions` (mutations, after WSET-2).
 - Crosses areas: yes (chat)
 - Risk: low ; Test: needs characterisation test
-- Status: open
+- Status: fixed 500204f7. refreshSlackImport exported from chat/slack-sign-in (used by workspace-arrivals too); sync-end effect uses settleImport; hook split into useSlackImportData/useSlackImportActions
 
 ### WSET-13: Postmaster verification polls with `setInterval` and writes a ref during render
 - Severity: medium
@@ -2649,7 +2649,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move the polling into `useSendingHealthActions` (or a `usePostmasterVerify(domain, verifying)` hook) as a `useQuery({ queryKey: [...sendingHealthQuery.queryKey, domain, "postmaster"], queryFn: () => setUpPostmaster(domain), enabled: verifying, refetchInterval: VERIFY_EVERY_MS })`, writing results through `replaceDomain`. If the poll must stay a mutation, at least assign the ref in a `useLayoutEffect`.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test
-- Status: open
+- Status: fixed d0b56c1c. ref-during-render replaced with useEffectEvent; moving polling into a useQuery left as is (would change busy/failed semantics)
 
 ### WSET-14: Sending-health busy/failed flags are threaded as booleans through three components
 - Severity: medium
@@ -2676,7 +2676,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Extract `InvitationHeading({ title, children })` into `components/invites/invitation-heading.tsx` and an `invitationRoleLabel(role)` helper into `settings/member-access.ts`. Move `ProblemCard` to its own file.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/settings/member-access.test.ts (add the helper case)
-- Status: open
+- Status: fixed 91ba772a. InvitationHeading, InvitationProblemCard in own file, invitationRoleLabel helper + test
 
 ### WSET-17: `settingsSection` throws an ad hoc `Error` for a case the types already rule out
 - Severity: low
@@ -2685,7 +2685,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Build `SETTINGS_BY_ID = Object.fromEntries(SETTINGS_ENTRIES.map(e => [e.id, e])) as Record<SettingsSectionId, SettingsEntry>` once. `settingsSection = (id) => SETTINGS_BY_ID[id]`, and `settingsEntry = (id: string) => SETTINGS_ENTRIES.find(...) ?? SETTINGS_BY_ID.profile`.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/settings/settings-sections.test.ts
-- Status: open
+- Status: fixed 7c74f9e3. settingsSection reads a typed record; no ad hoc throw
 
 ### WSET-18: The shared `OptionSelect` lives in the scheduling folder
 - Severity: low
@@ -2694,7 +2694,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move it to `components/settings/option-select.tsx` and update the 5 imports.
 - Crosses areas: no
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 2585bc6b. OptionSelect moved to components/settings/option-select.tsx
 
 ### WSET-19: `scheduling-form.tsx` is 229 lines and holds three cards inline
 - Severity: low
@@ -2712,7 +2712,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Rename `brandDomain` to `organizationDomain` (or keep the name) and call it from `domainJoinView`.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/settings/domain-join.test.ts, brand-refresh.test.ts
-- Status: open
+- Status: fixed 17600a48. domainJoinView uses brandDomain
 
 ### WSET-21: `timeZoneOptions` casts unvalidated strings to the branded `TimeZone`
 - Severity: low
@@ -2721,7 +2721,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `.filter(Schema.is(TimeZone))` in place of the cast. The type then narrows on its own.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/settings/scheduling-form.test.ts (add a case)
-- Status: open
+- Status: fixed af5b345d. timeZoneOptions filters with Schema.is(TimeZone); test added
 
 ### WSET-22: The re-import eligibility rule sits in the component as an untyped string set
 - Severity: low
@@ -2730,7 +2730,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `canReimport` to `MailboxRowView`, built from a `ReadonlySet<ConnectedMailbox["status"]>` in `mailbox-row.ts`, and read `view.canReimport` in the row.
 - Crosses areas: no
 - Risk: low ; Test: apps/web/src/settings/mailbox-row.test.ts (add cases)
-- Status: open
+- Status: fixed d14f64e7. canReimport on MailboxRowView, checked against MailAccountStatusTag literals; tests
 
 ### WSET-23: Channel import view helpers sit in the component file without tests
 - Severity: low
@@ -2739,7 +2739,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move them to `settings/slack-import-rows.ts` (or `channel-import-view.ts`) and test them there. Build `count` on `pluralForm`, keeping `toLocaleString`.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (move the existing component test assertions)
-- Status: open
+- Status: fixed 0fd7b80d. channel import helpers moved to settings/channel-import-view.ts with tests; count uses pluralForm
 
 ### WSET-24: The "invalidate X then refreshMail" pair is repeated
 - Severity: low
@@ -2748,7 +2748,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `refreshMailAnd(queryClient, queryKey)` next to `refreshMail` in `mail/mail-queries.ts`, or give `refreshMail` an optional extra key, and use it in both.
 - Crosses areas: yes (mail)
 - Risk: low ; Test: none needed
-- Status: open
+- Status: fixed b0c5fcf6. settings/refresh-with-mail.ts shared by sender rules and mailbox actions
 
 
 ## WSH: apps/web shell, routes, lib, data, command menu
@@ -4320,7 +4320,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: before each `mapError`, add `Effect.tapError((cause) => Effect.logWarning("<service> response undecodable").pipe(Effect.annotateLogs({ cause: String(cause) })))`, or put it once in a shared `decodeGoogleJson(schema, body, service)` in `google-sync/google-api.ts` that Gmail's `decodeJson` and Calendar's `read` both call. Keep the `Transient` shape unchanged.
 - Crosses areas: no
 - Risk: low ; Test: packages/gmail/tests/gmail-provider.integration.test.ts
-- Status: open
+- Status: fixed 121df0ff. shared decodeGoogleJson/logGoogleFailure log error tag and schema paths (never payload) for transport, body and decode failures in Gmail and Calendar
 
 ### GOOG-8: Calendar sync jobs apply `withSyncSignals` twice
 - Severity: low
@@ -4338,7 +4338,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: type `accountId` as `MailAccountId` in `CalendarProviderShape`, `CalendarAccount` and `StoredCalendar`. Decode at the edges that come from untyped strings (the `CalendarJob` schema can use the `MailAccountId` schema: the encoded string is unchanged, so the payload shape stays the same). Then delete the three casts.
 - Crosses areas: no
 - Risk: low ; Test: typecheck plus packages/calendar/tests/jobs.test.ts
-- Status: open
+- Status: deferred. crosses CTS/apps/server: CalendarProvider callers in packages/scheduling (holds, availability, hold-release) pass DB string account ids, so branding the port pushes casts into scheduling
 
 ### GOOG-10: `google-calendar.ts` (420 lines) mixes config, wire schemas, error mapping and the provider, and the sync resource imports config from the adapter
 - Severity: low
@@ -4347,7 +4347,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: split it into `services/calendar-config.ts` (config tag and layer), `domain/calendar-wire.ts` (schemas; the contract test imports `CalendarList`/`EventsList` from there via a new `./calendar-wire` export, replacing the `./google-calendar` import in packages/contract) and `google-calendar.ts` (provider). Point `calendar-resource.ts` at `calendar-config.ts`, and use `eventsUrl(calendarId)` at lines 329 and 349.
 - Crosses areas: yes (packages/contract imports the schemas)
 - Risk: low ; Test: packages/contract/src/gmail.contract.test.ts, packages/calendar/tests/calendar-*.integration.test.ts
-- Status: open
+- Status: fixed 5d5bc336. google-calendar.ts split into calendar-config.ts, domain/calendar-wire.ts (new ./calendar-config and ./calendar-wire exports; contract test imports from calendar-wire) and calendar-response.ts; events/watch use eventsUrl
 
 ### GOOG-11: `gmail-provider.ts` is 530 lines and owns transport, batching, pagination, attachments and sending
 - Severity: low
@@ -4356,7 +4356,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move the transport (`authorized`, `readBody`, `callOnce`, `call`, `decodeJson`, `transientRetry`) into `gmail-transport.ts` as `makeGmailTransport(config, client, quota)(accountId, priority)`, and `sendRequest`/`uploadBoundary`/`rawMessage` into `send-request.ts`. Rewrite `pullChanges` with `Stream.paginateChunkEffect`, as `calendars` already does, folding into the `ChangeSet`.
 - Crosses areas: no
 - Risk: low ; Test: packages/gmail/tests/gmail-provider.integration.test.ts
-- Status: open
+- Status: fixed 382b2481. transport in gmail-transport.ts, send requests in send-request.ts, pullChanges uses Stream.paginateChunkEffect
 
 ### GOOG-12: Banned `//` comments in sources
 - Severity: low
@@ -4374,7 +4374,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `@avazal/google-sync` and `@avazal/schema` from `devDependencies` to `dependencies` in packages/gmail/package.json.
 - Crosses areas: no
 - Risk: low ; Test: `bun run knip`, `bun run typecheck`
-- Status: open
+- Status: fixed 4ac616eb. @avazal/google-sync and @avazal/schema moved to gmail dependencies
 
 ### GOOG-14: Duplicate header lookup in Gmail
 - Severity: low
@@ -4383,7 +4383,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: replace it with `headerOf(message.payload, name) ?? ""` and delete `header`.
 - Crosses areas: no
 - Risk: low ; Test: packages/gmail/tests/gmail-provider.integration.test.ts
-- Status: open
+- Status: fixed e6e7a3e6. messages.ts header() uses wire headerOf
 
 ### GOOG-15: Hand-written literal checks followed by `as` casts on Google event fields
 - Severity: low
@@ -4392,7 +4392,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: define `const GoogleKind = Schema.Literal("focusTime", "outOfOffice", "workingLocation")` and `const GoogleResponse = Schema.Literal("accepted", "declined", "tentative")`, and replace each `Set.has` plus cast with `Schema.is(GoogleKind)(event.eventType)` / `Schema.is(GoogleResponse)(attendee.responseStatus)` as type guards.
 - Crosses areas: no
 - Risk: low ; Test: packages/calendar/tests/calendar-event.test.ts
-- Status: open
+- Status: fixed 3d979847. Schema.is literal guards replace Set.has + as-casts in calendar-event
 
 
 ## MAIL: packages/mail
@@ -4431,7 +4431,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add one helper in packages/db, e.g. `@avazal/db/listen`: `listenChannels(channels, onPayload)`, a scoped effect that owns the client and the retry and signals `connected`/`reconnected`. Have both MailHintsLive and ChatHintsLive call it with their decoder and hub.
 - Crosses areas: yes (chat, db)
 - Risk: medium ; Test: packages/mail/tests/mail-hints.integration.test.ts plus the chat-hints integration tests
-- Status: open
+- Status: duplicate of X-1. shared retrying LISTEN helper in @avazal/db is the cross-cutting X-1 fix
 
 ### MAIL-5: Hint payloads on the mail_events channel have no shared schema, and decode failures are silent
 - Severity: medium
@@ -4440,7 +4440,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export the `Notification` union schema from mail, e.g. `domain/hint-payload.ts`, keeping the shape unchanged. Encode with `Schema.encodeSync` in `notifyAccountChanged` and `notifyContactsChanged` (the SQL still adds `userId`, so make that field optional on the encode side or encode the pre-merge struct). Change `onNone` to run `Effect.logWarning("mail hint dropped")` with the channel annotated.
 - Crosses areas: yes (contacts)
 - Risk: low ; Test: packages/mail/tests/mail-hints.integration.test.ts
-- Status: open
+- Status: fixed 9a2fd41e. domain/hint-payload schema used to encode mail and contacts NOTIFY payloads; MailHints logs "mail hint dropped" on decode failure
 
 ### MAIL-6: AccountHooks promise bridge duplicated between mail and server, and the adapter lives in a service file
 - Severity: medium
@@ -4449,7 +4449,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `runLinkHook(runtime, effect, annotations)` to `@avazal/auth/account-hooks` and use it from both adapters. Move `makeMailAccountHooks` to `src/adapters/mail-account-hooks.ts`, or into apps/server next to the chat adapter. Move the test-only `AccountHooksLive` into `tests/auth-harness.ts`.
 - Crosses areas: yes (auth, apps/server, chat-sync)
 - Risk: low ; Test: packages/mail/tests/connect-mailbox.integration.test.ts
-- Status: open
+- Status: fixed 9b2b2724. makeMailAccountHooks moved to src/adapters/mail-account-hooks.ts, test-only AccountHooksLive moved to tests/auth-harness.ts; shared runLinkHook in @avazal/auth deferred: crosses SEC/SRV
 
 ### MAIL-7: Upload URL path hard-coded in the service, duplicating the HTTP API route
 - Severity: medium
@@ -4458,7 +4458,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `ATTACHMENT_CONTENT_PATH` (or an `attachmentContentPath(id)` builder) from `@avazal/schema/attachments-api`. Use it in the endpoint definition and in `uploadPath`. The output stays byte-identical.
 - Crosses areas: yes (schema)
 - Risk: low ; Test: packages/mail/tests/outbox-attachments.test.ts
-- Status: open
+- Status: fixed 050f8fb5. ATTACHMENT_CONTENT_PATH/attachmentContentPath in @avazal/schema/attachments-api used by the endpoint and uploadPath
 
 ### MAIL-8: Inline provider-label SQL bypasses the provider-labels helpers
 - Severity: medium
@@ -4539,7 +4539,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `GMAIL_PROVIDER_ID`. Add `INACTIVE_STATUSES` (`as const satisfies StatusTag[]`) in `domain/account.ts` next to `SYNCING_STATUSES`. Derive `isActive` from it, move `isActive` into `domain/account.ts`, and rename what remains of sync-deps to `new-ids.ts`.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/account.test.ts
-- Status: open
+- Status: fixed f832abfc. INACTIVE_STATUSES + isActive in domain/account; NotifyMailbox uses them and GMAIL_PROVIDER_ID; sync-deps renamed new-ids
 
 ### MAIL-17: Duplicated "enqueue, warn on failure" blocks
 - Severity: low
@@ -4548,7 +4548,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `enqueueBestEffort(job, message)` to the `MailJobs` service, or as a helper in `mail-jobs.ts`, and call it from all three places.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/thread-actions.test.ts
-- Status: open
+- Status: fixed ab6d9f03. enqueueBestEffort in mail-jobs used by ConnectMailbox (x2) and ThreadActions
 
 ### MAIL-18: Read failures are all reported as "too large"
 - Severity: low
@@ -4584,7 +4584,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export a `topContentType(email)` from `domain/mime.ts` (multipart/mixed when there are attachments, multipart/alternative when there is html, otherwise text/plain, with the same boundary) and use it in both `encodeMime` and the sandbox.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/mime.test.ts
-- Status: open
+- Status: fixed 0c418de0. topContentType in domain/mime shares builders with encodeMime; sandbox no longer encodes MIME
 
 ### MAIL-22: Oversized files that mix responsibilities
 - Severity: low
@@ -4593,7 +4593,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Split mail-accounts into `mail-account-lifecycle.ts`, `mail-account-permissions.ts` and `mail-account-tokens.ts`, spread into the same `MailAccounts` tag the way `MailStoreLive` composes its parts. Split the outbox repository into `outbox-transitions.ts` and `outbox-queries.ts`, composed the same way. The public Tag shapes stay unchanged.
 - Crosses areas: no
 - Risk: low ; Test: packages/mail/tests/outbox.test.ts, packages/mail/tests/connect-mailbox.integration.test.ts
-- Status: open
+- Status: fixed 86f9d045. mail-accounts split into lifecycle/permissions/tokens parts and outbox repository into transitions/queries/rows, composed into the same Tags; upsert-messages (318 lines) left as is (no concrete split proposed)
 
 
 ## CTS: packages/contacts, scheduling
@@ -4605,7 +4605,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `.returning({ id: calendarHold.id })` to `writeHoldState` and return `rows.length > 0`. Change `WriteHoldState` to `Effect.Effect<boolean>` and have `settle` return that value. When it is false, log `Effect.logWarning("hold state changed concurrently")` annotated with `holdId`, `from` and `to`; this part keeps behaviour. In `confirm`, when the Confirmed settle did not apply, re-read `slotRow` and return `toHold` of the stored row, or fail `unavailable("Changed")`. That changes the result, so agree it as a local follow-up.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (add an expire-during-confirm case to packages/scheduling/tests/holds.integration.test.ts; packages/scheduling/tests/hold-release.test.ts covers the release fake)
-- Status: open
+- Status: fixed 7dc0cdd5 (logging) + local follow-up. writeHoldState returns whether the guarded update applied and settle logs "hold state changed concurrently" with holdId/from/to; unit test added. Follow-up: decide what confirm returns when its Confirmed settle loses to expire (re-read row or fail Changed) and add the expire-during-confirm integration case; that changes the API result
 
 ### CTS-2: Calendar sealed-table definitions live in contacts, so calendar depends on contacts for its own tables
 - Severity: medium
@@ -4614,7 +4614,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `sealed-calendar.ts` into `packages/calendar/src/repositories/` and export it as `@avazal/calendar/sealed-calendar`. Register the two tables from a calendar sealed registry with the same table objects, so the sealing format does not change. Update the imports in contacts (`meetings.ts`, `contact-book.ts`, `tests/sealed-seed.ts`), scheduling (`calendar-busy.ts`) and calendar. Calendar already imports `ContactJobs` from contacts (`calendar-resource.ts:2`), so first break that edge to avoid a workspace cycle: define the enqueue port as a tag in calendar and provide it from `ContactJobsLive` in server wiring. This is a local follow-up.
 - Crosses areas: yes (calendar, crypto registry wiring in apps/server)
 - Risk: medium ; Test: packages/calendar/tests/calendar-sync.integration.test.ts, packages/contacts/tests/contacts-at-rest.integration.test.ts
-- Status: open
+- Status: local follow-up. move sealed-calendar.ts to packages/calendar after breaking calendar->contacts ContactJobs edge with a calendar-owned port provided in server wiring; crosses calendar and apps/server crypto registry
 
 ### CTS-3: Contact-thread query duplicated between recentThreads and latestThreads
 - Severity: medium
@@ -4623,7 +4623,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Extract `threadsWithAny(db, sealed, owner, emails, limit)`. It selects id, accountId, providerThreadId, subject, snippet and lastMessageAt, then opens `MailThreads`. Have `latestThreads` take `[0]` and `contactDetails` map away `snippet`; `contactDetails` already opens `MailThreads` itself at line 349, which collapses into the helper.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/contacts-at-rest.integration.test.ts, apps/server/tests/contacts-api.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. threadsWithAny serves contact detail and latestThreads
 
 ### CTS-4: addressesOf duplicates contactAddresses
 - Severity: medium
@@ -4632,7 +4632,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Have `addressesOf` call `contactAddresses(db, sealed, contactIds)` (keep its empty-ids short-circuit) and only do the `Map.groupBy` and sort.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/contacts-at-rest.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. addressesOf reuses contactAddresses
 
 ### CTS-5: The "contacts changed" pg_notify payload is hand-built JSON with no shared schema
 - Severity: medium
@@ -4641,7 +4641,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export the contacts-hint struct from `@avazal/mail/event-log`, beside `MAIL_EVENTS_CHANNEL`, and reuse it in mail-hints' union. Encode with `Schema.encodeSync(Schema.parseJson(ContactsHint))`. Move `notifyContactsChanged` next to `notifyAccountChanged` in packages/mail/src/repositories/events.ts. The wire payload stays identical.
 - Crosses areas: yes (mail)
 - Risk: low ; Test: packages/mail/tests/mail-hints.integration.test.ts
-- Status: open
+- Status: rejected. already fixed on main by MAIL-5 (9a2fd41e, @avazal/mail/hint-payload); notifyContactsChanged now encodes with it
 
 ### CTS-6: Calendar-account lookup repeated in three scheduling services and kept in calendar-busy.ts
 - Severity: medium
@@ -4650,7 +4650,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `repositories/calendar-accounts.ts` with `readGmailAccounts`, `calendarAccount` and an Effect `calendarAccountOf(userId)` returning `{ accounts, calendar: Option<...> }`. Use it in Availability (accounts and calendar id), in Holds.holdCalendar and in ProposalsLive.hasCalendar, and drop the repeated Database plumbing.
 - Crosses areas: no
 - Risk: low ; Test: packages/scheduling/tests/proposals.test.ts, packages/scheduling/tests/holds.integration.test.ts
-- Status: open
+- Status: fixed 7dc0cdd5. repositories/calendar-accounts.ts calendarAccountOf used by Availability, Holds, Proposals; Database dropped from Availability/Proposals
 
 ### CTS-7: `//` line comments (banned)
 - Severity: low
@@ -4659,7 +4659,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Convert each one to a one-line `/* ... */` with the same rationale text.
 - Crosses areas: no
 - Risk: low ; Test: n/a (lint)
-- Status: open
+- Status: fixed 7dc0cdd5. six // comments converted to /* */
 
 ### CTS-8: recompute accumulates withoutEvidence across owners and re-deletes earlier owners' ids
 - Severity: low
@@ -4668,7 +4668,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Declare `const withoutEvidence: string[] = []` inside the `for (const owned of ...)` body.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/contact-projection.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. withoutEvidence scoped per owner
 
 ### CTS-9: Promise.all used instead of Effect.all
 - Severity: low
@@ -4677,7 +4677,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace with `Effect.all([Effect.promise(() => a), Effect.promise(() => b)], { concurrency: "unbounded" })`. In people.ts, make `accountsWithPeople` return an Effect and drop the `Effect.promise` wrapper at people-cleanup.ts:48.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/people-cleanup.integration.test.ts, packages/contacts/tests/contact-search.integration.test.ts, packages/scheduling/tests/holds.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. Promise.all -> Effect.all in people, directory (and calendarBusy in 7dc0cdd5)
 
 ### CTS-10: Strength ordering defined twice (SQL CASE and JS map)
 - Severity: low
@@ -4686,7 +4686,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export one `STRENGTH_ORDER` from contacts.ts and build the CASE from it: `sql.join(Object.entries(STRENGTH_ORDER).map(([s, n]) => sql\`when ${s} then ${n}\`))`. Import it in contact-directory.ts.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/contact-search.integration.test.ts, packages/contacts/tests/contacts-at-rest.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. strengthRank CASE built from exported STRENGTH_ORDER
 
 ### CTS-11: ContactDirectory cache key encodes the owner as a string and parses it back
 - Severity: low
@@ -4695,7 +4695,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Key the `Cache` by `Data.struct({ organizationId, userId })`, which has structural equality, and destructure it in `load`.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/contact-search.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. directory cache keyed by Data.struct owner
 
 ### CTS-12: `sealedRows` is a pointless alias of SealedTables
 - Severity: low
@@ -4704,7 +4704,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Delete the alias and `yield* SealedTables` from `@avazal/crypto/sealed-tables` in both services.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/contact-projection.integration.test.ts
-- Status: open
+- Status: rejected. alias exists on purpose: crypto boundary test forbids services importing @avazal/crypto, so services reach SealedTables through the repository
 
 ### CTS-13: Hold write-change type duplicated
 - Severity: low
@@ -4713,7 +4713,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `type HoldWrite` from repositories/holds.ts, use it in `writeHoldState`, and import it in hold-release.ts.
 - Crosses areas: no
 - Risk: low ; Test: packages/scheduling/tests/hold-release.test.ts
-- Status: open
+- Status: fixed 7dc0cdd5. HoldWrite exported from repositories/holds.ts
 
 ### CTS-14: `as` casts brand DB ids instead of using the schema
 - Severity: low
@@ -4722,7 +4722,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `ContactId.make(row.id)` and `MailAccountId.make(id)`. Branded-schema `make` validates the value. Alternatively, type the drizzle column with `$type<ContactId>()` at the select site.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/people-cleanup.integration.test.ts, packages/contacts/tests/contacts-at-rest.integration.test.ts
-- Status: open
+- Status: fixed 37d2723b. ContactId / MailAccountId decoded with schema instead of cast
 
 ### CTS-15: Needlessly exported internals
 - Severity: low
@@ -4731,7 +4731,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Drop the `export` keyword on both.
 - Crosses areas: no
 - Risk: low ; Test: packages/contacts/tests/eligibility.test.ts
-- Status: open
+- Status: fixed 37d2723b. emailTag and isAutomated unexported
 
 ### CTS-16: Oversized files mixing responsibilities
 - Severity: low
@@ -4750,7 +4750,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   - Do this after CTS-3, CTS-4 and CTS-6 shrink the files.
 - Crosses areas: no
 - Risk: low ; Test: existing integration suites in packages/contacts/tests and packages/scheduling/tests
-- Status: open
+- Status: fixed 881ba7a0, 006af716. contact-book -> contact-summaries/detail/updates, types.ts, domain/thread-message.ts; scheduling sealed-holds.ts, owned-drafts.ts, services/hold-placement.ts. Note: packages/scheduling integration failed 1 of 16 once after rebase, then passed 16/16 twice in a row (flaky under load)
 
 ### CTS-17: Scheduling SQL lives outside repositories/
 - Severity: low
@@ -4759,7 +4759,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `preferences-repository.ts` to `repositories/preferences.ts`. Extract the primary-time-zone query to `repositories/calendar-time-zone.ts`, which leaves the Layer as a thin map and decode. Keep the package export paths (`./preferences`, `./calendar-time-zone`) pointing at the same public modules.
 - Crosses areas: no
 - Risk: low ; Test: packages/scheduling/tests/preferences.test.ts
-- Status: open
+- Status: fixed 320bdad7. preferences-repository -> repositories/preferences; time-zone query -> repositories/calendar-time-zone; export paths unchanged
 
 
 ## DOC: packages/documents
@@ -5001,7 +5001,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in the `acquireRelease` acquire step, get `const runtime = yield* Effect.runtime<never>()` and register `pool.on("error", (error) => Runtime.runFork(runtime)(Effect.logWarning("Database.pool idle client error").pipe(Effect.annotateLogs({ error: String(error) }))))` before returning the pool. pg already removes the broken client from the pool, so logging is all that is needed. While editing, drop the redundant `.pipe(Effect.orDie)` after `Effect.promise` in the release step, because `Effect.promise` already dies on rejection.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (emit `error` on the pool inside the layer and assert the scope stays alive)
-- Status: open
+- Status: fixed 12adad17. pg Pool error listener logs idle client errors; characterisation test
 
 ### DB-2: Viewer `timeZone` fields are bare `Schema.String`; an unknown zone produces NaN ramp math and silently drops the warm-up pace warning
 - Severity: medium
@@ -5010,7 +5010,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move one `ViewerTimeZone` schema into `packages/schema/src/time-zone.ts`. Make it lenient so deployed clients keep working: `Schema.optional(Schema.String)` transformed so that a value failing `isKnownTimeZone` decodes to `undefined`, and the services' existing `DEFAULT_TIME_ZONE` fallback applies. Use it in `VerdictRequest.compose`, `TimeZoneParams`, `ReplyRequest`, the outbox send schema (outbox.ts:57) and the compose send schema (mail.ts:301). Have `calendar-api.ts` import it from there instead of defining its own. Leave the scheduling `TimeZone` brand as is, since it is a stored preference.
 - Crosses areas: yes (deliverability, mail send paths)
 - Risk: low ; Test: packages/deliverability/tests/ramp.test.ts plus needs characterisation test (an invalid zone decodes to the default zone)
-- Status: open
+- Status: fixed 1e4d9389. OptionalViewerTimeZone drops unknown zones at the API edge; ViewerTimeZone moved to time-zone.ts
 
 ### DB-3: The chat SSE wire contract is defined three times, and the shared `ChatHint` schema does not match what is sent
 - Severity: medium
@@ -5019,7 +5019,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in packages/schema/src/chat.ts, replace `Typing` and the unused `ChatHint` variants with three wire structs: `ChatChangedFrame { workspaceId, seq }`, `ChatPresenceFrame { workspaceId, presences }` and `ChatTypingFrame { workspaceId, conversationId, threadRootId: NullOr(ExternalId), memberId }`, matching today's JSON exactly. In events.ts, encode each frame with `Schema.encodeSync(Frame)`. In chat-feed.ts, delete the local structs and decode with the shared ones. In packages/chat, derive `ChatHintSignal` from `Changed | Resync | RealtimeSignal` without `ChatHint`. In mail/events.ts, encode with `Schema.encodeSync(MailHint)`.
 - Crosses areas: yes (chat, web, server routes)
 - Risk: low (wire bytes unchanged) ; Test: apps/server/tests/chat-events-stream.test.ts, apps/web/src/chat/chat-feed.test.ts
-- Status: open
+- Status: deferred. cross-cutting batch with SRV-4 (SSE wire schema)
 
 ### DB-4: The mail event payload contract lives in packages/mail; the HTTP page and the `mail_events.payload` column are untyped, and the web client re-declares a slice
 - Severity: medium
@@ -5028,7 +5028,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `MailEvent`, plus the `MailAccountId`/`MailMessageId` brands and the `MailAccountStatus` union it uses, from packages/mail/src/domain/{events,account}.ts into a new `packages/schema/src/mail-events.ts`. packages/mail then imports them, with no re-export. Type the column `payload: jsonb("payload").$type<typeof MailEvent.Encoded>().notNull()`. In mail-feed.ts, decode with `Schema.Union(...MailEvent.members.filter(...))` or with the exported variant structs instead of the local copies. Keep `StoredMailEvent.payload` as `Schema.Unknown` on the wire so old clients are unaffected.
 - Crosses areas: yes (mail, web)
 - Risk: low ; Test: apps/web/src/mail/mail-feed.test.ts, apps/server/tests/push-changes.integration.test.ts
-- Status: open
+- Status: deferred. crosses MAIL: moving MailEvent/MailAccountId/MailMessageId/MailAccountStatus into packages/schema rewrites ~127 importers of @avazal/mail/{account,events} while the MAIL agent is editing them; do as its own batch after MAIL lands
 
 ### DB-5: Mail account status tags are listed twice, and the mailbox HTTP contracts type `status` as a bare string
 - Severity: medium
@@ -5037,7 +5037,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: after DB-4 moves `MailAccountStatus` into packages/schema, define `MailAccountStatusTag` next to it and add `satisfies Record<MailAccountStatus["_tag"], null>`, using the same exhaustive-record pattern as contact-interactions.ts. Set `status: MailAccountStatusTag` in `InboxMailbox` and `ConnectedMailbox`. The server only ever writes CHECK-constrained values, so the encoded JSON is unchanged, and the web comparisons become type-checked.
 - Crosses areas: yes (mail, web)
 - Risk: low ; Test: apps/web/src/mail/mailbox-status.test.ts
-- Status: open
+- Status: deferred. depends on DB-4 (MailAccountStatus must live in packages/schema for the exhaustive tag check). Also note: narrowing InboxMailbox/ConnectedMailbox.status to a literal makes installed desktop clients fail to decode the whole inbox page if a seventh status is ever added; keep the wire field Schema.String or decode leniently
 
 ### DB-6: Web API clients re-declare request/response schemas that packages/schema already defines
 - Severity: medium
@@ -5046,7 +5046,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in documents-api.ts (schema), export `DocumentNodes = Schema.Struct({ nodes: Schema.Array(FileNode) })` and `DocumentHistory`, use them in the endpoints, and import them in the web client. In directory-api.ts, replace the local struct with `Schema.encodeSync(MemberStatus)` and add `encodeDnd = Schema.encodeSync(DndRequest)` for `setMyDnd`.
 - Crosses areas: yes (web)
 - Risk: low ; Test: needs characterisation test (encode output equals current JSON)
-- Status: open
+- Status: fixed 9ec77a9f. DocumentNodes/DocumentHistory exported; directory client encodes MemberStatus/DndRequest via schema
 
 ### DB-7: Missing indexes for hot queries (Local follow-up: needs a new migration)
 - Severity: medium
@@ -5063,7 +5063,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
   - `index("mail_drafts_account_idx").on(accountId)`
 - Crosses areas: yes (mail, ai, deliverability)
 - Risk: low ; Test: existing integration suites; verify with EXPLAIN on a seeded DB
-- Status: open
+- Status: local follow-up. add a new migration (never edit applied ones) with: CREATE INDEX CONCURRENTLY IF NOT EXISTS mail_outbox_source_idx ON mail_outbox (source, source_id, created_at DESC); CREATE INDEX CONCURRENTLY IF NOT EXISTS mail_messages_account_date_idx ON mail_messages (account_id, internal_date DESC); CREATE INDEX CONCURRENTLY IF NOT EXISTS smart_label_overrides_account_sender_idx ON smart_label_overrides (account_id, sender_lookup); CREATE INDEX CONCURRENTLY IF NOT EXISTS mail_drafts_account_idx ON mail_drafts (account_id); plus matching index() entries in the drizzle tables; verify with EXPLAIN on a seeded DB
 
 ### DB-8: `mail_classifications.labels` is untyped jsonb and is read back with an `as` cast
 - Severity: medium
@@ -5072,7 +5072,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: declare `labels: jsonb("labels").$type<readonly (typeof LabelProbability.Encoded)[]>().notNull().default([])` and remove the cast in label-assignments.ts. This changes types only; there is no migration.
 - Crosses areas: yes (ai)
 - Risk: low ; Test: packages/ai label assignment integration tests
-- Status: open
+- Status: fixed 7410b57f. mail_classifications.labels typed jsonb; label/classification casts removed
 
 ### DB-9: CHECK-constrained enum columns lack `$type`, so about 15 read sites re-decode values the database already guarantees
 - Severity: low
@@ -5081,7 +5081,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `.$type<typeof X.Type>()` to each `oneOf`-guarded text column, using the same literal schema the CHECK already references. Then delete the corresponding `decodeUnknownSync` helpers and fix any insert sites that pass plain `string`. Types only; no migration.
 - Crosses areas: yes (chat, chat-sync, mail, ai)
 - Risk: low ; Test: `bun run typecheck` plus existing repository integration tests
-- Status: open
+- Status: fixed 7410b57f (partial). $type on all oneOf-guarded columns (chat, mail, ai); outbox status and label override mode decodes removed. Deferred: removing the now-redundant decodeUnknownSync helpers in packages/chat (chat-later, rows, chat-reads, sidebar-sections, chat-accounts, chat-links) and packages/chat-sync (import-settings-store, sync-store, write-context): crosses CHAT/CSYNC (lands-last areas). ai-store.ts decodeTab reads raw SQL, so it stays
 
 ### DB-10: `browserTimeZone` is a browser-only, module-level mutable cache in the shared contract package
 - Severity: low
@@ -5090,7 +5090,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `browserTimeZone` and its cache into `apps/web/src/lib/browser-time-zone.ts` and update the four web imports. zoned-time.ts keeps only the pure date math.
 - Crosses areas: yes (web)
 - Risk: low ; Test: none needed (pure move)
-- Status: open
+- Status: fixed c532a33e. browserTimeZone moved to apps/web/src/lib/browser-time-zone.ts
 
 ### DB-11: `chat-api.ts` (977 lines, 7 API groups) and `mail.ts` (401 lines, 6 groups) mix many contracts in one file
 - Severity: low
@@ -5099,7 +5099,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: split chat-api.ts into `chat-workspaces-api.ts`, `chat-read-api.ts`, `chat-write-api.ts`, `chat-people-api.ts`, `chat-events-api.ts`, `chat-realtime-api.ts` and `chat-webhooks-api.ts`, and mail.ts into `mail-events-api.ts`, `inbox-api.ts`, `labels-api.ts`, `drafts-api.ts`, `compose-api.ts` and `mail-webhooks-api.ts`. Add each to package.json `exports` and update the imports, with no re-export barrel. Add one group per PR.
 - Crosses areas: yes (all importers of `@avazal/schema/chat-api` and `/mail`)
 - Risk: low ; Test: `bun run typecheck`
-- Status: open
+- Status: deferred. splitting chat-api.ts and mail.ts rewrites every importer across web/chat/mail while those areas are being edited in parallel; do one group per PR after the area batches land
 
 ### DB-12: `packages/db/src/schema.ts` lists every table three times (import, export, `schema` object)
 - Severity: low
@@ -5108,7 +5108,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: replace the per-table imports and the hand-built object with `export * from "./schema/<domain>/<file>"` lines. In client.ts, use `import * as schema from "./schema"`, since drizzle ignores non-table values such as `GMAIL_RESOURCE`. Export `schema` as `export const schema = Object.fromEntries(Object.entries(tables).filter(([, v]) => is(v, PgTable)))` from a namespace import so auth and the tests keep a tables-only object.
 - Crosses areas: yes (auth, keys tests)
 - Risk: medium (better-auth adapter reads the object keys) ; Test: packages/db/tests/readable-columns.test.ts, packages/keys/tests/sealed-registry.test.ts
-- Status: open
+- Status: fixed 880c1302. tables listed once in schema/tables/index.ts; schema object filters PgTables (same 70 keys, drizzle-kit reports no changes)
 
 ### DB-13: Exports with no importer outside their own file
 - Severity: low
@@ -5117,7 +5117,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: delete `HealthResponse`. Drop the `export` keyword from the others, which are still used inside their files. Rename the `Owner` schema to `Session` (`export const Session = Schema.Struct(...)`, `export type Session = typeof Session.Type`) and delete the alias.
 - Crosses areas: no
 - Risk: low ; Test: `bun run typecheck`
-- Status: open
+- Status: fixed 87d2eed4. HealthResponse deleted, file-local exports unexported, Owner renamed to Session
 
 
 ## SEC: packages/auth, billing, crypto, keys, contract
@@ -5495,7 +5495,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Call `await lockAccount(tx, accountId)` as the first statement in the `writeAcceptance`, `markTaken` and `releaseDraftOutbox` transactions. `releaseDraftOutbox` does not have the account id up front, so add `accountId` to `DraftOutboxRef` (callers already have it) or select it before the update. In `writeAcceptance`, add `.returning({ id })` and call `appendDraftEvent` only when a row was updated, the same way `markTaken` and `writeStatus` already do.
 - Crosses areas: no
 - Risk: low ; Test: needs characterisation test (concurrent writeGenerated + releaseOutbox on one draft); existing tests/draft-reply.integration.test.ts and tests/scheduling-draft.integration.test.ts cover single-writer behaviour
-- Status: open
+- Status: fixed 8c4f9a79. writeAcceptance/markTaken/releaseOutbox take lockAccount first; writeAcceptance appends only when a row changed; concurrency integration test added
 
 ### AIR-2: Every inbox load runs N+1 spam lookups with unbounded concurrency, which can drain the DB pool
 - Severity: high
@@ -5504,7 +5504,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace `"unbounded"` with a small fixed bound, for example a `SPAM_LOOKUP_CONCURRENCY = 4` constant. This keeps behaviour identical. A follow-up could fold `heardFrom` into a single set-based query.
 - Crosses areas: no
 - Risk: low ; Test: tests/spam.integration.test.ts
-- Status: open
+- Status: fixed 943e2760. spam sender lookups bounded to SPAM_LOOKUP_CONCURRENCY = 4
 
 ### AIR-3: Keyring and KMS sealing runs inside DB transactions while the account row lock is held
 - Severity: medium
@@ -5513,7 +5513,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: In these three functions, convert to `Effect.gen`. Run `const [cells] = yield* sealed.seal(...)` first, then `Effect.promise(() => db.transaction(...))` with only the SQL inside. Drop the `run` parameter where it is no longer needed, and update the `DraftStoreLive` call sites. `writeGenerated` and `completeDraftSend` depend on rows read in the transaction and stay as they are.
 - Crosses areas: no
 - Risk: low ; Test: tests/draft-reply.integration.test.ts, tests/scheduling-draft.integration.test.ts
-- Status: open
+- Status: fixed 8c4f9a79. writeStatus/markTaken/writeAcceptance seal before opening the transaction
 
 ### AIR-4: Classification rows read from jsonb/text columns are cast with `as`, not decoded
 - Severity: medium
@@ -5522,7 +5522,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Define `StoredClassification` as a `Schema.Struct` with `labels: Schema.Array(LabelProbability)`, `source: ClassificationSource` and `tab: StoredTab`, and derive the type from it. Add one `storedClassification(db: Db | Tx, messageId)` that selects `storedColumns` and decodes. Use it in `existingClassification`, `writeClassification` and `writeLabels`. Remove the casts in `supersedes.ts` and `label-assignments.ts`. In `draft-context.latestTab`, use `Schema.decodeUnknownSync(StoredTab)`. In `ai-store.toThreadFacts`, decode `label_ids` with `Schema.Array(SmartLabelId)`.
 - Crosses areas: no
 - Risk: low (stored data is already written through these schemas) ; Test: tests/classify.integration.test.ts, tests/smart-labels.integration.test.ts
-- Status: open
+- Status: fixed ae794c29. StoredClassification schema + storedClassification decoder; label probabilities, latest tab and label ids decoded
 
 ### AIR-5: Business rules for spam rescue live in the AiStore repository
 - Severity: medium
@@ -5531,7 +5531,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Expose `spamCandidates(viewer, since)` and `threadsIn(viewer, ids, sortSince)` on `AiStore`. Move the window calculation (using `Duration.days(RESCUE_WINDOW_DAYS)`) and the `rescueCandidate` filter into `Inbox.page` in `services/inbox.ts`, or into a small `domain/spam-rescue` helper.
 - Crosses areas: yes (packages/ai/src/services/inbox.ts)
 - Risk: low ; Test: tests/spam.integration.test.ts
-- Status: open
+- Status: fixed 943e2760. AiStore exposes spamCandidates/threadsIn; window + rescueCandidate filter in domain/spam-rescue, called from Inbox.page
 
 ### AIR-6: Four stores in this package re-implement the traced `Effect.promise` helper that chat already has
 - Severity: medium
@@ -5540,7 +5540,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `tracedQuery` into `@avazal/db` (for example `packages/db/src/traced-query.ts`, with a package export). Replace each local `query` with `const query = tracedQuery("AiStore")` and the matching name in the other stores. Span names stay the same.
 - Crosses areas: yes (packages/db, packages/chat, packages/mail, packages/deliverability)
 - Risk: low ; Test: existing store integration tests
-- Status: open
+- Status: fixed 23c7b71f. tracedQuery in @avazal/db/traced-query used by AiStore, DraftStore, ComposeStore, LabelStore; deferred: chat (lands last), mail outbox-rows and deliverability copies still local (cross-area call-site changes)
 
 ### AIR-7: Gmail label predicates are hand-written SQL while `@avazal/mail/provider-labels` has helpers for them
 - Severity: medium
@@ -5549,7 +5549,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Use `isSent(mailMessage.providerLabels)` in `owner-replies.ts:50` and `spam-candidates.ts:106`. Add `inSpam` and `inInbox` helpers to `packages/mail/src/repositories/provider-labels.ts` that return the same SQL text, and use them in `spam-candidates.ts:50` and `:66`, `sender-overrides.ts:129` and `mail/thread-summaries.ts:95`.
 - Crosses areas: yes (packages/mail)
 - Risk: low ; Test: tests/spam.integration.test.ts, tests/draft-reply.integration.test.ts
-- Status: open
+- Status: fixed 978b228b. isSent/hasLabel(INBOX/SPAM) replace hand-written label SQL in owner-replies, sender-overrides, spam-candidates (943e2760); SPAM added to ProviderLabel
 
 ### AIR-8: Unreachable `cells === undefined` branches after `sealed.seal`, one of which reports success without writing
 - Severity: low
@@ -5558,7 +5558,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add a `sealOne` helper to `SealedTablesShape`, or a small local `Effect.map(sealed.seal(t, [row]), ([cells]) => cells!)`, equivalent to `Array.headNonEmpty`, that returns a non-optional row. Remove the dead branches. In `updateLabel`, change the condition to `if (!previous)`.
 - Crosses areas: yes (packages/crypto, if `sealOne` is added there)
 - Risk: low ; Test: tests/ai-at-rest.integration.test.ts
-- Status: open
+- Status: fixed 6a2fb042. sealOne helper in packages/ai; dead cells === undefined branches removed
 
 ### AIR-9: The markup-stripping regexes and sequence are copied in two domain files
 - Severity: low
@@ -5567,7 +5567,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `stripMarkup(text)` from `neutralize.ts` (the comment, tag and zero-width replaces). Use it at the start of `neutralizeInstructions`, and have `asData` call it before the `<`/`>` escaping. Delete the copies in `prompt-thread.ts`.
 - Crosses areas: no
 - Risk: low ; Test: tests/neutralize.test.ts, tests/prompt.test.ts
-- Status: open
+- Status: fixed 0946a536. stripMarkup exported from neutralize.ts, used by asData
 
 ### AIR-10: The gap-token regex is defined three times
 - Severity: low
@@ -5576,7 +5576,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `GAP_TOKEN` from `packages/schema/src/mail-ai.ts` and import it in both domain files. The capture group does not affect `check-draft`'s `replace(GAP_TOKEN, " ")`.
 - Crosses areas: yes (packages/schema)
 - Risk: low ; Test: tests/draft-text.test.ts, tests/check-draft.test.ts
-- Status: open
+- Status: fixed 0946a536. GAP_TOKEN exported from @avazal/schema/mail-ai, imported by draft-text and check-draft
 
 ### AIR-11: The `RunEffect` type is a third copy of the same bridge type
 - Severity: low
@@ -5585,7 +5585,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `RunEffect` once, from `@avazal/mail/event-log` next to `Tx`, which every draft repository already imports from. Use it for `Sealing.run` and in chat. Delete `run-effect.ts`.
 - Crosses areas: yes (packages/mail, packages/chat)
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 0946a536. RunEffect exported from @avazal/mail/event-log (Sealing.run uses it), ai copy deleted; chat apply-context left inline (chat lands last per plan)
 
 ### AIR-12: Unused package exports `./facts`, `./label-errors` and `./sealed-tables`
 - Severity: low
@@ -5594,7 +5594,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Remove these three entries from `exports`.
 - Crosses areas: no
 - Risk: low ; Test: typecheck + knip
-- Status: open
+- Status: fixed 1bbea79d. removed ./facts, ./label-errors, ./sealed-tables package exports (and now-unused facts.ts exports)
 
 ### AIR-13: `listLabels` is a pass-through wrapper around `ownedLabels`
 - Severity: low
@@ -5603,7 +5603,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Rename `ownedLabels` to `listLabels` and export it (its signature already accepts `Db | Tx`). Update `lockedLabels` and `label-store.ts`.
 - Crosses areas: no
 - Risk: low ; Test: tests/smart-labels.integration.test.ts
-- Status: open
+- Status: fixed 0946a536. ownedLabels renamed/exported as listLabels
 
 ### AIR-14: Two different `ownedDraft` exports in the same folder
 - Severity: low
@@ -5612,7 +5612,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Rename the compose predicate to `ownedCompose` in `compose-rows.ts` and `compose-outbox.ts`.
 - Crosses areas: no
 - Risk: low ; Test: typecheck
-- Status: open
+- Status: fixed 1bbea79d. compose predicate renamed ownedCompose
 
 ### AIR-15: thread-facts.ts is 442 lines and has four responsibilities
 - Severity: low
@@ -5621,7 +5621,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `senderActions` and `overrideKey` to `repositories/thread-sender-actions.ts`, and `replyHours` to `repositories/thread-reply-hours.ts`. Keep `storedThreads`, `openThreads` and the three exported entry points in `thread-facts.ts`.
 - Crosses areas: no
 - Risk: low ; Test: tests/thread-state.integration.test.ts, tests/sealed-mail-reads.integration.test.ts
-- Status: open
+- Status: fixed 9d066053. senderActions/overrideKey -> thread-sender-actions.ts, replyHours -> thread-reply-hours.ts
 
 
 ## AIS: packages/ai services, evals, tests
@@ -5633,7 +5633,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `owner-aliases.ts`, add one `optionalAliases(sendAs, accountId)` that runs `sendAs.aliases(accountId).pipe(Effect.tapError((error) => Effect.logWarning("send-as aliases unavailable").pipe(Effect.annotateLogs({ accountId, reason: error._tag }))), Effect.option)`. Make `ownerAliases` map over it. Use it in `draft-reply.ts:217`. In `thread-draft.ts`, use it too, with `Option.getOrElse(() => [])`, and build `ownAddresses` from `aliasEmails`. The only behaviour change is the new warning log.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/draft-reply.integration.test.ts, packages/ai/tests/smart-labels.integration.test.ts (label-harness `NoSendAs` already exercises the failure path)
-- Status: open
+- Status: fixed 482e5097. optionalAliases logs "send-as aliases unavailable" with accountId/reason, used by ownerAliases, draft-reply and thread-draft
 
 ### AIS-2: Smart label create/update fails after commit and makes up to 5,000 SQS sends inside the request
 - Severity: high
@@ -5642,7 +5642,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: (a) after the write succeeds, stop backfill failures from failing the request: `backfill(owner).pipe(Effect.tapErrorCause(Effect.logWarning), Effect.ignore)`, or fork it with `Effect.forkDaemon` plus the same log. Drop `Transient` from `create`/`update` in `SmartLabelsShape`; removing an error case keeps the API compatible. (b) Add a `sendBatch` to `JobQueueShape` (SQS `SendMessageBatch`, 10 per call). Use it in `enqueueAiJobs` with the same body and `deduplicationId`, so payloads stay unchanged.
 - Crosses areas: yes (packages/jobs for `sendBatch`)
 - Risk: medium ; Test: packages/ai/tests/smart-labels.integration.test.ts (add a case where the queue fails after create)
-- Status: open
+- Status: fixed 6f5f5b1f. JobQueue.sendBatch (SendMessageBatch x10) used by enqueueAiJobs; label save logs backfill queue failures instead of failing; Transient dropped from create/update (route catch removed); integration tests added
 
 ### AIS-3: The pipeline test harness re-implements the AI worker and skips `classifyAttempt`
 - Severity: medium
@@ -5651,7 +5651,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: export one `runAiJob = (delivery: Delivery) => Effect<Outcome, ..., Classifier | DraftReply>` from packages/ai, for example `src/services/ai-jobs.ts` holding the body of `AiWorkerLive.run`. Use it in both `AiWorkerLive` and `runWorkers`.
 - Crosses areas: yes (apps/server worker)
 - Risk: low ; Test: packages/ai/tests/pipeline.integration.test.ts, apps/server/tests/first-run.integration.test.ts
-- Status: open
+- Status: fixed f36ab2e7. runAiJob in @avazal/ai/ai-jobs used by AiWorkerLive and pipeline harness (harness now uses classifyAttempt)
 
 ### AIS-4: Hand-rolled `eventually`/`wait` polling loop is duplicated across packages
 - Severity: medium
@@ -5660,7 +5660,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `eventually` to `packages/testing` (e.g. `src/eventually.ts`) as `probe.pipe(Effect.repeat({ schedule: Schedule.spaced("100 millis"), until: done }), Effect.timeoutFail({ duration, onTimeout: ... }), Effect.orDie)`, keeping the bigint-safe message. Import it from both places and delete both copies.
 - Crosses areas: yes (apps/server tests, packages/testing)
 - Risk: low ; Test: packages/ai/tests/pipeline.integration.test.ts, apps/server integration suite
-- Status: open
+- Status: rejected. already fixed on main (9f45b9ed shared eventually from packages/testing)
 
 ### AIS-5: Model and Jev failure reasons are dropped before they are logged
 - Severity: medium
@@ -5669,7 +5669,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in draft-model, build `reason` from `error._tag` plus `error.message`. In slot-acceptances and meeting-requests, annotate `{ error: error._tag, reason: error.reason }`. In classify, pass `error.reason` into `fallback` and annotate the warning with it.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/slot-acceptance.test.ts, packages/ai/tests/meeting-request.test.ts, packages/ai/tests/classify.integration.test.ts
-- Status: open
+- Status: fixed d6c179cd. DraftModelFailed reason includes AiError message; slot/meeting fallbacks log error+reason; classifier fallback logs Jev reason
 
 ### AIS-6: Service layer runs DB queries and decodes stored columns
 - Severity: medium
@@ -5678,7 +5678,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: turn `ownedMailboxes` into an Effect repository like `ownedSenderOverrides` (`Effect.gen` that yields `Database` and returns `(owner) => Effect`). Move the row-to-`ConnectedMailbox` mapping and the `SenderOverride` decode into mail-settings-rows.ts. Have `MailSettingsLive` depend only on repositories. Move `decodeReceived` into the message-facts repository so `StoredMessage.attachments` is already typed.
 - Crosses areas: no (repositories are in AI area REP if split; note for that auditor)
 - Risk: low ; Test: needs characterisation test (no test covers MailSettings)
-- Status: open
+- Status: fixed 4a03ef1d. ownedMailboxes is an Effect repository; mailbox mapping and SenderOverride decode moved to mail-settings-rows; characterisation test added. Inbox decodeReceived kept: attachments are already decoded by SealedTables (StoredFile), inbox only projects to the API ReceivedAttachment shape
 
 ### AIS-7: Thread-to-prompt mapping is copied three times, and the backtest copy differs from production
 - Severity: medium
@@ -5687,7 +5687,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `toPromptMessage({ at, fromAddress, fromOwner, text })` to `src/domain/prompt-thread.ts` and use it in draft-reply. In backtest, compute `fromOwner` from lowercased emails and call the same helper. In draft-input, call it with `formatAddress(message.from)`. Production output is unchanged; only the backtest prompt changes, to match production.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/prompt.test.ts, packages/ai/tests/eval-fixtures.test.ts
-- Status: open
+- Status: fixed 51d60082. toPromptMessage in domain/prompt-thread used by draft-reply, backtest (now display names + case-insensitive owner) and draft eval input
 
 ### AIS-8: Jev HTTP calls have no timeout, and the label preview runs them inside the request
 - Severity: medium
@@ -5696,7 +5696,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: in `post`, add `Effect.timeoutFail({ duration: config.timeout, onTimeout: () => new JevError({ reason: "jev timeout" }) })` before the retry. Add `timeout: Config.duration("JEV_TIMEOUT")` with a default (e.g. 15 seconds) to `JevConfig` and to `makeJevMemory`'s config.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/jev.test.ts (add a delayed jev-memory case)
-- Status: open
+- Status: fixed d356d91b. Jev attempts time out after JEV_TIMEOUT (default 15s) with JevError "jev timeout"; test added
 
 ### AIS-9: Duplicate `toThreadRow` fallback with an `as ThreadRow` cast
 - Severity: low
@@ -5705,7 +5705,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `shownThreadRow(facts, at)` to `domain/thread-rows.ts`, which applies the `Move updates` fallback. Use it in both places. In `thread`, return `undefined` when it gives `null` instead of casting.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/thread-rows.test.ts
-- Status: open
+- Status: fixed 943e2760. shownThreadRow in domain/thread-rows; Inbox.thread returns undefined instead of casting null
 
 ### AIS-10: Inbox.page runs independent queries one after another
 - Severity: low
@@ -5714,7 +5714,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `const { mailboxes, labels, threads, composeDrafts, rescued } = yield* Effect.all({...}, { concurrency: "unbounded" })`, keeping the same arguments. Compute `sortSince(at)` once.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/thread-state.integration.test.ts, packages/ai/tests/sealed-mail-reads.integration.test.ts
-- Status: open
+- Status: fixed 943e2760. Inbox.page runs mailboxes/labels/threads/compose count/rescue with Effect.all
 
 ### AIS-11: DraftId/ComposeDraftId source-id decoders are repeated in three services
 - Severity: low
@@ -5723,7 +5723,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: add `domain/outbox-source-id.ts` with `draftSourceId` and `composeSourceId` (both `Schema.decodeUnknownOption`). Use them in all three files; send-undo maps `None` to its NotFound error with `Effect.mapError`/`Option.match`.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/outbox-holds.test.ts
-- Status: open
+- Status: fixed a4e87c2b. domain/outbox-source-id draftSourceId/composeSourceId used by outbox-holds, outbox-sources-live, send-undo
 
 ### AIS-12: Exports nothing outside their own file uses
 - Severity: low
@@ -5732,7 +5732,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: remove the `export` keyword from each.
 - Crosses areas: no
 - Risk: low ; Test: `bun run typecheck`
-- Status: open
+- Status: fixed 1bbea79d. dropped export keyword on 9 file-local symbols
 
 ### AIS-13: draft-reply.ts is 303 lines and does four jobs
 - Severity: low
@@ -5741,7 +5741,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: move `openProposal` and `acceptReply` into `slot-acceptances.ts` as `acceptSlotReply(context, timeZone, ownAddresses)`, and `requestFor`/`proposeTimes` into `meeting-requests.ts`. Both take `DraftStore`/`Proposals` from context. `DraftReplyLive.run` keeps only the orchestration.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/scheduling-draft.integration.test.ts, packages/ai/tests/draft-reply.integration.test.ts
-- Status: open
+- Status: fixed 51d60082. acceptSlotReply moved to slot-acceptances, proposeTimes to meeting-requests; draft-reply 303 -> 173 lines
 
 ### AIS-14: Span names don't follow `Service.method`
 - Severity: low
@@ -5750,7 +5750,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: rename to `DraftReply.classifySlotReply`, `DraftReply.extractMeetingRequest`, `Classifier.facts` and `Classifier.labels`. Check any trace dashboards that filter on the old names.
 - Crosses areas: no
 - Risk: low ; Test: none needed
-- Status: open
+- Status: fixed 1bbea79d. spans renamed DraftReply.classifySlotReply, DraftReply.extractMeetingRequest, Classifier.facts, Classifier.labels; generateChecked left (runs inside DraftReply.run)
 
 ### AIS-15: Eval helpers repeated, with two different percentile definitions
 - Severity: low
@@ -5759,7 +5759,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: export `readJson` from load-cases.ts and use it in eval-labels, or decode with `Schema.parseJson(schema)`. Export `ratio` from classify-scorecard and import it in label-scorecard. Make bench/draft.ts import `quantile` from `../evals/classify-scorecard` and delete `percentile`.
 - Crosses areas: no
 - Risk: low ; Test: packages/ai/tests/eval-fixtures.test.ts
-- Status: open
+- Status: fixed 5ce37d6f. readJson and ratio shared; bench uses eval quantile
 
 ### AIS-16: bench/draft.ts reads `process.env` and casts an already-typed value
 - Severity: low
@@ -5768,7 +5768,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: `const runs = yield* Config.integer("BENCH_RUNS").pipe(Config.withDefault(10))` inside `bench`. Delete the `scripted` cast and call `model.scriptMeeting(...)` directly.
 - Crosses areas: no
 - Risk: low ; Test: none (bench script)
-- Status: open
+- Status: fixed 5ce37d6f. BENCH_RUNS via Config.integer; scriptMeeting called without cast
 
 ### AIS-17: backtest.ts casts raw SQL results to hand-written row interfaces, then copies them into a second shape
 - Severity: low
@@ -5777,7 +5777,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: define `StoredRow` as a `Schema.Struct` and decode `result.rows` with it. Drop `Row` and use the decoded camelCase fields directly (`accountId`, `threadId`, `fromAddress`, ...).
 - Crosses areas: no
 - Risk: low ; Test: none (manual eval script)
-- Status: open
+- Status: fixed 5ce37d6f. backtest rows decoded with a StoredRow schema, snake_case Row copy removed
 
 
 ## INF: ids, refs, testing, docs, infra, scripts, e2e harness
@@ -5789,7 +5789,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Replace `Effect.option` and `Effect.map(Option.getOrElse(...))` with `Effect.catchTag("TimeoutException", () => Effect.logWarning("ObjectRefs.search kind timed out").pipe(Effect.annotateLogs({ kind: index, timeout: KIND_SEARCH_TIMEOUT }), Effect.as([])))`. Use the index from `Effect.forEach`, or add a `name` to `ObjectKindShape` if one is wanted. Results stay the same (still `[]`); only a warning is added.
 - Crosses areas: yes (SRV: apps/server/src/layers/refs.ts wires the kinds)
 - Risk: low ; Test: apps/server/tests/refs-api.integration.test.ts (add a case with a kind that sleeps past 1s and assert the other kinds still return)
-- Status: open
+- Status: fixed c2536718. ObjectRefs.search logs a warning naming the kind and timeout when a kind times out; unit test added
 
 ### INF-2: e2e and perf cleanup traps expand an empty `PIDS` array under `set -u`
 - Severity: high
@@ -5798,7 +5798,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Change each loop to `for pid in ${PIDS[@]+"${PIDS[@]}"}; do`, the same idiom as `services.sh:111`.
 - Crosses areas: yes (SRV, WEB perf scripts)
 - Risk: low ; Test: needs characterisation test (run `E2E_SERVER_PORT=<busy port> /bin/bash apps/web/e2e/stack.sh true` on macOS and check that no `avazal-services.*` dir or postgres is left)
-- Status: open
+- Status: fixed aa6f97d4. stack.sh, lane-env.sh, inbox-lane.sh traps use the guarded ${PIDS[@]+...} expansion
 
 ### INF-3: Production server code depends on `@avazal/testing`, which is only a devDependency
 - Severity: medium
@@ -5834,7 +5834,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `packages/testing/src/eventually.ts` exporting `eventually(probe, done, timeout)`. Build it as `probe.pipe(Effect.filterOrFail(done, ...), Effect.retry(Schedule.spaced("100 millis")), Effect.timeoutFail(...), TestServices.provideLive)` so it runs on the live clock under `it.layer`, and keep the bigint-safe die message. Export `sleepLive = (d) => TestServices.provideLive(Effect.sleep(d))`. Add an `./eventually` export and replace the five copies.
 - Crosses areas: yes (SRV, AI, JOBS tests)
 - Risk: low ; Test: the five files above are the coverage
-- Status: open
+- Status: fixed d0f1ab37. packages/ai pipeline test uses @avazal/testing/eventually and Effect.sleep; jobs copies were already gone on main (SRVT-6 remainder closed here)
 
 ### INF-7: `NoBudget` RateBudgets test layer is copied four times
 - Severity: medium
@@ -5843,7 +5843,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Export `RateBudgetsUnlimited` next to `RateBudgetsLive` in `packages/chat/src/repositories/rate-budgets.ts`, the defining module (packages/testing cannot depend on `@avazal/chat`). Import it in the four tests.
 - Crosses areas: yes (SLACK, CHAT)
 - Risk: low ; Test: the four test files
-- Status: open
+- Status: fixed 58cbe3da. RateBudgetsUnlimited exported next to RateBudgetsLive; 8 test copies replaced (wire.test keeps its recording layer)
 
 ### INF-8: A second cookie jar and two dev-sign-in helpers duplicate `@avazal/testing/auth-session`
 - Severity: medium
@@ -5861,7 +5861,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `apps/web/e2e/hydration.ts` exporting `expectHydrated(locator, timeout = 30_000)`, using the `__reactProps` key. Replace the 14 copies. `video.ts#waitForHydration` becomes `expectHydrated(page.locator("[data-video-poster] button"), 60_000)`.
 - Crosses areas: no
 - Risk: low ; Test: the design specs themselves (`bun run design:parity`), apps/web/e2e/specs/39-video-player.spec.ts
-- Status: open
+- Status: fixed 92100199. e2e/hydration.ts expectHydrated replaces 12 design-spec probes and video.ts; design specs fail/pass identically before and after (12 pre-existing failures from drifted /dev/chat content, unrelated)
 
 ### INF-10: Three ad hoc Postgres helpers in the web e2e harness, one with interpolated SQL
 - Severity: medium
@@ -5897,7 +5897,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Add `ensure_queue_pair <name> <dlq> <extra-json>` that echoes `url arn`. Read the results with `read -r url arn <<<"$(ensure_queue_pair ...)"`, collect the URLs into an array for the `ensure_queue_sse` loop and the ARNs for the `mail-queue` policy. Check that `DRY_RUN=1` output is unchanged.
 - Crosses areas: no
 - Risk: medium ; Test: needs characterisation test (diff `DRY_RUN=1 SKIP_COMPUTE=1 bash infra/server.sh` stderr before and after against LocalStack via `AWS_ENDPOINT_URL`)
-- Status: open
+- Status: fixed b6ac0ff7. ensure_queue_pair; DRY_RUN against a stubbed aws CLI prints identical calls and output
 
 ### INF-14: Root scripts, infra and packages/slack/scripts are never typechecked, and CI never runs knip
 - Severity: medium
@@ -5942,7 +5942,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move the assertions into `apps/web/e2e/design-specs/rich-components.spec.ts` using `test` from `../design-test` (it already fails on `pageerror`) and `expectHydrated` from INF-9. Drop the video and screenshot writes. Delete `rich-components.ts` and the root `test:rich-ui` script.
 - Crosses areas: no
 - Risk: low ; Test: `bun run design:parity`
-- Status: open
+- Status: fixed 1b03ae17. rich-components script now design-specs/rich-components.spec.ts (passes light+dark; stale "Next page" label corrected to "Next"); test:rich-ui removed
 
 ### INF-19: Root package.json carries `npm init` leftovers, including a `main` that does not exist
 - Severity: low
@@ -5990,7 +5990,7 @@ High first, then medium, then low; within a severity, by area. `LF` marks findin
 - Fix: Move `emailDomain`, `isFreeEmailDomain` and the lists from `packages/auth/src/email-domain.ts` to `packages/schema/src/email-domain.ts`. Both auth and contacts already depend on `@avazal/schema`. Auth re-imports them. Contacts `domainOf` and `isFreeMail` call the shared functions, and deliverability `domainOf` and mail `senderDomain` delegate to `emailDomain` (keeping their `""` fallback). This intentionally changes `internal` and `company` for the extra free-mail domains, so recompute contacts through the existing projection job; no migration is needed.
 - Crosses areas: yes (auth, contacts, deliverability, mail, schema)
 - Risk: medium ; Test: packages/auth/tests/email-domain.test.ts, packages/contacts/tests/eligibility.test.ts (add gmx.de / yahoo.co.uk cases)
-- Status: open
+- Status: fixed 749d131e. emailDomain/isFreeEmailDomain moved to @avazal/schema/email-domain; auth, contacts and scheduling use it. Stored contacts are NOT migrated: internal/company recompute naturally only when a contact gets new mail or meetings (syncAddresses/recordMeetings call recompute); dormant contacts keep stale values until a contact backfill runs (only enqueued after a mail backfill). Local follow-up: enqueue BackfillContacts per account to refresh. Deliverability domainOf and mail senderDomain left as is (crosses JOB/MAIL; delegating to emailDomain changes results for malformed addresses)
 
 ### X-3: Blank-draft rule implemented separately on client and server
 - Severity: medium
