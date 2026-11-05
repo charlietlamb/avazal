@@ -43,7 +43,12 @@ import {
   searchFiles,
   searchPeople,
 } from "./search";
-import { type Viewer, viewerIn } from "./viewer";
+import {
+  type ConversationViewer,
+  ownedBy,
+  type Viewer,
+  viewerIn,
+} from "./viewer";
 
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeUnknownSync(ExternalId);
@@ -77,8 +82,7 @@ export interface ChannelEntry extends DirectoryEntry {
 export interface ChatDirectoryShape {
   readonly channels: (viewer: Viewer) => Effect.Effect<readonly ChannelEntry[]>;
   readonly conversationMembers: (
-    viewer: Viewer,
-    conversationId: ConversationId
+    viewer: ConversationViewer
   ) => Effect.Effect<readonly Member[]>;
   readonly conversations: (
     viewer: Viewer,
@@ -160,12 +164,7 @@ export const ChatDirectoryLive = Layer.effect(
           )
           .innerJoin(
             chatAccount,
-            and(
-              eq(chatAccount.workspaceId, chatWorkspace.id),
-              eq(chatAccount.userId, session.userId),
-              eq(chatAccount.organizationId, session.organizationId),
-              eq(chatAccount.status, "active")
-            )
+            and(eq(chatAccount.workspaceId, chatWorkspace.id), ownedBy(session))
           )
           .leftJoin(
             chatMembership,
@@ -306,16 +305,15 @@ export const ChatDirectoryLive = Layer.effect(
           .toSorted(byConversationName);
       }).pipe(Effect.withSpan("ChatDirectory.channels"));
 
-    const conversationMembers = (
-      viewer: Viewer,
-      conversationId: ConversationId
-    ) =>
+    const conversationMembers = (viewer: ConversationViewer) =>
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
           db
             .select({ externalId: chatConversationMember.memberExternalId })
             .from(chatConversationMember)
-            .where(eq(chatConversationMember.conversationId, conversationId))
+            .where(
+              eq(chatConversationMember.conversationId, viewer.conversation.id)
+            )
         );
         const members = yield* loadMembers(
           db,

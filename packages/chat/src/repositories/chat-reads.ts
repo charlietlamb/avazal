@@ -30,17 +30,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { messageKey } from "../domain/message-key";
 import { operationsOf } from "../domain/operation-availability";
@@ -58,7 +48,7 @@ import {
   referencedMembers,
 } from "./hydrate";
 import { MemberNames, MemberNamesLive } from "./member-names";
-import { joinedMembership } from "./membership";
+import { heldBy, joinedMembership } from "./membership";
 import {
   anchorRow,
   historyState,
@@ -571,8 +561,7 @@ export const ChatReadsLive = Layer.effect(
                       chatMembership.conversationId,
                       chatThreadState.conversationId
                     ),
-                    eq(chatMembership.accountId, chatThreadState.accountId),
-                    isNull(chatMembership.leftAt)
+                    heldBy(chatThreadState.accountId)
                   )
                 )
                 .where(

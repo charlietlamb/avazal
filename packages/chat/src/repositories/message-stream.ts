@@ -2,6 +2,7 @@ import { chatMessage } from "@avazal/db/schema";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { and, asc, desc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { messageKey } from "../domain/message-key";
+import { showsInChannelSql } from "./message-visibility";
 import type { MessageRow } from "./rows";
 import type { Db } from "./tx";
 import type { ConversationViewer } from "./viewer";
@@ -16,11 +17,7 @@ export interface StreamCursor {
 }
 
 const inStream = and(
-  or(
-    isNull(chatMessage.threadRootId),
-    eq(chatMessage.threadRootId, chatMessage.externalId),
-    eq(chatMessage.isBroadcast, true)
-  ),
+  showsInChannelSql,
   or(isNull(chatMessage.deletedAt), gt(chatMessage.replyCount, 0))
 );
 

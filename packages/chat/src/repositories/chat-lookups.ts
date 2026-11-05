@@ -14,9 +14,10 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { hydrateMessages } from "./hydrate";
+import { heldBy } from "./membership";
 import {
   type ConversationViewer,
   type Viewer,
@@ -174,8 +175,7 @@ export const ChatLookupsLive = Layer.effect(
           )
           .where(
             and(
-              eq(chatMembership.accountId, accountId),
-              isNull(chatMembership.leftAt),
+              heldBy(accountId),
               inArray(chatConversation.externalId, [...externalIds])
             )
           );

@@ -37,6 +37,7 @@ import { Effect, Schema } from "effect";
 import { LINK_TAG } from "../domain/link-tags";
 import type { SearchPlan } from "../domain/search-plan";
 import { rankByRelevance } from "../domain/search-rank";
+import { heldBy } from "./membership";
 import type { MessageRow } from "./rows";
 import { ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
@@ -125,8 +126,7 @@ const messageFilters = (
   Effect.gen(function* () {
     const { plan } = search;
     return and(
-      eq(chatMembership.accountId, viewer.accountId),
-      isNull(chatMembership.leftAt),
+      heldBy(viewer.accountId),
       eq(chatMessage.workspaceId, viewer.workspace.id),
       isNull(chatMessage.deletedAt),
       needsVerifying(search)

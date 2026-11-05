@@ -21,6 +21,7 @@ import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { messageKey } from "../domain/message-key";
 import { hydrateMessages, membersOf } from "./hydrate";
+import { heldBy } from "./membership";
 import type { Db } from "./tx";
 import { viewerIn, viewerOf } from "./viewer";
 
@@ -30,9 +31,8 @@ const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalId = Schema.decodeSync(ExternalId);
 
 const heldInMembership = and(
-  eq(chatMembership.accountId, chatLater.accountId),
-  eq(chatMembership.conversationId, chatLater.conversationId),
-  isNull(chatMembership.leftAt)
+  heldBy(chatLater.accountId),
+  eq(chatMembership.conversationId, chatLater.conversationId)
 );
 
 const countIn = (state: LaterState) =>

@@ -1,11 +1,14 @@
 import { chatMembership } from "@avazal/db/schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { type AnyColumn, and, eq, isNull } from "drizzle-orm";
 
 export interface MembershipFlags {
   readonly accountId: string | null;
   readonly leftAt: Date | null;
   readonly preview: boolean | null;
 }
+
+export const heldBy = (accountId: string | AnyColumn) =>
+  and(eq(chatMembership.accountId, accountId), isNull(chatMembership.leftAt));
 
 export const joinedMembership = and(
   isNull(chatMembership.leftAt),

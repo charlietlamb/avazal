@@ -300,10 +300,7 @@ export const ChatChannelsLive = Layer.effect(
         );
         yield* store.apply(writer.workspaceId, page.changes);
         return {
-          members: yield* directoryReads.conversationMembers(
-            writer.viewer,
-            writer.conversationId
-          ),
+          members: yield* directoryReads.conversationMembers(writer.viewer),
         };
       });
 

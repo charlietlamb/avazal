@@ -21,6 +21,7 @@ import {
 import { Effect } from "effect";
 import { loadMembers } from "./hydrate";
 import type { MemberName } from "./member-names";
+import { heldBy } from "./membership";
 import { fileFromRow, memberFromRow } from "./rows";
 import { ChatFiles, ChatMembers } from "./sealed-tables";
 import type { Db } from "./tx";
@@ -148,8 +149,7 @@ export const visibleFile = (
           chatMembership,
           and(
             eq(chatMembership.conversationId, chatMessageFile.conversationId),
-            eq(chatMembership.accountId, viewer.accountId),
-            isNull(chatMembership.leftAt)
+            heldBy(viewer.accountId)
           )
         )
         .where(

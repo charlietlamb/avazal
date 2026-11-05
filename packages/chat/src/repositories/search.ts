@@ -19,6 +19,7 @@ import { searchMembers } from "./directory";
 import { fileTextQuery } from "./file-text";
 import { titleGroups } from "./group-titles";
 import type { MemberName } from "./member-names";
+import { heldBy } from "./membership";
 import { conversationFromRow, fileFromRow } from "./rows";
 import { ChatConversations, ChatFiles } from "./sealed-tables";
 import type { Db } from "./tx";
@@ -31,11 +32,7 @@ const toExternalId = Schema.decodeUnknownSync(ExternalId);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const CHANNEL_KINDS = ["channel", "private"];
 
-const visibleTo = (viewer: Viewer) =>
-  and(
-    eq(chatMembership.accountId, viewer.accountId),
-    isNull(chatMembership.leftAt)
-  );
+const visibleTo = (viewer: Viewer) => heldBy(viewer.accountId);
 
 export const searchFiles = (
   db: Db,

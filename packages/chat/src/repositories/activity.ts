@@ -14,9 +14,11 @@ import {
   type DoneIndex,
   isActivityDone,
 } from "@avazal/schema/chat-saved";
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { messageKey } from "../domain/message-key";
+import { heldBy } from "./membership";
+import { showsInChannelSql } from "./message-visibility";
 import type { MessageRow } from "./rows";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
@@ -35,8 +37,7 @@ interface ActivityHit {
 const visibleTo = (viewer: Viewer) =>
   and(
     eq(chatMembership.conversationId, chatMessage.conversationId),
-    eq(chatMembership.accountId, viewer.accountId),
-    isNull(chatMembership.leftAt)
+    heldBy(viewer.accountId)
   );
 
 const live = (viewer: Viewer) =>
@@ -44,12 +45,6 @@ const live = (viewer: Viewer) =>
     isNull(chatMessage.deletedAt),
     sql`${chatMessage.authorExternalId} is distinct from ${viewer.memberId}`
   );
-
-const topLevel = or(
-  isNull(chatMessage.threadRootId),
-  eq(chatMessage.threadRootId, chatMessage.externalId),
-  eq(chatMessage.isBroadcast, true)
-);
 
 const hit =
   (kind: ActivityKind) =>
@@ -184,14 +179,7 @@ const directMessages = async (db: Db, viewer: Viewer) => {
       )
     )
     .innerJoin(chatMessage, eq(chatMessage.conversationId, chatConversation.id))
-    .where(
-      and(
-        eq(chatMembership.accountId, viewer.accountId),
-        isNull(chatMembership.leftAt),
-        live(viewer),
-        topLevel
-      )
-    )
+    .where(and(heldBy(viewer.accountId), live(viewer), showsInChannelSql))
     .orderBy(desc(chatMessage.sentAt))
     .limit(LIMIT);
   return rows.map((row) => hit("dm")(row.message));

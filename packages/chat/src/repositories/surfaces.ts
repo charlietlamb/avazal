@@ -31,10 +31,11 @@ import { fileKind } from "../domain/file-kind";
 import { messageKey } from "../domain/message-key";
 import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import { heldBy } from "./membership";
 import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
 import { ChatFiles, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
-import type { Viewer } from "./viewer";
+import type { ConversationViewer, Viewer } from "./viewer";
 
 const FILES_CAP = 200;
 const HUDDLES_CAP = 50;
@@ -74,10 +75,7 @@ export interface ChatSurfaceReadsShape {
     viewer: Viewer,
     memberIds: readonly string[]
   ) => Effect.Effect<readonly Member[]>;
-  readonly pinned: (
-    viewer: Viewer,
-    conversationId: ConversationId
-  ) => Effect.Effect<MessageList>;
+  readonly pinned: (viewer: ConversationViewer) => Effect.Effect<MessageList>;
   readonly sent: (viewer: Viewer) => Effect.Effect<MessageList>;
 }
 
@@ -85,11 +83,7 @@ export class ChatSurfaceReads extends Context.Tag(
   "@avazal/chat/ChatSurfaceReads"
 )<ChatSurfaceReads, ChatSurfaceReadsShape>() {}
 
-const memberOf = (viewer: Viewer) =>
-  and(
-    eq(chatMembership.accountId, viewer.accountId),
-    isNull(chatMembership.leftAt)
-  );
+const memberOf = (viewer: Viewer) => heldBy(viewer.accountId);
 
 const byName = (left: FileEntry, right: FileEntry) =>
   left.file.name.localeCompare(right.file.name, undefined, {
@@ -373,7 +367,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
         );
       }).pipe(Effect.withSpan("ChatSurfaceReads.sent"));
 
-    const pinned: ChatSurfaceReadsShape["pinned"] = (viewer, conversationId) =>
+    const pinned: ChatSurfaceReadsShape["pinned"] = (viewer) =>
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
           db
@@ -381,7 +375,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
             .from(chatMessage)
             .where(
               and(
-                eq(chatMessage.conversationId, conversationId),
+                eq(chatMessage.conversationId, viewer.conversation.id),
                 eq(chatMessage.isPinned, true),
                 isNull(chatMessage.deletedAt)
               )

@@ -249,15 +249,15 @@ export const ChatSurfacesLive = Layer.effect(
           )
         );
         if (Option.isNone(fetched)) {
-          return yield* reads.pinned(writer.viewer, conversationId);
+          return yield* reads.pinned(writer.viewer);
         }
         const page = fetched.value;
-        const before = yield* reads.pinned(writer.viewer, conversationId);
+        const before = yield* reads.pinned(writer.viewer);
         yield* store.apply(writer.workspaceId, [
           ...newlyPinned(before, page.changes),
           ...unpinned(writer, before, page.changes),
         ]);
-        return yield* reads.pinned(writer.viewer, conversationId);
+        return yield* reads.pinned(writer.viewer);
       }).pipe(Effect.withSpan("ChatSurfaces.pins"));
 
     const bookmarks: ChatSurfacesShape["bookmarks"] = (

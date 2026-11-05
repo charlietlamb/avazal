@@ -5,12 +5,13 @@ import {
   chatMessage,
 } from "@avazal/db/schema";
 import { inArray, sql } from "drizzle-orm";
+import { showsInChannelSql } from "./message-visibility";
 
 const UNREAD_CAP = 100;
 
 const visibleInStream = sql`${chatMessage.conversationId} = ${chatConversation.id}
   and ${chatMessage.deletedAt} is null
-  and (${chatMessage.threadRootId} is null or ${chatMessage.threadRootId} = ${chatMessage.externalId} or ${chatMessage.isBroadcast})`;
+  and ${showsInChannelSql}`;
 
 /* Slack counts neither joins nor leaves as unread or as channel activity; the web's new-messages line skips every system message too. */
 const said = sql`${chatMessage.kind} <> 'system'`;

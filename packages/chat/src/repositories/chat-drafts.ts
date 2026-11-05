@@ -19,6 +19,7 @@ import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { isBlankRichText } from "../domain/blank-rich-text";
+import { heldBy } from "./membership";
 import { viewerIn, viewerOf } from "./viewer";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -80,9 +81,8 @@ export const ChatDraftsLive = Layer.effect(
             .innerJoin(
               chatMembership,
               and(
-                eq(chatMembership.accountId, chatDraft.accountId),
-                eq(chatMembership.conversationId, chatDraft.conversationId),
-                isNull(chatMembership.leftAt)
+                heldBy(chatDraft.accountId),
+                eq(chatMembership.conversationId, chatDraft.conversationId)
               )
             )
             .where(eq(chatDraft.accountId, viewer.accountId))
