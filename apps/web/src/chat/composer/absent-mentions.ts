@@ -1,7 +1,11 @@
 import type { Conversation, Member } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { blockInlines, type RichText } from "@avazal/schema/chat-rich-text";
-import { listNames } from "@/chat/conversation-notice";
+
+export const listNames = (names: readonly string[]) =>
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 const isAgent = (member: Member) =>
   (member.kind === "bot" || member.kind === "app") && !member.deleted;
