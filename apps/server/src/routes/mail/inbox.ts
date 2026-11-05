@@ -1,9 +1,6 @@
 import { Inbox } from "@avazal/ai/inbox";
-import { DeliveryFailures } from "@avazal/deliverability/delivery-failures";
-import { withDeliveryFailures } from "@avazal/deliverability/failure-view";
-import { ImageLinks } from "@avazal/mail/image-links";
+import { ThreadView } from "@avazal/ai/thread-view";
 import { ThreadActions } from "@avazal/mail/thread-actions";
-import { ThreadBodies } from "@avazal/mail/thread-bodies";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
@@ -17,10 +14,8 @@ export const InboxApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const inbox = yield* Inbox;
-      const bodies = yield* ThreadBodies;
+      const threadView = yield* ThreadView;
       const actions = yield* ThreadActions;
-      const failures = yield* DeliveryFailures;
-      const links = yield* ImageLinks;
 
       return handlers
         .handle("threads", ({ urlParams }) =>
@@ -35,26 +30,14 @@ export const InboxApiLive = HttpApiBuilder.group(
         )
         .handle("thread", ({ path }) =>
           Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            yield* bodies.ensure(member, path.threadId);
-            const detail = yield* inbox.thread(member, path.threadId);
+            const detail = yield* threadView.open(
+              yield* CurrentMember,
+              path.threadId
+            );
             if (!detail) {
               return yield* new HttpApiError.NotFound();
             }
-            const failed = yield* failures.forSentMessages(
-              detail.messages
-                .filter((message) => message.fromOwner)
-                .map((message) => message.id)
-            );
-            const shown = withDeliveryFailures(detail, failed);
-            return {
-              ...shown,
-              messages: shown.messages.map((message) => ({
-                ...message,
-                html:
-                  message.html === null ? null : links.rewrite(message.html),
-              })),
-            };
+            return detail;
           }).pipe(
             Effect.withSpan("InboxApi.thread"),
             Effect.annotateLogs({ threadId: path.threadId })

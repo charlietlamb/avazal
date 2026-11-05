@@ -161,6 +161,7 @@
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
+        "@avazal/deliverability": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",

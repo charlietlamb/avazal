@@ -31,6 +31,7 @@
     "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts",
     "./send-undo": "./src/services/send-undo.ts",
+    "./thread-view": "./src/services/thread-view.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
@@ -47,6 +48,7 @@
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
+    "@avazal/deliverability": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
     "@avazal/jobs": "workspace:*",
