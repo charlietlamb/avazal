@@ -205,7 +205,10 @@ const start = async () => {
     })
   );
   handleReads({ deviceCacheKey });
-  handleCalls({ sendSlackMessage: slack.send });
+  handleCalls({
+    readSlackListComments: slack.readListComments,
+    sendSlackMessage: slack.send,
+  });
   handleInvokes({
     openSlack,
     prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),

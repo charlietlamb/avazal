@@ -6,6 +6,10 @@ import type {
   SlackWorkspaceRef,
 } from "@avazal/schema/desktop";
 import type {
+  SlackListCommentsOutcome,
+  SlackListCommentsRequest,
+} from "@avazal/schema/desktop-slack-list-comments";
+import type {
   SlackSendOutcome,
   SlackSendRequest,
 } from "@avazal/schema/desktop-slack-send";
@@ -17,6 +21,7 @@ import { SlackImport } from "./import";
 import { ImportApi } from "./import-api";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
+import { SlackListComments } from "./slack-list-comments";
 import { SlackLive } from "./slack-live";
 import { SlackSend } from "./slack-send";
 import { SlackSnapshotSync } from "./snapshot-sync";
@@ -76,6 +81,11 @@ export const makeDesktopSlack = ({
     ]);
   };
 
+  const NOT_READY_COMMENTS: SlackListCommentsOutcome = {
+    _tag: "NotRead",
+    reason: "Slack on this device is not ready",
+  };
+
   const NO_RUNTIME: SlackSendOutcome = {
     _tag: "NotSent",
     reason: "Slack on this device is not ready",
@@ -90,6 +100,19 @@ export const makeDesktopSlack = ({
           )
         )
       ).pipe(Effect.orElseSucceed(() => NO_RUNTIME))
+    );
+
+  const readListComments = (request: SlackListCommentsRequest) =>
+    Effect.runPromise(
+      Effect.flatMap(ready, (slackRuntime) =>
+        Effect.tryPromise(() =>
+          slackRuntime.runPromise(
+            Effect.flatMap(SlackListComments, (comments) =>
+              comments.read(request)
+            )
+          )
+        )
+      ).pipe(Effect.orElseSucceed(() => NOT_READY_COMMENTS))
     );
 
   const withImport = (use: (slack: SlackImportShape) => Effect.Effect<void>) =>
@@ -147,6 +170,7 @@ export const makeDesktopSlack = ({
       withLive((live) => live.connect);
     },
     send,
+    readListComments,
     typing: (request: SlackTypingRequest) =>
       withLive((live) => live.typing(request)),
     importHistory: (request: SlackHistoryRequest) =>

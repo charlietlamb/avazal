@@ -1,7 +1,11 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { TaskCommentCreate, TaskComments } from "@avazal/schema/task-comments";
+import {
+  TaskCommentCreate,
+  TaskComments,
+  TaskCommentThread,
+} from "@avazal/schema/task-comments";
 import {
   Task,
   TaskCreate,
@@ -16,6 +20,7 @@ const encodeCreate = Schema.encodeSync(TaskCreate);
 const encodeUpdate = Schema.encodeSync(TaskValueUpdate);
 const encodeView = Schema.encodeSync(TaskView);
 const encodeComment = Schema.encodeSync(TaskCommentCreate);
+const encodeThread = Schema.encodeSync(TaskCommentThread);
 
 const listPath = (conversationId: ConversationId, fileId: ExternalId) =>
   `/v1/chat/conversations/${conversationId}/lists/${encodeURIComponent(fileId)}`;
@@ -106,4 +111,16 @@ export const commentOnTask = (
     ChatMessage,
     `${itemPath(conversationId, fileId, itemId)}/comments`,
     jsonBody("POST", encodeComment({ content }))
+  );
+
+export const postTaskCommentThread = (
+  conversationId: ConversationId,
+  fileId: ExternalId,
+  itemId: ExternalId,
+  thread: TaskCommentThread
+) =>
+  requestJson(
+    TaskComments,
+    `${itemPath(conversationId, fileId, itemId)}/comments/thread`,
+    jsonBody("POST", encodeThread(thread))
   );

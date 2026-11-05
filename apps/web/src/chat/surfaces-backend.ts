@@ -13,11 +13,16 @@ import {
 } from "@/chat/surfaces-api";
 import { connectSlackCanvas } from "@/documents/document-sync-api";
 import {
+  commentThroughDesktop,
+  readTaskCommentThread,
+} from "@/tasks/desktop-task-comments";
+import {
   commentOnTask,
   createTask,
   fetchTaskComments,
   fetchTasks,
   fetchTaskView,
+  postTaskCommentThread,
   saveTaskView,
   updateTask,
 } from "@/tasks/tasks-api";
@@ -25,6 +30,7 @@ import {
 export const API_SURFACES_BACKEND = {
   addBookmark,
   commentOnTask,
+  commentThroughDesktop,
   connectCanvas: connectSlackCanvas,
   createTask,
   editBookmark,
@@ -38,6 +44,8 @@ export const API_SURFACES_BACKEND = {
   fetchTasks,
   fetchTaskView,
   fileHref,
+  postTaskCommentThread,
+  readTaskCommentThread,
   removeBookmark,
   saveTaskView,
   updateTask,

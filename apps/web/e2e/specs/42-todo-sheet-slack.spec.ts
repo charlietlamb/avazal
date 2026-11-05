@@ -38,6 +38,8 @@ const OPEN_2 = /Open\s*2/;
 const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
 const PINNED_TEXT = "The parity run is booked for Friday";
+const BOOKED = "Booked the room for Friday";
+const REPLY = "Thanks, I'll bring the parity report";
 
 let workspaceId = "";
 let generalId = "";
@@ -74,6 +76,7 @@ const seedList = (posted: Posted) =>
           Col1: { checkbox: false },
           Col2: { user: [SLACK.alice] },
         },
+        comments: [{ user: SLACK.bob, text: BOOKED }],
       },
       {
         fields: {
@@ -253,4 +256,104 @@ test("Go to message opens the message and Back to Todo returns to the row", asyn
   await expect(
     row(page, "Ship the sheet").locator("button[data-cell]").first()
   ).toBeFocused();
+});
+
+interface DesktopAsk {
+  readonly channel: string;
+  readonly input: Readonly<Record<string, unknown>>;
+}
+
+const slackApi = async (
+  token: string,
+  method: string,
+  params: Readonly<Record<string, string>>
+) =>
+  (await (
+    await fetch(`${process.env.SLACK_API_URL}/${method}`, {
+      method: "POST",
+      body: new URLSearchParams({ token, ...params }),
+    })
+  ).json()) as Readonly<Record<string, unknown>>;
+
+const plainOf = (content: unknown) =>
+  JSON.stringify(content)
+    .match(/"text":"([^"]*)"/g)
+    ?.map((part) => part.slice(8, -1))
+    .join("") ?? "";
+
+/* Stands in for the desktop app's bridge: its Slack session is the fake, reached from the test process. */
+const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  await page.exposeFunction(
+    "e2eDesktopCall",
+    async (channel: string, input: Readonly<Record<string, unknown>>) => {
+      asked.push({ channel, input });
+      if (channel === "readSlackListComments") {
+        const fileId = String(input.fileId);
+        const read = await slackApi(token, "conversations.replies", {
+          channel: `C${fileId.slice(1)}`,
+          ts: `${fileId}-${String(input.itemId)}`,
+        });
+        return read.ok === true
+          ? { _tag: "Read", messages: read.messages, more: false }
+          : { _tag: "NotRead", reason: String(read.error) };
+      }
+      const posted = await slackApi(token, "chat.postMessage", {
+        channel: String(input.conversationId),
+        text: plainOf(input.content),
+        ...(input.threadRootId === null
+          ? {}
+          : { thread_ts: String(input.threadRootId) }),
+      });
+      return posted.ok === true
+        ? { _tag: "Sent", messageId: posted.ts, message: posted.message }
+        : { _tag: "NotSent", reason: String(posted.error) };
+    }
+  );
+  await page.addInitScript(() => {
+    const scope = window as unknown as Record<string, unknown>;
+    const call = scope.e2eDesktopCall as (
+      channel: string,
+      input: unknown
+    ) => Promise<unknown>;
+    scope.avazalDesktop = {
+      call: (channel: string, input: unknown) => call(channel, input),
+      invoke: () => Promise.resolve(),
+      on: () => () => undefined,
+      read: () => Promise.resolve("e2e"),
+    };
+  });
+};
+
+test("inside the desktop app the pane reads and posts comments through its Slack session", async ({
+  page,
+}) => {
+  const asked: DesktopAsk[] = [];
+  await desktopThroughFake(page, asked);
+  await openList(page);
+  await row(page, "Book the parity run")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  await expect(pane.getByText(BOOKED)).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  const [, itemId = ""] = list.itemIds;
+  expect(asked[0]).toEqual({
+    channel: "readSlackListComments",
+    input: expect.objectContaining({ fileId: list.id, itemId }),
+  });
+  await pane.getByRole("textbox", { name: "Add a comment…" }).fill(REPLY);
+  await page.keyboard.press("Enter");
+  await expect(pane.getByText(REPLY)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  expect(
+    asked.find((entry) => entry.channel === "sendSlackMessage")?.input
+  ).toEqual(
+    expect.objectContaining({
+      conversationId: `C${list.id.slice(1)}`,
+      threadRootId: expect.any(String),
+    })
+  );
+  await page.reload();
+  await expect(pane.getByText(REPLY)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });

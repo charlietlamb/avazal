@@ -21,6 +21,7 @@ import type {
   UsergroupCommand,
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
+import type { TaskCommentThread } from "@avazal/schema/task-comments";
 import type {
   ListView,
   Task,
@@ -412,6 +413,10 @@ export interface ChatSession {
   readonly taskComments?: (
     fileId: ExternalId,
     itemId: ExternalId
+  ) => Write<TaskThread>;
+  readonly taskCommentsFrom?: (
+    fileId: ExternalId,
+    page: TaskCommentThread
   ) => Write<TaskThread>;
   readonly tasks: (fileId: ExternalId) => Write<TaskContent>;
   readonly teamInfo: (teamId: ExternalId) => Read<ChangePage>;

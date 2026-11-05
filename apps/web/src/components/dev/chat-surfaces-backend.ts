@@ -188,6 +188,14 @@ export const fixtureSurfacesBackend = (
         return tasks;
       }),
     fetchTaskView: () => reply(() => view),
+    readTaskCommentThread: () => Promise.resolve(null),
+    commentThroughDesktop: () => Promise.resolve(false),
+    postTaskCommentThread: (conversationId, _fileId, itemId) =>
+      reply(() => ({
+        messages: commentsOn(conversationId, itemId),
+        members: tasks.members,
+        more: false,
+      })),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
       reply(() => ({
         messages: commentsOn(conversationId, itemId),

@@ -27,6 +27,7 @@
     "./desktop": "./src/desktop.ts",
     "./desktop-bridge": "./src/desktop-bridge.ts",
     "./email-domain": "./src/email-domain.ts",
+    "./desktop-slack-list-comments": "./src/desktop-slack-list-comments.ts",
     "./desktop-slack-send": "./src/desktop-slack-send.ts",
     "./errors": "./src/errors.ts",
     "./outbox": "./src/outbox.ts",

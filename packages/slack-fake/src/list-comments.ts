@@ -1,6 +1,10 @@
 import { SlackError } from "./params";
 import type { FakeList, FakeListItem } from "./surfaces";
-import type { SlackMessageJson, WorkspaceState } from "./workspace-state";
+import {
+  nextTs,
+  type SlackMessageJson,
+  type WorkspaceState,
+} from "./workspace-state";
 
 const SLACKBOT = "USLACKBOT";
 
@@ -55,4 +59,34 @@ export const commentThread = (
     throw new SlackError({ code: "thread_not_found" });
   }
   return [root, ...item.comments.replies];
+};
+
+/* A reply posted into a record's comment thread, the way Slack threads list comments. */
+export const postComment = (
+  workspace: WorkspaceState,
+  now: number,
+  input: {
+    readonly channel: string;
+    readonly text: string;
+    readonly threadTs: string;
+    readonly user: string;
+  }
+): SlackMessageJson | undefined => {
+  const list = commentListOf(workspace, input.channel);
+  const comments = [...(list?.items.values() ?? [])].find(
+    (item) => item.comments?.rootTs === input.threadTs
+  )?.comments;
+  if (comments === undefined) {
+    return;
+  }
+  const message: SlackMessageJson = {
+    type: "message",
+    user: input.user,
+    text: input.text,
+    ts: nextTs(workspace, now),
+    thread_ts: input.threadTs,
+    parent_user_id: SLACKBOT,
+  };
+  comments.replies.push(message);
+  return message;
 };

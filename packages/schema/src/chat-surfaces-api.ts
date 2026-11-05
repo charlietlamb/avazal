@@ -38,7 +38,11 @@ import {
   TabTitlesQuery,
 } from "./chat-surfaces";
 import { Authentication } from "./principal";
-import { TaskCommentCreate, TaskComments } from "./task-comments";
+import {
+  TaskCommentCreate,
+  TaskComments,
+  TaskCommentThread,
+} from "./task-comments";
 import {
   Task,
   TaskCreate,
@@ -270,6 +274,17 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments"
     )
       .setPath(ListItemPath)
+      .addSuccess(TaskComments)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "taskCommentThread",
+      "/v1/chat/conversations/:conversationId/lists/:fileId/items/:itemId/comments/thread"
+    )
+      .setPath(ListItemPath)
+      .setPayload(TaskCommentThread)
       .addSuccess(TaskComments)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)

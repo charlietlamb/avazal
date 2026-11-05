@@ -1,4 +1,8 @@
 import { Schema } from "effect";
+import {
+  SlackListCommentsOutcome,
+  SlackListCommentsRequest,
+} from "./desktop-slack-list-comments";
 import { SlackSendOutcome, SlackSendRequest } from "./desktop-slack-send";
 import { Notice } from "./notice";
 
@@ -110,6 +114,10 @@ export type DesktopRead = {
 
 export const DesktopCall = {
   sendSlackMessage: { input: SlackSendRequest, output: SlackSendOutcome },
+  readSlackListComments: {
+    input: SlackListCommentsRequest,
+    output: SlackListCommentsOutcome,
+  },
 } as const;
 export type DesktopCallInput = {
   readonly [K in keyof typeof DesktopCall]: (typeof DesktopCall)[K]["input"]["Type"];

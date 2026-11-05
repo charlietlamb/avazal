@@ -58,17 +58,28 @@ type Calls = {
   ) => Promise<DesktopCallOutput[K]>;
 };
 
+const callCodecs = (channel: keyof DesktopCallInput) => {
+  const { input, output } = DesktopCall[channel] as unknown as {
+    readonly input: Schema.Schema<unknown>;
+    readonly output: Schema.Schema<unknown>;
+  };
+  return {
+    decode: Schema.decodeUnknownSync(input),
+    encode: Schema.encodeSync(output),
+  };
+};
+
 export const handleCalls = (calls: Calls) => {
   for (const channel of Object.keys(calls) as (keyof DesktopCallInput)[]) {
-    const decode = Schema.decodeUnknownSync(DesktopCall[channel].input);
-    const encode = Schema.encodeSync(DesktopCall[channel].output);
+    const { decode, encode } = callCodecs(channel);
+    const call = calls[channel] as (input: unknown) => Promise<unknown>;
     ipcMain.handle(
       desktopCallChannel(channel),
       async (event, input: unknown) => {
         if (!isAppUrl(event.senderFrame?.url ?? "")) {
           throw new Error("Blocked a desktop call from outside the app");
         }
-        return encode(await calls[channel](decode(input)));
+        return encode(await call(decode(input)));
       }
     );
   }

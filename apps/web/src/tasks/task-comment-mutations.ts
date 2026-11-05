@@ -41,23 +41,41 @@ export function useCommentOnTask(
 
   const mutation = useMutation({
     meta: INLINE_ERRORS,
-    mutationFn: (vars: CommentVars) =>
-      backend.commentOnTask(
-        key.conversationId,
-        key.fileId,
-        itemId,
-        vars.content
-      ),
+    mutationFn: async (vars: CommentVars): Promise<ChatMessage | null> => {
+      const sent =
+        key.workspaceId !== null &&
+        (await backend.commentThroughDesktop(
+          key.workspaceId,
+          key.fileId,
+          itemId,
+          vars.content
+        ));
+      return sent
+        ? null
+        : backend.commentOnTask(
+            key.conversationId,
+            key.fileId,
+            itemId,
+            vars.content
+          );
+    },
     onMutate: async (vars) => {
       await snapshotOf<TaskComments>(queryClient, queryKey);
       patch((messages) => [...messages, vars.draft]);
     },
-    onSuccess: (saved, vars) =>
+    onSuccess: (saved, vars) => {
+      if (saved === null) {
+        queryClient
+          .invalidateQueries({ queryKey, exact: true })
+          .catch(() => undefined);
+        return;
+      }
       patch((messages) =>
         messages.map((message) =>
           message.id === vars.draft.id ? saved : message
         )
-      ),
+      );
+    },
     onError: (error, vars) => {
       patch((messages) =>
         messages.filter((message) => message.id !== vars.draft.id)

@@ -61,8 +61,33 @@ export const taskCommentsQuery = (
 ) =>
   queryOptions({
     queryKey: taskCommentsKey(key, itemId),
-    queryFn: ({ signal }) =>
-      backend.fetchTaskComments(key.conversationId, key.fileId, itemId, signal),
+    queryFn: async ({ signal }) => {
+      const fromServer = () =>
+        backend.fetchTaskComments(
+          key.conversationId,
+          key.fileId,
+          itemId,
+          signal
+        );
+      const thread =
+        key.workspaceId === null
+          ? null
+          : await backend.readTaskCommentThread(
+              key.workspaceId,
+              key.fileId,
+              itemId
+            );
+      return thread === null
+        ? fromServer()
+        : backend
+            .postTaskCommentThread(
+              key.conversationId,
+              key.fileId,
+              itemId,
+              thread
+            )
+            .catch(fromServer);
+    },
     staleTime: COMMENTS_STALE_MS,
     retry: false,
     meta: INLINE_ERRORS,

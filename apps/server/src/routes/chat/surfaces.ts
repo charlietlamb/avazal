@@ -179,6 +179,20 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             Effect.annotateLogs(path)
           )
         )
+        .handle("taskCommentThread", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            comments.thread(
+              member,
+              path.conversationId,
+              path.fileId,
+              path.itemId,
+              payload
+            )
+          ).pipe(
+            answered("ChatSurfacesApi.taskCommentThread"),
+            Effect.annotateLogs(path)
+          )
+        )
         .handle("commentOnTask", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
             comments.comment(
