@@ -2,19 +2,16 @@ import type { Member } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { RecipientField } from "@avazal/ui/components/recipient-field";
 import { cn } from "@avazal/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useState } from "react";
 import { orgsById } from "@/chat/channel-admin";
-import { useDirectoryBackend } from "@/chat/directory-backend";
-import {
-  peopleDirectoryQuery,
-  peopleMatching,
-  usergroupsQuery,
-} from "@/chat/directory-queries";
 import { isPickable, membersOf, pickerOptions } from "@/chat/member-picker";
 import { FIELD_INPUT } from "@/components/chat/channels/field-styles";
 import { OptionRow } from "@/components/chat/channels/member-option-row";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  usePeople,
+  useUsergroups,
+} from "@/components/chat/directory/use-directory-data";
 import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 
 export function MemberPicker({
@@ -32,16 +29,12 @@ export function MemberPicker({
   readonly picked: readonly Member[];
   readonly workspaceId: ChatWorkspaceId;
 }) {
-  const backend = useDirectoryBackend();
   const { orgs } = useChatDirectory();
   const [choice, setChoice] = useState({ query: "", active: 0 });
   const query = choice.query;
   const setQuery = (value: string) => setChoice({ query: value, active: 0 });
-  const people = useQuery({
-    ...peopleDirectoryQuery(backend, workspaceId),
-    select: peopleMatching(query),
-  });
-  const groups = useQuery(usergroupsQuery(backend, workspaceId));
+  const people = usePeople(query, workspaceId);
+  const groups = useUsergroups(workspaceId);
   const options = pickerOptions({
     existing,
     groups: (groups.data?.usergroups ?? []).filter((group) => !group.disabled),

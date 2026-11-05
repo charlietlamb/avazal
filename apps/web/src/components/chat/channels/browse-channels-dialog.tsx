@@ -15,21 +15,17 @@ import {
   SCRIM_BACKDROP,
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useState } from "react";
 import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
-import { useDirectoryBackend } from "@/chat/directory-backend";
-import {
-  channelDirectoryQuery,
-  channelsMatching,
-} from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useServiceName } from "@/components/chat/chat-context";
+import { useChannelDirectory } from "@/components/chat/directory/use-directory-data";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 
@@ -73,14 +69,10 @@ export function BrowseChannelsDialog({
   readonly workspaceId: ChatWorkspaceId;
 }) {
   const service = useServiceName();
-  const backend = useDirectoryBackend();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
-  const directory = useQuery({
-    ...channelDirectoryQuery(backend, workspaceId),
-    select: channelsMatching(query),
-  });
+  const directory = useChannelDirectory(query, workspaceId);
   const { act } = useChannelActions(workspaceId);
   const open = (conversationId: ConversationId) => {
     onClose();

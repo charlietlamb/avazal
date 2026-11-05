@@ -1,3 +1,4 @@
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { useQuery } from "@tanstack/react-query";
 import { isInvitable } from "@/chat/channel-admin";
 import type { DirectoryTab } from "@/chat/chat-view";
@@ -12,28 +13,31 @@ import {
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { isExternal } from "@/components/chat/directory/people-filters";
 
-export const usePeople = (query: string) => {
+export const usePeople = (query: string, workspace?: ChatWorkspaceId) => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
   return useQuery({
-    ...peopleDirectoryQuery(backend, workspaceId),
+    ...peopleDirectoryQuery(backend, workspace ?? workspaceId),
     select: peopleMatching(query),
   });
 };
 
-export const useChannelDirectory = (query: string) => {
+export const useChannelDirectory = (
+  query: string,
+  workspace?: ChatWorkspaceId
+) => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
   return useQuery({
-    ...channelDirectoryQuery(backend, workspaceId),
+    ...channelDirectoryQuery(backend, workspace ?? workspaceId),
     select: channelsMatching(query),
   });
 };
 
-export const useUsergroups = () => {
+export const useUsergroups = (workspace?: ChatWorkspaceId) => {
   const backend = useDirectoryBackend();
   const { workspaceId } = useChatDirectory();
-  return useQuery(usergroupsQuery(backend, workspaceId));
+  return useQuery(usergroupsQuery(backend, workspace ?? workspaceId));
 };
 
 export const useDirectoryCounts = (): Readonly<
