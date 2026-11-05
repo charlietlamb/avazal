@@ -15,7 +15,10 @@ export const openExternal = (resolve: () => Promise<string>) => {
       tab.opener = null;
       tab.location.href = url;
     },
-    () => tab?.close()
+    (error: unknown) => {
+      tab?.close();
+      console.error("Open link failed", error);
+    }
   );
 };
 
