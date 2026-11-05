@@ -8,7 +8,6 @@ import {
   useRef,
 } from "react";
 import {
-  findTrigger,
   type Suggestion,
   suggestionToken,
   type Trigger,
@@ -19,127 +18,32 @@ import type {
 } from "@/chat/composer/composer-state";
 import {
   relabelTokens,
-  TOKEN_ATTRIBUTE,
   type TokenLabels,
   tokenElement,
 } from "@/chat/composer/composer-tokens";
 import {
-  convertLine,
+  applyShortcuts,
+  detect,
+  isEmpty,
+  placeCaretAtEnd,
+} from "@/chat/composer/editor-caret";
+import {
   type FormatCommand,
   insertLink,
   insertPlainText,
   runFormat,
 } from "@/chat/composer/editor-commands";
 import {
-  applyInlineShortcut,
-  applyLinkShortcut,
-  type Caret,
   caretIn,
-  enclosing,
   formatsAt,
   insertToken,
   NO_FORMATS,
-  removeLeading,
-  startsLine,
   textBefore,
 } from "@/chat/composer/editor-dom";
-import { linkUrl, markdownLink, typedLink } from "@/chat/composer/links";
+import { linkUrl } from "@/chat/composer/links";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
-import { blockShortcut, inlineShortcut } from "@/chat/composer/shortcuts";
 import { splitSkinTone } from "@/chat/emoji";
-
-const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
-const PLAIN_TAGS = ["A", "CODE", "PRE"];
-const BLOCK_KEYS = new Set([" ", "`"]);
-const ANY_EMOJI_QUERY = 0;
-
-const isEmpty = (root: HTMLElement) => readRichText(root).blocks.length === 0;
-
-const detect = (
-  root: HTMLElement,
-  current: Autocomplete | null,
-  dispatch: Dispatch<ComposerAction>
-) => {
-  const caret = caretIn(root, root.ownerDocument.getSelection());
-  const match =
-    caret === null
-      ? null
-      : findTrigger(
-          textBefore(caret),
-          current?.trigger === ":" ? ANY_EMOJI_QUERY : undefined
-        );
-  dispatch({
-    type: "autocomplete",
-    match:
-      caret === null || match === null
-        ? null
-        : {
-            trigger: match.trigger,
-            query: match.query,
-            range: { node: caret.node, start: match.start, end: caret.offset },
-          },
-  });
-};
-
-const deepestLast = (node: Node): Node =>
-  node.lastChild === null ? node : deepestLast(node.lastChild);
-
-const placeCaretAtEnd = (root: HTMLElement) => {
-  const selection = root.ownerDocument.getSelection();
-  const range = root.ownerDocument.createRange();
-  const last = deepestLast(root);
-  const chip = last.parentElement?.closest(`[${TOKEN_ATTRIBUTE}]`);
-  if (chip) {
-    range.setStartAfter(chip);
-  } else if (last.nodeType === Node.TEXT_NODE) {
-    range.setStart(last, last.textContent?.length ?? 0);
-  } else {
-    range.selectNodeContents(last);
-    range.collapse(false);
-  }
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-};
-
-const linkShortcut = (root: HTMLElement, caret: Caret, data: string) => {
-  if (enclosing(root, caret.node, PLAIN_TAGS) !== null) {
-    return null;
-  }
-  if (data === " ") {
-    return typedLink(textBefore(caret));
-  }
-  return data === ")" ? markdownLink(textBefore(caret)) : null;
-};
-
-const applyShortcuts = (root: HTMLElement, data: string) => {
-  const selection = root.ownerDocument.getSelection();
-  const caret = caretIn(root, selection);
-  if (caret === null || selection === null) {
-    return;
-  }
-  const block =
-    BLOCK_KEYS.has(data) && startsLine(root, caret.node)
-      ? blockShortcut(textBefore(caret))
-      : null;
-  if (block !== null) {
-    removeLeading(caret.node, block.prefix);
-    selection.collapse(caret.node, 0);
-    convertLine(root, block.kind);
-    return;
-  }
-  const link = linkShortcut(root, caret, data);
-  if (link !== null) {
-    applyLinkShortcut(selection, caret, link);
-    return;
-  }
-  const inline = INLINE_MARKERS.has(data)
-    ? inlineShortcut(textBefore(caret))
-    : null;
-  if (inline !== null) {
-    applyInlineShortcut(selection, caret, inline);
-  }
-};
 
 export interface EditorOptions {
   readonly autocomplete: Autocomplete | null;
