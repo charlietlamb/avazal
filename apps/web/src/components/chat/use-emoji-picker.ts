@@ -1,11 +1,22 @@
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { emojiGlyph, skinToneName } from "@/chat/emoji";
 import { EMOJI_CATEGORIES, searchEmojiNames } from "@/chat/emoji-search";
 import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
 import { useOpenLink } from "@/chat/provider-links";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { nextEmojiIndex } from "@/components/chat/emoji-grid-nav";
+import {
+  EMOJI_HEADING_PX,
+  emojiRowSize,
+  emojiRows,
+  headingAt,
+  rowOfEmoji,
+  sectionSizes,
+} from "@/components/chat/emoji-picker-rows";
 import { useStoredValue } from "@/lib/use-stored-value";
+
 export const EMOJI_TONES = [
   { tone: undefined, label: "No skin tone" },
   { tone: 2, label: "Light" },
@@ -15,13 +26,16 @@ export const EMOJI_TONES = [
   { tone: 6, label: "Dark" },
 ] as const;
 
+/* Rows and offsets are read here, outside the compiled components, so the React Compiler cannot cache a stale window. */
 export function useEmojiPicker(onPick: (name: string) => void) {
   const { capabilities, emoji, workspaceName } = useChatDirectory();
   const open = useOpenLink();
   const frequent = useFrequentEmoji();
-  const [category, setCategory] = useState("search");
-  const [query, setQuery] = useState("");
-  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [{ category, query }, setView] = useState({
+    category: "search",
+    query: "",
+  });
+  const [selected, setSelected] = useState<number | null>(null);
   const { value: storedTone, store } = useStoredValue(
     "avazal:emoji-skin-tone",
     ""
@@ -36,79 +50,124 @@ export function useEmojiPicker(onPick: (name: string) => void) {
     .toLowerCase()
     .replaceAll(":", "")
     .replaceAll(" ", "_");
-  const selected = EMOJI_CATEGORIES.find((item) => item.name === category);
-  const validFrequent = frequent.filter(
-    (name) => !emojiGlyph(name, emoji).text?.startsWith(":")
+  const searching = needle !== "";
+  const browse = emojiRows(
+    [
+      {
+        tab: "search",
+        label: "Frequently used",
+        names: frequent.filter(
+          (name) => !emojiGlyph(name, emoji).text?.startsWith(":")
+        ),
+      },
+      ...EMOJI_CATEGORIES.map((item) => ({
+        tab: item.name,
+        label: item.label,
+        names: item.names,
+      })),
+      { tab: "custom", label: workspaceName ?? "Custom", names: custom },
+    ].filter((section) => section.names.length > 0)
   );
-  const search =
-    needle === ""
-      ? []
-      : [
-          ...new Set([
-            ...custom.filter((name) => name.toLowerCase().includes(needle)),
-            ...searchEmojiNames(query),
-          ]),
-        ];
-  const listed =
-    category === "search" && needle !== ""
-      ? [{ label: "Search results", names: search }]
-      : [
-          ...(category === "search"
-            ? [{ label: "Frequently used", names: validFrequent }]
-            : []),
-          {
-            label:
-              selected?.label ??
-              (category === "custom"
-                ? (workspaceName ?? "Custom")
-                : "Smileys & people"),
-            names:
-              category === "custom"
-                ? custom
-                : (selected?.names ?? EMOJI_CATEGORIES[0]?.names ?? []),
-          },
-        ];
-  const sections = listed.map((section, index) => ({
-    ...section,
-    start: listed
-      .slice(0, index)
-      .reduce((count, item) => count + item.names.length, 0),
-  }));
-  const names = listed.flatMap((section) => section.names);
-  const shown =
-    highlighted !== null && names.includes(highlighted)
-      ? highlighted
-      : names[0];
+  const results = [
+    ...new Set([
+      ...custom.filter((name) => name.toLowerCase().includes(needle)),
+      ...searchEmojiNames(query),
+    ]),
+  ];
+  const rows = searching
+    ? emojiRows([{ tab: "search", label: "Search results", names: results }])
+    : browse;
+  const names = rows.flatMap((row) => (row.kind === "emoji" ? row.names : []));
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    estimateSize: (index) => emojiRowSize(rows[index]),
+    getItemKey: (index) => {
+      const row = rows[index];
+      return row?.kind === "emoji" ? `${row.section}:${row.start}` : index;
+    },
+    getScrollElement: () => grid.current,
+    initialRect: { width: 361, height: 309 },
+    overscan: 4,
+    scrollPaddingStart: EMOJI_HEADING_PX,
+  });
+  const offset = virtualizer.scrollOffset ?? 0;
+  const heading = headingAt(rows, offset);
+  const current = heading?.kind === "heading" ? heading : undefined;
+  const atEnd =
+    offset > 0 &&
+    offset + (virtualizer.scrollRect?.height ?? 0) >=
+      virtualizer.getTotalSize() - 1;
+  const last = rows.findLast((row) => row.kind === "heading");
+  const shown = atEnd && last?.kind === "heading" ? last : current;
+  const active = selected ?? (searching ? 0 : null);
+  const focusing = useRef<number | null>(null);
+  const claimFocus = (cell: HTMLButtonElement | null) => {
+    if (cell && Number(cell.dataset.index) === focusing.current) {
+      focusing.current = null;
+      cell.focus({ preventScroll: true });
+    }
+  };
+  const select = (index: number) => {
+    focusing.current = index;
+    setSelected(index);
+    virtualizer.scrollToIndex(rowOfEmoji(rows, index), { align: "auto" });
+    claimFocus(
+      grid.current?.querySelector<HTMLButtonElement>(
+        `[data-index="${index}"]`
+      ) ?? null
+    );
+  };
+  const jump = (tab: string) => {
+    flushSync(() => {
+      setView({ category: tab, query: "" });
+      setSelected(null);
+    });
+    const target =
+      tab === "search"
+        ? 0
+        : browse.find((row) => row.kind === "heading" && row.tab === tab)
+            ?.offset;
+    virtualizer.scrollToOffset(target ?? virtualizer.getTotalSize());
+  };
+  const search = (value: string) => {
+    setView({ category: "search", query: value });
+    setSelected(null);
+    virtualizer.scrollToOffset(0);
+  };
   const pick = (name: string) => {
     const value = skinToneName(name, emoji, tone);
     recordEmoji(value);
     onPick(value);
   };
   const move = (event: KeyboardEvent, index: number) => {
-    const next = nextEmojiIndex(
-      listed.map((section) => section.names.length),
-      index,
-      event.key
-    );
+    const next = nextEmojiIndex(sectionSizes(rows), index, event.key);
     if (next === null) {
       return;
     }
     event.preventDefault();
-    grid.current?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+    select(next);
   };
   return {
-    capabilities,
-    open,
+    addEmoji: capabilities?.linkOut ? () => open("workspace") : null,
     category,
-    setCategory,
+    tab: searching ? "search" : (shown?.tab ?? category),
+    heading: current?.label ?? null,
     query,
-    setQuery,
-    setHighlighted,
+    searching,
+    search,
+    jump,
     tone,
     store,
     grid,
-    sections,
-    shown,
+    rows,
+    items: virtualizer.getVirtualItems(),
+    size: virtualizer.getTotalSize(),
+    names,
+    active,
+    preview: active === null ? null : (names[active] ?? null),
+    setSelected,
+    select,
+    claimFocus,
     pick,
     move,
   };

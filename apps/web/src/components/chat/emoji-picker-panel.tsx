@@ -1,5 +1,4 @@
 import { TabsPrimitive } from "@avazal/ui/components/tabs-primitive";
-import { FLOATING_BAR, FLOATING_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   AirplaneIcon,
@@ -14,13 +13,10 @@ import {
   SlackLogoIcon,
   SmileyIcon,
 } from "@phosphor-icons/react";
-import { Fragment, useState } from "react";
 import { EMOJI_CATEGORIES } from "@/chat/emoji-search";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
-import {
-  EMOJI_TONES,
-  useEmojiPicker,
-} from "@/components/chat/use-emoji-picker";
+import { EmojiPickerFooter } from "@/components/chat/emoji-picker-footer";
+import { useEmojiPicker } from "@/components/chat/use-emoji-picker";
 
 const ICONS: Readonly<Record<string, Icon>> = {
   people: SmileyIcon,
@@ -33,53 +29,71 @@ const ICONS: Readonly<Record<string, Icon>> = {
   flags: FlagIcon,
 };
 
+const TABS = [
+  { name: "search", label: "Search", Icon: MagnifyingGlassIcon },
+  ...EMOJI_CATEGORIES.map((item) => ({
+    ...item,
+    Icon: ICONS[item.name] ?? SmileyIcon,
+  })),
+  { name: "custom", label: "Custom", Icon: SlackLogoIcon },
+];
+
+const TINTS = [
+  "hover:bg-label-green/35 data-selected:bg-label-green/35",
+  "hover:bg-label-blue/35 data-selected:bg-label-blue/35",
+  "hover:bg-label-yellow/35 data-selected:bg-label-yellow/35",
+  "hover:bg-label-pink/35 data-selected:bg-label-pink/35",
+  "hover:bg-label-orange/35 data-selected:bg-label-orange/35",
+  "hover:bg-label-violet/35 data-selected:bg-label-violet/35",
+] as const;
+
+const HEADING =
+  "mx-1.5 h-[26px] truncate bg-menu/95 px-3.5 font-bold text-[13px] leading-[26px]";
+
 export function EmojiPickerPanel({
   onPick,
 }: {
   readonly onPick: (name: string) => void;
 }) {
   const {
-    capabilities,
-    open,
+    addEmoji,
     category,
-    setCategory,
+    tab,
+    heading,
     query,
-    setQuery,
-    setHighlighted,
+    searching,
+    search,
+    jump,
     tone,
     store,
     grid,
-    sections,
-    shown,
+    rows,
+    items,
+    size,
+    names,
+    active,
+    preview,
+    setSelected,
+    select,
+    claimFocus,
     pick,
     move,
   } = useEmojiPicker(onPick);
-  const [choosingTone, setChoosingTone] = useState(false);
+  const empty = searching && names.length === 0;
   return (
     <TabsPrimitive.Root
       className="flex w-[361px] max-w-full flex-col text-[15px]"
-      onValueChange={(value) => {
-        setCategory(String(value));
-        setQuery("");
-        setHighlighted(null);
-      }}
-      value={category}
+      onValueChange={(value) => jump(String(value))}
+      value={tab}
     >
       <TabsPrimitive.List
         aria-label="Emoji categories"
-        className="flex h-[42px] shrink-0 border-border-subtle border-b bg-alpha-2 px-2.5 pt-1"
+        className="flex h-[42px] shrink-0 border-border-subtle border-b px-2.5 pt-1"
       >
-        {[
-          { name: "search", label: "Search", Icon: MagnifyingGlassIcon },
-          ...EMOJI_CATEGORIES.map((item) => ({
-            ...item,
-            Icon: ICONS[item.name] ?? SmileyIcon,
-          })),
-          { name: "custom", label: "Custom", Icon: SlackLogoIcon },
-        ].map(({ name, label, Icon }) => (
+        {TABS.map(({ name, label, Icon }) => (
           <TabsPrimitive.Tab
             aria-label={label}
-            className="flex min-w-0 flex-1 items-start justify-center border-transparent border-b-2 pt-1 text-ink-subtle outline-none hover:text-ink focus-visible:bg-alpha-8 data-active:border-ink data-active:text-ink"
+            className="flex min-w-0 flex-1 items-start justify-center rounded-t-[10px] pt-1 text-ink-subtle outline-none hover:text-ink focus-visible:bg-alpha-8 data-active:text-ink data-active:shadow-[inset_0_-2px_0_0_var(--ink)]"
             key={name}
             title={label}
             value={name}
@@ -89,25 +103,21 @@ export function EmojiPickerPanel({
         ))}
       </TabsPrimitive.List>
       {category === "search" ? (
-        <div className="flex h-15 shrink-0 items-center px-4">
+        <div className="h-[57px] shrink-0 px-[17.5px] pt-3.5 pb-[7px]">
           <input
             aria-label="Search emoji"
             autoFocus
             className="h-9 w-full rounded-md border border-ink-subtle bg-transparent px-3 outline-none focus:border-ink-secondary"
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setHighlighted(null);
-            }}
+            onChange={(event) => search(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {
                 event.preventDefault();
-                grid.current
-                  ?.querySelector<HTMLButtonElement>("button")
-                  ?.focus();
+                select(active ?? 0);
               } else if (event.key === "Enter") {
                 event.preventDefault();
-                if (query.trim() !== "" && shown) {
-                  pick(shown);
+                const name = active === null ? undefined : names[active];
+                if (searching && name) {
+                  pick(name);
                 }
               }
             }}
@@ -116,89 +126,98 @@ export function EmojiPickerPanel({
           />
         </div>
       ) : null}
-      <fieldset
-        aria-label="Emoji results"
-        className={cn(
-          "overflow-y-auto overscroll-contain px-[15px] pb-2",
-          category === "search" ? "h-[306px]" : "h-[366px]"
-        )}
-        key={`${category}:${query}`}
-        ref={grid}
-      >
-        {sections.map((section) => (
-          <Fragment key={section.label}>
-            <h3 className="sticky top-0 bg-popover font-bold text-[13px] text-ink-secondary leading-[26px]">
-              {section.label}
-            </h3>
-            {section.names.length === 0 ? (
-              <p className="py-4 text-ink-subtle">No emoji found</p>
-            ) : (
-              <div className="grid grid-cols-9 gap-y-px">
-                {section.names.map((name, index) => (
-                  <button
-                    aria-label={`:${name}:`}
-                    className="flex h-8 w-9 items-center justify-center rounded-sm text-[22px] leading-none outline-none hover:bg-alpha-8 focus-visible:bg-alpha-8 [&_img]:size-[22px]"
-                    key={name}
-                    onClick={() => pick(name)}
-                    onFocus={() => setHighlighted(name)}
-                    onKeyDown={(event) => move(event, section.start + index)}
-                    tabIndex={name === shown ? 0 : -1}
-                    type="button"
-                  >
-                    <EmojiGlyph name={name} skinTone={tone} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </Fragment>
-        ))}
-      </fieldset>
-      <div className="relative flex h-15 shrink-0 items-center justify-between gap-2 border-border-subtle border-t px-4 text-[13px] text-ink-muted">
-        {capabilities?.linkOut ? (
-          <button
-            className="rounded border border-border-subtle px-2 py-1 hover:bg-alpha-4"
-            onClick={() => open("workspace")}
-            type="button"
-          >
-            Add emoji ↗
-          </button>
-        ) : (
-          <span className="truncate">{shown ? `:${shown}:` : "Emoji"}</span>
-        )}
-        <button
-          aria-expanded={choosingTone}
-          aria-label="Choose skin tone"
-          className="flex items-center gap-1 rounded px-1 py-1 hover:bg-alpha-4"
-          onClick={() => setChoosingTone(!choosingTone)}
-          type="button"
+      <div className="relative">
+        <fieldset
+          aria-label="Emoji results"
+          className={cn(
+            "overflow-y-auto overscroll-contain",
+            category === "search" ? "h-[309px]" : "h-[366px]"
+          )}
+          ref={grid}
         >
-          <EmojiGlyph name="raised_hand" skinTone={tone} /> Skin tone
-        </button>
-        {choosingTone ? (
-          <fieldset
-            aria-label="Skin tone"
-            className={cn(FLOATING_BAR, "absolute right-2 bottom-12 h-auto")}
+          {empty ? (
+            <div className="pt-px">
+              <h3 className={HEADING}>No results</h3>
+              {addEmoji ? (
+                <button
+                  className="mx-1.5 px-3.5 text-[15px] text-brand-text hover:underline"
+                  onClick={addEmoji}
+                  type="button"
+                >
+                  Add custom emoji
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="relative" style={{ height: size }}>
+              {items.map((item) => {
+                const row = rows[item.index];
+                if (row === undefined) {
+                  return null;
+                }
+                return (
+                  <div
+                    className="absolute inset-x-0 top-0"
+                    key={item.key}
+                    style={{
+                      height: item.size,
+                      transform: `translateY(${item.start}px)`,
+                    }}
+                  >
+                    {row.kind === "heading" ? (
+                      <h3 className={cn(HEADING, "mt-px")}>{row.label}</h3>
+                    ) : (
+                      <div className="flex px-[15px]">
+                        {row.names.map((name, offset) => {
+                          const index = row.start + offset;
+                          return (
+                            <button
+                              aria-label={`:${name}:`}
+                              className={cn(
+                                "flex h-8 w-9 shrink-0 items-center justify-center rounded-sm text-[22px] leading-none outline-none [&_img]:size-[22px]",
+                                TINTS[index % TINTS.length]
+                              )}
+                              data-index={index}
+                              data-selected={index === active}
+                              key={name}
+                              onClick={() => pick(name)}
+                              onFocus={() => setSelected(index)}
+                              onKeyDown={(event) => move(event, index)}
+                              onMouseEnter={() => setSelected(index)}
+                              ref={claimFocus}
+                              tabIndex={index === (active ?? 0) ? 0 : -1}
+                              type="button"
+                            >
+                              <EmojiGlyph name={name} skinTone={tone} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </fieldset>
+        {heading && !empty ? (
+          <div
+            aria-hidden
+            className={cn(
+              HEADING,
+              "pointer-events-none absolute inset-x-0 top-px w-[337px]"
+            )}
           >
-            {EMOJI_TONES.map((candidate) => (
-              <button
-                aria-label={candidate.label}
-                aria-pressed={tone === candidate.tone}
-                className={cn(FLOATING_BAR_BUTTON, "size-8 text-xl")}
-                key={candidate.label}
-                onClick={() => {
-                  store(
-                    candidate.tone === undefined ? "" : String(candidate.tone)
-                  );
-                  setChoosingTone(false);
-                }}
-                type="button"
-              >
-                <EmojiGlyph name="raised_hand" skinTone={candidate.tone} />
-              </button>
-            ))}
-          </fieldset>
+            {heading}
+          </div>
         ) : null}
       </div>
+      <EmojiPickerFooter
+        onAdd={empty ? null : addEmoji}
+        onTone={(next) => store(next === undefined ? "" : String(next))}
+        preview={preview}
+        tone={tone}
+      />
     </TabsPrimitive.Root>
   );
 }
