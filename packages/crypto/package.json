@@ -18,7 +18,6 @@
     "./key-probe": "./src/key-probe.ts"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "bench": "bun bench/crypto.bench.ts"

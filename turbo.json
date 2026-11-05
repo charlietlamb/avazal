@@ -34,11 +34,9 @@
       "cache": false
     },
     "test": {
-      "dependsOn": ["^test"],
       "outputs": []
     },
     "@avazal/crypto#test": {
-      "dependsOn": ["^test"],
       "cache": false
     },
     "typecheck": {

@@ -44,7 +44,6 @@
     "./traced-query": "./src/repositories/traced-query.ts"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },

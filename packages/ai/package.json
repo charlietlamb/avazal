@@ -34,7 +34,6 @@
     "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "eval:classify": "bun evals/run-classify.ts",
     "eval:backtest": "bun evals/backtest.ts",

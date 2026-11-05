@@ -17,7 +17,6 @@
     "./member-lifecycle": "./src/member-lifecycle.ts"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json --noEmit",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "bun test --pass-with-no-tests"
   },
