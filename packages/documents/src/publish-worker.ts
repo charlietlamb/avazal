@@ -86,6 +86,11 @@ export const publishWorker = Effect.gen(function* () {
       const { actor, binding } = authorized.value;
       if (op.state !== "queued") {
         return yield* reconcile(actor, binding, op).pipe(
+          Effect.tapErrorCause((cause) =>
+            Effect.logWarning("Document publish reconcile failed", cause).pipe(
+              Effect.annotateLogs({ operationId: op.id })
+            )
+          ),
           Effect.catchAll(() => Effect.asVoid(mark(op, "unknown")))
         );
       }

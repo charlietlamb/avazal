@@ -87,6 +87,15 @@ export const publishExecution = Effect.gen(function* () {
       ),
       Effect.flatMap(() => providers.applyStep(actor, binding, step)),
       Effect.as(true),
+      Effect.tapErrorTag("DocumentWriteRejected", (error) =>
+        Effect.logWarning("Document publish step rejected").pipe(
+          Effect.annotateLogs({
+            operationId: op.id,
+            step: index,
+            reason: error.reason,
+          })
+        )
+      ),
       Effect.catchTag("DocumentWriteRejected", () =>
         mark(op, index === 0 ? "failed" : "unknown").pipe(Effect.as(false))
       )

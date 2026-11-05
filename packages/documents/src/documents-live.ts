@@ -83,11 +83,19 @@ export const DocumentsLive = Layer.effect(
       }).pipe(Effect.withSpan("Documents.saveDraft"));
     const visible = (member: Member, binding: BindingRow | undefined) =>
       binding
-        ? sourceAccess
-            .check(member, binding)
-            .pipe(
-              Effect.match({ onFailure: () => false, onSuccess: () => true })
-            )
+        ? sourceAccess.check(member, binding).pipe(
+            Effect.tapError((error) =>
+              error._tag === "DocumentNotFound"
+                ? Effect.void
+                : Effect.logWarning("Connected document hidden from list").pipe(
+                    Effect.annotateLogs({
+                      documentId: binding.documentId,
+                      reason: error._tag,
+                    })
+                  )
+            ),
+            Effect.match({ onFailure: () => false, onSuccess: () => true })
+          )
         : Effect.succeed(true);
     const list = (member: Member) =>
       Effect.gen(function* () {

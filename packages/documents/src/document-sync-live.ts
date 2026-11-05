@@ -91,6 +91,14 @@ export const DocumentSyncLive = Layer.effect(
           Schema.decodeUnknownSync(DocumentId)(binding.documentId)
         );
       }).pipe(
+        Effect.tapErrorCause((cause) =>
+          Effect.logWarning("Document refresh failed", cause).pipe(
+            Effect.annotateLogs({
+              documentId: binding.documentId,
+              workspaceId: binding.workspaceId,
+            })
+          )
+        ),
         Effect.catchAll(() =>
           Effect.gen(function* () {
             const time = yield* DateTime.nowAsDate;
@@ -219,9 +227,10 @@ export const DocumentSyncLive = Layer.effect(
               process(
                 Schema.decodeUnknownSync(DocumentOperationId)(op.id)
               ).pipe(
-                Effect.catchAll(() =>
+                Effect.catchAllCause((cause) =>
                   Effect.logWarning(
-                    "Document operation requires reconciliation"
+                    "Document operation requires reconciliation",
+                    cause
                   ).pipe(Effect.annotateLogs({ operationId: op.id }))
                 )
               ),
