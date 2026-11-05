@@ -93,7 +93,7 @@ export const makeSurfaces = ({
       ({ result }) => result.file
     );
 
-  const listItems = (fileId: ExternalId): Surface<readonly SlackListItem[]> =>
+  const itemPages = (fileId: ExternalId) =>
     cursorPages((cursor) =>
       Effect.map(
         call(
@@ -103,11 +103,24 @@ export const makeSurfaces = ({
         ),
         ({ result }) => result
       )
-    ).pipe(
+    );
+
+  const listItems = (fileId: ExternalId): Surface<readonly SlackListItem[]> =>
+    itemPages(fileId).pipe(
       Stream.take(ITEM_PAGES),
       Stream.mapConcat((page) => page.items),
       Stream.runCollect,
       Effect.map(Chunk.toReadonlyArray)
+    );
+
+  const findItem = (
+    fileId: ExternalId,
+    itemId: ExternalId
+  ): Surface<Option.Option<SlackListItem>> =>
+    itemPages(fileId).pipe(
+      Stream.mapConcat((page) => page.items),
+      Stream.find((item) => item.id === itemId),
+      Stream.runHead
     );
 
   const listColumns = (fileId: ExternalId) =>
@@ -264,14 +277,13 @@ export const makeSurfaces = ({
           },
           Empty
         );
-        const items = yield* listItems(fileId);
-        const updated = items.find((item) => item.id === itemId);
-        if (updated === undefined) {
+        const updated = yield* findItem(fileId, itemId);
+        if (Option.isNone(updated)) {
           return yield* new Rejected({
             reason: "This item is no longer in the list",
           });
         }
-        return toTask(columns, updated);
+        return toTask(columns, updated.value);
       }),
   };
 };
