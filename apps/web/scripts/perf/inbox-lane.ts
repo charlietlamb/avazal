@@ -5,24 +5,21 @@ import {
   linkGmail,
   signUp,
 } from "@avazal/testing/auth-session";
+import {
+  makeVerdicts,
+  requiredEnv,
+  until as untilEvery,
+} from "@avazal/testing/lane-probe";
 import { Effect } from "effect";
 import { chromium } from "playwright-core";
 
-const env = (name: string) => {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is required`);
-  }
-  return value;
-};
-
-const SERVER = env("BETTER_AUTH_URL");
-const WEB = env("WEB_URL");
-const FAKE_CONTROL = env("FAKE_CONTROL_URL");
-const SIGNER = env("SIGNER_URL");
-const MEDIA = env("MEDIA_DIR");
-const DATABASE_URL = env("DATABASE_URL");
-const EXPECTED_THREADS = Number(env("EXPECTED_THREADS"));
+const SERVER = requiredEnv("BETTER_AUTH_URL");
+const WEB = requiredEnv("WEB_URL");
+const FAKE_CONTROL = requiredEnv("FAKE_CONTROL_URL");
+const SIGNER = requiredEnv("SIGNER_URL");
+const MEDIA = requiredEnv("MEDIA_DIR");
+const DATABASE_URL = requiredEnv("DATABASE_URL");
+const EXPECTED_THREADS = Number(requiredEnv("EXPECTED_THREADS"));
 const RENDER_BUDGET_MS = 300;
 const ARRIVAL_BUDGET_MS = 12_000;
 const HEADLESS_SHELL =
@@ -32,30 +29,10 @@ const HEADLESS_SHELL =
     "Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell"
   );
 
-const until = async <A>(
-  probe: () => Promise<A | undefined>,
-  limitMs: number
-) => {
-  const start = performance.now();
-  for (;;) {
-    const value = await probe();
-    if (value !== undefined) {
-      return value;
-    }
-    if (performance.now() - start > limitMs) {
-      throw new Error("timed out");
-    }
-    await Bun.sleep(200);
-  }
-};
+const { verdict, exitCode } = makeVerdicts();
 
-const failures: string[] = [];
-const verdict = (passed: boolean, label: string) => {
-  if (!passed) {
-    failures.push(label);
-  }
-  return passed ? "PASS" : "FAIL";
-};
+const until = <A>(probe: () => Promise<A | undefined>, limitMs: number) =>
+  untilEvery(probe, limitMs, 200);
 
 const expectOk = async (label: string, response: Response) => {
   if (!response.ok && response.status !== 302) {
@@ -136,7 +113,7 @@ const token = await (
   await expectOk(
     "signer",
     await fetch(
-      `${SIGNER}/sign?audience=${encodeURIComponent(env("GMAIL_PUSH_AUDIENCE"))}&email=${encodeURIComponent(env("GMAIL_PUSH_SERVICE_ACCOUNT"))}`
+      `${SIGNER}/sign?audience=${encodeURIComponent(requiredEnv("GMAIL_PUSH_AUDIENCE"))}&email=${encodeURIComponent(requiredEnv("GMAIL_PUSH_SERVICE_ACCOUNT"))}`
     )
   )
 ).text();
@@ -182,4 +159,4 @@ await page.screenshot({ path: join(MEDIA, "inbox-reauth.png") });
 console.log("lane 2: reconnect prompt visible PASS");
 
 await browser.close();
-process.exit(failures.length === 0 ? 0 : 1);
+process.exit(exitCode());

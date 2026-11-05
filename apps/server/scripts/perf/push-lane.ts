@@ -4,55 +4,25 @@ import {
   linkGmail,
   signUp,
 } from "@avazal/testing/auth-session";
+import { makeVerdicts, requiredEnv, until } from "@avazal/testing/lane-probe";
 import { Effect } from "effect";
 import { percentile } from "./percentile";
 
-const env = (name: string) => {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is required`);
-  }
-  return value;
-};
-
-const SERVER = env("BETTER_AUTH_URL");
-const WEB = env("WEB_URL");
-const FAKE_CONTROL = env("FAKE_CONTROL_URL");
-const SIGNER = env("SIGNER_URL");
-const SERVER_LOG = env("SERVER_LOG");
-const AUDIENCE = env("GMAIL_PUSH_AUDIENCE");
-const INVOKER = env("GMAIL_PUSH_SERVICE_ACCOUNT");
+const SERVER = requiredEnv("BETTER_AUTH_URL");
+const WEB = requiredEnv("WEB_URL");
+const FAKE_CONTROL = requiredEnv("FAKE_CONTROL_URL");
+const SIGNER = requiredEnv("SIGNER_URL");
+const SERVER_LOG = requiredEnv("SERVER_LOG");
+const AUDIENCE = requiredEnv("GMAIL_PUSH_AUDIENCE");
+const INVOKER = requiredEnv("GMAIL_PUSH_SERVICE_ACCOUNT");
 const SENDS = Number(process.env.SENDS ?? 20);
 const SWEEP_LANE = process.env.SWEEP_LANE === "1";
 const BUDGET_SECONDS = 12;
 const SERVER_ENTRY = new URL("../../src/server.ts", import.meta.url).pathname;
-const failures: string[] = [];
-const verdict = (passed: boolean, label: string) => {
-  if (!passed) {
-    failures.push(label);
-  }
-  return passed ? "PASS" : "FAIL";
-};
+const { verdict, exitCode } = makeVerdicts();
 const SWEEP_BUDGET_SECONDS = 360;
 
 const sleep = (millis: number) => Bun.sleep(millis);
-
-const until = async <A>(
-  probe: () => Promise<A | undefined>,
-  limitMs: number
-) => {
-  const start = performance.now();
-  for (;;) {
-    const value = await probe();
-    if (value !== undefined) {
-      return value;
-    }
-    if (performance.now() - start > limitMs) {
-      throw new Error("timed out");
-    }
-    await sleep(100);
-  }
-};
 
 let server: ReturnType<typeof Bun.spawn> | undefined;
 const startServer = async () => {
@@ -161,7 +131,7 @@ await startServer();
 await connect();
 const mailbox = await until(async () => {
   const rows =
-    await Bun.$`psql ${env("DATABASE_URL")} -Atc "select id || '|' || status from mail_accounts"`.text();
+    await Bun.$`psql ${requiredEnv("DATABASE_URL")} -Atc "select id || '|' || status from mail_accounts"`.text();
   const [id, status] = rows.trim().split("|");
   return status === "Live" ? id : undefined;
 }, 60_000);
@@ -237,4 +207,4 @@ if (SWEEP_LANE) {
 
 streaming = false;
 await Promise.race([follower, sleep(500)]);
-process.exit(failures.length === 0 ? 0 : 1);
+process.exit(exitCode());

@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/client-kms";
 import { CreateBucketCommand, PutBucketCorsCommand } from "@aws-sdk/client-s3";
 import { DeleteQueueCommand, ListQueuesCommand } from "@aws-sdk/client-sqs";
+import resources from "../../../docker/localstack/resources.json";
 import {
   LOCALSTACK_REGION,
   localstackOptions,
@@ -28,22 +29,7 @@ const bucketPrefix = prefix.replaceAll("_", "-").toLowerCase();
 const bucket = `${bucketPrefix}-attachments`;
 const keyAlias = "alias/avazal-data";
 
-const QUEUES = [
-  {
-    env: "MAIL_QUEUE_URL",
-    name: "sync.fifo",
-    dlq: "sync-dlq.fifo",
-    fifo: true,
-  },
-  { env: "AI_QUEUE_URL", name: "ai", dlq: "ai-dlq", fifo: false },
-  {
-    env: "AI_BACKFILL_QUEUE_URL",
-    name: "ai-backfill",
-    dlq: "ai-backfill-dlq",
-    fifo: false,
-  },
-  { env: "OUTBOX_QUEUE_URL", name: "outbox", dlq: "outbox-dlq", fifo: false },
-] as const;
+const { queues, visibilityTimeout, maxReceiveCount, bucketCors } = resources;
 
 const createQueue = (name: string, attributes: Record<string, string>) =>
   createLocalQueue(sqs, `${prefix}-${name}`, attributes);
@@ -52,17 +38,17 @@ const queueArn = (url: string) => localQueueArn(sqs, url);
 
 const createQueues = async () => {
   const urls: string[] = [];
-  for (const queue of QUEUES) {
+  for (const queue of queues) {
     const kind: Record<string, string> = queue.fifo
       ? { FifoQueue: "true" }
       : {};
     const dlqArn = await queueArn(await createQueue(queue.dlq, kind));
     const url = await createQueue(queue.name, {
       ...kind,
-      VisibilityTimeout: "60",
+      VisibilityTimeout: visibilityTimeout,
       RedrivePolicy: JSON.stringify({
         deadLetterTargetArn: dlqArn,
-        maxReceiveCount: "5",
+        maxReceiveCount,
       }),
     });
     urls.push(`export ${queue.env}=${url}`);
@@ -86,16 +72,7 @@ const createBucket = async () => {
   await s3.send(
     new PutBucketCorsCommand({
       Bucket: bucket,
-      CORSConfiguration: {
-        CORSRules: [
-          {
-            AllowedOrigins: ["*"],
-            AllowedMethods: ["PUT"],
-            AllowedHeaders: ["*"],
-            MaxAgeSeconds: 3000,
-          },
-        ],
-      },
+      CORSConfiguration: { CORSRules: bucketCors },
     })
   );
   return [`export ATTACHMENTS_BUCKET=${bucket}`];

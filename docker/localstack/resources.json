@@ -1,0 +1,33 @@
+{
+  "queues": [
+    {
+      "env": "MAIL_QUEUE_URL",
+      "name": "sync.fifo",
+      "dlq": "sync-dlq.fifo",
+      "fifo": true
+    },
+    { "env": "AI_QUEUE_URL", "name": "ai", "dlq": "ai-dlq", "fifo": false },
+    {
+      "env": "AI_BACKFILL_QUEUE_URL",
+      "name": "ai-backfill",
+      "dlq": "ai-backfill-dlq",
+      "fifo": false
+    },
+    {
+      "env": "OUTBOX_QUEUE_URL",
+      "name": "outbox",
+      "dlq": "outbox-dlq",
+      "fifo": false
+    }
+  ],
+  "visibilityTimeout": "60",
+  "maxReceiveCount": "5",
+  "bucketCors": [
+    {
+      "AllowedOrigins": ["*"],
+      "AllowedMethods": ["PUT"],
+      "AllowedHeaders": ["*"],
+      "MaxAgeSeconds": 3000
+    }
+  ]
+}

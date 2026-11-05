@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 RUN="${E2E_RUN:-e2e$$}"
 source "$ROOT/scripts/e2e/services.sh"
+source "$ROOT/scripts/e2e/harness.sh"
 DATABASE="${E2E_DATABASE:-$RUN}"
 QUEUE_PREFIX="${E2E_QUEUE_PREFIX:-$RUN}"
 SERVER_PORT="${E2E_SERVER_PORT:-$(free_port)}"
@@ -18,15 +19,9 @@ PIDS=()
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    for log in migrate seed-chat gmail slack server web; do
-      echo "--- $log.log" >&2
-      tail -40 "$WORK/$log.log" >&2 2>/dev/null || true
-    done
+    tail_logs "$WORK" 40 migrate seed-chat gmail slack server web
   fi
-  for pid in ${PIDS[@]+"${PIDS[@]}"}; do
-    pkill -TERM -P "$pid" 2>/dev/null || true
-    kill -TERM "$pid" 2>/dev/null || true
-  done
+  stop_pids ${PIDS[@]+"${PIDS[@]}"}
   if [ -n "${LOCALSTACK_URL:-}" ]; then
     bun "$ROOT/packages/testing/scripts/aws-resources.ts" delete "$QUEUE_PREFIX" >/dev/null 2>&1 || true
   fi
@@ -50,23 +45,8 @@ offline() {
   env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} "$@"
 }
 
-wait_for() {
-  local description="$1" check="$2" limit="${3:-120}"
-  for _ in $(seq 1 $((limit * 4))); do
-    if eval "$check"; then return 0; fi
-    sleep 0.25
-  done
-  echo "timed out waiting for $description" >&2
-  exit 1
-}
-
-for port in "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" \
-  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"}; do
-  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
-    echo "port $port is already in use" >&2
-    exit 1
-  fi
-done
+ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" \
+  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"}
 
 cd "$ROOT"
 services_up

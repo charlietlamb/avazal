@@ -55,10 +55,7 @@ echo "== perf: delivery to message.synced over $SENDS sends"
 for index in $(seq 1 "$SENDS"); do
   RESPONSE="$(curl -s "127.0.0.1:$CONTROL_PORT/deliver?subject=live-$index")"
   HISTORY_ID="$(echo "$RESPONSE" | python3 -c 'import json,sys;print(json.load(sys.stdin)["historyId"])')"
-  aws_local sqs send-message --queue-url "$QUEUE_URL" \
-    --message-group-id "$RATE_ACCOUNT" \
-    --message-deduplication-id "$RUN-$index" \
-    --message-body "{\"_tag\":\"Sync\",\"accountId\":\"$RATE_ACCOUNT\",\"historyId\":\"$HISTORY_ID\"}" >/dev/null
+  bun apps/server/scripts/perf/send-sync.ts "$RATE_ACCOUNT" "$HISTORY_ID" "$RUN-$index"
   sleep 1
 done
 wait_for "all live messages synced" "[ \$(sql \"select count(*) from mail_events e join mail_messages m on m.id = e.payload->>'messageId' where e.type = 'message.synced' and m.subject like 'live-%' and e.account_id = '$RATE_ACCOUNT'\") -ge $SENDS ]" 120

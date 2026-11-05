@@ -77,7 +77,7 @@ The real server and web app ran locally against the Gmail fake, with live Jev an
 | Crash between commit and enqueue recovered by the sweep | `pipeline.integration.test.ts` |
 | Classification row and `message.classified` in one transaction, duplicate jobs idempotent | `classify.integration.test.ts` |
 | Skip inbox and tab moves write a sender override and reclassify, override skips Jev | `classify.integration.test.ts`, `apps/server/tests/inbox.integration.test.ts`, live run below |
-| Standard `mail-ai` queue and DLQ in LocalStack and `infra/server.sh` | `packages/jobs/tests/standard-queue.integration.test.ts`, `docker/localstack/create-queues.sh` |
+| Standard `mail-ai` queue and DLQ in LocalStack and `infra/server.sh` | `packages/jobs/tests/standard-queue.integration.test.ts`, `docker/localstack/resources.json` |
 | A question lands in Needs reply, a payout in Updates, skip inbox keeps the next one out | `media/ai/02-needs-reply-draft-two-gaps.jpg`, `media/ai/08-updates-skip-inbox.jpg`, live run classified the next Stripe payout as `override` with no Jev call |
 | Golden-set bars | classification scorecard above |
 | Perf, p95 under 2 s and under $0.10 per 1,000 | classification scorecard and live end-to-end table |

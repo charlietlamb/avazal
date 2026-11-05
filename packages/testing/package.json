@@ -13,7 +13,8 @@
     "./test-bucket": "./src/test-bucket.ts",
     "./test-queue": "./src/test-queue.ts",
     "./pubsub-signer": "./src/pubsub-signer.ts",
-    "./refusing-proxy": "./src/refusing-proxy.ts"
+    "./refusing-proxy": "./src/refusing-proxy.ts",
+    "./lane-probe": "./src/lane-probe.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

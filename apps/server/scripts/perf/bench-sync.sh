@@ -6,21 +6,18 @@ TRUNK_ROOT="${TRUNK_ROOT:?set TRUNK_ROOT to a trunk worktree}"
 RUNS="${RUNS:-5}"
 export SEED="${SEED:-2000}" SENDS="${SENDS:-20}"
 RESULTS="$(mktemp)"
-trap 'rm -f "$RESULTS"' EXIT
+PREFIX="bench$$"
+cleanup() {
+  bun "$HEAD_ROOT/packages/testing/scripts/aws-resources.ts" delete "$PREFIX" >/dev/null 2>&1 || true
+  rm -f "$RESULTS"
+}
+trap cleanup EXIT
 
 LOCALSTACK="http://127.0.0.1:4566"
-PREFIX="bench$$"
 cd "$HEAD_ROOT"
 docker compose up -d --no-recreate --wait postgres localstack >/dev/null 2>&1
-AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$PREFIX" \
-  SQS_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 sqs" \
-  bash docker/localstack/create-queues.sh >/dev/null
-AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test QUEUE_PREFIX="$PREFIX" \
-  S3_CLI="aws --endpoint-url $LOCALSTACK --region us-east-2 s3api" \
-  bash docker/localstack/create-buckets.sh >/dev/null
-QUEUES="$LOCALSTACK/000000000000/$PREFIX"
-export AI_QUEUE_URL="$QUEUES-ai" AI_BACKFILL_QUEUE_URL="$QUEUES-ai-backfill"
-export OUTBOX_QUEUE_URL="$QUEUES-outbox" ATTACHMENTS_BUCKET="$PREFIX-attachments"
+eval "$(LOCALSTACK_URL="$LOCALSTACK" bun packages/testing/scripts/aws-resources.ts create "$PREFIX")"
+export AI_QUEUE_URL AI_BACKFILL_QUEUE_URL OUTBOX_QUEUE_URL ATTACHMENTS_BUCKET
 export AWS_ENDPOINT_URL_S3="$LOCALSTACK"
 export ANTHROPIC_API_KEY=bench-unused TYPESAFE_API_KEY=bench-unused
 
