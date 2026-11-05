@@ -66,7 +66,7 @@ export function ContainerBlock({ block, id }: BlockProps<"container">) {
       <DisclosureTrigger className="flex w-full items-center gap-2 rounded-md py-1 text-left hover:bg-alpha-4 focus-visible:ring-2 focus-visible:ring-line-strong">
         <CaretDownIcon
           aria-hidden
-          className="size-3.5 shrink-0 -rotate-90 text-ink-muted group-data-[panel-open]/disclosure:rotate-0"
+          className="size-3.5 shrink-0 -rotate-90 text-ink-muted transition-[rotate,opacity] duration-150 ease-out group-data-[panel-open]/disclosure:rotate-0 motion-reduce:transition-none"
         />
         {header}
       </DisclosureTrigger>
