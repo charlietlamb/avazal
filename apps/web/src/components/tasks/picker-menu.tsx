@@ -8,6 +8,7 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { type ReactNode, useState } from "react";
 import { PickerSearch } from "@/components/tasks/picker-search";
+import { toggle } from "@/tasks/view-edits";
 
 export interface PickerOption {
   readonly id: string;
@@ -19,9 +20,7 @@ const toggled = (selected: readonly string[], id: string, multi: boolean) => {
   if (!multi) {
     return selected.includes(id) ? [] : [id];
   }
-  return selected.includes(id)
-    ? selected.filter((entry) => entry !== id)
-    : [...selected, id];
+  return toggle(selected, id);
 };
 
 export function PickerMenu({

@@ -18,7 +18,7 @@ const GROUPABLE: ReadonlySet<FieldKind> = new Set([
 
 export const isGroupable = (field: TaskField) => GROUPABLE.has(field.type._tag);
 
-const toggle = (list: readonly string[], id: string) =>
+export const toggle = (list: readonly string[], id: string) =>
   list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
 
 export const sortBy =
