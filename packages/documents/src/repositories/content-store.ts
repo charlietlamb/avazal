@@ -57,9 +57,12 @@ export const makeDocumentContentStore = (
                 retries: 0,
                 signal,
               }),
-            catch: failed,
+            catch: (cause) => cause,
           });
         }).pipe(
+          Effect.tapErrorCause((cause) =>
+            Effect.logWarning("Document content could not be stored", cause)
+          ),
           Effect.mapError(failed),
           Effect.withSpan("DocumentContentStore.put")
         ),
@@ -72,14 +75,17 @@ export const makeDocumentContentStore = (
                   await files.download(key, { signal, retries: 0 })
                 ).arrayBuffer()
               ),
-            catch: failed,
+            catch: (cause) => cause,
           });
           const plain = yield* cipher.open(aad(key), bytes);
           return yield* Effect.try({
             try: () => decoder.decode(plain),
-            catch: failed,
+            catch: (cause) => cause,
           });
         }).pipe(
+          Effect.tapErrorCause((cause) =>
+            Effect.logWarning("Document content could not be read", cause)
+          ),
           Effect.mapError(failed),
           Effect.withSpan("DocumentContentStore.get")
         ),
