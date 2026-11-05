@@ -8,6 +8,7 @@ import {
   Either,
   Fiber,
   Layer,
+  Match,
   Option,
   Ref,
   Schedule,
@@ -18,6 +19,14 @@ import {
 import { ImportApi } from "./import-api";
 import { signedInAs } from "./slack-account";
 import { isRetryable, type SlackWebError } from "./slack-errors";
+import {
+  type AiAssistantStatus,
+  agentStatusIsLive,
+  agentStatusSeen,
+  decodeFrame,
+  type LiveFrame,
+  type UserTyping,
+} from "./slack-live-frames";
 import {
   type LiveSocket,
   SlackSocket,
@@ -35,16 +44,6 @@ const RECONNECT = Schedule.exponential("1 second").pipe(
 );
 
 const RtmConnect = Schema.Struct({ url: Schema.String });
-
-const UserTyping = Schema.Struct({
-  type: Schema.Literal("user_typing"),
-  channel: Schema.String,
-  user: Schema.String,
-  thread_ts: Schema.optional(Schema.String),
-});
-const Goodbye = Schema.Struct({ type: Schema.Literal("goodbye") });
-const Frame = Schema.Union(UserTyping, Goodbye);
-const decodeFrame = Schema.decodeUnknownOption(Schema.parseJson(Frame));
 
 class AccountMismatch extends Schema.TaggedError<AccountMismatch>()(
   "AccountMismatch",
@@ -93,14 +92,19 @@ export const SlackLiveLayer = Layer.scoped(
       return JSON.stringify({ id: frameId, ...body });
     };
 
-    const report = (
-      connection: SlackConnectionRef,
-      event: typeof UserTyping.Type
-    ) =>
+    const relayed = <E>(what: string, relay: Effect.Effect<void, E>) =>
+      relay.pipe(
+        Effect.catchAll((error) =>
+          Effect.logDebug(`${what} not relayed`, error)
+        )
+      );
+
+    const reportTyping = (connection: SlackConnectionRef, event: UserTyping) =>
       event.user === connection.memberId
         ? Effect.void
-        : api
-            .typingSeen({
+        : relayed(
+            "slack typing",
+            api.typingSeen({
               workspaceId: connection.workspaceId,
               channelId: event.channel,
               ...(event.thread_ts === undefined
@@ -108,11 +112,30 @@ export const SlackLiveLayer = Layer.scoped(
                 : { threadRootId: event.thread_ts }),
               memberId: event.user,
             })
-            .pipe(
-              Effect.catchAll((error) =>
-                Effect.logDebug("slack typing not relayed", error)
+          );
+
+    const reportAgentStatus = (
+      connection: SlackConnectionRef,
+      event: AiAssistantStatus
+    ) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) =>
+        agentStatusIsLive(event, now)
+          ? relayed(
+              "slack agent status",
+              api.agentStatusSeen(
+                agentStatusSeen(connection.workspaceId, event)
               )
-            );
+            )
+          : Effect.void
+      );
+
+    const report = (connection: SlackConnectionRef) =>
+      Match.type<Exclude<LiveFrame, { type: "goodbye" }>>().pipe(
+        Match.discriminatorsExhaustive("type")({
+          user_typing: (event) => reportTyping(connection, event),
+          ai_assistant_status: (event) => reportAgentStatus(connection, event),
+        })
+      );
 
     const session = (
       connection: SlackConnectionRef,
@@ -143,10 +166,10 @@ export const SlackLiveLayer = Layer.scoped(
           Stream.timeout(SILENT_FOR),
           Stream.filterMap(decodeFrame),
           Stream.takeWhile(
-            (event): event is typeof UserTyping.Type =>
-              event.type === "user_typing"
+            (event): event is Exclude<LiveFrame, { type: "goodbye" }> =>
+              event.type !== "goodbye"
           ),
-          Stream.runForEach((event) => report(connection, event))
+          Stream.runForEach(report(connection))
         );
       }).pipe(
         Effect.scoped,

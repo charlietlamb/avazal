@@ -208,6 +208,53 @@ it.live(ChatApiHarness, 180_000)("chat realtime", (it) => {
   );
 
   it.effect(
+    "an agent status seen in Slack reaches conversation members only, as a named frame",
+    () =>
+      Effect.gen(function* () {
+        const { call, conversationOf, session, workspaceId } =
+          yield* connectSlack("rt-slack-agent");
+        const stranger = yield* signedIn("rt-slack-agent-stranger");
+        const mine = yield* openStream("/v1/chat/events", session.jar.header());
+        expect(yield* mine.next).toBe(": connected\nretry: 3000");
+
+        const seen = (who: ApiCall, channelId: string) =>
+          Effect.map(
+            who("/v1/realtime/slack-agent-status", {
+              method: "POST",
+              body: JSON.stringify({
+                workspaceId,
+                channelId,
+                threadRootId: "1700000000.000100",
+                memberId: "UBOT",
+                status: "is thinking...",
+                loadingMessages: ["Reading the thread"],
+                session: false,
+                eventAt: 1_700_000_001_000,
+              }),
+            }),
+            (response) => response.status
+          );
+
+        expect(yield* seen(call, SLACK.general)).toBe(204);
+        expect(named(yield* mine.next, "agent-status")).toEqual(
+          Option.some({
+            workspaceId,
+            conversationId: conversationOf(SLACK.general),
+            threadRootId: "1700000000.000100",
+            memberId: "UBOT",
+            status: "is thinking...",
+            loadingMessages: ["Reading the thread"],
+            displayName: null,
+            session: false,
+            eventAt: 1_700_000_001_000,
+          })
+        );
+        expect(yield* seen(call, "C0NOWHERE")).toBe(404);
+        expect(yield* seen(stranger.call, SLACK.general)).toBe(404);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
     "typing seen in Slack reaches the conversation's Avazal members, scoped to its thread",
     () =>
       Effect.gen(function* () {

@@ -1,6 +1,6 @@
 # Agent thinking status
 
-Status: recommendation, 2026-11-05. Nothing built. Design: Paper "Charlie 2", page "Avazal run", section 15, and `docs/design/agent-status-spec.md`.
+Status: built, 2026-11-05. Reaches people with the next desktop release. Design: Paper "Charlie 2", page "Avazal run", section 15, and `docs/design/agent-status-spec.md`.
 
 ## Recommendation
 
@@ -117,7 +117,7 @@ export const SlackAgentStatusSeen = Schema.Struct({
   loadingMessages: Schema.Array(StatusText).pipe(Schema.maxItems(10)),
   displayName: Schema.optional(StatusText),
   session: Schema.Boolean,
-  eventTs: Schema.String,
+  eventAt: Schema.Number,
 });
 ```
 
@@ -138,16 +138,15 @@ The bounds matter. The signal rides `pg_notify`, whose payload limit is 8000 byt
 
 | Function | Rule |
 |---|---|
-| `withAgentStatus` | Key is conversation, thread, agent. Ignore an older `eventTs`. Empty status removes the entry |
-| `withThreadReply` | A reply removes non-session entries in that thread, unless its `ts` is older than the status |
-| `agentStatusIn` | Live entries for a place |
+| `withAgentStatus` | Key is conversation, thread, agent. Ignore an older `eventAt`. Empty status removes the entry |
+| `agentsIn` | Live entries for a place. A non-session entry older than the latest reply is left out, so nothing is removed by hand |
 | expiry | 2 minutes, or 1 hour when `session` is true |
 | `Resync` | Drop everything, since clears may have been missed |
 | display text | `loadingMessages` rotate; otherwise `<Agent> <status>`; session `is typing...` or nothing shows `<Agent> is working` |
 
-Because Slack sends no clear on reply or timeout, these two client rules are required, not polish. The reply rule hangs off the same hook as `useTypingClearsOnMessage`, so the pill leaves in the same render the reply appears. No gap, no overlap.
+Because Slack sends no clear on reply or timeout, these two client rules are required, not polish. The reply rule is derived from the latest reply time on the root, which the channel has even when the thread is closed, so the pill leaves in the same render the reply appears. Both times come from Slack, so client clocks don't matter.
 
-**Tests.** Unit tests for the frame decode and model. `SlackFake` gets an `agentStatus` control, and a web spec follows `39-slack-typing.spec.ts`. `test:real-slack` gets a step where Avazal Dev sets a status and Avazal shows it. That step is also the early warning if Slack changes the frame.
+**Tests.** Unit tests for the frame decode and model, a server integration test, and web spec `46-slack-agent-status.spec.ts`. Not done: a `test:real-slack` step where Avazal Dev sets a status. It needs a bot token stored for tests, and it would be the early warning if Slack changes the frame.
 
 ## How it fits the live streams
 
@@ -164,25 +163,20 @@ The signal is named `AgentStatus`, not `Slack…`. Only the ingress route is Sla
 
 ## Risks
 
-- The frame is undocumented and could change without notice. Failure is quiet: the pill stops appearing and nothing else breaks. The real-Slack step catches it.
+- The frame is undocumented and could change without notice. Failure is quiet: the pill stops appearing and nothing else breaks. Nothing catches this yet.
 - This reads a private client channel, as typing already does. It adds no new access, but it is the same terms-of-service position.
-- A desktop that drops mid-status can leave a session pill up for as long as an hour, since a session has no reply rule. A legacy pill is gone in 2 minutes at worst. Decision 3 covers this.
+- A desktop that drops mid-status can leave a session pill up for as long as an hour, since a session has no reply rule. A legacy pill is gone in 2 minutes at worst. We accepted this to keep long runs visible.
 - A `suspended` session sends no frame, so the pill would keep spinning while the agent waits for the person. Slack may do the same; we didn't check its display.
 - Any member can post any status into a conversation they belong to, as with typing. Text is rendered as plain text only.
 
-## Build order
+## Decisions (Charlie, 2026-11-05)
 
-1. Schema, server route and signal, with tests. Additive.
-2. Desktop frame and relay. Needs a desktop release.
-3. Web model and UI on `/dev/chat`, then live. Ships through Vercel and shows nothing until step 2 reaches people.
-4. `SlackFake`, web spec and the real-Slack step.
-
-## Decisions for Charlie
-
-1. **Web-only coverage.** Recommended: accept it, and say nothing in the UI when there's no relay. The alternative is server-held sessions, which we rejected.
-2. **After a timeout.** Recommended: the pill fades and nothing replaces it, as in Slack. The alternative is a quiet "Autumn stopped updating" line, but an agent can still reply after the 2 minutes, so the line could be wrong.
-3. **Session agents.** Recommended: honour Slack's 1 hour, because long runs are the point of sessions. The alternative is a shorter cap such as 15 minutes, which limits a stuck pill but hides real long work.
-4. **Status text.** Recommended: show the agent's real `status` text when there are no `loading_messages`, which says more than Slack's "is working". The alternative is exact Slack parity.
+| Topic | Decision | Rejected |
+|---|---|---|
+| Web-only coverage | Accept it. Show nothing in the UI when there's no relay | Server-held Slack sessions |
+| After a timeout | The pill fades and nothing replaces it, as in Slack | A "stopped updating" line, which could be wrong if the agent replies late |
+| Session agents | Honour Slack's 1 hour, because long runs are the point of sessions | A shorter cap, which hides real long work |
+| Status text | Show the agent's real `status` text when there are no `loading_messages` | Exact Slack parity with "is working" |
 
 ## Evidence
 

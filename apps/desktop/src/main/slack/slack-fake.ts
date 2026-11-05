@@ -6,7 +6,10 @@ import type {
   ImportPlanConversation,
   MessageImportBatch,
 } from "@avazal/schema/chat-message-import";
-import type { SlackTypingSeen } from "@avazal/schema/chat-realtime-api";
+import type {
+  SlackAgentStatusSeen,
+  SlackTypingSeen,
+} from "@avazal/schema/chat-realtime-api";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
 import { Effect, Layer, Option } from "effect";
 import { ImportApi } from "./import-api";
@@ -329,6 +332,7 @@ export const makeFakeServer = (options: {
     };
   };
 
+  const agentStatusSeen: (typeof SlackAgentStatusSeen.Encoded)[] = [];
   const typingSeen: (typeof SlackTypingSeen.Encoded)[] = [];
   const threadSnapshots: (typeof FollowedThreadsSnapshot.Encoded)[] = [];
   const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
@@ -360,6 +364,10 @@ export const makeFakeServer = (options: {
           skipped: 0,
         });
       },
+      agentStatusSeen: (seen) =>
+        Effect.sync(() => {
+          agentStatusSeen.push(seen);
+        }),
       typingSeen: (seen) =>
         Effect.sync(() => {
           typingSeen.push(seen);
@@ -381,6 +389,7 @@ export const makeFakeServer = (options: {
     batches,
     threadSnapshots,
     sidebarSnapshots,
+    agentStatusSeen,
     typingSeen,
     layer,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),

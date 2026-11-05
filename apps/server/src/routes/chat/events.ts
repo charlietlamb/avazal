@@ -3,6 +3,7 @@ import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
 import { ChatRealtime } from "@avazal/chat/realtime";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import {
+  ChatAgentStatusFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatPresenceFrame,
@@ -21,6 +22,8 @@ const key = Match.typeTags<ChatHintSignal>()({
     `Presence:${workspaceId}:${presences.map((presence) => presence.memberId).join(",")}`,
   Typing: ({ conversationId, threadRootId, memberId }) =>
     `Typing:${conversationId}:${threadRootId ?? ""}:${memberId}`,
+  AgentStatus: ({ conversationId, threadRootId, memberId }) =>
+    `AgentStatus:${conversationId}:${threadRootId}:${memberId}`,
   CanvasActivity: ({ fileId, memberId }) =>
     `CanvasActivity:${fileId}:${memberId ?? ""}`,
 });
@@ -33,6 +36,7 @@ const frame =
 const changedFrame = frame(ChatChangedFrame);
 const presenceFrame = frame(ChatPresenceFrame);
 const typingFrame = frame(ChatTypingFrame);
+const agentStatusFrame = frame(ChatAgentStatusFrame);
 const canvasFrame = frame(ChatCanvasFrame);
 
 const named = (event: string, data: string) => `event: ${event}\ndata: ${data}`;
@@ -52,6 +56,11 @@ const line = Match.typeTags<ChatHintSignal>()({
         threadRootId: threadRootId ?? null,
         memberId,
       })
+    ),
+  AgentStatus: ({ _tag, displayName, ...status }) =>
+    named(
+      "agent-status",
+      agentStatusFrame({ ...status, displayName: displayName ?? null })
     ),
   CanvasActivity: ({ workspaceId, fileId, memberId }) =>
     named(

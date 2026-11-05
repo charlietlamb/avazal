@@ -1,6 +1,7 @@
 import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import {
+  ChatAgentStatusFrame,
   ChatCanvasFrame,
   ChatChangedFrame,
   ChatPresenceFrame,
@@ -11,6 +12,7 @@ import { Match, Schema } from "effect";
 import { chatKeys } from "@/chat/chat-keys";
 
 export type TypingSignal = ChatTypingFrame;
+export type AgentStatusSignal = ChatAgentStatusFrame;
 
 const parseEvent = <A, I>(schema: Schema.Schema<A, I>) =>
   Schema.decodeUnknownOption(Schema.parseJson(schema));
@@ -18,6 +20,7 @@ const parseEvent = <A, I>(schema: Schema.Schema<A, I>) =>
 export const parseHint = parseEvent(ChatChangedFrame);
 export const parsePresenceEvent = parseEvent(ChatPresenceFrame);
 export const parseTypingEvent = parseEvent(ChatTypingFrame);
+export const parseAgentStatusEvent = parseEvent(ChatAgentStatusFrame);
 export const parseCanvasEvent = parseEvent(ChatCanvasFrame);
 
 const keysFor = (workspaceId: ChatWorkspaceId) => {

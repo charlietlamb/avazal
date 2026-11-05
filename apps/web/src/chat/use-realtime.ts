@@ -8,6 +8,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { Schema } from "effect";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { agentsIn } from "@/chat/agent-status-model";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { sendHeartbeat } from "@/chat/realtime-api";
 import {
@@ -109,6 +110,38 @@ export function useTypingMembers(
   const { at, state } = useSnapshot();
   return typingIn(state, conversationId, threadRootId, at);
 }
+
+export function useAgentStatuses(
+  conversationId: ConversationId,
+  threadRootId: ExternalId,
+  latestReplyAt: Date | null
+) {
+  const { at, state } = useSnapshot();
+  return agentsIn(
+    state.agents,
+    conversationId,
+    threadRootId,
+    latestReplyAt?.getTime() ?? 0,
+    at
+  );
+}
+
+export const useAgentsWorking = (
+  conversationId: ConversationId,
+  threadRootId: ExternalId
+) =>
+  useSyncExternalStore(
+    realtimeStore.subscribe,
+    () =>
+      realtimeStore
+        .snapshot()
+        .state.agents.some(
+          (entry) =>
+            entry.conversationId === conversationId &&
+            entry.threadRootId === threadRootId
+        ),
+    () => false
+  );
 
 export function useTypingClearsOnMessage(
   conversationId: ConversationId,

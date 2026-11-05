@@ -1,6 +1,7 @@
 import type { Presence } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import type { TypingSignal } from "@/chat/chat-feed";
+import { nextAgentExpiry, withAgentStatus } from "@/chat/agent-status-model";
+import type { AgentStatusSignal, TypingSignal } from "@/chat/chat-feed";
 import {
   EMPTY_REALTIME,
   MOST_WATCHED,
@@ -31,9 +32,12 @@ const commit = (state: RealtimeState) => {
     clearTimeout(expiry);
     expiry = undefined;
   }
-  const next = nextTypingExpiry(state, at);
-  if (next !== null) {
-    expiry = setTimeout(() => commit(snapshot.state), next - at);
+  const next = [
+    nextTypingExpiry(state, at),
+    nextAgentExpiry(state.agents, at),
+  ].filter((value) => value !== null);
+  if (next.length > 0) {
+    expiry = setTimeout(() => commit(snapshot.state), Math.min(...next) - at);
   }
   changes.notify();
 };
@@ -65,6 +69,16 @@ export const realtimeStore = {
     commit(withPresences(snapshot.state, workspaceId, presences)),
   typing: (signal: TypingSignal) =>
     commit(withTyping(snapshot.state, signal, Date.now())),
+  agentStatus: (signal: AgentStatusSignal) =>
+    commit({
+      ...snapshot.state,
+      agents: withAgentStatus(snapshot.state.agents, signal, Date.now()),
+    }),
+  agentsLost: () => {
+    if (snapshot.state.agents.length > 0) {
+      commit({ ...snapshot.state, agents: [] });
+    }
+  },
   spoke: (place: TypingPlace) => {
     const next = withSpoken(snapshot.state, place);
     if (next !== snapshot.state) {

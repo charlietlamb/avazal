@@ -11,7 +11,10 @@ import {
   MessageImportBatch,
   MessageImported,
 } from "@avazal/schema/chat-message-import";
-import { SlackTypingSeen } from "@avazal/schema/chat-realtime-api";
+import {
+  SlackAgentStatusSeen,
+  SlackTypingSeen,
+} from "@avazal/schema/chat-realtime-api";
 import {
   SidebarImported,
   SlackSidebarSnapshot,
@@ -51,6 +54,9 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
     readonly plan: (
       workspaceId: string
     ) => Effect.Effect<ImportPlan, ImportApiError>;
+    readonly agentStatusSeen: (
+      seen: typeof SlackAgentStatusSeen.Encoded
+    ) => Effect.Effect<void, ImportApiError>;
     readonly typingSeen: (
       seen: typeof SlackTypingSeen.Encoded
     ) => Effect.Effect<void, ImportApiError>;
@@ -162,6 +168,15 @@ export const makeImportApi = ({
           call(path, send("PUT", body), Schema.decodeUnknown(SidebarImported))
         ),
         Effect.withSpan("ImportApi.importSidebar")
+      );
+    },
+    agentStatusSeen: (seen) => {
+      const path = "/v1/realtime/slack-agent-status";
+      return validJsonBody(path, SlackAgentStatusSeen, seen).pipe(
+        Effect.flatMap((body) =>
+          call(path, send("POST", body), () => Effect.void)
+        ),
+        Effect.withSpan("ImportApi.agentStatusSeen")
       );
     },
     typingSeen: (seen) => {

@@ -8,6 +8,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type {
   HeartbeatRequest,
+  SlackAgentStatusSeen,
   SlackTypingSeen,
   TypingRequest,
   WorkspacePresences,
@@ -45,6 +46,10 @@ export interface ChatRealtimeShape {
     session: Session,
     request: HeartbeatRequest
   ) => Effect.Effect<Heartbeat>;
+  readonly slackAgentStatus: (
+    session: Session,
+    request: SlackAgentStatusSeen
+  ) => Effect.Effect<Option.Option<void>>;
   readonly slackTyping: (
     session: Session,
     request: SlackTypingSeen
@@ -170,6 +175,29 @@ export const ChatRealtimeLive = Layer.effect(
           : Option.none();
       });
 
+    const slackAgentStatus = (
+      session: Session,
+      { channelId, workspaceId, ...status }: SlackAgentStatusSeen
+    ) =>
+      traced("slackAgentStatus")(async () => {
+        const viewer = await viewerOfExternal(
+          db,
+          session,
+          workspaceId,
+          channelId
+        );
+        if (viewer?.workspace.provider !== "slack") {
+          return Option.none();
+        }
+        await notifyRealtime(db, session.organizationId, {
+          _tag: "AgentStatus",
+          workspaceId: toWorkspaceId(viewer.workspace.id),
+          conversationId: toConversationId(viewer.conversation.id),
+          ...status,
+        });
+        return Option.some(undefined);
+      });
+
     const audience =
       (session: Session) =>
       (signal: ChatHintSignal): Effect.Effect<boolean> =>
@@ -181,6 +209,12 @@ export const ChatRealtimeLive = Layer.effect(
               return viewer !== undefined && viewer.memberId !== memberId;
             })
           ),
+          Match.tag("AgentStatus", ({ conversationId }) =>
+            traced("audience")(
+              async () =>
+                (await viewerOf(db, session, conversationId)) !== undefined
+            )
+          ),
           Match.orElse(({ workspaceId }) =>
             traced("audience")(
               async () =>
@@ -189,6 +223,12 @@ export const ChatRealtimeLive = Layer.effect(
           )
         );
 
-    return ChatRealtime.of({ audience, heartbeat, slackTyping, typing });
+    return ChatRealtime.of({
+      audience,
+      heartbeat,
+      slackAgentStatus,
+      slackTyping,
+      typing,
+    });
   })
 );

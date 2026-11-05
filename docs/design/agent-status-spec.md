@@ -18,9 +18,9 @@ Last row of the replies in the thread pane, and in a DM thread. It sits in the a
 |---|---|
 | Slot | 6px top and bottom, 20px sides, `shrink-0` |
 | Pill | 28px tall, 5px left, 9px right, 6px gap, 8px radius, `chip` fill, no border |
-| Mark | 18px `rounded-tile` app icon, inset 1px `hairline` ring |
+| Mark | 18px avatar (`ChatAvatar size="row"`) |
 | Text | 13 / 18 `ink-secondary`, truncating, 320px at most or the pane width |
-| Spinner | 12px, 1.5px stroke, `alpha-8` track, `ink-muted` arc, 900ms linear |
+| Spinner | `RingSpinner`, 12px, `ink-muted` arc |
 
 ## Channel line (125)
 
@@ -29,7 +29,7 @@ Under the root message and its reply count, in the message text column. Clicking
 | Part | Value |
 |---|---|
 | Row | 24px, 6px gap |
-| Mark | 16px `rounded-tile` |
+| Mark | 16px avatar (`ChatAvatar size="xs"`) |
 | Text | 13 / 18 `ink-muted`, with a slow `ink-faint` shimmer across it, 2s |
 
 No spinner here: the shimmer does that job, and a channel can hold several lines.
@@ -39,14 +39,12 @@ No spinner here: the shimmer does that job, and a channel can hold several lines
 Order, first match wins:
 
 1. `loadingMessages`, rotating. Each shows for 3s and crossfades over 150ms.
-2. `<Agent> <status>`, such as "Autumn is searching files".
+2. `<Agent> <status>`, such as "Autumn is searching files". A status that starts with a capital stands alone, such as "Thinking...".
 3. `<Agent> is working`, when there's no text or the frame comes from a session agent.
 
 A new frame replaces the text at once. The mark and spinner stay still, and the pill's width eases over 150ms. `displayName` from the frame replaces the agent's name when Slack sends one. Text is plain, with no links or mentions.
 
-Reduced motion: no shimmer, no crossfade, and the spinner is replaced by a static `ink-faint` dot.
-
-Screen readers: one `aria-live="polite"` region per pane announces the agent name once when work starts. Rotating text is not announced.
+Reduced motion: no shimmer, no crossfade, and the spinner holds still.
 
 ## Several agents (126)
 
@@ -62,7 +60,7 @@ Screen readers: one `aria-live="polite"` region per pane announces the agent nam
 | Trigger | Result |
 |---|---|
 | Reply lands in the thread | Pill and line go in the same render as the reply, for non-session agents |
-| Agent clears its status | Fades out over 200ms |
+| Agent clears its status | Goes at once |
 | No update for 2 minutes, or 1 hour for a session agent | Fades out over 200ms. Nothing replaces it |
 | Event stream resyncs | All statuses drop with no fade |
 
@@ -76,15 +74,14 @@ The pill is a list row, so it adds 40px to the thread when it appears and the li
 
 | Board | Reads | Writes |
 |---|---|---|
-| 125, 126 | `agent-status` frame on `GET /v1/chat/events` (not built) | None |
+| 125, 126 | `agent-status` frame on `GET /v1/chat/events` | None |
 | 125, 126 | Agent name and icon from the chat directory, by `memberId` | None |
-| Relay (no board) | None | `POST /v1/realtime/slack-agent-status` from desktop main (not built) |
+| Relay (no board) | None | `POST /v1/realtime/slack-agent-status` from desktop main |
 
-Frame: `workspaceId`, `conversationId`, `threadRootId`, `memberId`, `status`, `loadingMessages`, `displayName`, `session`, `eventTs`.
+Frame: `workspaceId`, `conversationId`, `threadRootId`, `memberId`, `status`, `loadingMessages`, `displayName`, `session`, `eventAt`.
 
 ## Gaps
 
-- **Parked:** every board in this section. No API exists yet.
 - Coverage depends on a desktop app listening. See the coverage table in `agent-thinking-status.md`.
 - A client that opens mid-status shows nothing until the next update. Slack's own client does the same.
 - `icon_emoji` and `icon_url` overrides: emoji overrides arrive on the frame, `icon_url` wasn't measured. Until decided, the pill uses the agent's own icon.
@@ -96,7 +93,9 @@ Frame: `workspaceId`, `conversationId`, `threadRootId`, `memberId`, `status`, `l
 
 | Block | Built from | Where |
 |---|---|---|
-| Pill | `AgentStatus.Pill`, with `AgentStatus.Mark`, `AgentStatus.Text`, `AgentStatus.Spinner` | `components/chat/agent-status.tsx` (new) |
-| Line | `AgentStatus.Line`, with the same `Mark` and `Text` | same |
-| State | `useAgentStatus(conversationId, threadRootId)` | `chat/use-realtime.ts` |
-| Rules | `agent-status-model.ts`, pure functions | `chat/` (new) |
+| Thread pills | `ThreadAgentStatus`, `AgentStatusPill`, `AgentStatusMarks`, `AgentStatusText` | `components/chat/agent-status/` |
+| Channel line | `MessageAgentLine`, shown by `MessageThread` | same |
+| State | `useAgentStatuses`, `useAgentsWorking` | `chat/use-realtime.ts` |
+| Rules | Pure functions | `chat/agent-status-model.ts` |
+
+Preview: `/dev/chat?scene=agent` and `?scene=agents`, then open a conversation.
