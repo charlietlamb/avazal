@@ -30,7 +30,21 @@ const file = (body: string, headers: Record<string, string> = {}) =>
     },
   });
 
-const settle = () => new Promise((done) => setTimeout(done, 50));
+const settle = () => new Promise((done) => setTimeout(done, 200));
+
+const storedAt = async (
+  cache: ReturnType<typeof makeMediaCache>,
+  key: string
+) => {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const hit = await cache.read(key);
+    if (hit !== null) {
+      return hit;
+    }
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  return null;
+};
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) {
@@ -47,8 +61,7 @@ describe("desktop media cache", () => {
       "s"
     );
     expect(await cache.keep(key, file("thumb")).text()).toBe("thumb");
-    await settle();
-    const hit = await cache.read(key);
+    const hit = await storedAt(cache, key);
     expect([
       hit?.status,
       hit?.headers.get("content-type"),
@@ -62,7 +75,7 @@ describe("desktop media cache", () => {
     const { cache } = cacheAt({ value: 0 });
     const url = "/v1/chat/workspaces/w/files/F1?variant=thumb";
     await cache.keep(cache.keyOf(url, "alice"), file("thumb")).text();
-    await settle();
+    expect(await storedAt(cache, cache.keyOf(url, "alice"))).not.toBeNull();
     expect(await cache.read(cache.keyOf(url, "bob"))).toBeNull();
   });
 
@@ -82,8 +95,7 @@ describe("desktop media cache", () => {
       { headers: { "cache-control": "private, max-age=60" } }
     );
     await cache.keep(key, chunked).text();
-    await settle();
-    expect(await (await cache.read(key))?.text()).toBe("thumb");
+    expect(await (await storedAt(cache, key))?.text()).toBe("thumb");
   });
 
   test("skips failures, no-store and oversized bodies", async () => {
