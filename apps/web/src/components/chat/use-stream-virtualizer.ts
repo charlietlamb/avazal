@@ -7,6 +7,8 @@ import type { RefObject } from "react";
 
 const ESTIMATED_ROW_PX = 56;
 const OVERSCAN = 8;
+/* The list's own height leaves out the history edge and composer around it, so the virtualizer's "at end" check fires near the bottom and fights useStickToBottom, which owns the bottom. */
+const NEVER_AT_END = -1;
 
 export type StreamVirtualizer = Virtualizer<HTMLDivElement, Element>;
 
@@ -33,6 +35,7 @@ export function useStreamVirtualizer({
     getItemKey: (index) => keys[index] ?? index,
     getScrollElement: () => scroller.current,
     overscan: OVERSCAN,
+    scrollEndThreshold: NEVER_AT_END,
   });
   return {
     rows: virtualizer.getVirtualItems(),

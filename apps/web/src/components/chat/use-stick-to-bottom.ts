@@ -8,56 +8,16 @@ import {
   useRef,
 } from "react";
 import { chatKeys } from "@/chat/chat-keys";
+import {
+  adjustsWhileReading,
+  anchorOf,
+  isNearBottom,
+  pin,
+  type ReadingPosition,
+  reachTop,
+  restore,
+} from "@/components/chat/stream-scroll-position";
 import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
-
-const NEAR_BOTTOM_PX = 48;
-const NEAR_TOP_PX = 1200;
-
-interface Anchor {
-  readonly key: string;
-  readonly offset: number;
-}
-
-interface ReadingPosition {
-  readonly anchor: Anchor | null;
-  readonly bottom: boolean;
-}
-
-const distanceFromBottom = (scroller: HTMLElement) =>
-  scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-
-const reachTop = (scroller: HTMLElement, onNearTop?: () => void) => {
-  if (scroller.scrollTop < NEAR_TOP_PX) {
-    onNearTop?.();
-  }
-};
-
-const pin = (scroller: HTMLElement) => {
-  scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
-};
-
-const anchorOf = (
-  virtualizer: StreamVirtualizer,
-  scroller: HTMLElement
-): Anchor | null => {
-  const row = virtualizer.getVirtualItemForOffset(scroller.scrollTop);
-  return row === undefined
-    ? null
-    : { key: String(row.key), offset: scroller.scrollTop - row.start };
-};
-
-const restore = (
-  virtualizer: StreamVirtualizer,
-  scroller: HTMLElement,
-  anchor: Anchor
-) => {
-  const row = virtualizer.measurementsCache.find(
-    (item) => item.key === anchor.key
-  );
-  if (row !== undefined) {
-    scroller.scrollTop = row.start + anchor.offset;
-  }
-};
 
 export function useStickToBottom({
   content,
@@ -66,6 +26,7 @@ export function useStickToBottom({
   onNearTop,
   resetKey,
   scroller,
+  sent,
   target,
   virtualizer,
 }: {
@@ -75,30 +36,49 @@ export function useStickToBottom({
   readonly onNearTop?: () => void;
   readonly resetKey: string;
   readonly scroller: RefObject<HTMLElement | null>;
+  readonly sent: string | undefined;
   readonly target: number | undefined;
   readonly virtualizer: StreamVirtualizer;
 }) {
   const queryClient = useQueryClient();
   const stuck = useRef(true);
   const lastTop = useRef(0);
+  const followed = useRef(sent);
   const nearTop = useRef(onNearTop);
   useLayoutEffect(() => {
     nearTop.current = onNearTop;
   });
+  useLayoutEffect(() => {
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
+      adjustsWhileReading(() => stuck.current);
+  }, [virtualizer]);
 
   const open = useEffectEvent((element: HTMLElement) => {
     const saved = queryClient.getQueryData<ReadingPosition>(
       chatKeys.readingPosition(resetKey)
     );
+    followed.current = sent ?? followed.current;
     stuck.current = target === undefined ? (saved?.bottom ?? true) : false;
     if (target !== undefined) {
       virtualizer.scrollToIndex(target, { align: "center" });
     } else if (stuck.current) {
-      pin(element);
+      pin(element, virtualizer);
     } else if (saved?.anchor) {
       restore(virtualizer, element, saved.anchor);
     }
     onBottomChange?.(stuck.current);
+  });
+
+  const follow = useEffectEvent((element: HTMLElement) => {
+    followed.current = sent;
+    stuck.current = true;
+    pin(element, virtualizer);
+    lastTop.current = element.scrollTop;
+    queryClient.setQueryData<ReadingPosition>(
+      chatKeys.readingPosition(resetKey),
+      { anchor: null, bottom: true }
+    );
+    onBottomChange?.(true);
   });
 
   useLayoutEffect(() => {
@@ -110,13 +90,25 @@ export function useStickToBottom({
 
   useLayoutEffect(() => {
     const element = scroller.current;
+    if (
+      !loading &&
+      element !== null &&
+      sent !== undefined &&
+      sent !== followed.current
+    ) {
+      follow(element);
+    }
+  }, [loading, scroller, sent]);
+
+  useLayoutEffect(() => {
+    const element = scroller.current;
     const inner = content.current;
     if (loading || element === null || inner === null) {
       return;
     }
     return observeResize([element, inner], () => {
       if (stuck.current) {
-        pin(element);
+        pin(element, virtualizer);
       }
       reachTop(element, nearTop.current);
     });
@@ -129,9 +121,9 @@ export function useStickToBottom({
     }
     const rising = element.scrollTop < lastTop.current;
     lastTop.current = element.scrollTop;
-    const atBottom = distanceFromBottom(element) <= NEAR_BOTTOM_PX;
+    const atBottom = isNearBottom(element);
     if (stuck.current && !(atBottom || rising)) {
-      pin(element);
+      pin(element, virtualizer);
       return;
     }
     if (atBottom !== stuck.current) {

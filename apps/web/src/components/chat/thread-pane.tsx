@@ -77,6 +77,7 @@ export function ThreadPane({
     loading,
     resetKey: `${conversation.id}:${thread.root.id}`,
     scroller,
+    sent: pending.messages.at(-1)?.id,
     target,
     virtualizer: stream.virtualizer,
   });

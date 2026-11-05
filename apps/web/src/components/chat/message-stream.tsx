@@ -19,6 +19,7 @@ import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 import { useUnreadLine } from "@/components/chat/use-unread-line";
+import { useWatchedArrivals } from "@/components/chat/use-watched-arrivals";
 import { VirtualRows } from "@/components/chat/virtual-rows";
 import { whenIdle } from "@/lib/when-idle";
 
@@ -58,7 +59,7 @@ export function MessageStream({
   hasOlder,
   historyCut,
   intro,
-  items,
+  items: arrived,
   loading = false,
   older,
   pending = NO_PENDING,
@@ -83,6 +84,12 @@ export function MessageStream({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const items = useWatchedArrivals({
+    atBottom,
+    conversationId: conversation.id,
+    items: arrived,
+    loading,
+  });
   const stream = useStreamVirtualizer({
     anchorTo: "end",
     keys: items.map((item) => item.key),
@@ -96,6 +103,7 @@ export function MessageStream({
     onNearTop: hasOlder ? older.load : undefined,
     resetKey: `${conversation.id}:${targetMessage ?? "latest"}`,
     scroller,
+    sent: [...pending.keys()].at(-1),
     target,
     virtualizer: stream.virtualizer,
   });

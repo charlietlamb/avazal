@@ -130,3 +130,26 @@ export const streamItems = (
   });
   return foldMembership(items);
 };
+
+const regroup = (
+  previous: StreamItem | undefined,
+  item: StreamItem
+): StreamItem =>
+  item.kind === "message" && previous?.kind === "message"
+    ? { ...item, grouped: followsUp(previous.message, item.message) }
+    : item;
+
+export const dropNewLine = (
+  items: readonly StreamItem[]
+): readonly StreamItem[] => {
+  const line = items.findIndex((item) => item.kind === "new");
+  const next = items[line + 1];
+  if (line === -1 || next === undefined) {
+    return items.filter((item) => item.kind !== "new");
+  }
+  return [
+    ...items.slice(0, line),
+    regroup(items[line - 1], next),
+    ...items.slice(line + 2),
+  ];
+};

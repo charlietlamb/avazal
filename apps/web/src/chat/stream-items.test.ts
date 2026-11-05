@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { streamItems } from "@/chat/stream-items";
+import { dropNewLine, streamItems } from "@/chat/stream-items";
 
 const conversationId = ConversationId.make("chcv_design");
 const me = ExternalId.make("U0ME");
@@ -72,5 +72,41 @@ describe("streamItems", () => {
       ["4", false],
       ["5", false],
     ]);
+  });
+
+  test("dropping the new line regroups the message under it as if it had been read", () => {
+    const messages = [
+      message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
+      message("2", "2026-10-25T09:01:00Z", "U0MAYA"),
+    ];
+    const now = new Date("2026-10-25T12:00:00Z");
+    const unread = streamItems(
+      messages,
+      { conversationId, messageId: ExternalId.make("1"), at: now },
+      me,
+      now,
+      "UTC"
+    );
+    expect(dropNewLine(unread)).toEqual(
+      streamItems(messages, null, me, now, "UTC")
+    );
+  });
+
+  test("dropping the new line keeps a message after a day divider ungrouped", () => {
+    const messages = [
+      message("1", "2026-10-24T23:59:00Z", "U0MAYA"),
+      message("2", "2026-10-25T00:01:00Z", "U0MAYA"),
+    ];
+    const now = new Date("2026-10-25T12:00:00Z");
+    const unread = streamItems(
+      messages,
+      { conversationId, messageId: ExternalId.make("1"), at: now },
+      me,
+      now,
+      "UTC"
+    );
+    expect(dropNewLine(unread)).toEqual(
+      streamItems(messages, null, me, now, "UTC")
+    );
   });
 });

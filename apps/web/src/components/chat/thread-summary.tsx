@@ -37,7 +37,7 @@ export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
           />
         ))}
       </Avatar.Stack>
-      <span className="font-semibold text-ink-menu text-label leading-4">
+      <span className="font-semibold text-ink-menu text-label tabular-nums leading-4">
         {plural(thread.replyCount, "reply", "replies")}
       </span>
       <span className="grid text-xs">
