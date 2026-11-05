@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { expectHydrated } from "./hydration";
+import { reveal } from "./stream";
 
 const VIDEO_SCENE = "/dev/chat?conversation=chcv_c0video";
 
@@ -24,34 +25,6 @@ export const videoMessage = (page: Page, text: string) =>
 
 export const frameIn = (scope: Locator) =>
   scope.locator("[data-video-frame]").first();
-
-const scrollUp = (page: Page) =>
-  page
-    .locator("[data-message]")
-    .first()
-    .evaluate((row) => {
-      let scroller = row.parentElement;
-      while (
-        scroller !== null &&
-        getComputedStyle(scroller).overflowY !== "auto"
-      ) {
-        scroller = scroller.parentElement;
-      }
-      scroller?.scrollBy(0, -scroller.clientHeight);
-    });
-
-export const reveal = async (target: Locator) => {
-  await expect
-    .poll(async () => {
-      if ((await target.count()) > 0) {
-        return true;
-      }
-      await scrollUp(target.page());
-      return false;
-    })
-    .toBe(true);
-  await target.scrollIntoViewIfNeeded();
-};
 
 export const scrollPast = (target: Locator) =>
   target.evaluate((element) => {
