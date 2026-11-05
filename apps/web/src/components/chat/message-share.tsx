@@ -1,9 +1,9 @@
 import type { MessageShare as MessageShareAttachment } from "@avazal/schema/chat-message";
 import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
+import { optionalTsDate } from "@avazal/slack/ts";
 import { Dot } from "@avazal/ui/components/dot";
 import { plural } from "@avazal/ui/lib/plural";
 import { dayLabel } from "@avazal/ui/lib/time-label";
-import { tsToDate } from "@/chat/message-ts";
 import { ATTACHMENT_SURFACE } from "@/components/chat/attachment-source";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -20,7 +20,7 @@ export function MessageShare({
 }) {
   const { conversations, now, provider } = useChatDirectory();
   const conversation = conversations.get(share.conversationExternalId);
-  const sentAt = tsToDate(share.messageId);
+  const sentAt = optionalTsDate(share.messageId);
   const author = share.preview?.authorName ?? null;
   const replyCount = share.preview?.replyCount ?? 0;
   const content = mrkdwnToRichText(share.preview?.text ?? "Shared message");

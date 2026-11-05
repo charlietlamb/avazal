@@ -34,6 +34,7 @@
     "./responses": "./src/schemas/responses.ts",
     "./thread-subscriptions": "./src/schemas/thread-subscriptions.ts",
     "./followed-threads": "./src/mapping/followed-threads.ts",
+    "./ts": "./src/mapping/ts.ts",
     "./session-identity": "./src/session-identity.ts"
   },
   "scripts": {
