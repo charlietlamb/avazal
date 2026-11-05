@@ -16,7 +16,7 @@ import {
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { Schema } from "effect";
-import { wipeDeviceCache } from "@/data/device-cache/persist";
+import { wipeDeviceCache } from "@/data/device-cache/open-device-cache";
 import { forgetUser } from "@/data/device-cache/remembered-user";
 import { desktop } from "@/lib/desktop";
 import { signOutAccount } from "@/lib/device-accounts";

@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { openDeviceCache } from "@/data/device-cache/open-device-cache";
-import { wipeDeviceCache } from "@/data/device-cache/persist";
+import {
+  openDeviceCache,
+  wipeDeviceCache,
+} from "@/data/device-cache/open-device-cache";
 import {
   forgetUser,
   rememberedUser,

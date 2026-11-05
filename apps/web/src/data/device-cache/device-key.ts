@@ -26,3 +26,7 @@ export const deviceKey = () => {
   key ??= (desktop === null ? webKey() : desktopKey()).catch(() => null);
   return key;
 };
+
+export const forgetDeviceKey = () => {
+  key = null;
+};

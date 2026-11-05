@@ -7,7 +7,7 @@ import {
 import { decodeData, encodeData } from "@/data/device-cache/codec";
 import { deviceKey } from "@/data/device-cache/device-key";
 import { openText, type Sealed, sealText } from "@/data/device-cache/seal";
-import { clearEntries, readEntry, writeEntry } from "@/data/device-cache/store";
+import { readEntry, writeEntry } from "@/data/device-cache/store";
 import { isLongLived } from "@/data/policy";
 import { whenIdle } from "@/lib/when-idle";
 
@@ -37,7 +37,11 @@ export const snapshotText = (queryClient: QueryClient) => {
   return `[${parts.join(",")}]`;
 };
 
-const save = async (queryClient: QueryClient, userId: string) => {
+const save = async (
+  queryClient: QueryClient,
+  userId: string,
+  live: () => boolean
+) => {
   const key = await deviceKey();
   if (key === null) {
     return;
@@ -47,7 +51,9 @@ const save = async (queryClient: QueryClient, userId: string) => {
     savedAt: Date.now(),
     sealed: await sealText(key, snapshotText(queryClient)),
   };
-  await writeEntry(entryFor(userId), snapshot);
+  if (live()) {
+    await writeEntry(entryFor(userId), snapshot);
+  }
 };
 
 export const hydrateText = (queryClient: QueryClient, text: string) => {
@@ -80,12 +86,16 @@ export const restoreDeviceCache = async (
 };
 
 export const keepDeviceCache = (queryClient: QueryClient, userId: string) => {
+  let live = true;
   let pending: ReturnType<typeof setTimeout> | null = null;
+  const persist = () => {
+    if (live) {
+      save(queryClient, userId, () => live).catch(() => undefined);
+    }
+  };
   const flush = () => {
     pending = null;
-    whenIdle(() => {
-      save(queryClient, userId).catch(() => undefined);
-    });
+    whenIdle(persist);
   };
   const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
     if (
@@ -98,11 +108,12 @@ export const keepDeviceCache = (queryClient: QueryClient, userId: string) => {
   });
   const onHide = () => {
     if (document.visibilityState === "hidden") {
-      save(queryClient, userId).catch(() => undefined);
+      persist();
     }
   };
   document.addEventListener("visibilitychange", onHide);
   return () => {
+    live = false;
     unsubscribe();
     document.removeEventListener("visibilitychange", onHide);
     if (pending !== null) {
@@ -110,5 +121,3 @@ export const keepDeviceCache = (queryClient: QueryClient, userId: string) => {
     }
   };
 };
-
-export const wipeDeviceCache = () => clearEntries().catch(() => undefined);
