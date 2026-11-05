@@ -3,6 +3,7 @@ import { CalendarHarness } from "@avazal/calendar/calendar-harness";
 import { CalendarProvider } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
 import { calendarHold } from "@avazal/db/schema";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Option, TestClock } from "effect";
@@ -76,7 +77,7 @@ const test = (
 
 const seedDraft = (slug: string) => seedCalendarDraft(slug, NOW, SLOTS);
 
-const liveEvents = (accountId: string, calendarId: string) =>
+const liveEvents = (accountId: MailAccountId, calendarId: string) =>
   Effect.flatMap(CalendarProvider, (google) =>
     google.events(
       accountId,

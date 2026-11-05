@@ -7,6 +7,10 @@ import { SYNCING_STATUSES } from "@avazal/mail/account";
 import { connectedViewerAccountIds } from "@avazal/mail/viewer";
 import type { CalendarView } from "@avazal/schema/calendar-api";
 import { hasCapability } from "@avazal/schema/deliverability";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import {
   and,
@@ -51,14 +55,14 @@ export const cursorUnchanged = (cursor: CalendarCursor | undefined) =>
       );
 
 export interface CalendarAccount {
-  readonly accountId: string;
+  readonly accountId: MailAccountId;
   readonly active: boolean;
   readonly organizationId: string;
   readonly scope: string | null;
 }
 
 export interface StoredCalendar {
-  readonly accountId: string;
+  readonly accountId: MailAccountId;
   readonly channelId: string | null;
   readonly channelResourceId: string | null;
   readonly cursor: CalendarCursor | undefined;
@@ -83,25 +87,27 @@ export interface ChannelRecord {
 
 export interface CalendarsShape {
   readonly account: (
-    accountId: string
+    accountId: MailAccountId
   ) => Effect.Effect<CalendarAccount | undefined>;
   readonly byChannel: (
     channelId: string
   ) => Effect.Effect<ChannelCalendar | undefined>;
   readonly clearCursor: (calendar: StoredCalendar) => Effect.Effect<void>;
   readonly find: (
-    accountId: string,
+    accountId: MailAccountId,
     googleId: string
   ) => Effect.Effect<StoredCalendar | undefined>;
   readonly forViewer: (
     viewer: Session
   ) => Effect.Effect<readonly CalendarView[]>;
-  readonly granted: () => Effect.Effect<readonly string[]>;
-  readonly grantedWithoutCalendars: () => Effect.Effect<readonly string[]>;
+  readonly granted: () => Effect.Effect<readonly MailAccountId[]>;
+  readonly grantedWithoutCalendars: () => Effect.Effect<
+    readonly MailAccountId[]
+  >;
   readonly list: (
-    accountId: string
+    accountId: MailAccountId
   ) => Effect.Effect<readonly StoredCalendar[]>;
-  readonly purgeDisconnected: () => Effect.Effect<readonly string[]>;
+  readonly purgeDisconnected: () => Effect.Effect<readonly MailAccountId[]>;
   readonly replaceList: (
     account: CalendarAccount,
     entries: readonly CalendarListEntry[],
@@ -116,7 +122,7 @@ export interface CalendarsShape {
     viewer: Session,
     calendarIds: readonly string[]
   ) => Effect.Effect<
-    readonly { readonly accountId: string; readonly googleId: string }[]
+    readonly { readonly accountId: MailAccountId; readonly googleId: string }[]
   >;
   readonly stalledBackfills: (
     before: Date
@@ -151,19 +157,22 @@ const columns = {
   syncWindowEnd: calendarCalendar.syncWindowEnd,
 };
 
-interface Row extends Omit<ChannelCalendar, "cursor"> {
+interface Row extends Omit<ChannelCalendar, "accountId" | "cursor"> {
+  readonly accountId: string;
   readonly syncToken: string | null;
   readonly syncWindowEnd: Date | null;
   readonly syncWindowStart: Date | null;
 }
 
 const stored = ({
+  accountId,
   syncToken,
   syncWindowStart,
   syncWindowEnd,
   ...row
 }: Row): ChannelCalendar => ({
   ...row,
+  accountId: toMailAccountId(accountId),
   cursor:
     syncToken !== null && syncWindowStart !== null && syncWindowEnd !== null
       ? { syncToken, windowStart: syncWindowStart, windowEnd: syncWindowEnd }
@@ -183,7 +192,7 @@ export const CalendarsLive = Layer.effect(
         Effect.withSpan(span)
       );
 
-    const list = (accountId: string) =>
+    const list = (accountId: MailAccountId) =>
       storedWhere("Calendars.list", eq(calendarCalendar.accountId, accountId));
 
     const grantedAccounts = (withoutCalendars: boolean) =>
@@ -208,7 +217,7 @@ export const CalendarsLive = Layer.effect(
         Effect.map((rows) =>
           rows
             .filter((row) => hasCapability(row.scope, "calendar"))
-            .map((row) => row.id)
+            .map((row) => toMailAccountId(row.id))
         ),
         Effect.withSpan("Calendars.granted", {
           attributes: { withoutCalendars },
@@ -300,7 +309,15 @@ export const CalendarsLive = Layer.effect(
                 googleId: calendarCalendar.googleId,
               });
           })
-        ).pipe(Effect.withSpan("Calendars.setSelected")),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              ...row,
+              accountId: toMailAccountId(row.accountId),
+            }))
+          ),
+          Effect.withSpan("Calendars.setSelected")
+        ),
       granted: () => grantedAccounts(false),
       grantedWithoutCalendars: () => grantedAccounts(true),
       byChannel: (channelId) =>
@@ -339,7 +356,9 @@ export const CalendarsLive = Layer.effect(
             )
             .returning({ accountId: calendarCalendar.accountId })
         ).pipe(
-          Effect.map((rows) => [...new Set(rows.map((row) => row.accountId))]),
+          Effect.map((rows) => [
+            ...new Set(rows.map((row) => toMailAccountId(row.accountId))),
+          ]),
           Effect.withSpan("Calendars.purgeDisconnected")
         ),
       replaceList: (account, entries, now) =>

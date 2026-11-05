@@ -6,6 +6,10 @@ import {
   calendarHold,
 } from "@avazal/db/schema";
 import { LiveHoldState } from "@avazal/schema/holds";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import { and, asc, eq, inArray, lte, notExists, type SQL } from "drizzle-orm";
 import { Effect } from "effect";
 import { ENDED_STATES } from "../domain/hold";
@@ -14,9 +18,15 @@ import { CalendarHolds } from "./sealed-holds";
 type Db = typeof Database.Service;
 
 export interface HoldRow
-  extends Omit<typeof calendarHold.$inferSelect, "label"> {
+  extends Omit<typeof calendarHold.$inferSelect, "accountId" | "label"> {
+  readonly accountId: MailAccountId;
   readonly label: string;
 }
+
+const decodedHold = <Row extends { readonly accountId: string }>(row: Row) => ({
+  ...row,
+  accountId: toMailAccountId(row.accountId),
+});
 
 type NewHold = Omit<typeof calendarHold.$inferInsert, "label"> & {
   readonly label: string;
@@ -121,7 +131,8 @@ export const holdRows: Effect.Effect<
   const sealed = yield* SealedTables;
   const opened = (where: SQL | undefined) =>
     Effect.promise(() => readHolds(db, where)).pipe(
-      Effect.flatMap((rows) => sealed.open(CalendarHolds, rows))
+      Effect.flatMap((rows) => sealed.open(CalendarHolds, rows)),
+      Effect.map((rows) => rows.map(decodedHold))
     );
   return {
     account: (accountId) => opened(accountHoldsWhere(accountId)),
@@ -138,7 +149,9 @@ export const holdRows: Effect.Effect<
               )
         ),
         Effect.flatMap((rows) => sealed.open(CalendarHolds, rows)),
-        Effect.map(([row]) => row)
+        Effect.map(([row]) =>
+          row === undefined ? undefined : decodedHold(row)
+        )
       ),
   };
 });

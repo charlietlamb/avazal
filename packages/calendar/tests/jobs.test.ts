@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { Effect } from "effect";
 import {
   CALENDAR_SCHEDULE_GROUP,
@@ -9,9 +10,11 @@ import {
   groupOf,
 } from "../src/domain/jobs";
 
+const ACCOUNT = toMailAccountId("macc_1");
+
 const sync: CalendarJob = {
   _tag: "CalendarSync",
-  accountId: "macc_1",
+  accountId: ACCOUNT,
   calendarId: "primary",
 };
 
@@ -19,10 +22,10 @@ describe("CalendarJob", () => {
   test("account jobs share one calendar group per account, schedules share one", () => {
     expect([
       groupOf(sync),
-      groupOf({ _tag: "CalendarBackfill", accountId: "macc_1" }),
+      groupOf({ _tag: "CalendarBackfill", accountId: ACCOUNT }),
       groupOf({
         _tag: "RenewCalendarWatch",
-        accountId: "macc_1",
+        accountId: ACCOUNT,
         calendarId: "primary",
       }),
       groupOf({ _tag: "ExtendCalendarWindow" }),

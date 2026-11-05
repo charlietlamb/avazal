@@ -7,6 +7,7 @@ import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { MeetingRequest } from "@avazal/schema/meeting";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -83,7 +84,7 @@ const accepted = (slug: string, attendees: readonly string[] = [MAYA]) =>
     return seeded;
   });
 
-const liveEvents = (accountId: string, calendarId: string) =>
+const liveEvents = (accountId: MailAccountId, calendarId: string) =>
   Effect.flatMap(CalendarProvider, (google) =>
     google.events(
       accountId,

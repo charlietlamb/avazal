@@ -1,3 +1,4 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   AuthRevoked,
   RateLimited,
@@ -87,52 +88,52 @@ export interface BusyRange {
 
 export interface CalendarProviderShape {
   readonly calendars: (
-    accountId: string
+    accountId: MailAccountId
   ) => Effect.Effect<readonly CalendarListEntry[], CalendarError>;
   readonly deleteEvent: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     event: { readonly etag?: string | undefined; readonly id: string }
   ) => Effect.Effect<void, CalendarError | EventChanged>;
   readonly event: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     eventId: string
   ) => Effect.Effect<Option.Option<GoogleEvent>, CalendarError>;
   readonly events: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     query: EventsQuery,
     pageToken: Option.Option<string>
   ) => Effect.Effect<EventsPage, CalendarError | SyncTokenExpired>;
   readonly freeBusy: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarIds: readonly string[],
     window: BusyWindow
   ) => Effect.Effect<ReadonlyMap<string, readonly BusyRange[]>, CalendarError>;
   readonly insertEvent: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     event: HoldEventInput
   ) => Effect.Effect<WrittenEvent, CalendarError>;
   readonly patchEvent: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     event: WrittenEvent,
     changes: EventChanges
   ) => Effect.Effect<WrittenEvent, CalendarError | EventChanged>;
   readonly respond: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     eventId: string,
     response: EventResponse
   ) => Effect.Effect<void, CalendarError | EventChanged>;
   readonly stop: (
-    accountId: string,
+    accountId: MailAccountId,
     channel: Pick<CalendarChannel, "id" | "resourceId">
   ) => Effect.Effect<void, CalendarError>;
   readonly watch: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     channel: ChannelRequest
   ) => Effect.Effect<CalendarChannel, CalendarError>;

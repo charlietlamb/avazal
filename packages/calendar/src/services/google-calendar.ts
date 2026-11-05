@@ -59,11 +59,6 @@ export const makeGoogleCalendar = Effect.gen(function* () {
     "calendar",
     config.requestTimeout
   );
-  const authorized = (
-    accountId: string,
-    request: HttpClientRequest.HttpClientRequest
-  ) => client(accountId as MailAccountId, request);
-
   const eventsUrl = (calendarId: string) =>
     `${api}/calendars/${encodeURIComponent(calendarId)}/events`;
   const eventUrl = (calendarId: string, eventId: string) =>
@@ -83,8 +78,12 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         ? Effect.fail(new EventChanged({ eventId }))
         : onResponse(response);
 
-  const fetchEvent = (accountId: string, calendarId: string, eventId: string) =>
-    authorized(
+  const fetchEvent = (
+    accountId: MailAccountId,
+    calendarId: string,
+    eventId: string
+  ) =>
+    client(
       accountId,
       HttpClientRequest.get(eventUrl(calendarId, eventId))
     ).pipe(
@@ -98,7 +97,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
   return CalendarProvider.of({
     insertEvent: (accountId, calendarId, event) =>
       Effect.gen(function* () {
-        const response = yield* authorized(
+        const response = yield* client(
           accountId,
           HttpClientRequest.post(eventsUrl(calendarId)).pipe(
             HttpClientRequest.bodyUnsafeJson({
@@ -116,7 +115,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         }
         return yield* readCalendarResponse(
           Written,
-          yield* authorized(
+          yield* client(
             accountId,
             HttpClientRequest.get(eventUrl(calendarId, event.id))
           )
@@ -135,7 +134,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         const attendees = (current.value.attendees ?? []).map((attendee) =>
           attendee.self ? { ...attendee, responseStatus: response } : attendee
         );
-        yield* authorized(
+        yield* client(
           accountId,
           HttpClientRequest.patch(eventUrl(calendarId, eventId)).pipe(
             HttpClientRequest.setHeader("If-Match", current.value.etag),
@@ -156,7 +155,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       event,
       { attendees, conference, sendUpdates, ...changes }
     ) =>
-      authorized(
+      client(
         accountId,
         HttpClientRequest.patch(eventUrl(calendarId, event.id)).pipe(
           HttpClientRequest.setHeader("If-Match", event.etag),
@@ -190,7 +189,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         Effect.withSpan("CalendarProvider.patchEvent")
       ),
     deleteEvent: (accountId, calendarId, event) =>
-      authorized(
+      client(
         accountId,
         HttpClientRequest.del(eventUrl(calendarId, event.id)).pipe(
           event.etag === undefined
@@ -209,7 +208,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       ),
     calendars: (accountId) =>
       Stream.paginateChunkEffect(undefined, (pageToken: string | undefined) =>
-        authorized(
+        client(
           accountId,
           HttpClientRequest.get(`${api}/users/me/calendarList`).pipe(
             HttpClientRequest.setUrlParams(pageToken ? { pageToken } : {})
@@ -233,7 +232,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
       ),
     events: (accountId, calendarId, query, pageToken) =>
       Effect.gen(function* () {
-        const response = yield* authorized(
+        const response = yield* client(
           accountId,
           HttpClientRequest.get(eventsUrl(calendarId)).pipe(
             HttpClientRequest.setUrlParams(queryParams(query, pageToken))
@@ -253,7 +252,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         Effect.annotateLogs({ accountId, query: query._tag })
       ),
     watch: (accountId, calendarId, channel) =>
-      authorized(
+      client(
         accountId,
         HttpClientRequest.post(`${eventsUrl(calendarId)}/watch`).pipe(
           HttpClientRequest.bodyUnsafeJson({
@@ -273,7 +272,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         Effect.withSpan("CalendarProvider.watch")
       ),
     freeBusy: (accountId, calendarIds, window) =>
-      authorized(
+      client(
         accountId,
         HttpClientRequest.post(`${api}/freeBusy`).pipe(
           HttpClientRequest.bodyUnsafeJson({
@@ -297,7 +296,7 @@ export const makeGoogleCalendar = Effect.gen(function* () {
         })
       ),
     stop: (accountId, channel) =>
-      authorized(
+      client(
         accountId,
         HttpClientRequest.post(`${api}/channels/stop`).pipe(
           HttpClientRequest.bodyUnsafeJson(channel)

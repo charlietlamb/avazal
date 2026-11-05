@@ -1,6 +1,10 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { hasCapability } from "@avazal/schema/deliverability";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import { and, eq, ne } from "drizzle-orm";
 import { Effect, Option } from "effect";
 
@@ -22,7 +26,10 @@ const readGmailAccounts = (db: Db, userId: string) =>
       )
     );
 
-type GmailAccount = Awaited<ReturnType<typeof readGmailAccounts>>[number];
+type GmailAccount = Omit<
+  Awaited<ReturnType<typeof readGmailAccounts>>[number],
+  "id"
+> & { readonly id: MailAccountId };
 
 interface CalendarAccounts {
   readonly accounts: readonly GmailAccount[];
@@ -41,6 +48,9 @@ export const calendarAccountOf: Effect.Effect<
   Database,
   (db) => (userId) =>
     Effect.promise(() => readGmailAccounts(db, userId)).pipe(
+      Effect.map((rows) =>
+        rows.map((row) => ({ ...row, id: toMailAccountId(row.id) }))
+      ),
       Effect.map((accounts) => ({
         accounts,
         calendar: Option.fromNullable(

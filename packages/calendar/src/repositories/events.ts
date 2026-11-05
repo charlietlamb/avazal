@@ -15,6 +15,10 @@ import { notifyAccountChanged, type Tx } from "@avazal/mail/event-log";
 import { connectedViewerAccountIds } from "@avazal/mail/viewer";
 import type { Attendee } from "@avazal/schema/calendar";
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { and, count, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
@@ -40,7 +44,7 @@ export interface ViewerWindow {
 }
 
 export interface StoredEventDetail {
-  readonly accountId: string;
+  readonly accountId: MailAccountId;
   readonly attendees: readonly Attendee[];
   readonly calendar: {
     readonly color: string | null;
@@ -213,7 +217,7 @@ export const CalendarEventsLive = Layer.effect(
             ? []
             : [
                 {
-                  accountId: event.accountId,
+                  accountId: toMailAccountId(event.accountId),
                   attendees: event.attendees,
                   calendar: {
                     color: calendar.color,

@@ -1,5 +1,6 @@
 import { describe, expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, type Layer, Option, TestClock } from "effect";
 import { CalendarProvider } from "../src/ports/calendar-provider";
@@ -25,7 +26,7 @@ const hold = {
   holdId: "hold_a1",
 } as const;
 
-const listed = (accountId: string, calendarId: string) =>
+const listed = (accountId: MailAccountId, calendarId: string) =>
   Effect.flatMap(CalendarProvider, (google) =>
     google.events(
       accountId,

@@ -5,6 +5,7 @@ import {
   SyncRunnerLive,
   withSyncSignals,
 } from "@avazal/google-sync/sync-runner";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { RateLimited, Transient } from "@avazal/schema/provider-errors";
 import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
 import {
@@ -39,16 +40,19 @@ type JobResult = Effect.Effect<void, RateLimited | Transient>;
 const EXTEND_BEFORE = Duration.days(179);
 
 export interface CalendarSyncShape {
-  readonly backfill: (accountId: string) => JobResult;
+  readonly backfill: (accountId: MailAccountId) => JobResult;
   readonly extendWindows: () => Effect.Effect<number, Transient>;
   readonly notify: (
     push: CalendarPush
   ) => Effect.Effect<CalendarPushOutcome, Transient>;
-  readonly renewWatch: (accountId: string, calendarId: string) => JobResult;
+  readonly renewWatch: (
+    accountId: MailAccountId,
+    calendarId: string
+  ) => JobResult;
   readonly renewWatches: () => Effect.Effect<number, Transient>;
   readonly sweepStale: () => Effect.Effect<number, Transient>;
   readonly sync: (
-    accountId: string,
+    accountId: MailAccountId,
     calendarId: string,
     trigger: SyncTrigger
   ) => JobResult;
@@ -86,7 +90,7 @@ export const CalendarSyncLive = Layer.effect(
     };
 
     const job = (
-      accountId: string,
+      accountId: MailAccountId,
       name: string,
       body: (account: CalendarAccount) => JobResult
     ): JobResult =>

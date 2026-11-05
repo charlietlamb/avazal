@@ -90,11 +90,11 @@ export const makeCalendarResources = Effect.gen(function* () {
   const contactJobs = yield* ContactJobs;
   const { stopChannel, releaseChannel } = yield* makeCalendarChannels;
 
-  const projectMeetings = (accountId: string, syncedAt: Date) =>
+  const projectMeetings = (accountId: MailAccountId, syncedAt: Date) =>
     contactJobs
       .enqueue({
         _tag: "ProjectMeetings",
-        accountId: accountId as MailAccountId,
+        accountId,
         syncedAt,
       })
       .pipe(
@@ -109,11 +109,7 @@ export const makeCalendarResources = Effect.gen(function* () {
     SyncSignal.$match(signal, {
       Revoked: () =>
         Effect.flatMap(DateTime.nowAsDate, (at) =>
-          mailboxes.applySignal(
-            account.accountId as MailAccountId,
-            { _tag: "AuthRevoked" },
-            at
-          )
+          mailboxes.applySignal(account.accountId, { _tag: "AuthRevoked" }, at)
         ).pipe(Effect.asVoid),
       Failed: ({ reason }) =>
         Effect.logWarning("calendar sync failed").pipe(

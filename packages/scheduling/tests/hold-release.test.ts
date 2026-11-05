@@ -4,6 +4,7 @@ import {
   EventChanged,
 } from "@avazal/calendar/calendar-provider";
 import type { HoldStateTag } from "@avazal/schema/holds";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import type { HoldRow } from "../src/repositories/holds";
@@ -12,7 +13,7 @@ import {
   releaseAccountHolds,
 } from "../src/services/hold-release";
 
-const ACCOUNT = "macc_holds";
+const ACCOUNT = toMailAccountId("macc_holds");
 const AT = new Date("2026-10-26T09:00:00Z");
 
 const holdIn = (state: HoldStateTag, etag: string | null = null): HoldRow => ({

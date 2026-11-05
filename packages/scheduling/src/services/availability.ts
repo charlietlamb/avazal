@@ -2,6 +2,7 @@ import {
   type BusyRange,
   CalendarProvider,
 } from "@avazal/calendar/calendar-provider";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   HoldVisibility,
   Interval,
@@ -50,7 +51,7 @@ export const AvailabilityLive = Layer.effect(
     const busyFor = yield* calendarBusy;
 
     const coworkerBusy = (
-      accountId: Option.Option<string>,
+      accountId: Option.Option<MailAccountId>,
       coworkers: readonly string[],
       window: Interval
     ): Effect.Effect<BusyByCalendar> =>

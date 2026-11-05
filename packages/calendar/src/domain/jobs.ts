@@ -1,14 +1,15 @@
 import { dedupHash } from "@avazal/jobs/dedup-hash";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { Schema } from "effect";
 
 export const CalendarJob = Schema.Union(
   Schema.TaggedStruct("CalendarSync", {
-    accountId: Schema.String,
+    accountId: MailAccountId,
     calendarId: Schema.String,
   }),
-  Schema.TaggedStruct("CalendarBackfill", { accountId: Schema.String }),
+  Schema.TaggedStruct("CalendarBackfill", { accountId: MailAccountId }),
   Schema.TaggedStruct("RenewCalendarWatch", {
-    accountId: Schema.String,
+    accountId: MailAccountId,
     calendarId: Schema.String,
   }),
   Schema.TaggedStruct("ExtendCalendarWindow", {}),
