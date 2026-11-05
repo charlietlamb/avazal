@@ -21,7 +21,7 @@ import { ImagesApi } from "./images-api";
 import { InboxApi } from "./inbox-api";
 import { LabelsApi } from "./labels-api";
 import { LinkTitlesApi } from "./link-titles-api";
-import { MailEventsApi } from "./mail";
+import { MailEventsApi } from "./mail-events-api";
 import { MailSettingsApi } from "./mail-settings";
 import { WebhooksApi } from "./mail-webhooks-api";
 import { NoticesApi } from "./notice";

@@ -1,7 +1,7 @@
 import { type MailHintSignal, MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
 import { AvazalApi } from "@avazal/schema/avazal-api";
-import { MailHint } from "@avazal/schema/mail";
+import { MailHint } from "@avazal/schema/mail-events-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Effect, Match, Schema, Stream } from "effect";

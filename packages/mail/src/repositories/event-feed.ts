@@ -1,8 +1,8 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailOutbox } from "@avazal/db/schema";
-import type { StoredMailEvent } from "@avazal/schema/mail";
 import type { MailEvent } from "@avazal/schema/mail-events";
+import type { StoredMailEvent } from "@avazal/schema/mail-events-api";
 import { SendFailure } from "@avazal/schema/outbox";
 import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
