@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { OutcomeUnknown, Rejected } from "@avazal/chat/errors";
 import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
-import { writeRejection } from "../src/domain/write-rejection";
+import { Effect, Exit } from "effect";
+import {
+  deliveredButStale,
+  writeRejection,
+} from "../src/domain/write-rejection";
 
 test("a write Slack may have run is never offered as a plain failure", () => {
   const rejection = writeRejection(
@@ -34,4 +38,20 @@ test("a transient failure and provider rejections stay plain", () => {
     "Slack did not respond",
     undefined,
   ]);
+});
+
+test("a failed follow-up after a delivered write says it was delivered", async () => {
+  const exit = await Effect.runPromiseExit(
+    Effect.die("database gone").pipe(deliveredButStale("Saved in Slack."))
+  );
+  expect(exit).toEqual(
+    Exit.fail(new Rejected({ reason: "Saved in Slack.", outcome: "delivered" }))
+  );
+});
+
+test("an interrupted follow-up stays interrupted", async () => {
+  const exit = await Effect.runPromiseExit(
+    Effect.interrupt.pipe(deliveredButStale("Saved in Slack."))
+  );
+  expect(Exit.isInterrupted(exit)).toBe(true);
 });

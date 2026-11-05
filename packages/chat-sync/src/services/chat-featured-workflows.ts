@@ -6,6 +6,7 @@ import type {
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer } from "effect";
+import { deliveredButStale } from "../domain/write-rejection";
 import {
   type ConversationWriter,
   requireOperation,
@@ -88,14 +89,8 @@ export const ChatFeaturedWorkflowsLive = Layer.effect(
               : Effect.fail(unavailable)
           );
           const workflows = yield* read(writer).pipe(
-            Effect.catchAllCause(() =>
-              Effect.fail(
-                new Rejected({
-                  reason:
-                    "Saved in Slack. Refresh to see the featured workflows.",
-                  outcome: "delivered",
-                })
-              )
+            deliveredButStale(
+              "Saved in Slack. Refresh to see the featured workflows."
             )
           );
           const ids = workflows.map((workflow) => workflow.id);

@@ -1,5 +1,18 @@
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
-import { Duration } from "effect";
+import { Cause, Duration, Effect } from "effect";
+
+export const deliveredButStale =
+  (reason: string) =>
+  <A, E, R>(followUp: Effect.Effect<A, E, R>): Effect.Effect<A, Rejected, R> =>
+    Effect.catchAllCause(followUp, (cause) =>
+      Cause.isInterruptedOnly(cause)
+        ? Effect.interrupt
+        : Effect.logError("chat write follow-up failed", cause).pipe(
+            Effect.zipRight(
+              Effect.fail(new Rejected({ reason, outcome: "delivered" }))
+            )
+          )
+    );
 
 export const writeRejection = (
   label: string,

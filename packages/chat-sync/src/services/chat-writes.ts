@@ -23,6 +23,7 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { CLOCK_SKEW } from "../domain/message-trust";
+import { deliveredButStale } from "../domain/write-rejection";
 import { contentUpdate } from "./content-update";
 import {
   type ConversationWriter,
@@ -440,17 +441,13 @@ export const ChatWritesLive = Layer.effect(
           sendAt: scheduledSend.sendAt,
           content: scheduledSend.content,
         } satisfies ScheduledMessage;
-        yield* metadata.save(writer.viewer, message, request).pipe(
-          Effect.catchAllCause(() =>
-            Effect.fail(
-              new Rejected({
-                reason:
-                  "Scheduled in Slack. Refresh before making another change.",
-                outcome: "delivered",
-              })
+        yield* metadata
+          .save(writer.viewer, message, request)
+          .pipe(
+            deliveredButStale(
+              "Scheduled in Slack. Refresh before making another change."
             )
-          )
-        );
+          );
         return message;
       }).pipe(Effect.withSpan("ChatWrites.schedule"));
 
@@ -500,17 +497,13 @@ export const ChatWritesLive = Layer.effect(
         yield* writer.run((chat) =>
           chat.unschedule(writer.conversationExternalId, scheduledId)
         );
-        yield* metadata.remove(writer.viewer, conversationId, scheduledId).pipe(
-          Effect.catchAllCause(() =>
-            Effect.fail(
-              new Rejected({
-                reason:
-                  "Canceled in Slack. Refresh to update the local schedule.",
-                outcome: "delivered",
-              })
+        yield* metadata
+          .remove(writer.viewer, conversationId, scheduledId)
+          .pipe(
+            deliveredButStale(
+              "Canceled in Slack. Refresh to update the local schedule."
             )
-          )
-        );
+          );
       }).pipe(Effect.withSpan("ChatWrites.unschedule"));
 
     const upload: ChatWritesShape["upload"] = (session, workspaceId, input) =>

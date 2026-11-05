@@ -13,6 +13,7 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
+import { deliveredButStale } from "../domain/write-rejection";
 import {
   requireOperation,
   WriteContext,
@@ -134,14 +135,8 @@ export const ChatMeLive = Layer.effect(
             .run((chat) => memberRefresh(chat, writer))
             .pipe(
               Effect.flatMap((changes) => refreshedProfile(writer, changes)),
-              Effect.catchAllCause(() =>
-                Effect.fail(
-                  new Rejected({
-                    reason:
-                      "Your profile photo was saved. Refresh your profile to see it.",
-                    outcome: "delivered",
-                  })
-                )
+              deliveredButStale(
+                "Your profile photo was saved. Refresh your profile to see it."
               )
             );
         }).pipe(Effect.withSpan("ChatMe.setPhoto")),
