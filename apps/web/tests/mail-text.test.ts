@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { parseAddressList, senderName } from "../src/mail/addresses";
+import {
+  formatAddress,
+  parseAddressList,
+  senderName,
+} from "../src/mail/addresses";
 import { listTime, messageTime, typicalReply } from "../src/mail/mail-time";
 
 const UTC = "UTC";
@@ -12,6 +16,28 @@ test("parses quoted display names and bare addresses in one list", () => {
     { name: "sam", email: "sam@avazal.com" },
   ]);
   expect(senderName("", "billing@stripe.com")).toBe("billing");
+});
+
+test("formats addresses, quoting names that need it", () => {
+  expect(
+    [
+      { name: "", email: "sam@avazal.com" },
+      { name: "sam", email: "sam@avazal.com" },
+      { name: "Sam Lee", email: "sam@avazal.com" },
+      { name: "Ortiz, Daniel", email: "daniel@harborpm.com" },
+      { name: 'Dan "DJ" Ortiz', email: "daniel@harborpm.com" },
+      { name: "a@b", email: "c@d.com" },
+      { name: "Lee (Ops)", email: "lee@avazal.com" },
+    ].map(formatAddress)
+  ).toEqual([
+    "sam@avazal.com",
+    "sam@avazal.com",
+    "Sam Lee <sam@avazal.com>",
+    '"Ortiz, Daniel" <daniel@harborpm.com>',
+    `"Dan 'DJ' Ortiz" <daniel@harborpm.com>`,
+    '"a@b" <c@d.com>',
+    '"Lee (Ops)" <lee@avazal.com>',
+  ]);
 });
 
 test("formats list and message times against today", () => {

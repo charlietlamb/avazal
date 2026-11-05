@@ -1,3 +1,5 @@
+import { formatAddress as formatParsedAddress } from "@avazal/schema/recipient";
+
 export interface Address {
   readonly email: string;
   readonly name: string;
@@ -39,17 +41,10 @@ const splitList = (raw: string) => {
   return parts.filter((part) => part.trim().length > 0);
 };
 
-const NEEDS_QUOTES = /[",;<>@()[\]\\:]/;
-
-export const formatAddress = ({ name, email }: Address) => {
-  if (name === "" || name === localPart(email)) {
-    return email;
-  }
-  const quoted = NEEDS_QUOTES.test(name)
-    ? `"${name.replaceAll('"', "'")}"`
-    : name;
-  return `${quoted} <${email}>`;
-};
+export const formatAddress = ({ name, email }: Address) =>
+  formatParsedAddress(
+    name === "" || name === localPart(email) ? { email } : { email, name }
+  );
 
 export const parseAddressList = (raw: string): readonly Address[] =>
   splitList(raw).map(parseAddress);
