@@ -23,11 +23,11 @@ import {
   isNull,
   lt,
   notExists,
-  or,
   sql,
 } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
+import { importable } from "./sync-store";
 
 const EVENTS_KEPT = Duration.days(7);
 const DELIVERIES_KEPT = Duration.hours(25);
@@ -70,7 +70,7 @@ export const SweepLive = Layer.effect(
     );
 
     const prune = (now: number) =>
-      Effect.promise(async () => {
+      Effect.tryPromise(async () => {
         const operations = await db
           .delete(chatOperation)
           .where(
@@ -108,7 +108,13 @@ export const SweepLive = Layer.effect(
           deliveries: deliveries.length,
           messages: expired.length,
         };
-      });
+      }).pipe(
+        Effect.catchAll((error) =>
+          Effect.logWarning("chat sweep prune failed", error.cause).pipe(
+            Effect.as({})
+          )
+        )
+      );
 
     const active = (now: number) =>
       Effect.promise(() =>
@@ -129,10 +135,7 @@ export const SweepLive = Layer.effect(
               eq(chatWorkspace.status, "live"),
               inArray(chatWorkspace.provider, [...registered]),
               gt(chatConversation.latestMessageAt, before(now, ACTIVE_WITHIN)),
-              or(
-                chatConversation.importEnabled,
-                eq(chatWorkspace.importMode, "all")
-              )
+              importable
             )
           )
           .orderBy(desc(chatConversation.latestMessageAt))
@@ -244,7 +247,6 @@ export const SweepLive = Layer.effect(
     const sweep = () =>
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
-        const pruned = yield* prune(now);
         const conversations = yield* reconcilable(now);
         const connecting = yield* stuckConnecting(now);
         const stalled = yield* stalledBackfills(now);
@@ -269,6 +271,7 @@ export const SweepLive = Layer.effect(
             })
           ),
         ]);
+        const pruned = yield* prune(now);
         yield* Effect.logInfo("chat sweep done").pipe(
           Effect.annotateLogs({
             ...pruned,
