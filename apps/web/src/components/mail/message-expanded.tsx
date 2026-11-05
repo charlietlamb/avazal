@@ -1,9 +1,7 @@
 import type { ThreadMessage } from "@avazal/schema/mail-ai";
-import { MessageAvatar } from "@/components/mail/message-avatar";
 import { MessageContent } from "@/components/mail/message-content";
-import { MessageStamp } from "@/components/mail/message-stamp";
-import { OriginalToggle } from "@/components/mail/original-toggle";
-import { type Owner, recipientsLine, senderLabel } from "@/mail/people";
+import { MessageHeader } from "@/components/mail/message-header";
+import { type Owner, senderLabel } from "@/mail/people";
 import { useEmailDocument } from "@/mail/use-email-document";
 
 const COLLAPSED_WHILE_MEASURING =
@@ -40,11 +38,14 @@ export function MessageExpanded({
           className="absolute top-6 bottom-0 left-2 w-px -translate-x-1/2 bg-rail"
         />
       ) : null}
-      <header
-        className="flex h-4 shrink-0 items-center gap-2.5"
-        title={recipientsLine(message, owner)}
+      <MessageHeader
+        body={body}
+        className="shrink-0"
+        message={message}
+        now={now}
+        owner={owner}
+        sending={sending}
       >
-        <MessageAvatar message={message} />
         <button
           className="min-w-0 flex-1 truncate text-left font-medium text-ink text-label leading-4 disabled:cursor-default"
           dir="auto"
@@ -54,9 +55,7 @@ export function MessageExpanded({
         >
           {senderLabel(message)}
         </button>
-        <OriginalToggle body={body} />
-        <MessageStamp message={message} now={now} sending={sending} />
-      </header>
+      </MessageHeader>
       <MessageContent
         body={body}
         className={COLLAPSED_WHILE_MEASURING}
