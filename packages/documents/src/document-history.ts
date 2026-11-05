@@ -84,7 +84,7 @@ export const documentHistory = Effect.gen(function* () {
               restored,
               input.expectedRevisionId,
               input.expectedGeneration,
-              true
+              "resolve"
             )
           );
         } else {

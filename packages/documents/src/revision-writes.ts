@@ -15,6 +15,8 @@ import {
   requireNode,
 } from "./repository";
 
+export type DraftMode = "edit" | "resolve";
+
 const nextDraftGeneration = async (
   tx: DocumentTransaction,
   revision: typeof documentRevision.$inferInsert,
@@ -36,15 +38,20 @@ const nextDraftGeneration = async (
   return (previous?.generation ?? 0) + 1;
 };
 
+const lockFile = async (tx: DocumentTransaction, org: string, id: string) => {
+  await lockOrganization(tx, org);
+  const node = await requireNode(tx, org, id);
+  if (node.kind !== "file") {
+    throw new DocumentInvalid({ reason: "Folders have no content" });
+  }
+  return node;
+};
+
 export const makeRevisionWrites = (db: DocumentDatabase) => ({
   save: (revision: typeof documentRevision.$inferInsert, expected: string) =>
     db.transaction(async (tx) => {
       const { organizationId: org, documentId: id } = revision;
-      await lockOrganization(tx, org);
-      const node = await requireNode(tx, org, id);
-      if (node.kind !== "file") {
-        throw new DocumentInvalid({ reason: "Folders have no content" });
-      }
+      const node = await lockFile(tx, org, id);
       if (node.revisionId !== expected) {
         throw new DocumentConflict({
           reason: "Document changed; reload before saving",
@@ -73,7 +80,7 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
     revision: typeof documentRevision.$inferInsert,
     baseRevisionId: string,
     expectedGeneration: number,
-    resolve = false
+    mode: DraftMode = "edit"
   ) =>
     db.transaction(async (tx) => {
       const {
@@ -81,11 +88,7 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
         documentId: id,
         actorId: authorId,
       } = revision;
-      await lockOrganization(tx, org);
-      const node = await requireNode(tx, org, id);
-      if (node.kind !== "file") {
-        throw new DocumentInvalid({ reason: "Folders have no content" });
-      }
+      const node = await lockFile(tx, org, id);
       const [draft] = await tx
         .select()
         .from(documentDraft)
@@ -100,12 +103,12 @@ export const makeRevisionWrites = (db: DocumentDatabase) => ({
           reason: "Draft changed in another window",
         });
       }
-      if (resolve && node.revisionId !== baseRevisionId) {
+      if (mode === "resolve" && node.revisionId !== baseRevisionId) {
         throw new DocumentConflict({
           reason: "Remote revision changed before resolving",
         });
       }
-      if (draft && draft.baseRevisionId !== baseRevisionId && !resolve) {
+      if (draft && draft.baseRevisionId !== baseRevisionId && mode === "edit") {
         throw new DocumentConflict({
           reason: "Draft base changed; resolve the conflict first",
         });

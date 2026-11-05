@@ -13,7 +13,7 @@ import { Documents } from "./documents";
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
-import { makeRevisionWrites } from "./revision-writes";
+import { type DraftMode, makeRevisionWrites } from "./revision-writes";
 import { DocumentSourceAccess } from "./source-access";
 import type { BindingRow } from "./sync-repository";
 
@@ -60,7 +60,7 @@ export const DocumentsLive = Layer.effect(
     const saveDraft = (
       member: Member,
       input: SaveDocumentDraft,
-      resolve = false
+      mode: DraftMode = "edit"
     ) =>
       Effect.gen(function* () {
         yield* authorize(member, input.id);
@@ -77,7 +77,7 @@ export const DocumentsLive = Layer.effect(
             revision,
             input.baseRevisionId,
             input.expectedGeneration,
-            resolve
+            mode
           )
         );
         return yield* read(member, input.id);
@@ -127,7 +127,7 @@ export const DocumentsLive = Layer.effect(
       create,
       saveDraft,
       resolveDraft: (member, input) =>
-        saveDraft(member, input, true).pipe(
+        saveDraft(member, input, "resolve").pipe(
           Effect.withSpan("Documents.resolveDraft")
         ),
       list,
