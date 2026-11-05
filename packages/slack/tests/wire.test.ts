@@ -4,7 +4,16 @@ import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { FetchHttpClient } from "@effect/platform";
-import { Duration, Effect, Fiber, Layer, Option, Redacted, Ref } from "effect";
+import {
+  Deferred,
+  Duration,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Redacted,
+  Ref,
+} from "effect";
 import { SlackConfig } from "../src/config";
 import { AuthTest } from "../src/schemas/auth-test";
 import { MessagePage, PostedMessage } from "../src/schemas/responses";
@@ -30,7 +39,6 @@ const Config = Layer.effect(
     appListed: true,
     canvasRichWrites: true,
     appToken: Option.some(Redacted.make(APP_TOKEN)),
-    botToken: Option.none(),
     signingSecret: Option.none(),
     socketMode: true,
   }))
@@ -266,6 +274,38 @@ it.live(Live)("SlackWire against slack-fake", (it) => {
       yield* Fiber.interrupt(fiber);
       expect(payloads).toEqual([envelope]);
       expect(acks.length).toBe(1);
+    })
+  );
+
+  it.effect("stopping socket mode interrupts handlers still running", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      const started = yield* Deferred.make<void>();
+      const stopped = yield* Deferred.make<void>();
+      const fiber = yield* Effect.fork(
+        runSocketMode(() =>
+          Deferred.succeed(started, undefined).pipe(
+            Effect.zipRight(Effect.never),
+            Effect.onInterrupt(() => Deferred.succeed(stopped, undefined))
+          )
+        )
+      );
+      yield* Effect.sleep("300 millis");
+      yield* fake.pushEvent({
+        type: "reaction_added",
+        user: DEFAULT_WORKSPACE.alice,
+        reaction: "eyes",
+        item: {
+          type: "message",
+          channel: DEFAULT_WORKSPACE.general,
+          ts: "1.000001",
+        },
+        event_ts: "2.000003",
+      });
+      yield* Deferred.await(started);
+      yield* Fiber.interrupt(fiber);
+      expect(yield* Deferred.isDone(stopped)).toBe(true);
     })
   );
 });
