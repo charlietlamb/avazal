@@ -16,7 +16,7 @@ export function PlanBlock({ block }: BlockProps<"plan">) {
     "complete";
   return (
     <Disclosure className="min-w-0 max-w-170" data-plan="">
-      <DisclosureTrigger className="flex h-6 w-fit max-w-full items-center gap-1.5 rounded-xs text-left text-ink-faint text-sm leading-5 outline-none hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-line-strong">
+      <DisclosureTrigger className="flex min-h-6 w-fit max-w-full items-center gap-1.5 rounded-xs py-0.5 text-left text-ink-faint text-sm leading-5 outline-none hover:text-ink-muted focus-visible:ring-2 focus-visible:ring-line-strong">
         {status === "complete" ? null : <TaskStatus status={status} />}
         <span className="min-w-0 [overflow-wrap:anywhere]">{block.title}</span>
         <span className="shrink-0 text-ink-subtle">
