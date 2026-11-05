@@ -5,7 +5,6 @@ import {
   DEFAULT_SECTIONS,
   type SidebarSection,
   SidebarSectionId,
-  SidebarSectionType,
 } from "@avazal/schema/chat-sidebar-sections";
 import { asc, eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
@@ -13,7 +12,6 @@ import { ChatSidebarSections } from "./sealed-tables";
 import type { Db, Tx } from "./tx";
 
 const toSectionId = Schema.decodeUnknownSync(SidebarSectionId);
-const toType = Schema.decodeUnknownSync(SidebarSectionType);
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export const sidebarSectionsOf = (
@@ -50,7 +48,7 @@ export const sidebarSectionsOf = (
     const members = Map.groupBy(items, (item) => item.sectionId);
     return opened.map((row) => ({
       id: toSectionId(row.id),
-      type: toType(row.type),
+      type: row.type,
       name: row.name,
       emoji: row.emoji,
       collapsed: row.collapsed,

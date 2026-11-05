@@ -13,7 +13,7 @@ import type {
 } from "@avazal/schema/chat";
 import {
   ChatAccountId,
-  ChatProviderId,
+  type ChatProviderId,
   ChatWorkspaceId,
   type ExternalId,
 } from "@avazal/schema/chat-ids";
@@ -23,7 +23,6 @@ import { ChatWorkspaces } from "./sealed-tables";
 
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toProviderId = Schema.decodeUnknownSync(ChatProviderId);
 
 export interface WorkspaceInput {
   readonly domain: string | null;
@@ -270,9 +269,7 @@ export const ChatAccountsLive = Layer.effect(
           .where(eq(chatAccount.id, accountId))
       ).pipe(
         Effect.map(([row]) =>
-          Option.map(Option.fromNullable(row), (found) =>
-            toProviderId(found.provider)
-          )
+          Option.map(Option.fromNullable(row), (found) => found.provider)
         ),
         Effect.withSpan("ChatAccounts.providerOf")
       );

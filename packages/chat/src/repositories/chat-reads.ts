@@ -10,11 +10,7 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
-import {
-  ChatAccountStatus,
-  type ChatEmoji,
-  type Member,
-} from "@avazal/schema/chat";
+import type { ChatEmoji, Member } from "@avazal/schema/chat";
 import type {
   ActivityPage,
   ActivityTab,
@@ -94,7 +90,6 @@ const THREADS = 20;
 const THREAD_PREVIEW = 3;
 const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 const toExternalId = Schema.decodeSync(ExternalId);
-const toAccountStatus = Schema.decodeUnknownSync(ChatAccountStatus);
 const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 const readCursorOf = (
@@ -238,10 +233,10 @@ export const ChatReadsLive = Layer.effect(
                 id: toAccountId(row.account.id),
                 workspaceId: row.workspace.id,
                 memberId: toExternalId(row.account.memberExternalId),
-                status: toAccountStatus(row.account.status),
+                status: row.account.status,
                 operations: operationsOf({
                   provider: row.workspace.provider,
-                  status: toAccountStatus(row.account.status),
+                  status: row.account.status,
                   scope: row.account.scope,
                 }),
               },

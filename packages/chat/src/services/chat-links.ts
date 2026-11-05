@@ -1,7 +1,6 @@
 import { Database } from "@avazal/db/client";
 import type { ChatLink } from "@avazal/schema/chat-api";
 import {
-  ChatProviderId,
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
@@ -13,7 +12,6 @@ import { capabilitiesOf, type WorkspaceRow } from "../repositories/rows";
 import { viewerIn, viewerOf } from "../repositories/viewer";
 
 const toExternalId = Schema.decodeSync(ExternalId);
-const toProviderId = Schema.decodeUnknownSync(ChatProviderId);
 
 export interface ChatLinksShape {
   readonly conversation: (
@@ -38,7 +36,7 @@ export const webLink = (
 ): Effect.Effect<Option.Option<string>> =>
   capabilitiesOf(row).linkOut === null
     ? Effect.succeed(Option.none())
-    : providers.forProvider(toProviderId(row.provider)).pipe(
+    : providers.forProvider(row.provider).pipe(
         Effect.map((provider) =>
           Option.some(
             provider.linkOut({

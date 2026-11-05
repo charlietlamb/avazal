@@ -12,7 +12,7 @@ import {
   StoredHistoryDays,
   Workspace,
 } from "@avazal/schema/chat";
-import { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
 import { Schema } from "effect";
 import { CAPABILITIES } from "../domain/capabilities";
@@ -39,7 +39,6 @@ export type OpenedMessage = Opened<typeof ChatMessages.cells, MessageRow>;
 type OpenedFile = Opened<typeof ChatFiles.cells, FileRow>;
 type OpenedWorkspace = Opened<typeof ChatWorkspaces.cells, WorkspaceRow>;
 
-const decodeProvider = Schema.decodeUnknownSync(ChatProviderId);
 const validateWorkspace = Schema.validateSync(Workspace);
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const validateConversation = Schema.validateSync(Conversation);
@@ -47,8 +46,8 @@ const validateMember = Schema.validateSync(Member);
 const validateFields = Schema.validateSync(MessageFields);
 const validateFile = Schema.validateSync(ChatFile);
 
-export const capabilitiesOf = (row: { readonly provider: string }) =>
-  CAPABILITIES[decodeProvider(row.provider)];
+export const capabilitiesOf = (row: { readonly provider: ChatProviderId }) =>
+  CAPABILITIES[row.provider];
 
 export const workspaceFromRow = (row: OpenedWorkspace): Workspace =>
   validateWorkspace({

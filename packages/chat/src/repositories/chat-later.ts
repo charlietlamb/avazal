@@ -8,13 +8,13 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import {
-  type LaterCounts,
-  type LaterItem,
-  type LaterKey,
-  type LaterPage,
+import type {
+  LaterCounts,
+  LaterItem,
+  LaterKey,
+  LaterPage,
   LaterState,
-  type SaveLaterRequest,
+  SaveLaterRequest,
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
@@ -27,7 +27,6 @@ type LaterRow = typeof chatLater.$inferSelect;
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalId = Schema.decodeSync(ExternalId);
-const toState = Schema.decodeUnknownSync(LaterState);
 
 const keyOf = (conversationId: string, messageId: string) =>
   `${conversationId}:${messageId}`;
@@ -92,7 +91,7 @@ const itemFromRow = (
 ): LaterItem => ({
   conversationId: toConversationId(row.conversationId),
   messageId: toExternalId(row.messageId),
-  state: toState(row.state),
+  state: row.state,
   remindAt: row.remindAt,
   savedAt: row.savedAt,
   message: messages.get(keyOf(row.conversationId, row.messageId)) ?? null,
