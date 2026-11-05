@@ -1,17 +1,17 @@
-import type { InboxMailbox, InboxPage } from "@avazal/schema/mail";
-import type {
-  SmartLabel,
-  Tab,
-  TabCounts,
-  ThreadDetail,
-} from "@avazal/schema/mail-ai";
+import type { InboxMailbox } from "@avazal/schema/mail";
+import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
 import type { FixtureState } from "@/components/dev/dev-states";
 import { FIXTURE_LABELS } from "@/components/dev/label-fixtures";
-import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
 import {
   applyEdits,
   type FixtureEdits,
 } from "@/components/dev/mail-fixture-edits";
+import {
+  pageFor as fixturePage,
+  fixtureMailbox as mailbox,
+  type ThreadMode,
+  threadState,
+} from "@/components/dev/mail-fixture-page";
 import { CORPUS } from "@/components/dev/mail-fixtures-corpus";
 import { DRAFTING } from "@/components/dev/mail-fixtures-drafting";
 import {
@@ -22,8 +22,7 @@ import {
 import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
 import { STRESS } from "@/components/dev/mail-fixtures-stress";
 import type { InboxState, ThreadState } from "@/mail/mail-state";
-import { type MailView, matchView } from "@/mail/mail-view";
-import { draftsToReview, hasDraftToReview } from "@/mail/reader-intro";
+import type { MailView } from "@/mail/mail-view";
 
 const FIXTURE_FAILURE = new TypeError("Failed to fetch");
 
@@ -34,17 +33,6 @@ const DETAILS: readonly ThreadDetail[] = [
   ...UPDATES,
   ...OTHER,
 ];
-
-const mailbox = (
-  status: string,
-  sorting: InboxMailbox["sorting"] = null
-): InboxMailbox => ({
-  id: ACCOUNT_ID,
-  email: "charlie@avazal.com",
-  status,
-  statusReason: null,
-  sorting,
-});
 
 const SETS: Partial<Record<FixtureState, readonly ThreadDetail[]>> = {
   stress: STRESS,
@@ -65,55 +53,12 @@ const listed = (edits: FixtureEdits, state: FixtureState = "default") =>
       !edits.archived.has(detail.thread.id)
   );
 
-const countsOf = (details: readonly ThreadDetail[]): TabCounts => {
-  const count = (tab: Tab) =>
-    details.filter((detail) => detail.thread.tab === tab).length;
-  return {
-    needs_reply: count("needs_reply"),
-    waiting: count("waiting"),
-    updates: count("updates"),
-    other: count("other"),
-  };
-};
-
-const labelCountsOf = (
-  details: readonly ThreadDetail[],
-  labels: readonly SmartLabel[]
-) =>
-  Object.fromEntries(
-    labels.map((label) => [
-      label.id,
-      details.filter((detail) => detail.thread.labels.includes(label.id))
-        .length,
-    ])
-  );
-
-const isUnread = (detail: ThreadDetail) => detail.thread.unread;
-
-const inView = (view: MailView) => (detail: ThreadDetail) =>
-  matchView(view, {
-    tab: (tab) => detail.thread.tab === tab,
-    label: (label) => detail.thread.labels.includes(label),
-    folder: () => hasDraftToReview(detail.thread),
-    scheduled: () => false,
-  });
-
 const pageFor = (
   view: MailView,
   details: readonly ThreadDetail[],
   mailboxes: readonly InboxMailbox[],
   labels: readonly SmartLabel[] = FIXTURE_LABELS
-): InboxPage => ({
-  mailboxes,
-  threads: details.filter(inView(view)).map((detail) => detail.thread),
-  counts: countsOf(details),
-  unreadCounts: countsOf(details.filter(isUnread)),
-  labels,
-  labelCounts: labelCountsOf(details, labels),
-  labelUnreadCounts: labelCountsOf(details.filter(isUnread), labels),
-  drafts: draftsToReview(details.map((detail) => detail.thread)),
-  rescue: 0,
-});
+) => fixturePage(view, details, { labels, mailboxes });
 
 const withoutLabel = (detail: ThreadDetail): ThreadDetail => ({
   ...detail,
@@ -184,6 +129,11 @@ export const fixtureInbox = (
   }
 };
 
+const THREAD_MODES: Partial<Record<FixtureState, ThreadMode>> = {
+  "thread-loading": "loading",
+  "thread-error": "error",
+};
+
 export const fixtureThread = (
   state: FixtureState,
   threadId: string | null,
@@ -195,22 +145,16 @@ export const fixtureThread = (
   const detail = detailsFor(state).find(
     (candidate) => candidate.thread.id === threadId
   );
-  if (state === "thread-loading") {
-    return { status: "loading", row: detail?.thread ?? null };
-  }
-  if (state === "thread-error") {
-    return {
-      status: "error",
-      error: FIXTURE_FAILURE,
-      row: detail?.thread ?? null,
-    };
-  }
-  if (state === "thread-missing" || !detail) {
-    return { status: "missing" };
-  }
-  const edited = applyEdits(detail, edits);
-  return {
-    status: "ready",
-    detail: state === "no-labels" ? withoutLabel(edited) : edited,
-  };
+  const edited =
+    detail === undefined || state === "thread-missing"
+      ? undefined
+      : applyEdits(detail, edits);
+  return threadState(
+    THREAD_MODES[state] ?? "ready",
+    FIXTURE_FAILURE,
+    detail,
+    edited !== undefined && state === "no-labels"
+      ? withoutLabel(edited)
+      : edited
+  );
 };

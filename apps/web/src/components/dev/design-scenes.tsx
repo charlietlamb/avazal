@@ -1,6 +1,6 @@
 import type { Dispatch, RefObject } from "react";
 import { useEffect, useEffectEvent } from "react";
-import { DESIGN_MANY_TABS } from "@/components/dev/design-preview";
+import { DESIGN_MANY_TABS } from "@/components/dev/design-side-data";
 import type { CommandId } from "@/mail/keymap";
 import type { MailUiAction } from "@/mail/mail-ui-state";
 import {

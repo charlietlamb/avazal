@@ -1,14 +1,13 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { designInbox, isDesignState } from "@/components/dev/design-preview";
 import {
   DESIGN_COMPOSE,
   DESIGN_CONTACTS,
   DESIGN_DEVICE_SESSIONS,
   DESIGN_SCHEDULED,
   DESIGN_TABS,
-  designInbox,
-  isDesignState,
-} from "@/components/dev/design-preview";
+} from "@/components/dev/design-side-data";
 import type { FixtureState } from "@/components/dev/dev-states";
 import type { FixtureEdits } from "@/components/dev/mail-fixture-edits";
 import { seedQuery } from "@/components/dev/seed-query";
