@@ -1,4 +1,3 @@
-import { Membership } from "@avazal/auth/membership";
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
 import {
@@ -11,12 +10,12 @@ import {
   DocumentInvalid,
   DocumentNotFound,
   DocumentOperationId,
-  type DocumentId as Id,
 } from "@avazal/schema/documents";
-import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
-import { DateTime, Effect, Layer, Option, Schema } from "effect";
-import { documentContent, sourceOf } from "./document-content";
+import type { Member } from "@avazal/schema/principal";
+import { DateTime, Effect, Layer, Schema } from "effect";
+import { documentContent } from "./document-content";
 import { DocumentProviders } from "./document-providers";
+import { documentRefresh } from "./document-refresh";
 import { DocumentSync } from "./document-sync";
 import { Documents } from "./documents";
 import { makeOperationRepository } from "./operation-repository";
@@ -24,11 +23,7 @@ import { publishWorker } from "./publish-worker";
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { DocumentSourceAccess } from "./source-access";
-import {
-  type BindingRow,
-  makeSyncRepository,
-  type OperationRow,
-} from "./sync-repository";
+import { makeSyncRepository, type OperationRow } from "./sync-repository";
 
 const operationView = (op: OperationRow) =>
   Schema.decodeUnknownSync(DocumentOperation)({
@@ -39,74 +34,15 @@ export const DocumentSyncLive = Layer.effect(
   DocumentSync,
   Effect.gen(function* () {
     const db = yield* Database;
-    const members = yield* Membership;
     const docs = yield* Documents;
     const providers = yield* DocumentProviders;
     const access = yield* DocumentSourceAccess;
-    const { prepare, readAs, revisionMarkdown } = yield* documentContent;
+    const { prepare } = yield* documentContent;
     const codec = yield* documentCodec;
     const sync = makeSyncRepository(db);
     const process = yield* publishWorker;
     const ops = makeOperationRepository(db);
-    const refresh = (member: Member, id: Id) =>
-      Effect.gen(function* () {
-        const binding = yield* databaseCall(() =>
-          sync.binding(member.organizationId, id)
-        );
-        const permission = yield* access.check(member, binding);
-        const remote = yield* providers.read(member, binding);
-        const base = binding.baseRevisionId
-          ? yield* revisionMarkdown(
-              member.organizationId,
-              id,
-              binding.baseRevisionId
-            )
-          : null;
-        const revision =
-          base === remote.markdown
-            ? null
-            : yield* prepare(
-                member,
-                id,
-                remote.markdown,
-                binding.baseRevisionId,
-                "remote"
-              );
-        const time = yield* DateTime.nowAsDate;
-        yield* databaseCall(() => sync.import(binding, revision, time));
-        return yield* readAs(member, id, sourceOf(binding, permission));
-      }).pipe(Effect.withSpan("DocumentSync.refresh"));
-    const refreshBinding = (binding: BindingRow) =>
-      Effect.gen(function* () {
-        const member = yield* members.lookup(
-          UserId.make(binding.actorId),
-          OrganizationId.make(binding.organizationId)
-        );
-        if (Option.isNone(member)) {
-          const time = yield* DateTime.nowAsDate;
-          yield* databaseCall(() => sync.unavailable(binding, time));
-          return;
-        }
-        yield* refresh(
-          member.value,
-          Schema.decodeUnknownSync(DocumentId)(binding.documentId)
-        );
-      }).pipe(
-        Effect.tapErrorCause((cause) =>
-          Effect.logWarning("Document refresh failed", cause).pipe(
-            Effect.annotateLogs({
-              documentId: binding.documentId,
-              workspaceId: binding.workspaceId,
-            })
-          )
-        ),
-        Effect.catchAll(() =>
-          Effect.gen(function* () {
-            const time = yield* DateTime.nowAsDate;
-            yield* databaseCall(() => sync.unavailable(binding, time));
-          })
-        )
-      );
+    const { refresh, refreshBinding } = yield* documentRefresh;
     return DocumentSync.of({
       refresh,
       process,
