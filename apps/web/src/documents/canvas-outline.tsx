@@ -4,7 +4,7 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import type { RefObject } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { useCanvasOutline } from "@/documents/use-canvas-outline";
 
 export function CanvasOutline({
@@ -15,11 +15,26 @@ export function CanvasOutline({
   readonly enabled: boolean;
 }) {
   const { sections, active, scrollable } = useCanvasOutline(scrollRef, enabled);
+  const railRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const rail = railRef.current;
+    const current = rail?.children.item(active);
+    if (!(rail && current instanceof HTMLElement)) {
+      return;
+    }
+    if (
+      current.offsetTop < rail.scrollTop ||
+      current.offsetTop + current.offsetHeight >
+        rail.scrollTop + rail.clientHeight
+    ) {
+      rail.scrollTop = current.offsetTop - rail.clientHeight / 2;
+    }
+  }, [active, sections]);
   if (!(enabled && scrollable) || sections.length < 2) {
     return null;
   }
   return (
-    <nav aria-label="Canvas sections" className="canvas-outline">
+    <nav aria-label="Canvas sections" className="canvas-outline" ref={railRef}>
       {sections.map((section, index) => (
         <Tooltip key={section.key}>
           <TooltipTrigger
@@ -47,19 +62,6 @@ export function CanvasOutline({
               });
             }}
             onMouseDown={(event) => event.preventDefault()}
-            ref={(node) => {
-              const rail = node?.closest("nav");
-              if (
-                node &&
-                rail &&
-                index === active &&
-                (node.offsetTop < rail.scrollTop ||
-                  node.offsetTop + node.offsetHeight >
-                    rail.scrollTop + rail.clientHeight)
-              ) {
-                rail.scrollTop = node.offsetTop - rail.clientHeight / 2;
-              }
-            }}
             type="button"
           >
             <span
