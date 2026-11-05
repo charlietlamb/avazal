@@ -3,14 +3,10 @@ import { AttachmentsApi } from "./attachments-api";
 import { BillingApi } from "./billing";
 import { CalendarApi } from "./calendar-api";
 import { ChangeRequestsApi } from "./change-requests";
-import {
-  ChatPeopleApi,
-  ChatReadApi,
-  ChatWebhooksApi,
-  RealtimeApi,
-} from "./chat-api";
+import { ChatReadApi, ChatWebhooksApi, RealtimeApi } from "./chat-api";
 import { ChatChannelsApi } from "./chat-channels-api";
 import { ChatEventsApi } from "./chat-events-api";
+import { ChatPeopleApi } from "./chat-people-api";
 import { ChatSearchApi } from "./chat-search-api";
 import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
 import { ChatWorkspacesApi } from "./chat-workspaces-api";

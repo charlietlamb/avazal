@@ -4,12 +4,12 @@ import type { ChatSession } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import type { MemberStatus } from "@avazal/schema/chat";
+import type { MemberProfile } from "@avazal/schema/chat-api";
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type {
   ManualPresence,
-  MemberProfile,
   ProfileRequest,
-} from "@avazal/schema/chat-api";
-import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat-people-api";
 import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";

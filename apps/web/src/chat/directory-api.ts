@@ -1,12 +1,5 @@
 import { Conversation, Member, MemberStatus } from "@avazal/schema/chat";
-import {
-  ConversationDetail,
-  DndRequest,
-  MemberProfile,
-  type PresenceRequest,
-  type ProfileRequest,
-  UsergroupPage,
-} from "@avazal/schema/chat-api";
+import { ConversationDetail, MemberProfile } from "@avazal/schema/chat-api";
 import {
   ChannelDirectory,
   type ConversationAction,
@@ -19,6 +12,12 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import {
+  DndRequest,
+  type PresenceRequest,
+  type ProfileRequest,
+  UsergroupPage,
+} from "@avazal/schema/chat-people-api";
 import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import { SearchPage, SearchParams } from "@avazal/schema/chat-search-api";
 import {

@@ -1,6 +1,6 @@
 import type { MemberStatus } from "@avazal/schema/chat";
-import type { ProfileRequest } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ProfileRequest } from "@avazal/schema/chat-people-api";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import type { ChatFailureReport } from "@/components/chat/chat-toasts";

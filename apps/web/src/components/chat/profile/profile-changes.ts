@@ -1,5 +1,5 @@
 import type { Member } from "@avazal/schema/chat";
-import type { ProfileRequest } from "@avazal/schema/chat-api";
+import type { ProfileRequest } from "@avazal/schema/chat-people-api";
 
 export interface ProfileDraft {
   readonly displayName: string;

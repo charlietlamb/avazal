@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Either, Schema } from "effect";
 import { Conversation, MemberStatus, Workspace } from "../src/chat";
-import { DndRequest } from "../src/chat-api";
 import { Attachment, ChatMessage } from "../src/chat-message";
+import { DndRequest } from "../src/chat-people-api";
 import { previewText } from "../src/chat-rich-text";
 import { SendMessageRequest } from "../src/chat-write-api";
 
