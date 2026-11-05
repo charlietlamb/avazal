@@ -1,6 +1,6 @@
-import { RichTextView } from "../rich-text";
-import { ActionsBlock } from "./actions-block";
-import type { BlockProps } from "./block-props";
+import { ActionsBlock } from "@/components/chat/blocks/actions-block";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { RichTextView } from "@/components/chat/rich-text";
 export function CardBlock({ block, id }: BlockProps<"card">) {
   return (
     <div

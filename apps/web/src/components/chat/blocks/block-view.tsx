@@ -6,7 +6,12 @@ import type {
   BlockProps,
 } from "@/components/chat/blocks/block-props";
 import { CallBlock } from "@/components/chat/blocks/call-block";
+import { CardBlock } from "@/components/chat/blocks/card-block";
+import { CarouselBlock } from "@/components/chat/blocks/carousel-block";
+import { ChartBlock } from "@/components/chat/blocks/chart-block";
+import { ContainerBlock } from "@/components/chat/blocks/container-block";
 import { ContextBlock } from "@/components/chat/blocks/context-block";
+import { DataTableBlock } from "@/components/chat/blocks/data-table-block";
 import { DividerBlock } from "@/components/chat/blocks/divider-block";
 import { FieldsBlock } from "@/components/chat/blocks/fields-block";
 import { FileBlock } from "@/components/chat/blocks/file-block";
@@ -14,16 +19,11 @@ import { HeadingBlock } from "@/components/chat/blocks/heading-block";
 import { ImageBlock } from "@/components/chat/blocks/image-block";
 import { InputBlock } from "@/components/chat/blocks/input-block";
 import { PlanBlock } from "@/components/chat/blocks/plan-block";
-import { RichBlock } from "@/components/chat/blocks/rich-block";
+import { AppRichBlock } from "@/components/chat/blocks/rich-block";
 import { TaskBlock } from "@/components/chat/blocks/task-block";
 import { TextBlock } from "@/components/chat/blocks/text-block";
 import { UnknownBlock } from "@/components/chat/blocks/unknown-block";
 import { VideoBlock } from "@/components/chat/blocks/video-block";
-import { CardBlock } from "./card-block";
-import { CarouselBlock } from "./carousel-block";
-import { ChartBlock } from "./chart-block";
-import { ContainerBlock } from "./container-block";
-import { DataTableBlock } from "./data-table-block";
 
 const BLOCK: { readonly [K in BlockKind]: ComponentType<BlockProps<K>> } = {
   container: ContainerBlock,
@@ -42,7 +42,7 @@ const BLOCK: { readonly [K in BlockKind]: ComponentType<BlockProps<K>> } = {
   heading: HeadingBlock,
   image: ImageBlock,
   input: InputBlock,
-  rich: RichBlock,
+  rich: AppRichBlock,
   text: TextBlock,
   unknown: UnknownBlock,
   video: VideoBlock,

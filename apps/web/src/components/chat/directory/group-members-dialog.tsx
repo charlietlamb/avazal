@@ -6,8 +6,8 @@ import { Schema } from "effect";
 import { useState } from "react";
 import { MemberPicker } from "@/components/chat/channels/member-picker";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { useGroupWrite } from "@/components/chat/directory/use-group-write";
 import { OperationFailure } from "@/components/chat/operation-failure";
-import { useGroupWrite } from "./use-group-write";
 
 const EMPTY = new Set<string>();
 const eligible = (member: Member) =>

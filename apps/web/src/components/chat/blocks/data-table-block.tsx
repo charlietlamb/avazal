@@ -1,11 +1,11 @@
 import { GridTable } from "@avazal/ui/components/grid-table";
 import { cn } from "@avazal/ui/lib/utils";
-import type { BlockProps } from "./block-props";
-import { DataTableCell } from "./data-table-cell";
-import { DataTableHead } from "./data-table-head";
-import { DataTablePager } from "./data-table-pager";
-import { DataTableToolbar } from "./data-table-toolbar";
-import { useDataTable } from "./use-data-table";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { DataTableCell } from "@/components/chat/blocks/data-table-cell";
+import { DataTableHead } from "@/components/chat/blocks/data-table-head";
+import { DataTablePager } from "@/components/chat/blocks/data-table-pager";
+import { DataTableToolbar } from "@/components/chat/blocks/data-table-toolbar";
+import { useDataTable } from "@/components/chat/blocks/use-data-table";
 
 export function DataTableBlock({
   block: { table },

@@ -1,6 +1,6 @@
-import type { BlockProps } from "./block-props";
-import { CartesianChart } from "./cartesian-chart";
-import { PieChart } from "./pie-chart";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { CartesianChart } from "@/components/chat/blocks/cartesian-chart";
+import { PieChart } from "@/components/chat/blocks/pie-chart";
 export function ChartBlock({ block }: BlockProps<"chart">) {
   return (
     <figure className="min-w-0" data-rich-chart="">

@@ -3,7 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
 
-export function CreateChannelButton() {
+export function BrowseCreateChannelButton() {
   return (
     <button
       className={cn(

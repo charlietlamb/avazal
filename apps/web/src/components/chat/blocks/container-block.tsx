@@ -5,9 +5,9 @@ import {
 } from "@avazal/ui/components/disclosure";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { RichTextView } from "../rich-text";
-import type { BlockProps } from "./block-props";
-import { BlockView } from "./block-view";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { BlockView } from "@/components/chat/blocks/block-view";
+import { RichTextView } from "@/components/chat/rich-text";
 
 const WIDTH = {
   narrow: "max-w-96",

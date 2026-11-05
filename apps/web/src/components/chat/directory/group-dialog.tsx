@@ -5,9 +5,9 @@ import { Schema } from "effect";
 import { useState } from "react";
 import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { useGroupWrite } from "@/components/chat/directory/use-group-write";
 import { OperationFailure } from "@/components/chat/operation-failure";
 import { SlackPermissionNotice } from "@/components/chat/slack-permission-notice";
-import { useGroupWrite } from "./use-group-write";
 
 const validCommand = Schema.is(UsergroupCommand);
 

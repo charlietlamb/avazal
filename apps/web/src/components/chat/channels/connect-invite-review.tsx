@@ -5,7 +5,11 @@ import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Schema } from "effect";
-import { FIELD, FIELD_INPUT, FIELD_LABEL } from "./field-styles";
+import {
+  FIELD,
+  FIELD_INPUT,
+  FIELD_LABEL,
+} from "@/components/chat/channels/field-styles";
 
 const labels = {
   Invite: "Send invitation",

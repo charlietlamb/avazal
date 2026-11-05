@@ -5,8 +5,8 @@ import { useState } from "react";
 import { workflowTriggerFromLink } from "@/chat/featured-workflow-link";
 import { writeFeaturedWorkflows } from "@/chat/featured-workflows-api";
 import { useOperationOutcome } from "@/chat/use-operation-outcome";
+import { featuredWorkflowsKey } from "@/components/chat/channels/featured-workflows-key";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { featuredWorkflowsKey } from "./featured-workflows-key";
 
 const MAX_WORKFLOWS = 15;
 

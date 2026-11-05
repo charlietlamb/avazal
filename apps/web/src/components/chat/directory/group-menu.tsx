@@ -10,9 +10,9 @@ import { useState } from "react";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { DotsIcon } from "@/components/chat/chat-icons";
-import { GroupDialog } from "./group-dialog";
-import { GroupMembersDialog } from "./group-members-dialog";
-import { useGroupWrite } from "./use-group-write";
+import { GroupDialog } from "@/components/chat/directory/group-dialog";
+import { GroupMembersDialog } from "@/components/chat/directory/group-members-dialog";
+import { useGroupWrite } from "@/components/chat/directory/use-group-write";
 
 export function GroupMenu({
   group,

@@ -1,8 +1,8 @@
 import { Button } from "@avazal/ui/components/button";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import type { BlockProps } from "./block-props";
-import { CardBlock } from "./card-block";
+import type { BlockProps } from "@/components/chat/blocks/block-props";
+import { CardBlock } from "@/components/chat/blocks/card-block";
 export function CarouselBlock({ block, id }: BlockProps<"carousel">) {
   const [selected, setSelected] = useState(0);
   const index = Math.min(selected, Math.max(0, block.cards.length - 1));

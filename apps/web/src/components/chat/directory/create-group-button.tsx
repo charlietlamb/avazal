@@ -1,7 +1,7 @@
 import { Pill } from "@avazal/ui/components/pill";
 import { useState } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { GroupDialog } from "./group-dialog";
+import { GroupDialog } from "@/components/chat/directory/group-dialog";
 
 export function CreateGroupButton() {
   const { provider, workspaceId } = useChatDirectory();

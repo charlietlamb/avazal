@@ -3,12 +3,12 @@ import type { FeaturedWorkflow } from "@avazal/schema/chat-featured-workflows";
 import { Button } from "@avazal/ui/components/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { cn } from "@avazal/ui/lib/utils";
+import { FeaturedWorkflowRow } from "@/components/chat/channels/featured-workflow-row";
+import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
+import { useFeaturedWorkflowsEditor } from "@/components/chat/channels/use-featured-workflows-editor";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";
 import { SlackPermissionNotice } from "@/components/chat/slack-permission-notice";
-import { FeaturedWorkflowRow } from "./featured-workflow-row";
-import { FIELD, FIELD_LABEL } from "./field-styles";
-import { useFeaturedWorkflowsEditor } from "./use-featured-workflows-editor";
 
 export function FeaturedWorkflowsEditor({
   conversation,

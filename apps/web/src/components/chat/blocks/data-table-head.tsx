@@ -1,7 +1,7 @@
 import { Button } from "@avazal/ui/components/button";
 import type { AppDataTable } from "@/chat/app-content/app-content";
-import { DataTableCell } from "./data-table-cell";
-import type { DataTableState } from "./use-data-table";
+import { DataTableCell } from "@/components/chat/blocks/data-table-cell";
+import type { DataTableState } from "@/components/chat/blocks/use-data-table";
 
 export function DataTableHead({
   id,

@@ -12,13 +12,13 @@ import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
+import { PhotoDialog } from "@/components/chat/profile/photo-dialog";
 import {
   draftOf,
   profileChanges,
 } from "@/components/chat/profile/profile-changes";
 import { zoneCity } from "@/components/chat/status/status-time";
 import { useStatusActions } from "@/components/chat/status/use-status-actions";
-import { PhotoDialog } from "./photo-dialog";
 
 const FIELDS = [
   { key: "name", label: "Full name" },

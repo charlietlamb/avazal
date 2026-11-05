@@ -4,12 +4,12 @@ import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { failureReason } from "@/chat/composer/send-failure";
 import type { ConnectBackend } from "@/chat/slack-connect-api";
 import { useSlackConnectDialog } from "@/chat/use-slack-connect-dialog";
+import { ConnectInvitationList } from "@/components/chat/channels/connect-invitation-list";
+import { ConnectInviteForm } from "@/components/chat/channels/connect-invite-form";
+import { ConnectInviteReview } from "@/components/chat/channels/connect-invite-review";
+import { ConnectQueryFailure } from "@/components/chat/channels/connect-query-failure";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";
-import { ConnectInvitationList } from "./connect-invitation-list";
-import { ConnectInviteForm } from "./connect-invite-form";
-import { ConnectInviteReview } from "./connect-invite-review";
-import { ConnectQueryFailure } from "./connect-query-failure";
 
 const outcomeCopy = {
   sent: "Invitation sent. Awaiting acceptance and approval in Slack.",

@@ -18,12 +18,12 @@ import { BrowseChannelsDialog } from "@/components/chat/channels/browse-channels
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
 import { CreateChannelDialog } from "@/components/chat/channels/create-channel-dialog";
 import { EditConversationDialog } from "@/components/chat/channels/edit-conversation-dialog";
+import { FeaturedWorkflowsDialog } from "@/components/chat/channels/featured-workflows-dialog";
 import {
   useChatDirectory,
   useServiceLabel,
 } from "@/components/chat/chat-context";
 import { SectionDialogs } from "@/components/chat/sidebar-section-dialogs";
-import { FeaturedWorkflowsDialog } from "./featured-workflows-dialog";
 
 function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
   const dialog = useChannelDialog();

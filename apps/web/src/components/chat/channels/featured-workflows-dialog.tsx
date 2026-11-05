@@ -4,9 +4,9 @@ import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { useQuery } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/send-failure";
 import { fetchFeaturedWorkflows } from "@/chat/featured-workflows-api";
+import { FeaturedWorkflowsEditor } from "@/components/chat/channels/featured-workflows-editor";
+import { featuredWorkflowsKey } from "@/components/chat/channels/featured-workflows-key";
 import { ChatDialog } from "@/components/chat/chat-dialog";
-import { FeaturedWorkflowsEditor } from "./featured-workflows-editor";
-import { featuredWorkflowsKey } from "./featured-workflows-key";
 
 export function FeaturedWorkflowsDialog({
   conversation,

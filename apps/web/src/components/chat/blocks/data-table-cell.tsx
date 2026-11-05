@@ -1,6 +1,6 @@
 import type { DataCell } from "@/chat/app-content/app-content";
-import { ControlView } from "../controls/control-view";
-import { RichTextView } from "../rich-text";
+import { ControlView } from "@/components/chat/controls/control-view";
+import { RichTextView } from "@/components/chat/rich-text";
 export function DataTableCell({
   cell,
   id,

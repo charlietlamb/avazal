@@ -7,12 +7,12 @@ import { useRef, useState } from "react";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/operation-failure";
 import { PHOTO_ACCEPT } from "@/components/chat/profile/decode-photo";
+import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import { drawPhoto } from "@/components/chat/profile/photo-crop";
 import { PhotoCropSliders } from "@/components/chat/profile/photo-crop-sliders";
 import { usePhotoImage } from "@/components/chat/profile/use-photo-image";
 import { usePhotoSave } from "@/components/chat/profile/use-photo-save";
 import { SlackPermissionNotice } from "@/components/chat/slack-permission-notice";
-import { MemberPhoto } from "./member-photo";
 
 export function PhotoDialog({
   member,

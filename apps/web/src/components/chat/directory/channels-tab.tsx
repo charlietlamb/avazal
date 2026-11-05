@@ -14,7 +14,7 @@ import {
   SHARED_OPTIONS,
 } from "@/components/chat/directory/channel-filters";
 import { ChannelRow } from "@/components/chat/directory/channel-row";
-import { CreateChannelButton } from "@/components/chat/directory/create-channel-button";
+import { DirectoryCreateChannelButton } from "@/components/chat/directory/create-channel-button";
 import { PLACEHOLDER_CHANNELS } from "@/components/chat/directory/directory-placeholders";
 import { useChannelDirectory } from "@/components/chat/directory/use-directory-data";
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
@@ -77,7 +77,7 @@ export function ChannelsTab() {
           value={filter.sort}
         />
         <span className="ml-2 flex">
-          <CreateChannelButton />
+          <DirectoryCreateChannelButton />
         </span>
       </Toolbar>
       <HomeBody

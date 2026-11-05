@@ -28,7 +28,7 @@ import {
 } from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
-import { CreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
+import { BrowseCreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useServiceName } from "@/components/chat/chat-context";
 import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
@@ -188,7 +188,10 @@ export function BrowseChannelsDialog({
             </CommandGroup>
           ))}
         </CommandList>
-        <CommandMenuFooter action={<CreateChannelButton />} hints={HINTS} />
+        <CommandMenuFooter
+          action={<BrowseCreateChannelButton />}
+          hints={HINTS}
+        />
       </Command>
     </CommandDialog>
   );

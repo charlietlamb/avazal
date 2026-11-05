@@ -1,5 +1,5 @@
 import { Button } from "@avazal/ui/components/button";
-import type { DataTableState } from "./use-data-table";
+import type { DataTableState } from "@/components/chat/blocks/use-data-table";
 
 export function DataTablePager({
   state: { goTo, interactive, result },

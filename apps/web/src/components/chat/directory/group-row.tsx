@@ -1,7 +1,7 @@
 import type { Member, Usergroup } from "@avazal/schema/chat";
 import { List } from "@avazal/ui/components/list";
 import { plural } from "@avazal/ui/lib/plural";
-import { GroupMenu } from "./group-menu";
+import { GroupMenu } from "@/components/chat/directory/group-menu";
 
 export function GroupRow({
   group,
