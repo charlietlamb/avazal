@@ -77,9 +77,15 @@ export interface CalendarState {
   nextId: number;
   readonly owner: string;
   version: number;
+  readonly warn: Warn;
 }
 
-export const makeCalendarState = (owner: string): CalendarState => ({
+export type Warn = (message: string, cause: unknown) => void;
+
+export const makeCalendarState = (
+  owner: string,
+  warn: Warn
+): CalendarState => ({
   calendars: new Map([
     [owner, { id: owner, summary: owner, timeZone: "UTC", primary: true }],
   ]),
@@ -92,6 +98,7 @@ export const makeCalendarState = (owner: string): CalendarState => ({
   nextId: 0,
   owner,
   version: 0,
+  warn,
 });
 
 export const CALENDAR_PREFIX = "/calendar/v3";

@@ -23,6 +23,7 @@ const StopBody = Schema.Struct({
 });
 
 const sendNotification = (
+  state: CalendarState,
   channel: Channel,
   resourceState: string,
   messageNumber: number
@@ -40,7 +41,14 @@ const sendNotification = (
         ? {}
         : { "X-Goog-Channel-Token": channel.token }),
     },
-  }).catch(() => undefined);
+  }).then(
+    () => undefined,
+    (cause: unknown) =>
+      state.warn(
+        `google fake calendar push to ${channel.address} failed`,
+        cause
+      )
+  );
 
 const notifyChannel = (
   state: CalendarState,
@@ -50,7 +58,7 @@ const notifyChannel = (
   channel.messages += 1;
   const messageNumber = channel.messages;
   state.delivery = state.delivery.then(() =>
-    sendNotification(channel, resourceState, messageNumber)
+    sendNotification(state, channel, resourceState, messageNumber)
   );
 };
 

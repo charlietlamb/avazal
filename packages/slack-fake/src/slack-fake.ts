@@ -101,7 +101,11 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
                 server: bunServer,
                 now,
                 emit: (emitted, at) => {
-                  emitEvent(state, at, emitted).catch(() => undefined);
+                  emitEvent(state, at, emitted).catch((cause: unknown) =>
+                    Runtime.runFork(runtime)(
+                      Effect.logWarning("slack fake emit failed", cause)
+                    )
+                  );
                 },
               },
               request

@@ -41,7 +41,9 @@ export const makeGmailFake = (emailAddress: string, port = 0) =>
       Config.withDefault(false),
       Effect.orDie
     );
-    const state = makeFakeState(emailAddress, logRequests);
+    const state = makeFakeState(emailAddress, logRequests, (message, cause) =>
+      Runtime.runFork(runtime)(Effect.logWarning(message, cause))
+    );
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Bun.serve({

@@ -1,5 +1,9 @@
 import type { FakeBounce } from "./bounces";
-import { type CalendarState, makeCalendarState } from "./calendar-state";
+import {
+  type CalendarState,
+  makeCalendarState,
+  type Warn,
+} from "./calendar-state";
 import { type ConsentState, makeConsentState } from "./consent";
 import { Mailbox, type StoredMessage } from "./mailbox";
 import { makePostmasterState, type PostmasterState } from "./postmaster";
@@ -51,13 +55,14 @@ export const API_PREFIX = "/gmail/v1/users/me";
 
 export const makeFakeState = (
   emailAddress: string,
-  logRequests: boolean
+  logRequests: boolean,
+  warn: Warn
 ): FakeState => ({
   mailbox: new Mailbox(emailAddress),
   accessTokens: new Set(),
   aliases: [],
   bounces: new Map(),
-  calendar: makeCalendarState(emailAddress),
+  calendar: makeCalendarState(emailAddress, warn),
   consent: makeConsentState(),
   logRequests,
   postmaster: makePostmasterState(),
