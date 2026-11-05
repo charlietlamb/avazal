@@ -1,7 +1,6 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import { useQueries } from "@tanstack/react-query";
-import { Schema } from "effect";
 import { type ReactNode, useMemo } from "react";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
@@ -10,8 +9,6 @@ import {
   useChatDirectory,
 } from "@/components/chat/chat-context";
 import { mentionedMemberIds } from "@/documents/document-mentions";
-
-const isWorkspaceId = Schema.is(ChatWorkspaceId);
 
 const loadedMembers = (
   results: readonly { readonly data?: MemberProfile | undefined }[]
@@ -27,15 +24,11 @@ export function SlackDocumentDirectory({
 }: {
   readonly children: ReactNode;
   readonly markdown: string;
-  readonly workspaceId: string | undefined;
+  readonly workspaceId: ChatWorkspaceId | undefined;
 }) {
   const directory = useChatDirectory();
   const backend = useDirectoryBackend();
-  const workspace =
-    directory.workspaceId ??
-    (workspaceId !== undefined && isWorkspaceId(workspaceId)
-      ? workspaceId
-      : null);
+  const workspace = directory.workspaceId ?? workspaceId ?? null;
   const missing = useMemo(
     () =>
       mentionedMemberIds(markdown).filter((id) => !directory.members.has(id)),

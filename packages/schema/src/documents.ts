@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
-import { Schema } from "effect";
+import { identity, Option, Schema } from "effect";
+import { ChatWorkspaceId } from "./chat-ids";
 
 export const DocumentId = Schema.TemplateLiteral("doc_", Schema.String).pipe(
   Schema.brand("DocumentId")
@@ -45,12 +46,19 @@ export const DocumentDraft = Schema.Struct({
   markdown: Markdown,
 });
 export type DocumentDraft = typeof DocumentDraft.Type;
+const isChatWorkspaceId = Schema.is(ChatWorkspaceId);
+/* A binding with a malformed workspace id loses the id, not the document. */
+const SourceWorkspaceId = Schema.optionalToOptional(
+  Schema.String,
+  ChatWorkspaceId,
+  { decode: Option.filter(isChatWorkspaceId), encode: identity }
+);
 export const DocumentSource = Schema.Struct({
   provider: Schema.String,
   remoteId: Schema.String,
   url: Schema.NullOr(Schema.String),
   canWrite: Schema.Boolean,
-  workspaceId: Schema.optional(Schema.String),
+  workspaceId: SourceWorkspaceId,
 });
 export const Document = Schema.Struct({
   node: FileNode,

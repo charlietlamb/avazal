@@ -1,5 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { makeBrandedId } from "@avazal/ids";
+import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   DocumentInvalid,
   DocumentRevisionId,
@@ -17,6 +18,8 @@ import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
 import type { BindingRow } from "./sync-repository";
+
+const isChatWorkspaceId = Schema.is(ChatWorkspaceId);
 export const sourceOf = (
   binding: BindingRow,
   permission: { readonly canWrite: boolean; readonly url: string | null }
@@ -24,7 +27,9 @@ export const sourceOf = (
   ...permission,
   provider: binding.provider,
   remoteId: binding.remoteObjectId,
-  workspaceId: binding.workspaceId,
+  workspaceId: isChatWorkspaceId(binding.workspaceId)
+    ? binding.workspaceId
+    : undefined,
 });
 type DocumentSource = ReturnType<typeof sourceOf>;
 export const documentContent = Effect.gen(function* () {
