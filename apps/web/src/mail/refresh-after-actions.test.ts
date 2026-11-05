@@ -78,3 +78,24 @@ test("closing drops a refresh still waiting on an action", async () => {
   expect(fetches()).toBe(1);
   unsubscribe();
 });
+
+test("a hint skips mail fetched after the cutoff it carries", async () => {
+  const { client, fetches, unsubscribe } = await harness();
+  mailRefresher(client).refresh(0);
+  await settle();
+  expect(fetches()).toBe(1);
+  unsubscribe();
+});
+
+test("a hint during a thread action skips mail refreshed since it landed", async () => {
+  const { client, fetches, act, finish, unsubscribe } = await harness();
+  const refresher = mailRefresher(client);
+  await act();
+  refresher.refresh();
+  await client.refetchQueries({ queryKey: ["mail"] });
+  expect(fetches()).toBe(2);
+  await finish();
+  expect(fetches()).toBe(2);
+  refresher.close();
+  unsubscribe();
+});

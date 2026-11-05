@@ -1,5 +1,5 @@
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import type { QueryClient } from "@tanstack/react-query";
+import { whenIdle } from "@/lib/when-idle";
 import type { MailTarget } from "@/mail/mail-navigation";
 import {
   composeListQuery,
@@ -8,12 +8,15 @@ import {
   scheduledQuery,
   threadQuery,
 } from "@/mail/mail-queries";
+import { type MailSearch, mailView } from "@/mail/mail-search";
 import {
   isInFolder,
   isScheduledView,
   LISTED_VIEWS,
   type MailView,
 } from "@/mail/mail-view";
+
+const WARM_THREADS = 3;
 
 const isView = (target: MailTarget): target is MailView =>
   ["tab", "label", "folder", "scheduled"].some((key) => key in target);
@@ -47,13 +50,26 @@ export const prefetchTarget = (
   }
 };
 
-export function usePrefetchTabs(ready: boolean) {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    if (ready) {
-      for (const view of LISTED_VIEWS) {
-        prefetchView(queryClient, view);
-      }
-    }
-  }, [queryClient, ready]);
-}
+const warmAround = (queryClient: QueryClient, view: MailView) => {
+  for (const other of LISTED_VIEWS) {
+    prefetchView(queryClient, other);
+  }
+  const page = queryClient.getQueryData(inboxQuery(view).queryKey);
+  for (const thread of page?.threads.slice(0, WARM_THREADS) ?? []) {
+    prefetchTarget(queryClient, { thread: thread.id });
+  }
+};
+
+export const preloadMail = (
+  queryClient: QueryClient,
+  search: MailSearch,
+  { warm }: { readonly warm: boolean }
+) => {
+  const view = mailView(search);
+  prefetchTarget(queryClient, { thread: search.thread });
+  prefetchTarget(queryClient, { compose: search.compose });
+  const shown = prefetchView(queryClient, view);
+  if (warm) {
+    shown.then(() => whenIdle(() => warmAround(queryClient, view)));
+  }
+};

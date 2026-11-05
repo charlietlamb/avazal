@@ -112,8 +112,15 @@ export const labelsQuery = () =>
     ...STREAMED,
   });
 
-export const refreshMail = (queryClient: QueryClient) =>
-  Promise.all([
-    queryClient.invalidateQueries({ queryKey: MAIL_KEY }),
-    queryClient.invalidateQueries({ queryKey: LABELS_KEY }),
-  ]);
+export const refreshMail = (
+  queryClient: QueryClient,
+  olderThan = Number.POSITIVE_INFINITY
+) =>
+  Promise.all(
+    [MAIL_KEY, LABELS_KEY].map((queryKey) =>
+      queryClient.invalidateQueries({
+        queryKey,
+        predicate: (query) => query.state.dataUpdatedAt < olderThan,
+      })
+    )
+  );

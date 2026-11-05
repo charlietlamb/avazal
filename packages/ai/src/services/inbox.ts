@@ -158,16 +158,17 @@ export const InboxLive = Layer.effect(
           if (row === null) {
             return;
           }
-          const messages = (yield* store.threadMessages(threadId)).map(
-            toMessage
+          const [stored, labelOverrides, draft] = yield* Effect.all(
+            [
+              store.threadMessages(threadId),
+              labelStore.senderOverrides(facts.accountId, row.fromEmail),
+              draftStore
+                .context({ userId: viewer.userId, threadId })
+                .pipe(Effect.flatMap(threadDraft)),
+            ],
+            { concurrency: "unbounded" }
           );
-          const labelOverrides = yield* labelStore.senderOverrides(
-            facts.accountId,
-            row.fromEmail
-          );
-          const draft = yield* threadDraft(
-            yield* draftStore.context({ userId: viewer.userId, threadId })
-          );
+          const messages = stored.map(toMessage);
           return {
             thread: row,
             draft,
