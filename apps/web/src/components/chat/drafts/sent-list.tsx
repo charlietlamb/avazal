@@ -1,25 +1,15 @@
-import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import type { MessageList } from "@avazal/schema/chat-surfaces";
 import { List } from "@avazal/ui/components/list";
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { clock12 } from "@avazal/ui/lib/time-label";
 import { groupByDay } from "@/chat/chat-time";
-import type { ChatView } from "@/chat/chat-view";
 import { shortcodeText } from "@/chat/emoji";
+import { messageView } from "@/chat/message-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
 import { SentMessageMenu } from "@/components/chat/drafts/sent-message-menu";
-
-const messageView = (message: ChatMessage): ChatView => ({
-  kind: "conversation",
-  conversationId: message.conversationId,
-  threadId:
-    message.thread !== null && message.thread.rootId !== message.id
-      ? message.thread.rootId
-      : null,
-});
 
 export function SentList({ page }: { readonly page: MessageList }) {
   const { now } = useChatDirectory();
@@ -43,7 +33,7 @@ export function SentList({ page }: { readonly page: MessageList }) {
                       size: "compact-sm",
                       variant: "tab",
                     })}
-                    to={messageView(message)}
+                    to={messageView(message.conversationId, message)}
                   >
                     Open
                   </ChatLink>
@@ -55,7 +45,11 @@ export function SentList({ page }: { readonly page: MessageList }) {
               overlay={
                 <List.RowLink
                   aria-label="Open message"
-                  render={<ChatLink to={messageView(message)} />}
+                  render={
+                    <ChatLink
+                      to={messageView(message.conversationId, message)}
+                    />
+                  }
                 />
               }
               text={shortcodeText(plainText(message.content))}

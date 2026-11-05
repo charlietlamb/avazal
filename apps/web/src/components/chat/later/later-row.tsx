@@ -11,9 +11,10 @@ import {
   speakerOf,
 } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-view";
 import type { LaterPatch } from "@/chat/later-cache";
 import { laterPreview } from "@/chat/later-view";
+import { messageView } from "@/chat/message-view";
 import { shownName } from "@/chat/preference-view";
 import { dayClock } from "@/chat/saved-time";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
@@ -56,16 +57,7 @@ export function LaterRow({
       ? shownName(members.get(author.memberId), speaker.name, names)
       : speaker.name;
   const direct = conversation !== undefined && isDirect(conversation);
-  const target: ChatView = {
-    kind: "conversation",
-    conversationId: item.conversationId,
-    threadId:
-      message?.thread !== null &&
-      message?.thread !== undefined &&
-      message.thread.rootId !== message.id
-        ? message.thread.rootId
-        : null,
-  };
+  const target = messageView(item.conversationId, message);
   const completed = item.state === "completed";
   const move = (state: LaterState) => onChange({ state });
   return (
