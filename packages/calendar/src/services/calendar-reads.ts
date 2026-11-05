@@ -1,10 +1,10 @@
-import type { Transient } from "@avazal/google-sync/errors";
 import type {
   CalendarEventView,
   CalendarRange,
   CalendarView,
 } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/principal";
+import type { Transient } from "@avazal/schema/provider-errors";
 import {
   addDays,
   localDateKey,

@@ -1,7 +1,7 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount, organization, user } from "@avazal/db/schema";
-import { Transient } from "@avazal/google-sync/errors";
 import { makeId } from "@avazal/ids";
+import { Transient } from "@avazal/schema/provider-errors";
 import { EmailAddress, formatAddress } from "@avazal/schema/recipient";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { eq } from "drizzle-orm";

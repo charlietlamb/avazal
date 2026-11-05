@@ -8,8 +8,8 @@ import type {
   ChatProviderError,
   ProviderUnavailable,
 } from "@avazal/chat/errors";
-import type { AuthRevoked } from "@avazal/google-sync/errors";
 import type { ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
+import type { AuthRevoked } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer, Option, type Redacted } from "effect";
 import { ChatTokens, providerToken } from "./chat-tokens";
 import type { SyncWorkspace } from "./sync-store";

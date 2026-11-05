@@ -1,7 +1,7 @@
 import { type ChatJob, chatGroupOf, encodeChatJob } from "@avazal/chat/jobs";
-import { Transient } from "@avazal/google-sync/errors";
 import { JobQueue } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
+import { Transient } from "@avazal/schema/provider-errors";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 
 export interface ChatJobsShape {

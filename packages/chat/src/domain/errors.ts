@@ -1,11 +1,11 @@
+import { ChatWriteOutcome } from "@avazal/schema/chat-api";
+import { ConnectRecovery } from "@avazal/schema/chat-connect";
+import { OperationId } from "@avazal/schema/chat-operation-result";
 import type {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
-import { ChatWriteOutcome } from "@avazal/schema/chat-api";
-import { ConnectRecovery } from "@avazal/schema/chat-connect";
-import { OperationId } from "@avazal/schema/chat-operation-result";
+} from "@avazal/schema/provider-errors";
 import { Schema } from "effect";
 
 export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {

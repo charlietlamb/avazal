@@ -8,8 +8,8 @@ import type {
 } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
-import type { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Effect, Option } from "effect";
 import { CanvasChanges } from "./canvas-changes";
 import { ChatJobs } from "./chat-jobs";

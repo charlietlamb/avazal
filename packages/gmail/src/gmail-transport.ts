@@ -1,13 +1,13 @@
-import { Transient } from "@avazal/google-sync/errors";
 import {
   type authorizedClient,
   decodeGoogleJson,
   isRetryableTransient,
   logGoogleFailure,
-  transientBackoff,
 } from "@avazal/google-sync/google-api";
 import type { MailAccountId } from "@avazal/mail/account";
 import type { Priority } from "@avazal/mail/mail-provider";
+import { Transient } from "@avazal/schema/provider-errors";
+import { transientBackoff } from "@avazal/schema/provider-retry";
 import type { HttpClientRequest, HttpClientResponse } from "@effect/platform";
 import { Effect, type Schema } from "effect";
 import type { GmailConfigShape } from "./config";

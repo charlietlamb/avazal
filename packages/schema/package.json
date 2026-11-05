@@ -93,7 +93,9 @@
     "./refs/parsers/gmail": "./src/refs/parsers/gmail.ts",
     "./refs/parsers/google-calendar": "./src/refs/parsers/google-calendar.ts",
     "./refs/parsers/slack": "./src/refs/parsers/slack.ts",
-    "./refs/title-match": "./src/refs/title-match.ts"
+    "./refs/title-match": "./src/refs/title-match.ts",
+    "./provider-errors": "./src/provider-errors.ts",
+    "./provider-retry": "./src/provider-retry.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

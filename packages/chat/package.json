@@ -52,7 +52,6 @@
   "dependencies": {
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
-    "@avazal/google-sync": "workspace:*",
     "@avazal/ids": "workspace:*",
     "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",

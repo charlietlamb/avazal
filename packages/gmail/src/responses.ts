@@ -1,11 +1,11 @@
-import { RateLimited, Transient } from "@avazal/google-sync/errors";
-import { retryAfter as retryAfterHeader } from "@avazal/google-sync/google-api";
 import {
   decodeErrorBody,
   errorReasons,
   isRateLimited,
 } from "@avazal/google-sync/google-failure";
 import { Rejected } from "@avazal/mail/errors";
+import { RateLimited, Transient } from "@avazal/schema/provider-errors";
+import { retryAfter as retryAfterHeader } from "@avazal/schema/provider-retry";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 
 class NotFound extends Schema.TaggedError<NotFound>()("NotFound", {}) {}

@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { EmailAddress } from "@avazal/schema/recipient";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { it } from "@avazal/testing/effect-test";

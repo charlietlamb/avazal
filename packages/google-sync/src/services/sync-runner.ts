@@ -1,5 +1,6 @@
+import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
+import { transientBackoff } from "@avazal/schema/provider-retry";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
-import { AuthRevoked, Transient } from "../domain/errors";
 import {
   type SyncFleet,
   type SyncPage,
@@ -8,7 +9,7 @@ import {
   SyncState,
   type SyncTrigger,
 } from "../domain/sync-resource";
-import { isRetryableTransient, transientBackoff } from "./google-api";
+import { isRetryableTransient } from "./google-api";
 
 const RENEW_AHEAD = Duration.days(1);
 const BACKFILL_STALL = Duration.minutes(15);

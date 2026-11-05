@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
 import { MailAccountId, type MailAccountStatus } from "../src/domain/account";

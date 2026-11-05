@@ -1,9 +1,9 @@
 import { Connections } from "@avazal/auth/connections";
-import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
 import {
   TOKEN_REFRESH_FAILED,
   tokenVerdict,
 } from "@avazal/google-sync/sync-resource";
+import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
 import { Context, DateTime, Effect, Layer, type Redacted } from "effect";
 import type { MailAccountId } from "../domain/account";
 import { MailAccounts, type TokenSubject } from "../repositories/mail-accounts";

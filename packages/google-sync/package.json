@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./errors": "./src/domain/errors.ts",
     "./google-failure": "./src/domain/google-failure.ts",
     "./sync-resource": "./src/domain/sync-resource.ts",
     "./sync-runner": "./src/services/sync-runner.ts",
@@ -15,6 +14,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
     "effect": "catalog:"
   },

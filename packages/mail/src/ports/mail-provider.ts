@@ -2,7 +2,7 @@ import type {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
+} from "@avazal/schema/provider-errors";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { Context, type Effect, type Option } from "effect";
 import type { MailAccountId } from "../domain/account";

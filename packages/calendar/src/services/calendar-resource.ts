@@ -1,6 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { ContactJobs } from "@avazal/contacts/contact-jobs";
-import { Transient } from "@avazal/google-sync/errors";
 import {
   type SyncResource,
   SyncSignal,
@@ -8,6 +7,7 @@ import {
 } from "@avazal/google-sync/sync-resource";
 import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
+import { Transient } from "@avazal/schema/provider-errors";
 import {
   Array as Arr,
   Chunk,

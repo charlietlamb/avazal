@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
-import { RateLimited } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import { RateLimited } from "@avazal/schema/provider-errors";
 import { makeSlackFake, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";

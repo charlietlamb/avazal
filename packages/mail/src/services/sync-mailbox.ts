@@ -1,14 +1,14 @@
-import type {
-  AuthRevoked,
-  RateLimited,
-  Transient,
-} from "@avazal/google-sync/errors";
 import type { SyncTrigger } from "@avazal/google-sync/sync-resource";
 import {
   SyncRunner,
   SyncRunnerLive,
   withSyncSignals,
 } from "@avazal/google-sync/sync-runner";
+import type {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
 import { isActive, type MailAccountId } from "../domain/account";
 import type { ProviderUnavailable } from "../domain/errors";

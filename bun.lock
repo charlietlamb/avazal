@@ -58,7 +58,6 @@
         "@avazal/documents": "workspace:*",
         "@avazal/email": "workspace:*",
         "@avazal/gmail": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/keys": "workspace:*",
@@ -162,7 +161,6 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/deliverability": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -254,7 +252,6 @@
       "dependencies": {
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/refs": "workspace:*",
         "@avazal/schema": "workspace:*",
@@ -287,7 +284,6 @@
         "@avazal/chat": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/slack": "workspace:*",
@@ -309,7 +305,6 @@
       "dependencies": {
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
         "@avazal/ids": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -485,6 +480,7 @@
       "name": "@avazal/google-sync",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "effect": "catalog:",
       },
@@ -626,7 +622,6 @@
       "dependencies": {
         "@avazal/chat": "workspace:*",
         "@avazal/crypto": "workspace:*",
-        "@avazal/google-sync": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",
         "effect": "catalog:",

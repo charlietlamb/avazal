@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import { Transient } from "@avazal/schema/provider-errors";
 import { FetchHttpClient, HttpClient } from "@effect/platform";
 import { Effect, Either, Ref, Schema } from "effect";
 import { makeWrites, type WriteDeps } from "../src/slack-writes";

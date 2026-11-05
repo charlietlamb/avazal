@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
+import { delaySeconds } from "@avazal/jobs";
 import {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
-import { delaySeconds } from "@avazal/jobs";
+} from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import {
   Clock,

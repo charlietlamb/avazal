@@ -1,15 +1,15 @@
 import { GMAIL_RESOURCE } from "@avazal/db/schema";
-import type {
-  AuthRevoked,
-  RateLimited,
-  Transient,
-} from "@avazal/google-sync/errors";
 import {
   type SyncFleet,
   type SyncResource,
   SyncSignal,
   SyncState,
 } from "@avazal/google-sync/sync-resource";
+import type {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/schema/provider-errors";
 import {
   Chunk,
   Clock,

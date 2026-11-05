@@ -2,8 +2,8 @@ import { Connections } from "@avazal/auth/connections";
 import type { ChatProviderShape } from "@avazal/chat/chat-provider";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount } from "@avazal/db/schema";
-import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
+import { AuthRevoked, Transient } from "@avazal/schema/provider-errors";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted } from "effect";
 

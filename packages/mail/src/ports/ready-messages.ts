@@ -1,4 +1,4 @@
-import type { Transient } from "@avazal/google-sync/errors";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
 import type { MailAccountId } from "../domain/account";
 import type { MailMessageId } from "../domain/events";

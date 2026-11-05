@@ -1,6 +1,6 @@
-import type { Transient } from "@avazal/google-sync/errors";
 import { ALL_HISTORY, type HistoryDays } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer, Option } from "effect";
 import { BackfillStore } from "./backfill-store";
 import { ChatJobs } from "./chat-jobs";

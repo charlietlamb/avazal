@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import { RateLimited } from "@avazal/google-sync/errors";
+import { RateLimited } from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import { count, eq } from "drizzle-orm";
 import { Duration, Effect, Layer, Option, TestClock } from "effect";

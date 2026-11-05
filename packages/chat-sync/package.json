@@ -47,7 +47,6 @@
     "@avazal/chat": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
-    "@avazal/google-sync": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/slack": "workspace:*",

@@ -1,8 +1,4 @@
 import type {
-  AuthRevoked,
-  RateLimited as ProviderRateLimited,
-} from "@avazal/google-sync/errors";
-import type {
   AttachmentsOverLimit,
   AttachmentUnavailable,
 } from "@avazal/mail/attachment-domain";
@@ -15,6 +11,10 @@ import {
 import type { BlockId, SendBlock } from "@avazal/schema/deliverability";
 import { RateLimited, ReconnectRequired } from "@avazal/schema/errors";
 import { InvalidSendTime } from "@avazal/schema/outbox";
+import type {
+  AuthRevoked,
+  RateLimited as ProviderRateLimited,
+} from "@avazal/schema/provider-errors";
 import {
   AttachmentBlocked,
   RecipientSuppressed,

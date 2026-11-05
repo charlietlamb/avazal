@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ChangePage } from "@avazal/chat/chat-provider";
-import { RateLimited } from "@avazal/google-sync/errors";
+import { RateLimited } from "@avazal/schema/provider-errors";
 import { Duration, Effect, Option, Ref, TestClock, TestContext } from "effect";
 import { drainUntil } from "../src/domain/drain-until";
 import { MEMBERS_SLICE } from "../src/services/workspace-sync";

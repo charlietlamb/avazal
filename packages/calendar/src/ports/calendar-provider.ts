@@ -2,7 +2,7 @@ import type {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
+} from "@avazal/schema/provider-errors";
 import { Context, type Effect, type Option, Schema } from "effect";
 import type { GoogleEvent } from "../domain/calendar-event";
 

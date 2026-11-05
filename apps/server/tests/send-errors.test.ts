@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { ProviderUnavailable } from "@avazal/mail/errors";
+import { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
 import {
   AuthRevoked,
   RateLimited,
   Transient,
-} from "@avazal/google-sync/errors";
-import { ProviderUnavailable } from "@avazal/mail/errors";
-import { MailboxNeedsReconnect } from "@avazal/mail/outbox-domain";
+} from "@avazal/schema/provider-errors";
 import { Duration, Effect } from "effect";
 import { composeSendFailure, replyFailure } from "../src/routes/mail/errors";
 

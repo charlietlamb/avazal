@@ -1,12 +1,12 @@
 import type { IngestRequest } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { InvalidSignature } from "@avazal/chat/errors";
-import type { Transient } from "@avazal/google-sync/errors";
 import type {
   ChatProviderId,
   ChatWorkspaceId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer, Option } from "effect";
 import { ingestPayloads } from "../repositories/ingest-payload";
 import { ingestFollowUps } from "./ingest-follow-ups";

@@ -1,7 +1,7 @@
 import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
-import { Transient } from "@avazal/google-sync/errors";
+import { Transient } from "@avazal/schema/provider-errors";
 import { and, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { INACTIVE_STATUSES, toMailAccountId } from "../domain/account";

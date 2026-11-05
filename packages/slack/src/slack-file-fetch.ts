@@ -1,6 +1,6 @@
 import type { FileBody } from "@avazal/chat/chat-provider";
-import { Transient } from "@avazal/google-sync/errors";
-import { transientBackoff } from "@avazal/google-sync/google-api";
+import { Transient } from "@avazal/schema/provider-errors";
+import { transientBackoff } from "@avazal/schema/provider-retry";
 import type { HttpClient, HttpClientRequest } from "@effect/platform";
 import type { HttpClientResponse } from "@effect/platform/HttpClientResponse";
 import { Duration, Effect, Stream } from "effect";
