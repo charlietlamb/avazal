@@ -12,7 +12,7 @@ Decisions the boards carry:
 - The box is reserved from `imageSize` and never changes across any state.
 - One video plays at a time. Starting another pauses the first. A video that scrolls fully out of view pauses and keeps its position.
 - Volume, mute and speed are remembered per person on the device.
-- Two or more media files in a message use `ImageGrid` and play in the lightbox.
+- Two or more media files in a message use `ImageGrid` and play in the lightbox. A single image opens the same lightbox, as in Slack's media viewer.
 - No brand button anywhere in the player. No accent colour on the scrub fill.
 
 ## Library
@@ -120,7 +120,7 @@ Failure block, board 54 values: `fill-card`, 1px `border` inset, `rounded-md`, 6
 
 | Element | Value |
 |---|---|
-| Open | Expand, F, or a grid tile. |
+| Open | Expand, F, a grid tile, or a press on an inline image. Images never download or open a tab from the message; Download lives in the header. |
 | Stage | Whole window, black in both themes. Video fits within 64px sides and 57px top and bottom. |
 | Header | 48px, `panel`, `border` rule. Name 13 / 20 medium `ink`, meta 12 / 16 `ink-subtle`. Right: count 12 / 16 `ink-faint`, Go to message (`quiet`), Download, Open in Slack, Close (28px). 84px left padding clears the macOS window controls in Electron; 20px on the web. |
 | Previous and next | 36px `rounded-full` `media-scrim`, `ring-edge`, 14px from the edges, vertically centred. Only with several items, hidden at the ends. ← → move between items unless the player has focus. |
@@ -154,7 +154,6 @@ Gaps (Parked on the boards or below):
 - **HLS.** Slack sends `hls` and `hls_embed`. Delivery belongs to the "Speed up video and media loading in chat" session; the player only needs a `src`, so moving to HLS does not touch the skin.
 - **Picture in picture.** Not drawn; `disablePictureInPicture` is set until it is.
 - **Open in Slack without a message.** Hidden when the player has no message (file preview uses View message instead).
-- **Grid of images only.** Unchanged: those tiles still open the file. Grids with a video open the lightbox for every tile.
 
 ## Slack parity
 

@@ -1,0 +1,90 @@
+import { expect, type Page, test } from "@playwright/test";
+import { expectHydrated } from "../hydration";
+
+const SCENE = "/dev/chat?state=types&conversation=chcv_c0types";
+
+const SINGLE = "Final pricing hero:";
+const GRID = "And the exploration rounds:";
+
+const openScene = async (page: Page) => {
+  await page.goto(SCENE);
+  await expectHydrated(
+    message(page, SINGLE).getByRole("button", {
+      name: "Open pricing-hero.png",
+    }),
+    60_000
+  );
+};
+
+const message = (page: Page, text: string) =>
+  page.locator("[data-message]", { hasText: text }).first();
+
+const openImage = async (page: Page, text: string, name: string) => {
+  const row = message(page, text);
+  await row.scrollIntoViewIfNeeded();
+  const escapes: string[] = [];
+  page.on("download", (download) => escapes.push(download.url()));
+  page.on("popup", (popup) => escapes.push(popup.url()));
+  await row
+    .getByRole("button", { name: `Open ${name}` })
+    .first()
+    .click();
+  const lightbox = page.locator("[data-lightbox]");
+  await expect(lightbox).toBeVisible();
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(name);
+  expect(escapes).toEqual([]);
+  return lightbox;
+};
+
+test("a single image opens in the lightbox instead of downloading", async ({
+  page,
+}) => {
+  await openScene(page);
+  const lightbox = await openImage(page, SINGLE, "pricing-hero.png");
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
+    "pricing-hero.png"
+  );
+  const media = lightbox.locator("[data-lightbox-media] img");
+  await expect(media).toBeVisible();
+  await expect(lightbox.locator("[data-lightbox-step]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
+});
+
+test("pressing the image keeps the lightbox; pressing outside it closes", async ({
+  page,
+}) => {
+  await openScene(page);
+  const lightbox = await openImage(page, SINGLE, "pricing-hero.png");
+  await lightbox.locator("[data-lightbox-media]").click();
+  await expect(lightbox).toBeVisible();
+  await lightbox.locator("[data-lightbox-header]").click({
+    position: { x: 300, y: 10 },
+  });
+  await expect(lightbox).toBeVisible();
+  await lightbox
+    .locator("[data-lightbox-stage]")
+    .click({ position: { x: 8, y: 8 } });
+  await expect(lightbox).toHaveCount(0);
+  await expect(message(page, SINGLE)).toBeVisible();
+});
+
+test("an image-only grid opens the lightbox at the pressed tile and steps", async ({
+  page,
+}) => {
+  await openScene(page);
+  const row = message(page, GRID);
+  await row.scrollIntoViewIfNeeded();
+  await row
+    .getByRole("button", { name: "Open exploration-round-2.png" })
+    .click();
+  const lightbox = page.locator("[data-lightbox]");
+  const header = lightbox.locator("[data-lightbox-header]");
+  await expect(header).toContainText("exploration-round-2.png");
+  await expect(header).toContainText("2 of 6");
+  await page.keyboard.press("ArrowLeft");
+  await expect(header).toContainText("exploration-round-1.png");
+  await expect(header).toContainText("1 of 6");
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
+});

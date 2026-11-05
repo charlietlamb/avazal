@@ -24,7 +24,7 @@ export function ImageGrid({
   onOpen,
 }: {
   readonly files: readonly ChatFile[];
-  readonly onOpen?: (index: number) => void;
+  readonly onOpen: (index: number) => void;
 }) {
   const tiles = files.slice(0, MAX_TILES);
   const hidden = files.length - tiles.length;
@@ -38,8 +38,8 @@ export function ImageGrid({
               +{hidden}
             </span>
           ) : null;
-        const open = onOpen === undefined ? undefined : () => onOpen(index);
-        return isVideoFile(file) && open !== undefined ? (
+        const open = () => onOpen(index);
+        return isVideoFile(file) ? (
           <VideoTile
             className={className}
             file={file}
