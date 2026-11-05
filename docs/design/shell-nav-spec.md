@@ -277,7 +277,7 @@ What each board reads and writes. Routes are in `packages/schema/src/chat-api.ts
 | R08 ⌘K | Conversations from the sidebar page; recent places are local; "Search messages for …" opens `GET /v1/chat/search`. | Actions run their own routes (pause → `me/dnd`, new message → `POST …/dms`). |
 | R09 toasts | Local only. | Retry re-runs the failed call. |
 
-Gaps: R08 does not draw the app filters with recent places; Files home and settings places moved out of the Email filter on 5 November 2026 (board R08 needs a filtered Recent group drawn).
+Gaps: R08 does not draw the app filters with recent places; Files home and settings places moved out of the Email filter on 5 November 2026 (board R08 needs a filtered Recent group drawn). A failed workspace switch in the account menu (R02) stays on the current workspace and shows the shared error toast for its cause, with Try again; R09 needs it drawn.
 
 ## Known follow-ups for phase 2
 

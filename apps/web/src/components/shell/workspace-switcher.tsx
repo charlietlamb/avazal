@@ -7,13 +7,8 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
 import { OrganizationLogo } from "@/components/shell/organization-logo";
+import { startSwitchWorkspace } from "@/errors/show-error-toast";
 import { authClient } from "@/lib/auth-client";
-import { switchWorkspace } from "@/lib/auth-session-actions";
-
-const switchTo = (organizationId: string) =>
-  switchWorkspace(organizationId).catch((error: unknown) =>
-    console.error("Workspace switch failed", error)
-  );
 
 export function WorkspaceSwitcher() {
   const organizations = authClient.useListOrganizations().data ?? [];
@@ -31,7 +26,7 @@ export function WorkspaceSwitcher() {
             key={organization.id}
             onClick={() => {
               if (organization.id !== activeId) {
-                switchTo(organization.id);
+                startSwitchWorkspace(organization.id);
               }
             }}
           >
