@@ -4,6 +4,8 @@ import { chatLater, chatMembership, chatMessage } from "@avazal/db/schema";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
+  type ConversationId,
+  type ExternalId,
   toConversationId,
   toExternalId,
 } from "@avazal/schema/chat/ids";
@@ -17,7 +19,7 @@ import type {
   SaveLaterRequest,
 } from "@avazal/schema/chat/messages/saved";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, not, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { messageKey } from "../../domain/messages/message-key";
 import { keyed } from "../db/keyed";
@@ -84,10 +86,19 @@ const itemFromRow = (
   conversationId: toConversationId(row.conversationId),
   messageId: toExternalId(row.messageId),
   state: row.state,
+  source: row.source,
   remindAt: row.remindAt,
   savedAt: row.savedAt,
   message: messages.get(messageKey(row.conversationId, row.messageId)) ?? null,
 });
+
+export interface SlackLaterRow {
+  readonly conversationId: ConversationId;
+  readonly messageId: ExternalId;
+  readonly remindAt: Date | null;
+  readonly savedAt: Date;
+  readonly state: LaterState;
+}
 
 export interface ChatLaterShape {
   readonly list: (
@@ -99,6 +110,14 @@ export interface ChatLaterShape {
     session: Session,
     key: LaterKey
   ) => Effect.Effect<Option.Option<void>>;
+  /* Replaces every Slack-owned item for the account; Avazal-only items are untouched. */
+  readonly replaceSlack: (
+    owner: {
+      readonly accountId: ChatAccountId;
+      readonly organizationId: string;
+    },
+    items: readonly SlackLaterRow[]
+  ) => Effect.Effect<{ readonly removed: number }>;
   readonly save: (
     session: Session,
     request: SaveLaterRequest
@@ -199,6 +218,7 @@ export const ChatLaterLive = Layer.effect(
               messageId: request.messageId,
               organizationId: session.organizationId,
               state: request.state ?? "in_progress",
+              source: request.source ?? "avazal",
               remindAt: request.remindAt ?? null,
               savedAt: now,
               updatedAt: now,
@@ -211,6 +231,9 @@ export const ChatLaterLive = Layer.effect(
               ],
               set: {
                 updatedAt: now,
+                ...(request.source === undefined
+                  ? {}
+                  : { source: request.source }),
                 ...(request.state === undefined
                   ? {}
                   : { state: request.state }),
@@ -260,6 +283,79 @@ export const ChatLaterLive = Layer.effect(
         })
       );
 
-    return ChatLater.of({ list, save, remove });
+    const replaceSlack = (
+      owner: {
+        readonly accountId: ChatAccountId;
+        readonly organizationId: string;
+      },
+      items: readonly SlackLaterRow[]
+    ) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        return yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            if (items.length > 0) {
+              await tx
+                .insert(chatLater)
+                .values(
+                  items.map((item) => ({
+                    accountId: owner.accountId,
+                    organizationId: owner.organizationId,
+                    conversationId: item.conversationId,
+                    messageId: item.messageId,
+                    state: item.state,
+                    source: "slack" as const,
+                    remindAt: item.remindAt,
+                    savedAt: item.savedAt,
+                    updatedAt: now,
+                  }))
+                )
+                .onConflictDoUpdate({
+                  target: [
+                    chatLater.accountId,
+                    chatLater.conversationId,
+                    chatLater.messageId,
+                  ],
+                  set: {
+                    state: sql`excluded.state`,
+                    source: sql`excluded.source`,
+                    remindAt: sql`excluded.remind_at`,
+                    savedAt: sql`excluded.saved_at`,
+                    updatedAt: now,
+                  },
+                });
+            }
+            const kept = items.map((item) => [
+              item.conversationId,
+              item.messageId,
+            ]);
+            const removed = await tx
+              .delete(chatLater)
+              .where(
+                and(
+                  eq(chatLater.accountId, owner.accountId),
+                  eq(chatLater.source, "slack"),
+                  ...(kept.length === 0
+                    ? []
+                    : [
+                        not(
+                          keyed(
+                            [chatLater.conversationId, chatLater.messageId],
+                            kept
+                          )
+                        ),
+                      ])
+                )
+              )
+              .returning({ messageId: chatLater.messageId });
+            return { removed: removed.length };
+          })
+        );
+      }).pipe(
+        Effect.withSpan("ChatLater.replaceSlack"),
+        Effect.annotateLogs({ count: items.length })
+      );
+
+    return ChatLater.of({ list, save, remove, replaceSlack });
   })
 );

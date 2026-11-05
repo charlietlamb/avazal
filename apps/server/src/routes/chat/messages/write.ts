@@ -1,6 +1,7 @@
 import { ChatMessageImport } from "@avazal/chat-sync/services/imports/chat-message-import";
 import { ChatMessageImportPlan } from "@avazal/chat-sync/services/imports/chat-message-import-plan";
 import { ChatSidebarImport } from "@avazal/chat-sync/services/imports/chat-sidebar-import";
+import { ChatSlackSaved } from "@avazal/chat-sync/services/imports/chat-slack-saved";
 import { ChatFeaturedWorkflows } from "@avazal/chat-sync/services/surfaces/chat-featured-workflows";
 import { ChatFollowedThreads } from "@avazal/chat-sync/services/surfaces/chat-followed-threads";
 import { ChatSidebarEdits } from "@avazal/chat-sync/services/writes/chat-sidebar-edits";
@@ -26,6 +27,7 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
       const writes = yield* ChatWrites;
       const featured = yield* ChatFeaturedWorkflows;
       const followed = yield* ChatFollowedThreads;
+      const slackSaved = yield* ChatSlackSaved;
       const sidebarImport = yield* ChatSidebarImport;
       const sidebarEdits = yield* ChatSidebarEdits;
       const messageImport = yield* ChatMessageImport;
@@ -160,6 +162,14 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
             followed.importSnapshot(member, path.workspaceId, payload)
           ).pipe(
             answered("ChatWriteApi.importFollowedThreads"),
+            Effect.annotateLogs(path)
+          )
+        )
+        .handle("importSlackSaved", ({ path, payload }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            slackSaved.importSnapshot(member, path.workspaceId, payload)
+          ).pipe(
+            answered("ChatWriteApi.importSlackSaved"),
             Effect.annotateLogs(path)
           )
         )

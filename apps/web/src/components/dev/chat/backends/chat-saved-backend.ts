@@ -121,6 +121,7 @@ const later = (
           conversationId: message.conversationId,
           messageId: message.id,
           state,
+          source: "avazal",
           remindAt,
           savedAt: clock.minutesAgo(savedMinutesAgo),
           message,
@@ -207,6 +208,7 @@ export const createFixtureSavedBackend = (
         conversationId: body.conversationId,
         messageId: body.messageId,
         state: body.state ?? previous?.state ?? "in_progress",
+        source: previous?.source ?? "avazal",
         remindAt:
           body.remindAt === undefined
             ? (previous?.remindAt ?? null)

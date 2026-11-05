@@ -32,14 +32,20 @@ export type AiAssistantStatus = typeof AiAssistantStatus.Type;
 
 const Goodbye = Schema.Struct({ type: Schema.Literal("goodbye") });
 
-/* Mute and follow changes made anywhere refresh the snapshots straight away. */
+/* Mute, follow and saved changes made anywhere refresh the snapshots straight away. */
 const StateChanged = Schema.Union(
   Schema.Struct({
     type: Schema.Literal("pref_change"),
     name: Schema.Literal("all_notifications_prefs"),
   }),
   Schema.Struct({
-    type: Schema.Literal("thread_subscribed", "thread_unsubscribed"),
+    type: Schema.Literal(
+      "thread_subscribed",
+      "thread_unsubscribed",
+      "saved_added",
+      "saved_updated",
+      "saved_deleted"
+    ),
   })
 );
 

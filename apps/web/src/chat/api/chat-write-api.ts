@@ -5,8 +5,8 @@ import {
   ScheduledMessage,
   ScheduleMessageRequest,
   type SendMessageRequest,
-  UploadedFile,
 } from "@avazal/schema/chat/api/write";
+import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type {
   ChatWorkspaceId,
   ConversationId,

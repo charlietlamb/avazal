@@ -1,5 +1,5 @@
 import type { MessagePage, ThreadPage } from "@avazal/schema/chat/api/read";
-import type { UploadedFile } from "@avazal/schema/chat/api/write";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import {
   type ChatWorkspaceId,
   type ConversationId,

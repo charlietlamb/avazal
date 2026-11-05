@@ -2,7 +2,6 @@ import type { TypingRequest } from "@avazal/schema/chat/api/realtime";
 import type {
   RecordSentRequest,
   ScheduledMessage,
-  UploadedFile,
 } from "@avazal/schema/chat/api/write";
 import type {
   ChatWorkspaceId,
@@ -10,6 +9,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { createContext, use, useSyncExternalStore } from "react";
 import {

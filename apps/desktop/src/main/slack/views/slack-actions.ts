@@ -9,6 +9,7 @@ import { sessionTeam } from "../session/session-team";
 import { failureOf } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
 import { mutedIn, NotificationPrefs } from "./slack-notification-prefs";
+import { savedState, WireSaved } from "./slack-saved";
 
 const NotificationsSet = Schema.Struct({
   all_notifications_prefs: NotificationPrefs,
@@ -23,6 +24,8 @@ const RootState = Schema.Struct({
   ),
 });
 
+const SavedItem = Schema.Struct({ item: WireSaved });
+
 const DONE: SlackActionOutcome = { _tag: "Done" };
 const notDone = (reason: string): SlackActionOutcome => ({
   _tag: "NotDone",
@@ -32,9 +35,18 @@ const UNCONFIRMED: SlackActionOutcome = {
   _tag: "Unknown",
   reason: "Slack didn't confirm the change",
 };
+const confirmed = (matches: boolean) => (matches ? DONE : UNCONFIRMED);
 
 type SetMuted = Extract<SlackActionRequest, { _tag: "SetMuted" }>;
 type SetFollowing = Extract<SlackActionRequest, { _tag: "SetFollowing" }>;
+type SetSaved = Extract<SlackActionRequest, { _tag: "SetSaved" }>;
+
+/* Slack keeps archived on top of completed, so leaving archived takes an unarchive first. */
+const MARKS = {
+  in_progress: ["unarchived", "uncompleted"],
+  completed: ["unarchived", "completed"],
+  archived: ["archived"],
+} as const;
 
 export class SlackActions extends Context.Tag("@avazal/desktop/SlackActions")<
   SlackActions,
@@ -103,6 +115,35 @@ export const SlackActionsLive = Layer.effect(
         return subscribed === request.following ? DONE : UNCONFIRMED;
       });
 
+    const setSaved = (teamId: string, request: SetSaved) => {
+      const key = {
+        item_type: "message",
+        item_id: request.conversationId,
+        ts: request.messageId,
+      };
+      const update = (params: Record<string, string>) =>
+        Effect.map(
+          web.call(teamId, "saved.update", { ...key, ...params }, SavedItem),
+          ({ item }) => item
+        );
+      return Match.valueTags(request.change, {
+        Add: () =>
+          Effect.as(web.call(teamId, "saved.add", key, SavedItem), DONE),
+        Remove: () =>
+          Effect.as(web.call(teamId, "saved.delete", key, Acknowledged), DONE),
+        Move: ({ state }) =>
+          Effect.reduce(MARKS[state], state, (_, mark) =>
+            Effect.map(update({ mark }), savedState)
+          ).pipe(Effect.map((after) => confirmed(after === state))),
+        Remind: ({ at }) => {
+          const due = at === null ? 0 : Math.floor(at.getTime() / 1000);
+          return Effect.map(update({ date_due: String(due) }), (item) =>
+            confirmed(item.date_due === due)
+          );
+        },
+      });
+    };
+
     const run = (request: SlackActionRequest) =>
       sessionTeam(web, api, request.workspaceId).pipe(
         Effect.matchEffect({
@@ -111,6 +152,7 @@ export const SlackActionsLive = Layer.effect(
             Match.valueTags(request, {
               SetMuted: (muted) => setMuted(teamId, muted),
               SetFollowing: (following) => setFollowing(teamId, following),
+              SetSaved: (saved) => setSaved(teamId, saved),
             }).pipe(
               Effect.catchAll((error) => {
                 const { definite, reason } = failureOf(error);

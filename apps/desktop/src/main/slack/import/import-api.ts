@@ -12,6 +12,10 @@ import {
   MessageImported,
 } from "@avazal/schema/chat/messages/import";
 import {
+  SlackSavedImported,
+  SlackSavedSnapshot,
+} from "@avazal/schema/chat/messages/slack-saved";
+import {
   FollowedThreadsImported,
   FollowedThreadsSnapshot,
 } from "@avazal/schema/chat/sidebar/followed-threads";
@@ -47,6 +51,10 @@ export class ImportApi extends Context.Tag("@avazal/desktop/ImportApi")<
       workspaceId: string,
       snapshot: typeof FollowedThreadsSnapshot.Encoded
     ) => Effect.Effect<FollowedThreadsImported, ImportApiError>;
+    readonly importSaved: (
+      workspaceId: string,
+      snapshot: SlackSavedSnapshot
+    ) => Effect.Effect<SlackSavedImported, ImportApiError>;
     readonly importSidebar: (
       workspaceId: string,
       snapshot: typeof SlackSidebarSnapshot.Encoded
@@ -159,6 +167,19 @@ export const makeImportApi = ({
           )
         ),
         Effect.withSpan("ImportApi.importThreads")
+      );
+    },
+    importSaved: (workspaceId, snapshot) => {
+      const path = workspacePath(workspaceId, "slack-saved");
+      return jsonBody(path, SlackSavedSnapshot, snapshot).pipe(
+        Effect.flatMap((body) =>
+          call(
+            path,
+            send("PUT", body),
+            Schema.decodeUnknown(SlackSavedImported)
+          )
+        ),
+        Effect.withSpan("ImportApi.importSaved")
       );
     },
     importSidebar: (workspaceId, snapshot) => {

@@ -131,14 +131,19 @@ export const SlackLiveLayer = Layer.scoped(
           : Effect.void
       );
 
+    const resync = () => Effect.forkScoped(snapshots.syncNow);
+
     const report = (connection: SlackConnectionRef) =>
       Match.type<Exclude<LiveFrame, { type: "goodbye" }>>().pipe(
         Match.discriminatorsExhaustive("type")({
           user_typing: (event) => reportTyping(connection, event),
           ai_assistant_status: (event) => reportAgentStatus(connection, event),
-          pref_change: () => Effect.forkScoped(snapshots.syncNow),
-          thread_subscribed: () => Effect.forkScoped(snapshots.syncNow),
-          thread_unsubscribed: () => Effect.forkScoped(snapshots.syncNow),
+          pref_change: resync,
+          thread_subscribed: resync,
+          thread_unsubscribed: resync,
+          saved_added: resync,
+          saved_updated: resync,
+          saved_deleted: resync,
         })
       );
 

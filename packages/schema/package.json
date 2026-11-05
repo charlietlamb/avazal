@@ -37,6 +37,8 @@
     "./chat/messages/message": "./src/chat/messages/message.ts",
     "./chat/messages/rich-text": "./src/chat/messages/rich-text.ts",
     "./chat/messages/saved": "./src/chat/messages/saved.ts",
+    "./chat/messages/slack-saved": "./src/chat/messages/slack-saved.ts",
+    "./chat/messages/uploaded-file": "./src/chat/messages/uploaded-file.ts",
     "./chat/notices/feed": "./src/chat/notices/feed.ts",
     "./chat/notices/notice": "./src/chat/notices/notice.ts",
     "./chat/operations/operation-result": "./src/chat/operations/operation-result.ts",

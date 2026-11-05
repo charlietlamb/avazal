@@ -101,6 +101,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_later.conversation_id": ID,
   "chat_later.message_id": ID,
   "chat_later.organization_id": ID,
+  "chat_later.source": ENUM,
   "chat_later.state": ENUM,
   "chat_scheduled_metadata.account_id": ID,
   "chat_scheduled_metadata.scheduled_id": "Slack scheduled message id",

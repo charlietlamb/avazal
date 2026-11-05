@@ -7,7 +7,10 @@ import type {
   LaterState,
 } from "@avazal/schema/chat/messages/saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { runSlackAction } from "@/chat/channels/slack-action";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { conversationWithId } from "@/chat/directory/chat-directory";
 import {
   applyLater,
   findLater,
@@ -16,20 +19,22 @@ import {
   type LaterPages,
   type LaterPatch,
 } from "@/chat/later/later-cache";
+import { type LaterRequest, slackSavedChanges } from "@/chat/later/later-slack";
 import { messageKeyOf } from "@/chat/messages/message-key";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { laterQuery } from "@/chat/saved/saved-queries";
 import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 
-type LaterRequest =
-  | { readonly kind: "save"; readonly message: ChatMessage }
-  | { readonly kind: "set"; readonly key: LaterKey; readonly patch: LaterPatch }
-  | { readonly kind: "remove"; readonly key: LaterKey };
+const SLACK_ONLY_ON_DESKTOP =
+  "Open the Avazal desktop app to change items saved in Slack";
 
 export function useLater(workspaceId: ChatWorkspaceId | null) {
   const backend = useSavedBackend();
   const queryClient = useQueryClient();
+  const { conversations } = useChatDirectory();
+  const session = useSlackSession();
   useQuery(laterQuery(workspaceId, "in_progress", backend));
   const keyFor = (state: LaterState) => chatKeys.later(workspaceId, state);
 
@@ -54,15 +59,54 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
     }
   };
 
+  const ownerOf = (key: LaterKey) =>
+    findLater(Object.values(pages()), key)?.source ?? null;
+
   const changeOf = (request: LaterRequest): LaterChange =>
     request.kind === "save"
       ? { kind: "save", message: request.message, savedAt: new Date() }
       : request;
 
+  const keyOfRequest = (request: LaterRequest): LaterKey =>
+    request.kind === "save" ? messageKeyOf(request.message) : request.key;
+
+  /* Slack goes first: if it refuses, Avazal stays unchanged and the patch rolls back. */
+  const writeSlack = async (request: LaterRequest) => {
+    const key = keyOfRequest(request);
+    const changes = slackSavedChanges(request);
+    if (changes.length === 0) {
+      return false;
+    }
+    if (session === null) {
+      if (request.kind !== "save" && request.owner === "slack") {
+        throw new Error(SLACK_ONLY_ON_DESKTOP);
+      }
+      return false;
+    }
+    const conversation = conversationWithId(conversations, key.conversationId);
+    if (conversation === undefined) {
+      throw new Error("This conversation isn't synced from Slack");
+    }
+    for (const change of changes) {
+      await runSlackAction(session.call, {
+        _tag: "SetSaved",
+        workspaceId: session.workspaceId,
+        conversationId: conversation.externalId,
+        messageId: key.messageId,
+        change,
+      });
+    }
+    return true;
+  };
+
   const run = async (request: LaterRequest) => {
+    const inSlack = await writeSlack(request);
     switch (request.kind) {
       case "save":
-        return backend.saveLater(messageKeyOf(request.message));
+        return backend.saveLater({
+          ...messageKeyOf(request.message),
+          ...(inSlack ? { source: "slack" as const } : {}),
+        });
       case "set":
         return backend.saveLater({ ...request.key, ...request.patch });
       default:
@@ -83,7 +127,11 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
     ...optimistic,
     onError: (error, request, snapshot) => {
       optimistic.onError(error, request, snapshot);
-      showChatFailure("chat-later", "Couldn't update Later");
+      showChatFailure(
+        "chat-later",
+        "Couldn't update Later",
+        error instanceof Error ? error.message : ""
+      );
     },
     onSuccess: (item) => {
       if (item !== null) {
@@ -97,7 +145,8 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
       findLater(Object.values(pages()), messageKeyOf(message)) !== undefined,
     save: (message: ChatMessage) => mutation.mutate({ kind: "save", message }),
     set: (key: LaterKey, patch: LaterPatch) =>
-      mutation.mutate({ kind: "set", key, patch }),
-    remove: (key: LaterKey) => mutation.mutate({ kind: "remove", key }),
+      mutation.mutate({ kind: "set", key, owner: ownerOf(key), patch }),
+    remove: (key: LaterKey) =>
+      mutation.mutate({ kind: "remove", key, owner: ownerOf(key) }),
   };
 }

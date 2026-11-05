@@ -1,4 +1,4 @@
-import type { UploadedFile } from "@avazal/schema/chat/api/write";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import { isBlankRichText } from "@avazal/schema/chat/messages/rich-text";
 import type {

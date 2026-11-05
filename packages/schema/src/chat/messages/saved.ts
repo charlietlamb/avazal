@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { UploadedFile } from "../api/write";
+import { UploadedFile } from "./uploaded-file";
 import { Member } from "../chat";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "../ids";
 import { ChatMessage } from "./message";
@@ -41,6 +41,10 @@ export const LaterState = Schema.Literal(
   "completed"
 );
 export type LaterState = typeof LaterState.Type;
+
+/* Slack items are owned by Slack and written back through the desktop app. */
+export const LaterSource = Schema.Literal("avazal", "slack");
+export type LaterSource = typeof LaterSource.Type;
 
 export const LaterKey = Schema.Struct({
   conversationId: ConversationId,
@@ -86,6 +90,7 @@ export const isActivityDone = (done: DoneIndex, key: DoneRef, at: Date) => {
 export const LaterItem = Schema.Struct({
   ...LaterKey.fields,
   state: LaterState,
+  source: LaterSource,
   remindAt: Schema.NullOr(Schema.Date),
   savedAt: Schema.Date,
   message: Schema.NullOr(ChatMessage),
@@ -113,6 +118,7 @@ export const LaterQuery = Schema.Struct({
 
 export const SaveLaterRequest = Schema.Struct({
   ...LaterKey.fields,
+  source: Schema.optional(LaterSource),
   state: Schema.optional(LaterState),
   remindAt: Schema.optional(Schema.NullOr(Schema.Date)),
 });

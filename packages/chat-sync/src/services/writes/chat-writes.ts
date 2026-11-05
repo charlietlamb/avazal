@@ -10,7 +10,6 @@ import type {
   ScheduledMessage,
   ScheduleMessageRequest,
   SendMessageRequest,
-  UploadedFile,
 } from "@avazal/schema/chat/api/write";
 import {
   type ChatWorkspaceId,
@@ -19,6 +18,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import type { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { CLOCK_SKEW } from "../../domain/message-trust";

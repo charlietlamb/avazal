@@ -8,6 +8,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { queryFailure } from "@/chat/data/query-failure";
 import { membersById } from "@/chat/directory/chat-directory";
 import { useLater } from "@/chat/later/use-later";
@@ -70,6 +71,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
   const scene = useSavedScene();
   const { preferences } = useChatPreferences();
   const later = useLater(workspaceId);
+  const syncsWithSlack = useSlackSession() !== null;
   const query = useQuery(laterQuery(workspaceId, state, backend));
   const page = query.data ?? PLACEHOLDER_LATER;
   const loading = query.data === undefined;
@@ -91,7 +93,7 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
           <HomeTabBar
             aside={
               <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
-                Only in Avazal
+                {syncsWithSlack ? "Syncs with Slack" : "Only in Avazal"}
               </span>
             }
             label="Later"
@@ -123,8 +125,9 @@ export function LaterScreen({ state }: { readonly state: LaterState }) {
           <List.Footnote>
             <InfoIcon />
             <List.FootnoteText>
-              Saved items and reminders live in Avazal. Things you saved or set
-              reminders on elsewhere won't show up here.
+              {syncsWithSlack
+                ? "Saved items and reminders sync with Slack while the desktop app is signed in."
+                : "Saved items and reminders live in Avazal. Things you saved or set reminders on elsewhere won't show up here."}
             </List.FootnoteText>
           </List.Footnote>
         }

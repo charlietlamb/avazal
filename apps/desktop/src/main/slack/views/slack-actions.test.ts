@@ -11,17 +11,27 @@ import {
 } from "effect";
 import { slackPacerLayer } from "../transport/pacer";
 import { SlackActions, SlackActionsLive } from "./slack-actions";
-import { makeFakeServer, makeFakeSlack, ts } from "../slack-fake";
 import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
+import {
+  type FakeSaved,
+  makeFakeServer,
+  makeFakeSlack,
+  ts,
+} from "../slack-fake";
 import { SlackWebLive } from "../transport/web-api";
 
 const ROOT = ts(1);
 const QUIET = ts(2);
 
 const setup = (
-  options: { readonly memberId?: string; readonly signedOut?: boolean } = {}
+  options: {
+    readonly memberId?: string;
+    readonly saved?: readonly FakeSaved[];
+    readonly signedOut?: boolean;
+  } = {}
 ) => {
   const slack = makeFakeSlack({
+    saved: options.saved ?? [],
     channels: [
       {
         id: "C1",
@@ -72,6 +82,7 @@ const setup = (
     slack.calls.filter(
       (call) =>
         call.method === "users.prefs.setNotifications" ||
+        (call.method.startsWith("saved.") && call.method !== "saved.list") ||
         call.method.startsWith("subscriptions.thread.")
     );
   return { slack, run, writes, syncs: () => syncs };
@@ -91,6 +102,28 @@ const follow = (rootId: string, following: boolean): SlackActionRequest => ({
   rootId: rootId as never,
   following,
 });
+
+const savedChange = (
+  change: Extract<SlackActionRequest, { _tag: "SetSaved" }>["change"],
+  messageId = ROOT
+): SlackActionRequest => ({
+  _tag: "SetSaved",
+  workspaceId: "chws_1",
+  conversationId: "C1" as never,
+  messageId: messageId as never,
+  change,
+});
+
+const savedOf = (slack: ReturnType<typeof setup>["slack"]) => {
+  const item = slack.saved.get(`C1:${ROOT}`);
+  return (
+    item && {
+      archived: item.archived,
+      completed: item.completedAt > 0,
+      due: item.due,
+    }
+  );
+};
 
 describe("SlackActions", () => {
   test("mutes and unmutes a channel, confirmed by Slack's answer, then refreshes snapshots", async () => {
@@ -137,5 +170,78 @@ describe("SlackActions", () => {
       ...someoneElse.writes(),
       ...elsewhere.writes(),
     ]).toEqual([]);
+  });
+
+  test("saves, moves through every state and removes, matching Slack's flags", async () => {
+    const { slack, run, syncs } = setup();
+    expect(await run(savedChange({ _tag: "Add" }))).toEqual({ _tag: "Done" });
+    expect(await run(savedChange({ _tag: "Add" }))).toEqual({ _tag: "Done" });
+    const trail: unknown[] = [savedOf(slack)];
+    for (const state of [
+      "completed",
+      "archived",
+      "completed",
+      "in_progress",
+      "archived",
+      "in_progress",
+    ] as const) {
+      expect(await run(savedChange({ _tag: "Move", state }))).toEqual({
+        _tag: "Done",
+      });
+      trail.push(savedOf(slack));
+    }
+    expect(trail).toEqual([
+      { archived: false, completed: false, due: 0 },
+      { archived: false, completed: true, due: 0 },
+      { archived: true, completed: true, due: 1 },
+      { archived: false, completed: true, due: 0 },
+      { archived: false, completed: false, due: 0 },
+      { archived: true, completed: false, due: 1 },
+      { archived: false, completed: false, due: 0 },
+    ]);
+    expect(await run(savedChange({ _tag: "Remove" }))).toEqual({
+      _tag: "Done",
+    });
+    expect(await run(savedChange({ _tag: "Remove" }))).toEqual({
+      _tag: "Done",
+    });
+    expect(slack.saved.size).toBe(0);
+    expect(syncs()).toBe(10);
+  });
+
+  test("sets and clears a reminder to the second", async () => {
+    const { slack, run } = setup();
+    await run(savedChange({ _tag: "Add" }));
+    const at = new Date(1_900_000_000_500);
+    expect(await run(savedChange({ _tag: "Remind", at }))).toEqual({
+      _tag: "Done",
+    });
+    expect(savedOf(slack)?.due).toBe(1_900_000_000);
+    expect(await run(savedChange({ _tag: "Remind", at: null }))).toEqual({
+      _tag: "Done",
+    });
+    expect(savedOf(slack)?.due).toBe(0);
+  });
+
+  test("a change to an item Slack no longer has is not done", async () => {
+    const { run, syncs } = setup();
+    expect(
+      await run(savedChange({ _tag: "Move", state: "completed" }))
+    ).toEqual({ _tag: "NotDone", reason: "saved_not_found" });
+    expect(await run(savedChange({ _tag: "Remind", at: null }))).toEqual({
+      _tag: "NotDone",
+      reason: "saved_not_found",
+    });
+    expect(syncs()).toBe(0);
+  });
+
+  test("never saves without a session or as someone else", async () => {
+    const signedOut = setup({ signedOut: true });
+    const someoneElse = setup({ memberId: "U0SOMEONE_ELSE" });
+    expect([
+      (await signedOut.run(savedChange({ _tag: "Add" })))._tag,
+      (await someoneElse.run(savedChange({ _tag: "Add" })))._tag,
+    ]).toEqual(["NotDone", "NotDone"]);
+    expect([...signedOut.writes(), ...someoneElse.writes()]).toEqual([]);
   });
 });

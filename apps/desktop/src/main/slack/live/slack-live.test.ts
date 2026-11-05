@@ -308,10 +308,12 @@ describe("slack live connection", () => {
         });
         yield* gateway.push({ type: "thread_subscribed", subscription: {} });
         yield* gateway.push({ type: "thread_unsubscribed", subscription: {} });
+        yield* gateway.push({ type: "saved_added", saved: {}, counts: {} });
+        yield* gateway.push({ type: "saved_deleted", saved: {}, counts: {} });
         yield* gateway.push({ type: "pref_change", name: "theme" });
         yield* settle;
       })
     );
-    expect(syncs()).toBe(3);
+    expect(syncs()).toBe(5);
   });
 });

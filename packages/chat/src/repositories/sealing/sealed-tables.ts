@@ -16,10 +16,8 @@ import {
   chatWorkspace,
   memberSettings,
 } from "@avazal/db/schema";
-import {
-  ScheduleMessageRequest,
-  UploadedFile,
-} from "@avazal/schema/chat/api/write";
+import { ScheduleMessageRequest } from "@avazal/schema/chat/api/write";
+import { UploadedFile } from "@avazal/schema/chat/messages/uploaded-file";
 import {
   AvatarImage,
   ConversationProperties,

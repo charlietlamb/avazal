@@ -8,10 +8,12 @@ import type { ReactElement } from "react";
 
 export function MessageBarTooltip({
   children,
+  hint,
   label,
   shortcut,
 }: {
   readonly children: ReactElement;
+  readonly hint?: string;
   readonly label: string;
   readonly shortcut?: string;
 }) {
@@ -19,7 +21,14 @@ export function MessageBarTooltip({
     <Tooltip>
       <TooltipTrigger render={children} />
       <TooltipContent>
-        {label}
+        {hint === undefined ? (
+          label
+        ) : (
+          <span className="flex flex-col items-start gap-0.5">
+            <span>{label}</span>
+            <span className="text-2xs text-ink-faint">{hint}</span>
+          </span>
+        )}
         {shortcut === undefined ? null : <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>

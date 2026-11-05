@@ -19,6 +19,8 @@ import {
 } from "../messages/import";
 import { ChatMessage } from "../messages/message";
 import { RichText } from "../messages/rich-text";
+import { SlackSavedImported, SlackSavedSnapshot } from "../messages/slack-saved";
+import { UploadedFile } from "../messages/uploaded-file";
 import { OperationHeaders } from "../operations/operation-result";
 import { SidebarEdit } from "../sidebar/edits";
 import {
@@ -69,14 +71,6 @@ export const ScheduledMessage = Schema.Struct({
   content: RichText,
 });
 export type ScheduledMessage = typeof ScheduledMessage.Type;
-
-export const UploadedFile = Schema.Struct({
-  fileId: ExternalId,
-  name: Schema.String,
-  mimeType: Schema.String,
-  size: Schema.NonNegativeInt,
-});
-export type UploadedFile = typeof UploadedFile.Type;
 
 export const FileUploadRequest = HttpApiSchema.MultipartStream(
   Schema.Struct({
@@ -269,6 +263,17 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(FollowedThreadsSnapshot)
       .addSuccess(FollowedThreadsImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "importSlackSaved",
+      "/v1/chat/workspaces/:workspaceId/slack-saved"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SlackSavedSnapshot)
+      .addSuccess(SlackSavedImported)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

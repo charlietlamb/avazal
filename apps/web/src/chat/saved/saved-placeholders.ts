@@ -62,6 +62,7 @@ export const PLACEHOLDER_LATER: LaterPage = {
     conversationId: PLACEHOLDER_CONVERSATION,
     messageId: ExternalId.make(`placeholder-${index}`),
     state: "in_progress",
+    source: "avazal",
     remindAt: null,
     savedAt: AT,
     message: message(index),

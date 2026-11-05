@@ -9,6 +9,7 @@ import type {
   ImportPlanConversation,
   MessageImportBatch,
 } from "@avazal/schema/chat/messages/import";
+import type { SlackSavedSnapshot } from "@avazal/schema/chat/messages/slack-saved";
 import type { FollowedThreadsSnapshot } from "@avazal/schema/chat/sidebar/followed-threads";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
 import { Effect, Layer, Option } from "effect";
@@ -43,6 +44,16 @@ export interface FakeChannel {
   readonly unread?: boolean;
 }
 
+export interface FakeSaved {
+  archived: boolean;
+  readonly channel: string;
+  completedAt: number;
+  readonly createdAt: number;
+  due: number;
+  readonly ts: string;
+  readonly type?: string;
+}
+
 export type PostOutcome = "posted" | "response_lost" | "refused";
 
 export interface FakeSlackOptions {
@@ -56,6 +67,7 @@ export interface FakeSlackOptions {
   readonly postOutcomes?: readonly PostOutcome[];
   readonly prefs?: Readonly<Record<string, unknown>>;
   readonly rateLimitFirst?: number;
+  readonly saved?: readonly FakeSaved[];
   readonly sections?: readonly Readonly<Record<string, unknown>>[];
   readonly signedOut?: boolean;
   readonly stars?: readonly string[];
@@ -98,6 +110,12 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
   const posts: Record<string, string>[] = [];
   const muted = new Set<string>();
   const subscribed = new Set<string>();
+  const saved = new Map(
+    (options.saved ?? []).map((item) => [
+      `${item.channel}:${item.ts}`,
+      { ...item },
+    ])
+  );
   const threadOf = (params: Record<string, string>) =>
     channels.get(params.channel ?? "")?.threads?.[params.thread_ts ?? ""];
 
@@ -128,6 +146,96 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
       subscribed.delete(key);
     }
     return ok({});
+  };
+
+  const savedStateOf = (item: FakeSaved) => {
+    if (item.archived) {
+      return "archived";
+    }
+    return item.completedAt > 0 ? "completed" : "in_progress";
+  };
+  /* Mirrors Slack as probed: archived sits on top of completed, and archive sets date_due to 1. */
+  const savedWire = (item: FakeSaved) => ({
+    item_id: item.channel,
+    item_type: item.type ?? "message",
+    ts: item.ts,
+    state: savedStateOf(item),
+    is_archived: item.archived,
+    date_due: item.due,
+    date_created: item.createdAt,
+    date_completed: item.completedAt,
+  });
+  const savedKey = (params: Record<string, string>) =>
+    `${params.item_id}:${params.ts}`;
+  const savedAdd = (params: Record<string, string>) => {
+    if (!channels.has(params.item_id ?? "")) {
+      return slackError("channel_not_found");
+    }
+    const key = savedKey(params);
+    const item = saved.get(key) ?? {
+      channel: params.item_id ?? "",
+      ts: params.ts ?? "",
+      archived: false,
+      completedAt: 0,
+      createdAt: 1_800_000_000,
+      due: 0,
+    };
+    saved.set(key, item);
+    return ok({ item: savedWire(item) });
+  };
+  const savedUpdate = (params: Record<string, string>) => {
+    const item = saved.get(savedKey(params));
+    if (item === undefined) {
+      return slackError("saved_not_found");
+    }
+    switch (params.mark) {
+      case "archived":
+        item.archived = true;
+        item.due = 1;
+        break;
+      case "unarchived":
+        item.archived = false;
+        item.due = 0;
+        break;
+      case "completed":
+        item.completedAt = 1_800_000_100;
+        break;
+      case "uncompleted":
+        item.completedAt = 0;
+        break;
+      case undefined:
+        break;
+      default:
+        return slackError("invalid_arguments");
+    }
+    if (params.date_due !== undefined) {
+      item.due = Number(params.date_due);
+    }
+    return ok({ item: savedWire(item) });
+  };
+  const savedList = (params: Record<string, string>) => {
+    const inFilter = (item: FakeSaved) => {
+      switch (params.filter) {
+        case "completed":
+          return item.completedAt > 0;
+        case "archived":
+          return item.archived && item.completedAt === 0;
+        default:
+          return !item.archived && item.completedAt === 0;
+      }
+    };
+    const keys = [...saved.keys()].filter((key) => {
+      const item = saved.get(key);
+      return item !== undefined && inFilter(item);
+    });
+    const { page, cursor } = paged(keys, params);
+    return ok({
+      saved_items: page.flatMap((key) => {
+        const item = saved.get(key);
+        return item === undefined ? [] : [savedWire(item)];
+      }),
+      response_metadata: { next_cursor: cursor },
+    });
   };
 
   const postMessage = (params: Record<string, string>): SlackResponse => {
@@ -257,6 +365,15 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return subscribe(params, true);
       case "subscriptions.thread.remove":
         return subscribe(params, false);
+      case "saved.add":
+        return savedAdd(params);
+      case "saved.update":
+        return savedUpdate(params);
+      case "saved.delete":
+        saved.delete(savedKey(params));
+        return ok({});
+      case "saved.list":
+        return savedList(params);
       case "subscriptions.thread.getTimestamps":
         return ok({
           subscriptions: (options.followed ?? []).map((thread) => ({
@@ -292,6 +409,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     posts,
     muted,
     subscribed,
+    saved,
     transport,
     channel: (id: string) => channels.get(id),
     post: (id: string, messageTs: string) => {
@@ -394,6 +512,7 @@ export const makeFakeServer = (options: {
   const typingSeen: (typeof SlackTypingSeen.Encoded)[] = [];
   const threadSnapshots: (typeof FollowedThreadsSnapshot.Encoded)[] = [];
   const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
+  const savedSnapshots: SlackSavedSnapshot[] = [];
   const layer = Layer.succeed(
     ImportApi,
     ImportApi.of({
@@ -426,6 +545,15 @@ export const makeFakeServer = (options: {
         Effect.sync(() => {
           agentStatusSeen.push(seen);
         }),
+      importSaved: (_workspaceId, snapshot) => {
+        savedSnapshots.push(snapshot);
+        return Effect.succeed({
+          saved: snapshot.items.length,
+          removed: 0,
+          fetching: 0,
+          skipped: 0,
+        });
+      },
       typingSeen: (seen) =>
         Effect.sync(() => {
           typingSeen.push(seen);
@@ -448,6 +576,7 @@ export const makeFakeServer = (options: {
     threadSnapshots,
     sidebarSnapshots,
     agentStatusSeen,
+    savedSnapshots,
     typingSeen,
     layer,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),

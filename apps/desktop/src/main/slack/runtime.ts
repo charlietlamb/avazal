@@ -14,6 +14,7 @@ import { channelSectionsTask } from "./views/slack-channel-sections";
 import { followedThreadsTask } from "./views/slack-followed-threads";
 import { SlackListCommentsLive } from "./views/slack-list-comments";
 import { SlackListViewsLive } from "./views/slack-list-views";
+import { slackSavedTask } from "./views/slack-saved";
 import { SlackSendLive } from "./views/slack-send";
 
 const lookup = (run: () => Promise<string | null>) =>
@@ -49,6 +50,7 @@ export const makeSlackRuntime = (
   const snapshots = slackSnapshotSyncLayer([
     followedThreadsTask,
     channelSectionsTask,
+    slackSavedTask,
   ]);
   return ManagedRuntime.make(
     Layer.mergeAll(
