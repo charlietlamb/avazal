@@ -1,9 +1,9 @@
 import type { ChatData } from "@/chat/chat-data";
 import { EditComposer } from "@/components/chat/composer/edit-composer";
 import { EDITING_CONTENT } from "@/components/dev/chat-composer-scenes";
+import { pending } from "@/components/dev/settle";
 
 const IGNORE = () => undefined;
-const NEVER = () => new Promise<never>(IGNORE);
 
 export function EditingPreview({ data }: { readonly data: ChatData }) {
   const page = data.messages.data;
@@ -18,7 +18,7 @@ export function EditingPreview({ data }: { readonly data: ChatData }) {
         initial={EDITING_CONTENT}
         messageId={message.id}
         onDone={IGNORE}
-        onSave={NEVER}
+        onSave={pending}
       />
     </div>
   );

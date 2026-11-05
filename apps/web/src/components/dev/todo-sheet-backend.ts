@@ -5,6 +5,7 @@ import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
 import { taskComment } from "@/components/dev/chat-task-comments-fixture";
+import { later, pending } from "@/components/dev/settle";
 import {
   doneTaskId,
   openTaskId,
@@ -21,18 +22,7 @@ const LATENCY_MS = 120;
 const REJECTED = 422;
 const FAIL = /fail/i;
 
-const later = <T>(value: () => T) =>
-  new Promise<T>((resolve, reject) => {
-    setTimeout(() => {
-      try {
-        resolve(value());
-      } catch (error) {
-        reject(error);
-      }
-    }, LATENCY_MS);
-  });
-
-const never = <T>() => new Promise<T>(() => undefined);
+const reply = <T>(value: () => T) => later(value, LATENCY_MS);
 
 const at = (day: number, hour: number, minute: number) =>
   new Date(2026, 9 + Math.floor(day / 100), day % 100, hour, minute);
@@ -121,23 +111,23 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
   const commentsOn = (itemId: ExternalId) => comments.get(itemId) ?? [];
   return {
     ...fixtureSurfacesBackend(),
-    fetchTasks: () => (scene.loading ? never() : later(() => source)),
-    fetchTaskView: () => later(() => view),
+    fetchTasks: () => (scene.loading ? pending() : reply(() => source)),
+    fetchTaskView: () => reply(() => view),
     saveTaskView: (_conversationId, _fileId, next) =>
-      later(() => {
+      reply(() => {
         view = next;
         return view;
       }),
     fetchTaskComments: (_conversationId, _fileId, itemId) =>
       scene.comments === "pending"
-        ? never()
-        : later(() => ({
+        ? pending()
+        : reply(() => ({
             messages: commentsOn(itemId),
             members: TODO_SHEET_MEMBERS,
             more: false,
           })),
     commentOnTask: (conversationId, _fileId, itemId, content) =>
-      later(() => {
+      reply(() => {
         const thread = commentsOn(itemId);
         const message = taskComment(
           conversationId,
@@ -150,7 +140,7 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
         return message;
       }),
     createTask: (_conversationId, _fileId, create) =>
-      later(() => {
+      reply(() => {
         created += 1;
         const task: Task = {
           id: ExternalId.make(`Rec9${String(created).padStart(2, "0")}`),
@@ -164,7 +154,7 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
         return task;
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
-      later(() => {
+      reply(() => {
         if (
           update.value._tag === "Text" &&
           FAIL.test(plainText(update.value.rich))

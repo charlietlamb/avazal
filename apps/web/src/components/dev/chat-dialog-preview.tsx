@@ -18,8 +18,8 @@ import type {
   DialogScene,
   DialogState,
 } from "@/components/dev/chat-dialog-scenes";
-import { fixtureConnection } from "./chat-fixture-board";
-import { connectFixture } from "./connect-fixture";
+import { fixtureConnection } from "@/components/dev/chat-fixture-board";
+import { connectFixture } from "@/components/dev/connect-fixture";
 
 export function ChatDialogPreview({
   messages,

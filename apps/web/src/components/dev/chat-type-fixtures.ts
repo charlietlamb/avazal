@@ -22,8 +22,8 @@ import {
 } from "@avazal/testing/chat-board-builders";
 import { launchTracker } from "@avazal/testing/chat-board-surfaces";
 import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
+import { RICH_FIXTURES } from "@/components/dev/chat-rich-fixtures";
 import { TYPE_BLOCKS } from "@/components/dev/chat-type-blocks";
-import { RICH_FIXTURES } from "./chat-rich-fixtures";
 
 const MESSAGE_TYPES_CHANNEL = "C0TYPES";
 

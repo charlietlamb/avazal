@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { connectFixture } from "./connect-fixture";
+import { connectFixture } from "@/components/dev/connect-fixture";
 
 test("pending Connect fixture loads invitations then holds the reviewed mutation", async () => {
   const backend = connectFixture("pending");

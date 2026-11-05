@@ -35,6 +35,7 @@ import {
   videoFixtureHref,
 } from "@/components/dev/chat-video-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
+import { later } from "@/components/dev/settle";
 import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
 import { ApiError } from "@/lib/api";
 
@@ -45,16 +46,7 @@ const FAIL = /fail/i;
 const rejected = (path: string, reason: string) =>
   new ApiError(path, REJECTED, { _tag: "ChatRejected", reason });
 
-const later = <T>(value: () => T) =>
-  new Promise<T>((resolve, reject) => {
-    setTimeout(() => {
-      try {
-        resolve(value());
-      } catch (error) {
-        reject(error);
-      }
-    }, LATENCY_MS);
-  });
+const reply = <T>(value: () => T) => later(value, LATENCY_MS);
 
 const FIXTURE_CANVAS_DOCUMENT = {
   node: {
@@ -129,9 +121,9 @@ export const fixtureSurfacesBackend = (
   };
   return {
     fetchFiles: (_workspaceId, input) =>
-      later(() => files(input.kind, input.sort)),
+      reply(() => files(input.kind, input.sort)),
     fetchConversationFiles: (conversationId) =>
-      later(() => ({
+      reply(() => ({
         files: [...FIXTURE_FILES, ...videoFileEntries(FIXTURE_NOW)]
           .filter((entry) => entry.conversationId === conversationId)
           .toSorted(
@@ -139,10 +131,10 @@ export const fixtureSurfacesBackend = (
           ),
         members: SURFACE_MEMBERS,
       })),
-    fetchHuddles: () => later(() => FIXTURE_HUDDLES),
-    fetchBookmarks: () => later(() => bookmarks),
+    fetchHuddles: () => reply(() => FIXTURE_HUDDLES),
+    fetchBookmarks: () => reply(() => bookmarks),
     addBookmark: (_conversationId, body) =>
-      later(() => {
+      reply(() => {
         const saved = saveBookmark(
           draftBookmark(ExternalId.make(`Bk${Date.now()}`), body)
         );
@@ -150,7 +142,7 @@ export const fixtureSurfacesBackend = (
         return saved;
       }),
     editBookmark: (_conversationId, bookmarkId, body) =>
-      later(() => {
+      reply(() => {
         const current = bookmarks.bookmarks.find(
           (entry) => entry.id === bookmarkId
         );
@@ -170,23 +162,23 @@ export const fixtureSurfacesBackend = (
         return saved;
       }),
     removeBookmark: (_conversationId, bookmarkId) =>
-      later(() => {
+      reply(() => {
         bookmarks = {
           bookmarks: bookmarks.bookmarks.filter(
             (entry) => entry.id !== bookmarkId && entry.parentId !== bookmarkId
           ),
         };
       }),
-    fetchCanvas: () => later(() => FIXTURE_CANVAS),
+    fetchCanvas: () => reply(() => FIXTURE_CANVAS),
     fetchTabTitles: (_conversationId, fileIds) =>
-      later(() =>
+      reply(() =>
         Object.fromEntries(
           fileIds.map((fileId) => [fileId, FIXTURE_TAB_TITLES[fileId] ?? null])
         )
       ),
-    connectCanvas: () => later(() => FIXTURE_CANVAS_DOCUMENT),
+    connectCanvas: () => reply(() => FIXTURE_CANVAS_DOCUMENT),
     fetchTasks: () =>
-      later(() => {
+      reply(() => {
         if (options.listsOff) {
           throw rejected(
             "lists",
@@ -195,15 +187,15 @@ export const fixtureSurfacesBackend = (
         }
         return tasks;
       }),
-    fetchTaskView: () => later(() => view),
+    fetchTaskView: () => reply(() => view),
     fetchTaskComments: (conversationId, _fileId, itemId) =>
-      later(() => ({
+      reply(() => ({
         messages: commentsOn(conversationId, itemId),
         members: tasks.members,
         more: false,
       })),
     commentOnTask: (conversationId, _fileId, itemId, content) =>
-      later(() => {
+      reply(() => {
         const thread = commentsOn(conversationId, itemId);
         const message = taskComment(
           conversationId,
@@ -216,12 +208,12 @@ export const fixtureSurfacesBackend = (
         return message;
       }),
     saveTaskView: (_conversationId, _fileId, next) =>
-      later(() => {
+      reply(() => {
         view = next;
         return view;
       }),
     createTask: (_conversationId, _fileId, create) =>
-      later(() => {
+      reply(() => {
         created += 1;
         const task: Task = {
           id: ExternalId.make(`Rec0NEW${created}`),
@@ -235,7 +227,7 @@ export const fixtureSurfacesBackend = (
         return task;
       }),
     updateTask: (_conversationId, _fileId, itemId, update) =>
-      later(() => {
+      reply(() => {
         if (
           update.value._tag === "Text" &&
           FAIL.test(plainText(update.value.rich))

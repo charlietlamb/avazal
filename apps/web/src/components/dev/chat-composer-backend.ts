@@ -5,17 +5,13 @@ import { plainText } from "@avazal/schema/chat-rich-text";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
+import { settle } from "@/components/dev/settle";
 import { ApiError } from "@/lib/api";
 import { createStore } from "@/lib/external-store";
 
 const DELAY_MS = 700;
 const PROGRESS_STEPS = 5;
 const FAIL_WORD = "fail";
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const MINUTE_MS = 60_000;
 
@@ -36,7 +32,7 @@ export const fixtureBackend = ({
     typing: async () => undefined,
     recordSent: () => Promise.reject(new ApiError("/dev/sent", 404)),
     send: async (conversationId: ConversationId, body) => {
-      await wait(DELAY_MS);
+      await settle(undefined, DELAY_MS);
       if (plainText(body.content).toLowerCase().includes(FAIL_WORD)) {
         throw new ApiError("/dev/send", 502);
       }
@@ -75,7 +71,7 @@ export const fixtureBackend = ({
       return message;
     },
     schedule: async (conversationId, body) => {
-      await wait(DELAY_MS / 2);
+      await settle(undefined, DELAY_MS / 2);
       const created: ScheduledMessage = {
         id: ExternalId.make(`Q${Date.now()}`),
         conversationId,
@@ -87,16 +83,16 @@ export const fixtureBackend = ({
       return created;
     },
     scheduled: async () => {
-      await wait(DELAY_MS / 4);
+      await settle(undefined, DELAY_MS / 4);
       return queue;
     },
     unschedule: async (_conversationId, scheduledId) => {
-      await wait(DELAY_MS / 2);
+      await settle(undefined, DELAY_MS / 2);
       queue = queue.filter((item) => item.id !== scheduledId);
     },
     upload: async (_workspaceId, file, name, options) => {
       for (const step of Array.from({ length: PROGRESS_STEPS }, (_, i) => i)) {
-        await wait(DELAY_MS / PROGRESS_STEPS);
+        await settle(undefined, DELAY_MS / PROGRESS_STEPS);
         options.onProgress?.((step + 1) / PROGRESS_STEPS);
       }
       if (name.toLowerCase().includes(FAIL_WORD)) {

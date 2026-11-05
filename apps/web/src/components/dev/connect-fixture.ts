@@ -1,7 +1,8 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ConnectBackend } from "@/chat/slack-connect-api";
+import type { DialogState } from "@/components/dev/chat-dialog-scenes";
+import { pending } from "@/components/dev/settle";
 import { ApiError } from "@/lib/api";
-import type { DialogState } from "./chat-dialog-scenes";
 export const connectFixture = (state: DialogState): ConnectBackend => ({
   read: () => {
     if (state === "failed") {
@@ -27,7 +28,7 @@ export const connectFixture = (state: DialogState): ConnectBackend => ({
   },
   write: (_id, command) =>
     state === "pending"
-      ? new Promise(() => undefined)
+      ? pending()
       : Promise.resolve({
           inviteId: ExternalId.make("I1"),
           channelId: null,

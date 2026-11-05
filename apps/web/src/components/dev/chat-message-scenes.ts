@@ -8,6 +8,7 @@ import {
   type MessageOverlay,
   type MessageUi,
 } from "@/chat/message-ui-store";
+import { pending } from "@/components/dev/settle";
 
 const CHAT_MESSAGE_SCENES = [
   "hover",
@@ -88,7 +89,7 @@ export const PREVIEW_ACTIONS: MessageActions = {
   remove: noop,
   runAction: (_, action) => {
     if (action.actionId === "preview_pending") {
-      return new Promise(() => undefined);
+      return pending();
     }
     return action.actionId === "preview_fail"
       ? Promise.reject(new Error("preview"))

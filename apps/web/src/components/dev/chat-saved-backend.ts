@@ -171,7 +171,7 @@ const sameLater = (left: LaterKey, right: LaterKey) =>
   left.conversationId === right.conversationId &&
   left.messageId === right.messageId;
 
-export interface SavedFixture {
+interface SavedFixture {
   readonly drafts: boolean;
   readonly later: boolean;
 }

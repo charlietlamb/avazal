@@ -1,6 +1,7 @@
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import type { DialogState } from "@/components/dev/chat-dialog-scenes";
 import { FIXTURE_DIRECTORY_BACKEND as base } from "@/components/dev/chat-directory-backend";
+import { pending } from "@/components/dev/settle";
 import { ApiError } from "@/lib/api";
 
 export function dialogResult<A>(
@@ -8,7 +9,7 @@ export function dialogResult<A>(
   operation: () => Promise<A>
 ): Promise<A> {
   if (state === "pending") {
-    return new Promise(() => undefined);
+    return pending();
   }
   if (state === "failed") {
     return Promise.reject(new ApiError("/v1/chat/preview", 500));
