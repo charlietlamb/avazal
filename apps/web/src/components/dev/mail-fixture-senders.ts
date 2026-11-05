@@ -3,6 +3,7 @@ import type { ComposeSenders } from "@avazal/schema/send-as";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ACCOUNT_ID } from "@/components/dev/mail-fixture-builders";
+import { seedQuery } from "@/components/dev/seed-query";
 import { composeSendersQuery } from "@/mail/mail-queries";
 
 const FIXTURE_SENDERS: ComposeSenders = {
@@ -34,12 +35,13 @@ const FIXTURE_SENDERS: ComposeSenders = {
 
 export function useFixtureSenders(seeded: boolean) {
   const queryClient = useQueryClient();
-  useState(() =>
-    seeded
-      ? queryClient.setQueryData(
-          composeSendersQuery(undefined).queryKey,
-          FIXTURE_SENDERS
-        )
-      : undefined
-  );
+  useState(() => {
+    if (seeded) {
+      seedQuery(
+        queryClient,
+        composeSendersQuery(undefined).queryKey,
+        FIXTURE_SENDERS
+      );
+    }
+  });
 }

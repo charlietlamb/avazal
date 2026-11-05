@@ -7,6 +7,7 @@ import {
 } from "@/components/dev/chat-type-fixtures";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureDetails } from "@/components/dev/mail-fixtures";
+import { seedQuery } from "@/components/dev/seed-query";
 import {
   FIXTURE_EVENTS,
   useFixtureSidebarData,
@@ -56,20 +57,17 @@ export function useFixtureCrossLinks() {
   const queryClient = useQueryClient();
   useFixtureSidebarData();
   useState(() => {
-    const key = threadQuery(FIXTURE_LINKED_THREAD).queryKey;
-    queryClient.setQueryDefaults(key, { enabled: false });
-    const detail = fixtureDetails(NO_EDITS).find(
-      (candidate) => candidate.thread.id === FIXTURE_LINKED_THREAD
+    seedQuery(
+      queryClient,
+      threadQuery(FIXTURE_LINKED_THREAD).queryKey,
+      fixtureDetails(NO_EDITS).find(
+        (candidate) => candidate.thread.id === FIXTURE_LINKED_THREAD
+      )
     );
-    if (detail !== undefined) {
-      queryClient.setQueryData(key, detail);
-    }
     for (const [url, summary] of fixtureSummaries()) {
       const ref = refOf(url);
       if (ref !== null) {
-        const { queryKey } = refQuery(url, ref);
-        queryClient.setQueryDefaults(queryKey, { enabled: false });
-        queryClient.setQueryData(queryKey, summary);
+        seedQuery(queryClient, refQuery(url, ref).queryKey, summary);
       }
     }
   });

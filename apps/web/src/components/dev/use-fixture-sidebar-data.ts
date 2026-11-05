@@ -18,6 +18,7 @@ import {
 import { at, FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
+import { seedQuery } from "@/components/dev/seed-query";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import { inboxQuery, labelsQuery, scheduledQuery } from "@/mail/mail-queries";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
@@ -126,19 +127,19 @@ const overlapping = (from: Date, to: Date) =>
 export function useFixtureSidebarData() {
   const queryClient = useQueryClient();
   useState(() => {
-    const inboxKey = inboxQuery(NEEDS_REPLY).queryKey;
     const inbox = fixtureInbox("default", NEEDS_REPLY, NO_EDITS);
+    seedQuery(
+      queryClient,
+      inboxQuery(NEEDS_REPLY).queryKey,
+      inbox.status === "ready" ? inbox.page : undefined
+    );
     for (const key of [
-      inboxKey,
       CALENDAR_KEY,
       labelsQuery().queryKey,
       scheduledQuery().queryKey,
       schedulingPreferencesQuery.queryKey,
     ]) {
-      queryClient.setQueryDefaults(key, { enabled: false });
-    }
-    if (inbox.status === "ready") {
-      queryClient.setQueryData(inboxKey, inbox.page);
+      seedQuery(queryClient, key, undefined);
     }
     queryClient.setQueryData(calendarsQuery().queryKey, FIXTURE_CALENDARS);
     const timeZone = browserTimeZone();

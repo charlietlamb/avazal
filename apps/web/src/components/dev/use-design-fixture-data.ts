@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {
   DESIGN_COMPOSE,
@@ -11,6 +11,7 @@ import {
 } from "@/components/dev/design-preview";
 import type { FixtureState } from "@/components/dev/dev-states";
 import type { FixtureEdits } from "@/components/dev/mail-fixture-edits";
+import { seedQuery } from "@/components/dev/seed-query";
 import { contactsListQuery } from "@/contacts/contacts-queries";
 import { DEVICE_SESSIONS_KEY } from "@/lib/use-device-accounts";
 import { FOLDER_ORDER } from "@/mail/folders";
@@ -30,51 +31,49 @@ const SIDEBAR_VIEWS: readonly MailView[] = [
   ...FOLDER_ORDER.map((folder) => ({ folder })),
 ];
 
+const seedInbox = (
+  queryClient: QueryClient,
+  state: FixtureState,
+  edits: FixtureEdits
+) => {
+  for (const view of SIDEBAR_VIEWS) {
+    const inbox = designInbox(
+      state === "design-loading" ? "design" : state,
+      view,
+      edits
+    );
+    seedQuery(
+      queryClient,
+      inboxQuery(view).queryKey,
+      inbox.status === "ready" ? inbox.page : undefined
+    );
+  }
+};
+
 export function useDesignFixtureData(state: FixtureState, edits: FixtureEdits) {
   const queryClient = useQueryClient();
   const design = isDesignState(state);
-  const seedInbox = () => {
-    for (const view of SIDEBAR_VIEWS) {
-      const key = inboxQuery(view).queryKey;
-      const inbox = designInbox(
-        state === "design-loading" ? "design" : state,
-        view,
-        edits
-      );
-      queryClient.setQueryDefaults(key, { enabled: false });
-      if (inbox.status === "ready") {
-        queryClient.setQueryData(key, inbox.page);
-      }
-    }
-  };
   useEffect(() => {
     if (design) {
-      seedInbox();
+      seedInbox(queryClient, state, edits);
     }
-  });
+  }, [design, edits, queryClient, state]);
   useState(() => {
     if (!design) {
       return;
     }
-    seedInbox();
+    seedInbox(queryClient, state, edits);
     for (const enabled of [true, false]) {
       const key = composeListQuery(enabled).queryKey;
-      queryClient.setQueryDefaults(key, {
-        enabled: false,
+      seedQuery(queryClient, key, DESIGN_COMPOSE, {
         staleTime: Number.POSITIVE_INFINITY,
       });
-      queryClient.setQueryData(key, DESIGN_COMPOSE);
     }
-    queryClient.setQueryData(scheduledQuery().queryKey, DESIGN_SCHEDULED);
-    queryClient.setQueryDefaults(contactsListQuery.queryKey, {
-      enabled: false,
-    });
-    queryClient.setQueryData(contactsListQuery.queryKey, DESIGN_CONTACTS);
+    seedQuery(queryClient, scheduledQuery().queryKey, DESIGN_SCHEDULED);
+    seedQuery(queryClient, contactsListQuery.queryKey, DESIGN_CONTACTS);
     previewTabs(DESIGN_TABS);
-    queryClient.setQueryDefaults(DEVICE_SESSIONS_KEY, { enabled: false });
-    queryClient.setQueryData(DEVICE_SESSIONS_KEY, DESIGN_DEVICE_SESSIONS);
-    queryClient.setQueryDefaults(billingQuery.queryKey, { enabled: false });
-    queryClient.setQueryData(billingQuery.queryKey, {
+    seedQuery(queryClient, DEVICE_SESSIONS_KEY, DESIGN_DEVICE_SESSIONS);
+    seedQuery(queryClient, billingQuery.queryKey, {
       plan: { id: "pro", name: "Pro" },
       usage: [],
     });
