@@ -361,7 +361,7 @@ Compact chat controls share one base (`flex`, medium, `FOCUS_RING`) and pair a v
 
 ### Inputs
 
-`packages/ui/src/components/input.tsx` and `packages/ui/src/lib/field.ts`: `control` fill, `--shadow-control` outline, `rounded-md`, a focus ring in `ring`. Forms use TanStack Form fields from `packages/ui/src/components/form/*`. Inline settings edits use `apps/web/src/components/settings/inline-text-row.tsx`: a 224px input, a `line` Save button and a caption note.
+`packages/ui/src/components/input.tsx` and `packages/ui/src/lib/field.ts`: `control` fill, `--shadow-control` outline, `rounded-md`, a focus ring in `ring`. Forms use TanStack Form fields from `packages/ui/src/components/form/*`; `TextField` and `SelectField` both mark a shown error with `aria-invalid` and point `aria-describedby` at it. Inline settings edits use `apps/web/src/components/settings/inline-text-row.tsx`: a 224px input, a `line` Save button and a caption note.
 
 ### Tags and chips
 

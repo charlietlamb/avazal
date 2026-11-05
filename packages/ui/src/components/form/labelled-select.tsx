@@ -10,6 +10,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
 export function LabelledSelect({
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
   className,
   id,
   label,
@@ -20,6 +22,8 @@ export function LabelledSelect({
   triggerClassName,
   value,
 }: {
+  readonly "aria-describedby"?: string;
+  readonly "aria-invalid"?: boolean;
   readonly className?: string;
   readonly id: string;
   readonly label: string;
@@ -41,6 +45,8 @@ export function LabelledSelect({
         value={value}
       >
         <SelectTrigger
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
           className={cn("w-full px-3 font-normal", triggerClassName)}
           id={id}
           size={size}

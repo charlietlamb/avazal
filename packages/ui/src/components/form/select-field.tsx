@@ -1,4 +1,8 @@
-import { FieldInfo } from "@avazal/ui/components/form/field-info";
+import {
+  FieldInfo,
+  fieldErrorId,
+  showsFieldError,
+} from "@avazal/ui/components/form/field-info";
 import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";
 import { useFieldContext } from "@avazal/ui/hooks/form-context";
 
@@ -15,10 +19,13 @@ interface SelectFieldProps {
 
 export function SelectField({ label, options, placeholder }: SelectFieldProps) {
   const field = useFieldContext<string>();
+  const invalid = showsFieldError(field);
 
   return (
     <div className="grid gap-2">
       <LabelledSelect
+        aria-describedby={invalid ? fieldErrorId(field.name) : undefined}
+        aria-invalid={invalid}
         id={field.name}
         label={label}
         onChange={(value) => field.handleChange(value)}
