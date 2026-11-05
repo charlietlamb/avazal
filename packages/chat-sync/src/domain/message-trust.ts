@@ -1,33 +1,37 @@
-import type { SlackMessage } from "@avazal/slack/message";
-import { compareTs, tsToDate } from "@avazal/slack/ts";
+import type {
+  ImportedHistory,
+  ImportedMessage,
+} from "@avazal/chat/chat-provider-types";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import { Duration, Option } from "effect";
 
 export const CLOCK_SKEW = Duration.minutes(5);
 
-const millisOf = (ts: string) => tsToDate(ts).getTime();
-
-export const notAfter = (message: SlackMessage, latestMillis: number) =>
-  [message.ts, message.edited?.ts].every(
-    (ts) => ts === undefined || millisOf(ts) <= latestMillis
+export const notAfter = (message: ImportedMessage, latestMillis: number) =>
+  [message.sentMillis, message.editedMillis].every(
+    (millis) => millis === undefined || millis <= latestMillis
   );
 
 export const trustedImport = (
-  message: SlackMessage,
+  message: ImportedMessage,
   memberId: string,
   liveSince: Option.Option<Date>
 ) =>
-  message.user === memberId ||
+  message.authorId === memberId ||
   Option.match(liveSince, {
     onNone: () => true,
-    onSome: (since) => millisOf(message.ts) < since.getTime(),
+    onSome: (since) => message.sentMillis < since.getTime(),
   });
 
-export const oldestTs = (messages: readonly SlackMessage[]) =>
+export const oldestId = (
+  compare: ImportedHistory["compare"],
+  messages: readonly ImportedMessage[]
+) =>
   Option.fromNullable(
-    messages.reduce<string | undefined>(
+    messages.reduce<ExternalId | undefined>(
       (oldest, message) =>
-        oldest === undefined || compareTs(message.ts, oldest) < 0
-          ? message.ts
+        oldest === undefined || compare(message.id, oldest) < 0
+          ? message.id
           : oldest,
       undefined
     )

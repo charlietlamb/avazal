@@ -179,6 +179,21 @@ export interface IngestRequest {
   readonly rawBody: string;
 }
 
+export interface ImportedMessage {
+  readonly authorId: string | undefined;
+  readonly editedMillis: number | undefined;
+  readonly id: ExternalId;
+  readonly sentMillis: number;
+}
+
+export interface ImportedHistory {
+  readonly changes: (
+    messages: readonly ImportedMessage[]
+  ) => readonly ChatChange[];
+  readonly compare: (left: ExternalId, right: ExternalId) => number;
+  readonly messages: readonly ImportedMessage[];
+}
+
 export interface DecodedDelivery {
   readonly challenge?: string;
   readonly changes: readonly ChatChange[];

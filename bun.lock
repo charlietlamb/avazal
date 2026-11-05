@@ -285,11 +285,11 @@
         "@avazal/db": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
-        "@avazal/slack": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/slack": "workspace:*",
         "@avazal/slack-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@effect/platform": "catalog:",

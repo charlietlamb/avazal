@@ -47,6 +47,7 @@ import type {
   FileBody,
   FileVariant,
   HistoryRequest,
+  ImportedHistory,
   IngestRequest,
   MemberStatusRequest,
   ProfilePatch,
@@ -250,6 +251,10 @@ export interface ChatProviderShape {
     token: Redacted.Redacted
   ) => Read<WorkspaceDescription>;
   readonly historyThrottled: boolean;
+  readonly importedHistory: (
+    conversationId: ExternalId,
+    raw: readonly unknown[]
+  ) => ImportedHistory;
   readonly linkOut: (
     workspaceExternalId: ExternalId,
     target: ProviderTarget

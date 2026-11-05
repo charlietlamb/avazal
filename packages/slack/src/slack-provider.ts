@@ -21,6 +21,7 @@ import {
   Schema,
 } from "effect";
 import { SlackConfig } from "./config";
+import { importedHistory } from "./mapping/imported-history";
 import { teamIconUrl } from "./mapping/team";
 import { eventChanges } from "./mapping/to-changes";
 import { AuthTest } from "./schemas/auth-test";
@@ -221,6 +222,7 @@ export const makeSlackProvider = Effect.gen(function* () {
         token
       ),
     historyThrottled: !config.appListed,
+    importedHistory,
     tokenless: false,
     act: () =>
       Effect.fail(
