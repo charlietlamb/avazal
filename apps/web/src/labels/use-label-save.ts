@@ -24,6 +24,5 @@ export function useLabelSave(actions: LabelSettingsActions) {
         () => undefined,
         () => undefined
       ),
-    reset: mutation.reset,
   };
 }

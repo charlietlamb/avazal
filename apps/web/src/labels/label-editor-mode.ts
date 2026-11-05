@@ -1,7 +1,7 @@
 import { MAX_SMART_LABELS, type SmartLabel } from "@avazal/schema/mail-ai";
 import type { LabelEditTarget } from "@/labels/label-settings-state";
 
-export type LabelEditorMode =
+type LabelEditorMode =
   | { readonly kind: "create" }
   | { readonly kind: "edit"; readonly label: SmartLabel }
   | { readonly kind: "idle" };
