@@ -5,7 +5,6 @@ import { useFieldContext } from "@avazal/ui/hooks/form-context";
 interface TextFieldProps {
   autoComplete?: string;
   description?: string;
-  hideLabel?: boolean;
   label: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
@@ -14,7 +13,6 @@ interface TextFieldProps {
 
 export function TextField({
   description,
-  hideLabel = false,
   label,
   type = "text",
   placeholder,
@@ -24,12 +22,7 @@ export function TextField({
   const field = useFieldContext<string>();
 
   return (
-    <FieldShell
-      description={description}
-      field={field}
-      hideLabel={hideLabel}
-      label={label}
-    >
+    <FieldShell description={description} field={field} label={label}>
       {(control) => (
         <Input
           {...control}

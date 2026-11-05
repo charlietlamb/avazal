@@ -1,5 +1,5 @@
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { chordGlyphs, keyGlyphs, keySpeech } from "@avazal/ui/lib/key-glyphs";
+import { keyGlyphs, keySpeech } from "@avazal/ui/lib/key-glyphs";
 import { cn } from "@avazal/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
@@ -50,24 +50,7 @@ export function KbdKeys({ keys }: { readonly keys: readonly string[] }) {
   );
 }
 
-export function KbdShortcut({ keys }: { readonly keys: string }) {
-  const mod = useMetaKeyLabel();
-  return (
-    <span
-      aria-hidden
-      className="flex pointer-coarse:hidden items-center gap-0.5"
-    >
-      {chordGlyphs(keys, mod).map((glyph) => (
-        <KbdRoot key={glyph} variant="inline">
-          {glyph}
-        </KbdRoot>
-      ))}
-    </span>
-  );
-}
-
 export const Kbd = Object.assign(KbdRoot, {
   Chord: KbdChord,
   Keys: KbdKeys,
-  Shortcut: KbdShortcut,
 });

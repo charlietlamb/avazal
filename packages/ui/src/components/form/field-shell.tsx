@@ -18,14 +18,12 @@ export function FieldShell({
   className,
   description,
   field,
-  hideLabel,
   label,
 }: {
   readonly children: (control: FieldControlProps) => ReactNode;
   readonly className?: string;
   readonly description?: string;
   readonly field: AnyFieldApi;
-  readonly hideLabel?: boolean;
   readonly label: string;
 }) {
   const invalid = showsFieldError(field);
@@ -40,7 +38,6 @@ export function FieldShell({
     <LabelledField
       className={className}
       description={description}
-      hideLabel={hideLabel}
       htmlFor={field.name}
       label={label}
     >
