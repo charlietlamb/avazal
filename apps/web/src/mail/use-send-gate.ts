@@ -8,18 +8,11 @@ import type { VerdictRequest } from "@avazal/schema/sending-health";
 import {
   keepPreviousData,
   queryOptions,
-  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { toAppError } from "@/errors/app-error";
-import {
-  type ErrorMeta,
-  handledInline,
-  INLINE_ERRORS,
-} from "@/errors/error-policy";
-import { STILL_UPLOADING } from "@/mail/compose-attachments";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { SEND_CHECK_KEY } from "@/mail/mail-queries";
 import {
   acknowledgementsOf,
@@ -67,7 +60,7 @@ const checkQuery = (source: SendCheckSource) =>
     meta: INLINE_ERRORS,
   });
 
-function useSendGate(initial: () => SendCheckSource | null) {
+export function useSendGate(initial: () => SendCheckSource | null) {
   const queryClient = useQueryClient();
   const [watched, setWatched] = useState(initial);
   const [confirming, setConfirming] = useState<Confirming | null>(null);
@@ -140,82 +133,5 @@ function useSendGate(initial: () => SendCheckSource | null) {
         }),
       onClose: () => settle(HELD),
     },
-  };
-}
-
-interface SendOptions {
-  readonly acknowledged: readonly Acknowledgement[];
-  readonly sendAt?: Date;
-}
-
-interface GatedDelivery {
-  readonly deliver: (options: SendOptions) => Promise<void>;
-  readonly source: SendCheckSource;
-}
-
-interface GatedInput<Payload> {
-  readonly payload: Payload;
-  readonly sendAt: Date | undefined;
-}
-
-export function useGatedSend<Payload>({
-  failureNotice,
-  initial,
-  meta,
-  onSent,
-  prepare,
-}: {
-  readonly failureNotice: (error: unknown) => string;
-  readonly initial: () => SendCheckSource | null;
-  readonly meta: ErrorMeta;
-  readonly onSent?: () => void;
-  readonly prepare: (payload: Payload) => Promise<GatedDelivery>;
-}) {
-  const gate = useSendGate(initial);
-  const [notice, setNotice] = useState<string | null>(null);
-  const send = useMutation({
-    meta,
-    mutationFn: async ({ payload, sendAt }: GatedInput<Payload>) => {
-      const { source, deliver } = await prepare(payload);
-      const outcome = await gate.review(source);
-      if (outcome.kind === "send") {
-        await deliver({
-          acknowledged: outcome.acknowledged,
-          ...(sendAt === undefined ? {} : { sendAt }),
-        });
-      }
-      return outcome;
-    },
-    onMutate: () => setNotice(null),
-    onSuccess: (outcome) => {
-      if (outcome.kind === "held") {
-        setNotice(outcome.notice);
-        return;
-      }
-      onSent?.();
-    },
-    onError: (error) => {
-      if (handledInline(meta, toAppError(error))) {
-        setNotice(failureNotice(error));
-      }
-    },
-  });
-
-  const ready = (uploading: boolean) => {
-    if (uploading && !send.isPending) {
-      setNotice(STILL_UPLOADING);
-    }
-    return !(send.isPending || uploading);
-  };
-
-  return {
-    dialog: gate.dialog,
-    issues: gate.issues,
-    notice,
-    send,
-    sent: send.data?.kind === "send",
-    ready,
-    setNotice,
-    watch: gate.watch,
   };
 }

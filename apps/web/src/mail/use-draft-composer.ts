@@ -7,82 +7,36 @@ import type {
 } from "@avazal/schema/mail-ai";
 import { useMutation } from "@tanstack/react-query";
 import { Schema } from "effect";
-import {
-  type FocusEvent,
-  type KeyboardEvent,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
 import { toAppError } from "@/errors/app-error";
-import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import { toastAppError } from "@/errors/show-error-toast";
 import { browserTimeZone } from "@/lib/browser-time-zone";
-import { isPlainEnter } from "@/lib/modifier-keys";
 import {
   type DraftSegment,
   emptyGapIds,
-  nextEmptyGap,
   parseDraftBody,
   type ReplyContent,
   savedBody,
   sendBlockedReason,
   sendCheck,
-  tabTarget,
 } from "@/mail/draft-body";
-import {
-  focusedGap,
-  focusGap,
-  gapsAfterCaret,
-  readSegments,
-  replaceBeforeCaret,
-  replaceText,
-  setGapValue,
-  textBeforeCaret,
-} from "@/mail/draft-dom";
+import { draftNote } from "@/mail/draft-note";
 import { heldSendNote } from "@/mail/held-send";
 import { useMailActions } from "@/mail/mail-actions";
 import type { DraftEdit } from "@/mail/mail-state";
 import { missingTimes, offeredSlots } from "@/mail/proposed-slots";
+import { SEND_ERRORS, SEND_FAILED } from "@/mail/send-errors";
 import { useDraftAttachments } from "@/mail/use-draft-attachments";
 import { useDraftAutosave } from "@/mail/use-draft-autosave";
-import { useDraftEditor, useMailUiDispatch } from "@/mail/use-mail-ui";
+import { useDraftEditorSurface } from "@/mail/use-draft-editor-surface";
+import { useDraftHandle } from "@/mail/use-draft-handle";
+import { useDraftPresence } from "@/mail/use-draft-presence";
+import { useGatedSend } from "@/mail/use-gated-send";
 import { useReplyRecipients } from "@/mail/use-reply-recipients";
-import { type SendCheckSource, useGatedSend } from "@/mail/use-send-gate";
-import { plainObjectText, useObjectPicker } from "@/objects/object-picker";
-
-const REPLY_ERRORS: ErrorMeta = {
-  inlineErrors: [
-    "AttachmentsTooLarge",
-    "BadRequest",
-    "Conflict",
-    "InvalidAttachment",
-    "InvalidRecipients",
-    "NotFound",
-    "Unknown",
-  ],
-};
+import type { SendCheckSource } from "@/mail/use-send-gate";
 
 const decodeAttachments = Schema.decodeSync(Schema.Array(Attachment));
-
-const draftNote = ({
-  discardFailed,
-  reason,
-  regenerationFailed,
-}: {
-  readonly discardFailed: boolean;
-  readonly reason: string | null;
-  readonly regenerationFailed: boolean;
-}) => {
-  if (discardFailed) {
-    return "Couldn't discard. Try again.";
-  }
-  if (reason === null && regenerationFailed) {
-    return "Couldn't regenerate. Your draft is unchanged.";
-  }
-  return reason;
-};
 
 const NOTHING_TO_SEND = "Write a reply to send.";
 
@@ -98,17 +52,24 @@ export function useDraftComposer({
   readonly stale: boolean;
 }) {
   const { drafts } = useMailActions();
-  const editor = useDraftEditor();
-  const dispatch = useMailUiDispatch();
-  const editorRef = useRef<HTMLDivElement>(null);
-  const [composing, setComposing] = useState(false);
-  const pointerFocus = useRef(false);
   const [initial] = useState(() =>
     parseDraftBody(draft.editedBody ?? content.body, content.gaps)
   );
-  const latest = useRef<readonly DraftSegment[]>(initial);
-  const [segments, setSegments] = useState(initial);
   const [attempted, setAttempted] = useState(false);
+  const { currentGap, focusOn, latest, objectMenu, segments, surface } =
+    useDraftEditorSurface({
+      gaps: content.gaps,
+      initial,
+      onEdit: () => {
+        saveEdit();
+        presence.edited();
+      },
+    });
+  const presence = useDraftPresence({
+    editorRef: surface.editorRef,
+    latest,
+    stale,
+  });
   const autosave = useDraftAutosave<DraftEdit>({
     initial: {
       body: savedBody(initial),
@@ -157,9 +118,9 @@ export function useDraftComposer({
       Promise.resolve({ _tag: "reply", threadId: detail.thread.id, reply }),
   });
   const gated = useGatedSend({
-    failureNotice: () => "Couldn't send. Try again.",
+    failureNotice: () => SEND_FAILED,
     initial: () => replyCheck(initial),
-    meta: REPLY_ERRORS,
+    meta: SEND_ERRORS,
     prepare: (reply: ReplyRequest) =>
       Promise.resolve({
         source: replySource(reply),
@@ -171,62 +132,6 @@ export function useDraftComposer({
   });
   watchReply.current = () => gated.watch(replyCheck(latest.current));
   const { send, sent } = gated;
-
-  const focusOn = (gapId: number | null) => {
-    if (gapId !== null && editorRef.current) {
-      focusGap(editorRef.current, gapId);
-    }
-  };
-
-  const currentGap = () =>
-    editorRef.current ? focusedGap(editorRef.current) : null;
-
-  const picker = useObjectPicker({
-    container: () => editorRef.current,
-    onPick: (picked) => {
-      if (editorRef.current) {
-        replaceBeforeCaret(
-          editorRef.current,
-          picked.match.query.length + 1,
-          `${plainObjectText(picked)} `
-        );
-      }
-    },
-  });
-
-  const keyDown = useRef<(event: KeyboardEvent<HTMLElement>) => void>(
-    () => undefined
-  );
-
-  const [surface] = useState(() => ({
-    editorRef,
-    initial,
-    onChange: () => {
-      if (!editorRef.current) {
-        return;
-      }
-      latest.current = readSegments(editorRef.current, content.gaps);
-      picker.track(textBeforeCaret(editorRef.current));
-      setSegments(latest.current);
-      saveEdit();
-    },
-    onFocus: (event: FocusEvent<HTMLDivElement>) => {
-      const fromPointer = pointerFocus.current;
-      pointerFocus.current = false;
-      const editor = event.currentTarget;
-      const entered = !editor.contains(event.relatedTarget);
-      if (event.target === editor && entered && !fromPointer) {
-        const gapId = nextEmptyGap(latest.current, null);
-        if (gapId !== null) {
-          focusGap(editor, gapId);
-        }
-      }
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => keyDown.current(event),
-    onPointerDown: () => {
-      pointerFocus.current = true;
-    },
-  }));
 
   const submit = (sendAt: Date | undefined) => {
     const check = sendCheck(segments, { draftId: draft.id, stale });
@@ -257,90 +162,36 @@ export function useDraftComposer({
     drafts.request(detail);
   };
 
-  const moveBetweenGaps = (event: KeyboardEvent<HTMLElement>) => {
-    if (isPlainEnter(event) && event.target instanceof HTMLInputElement) {
-      event.preventDefault();
-      focusOn(nextEmptyGap(segments, currentGap()));
-    }
-  };
-
-  keyDown.current = (event) => {
-    if (!picker.onKeyDown(event)) {
-      moveBetweenGaps(event);
-    }
-  };
-
   const discard = useMutation({
     mutationFn: () => drafts.discard(draft.id),
     meta: INLINE_ERRORS,
   });
 
-  const emptyGaps = emptyGapIds(segments).length;
-
-  useEffect(() => {
-    dispatch({
-      type: "draft",
-      draft: stale ? null : { focused: composing, emptyGaps },
-    });
-  }, [dispatch, composing, emptyGaps, stale]);
-
-  useEffect(() => () => dispatch({ type: "draft", draft: null }), [dispatch]);
-
-  const editing = () => {
-    const root = editorRef.current;
-    return root?.contains(root.ownerDocument.activeElement) ?? false;
-  };
-
-  useImperativeHandle(editor, () => ({
+  useDraftHandle({
     canSend: () => !(stale || send.isPending || sent),
+    currentGap,
     discard: () => {
       if (!(send.isPending || discard.isPending)) {
         discard.mutate();
       }
     },
-    fillGap: (value: string) => {
-      const [gapId] = emptyGapIds(latest.current);
-      if (gapId !== undefined && editorRef.current) {
-        setGapValue(editorRef.current, gapId, value);
-        surface.onChange();
-      }
-    },
-    focus: () => editorRef.current?.focus(),
-    gapPending: () => editing() && emptyGapIds(latest.current).length > 0,
-    nextGap: () => {
-      const root = editorRef.current;
-      if (root) {
-        focusOn(tabTarget(latest.current, currentGap(), gapsAfterCaret(root)));
-      }
-    },
+    editorRef: surface.editorRef,
+    focusOn,
+    latest,
+    onChange: surface.onChange,
     schedule: (at: Date) => submit(at),
     send: attemptSend,
-    write: (text: string) => {
-      if (editorRef.current) {
-        replaceText(editorRef.current, text);
-        surface.onChange();
-      }
-    },
-  }));
+  });
+
+  const emptyGaps = emptyGapIds(segments).length;
 
   return {
     attachments,
     attemptSend,
-    objectMenu: picker.menu(editorRef),
-    composing,
+    objectMenu,
+    composing: presence.composing,
     recipients,
-    focusWithin: {
-      onBlur: (event: FocusEvent<HTMLElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setComposing(false);
-        }
-      },
-      onFocus: (event: FocusEvent<HTMLElement>) => {
-        if (editorRef.current?.contains(event.target)) {
-          setComposing(true);
-        }
-      },
-    },
+    focusWithin: presence.focusWithin,
     missingTimes: missingTimes(draft.times),
     offered: offeredSlots(draft.times, savedBody(segments)),
     regenerate,
