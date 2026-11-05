@@ -6,6 +6,7 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import { isBlankRichText } from "@avazal/schema/chat-rich-text";
 import type {
   ChatDraft,
   DraftKey,
@@ -15,7 +16,6 @@ import type {
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-import { isBlankRichText } from "../domain/blank-rich-text";
 import { heldBy } from "./membership";
 import { Drafts } from "./sealed-tables";
 import { viewerIn, viewerOf } from "./viewer";

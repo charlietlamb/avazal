@@ -174,6 +174,12 @@ const inlineMentions = (inline: Inline): readonly string[] => {
 export const blockInlines = (block: RichTextBlock): readonly Inline[] =>
   block._tag === "List" ? block.items.flat() : block.inlines;
 
+const blankInline = (inline: Inline) =>
+  inline._tag === "Text" && inline.text.trim() === "";
+
+export const isBlankRichText = (content: RichText) =>
+  content.blocks.every((block) => blockInlines(block).every(blankInline));
+
 export const mentionTargets = (content: RichText): readonly string[] => [
   ...new Set(
     content.blocks

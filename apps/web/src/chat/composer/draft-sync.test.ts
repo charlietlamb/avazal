@@ -5,7 +5,6 @@ import type { ChatDraft } from "@avazal/schema/chat-saved";
 import {
   decideDraft,
   draftFor,
-  isBlankContent,
   withDraft,
   withoutDraft,
 } from "@/chat/composer/draft-sync";
@@ -13,15 +12,6 @@ import {
 const text = (value: string): RichText => ({
   blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
 });
-
-const mention: RichText = {
-  blocks: [
-    {
-      _tag: "Section",
-      inlines: [{ _tag: "MemberMention", memberId: ExternalId.make("U0MAYA") }],
-    },
-  ],
-};
 
 const general = ConversationId.make("chcv_general");
 const root = ExternalId.make("1700000000.000100");
@@ -35,15 +25,6 @@ const draft = (
   threadRootId,
   content: text(value),
   updatedAt: new Date(at),
-});
-
-describe("isBlankContent", () => {
-  test("whitespace-only text is blank, a mention is not", () => {
-    expect(isBlankContent({ blocks: [] })).toBe(true);
-    expect(isBlankContent(text("  \n "))).toBe(true);
-    expect(isBlankContent(mention)).toBe(false);
-    expect(isBlankContent(text("hi"))).toBe(false);
-  });
 });
 
 describe("decideDraft", () => {
