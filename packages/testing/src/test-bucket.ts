@@ -1,10 +1,4 @@
-import {
-  CreateBucketCommand,
-  DeleteBucketCommand,
-  DeleteObjectsCommand,
-  ListObjectsV2Command,
-  type S3Client,
-} from "@aws-sdk/client-s3";
+import { CreateBucketCommand, type S3Client } from "@aws-sdk/client-s3";
 import { Effect } from "effect";
 import {
   LOCALSTACK_REGION,
@@ -12,6 +6,7 @@ import {
   localstackUrl,
   randomSuffix,
 } from "./localstack";
+import { emptyAndDeleteBucket } from "./localstack-resources";
 
 export const TEST_BUCKET_PREFIX = "test-";
 
@@ -19,21 +14,6 @@ export interface TestBucketShape {
   readonly bucket: string;
   readonly client: S3Client;
 }
-
-const emptyAndDelete = async (client: S3Client, bucket: string) => {
-  const listed = await client.send(
-    new ListObjectsV2Command({ Bucket: bucket })
-  );
-  const keys = (listed.Contents ?? []).flatMap(({ Key }) =>
-    Key === undefined ? [] : [{ Key }]
-  );
-  if (keys.length > 0) {
-    await client.send(
-      new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } })
-    );
-  }
-  await client.send(new DeleteBucketCommand({ Bucket: bucket }));
-};
 
 export const makeTestBucket = Effect.gen(function* () {
   const endpoint = yield* localstackUrl;
@@ -53,7 +33,7 @@ export const makeTestBucket = Effect.gen(function* () {
       );
       return name;
     }),
-    (name) => Effect.promise(() => emptyAndDelete(client, name))
+    (name) => Effect.promise(() => emptyAndDeleteBucket(client, name))
   );
   return { bucket, client } satisfies TestBucketShape;
 });

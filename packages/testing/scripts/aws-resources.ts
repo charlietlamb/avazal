@@ -4,33 +4,25 @@ import {
   KMSClient,
   ListAliasesCommand,
 } from "@aws-sdk/client-kms";
+import { CreateBucketCommand, PutBucketCorsCommand } from "@aws-sdk/client-s3";
+import { DeleteQueueCommand, ListQueuesCommand } from "@aws-sdk/client-sqs";
 import {
-  CreateBucketCommand,
-  DeleteBucketCommand,
-  DeleteObjectsCommand,
-  ListObjectsV2Command,
-  PutBucketCorsCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
+  LOCALSTACK_REGION,
+  localstackOptions,
+  localstackS3,
+  localstackSqs,
+} from "../src/localstack";
 import {
-  CreateQueueCommand,
-  DeleteQueueCommand,
-  GetQueueAttributesCommand,
-  ListQueuesCommand,
-  SQSClient,
-} from "@aws-sdk/client-sqs";
+  createQueue as createLocalQueue,
+  emptyAndDeleteBucket,
+  queueArn as localQueueArn,
+} from "../src/localstack-resources";
 
 const [action = "create", prefix = "mail"] = process.argv.slice(2);
 const endpoint = process.env.LOCALSTACK_URL ?? "http://127.0.0.1:4566";
-const region = "us-east-2";
-const options = {
-  endpoint,
-  region,
-  credentials: { accessKeyId: "test", secretAccessKey: "test" },
-};
-const sqs = new SQSClient(options);
-const s3 = new S3Client({ ...options, forcePathStyle: true });
-const kms = new KMSClient(options);
+const sqs = localstackSqs(endpoint);
+const s3 = localstackS3(endpoint);
+const kms = new KMSClient(localstackOptions(endpoint));
 
 const bucketPrefix = prefix.replaceAll("_", "-").toLowerCase();
 const bucket = `${bucketPrefix}-attachments`;
@@ -53,28 +45,10 @@ const QUEUES = [
   { env: "OUTBOX_QUEUE_URL", name: "outbox", dlq: "outbox-dlq", fifo: false },
 ] as const;
 
-const createQueue = async (
-  name: string,
-  attributes: Record<string, string>
-) => {
-  const created = await sqs.send(
-    new CreateQueueCommand({
-      QueueName: `${prefix}-${name}`,
-      Attributes: attributes,
-    })
-  );
-  return created.QueueUrl ?? "";
-};
+const createQueue = (name: string, attributes: Record<string, string>) =>
+  createLocalQueue(sqs, `${prefix}-${name}`, attributes);
 
-const queueArn = async (url: string) => {
-  const result = await sqs.send(
-    new GetQueueAttributesCommand({
-      QueueUrl: url,
-      AttributeNames: ["QueueArn"],
-    })
-  );
-  return result.Attributes?.QueueArn ?? "";
-};
+const queueArn = (url: string) => localQueueArn(sqs, url);
 
 const createQueues = async () => {
   const urls: string[] = [];
@@ -101,7 +75,7 @@ const createBucket = async () => {
     .send(
       new CreateBucketCommand({
         Bucket: bucket,
-        CreateBucketConfiguration: { LocationConstraint: region },
+        CreateBucketConfiguration: { LocationConstraint: LOCALSTACK_REGION },
       })
     )
     .catch((error: { name?: string }) => {
@@ -155,18 +129,7 @@ const deleteAll = async () => {
       sqs.send(new DeleteQueueCommand({ QueueUrl: url }))
     )
   );
-  const objects = await s3
-    .send(new ListObjectsV2Command({ Bucket: bucket }))
-    .catch(() => undefined);
-  const keys = (objects?.Contents ?? []).map((object) => ({ Key: object.Key }));
-  if (keys.length > 0) {
-    await s3.send(
-      new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } })
-    );
-  }
-  await s3
-    .send(new DeleteBucketCommand({ Bucket: bucket }))
-    .catch(() => undefined);
+  await emptyAndDeleteBucket(s3, bucket).catch(() => undefined);
 };
 
 if (action === "delete") {

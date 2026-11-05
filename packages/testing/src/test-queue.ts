@@ -1,11 +1,10 @@
-import {
-  CreateQueueCommand,
-  DeleteQueueCommand,
-  GetQueueAttributesCommand,
-  type SQSClient,
-} from "@aws-sdk/client-sqs";
+import { DeleteQueueCommand, type SQSClient } from "@aws-sdk/client-sqs";
 import { Context, Effect, Layer } from "effect";
 import { localstackSqs, localstackUrl, randomSuffix } from "./localstack";
+import {
+  createQueue as createLocalQueue,
+  queueArn as localQueueArn,
+} from "./localstack-resources";
 
 export const TEST_QUEUE_PREFIX = "test-";
 const MAX_RECEIVES = 5;
@@ -29,12 +28,7 @@ const createQueue = (
   attributes: Record<string, string>
 ) =>
   Effect.acquireRelease(
-    Effect.promise(async () => {
-      const created = await client.send(
-        new CreateQueueCommand({ QueueName: name, Attributes: attributes })
-      );
-      return created.QueueUrl ?? "";
-    }),
+    Effect.promise(() => createLocalQueue(client, name, attributes)),
     (queueUrl) =>
       Effect.promise(() =>
         client.send(new DeleteQueueCommand({ QueueUrl: queueUrl }))
@@ -42,15 +36,7 @@ const createQueue = (
   );
 
 const queueArn = (client: SQSClient, queueUrl: string) =>
-  Effect.promise(async () => {
-    const { Attributes } = await client.send(
-      new GetQueueAttributesCommand({
-        QueueUrl: queueUrl,
-        AttributeNames: ["QueueArn"],
-      })
-    );
-    return Attributes?.QueueArn ?? "";
-  });
+  Effect.promise(() => localQueueArn(client, queueUrl));
 
 export const makeTestQueue = (kind: TestQueueKind) =>
   Effect.gen(function* () {
