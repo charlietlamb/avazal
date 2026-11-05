@@ -1,12 +1,14 @@
 import type { SlackMessage } from "@avazal/slack/message";
+import { compareTs, tsToDate } from "@avazal/slack/ts";
 import { Duration, Option } from "effect";
 
 export const CLOCK_SKEW = Duration.minutes(5);
-export const MILLIS_PER_SECOND = 1000;
+
+const millisOf = (ts: string) => tsToDate(ts).getTime();
 
 export const notAfter = (message: SlackMessage, latestMillis: number) =>
   [message.ts, message.edited?.ts].every(
-    (ts) => ts === undefined || Number(ts) * MILLIS_PER_SECOND <= latestMillis
+    (ts) => ts === undefined || millisOf(ts) <= latestMillis
   );
 
 export const trustedImport = (
@@ -17,14 +19,14 @@ export const trustedImport = (
   message.user === memberId ||
   Option.match(liveSince, {
     onNone: () => true,
-    onSome: (since) => Number(message.ts) * MILLIS_PER_SECOND < since.getTime(),
+    onSome: (since) => millisOf(message.ts) < since.getTime(),
   });
 
 export const oldestTs = (messages: readonly SlackMessage[]) =>
   Option.fromNullable(
     messages.reduce<string | undefined>(
       (oldest, message) =>
-        oldest === undefined || Number(message.ts) < Number(oldest)
+        oldest === undefined || compareTs(message.ts, oldest) < 0
           ? message.ts
           : oldest,
       undefined

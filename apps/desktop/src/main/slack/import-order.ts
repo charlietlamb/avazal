@@ -1,6 +1,7 @@
 import type { ImportPlanConversation } from "@avazal/schema/chat-message-import";
+import { compareTs } from "@avazal/slack/ts";
 import { Option } from "effect";
-import { tsValue } from "./message-ts";
+import { tsOrEpoch } from "./message-ts";
 import type { ConversationCount } from "./web-api";
 
 export type Counts = Option.Option<ReadonlyMap<string, ConversationCount>>;
@@ -8,11 +9,14 @@ export type Counts = Option.Option<ReadonlyMap<string, ConversationCount>>;
 const countOf = (counts: Counts, conversationId: string) =>
   Option.flatMap(counts, (map) => Option.fromNullable(map.get(conversationId)));
 
+const newer = (left: string, right: string) =>
+  compareTs(left, right) >= 0 ? left : right;
+
 const recency = (counts: Counts, conversation: ImportPlanConversation) =>
   Option.match(countOf(counts, conversation.conversationId), {
-    onNone: () => tsValue(conversation.latest),
+    onNone: () => tsOrEpoch(conversation.latest),
     onSome: (count) =>
-      Math.max(tsValue(count.latest), tsValue(conversation.latest)),
+      newer(tsOrEpoch(count.latest), tsOrEpoch(conversation.latest)),
   });
 
 const unread = (counts: Counts, conversation: ImportPlanConversation) =>
@@ -34,7 +38,9 @@ export const importOrder = (
     }))
     .sort(
       (a, b) =>
-        a.unread - b.unread || a.direct - b.direct || b.recency - a.recency
+        a.unread - b.unread ||
+        a.direct - b.direct ||
+        compareTs(b.recency, a.recency)
     )
     .map((ranked) => ranked.conversation);
 
@@ -46,5 +52,6 @@ export const hasNewer = (
   conversation.latest !== null &&
   Option.exists(
     countOf(counts, conversation.conversationId),
-    (count) => tsValue(count.latest) > tsValue(conversation.latest)
+    (count) =>
+      compareTs(tsOrEpoch(count.latest), tsOrEpoch(conversation.latest)) > 0
   );

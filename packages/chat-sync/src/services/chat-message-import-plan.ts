@@ -2,11 +2,11 @@ import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ImportPlan } from "@avazal/schema/chat-message-import";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Duration, Effect, Layer, Option } from "effect";
-import { MILLIS_PER_SECOND } from "../domain/message-trust";
 import { type BackfillPlanItem, BackfillStore } from "./backfill-store";
 import { WriteContext, type WriteNotFound } from "./write-context";
 
 const FORWARD_OVERLAP = Duration.minutes(5);
+const MILLIS_PER_SECOND = 1000;
 
 const tsOf = (millis: number) =>
   ExternalId.make(`${Math.floor(millis / MILLIS_PER_SECOND)}.000000`);

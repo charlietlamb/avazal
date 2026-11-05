@@ -1,10 +1,11 @@
+import { compareTs } from "@avazal/slack/ts";
 import { Option, Schema } from "effect";
 
 const MessageTs = Schema.Struct({ ts: Schema.String });
 
 const decodeMessageTs = Schema.decodeUnknownOption(MessageTs);
 
-export const tsValue = (ts: string | null | undefined) => (ts ? Number(ts) : 0);
+export const tsOrEpoch = (ts: string | null | undefined) => ts || "0";
 
 export const newestTs = (
   messages: readonly unknown[],
@@ -15,7 +16,7 @@ export const newestTs = (
       Option.match(decodeMessageTs(message), {
         onNone: () => newest,
         onSome: ({ ts }) =>
-          newest === null || tsValue(ts) > tsValue(newest) ? ts : newest,
+          newest === null || compareTs(ts, tsOrEpoch(newest)) > 0 ? ts : newest,
       }),
     fallback
   );

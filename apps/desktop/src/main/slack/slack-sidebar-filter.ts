@@ -4,8 +4,9 @@ import type {
   SlackSidebarFilter,
   SlackSidebarPrefs,
 } from "@avazal/schema/chat-slack-sidebar";
+import { compareTs, tsToDate } from "@avazal/slack/ts";
 import { Effect, Option, Schema } from "effect";
-import { tsValue } from "./message-ts";
+import { tsOrEpoch } from "./message-ts";
 import { SlackWeb } from "./web-api";
 
 const Prefs = Schema.Struct({
@@ -41,14 +42,14 @@ const activityOf = (teamId: string) =>
     return [...counts]
       .map(([conversationId, count]) => ({
         conversationId,
-        seconds: tsValue(count.latest),
+        latest: tsOrEpoch(count.latest),
       }))
-      .filter((entry) => entry.seconds > 0)
-      .toSorted((left, right) => right.seconds - left.seconds)
+      .filter((entry) => compareTs(entry.latest, "0") > 0)
+      .toSorted((left, right) => compareTs(right.latest, left.latest))
       .slice(0, SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)
       .map((entry): typeof SlackConversationActivity.Encoded => ({
         conversationId: entry.conversationId,
-        latestAt: new Date(entry.seconds * 1000).toISOString(),
+        latestAt: tsToDate(entry.latest).toISOString(),
       }));
   });
 
