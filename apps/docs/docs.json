@@ -38,27 +38,6 @@
           {
             "group": "Get started",
             "pages": ["introduction", "how-it-works", "security"]
-          },
-          {
-            "group": "Connect",
-            "pages": ["api", "mcp"]
-          }
-        ]
-      },
-      {
-        "tab": "API reference",
-        "icon": "rectangle-terminal",
-        "groups": [
-          {
-            "group": "Overview",
-            "pages": ["api-reference/introduction"]
-          },
-          {
-            "group": "Endpoints",
-            "openapi": {
-              "source": "openapi.json",
-              "directory": "api-reference"
-            }
           }
         ]
       }
