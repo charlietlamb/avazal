@@ -9,7 +9,7 @@ import {
   DropdownMenuShortcut,
 } from "@avazal/ui/components/dropdown-menu";
 import type { ReactNode } from "react";
-import { copyWithNotice } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/components/chat/chat-toasts";
 import type { TabView } from "@/components/tabs/tab-views";
 import type { OpenTab } from "@/tabs/tab-schema";
 import { useOpenTabs } from "@/tabs/tab-store";

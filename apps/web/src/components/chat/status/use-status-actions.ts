@@ -1,9 +1,9 @@
 import type { MemberStatus } from "@avazal/schema/chat";
 import type { ProfileRequest } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { ChatFailureReport } from "@/chat/chat-toasts";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import type { ChatFailureReport } from "@/components/chat/chat-toasts";
 import { useMeMutation } from "@/components/chat/status/use-my-profile";
 
 const requireWorkspace = (workspaceId: ChatWorkspaceId | null) => {

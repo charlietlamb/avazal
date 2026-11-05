@@ -21,12 +21,12 @@ import {
   withoutBookmark,
 } from "@/chat/bookmark-cache";
 import { chatKeys } from "@/chat/chat-keys";
-import { failureNotice } from "@/chat/chat-toasts";
 import { pendingId } from "@/chat/composer/outbox";
 import {
   type SurfacesBackend,
   useSurfacesBackend,
 } from "@/chat/surfaces-backend";
+import { failureNotice } from "@/components/chat/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 

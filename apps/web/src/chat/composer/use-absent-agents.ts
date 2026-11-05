@@ -1,17 +1,17 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  showChatFailure,
-  showChatNotice,
-  showChatOffer,
-} from "@/chat/chat-toasts";
 import { absentAgents, absentNotice } from "@/chat/composer/absent-mentions";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { usePeople } from "@/chat/use-directory-data";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import {
+  showChatFailure,
+  showChatNotice,
+  showChatOffer,
+} from "@/components/chat/chat-toasts";
 
 const IGNORE = () => undefined;
 

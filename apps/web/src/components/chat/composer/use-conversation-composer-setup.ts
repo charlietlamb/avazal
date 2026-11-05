@@ -4,7 +4,6 @@ import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { useLayoutEffect, useRef, useState } from "react";
 import { conversationTitle, isDirect } from "@/chat/chat-directory";
-import { showChatFailure } from "@/chat/chat-toasts";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { broadcastsOf, slashCommandOf } from "@/chat/composer/send-checks";
 import { useAbsentAgents } from "@/chat/composer/use-absent-agents";
@@ -18,6 +17,7 @@ import { useScheduled } from "@/chat/composer/use-scheduled";
 import { useShareSnippet } from "@/chat/composer/use-share-snippet";
 import { useTypingSignal } from "@/chat/use-realtime";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { showChatFailure } from "@/components/chat/chat-toasts";
 import type { ConversationComposerValue } from "@/components/chat/composer/conversation-composer-context";
 
 const IGNORE = () => undefined;

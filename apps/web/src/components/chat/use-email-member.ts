@@ -1,7 +1,7 @@
 import { formatAddress, type ParsedAddress } from "@avazal/schema/recipient";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { showChatFailure } from "@/chat/chat-toasts";
+import { showChatFailure } from "@/components/chat/chat-toasts";
 import { createComposeDraft } from "@/mail/compose-api";
 import { EMPTY_COMPOSE } from "@/mail/compose-saver";
 import { patchSearch } from "@/mail/mail-navigation";

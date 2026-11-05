@@ -1,6 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { ProviderLink } from "@avazal/schema/provider-link";
-import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import {
   fetchConversationLink,
@@ -10,6 +9,7 @@ import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
+import { showChatFailure } from "@/components/chat/chat-toasts";
 import { desktop } from "@/lib/desktop";
 import { openOutside } from "@/lib/open-outside";
 

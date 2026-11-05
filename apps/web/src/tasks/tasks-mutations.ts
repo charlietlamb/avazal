@@ -5,8 +5,8 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { failureNotice } from "@/chat/chat-toasts";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { failureNotice } from "@/components/chat/chat-toasts";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";

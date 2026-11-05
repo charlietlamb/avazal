@@ -8,7 +8,6 @@ import type {
 } from "@avazal/schema/chat-saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
-import { showChatFailure } from "@/chat/chat-toasts";
 import {
   applyLater,
   findLater,
@@ -20,6 +19,7 @@ import {
 import { messageKeyOf } from "@/chat/message-key";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { laterQuery } from "@/chat/saved-queries";
+import { showChatFailure } from "@/components/chat/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 
 type LaterRequest =

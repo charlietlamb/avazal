@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { profileSearch } from "@/chat/chat-search-patches";
-import { copyWithNotice } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/components/chat/chat-toasts";
 import { useEmailMember } from "@/components/chat/use-email-member";
 
 const copyEmail = (email: string) =>

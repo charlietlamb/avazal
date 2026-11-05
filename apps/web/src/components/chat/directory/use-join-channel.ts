@@ -1,6 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useMutation } from "@tanstack/react-query";
-import { type ChatFailureReport, showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { useChannelRefresh } from "@/chat/use-channel-actions";
@@ -8,6 +7,10 @@ import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
+import {
+  type ChatFailureReport,
+  showChatFailure,
+} from "@/components/chat/chat-toasts";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const useJoinChannel = (report: ChatFailureReport) => {

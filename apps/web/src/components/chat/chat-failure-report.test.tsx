@@ -8,7 +8,6 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
-import type { ChatFailureReport } from "@/chat/chat-toasts";
 import {
   API_DIRECTORY_BACKEND,
   DirectoryBackendContext,
@@ -17,6 +16,7 @@ import {
   type ChatDirectory,
   ChatDirectoryContext,
 } from "@/components/chat/chat-context";
+import type { ChatFailureReport } from "@/components/chat/chat-toasts";
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
 import { useMeMutation } from "@/components/chat/status/use-my-profile";
 import { toAppError } from "@/errors/app-error";

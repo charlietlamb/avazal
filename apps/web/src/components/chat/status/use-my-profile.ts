@@ -1,7 +1,6 @@
 import type { MemberProfile } from "@avazal/schema/chat-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
-import { type ChatFailureReport, showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
@@ -9,6 +8,10 @@ import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
+import {
+  type ChatFailureReport,
+  showChatFailure,
+} from "@/components/chat/chat-toasts";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const useMyProfile = () => {

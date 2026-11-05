@@ -1,13 +1,13 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { ChatData } from "@/chat/chat-data";
-import { showChatNotice } from "@/chat/chat-toasts";
 import type { MessageActions } from "@/chat/message-mutations";
 import {
   EMPTY_MESSAGE_UI,
   type MessageOverlay,
   type MessageUi,
 } from "@/chat/message-ui-store";
+import { showChatNotice } from "@/components/chat/chat-toasts";
 import { pending } from "@/components/dev/settle";
 
 const CHAT_MESSAGE_SCENES = [

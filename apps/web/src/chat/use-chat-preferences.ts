@@ -10,9 +10,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
-import { showChatFailure } from "@/chat/chat-toasts";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { preferencesQuery } from "@/chat/saved-queries";
+import { showChatFailure } from "@/components/chat/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 
 export const preferencesMutation = (

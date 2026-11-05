@@ -6,12 +6,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { chatKeys } from "@/chat/chat-keys";
 import { scheduledQuery } from "@/chat/chat-queries";
 import { patchChatSearch } from "@/chat/chat-search-patches";
-import { showChatNotice } from "@/chat/chat-toasts";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { withDraft, withoutDraft } from "@/chat/composer/draft-sync";
 import { queryFailure } from "@/chat/query-failure";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved-queries";
+import { showChatNotice } from "@/components/chat/chat-toasts";
 
 export function useSavedLists(
   workspaceId: ChatWorkspaceId | null,

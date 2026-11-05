@@ -8,7 +8,6 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
-import { copyWithNotice } from "@/chat/chat-toasts";
 import {
   deleteMessage,
   editMessage,
@@ -34,6 +33,7 @@ import {
 import { openExternal } from "@/chat/provider-links";
 import { type ReadTarget, useReadMutation } from "@/chat/use-read-mutation";
 import { useServiceName } from "@/components/chat/chat-context";
+import { copyWithNotice } from "@/components/chat/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 

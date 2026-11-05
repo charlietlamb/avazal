@@ -1,8 +1,8 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { workspacesQuery } from "@/chat/chat-queries";
-import { showChatFailure } from "@/chat/chat-toasts";
 import { disconnectChatAccount, setChatHistory } from "@/chat/workspace-api";
+import { showChatFailure } from "@/components/chat/chat-toasts";
 
 export function useWorkspaceActions() {
   const queryClient = useQueryClient();
