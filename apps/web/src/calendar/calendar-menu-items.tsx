@@ -4,8 +4,11 @@ import {
   CalendarPlusIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
-import type { CalendarPlace } from "@/calendar/calendar-header";
-import { CALENDAR_VIEWS, type CalendarView } from "@/calendar/calendar-range";
+import {
+  CALENDAR_VIEWS,
+  type CalendarPlace,
+  type CalendarView,
+} from "@/calendar/calendar-range";
 import { commandItem } from "@/command-menu/command-item";
 import type { CommandMenuItem } from "@/command-menu/command-menu-types";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";

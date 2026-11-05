@@ -12,9 +12,13 @@ import {
   fetchCalendars,
   fetchEventDetail,
 } from "@/calendar/calendar-api";
-import type { CalendarPlace } from "@/calendar/calendar-header";
 import type { CalendarWindow } from "@/calendar/calendar-layout";
-import { daysWindow, rangeDays, stepDate } from "@/calendar/calendar-range";
+import {
+  type CalendarPlace,
+  daysWindow,
+  rangeDays,
+  stepDate,
+} from "@/calendar/calendar-range";
 import { STREAMED } from "@/data/policy";
 
 const CALENDAR_KEY = ["calendar"] as const;

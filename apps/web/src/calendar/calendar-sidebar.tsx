@@ -2,7 +2,7 @@ import type { LocalDate } from "@avazal/schema/zoned-time";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import type { ReactNode } from "react";
-import type { CalendarPlace } from "@/calendar/calendar-header";
+import type { CalendarPlace } from "@/calendar/calendar-range";
 import { MiniMonth } from "@/calendar/mini-month";
 import { SidebarCalendars } from "@/calendar/sidebar-calendars";
 import { PlusIcon } from "@/components/mail/nav-icons";

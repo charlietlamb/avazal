@@ -3,7 +3,7 @@ import { SidePane } from "@avazal/ui/components/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarBody } from "@/calendar/calendar-body";
-import { CalendarHeader, type CalendarPlace } from "@/calendar/calendar-header";
+import { CalendarHeader } from "@/calendar/calendar-header";
 import { localToday } from "@/calendar/calendar-layout";
 import { calendarMenuItems } from "@/calendar/calendar-menu-items";
 import {
@@ -12,7 +12,11 @@ import {
   coveringEvents,
   eventDetailQuery,
 } from "@/calendar/calendar-queries";
-import { daysWindow, rangeDays } from "@/calendar/calendar-range";
+import {
+  type CalendarPlace,
+  daysWindow,
+  rangeDays,
+} from "@/calendar/calendar-range";
 import { CalendarSidebarPanel } from "@/calendar/calendar-sidebar";
 import { ConnectCalendar } from "@/calendar/connect-calendar";
 import { EventColorsContext, eventColors } from "@/calendar/event-colors";
@@ -40,11 +44,10 @@ import { inboxUnread } from "@/mail/inbox-unread";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";
 import { sectionTab } from "@/tabs/tab-model";
+import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
 
 const CALENDAR_TAB = sectionTab("calendar");
-
-import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 
 const NEW_EVENT_URL = "https://calendar.google.com/calendar/r/eventedit";
 
@@ -52,7 +55,7 @@ const openNewEvent = () => {
   window.open(NEW_EVENT_URL, "_blank", "noopener,noreferrer");
 };
 
-export interface CalendarScreenProps extends CalendarPlace {
+interface CalendarScreenProps extends CalendarPlace {
   readonly eventId: string | null;
   readonly now: Date;
   readonly onPlace: (place: CalendarPlace) => void;
@@ -74,7 +77,7 @@ export function CalendarScreen({
   const timeZone = browserTimeZone();
   const today = localToday(now, timeZone);
   const days = rangeDays(view, date);
-  const window = daysWindow(days, timeZone);
+  const range = daysWindow(days, timeZone);
   const { connected } = useCalendarGrant();
   const calendars = useQuery({
     ...calendarsQuery(),
@@ -86,9 +89,9 @@ export function CalendarScreen({
   const preferences = useQuery(schedulingPreferencesQuery);
   const queryClient = useQueryClient();
   const events = useQuery({
-    ...calendarEventsQuery(window),
+    ...calendarEventsQuery(range),
     placeholderData: (previous) =>
-      coveringEvents(queryClient, window) ?? previous,
+      coveringEvents(queryClient, range) ?? previous,
   });
   const chatUnread = useChatRailUnread();
   useEnsureTab(CALENDAR_TAB);

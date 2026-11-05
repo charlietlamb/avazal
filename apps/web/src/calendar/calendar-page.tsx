@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { CalendarPlace } from "@/calendar/calendar-header";
+import type { CalendarPlace } from "@/calendar/calendar-range";
 import { CalendarScreen } from "@/calendar/calendar-screen";
 import { useSessionUser } from "@/lib/auth-client";
 import { inboxQuery } from "@/mail/mail-queries";

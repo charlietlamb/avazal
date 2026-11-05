@@ -2,7 +2,7 @@ import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
 import { formatLocalDay } from "@avazal/ui/lib/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import type { CalendarPlace } from "@/calendar/calendar-header";
+import type { CalendarPlace } from "@/calendar/calendar-range";
 import { MiniMonthDay } from "@/calendar/mini-month-day";
 import {
   isCurrentWeek,

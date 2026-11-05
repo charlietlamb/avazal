@@ -16,6 +16,11 @@ import {
 export const CALENDAR_VIEWS = ["day", "week", "month"] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
 
+export interface CalendarPlace {
+  readonly date: LocalDate;
+  readonly view: CalendarView;
+}
+
 const DAY_MS = 86_400_000;
 const MONTH_CELLS = 42;
 const WORKWEEK = 5;

@@ -1,7 +1,10 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
-import type { CalendarPlace } from "@/calendar/calendar-header";
 import { localDateFromKey } from "@/calendar/calendar-layout";
-import { type CalendarView, isCalendarView } from "@/calendar/calendar-range";
+import {
+  type CalendarPlace,
+  type CalendarView,
+  isCalendarView,
+} from "@/calendar/calendar-range";
 
 const DEFAULT_VIEW: CalendarView = "week";
 

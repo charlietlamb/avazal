@@ -7,17 +7,13 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarList } from "@/calendar/calendar-list";
 import { calendarsQuery } from "@/calendar/calendar-queries";
 import {
+  type CalendarPlace,
   type CalendarView,
   calendarTitle,
   stepDate,
 } from "@/calendar/calendar-range";
 import { CalendarViewSwitch } from "@/calendar/calendar-view-switch";
 import { useEventSelection } from "@/calendar/event-selection";
-
-export interface CalendarPlace {
-  readonly date: LocalDate;
-  readonly view: CalendarView;
-}
 
 const VIEW_UNIT: Record<CalendarView, string> = {
   day: "day",
