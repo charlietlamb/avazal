@@ -415,6 +415,8 @@ A fix (`apps/web/src/components/settings/sending-health/health-fix.tsx`) is a 12
 
 The warm-up meter (`apps/web/src/components/settings/sending-health/warm-up-row.tsx`) is a 248px block: a caption and an "N of M" count above a 4px `selected` track with an `ink-secondary` fill, drawn with `scaleX` so it never reflows.
 
+Every thin progress bar is `ProgressTrack` (`packages/ui/src/components/progress-track.tsx`): it takes a 0–1 `value`, clamps it, and draws the fill with `scaleX` so it never reflows. Callers pass the track's height, radius and colour as `className` and the fill's colour and transition as `fillClassName`: the chat sync bar, the compose attachment upload bar and the warm-up meter use it. A bar with no track, such as the file chip's bottom edge, uses `progressScale` from `packages/ui/src/lib/progress-scale.ts` directly.
+
 ### Empty states
 
 `packages/ui/src/components/empty-state.tsx` is the one compound for every empty, off, connect and status body: `EmptyState` (with `variant`), `EmptyState.Icon`, `EmptyState.Content` (the title and description group), `EmptyState.Title` (`render` swaps the heading, such as `<h1>` on error pages), `EmptyState.Description` and `EmptyState.Actions`. The variant sets every part's look through context, so callers only compose.

@@ -1,4 +1,5 @@
 import { FILE_CHIP_PROGRESS } from "@avazal/ui/lib/file-chip-styles";
+import { progressScale } from "@avazal/ui/lib/progress-scale";
 import { cn } from "@avazal/ui/lib/utils";
 
 export function FileChipProgress({
@@ -12,7 +13,7 @@ export function FileChipProgress({
     <span
       aria-hidden
       className={cn(FILE_CHIP_PROGRESS, className)}
-      style={{ transform: `scaleX(${Math.min(Math.max(value, 0), 1)})` }}
+      style={{ transform: progressScale(value) }}
     />
   );
 }

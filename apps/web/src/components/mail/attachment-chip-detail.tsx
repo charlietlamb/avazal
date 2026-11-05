@@ -1,4 +1,5 @@
 import { formatSize } from "@avazal/schema/attachment";
+import { ProgressTrack } from "@avazal/ui/components/progress-track";
 import type { AttachmentChip as Chip } from "@/mail/compose-attachments";
 
 export function AttachmentChipDetail({
@@ -11,12 +12,11 @@ export function AttachmentChipDetail({
   switch (chip.state._tag) {
     case "Uploading":
       return (
-        <span className="mt-1.5 block h-0.75 overflow-hidden rounded-full bg-selected">
-          <span
-            className="block h-full origin-left rounded-full bg-brand transition-transform duration-150 ease-out motion-reduce:transition-none"
-            style={{ transform: `scaleX(${chip.state.progress})` }}
-          />
-        </span>
+        <ProgressTrack
+          className="mt-1.5 h-0.75 overflow-hidden rounded-full bg-selected"
+          fillClassName="rounded-full bg-brand transition-transform duration-150 ease-out motion-reduce:transition-none"
+          value={chip.state.progress}
+        />
       );
     case "Failed":
       return (

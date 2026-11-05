@@ -1,5 +1,6 @@
 import type { RampProgress } from "@avazal/schema/deliverability";
 import { List } from "@avazal/ui/components/list";
+import { ProgressTrack } from "@avazal/ui/components/progress-track";
 import { now } from "@avazal/ui/lib/now";
 import { SettingsLane } from "@/components/settings/settings-lane";
 import { rampShare, rampSummary } from "@/settings/health-view";
@@ -28,15 +29,11 @@ export function WarmUpRow({ ramp }: { readonly ramp: RampProgress }) {
               </span>
             </span>
           </div>
-          <div
-            aria-hidden="true"
+          <ProgressTrack
             className="h-1 overflow-clip rounded-2xs bg-selected"
-          >
-            <div
-              className="skeleton:skeleton-block h-full origin-left rounded-2xs bg-ink-secondary"
-              style={{ transform: `scaleX(${rampShare(ramp)})` }}
-            />
-          </div>
+            fillClassName="skeleton:skeleton-block rounded-2xs bg-ink-secondary"
+            value={rampShare(ramp)}
+          />
         </div>
       </SettingsLane>
     </List.Row>
