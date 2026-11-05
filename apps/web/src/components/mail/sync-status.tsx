@@ -1,4 +1,4 @@
-import type { InboxMailbox } from "@avazal/schema/mail";
+import type { InboxMailbox } from "@avazal/schema/inbox-api";
 import { cn } from "@avazal/ui/lib/utils";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";

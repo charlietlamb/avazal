@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type { ComposeDraft, SmartLabel } from "@avazal/schema/mail-ai";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { FilterPills } from "@/components/mail/filter-pills";

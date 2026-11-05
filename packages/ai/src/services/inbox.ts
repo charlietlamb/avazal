@@ -1,5 +1,5 @@
 import { ReceivedAttachment } from "@avazal/schema/attachment";
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type {
   SenderOverrideRequest,
   ThreadDetail,

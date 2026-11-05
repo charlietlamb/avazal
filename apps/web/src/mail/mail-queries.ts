@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type { ComposeDraftId } from "@avazal/schema/mail-ai";
 import {
   type Query,

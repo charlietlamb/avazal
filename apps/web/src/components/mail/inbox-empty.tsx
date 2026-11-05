@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type { InboxTab, Tab } from "@avazal/schema/mail-ai";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";

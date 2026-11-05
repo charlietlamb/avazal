@@ -1,4 +1,4 @@
-import { InboxPage } from "@avazal/schema/mail";
+import { InboxPage } from "@avazal/schema/inbox-api";
 import {
   type SenderOverrideRequest,
   type ThreadAction,
