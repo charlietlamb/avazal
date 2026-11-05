@@ -1,7 +1,7 @@
 import type { ComposeDraft } from "@avazal/schema/mail-ai";
-import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { MailRow } from "@/components/mail/mail-row";
+import { RowFace } from "@/components/mail/row-face";
 import { RowSquare } from "@/components/mail/row-square";
 import { RowTime } from "@/components/mail/row-time";
 import { ContactAvatar } from "@/contacts/contact-avatar";
@@ -43,27 +43,24 @@ export function ComposeDraftRow({
           size={18}
         />
       )}
-      <span
+      <RowFace.Name
         className={cn(
-          "w-40 shrink-0 truncate font-medium text-label leading-4",
+          "font-medium",
           recipient === null ? "text-ink-subtle" : "text-ink-muted"
         )}
       >
         {summary.to}
-      </span>
-      <span className="flex min-w-0 flex-1 gap-1.5 overflow-clip">
-        <span
-          className={cn(
-            "shrink-0 font-medium text-label leading-4",
+      </RowFace.Name>
+      <RowFace.Summary>
+        <RowFace.Subject
+          className={
             draft.subject.trim() ? "text-ink-muted" : "text-ink-subtle"
-          )}
+          }
         >
           {summary.subject}
-        </span>
-        <List.Text className="text-ink-faint leading-4">
-          {summary.preview}
-        </List.Text>
-      </span>
+        </RowFace.Subject>
+        <RowFace.Preview>{summary.preview}</RowFace.Preview>
+      </RowFace.Summary>
       <RowTime>{rowTime(draft.updatedAt, now)}</RowTime>
     </MailRow>
   );

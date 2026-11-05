@@ -1,8 +1,8 @@
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
-import { List } from "@avazal/ui/components/list";
 import { clock12, timeUntil } from "@avazal/ui/lib/time-label";
 import { MailRow } from "@/components/mail/mail-row";
 import { RowChip } from "@/components/mail/row-chip";
+import { RowFace } from "@/components/mail/row-face";
 import { RowSquare } from "@/components/mail/row-square";
 import { RowTime } from "@/components/mail/row-time";
 import { ContactAvatar } from "@/contacts/contact-avatar";
@@ -33,17 +33,15 @@ export function ScheduledSendRow({
         name={firstTo?.name ?? firstTo?.email ?? "?"}
         size={18}
       />
-      <span className="w-40 shrink-0 truncate font-medium text-ink-muted text-label leading-4">
+      <RowFace.Name className="font-medium text-ink-muted">
         {summary.to}
-      </span>
-      <span className="flex min-w-0 flex-1 gap-1.5 overflow-clip">
-        <span className="shrink-0 font-medium text-ink-muted text-label leading-4">
+      </RowFace.Name>
+      <RowFace.Summary>
+        <RowFace.Subject className="text-ink-muted">
           {summary.subject}
-        </span>
-        <List.Text className="text-ink-faint leading-4">
-          {summary.preview}
-        </List.Text>
-      </span>
+        </RowFace.Subject>
+        <RowFace.Preview>{summary.preview}</RowFace.Preview>
+      </RowFace.Summary>
       <RowChip chip={soon === null ? null : { label: soon, tone: "neutral" }} />
       <RowTime>{clock12(send.sendAt, timeZone)}</RowTime>
     </MailRow>

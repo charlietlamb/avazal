@@ -1,6 +1,6 @@
 import type { ThreadRow } from "@avazal/schema/mail-ai";
-import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
+import { RowFace } from "@/components/mail/row-face";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 import { threadSender, threadSubject } from "@/mail/thread-row-text";
 
@@ -25,30 +25,21 @@ export function ThreadRowFace({
         name={threadSender(thread)}
         size={18}
       />
-      <span
-        className={cn(
-          "w-40 shrink-0 truncate text-label leading-4",
-          thread.unread ? "font-semibold" : "font-medium",
-          tone
-        )}
+      <RowFace.Name
+        className={cn(thread.unread ? "font-semibold" : "font-medium", tone)}
         dir="auto"
       >
         {sender}
-      </span>
-      <span className="flex min-w-0 flex-1 gap-1.5 overflow-clip">
-        <span
-          className={cn(
-            "shrink-0 font-medium text-label leading-4",
-            thread.subject ? tone : "text-ink-subtle"
-          )}
+      </RowFace.Name>
+      <RowFace.Summary>
+        <RowFace.Subject
+          className={thread.subject ? tone : "text-ink-subtle"}
           dir="auto"
         >
           {threadSubject(thread)}
-        </span>
-        <List.Text className="text-ink-faint leading-4" dir="auto">
-          {preview}
-        </List.Text>
-      </span>
+        </RowFace.Subject>
+        <RowFace.Preview dir="auto">{preview}</RowFace.Preview>
+      </RowFace.Summary>
     </>
   );
 }
