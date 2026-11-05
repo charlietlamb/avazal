@@ -48,7 +48,11 @@ export const publishWorker = Effect.gen(function* () {
           Effect.annotateLogs({ operationId: op.id })
         )
       ),
-      Effect.catchAll(() => Effect.succeedNone)
+      Effect.catchAll((error) =>
+        error._tag === "DocumentStorageFailed" && op.state === "queued"
+          ? Effect.fail(error)
+          : Effect.succeedNone
+      )
     );
   const executeQueued = (
     actor: Member,

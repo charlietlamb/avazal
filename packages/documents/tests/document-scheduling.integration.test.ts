@@ -5,9 +5,13 @@ import {
   documentSyncOperation,
   fileNode,
 } from "@avazal/db/schema";
-import { DocumentRevisionId } from "@avazal/schema/documents";
+import {
+  DocumentInvalid,
+  DocumentRevisionId,
+  DocumentStorageFailed,
+} from "@avazal/schema/documents";
 import { eq } from "drizzle-orm";
-import { Clock, Effect, Option, Ref, Schema } from "effect";
+import { Clock, Effect, Either, Option, Ref, Schema } from "effect";
 import { DocumentSync } from "../src/document-sync";
 import { Documents } from "../src/documents";
 import { makeOperationRepository } from "../src/operation-repository";
@@ -173,6 +177,71 @@ test(
         expect(
           protectedBodies.every((document) => document.markdown === "base")
         ).toBe(true);
+      })
+    ),
+  30_000
+);
+
+test(
+  "a transient access failure keeps a queued publish queued, a refusal fails it",
+  () =>
+    runSync(({ member, accessFailure, writes }) =>
+      Effect.gen(function* () {
+        const sync = yield* DocumentSync;
+        const docs = yield* Documents;
+        const ops = makeOperationRepository(yield* Database);
+        const initial = yield* sync.connect(member, source);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(initial.node.revisionId),
+          expectedGeneration: 0,
+          markdown: "local",
+        });
+        const transient = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 1,
+          idempotencyKey: "transient-access",
+          bodyWrite: "replace-document",
+        });
+        yield* Ref.set(
+          accessFailure,
+          Option.some(
+            new DocumentStorageFailed({ reason: "Slack is unavailable" })
+          )
+        );
+        const failed = yield* Effect.either(sync.process(transient.id));
+        expect(Either.isLeft(failed)).toBe(true);
+        expect((yield* Effect.promise(() => ops.get(transient.id))).state).toBe(
+          "queued"
+        );
+        yield* Ref.set(accessFailure, Option.none());
+        yield* sync.process(transient.id);
+        expect((yield* Effect.promise(() => ops.get(transient.id))).state).toBe(
+          "verified"
+        );
+        expect(yield* Ref.get(writes)).toBe(1);
+        yield* docs.saveDraft(member, {
+          id: initial.node.id,
+          baseRevisionId: revision(
+            (yield* docs.read(member, initial.node.id)).node.revisionId
+          ),
+          expectedGeneration: 0,
+          markdown: "refused",
+        });
+        const refused = yield* sync.publish(member, {
+          id: initial.node.id,
+          expectedGeneration: 2,
+          idempotencyKey: "refused-access",
+          bodyWrite: "replace-document",
+        });
+        yield* Ref.set(
+          accessFailure,
+          Option.some(new DocumentInvalid({ reason: "Missing scope" }))
+        );
+        yield* sync.process(refused.id);
+        expect((yield* Effect.promise(() => ops.get(refused.id))).state).toBe(
+          "failed"
+        );
       })
     ),
   30_000
