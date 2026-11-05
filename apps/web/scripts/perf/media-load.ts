@@ -54,6 +54,7 @@ const seed = async () => {
       width: fixture.width,
       height: fixture.height,
       thumb: { ...fixture.thumb, kind: fixture.kind },
+      tiny: fixture.tiny,
     });
     ids.push(shared.fileId);
   }

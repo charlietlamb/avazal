@@ -32,6 +32,17 @@ export const latencies = (sample: PhaseSample) =>
     return painted - from;
   });
 
+/* First visual is whichever paints first: the inline blurred preview or the image itself. */
+export const firstVisuals = (sample: PhaseSample) =>
+  Object.entries(sample.record.painted).map(([name, painted]) => {
+    const seen = sample.record.seen[name] ?? sample.record.started;
+    const from =
+      sample.kind === "scroll"
+        ? Math.max(seen, sample.record.started)
+        : sample.record.started;
+    return Math.min(painted, sample.record.previewed?.[name] ?? painted) - from;
+  });
+
 export const afterSeen = (sample: PhaseSample) =>
   Object.entries(sample.record.painted).map(
     ([name, painted]) =>
@@ -81,15 +92,16 @@ export const summarize = (samples: readonly PhaseSample[]) => {
         0
       );
     const seen = group.flatMap(afterSeen);
+    const visual = group.flatMap(firstVisuals);
     const server = group.flatMap((sample) => sample.serverMs);
     return {
       key,
-      line: `| ${key} | ${values.length} | ${ms(percentile(values, 50))} | ${ms(percentile(values, 95))} | ${ms(percentile(values, 99))} | ${ms(percentile(seen, 95))} | ${stuck} | ${count((r) => r.failed)} / ${count((r) => r.carded ?? {})} | ${median(group.map((s) => s.mediaRequests))} | ${median(group.map((s) => s.filesInfo))} | ${ms(percentile(server, 50))} / ${ms(percentile(server, 95))} |`,
+      line: `| ${key} | ${values.length} | ${ms(percentile(values, 50))} | ${ms(percentile(values, 95))} | ${ms(percentile(values, 99))} | ${ms(percentile(visual, 50))} / ${ms(percentile(visual, 95))} | ${ms(percentile(seen, 95))} | ${stuck} | ${count((r) => r.failed)} / ${count((r) => r.carded ?? {})} | ${median(group.map((s) => s.mediaRequests))} | ${median(group.map((s) => s.filesInfo))} | ${ms(percentile(server, 50))} / ${ms(percentile(server, 95))} |`,
     };
   });
   return [
-    "| scenario | phase | images | p50 | p95 | p99 | on screen to paint p95 | never painted | cards at end / ever | media requests | files.info | server p50/p95 |",
-    "| - | - | - | - | - | - | - | - | - | - | - | - |",
+    "| scenario | phase | images | p50 | p95 | p99 | first visual p50/p95 | on screen to paint p95 | never painted | cards at end / ever | media requests | files.info | server p50/p95 |",
+    "| - | - | - | - | - | - | - | - | - | - | - | - | - |",
     ...rows.map((row) => row.line),
   ].join("\n");
 };

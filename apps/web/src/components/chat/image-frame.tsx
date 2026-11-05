@@ -40,6 +40,7 @@ export function ImageFrame({
             type="button"
           />
         }
+        preview
         retry
         variant="thumb"
       />

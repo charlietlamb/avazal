@@ -58,6 +58,7 @@ interface MediaRequest {
     readonly path: string;
     readonly width: number;
   };
+  readonly tiny?: string;
   readonly user: string;
   readonly width: number;
 }
@@ -164,6 +165,7 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
               preview: {
                 width: input.width,
                 height: input.height,
+                ...(input.tiny === undefined ? {} : { tiny: input.tiny }),
                 thumb: {
                   ...thumb,
                   bytes: await Bun.file(thumb.path).arrayBuffer(),

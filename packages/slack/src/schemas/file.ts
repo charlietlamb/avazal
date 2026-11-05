@@ -21,6 +21,7 @@ export const SlackFile = Schema.Struct({
   size: Schema.optional(Schema.Number),
   url_private: Schema.optional(Schema.String),
   url_private_download: Schema.optional(Schema.String),
+  thumb_tiny: Schema.optional(Schema.String),
   thumb_360: Schema.optional(Schema.String),
   thumb_480: Schema.optional(Schema.String),
   thumb_video: Schema.optional(Schema.String),

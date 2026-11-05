@@ -8,6 +8,11 @@ export const ImageSize = Schema.Struct({
   height: Schema.Int,
 });
 
+export const FilePreview = Schema.String.pipe(
+  Schema.startsWith("data:image/jpeg;base64,"),
+  Schema.maxLength(8192)
+);
+
 export const Unfurl = Schema.TaggedStruct("Unfurl", {
   url: Schema.String,
   title: Schema.NullOr(Schema.String),
@@ -106,6 +111,7 @@ export const ChatFile = Schema.Struct({
   mode: FileMode,
   size: Schema.NullOr(Schema.NonNegativeInt),
   imageSize: Schema.NullOr(ImageSize),
+  preview: Schema.optional(Schema.NullOr(FilePreview)),
   durationMs: Schema.optional(Schema.NullOr(Schema.NonNegativeInt)),
   access: FileAccess,
   deletedAt: Schema.NullOr(Schema.Date),

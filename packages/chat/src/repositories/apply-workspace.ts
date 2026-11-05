@@ -136,6 +136,7 @@ export const upsertFile = async (
         title: file.title,
         urlPrivate: change.source.url,
         thumbUrl: change.source.thumbUrl,
+        preview: file.preview ?? null,
         mimeType: file.mimeType,
         fileType: file.fileType,
         mode: file.mode,
@@ -171,7 +172,12 @@ export const deleteFile = async (
 ) => {
   await context.tx
     .update(chatFile)
-    .set({ deletedAt: change.deletedAt, urlPrivate: null, thumbUrl: null })
+    .set({
+      deletedAt: change.deletedAt,
+      urlPrivate: null,
+      thumbUrl: null,
+      preview: null,
+    })
     .where(
       and(
         eq(chatFile.workspaceId, context.workspaceId),

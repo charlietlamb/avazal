@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { ImagePreview } from "@/components/chat/image-preview";
 import { useMediaLoading } from "@/components/chat/media-loading";
 import { useImageLoad } from "@/components/chat/use-image-load";
 
@@ -26,7 +27,13 @@ export function VideoThumb({
       className={cn("absolute inset-0", pending ? "bg-panel" : null)}
       data-video-thumb={load.phase}
     >
-      {pending ? <span className="absolute inset-0 bg-alpha-4" /> : null}
+      {pending ? (
+        <ImagePreview
+          fallback={<span className="absolute inset-0 bg-alpha-4" />}
+          file={file}
+          fit={fit}
+        />
+      ) : null}
       {thumb === null || load.phase === "failed" ? null : (
         <img
           alt=""

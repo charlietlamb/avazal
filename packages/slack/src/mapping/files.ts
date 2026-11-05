@@ -2,6 +2,7 @@ import type { ChatChangeOf } from "@avazal/chat/changes";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile, FileMode } from "@avazal/schema/chat-message";
 import type { SlackFile } from "../schemas/file";
+import { tinyThumbJpeg } from "./tiny-thumb";
 
 const MODES: Readonly<Record<string, FileMode>> = {
   hosted: "hosted",
@@ -39,6 +40,7 @@ const chatFile = (id: ExternalId, file: SlackFile, seenAt: Date): ChatFile => ({
   mode: mode(file),
   size: isCount(file.size) ? file.size : null,
   imageSize: imageSize(file),
+  preview: tinyThumbJpeg(file.thumb_tiny),
   durationMs: isCount(file.duration_ms) ? file.duration_ms : null,
   access: file.file_access === "check_file_info" ? "check" : "ok",
   deletedAt: file.mode === "tombstone" ? seenAt : null,
