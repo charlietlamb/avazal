@@ -1,17 +1,13 @@
 import type { FileSource } from "@avazal/chat/changes";
-import type {
-  ChatSession,
-  FileBody,
-  FileVariant,
-} from "@avazal/chat/chat-provider";
+import type { ChatSession, FileVariant } from "@avazal/chat/chat-provider";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { Transient } from "@avazal/google-sync/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import type { ResponseError } from "@effect/platform/HttpClientError";
-import type { HttpClientResponse } from "@effect/platform/HttpClientResponse";
-import { Effect, Option, Redacted, type Schema, Stream } from "effect";
+import { Effect, Option, Redacted, type Schema } from "effect";
 import { FileInfo } from "./schemas/responses";
+import { type Fetched, type FetchPlan, fetchFile } from "./slack-file-fetch";
 import type { SlackMethod } from "./tiers";
 import type { Params } from "./wire";
 
@@ -98,58 +94,51 @@ export const makeFiles = ({ apiUrl, call, http, token }: FileDeps) => {
       variant === "thumb" ? (source?.thumbUrl ?? source?.url) : source?.url
     ).pipe(Option.filter((url) => slackHosted(url, apiUrl)));
 
-  const fetchFile = (url: string, range: string | undefined) =>
-    signedGet(url).pipe(
-      Effect.map((signed) =>
+  const fetchFrom = (
+    url: string,
+    range: string | undefined,
+    plan: FetchPlan
+  ): Effect.Effect<Fetched, ChatWriteError> =>
+    Effect.flatMap(signedGet(url), (signed) =>
+      fetchFile(
+        http,
         range === undefined
           ? signed
-          : HttpClientRequest.setHeader(signed, "range", range)
-      ),
-      Effect.flatMap((request) =>
-        http.execute(request).pipe(Effect.mapError(unreachable))
+          : HttpClientRequest.setHeader(signed, "range", range),
+        plan
       )
     );
-
-  const succeeded = (response: HttpClientResponse) =>
-    response.status >= 200 && response.status < 300;
-
-  const bodyOf = (response: HttpClientResponse): FileBody => {
-    const length = Number(response.headers["content-length"]);
-    return {
-      bytes: response.stream.pipe(
-        Stream.mapError(
-          () => new Transient({ reason: "slack file stream failed" })
-        )
-      ),
-      contentLength: Number.isInteger(length) && length >= 0 ? length : null,
-      contentRange:
-        response.status === 206
-          ? (response.headers["content-range"] ?? null)
-          : null,
-      contentType: response.headers["content-type"] ?? null,
-    };
-  };
 
   const fileStream: ChatSession["fileStream"] = (
     fileId,
     variant,
-    { range, source }
+    { mimeType, range, source }
   ) =>
     Effect.gen(function* () {
+      const plan: FetchPlan = {
+        expectHtml:
+          variant === "full" && (mimeType ?? "").startsWith("text/html"),
+      };
       const stored = storedUrl(source, variant);
       if (Option.isSome(stored)) {
-        const response = yield* fetchFile(stored.value, range);
-        if (succeeded(response)) {
-          return bodyOf(response);
+        const fetched = yield* fetchFrom(stored.value, range, plan);
+        yield* Effect.annotateCurrentSpan("stored", fetched._tag);
+        if (fetched._tag === "Served") {
+          return fetched.body;
         }
       }
       const url = yield* lookedUpUrl(fileId, variant);
       if (Option.isNone(url)) {
         return yield* new Rejected({ reason: "This file has no download" });
       }
-      const response = yield* fetchFile(url.value, range);
-      return succeeded(response) ? bodyOf(response) : yield* notReturned();
-    });
+      const fetched = yield* fetchFrom(url.value, range, plan);
+      yield* Effect.annotateCurrentSpan("lookedUp", fetched._tag);
+      return fetched._tag === "Served" ? fetched.body : yield* notReturned();
+    }).pipe(
+      Effect.withSpan("SlackFiles.fileStream", {
+        attributes: { fileId, variant, ranged: range !== undefined },
+      })
+    );
 
   return { download, fileStream };
 };

@@ -16,6 +16,11 @@ export class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   recovery: Schema.optional(ConnectRecovery),
 }) {}
 
+export class FileUnreachable extends Schema.TaggedError<FileUnreachable>()(
+  "FileUnreachable",
+  { retryAfter: Schema.DurationFromMillis }
+) {}
+
 export class OutcomeUnknown extends Schema.TaggedError<OutcomeUnknown>()(
   "OutcomeUnknown",
   { reason: Schema.String }

@@ -7,21 +7,12 @@ import { ReadRefresh } from "@avazal/chat-sync/read-refresh";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { CurrentMember } from "@avazal/schema/principal";
-import {
-  HttpApiBuilder,
-  HttpApiError,
-  HttpServerRequest,
-} from "@effect/platform";
-import { Effect, Option } from "effect";
+import { HttpApiBuilder } from "@effect/platform";
+import { Effect } from "effect";
 import { found } from "../../http/api-errors";
 import { messageUrls, withRefs } from "../../refs/with-refs";
-import { answered, chatRejected } from "./chat-errors";
-import {
-  fileOptions,
-  fileResponse,
-  fileTag,
-  notModified,
-} from "./file-response";
+import { answered } from "./chat-errors";
+import { serveChatFile } from "./file-handler";
 
 const messageCursor = (urlParams: {
   readonly after?: ExternalId | undefined;
@@ -134,48 +125,7 @@ export const ChatReadApiLive = HttpApiBuilder.group(
             Effect.annotateLogs(path)
           )
         )
-        .handle("file", ({ path, urlParams }) =>
-          Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            const request = yield* HttpServerRequest.HttpServerRequest;
-            const stored = Option.getOrNull(
-              yield* reads.file(member, path.workspaceId, path.fileId)
-            );
-            const tag = fileTag(path.fileId, urlParams.variant);
-            if (stored !== null && request.headers["if-none-match"] === tag) {
-              return notModified(tag);
-            }
-            const body = yield* surfaces
-              .fileBody(
-                member,
-                path.workspaceId,
-                path.fileId,
-                urlParams.variant,
-                fileOptions(urlParams.variant, request.headers.range, stored)
-              )
-              .pipe(Effect.either);
-            const meta = stored?.file ?? null;
-            if (body._tag === "Right") {
-              return fileResponse({
-                body: body.right,
-                download: urlParams.download === "1",
-                fileId: path.fileId,
-                meta,
-                variant: urlParams.variant,
-              });
-            }
-            return yield* body.left._tag === "Rejected" && meta === null
-              ? Effect.fail(new HttpApiError.NotFound())
-              : Effect.fail(body.left);
-          }).pipe(
-            Effect.catchTags({
-              WriteNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-              Rejected: (error) => Effect.fail(chatRejected(error)),
-            }),
-            Effect.withSpan("ChatReadApi.file"),
-            Effect.annotateLogs(path)
-          )
-        )
+        .handle("file", serveChatFile(reads, surfaces))
         .handle("conversationLink", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
             found(links.conversation(member, path.conversationId))

@@ -5,7 +5,7 @@ import {
   ChatSurfaceReads,
   type FileQuery,
 } from "@avazal/chat/chat-surface-reads";
-import { Rejected } from "@avazal/chat/errors";
+import { FileUnreachable, Rejected } from "@avazal/chat/errors";
 import type { ChatCapabilities } from "@avazal/schema/chat";
 import {
   type ChatWorkspaceId,
@@ -31,7 +31,15 @@ import {
   type TaskValueUpdate,
   taskMemberIds,
 } from "@avazal/schema/tasks";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import {
+  Context,
+  Duration,
+  Effect,
+  Either,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import {
   type ConversationWriter,
   WriteContext,
@@ -39,6 +47,8 @@ import {
   type WriteNotFound,
   type Writer,
 } from "./write-context";
+
+const FILE_RETRY_AFTER = Duration.seconds(1);
 
 type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
@@ -86,8 +96,12 @@ export interface ChatSurfacesShape {
     workspaceId: ChatWorkspaceId,
     fileId: ExternalId,
     variant: FileVariant,
-    options: { readonly range?: string; readonly source?: FileSource }
-  ) => Surface<FileBody>;
+    options: {
+      readonly mimeType?: string;
+      readonly range?: string;
+      readonly source?: FileSource;
+    }
+  ) => Effect.Effect<FileBody, WriteError | FileUnreachable>;
   readonly files: (
     session: Session,
     workspaceId: ChatWorkspaceId,
@@ -361,9 +375,29 @@ export const ChatSurfacesLive = Layer.effect(
       variant,
       options
     ) =>
-      Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
-        writer.run((chat) => chat.fileStream(fileId, variant, options))
-      ).pipe(Effect.withSpan("ChatSurfaces.fileBody"));
+      Effect.gen(function* () {
+        const writer = yield* context.inWorkspace(session, workspaceId);
+        const outcome = yield* writer.run((chat) =>
+          Effect.either(chat.fileStream(fileId, variant, options))
+        );
+        if (Either.isRight(outcome)) {
+          return outcome.right;
+        }
+        const error = outcome.left;
+        if (error._tag === "Transient" || error._tag === "RateLimited") {
+          return yield* new FileUnreachable({
+            retryAfter:
+              error._tag === "RateLimited"
+                ? error.retryAfter
+                : FILE_RETRY_AFTER,
+          });
+        }
+        return yield* writer.guard(Effect.fail(error));
+      }).pipe(
+        Effect.withSpan("ChatSurfaces.fileBody", {
+          attributes: { fileId, variant },
+        })
+      );
 
     const files: ChatSurfacesShape["files"] = (session, workspaceId, query) =>
       Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>

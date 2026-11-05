@@ -318,7 +318,11 @@ export interface ChatSession {
   readonly fileStream: (
     fileId: ExternalId,
     variant: FileVariant,
-    options: { readonly range?: string; readonly source?: FileSource }
+    options: {
+      readonly mimeType?: string;
+      readonly range?: string;
+      readonly source?: FileSource;
+    }
   ) => Write<FileBody>;
   readonly history: (
     conversationId: ExternalId,
