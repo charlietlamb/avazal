@@ -1,4 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { openExternal } from "./provider-links";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -21,24 +22,28 @@ const stubWindow = () => {
 
 test("a resolved link navigates the opened tab without an opener", async () => {
   const tab = stubWindow();
-  openExternal(() => Promise.resolve("https://slack.test/archives/C1"));
+  openExternal(
+    () => Promise.resolve("https://slack.test/archives/C1"),
+    "Slack"
+  );
   await Promise.resolve();
   await Promise.resolve();
   expect(tab.location.href).toBe("https://slack.test/archives/C1");
   expect(tab.opener).toBeNull();
 });
 
-test("a failed link closes the opened tab and logs the error", async () => {
+test("a failed link closes the opened tab and shows one failure toast", async () => {
   const tab = stubWindow();
-  const logged = spyOn(console, "error").mockImplementation(() => undefined);
-  const failure = new Error("permalink failed");
+  const shown = spyOn(panelToasts, "show").mockImplementation(() => undefined);
   try {
-    openExternal(() => Promise.reject(failure));
+    openExternal(() => Promise.reject(new Error("permalink failed")), "Slack");
     await Promise.resolve();
     await Promise.resolve();
     expect(tab.close).toHaveBeenCalledTimes(1);
-    expect(logged).toHaveBeenCalledWith("Open link failed", failure);
+    expect(
+      shown.mock.calls.map(([toast, duration]) => [toast.id, duration])
+    ).toEqual([["open-link", Number.POSITIVE_INFINITY]]);
   } finally {
-    logged.mockRestore();
+    shown.mockRestore();
   }
 });
