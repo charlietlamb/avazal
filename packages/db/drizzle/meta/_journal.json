@@ -498,6 +498,13 @@
       "when": 1793873849348,
       "tag": "0070_chat_file_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1793887010890,
+      "tag": "0071_hot_query_indexes",
+      "breakpoints": true
     }
   ]
 }
