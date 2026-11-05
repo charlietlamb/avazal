@@ -18,6 +18,7 @@
     "./calendar-channels": "./src/services/calendar-channels.ts",
     "./calendar-jobs": "./src/services/calendar-jobs.ts",
     "./calendar-reads": "./src/services/calendar-reads.ts",
+    "./event-details": "./src/services/event-details.ts",
     "./calendar-harness": "./tests/calendar-harness.ts",
     "./calendar-object-kind": "./src/repositories/calendar-object-kind.ts"
   },

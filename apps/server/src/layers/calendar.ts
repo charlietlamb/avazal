@@ -3,12 +3,13 @@ import { CalendarJobsLive } from "@avazal/calendar/calendar-jobs";
 import { CalendarReadsLive } from "@avazal/calendar/calendar-reads";
 import { CalendarSyncLive } from "@avazal/calendar/calendar-sync";
 import { CalendarsLive } from "@avazal/calendar/calendars";
+import { EventDetailsLive } from "@avazal/calendar/event-details";
 import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { Layer } from "effect";
 
 export const CalendarLive = Layer.mergeAll(
   CalendarSyncLive,
-  CalendarReadsLive
+  EventDetailsLive.pipe(Layer.provideMerge(CalendarReadsLive))
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(

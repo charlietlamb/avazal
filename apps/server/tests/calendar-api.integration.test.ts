@@ -168,6 +168,56 @@ it.live(ApiHarness, 60_000)("calendar api", (it) => {
   );
 });
 
+it.live(ApiHarness, 60_000)("calendar event detail", (it) => {
+  it.effect(
+    "shapes the viewer's event with its calendar and people, and hides it from others",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        yield* fake.calendar.addEvent(fake.emailAddress, {
+          summary: "Pilot review",
+          description: "Walk through the pilot numbers",
+          start: { dateTime: "2026-10-29T16:00:00Z" },
+          end: { dateTime: "2026-10-29T17:00:00Z" },
+          attendees: [
+            { email: fake.emailAddress, self: true, organizer: true },
+            { email: "maya@fund.example", responseStatus: "accepted" },
+          ],
+        });
+        const { call } = yield* connectCalendar("cal-detail");
+        const stranger = yield* apiClient(
+          yield* signUpWithSession("cal-detail-stranger")
+        );
+        const [event] = (yield* call(
+          `/v1/calendar/events?${RANGE}&timeZone=${LOS_ANGELES}`
+        )).body as (EventBody & { readonly id: string })[];
+
+        const detail = yield* call(`/v1/calendar/events/${event?.id}`);
+
+        expect(detail.status).toBe(200);
+        expect(detail.body).toMatchObject({
+          id: event?.id,
+          title: "Pilot review",
+          calendar: { summary: fake.emailAddress, color: null },
+          organizer: fake.emailAddress,
+          attendees: [
+            { email: fake.emailAddress, self: true },
+            { email: "maya@fund.example", self: false },
+          ],
+          description: "Walk through the pilot numbers",
+          recurring: false,
+          thread: null,
+        });
+        expect(
+          [
+            yield* stranger(`/v1/calendar/events/${event?.id}`),
+            yield* call("/v1/calendar/events/not-an-event"),
+          ].map(({ status }) => status)
+        ).toEqual([404, 404]);
+      }).pipe(Effect.scoped)
+  );
+});
+
 it.live(ApiHarness, 60_000)("calendar api under load", (it) => {
   it.effect(
     `answers a week of ${WEEK_EVENTS} events inside ${P95_BUDGET_MS}ms at p95`,

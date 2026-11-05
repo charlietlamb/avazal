@@ -1,27 +1,10 @@
-import type { StoredEventDetail } from "@avazal/calendar/calendar-events";
 import { CalendarReads } from "@avazal/calendar/calendar-reads";
-import { ContactBook } from "@avazal/contacts/contact-book";
+import { EventDetails } from "@avazal/calendar/event-details";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { dependencyUnreachable, unreachable } from "../http/api-errors";
-
-const otherPeople = ({ attendees, organizer }: StoredEventDetail) => {
-  const mine = new Set(
-    attendees.filter(({ self }) => self).map(({ email }) => email)
-  );
-  const others = attendees
-    .filter(({ self }) => !self)
-    .map(({ email }) => email);
-  return [
-    ...new Set(
-      organizer === null || mine.has(organizer)
-        ? others
-        : [organizer, ...others]
-    ),
-  ];
-};
 
 const calendarUnreachable = unreachable(
   "Google Calendar is not reachable right now"
@@ -33,7 +16,7 @@ export const CalendarApiLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const reads = yield* CalendarReads;
-      const book = yield* ContactBook;
+      const details = yield* EventDetails;
 
       return handlers
         .handle("listEvents", ({ urlParams }) =>
@@ -43,24 +26,14 @@ export const CalendarApiLive = HttpApiBuilder.group(
         )
         .handle("eventDetail", ({ path }) =>
           Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            const found = yield* reads.event(member, path.eventId);
+            const found = yield* details.open(
+              yield* CurrentMember,
+              path.eventId
+            );
             if (found === undefined) {
               return yield* new HttpApiError.NotFound();
             }
-            const thread = yield* book.latestThread(member, otherPeople(found));
-            return {
-              ...found.view,
-              calendar: {
-                summary: found.calendar.summary,
-                color: found.calendar.color,
-              },
-              organizer: found.organizer,
-              attendees: found.attendees,
-              description: found.description,
-              recurring: found.recurring,
-              thread: Option.getOrNull(thread),
-            };
+            return found;
           }).pipe(
             Effect.withSpan("CalendarApi.eventDetail"),
             Effect.annotateLogs({ eventId: path.eventId })
