@@ -10,7 +10,7 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, Ref } from "effect";
 import {
   advanceSeed,
   SEED_PAGE_SIZE,
@@ -82,7 +82,8 @@ export const SearchBackfillLive = Layer.effect(
     const runSeed = (
       workspace: SyncWorkspace,
       session: ChatSession,
-      start: SeedPlan
+      start: SeedPlan,
+      latest: Ref.Ref<SeedPlan>
     ): Effect.Effect<SeedPlan, ChatProviderError> =>
       Effect.iterate(start, {
         while: (plan) => !seedDone(plan),
@@ -97,9 +98,30 @@ export const SearchBackfillLive = Layer.effect(
             })
             .pipe(
               Effect.tap((page) => applyPage(workspace, page)),
-              Effect.map((page) => advanceSeed(plan, page))
+              Effect.map((page) => advanceSeed(plan, page)),
+              Effect.tap((next) => Ref.set(latest, next))
             ),
       });
+
+    const recordOutcomes = (
+      plan: SeedPlan,
+      byExternal: ReadonlyMap<ExternalId, SyncConversation>
+    ) =>
+      Effect.forEach(
+        seedOutcomes(plan),
+        (outcome) =>
+          Option.match(
+            Option.fromNullable(byExternal.get(outcome.conversationId)),
+            {
+              onNone: () => Effect.void,
+              onSome: (conversation) =>
+                searches.record(conversation.id, {
+                  exhausted: outcome.exhausted,
+                }),
+            }
+          ),
+        { discard: true }
+      );
 
     const seedAccount = (workspace: SyncWorkspace, account: SyncAccount) =>
       Effect.gen(function* () {
@@ -114,29 +136,22 @@ export const SearchBackfillLive = Layer.effect(
           new Set(byExternal.keys()),
           yield* searches.seededConversations(workspace.id)
         );
-        const finished = yield* access.asAccount(
-          workspace,
-          account.id,
-          (session) => runSeed(workspace, session, start)
-        );
+        const latest = yield* Ref.make(start);
+        const finished = yield* access
+          .asAccount(workspace, account.id, (session) =>
+            runSeed(workspace, session, start, latest)
+          )
+          .pipe(
+            Effect.tapError(() =>
+              Effect.flatMap(Ref.get(latest), (plan) =>
+                recordOutcomes(plan, byExternal)
+              )
+            )
+          );
         if (Option.isNone(finished)) {
           return;
         }
-        yield* Effect.forEach(
-          seedOutcomes(finished.value),
-          (outcome) =>
-            Option.match(
-              Option.fromNullable(byExternal.get(outcome.conversationId)),
-              {
-                onNone: () => Effect.void,
-                onSome: (conversation) =>
-                  searches.record(conversation.id, {
-                    exhausted: outcome.exhausted,
-                  }),
-              }
-            ),
-          { discard: true }
-        );
+        yield* recordOutcomes(finished.value, byExternal);
         yield* searches.markAccountSeeded(account.id);
         yield* Effect.logInfo("chat search seed finished").pipe(
           Effect.annotateLogs({

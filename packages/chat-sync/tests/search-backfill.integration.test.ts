@@ -9,10 +9,11 @@ import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
-import { and, count, eq, isNull } from "drizzle-orm";
-import { Duration, Effect, Schema } from "effect";
+import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
+import { Duration, Effect, Fiber, Schedule, Schema } from "effect";
 import { ChatJobs } from "../src/services/chat-jobs";
-import { connect, harness, runQueue } from "./harness";
+import { ChatSync } from "../src/services/chat-sync";
+import { connect, harness, runQueue, takeJobs } from "./harness";
 
 const { alice, bob, general } = DEFAULT_WORKSPACE;
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
@@ -78,6 +79,23 @@ const settleSearch = runQueue(
   (groupId) => groupId.endsWith(":history")
 );
 const BOB_ONLY = "C0BOBONLY";
+const FULL = "C0FULLSEED";
+const FULL_MESSAGES = 120;
+
+const searchedIn = (workspaceId: ChatWorkspaceId) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ externalId: chatConversation.externalId })
+        .from(chatConversation)
+        .where(
+          and(
+            eq(chatConversation.workspaceId, workspaceId),
+            isNotNull(chatConversation.searchProgressAt)
+          )
+        )
+    )
+  ).pipe(Effect.map((rows) => rows.map((row) => row.externalId)));
 
 it.live(harness(false, { unlisted: true }), 10 * 60_000)(
   "search-first backfill",
@@ -148,6 +166,55 @@ it.live(harness(false, { unlisted: true }), 10 * 60_000)(
             historyAfter - historyBefore,
             Duration.toSeconds(ran) < 90,
           ]).toEqual([true, true, 1, true]);
+        })
+    );
+
+    it.effect(
+      "a seed cut short by a rate limit keeps the conversations it filled",
+      () =>
+        Effect.gen(function* () {
+          const fake = yield* SlackFake;
+          yield* fake.setAutoEvents(false);
+          yield* fake.addConversation({
+            id: FULL,
+            kind: "public_channel",
+            name: "full",
+            members: [alice],
+          });
+          for (let index = 0; index < FULL_MESSAGES; index += 1) {
+            yield* fake.post({
+              channel: FULL,
+              user: alice,
+              text: `full ${index}`,
+            });
+          }
+          const linked = yield* connect("seed_rate_limited", alice);
+          const workspaceId = yield* workspaceIdOf(linked.organizationId);
+          const sync = yield* ChatSync;
+          yield* Effect.forEach(
+            (yield* takeJobs).filter((job) => job._tag === "ChatWorkspaceSync"),
+            sync.handle,
+            { discard: true }
+          );
+          yield* takeJobs;
+          yield* fake.setLatency("1 second");
+          const seeding = yield* Effect.fork(
+            sync.handle({ _tag: "ChatBackfill", workspaceId })
+          );
+          yield* storedIn(workspaceId, FULL).pipe(
+            Effect.repeat({
+              schedule: Schedule.spaced("20 millis"),
+              until: (found) => found.stored >= 50,
+            })
+          );
+          yield* fake.rateLimit("search.messages", "10 minutes", { calls: 1 });
+          const failed = yield* Fiber.join(seeding).pipe(
+            Effect.flip,
+            Effect.ensuring(fake.setLatency(0))
+          );
+
+          expect(failed._tag).toBe("RateLimited");
+          expect(yield* searchedIn(workspaceId)).toEqual([FULL]);
         })
     );
   }
