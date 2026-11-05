@@ -62,6 +62,7 @@ export const MessageStreamRow = memo(function MessageStreamRow({
     case "new":
       return (
         <Divider data-new-line="" variant="strong">
+          <Divider.Rule />
           <Divider.Label>New</Divider.Label>
           <Divider.Rule />
         </Divider>
