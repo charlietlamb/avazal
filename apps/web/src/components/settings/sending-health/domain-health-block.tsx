@@ -2,46 +2,39 @@ import type { DomainHealth } from "@avazal/schema/deliverability";
 import { DomainCard } from "@/components/settings/sending-health/domain-card";
 import { HealthGroupList } from "@/components/settings/sending-health/health-group-list";
 import { PostmasterGroup } from "@/components/settings/sending-health/postmaster-group";
+import { useSendingHealth } from "@/components/settings/sending-health/sending-health-provider";
 import { WarmUpGroup } from "@/components/settings/sending-health/warm-up-group";
 import { HEALTH_GROUPS } from "@/settings/health-view";
 
 export function DomainHealthBlock({
-  checking,
-  failed,
   health,
-  onPostmaster,
-  onWarmUp,
-  postmasterBusy,
-  postmasterFailed,
-  warmUpBusy,
 }: {
-  readonly checking: boolean;
-  readonly failed: boolean;
   readonly health: DomainHealth;
-  readonly onPostmaster: () => void;
-  readonly onWarmUp: (enabled: boolean) => void;
-  readonly postmasterBusy: boolean;
-  readonly postmasterFailed: boolean;
-  readonly warmUpBusy: boolean;
 }) {
+  const { state, actions } = useSendingHealth();
+  const { domain } = health;
   return (
-    <section aria-label={health.domain} className="flex flex-col gap-4">
-      <DomainCard checking={checking} failed={failed} health={health} />
+    <section aria-label={domain} className="flex flex-col gap-4">
+      <DomainCard
+        checking={state.checking(domain)}
+        failed={state.failed(domain)}
+        health={health}
+      />
       {HEALTH_GROUPS.map((group) => (
         <HealthGroupList group={group} health={health} key={group.title} />
       ))}
       <WarmUpGroup
-        busy={warmUpBusy}
-        domain={health.domain}
+        busy={state.warmUpBusy(domain)}
+        domain={domain}
         enabled={health.warmUp}
-        onToggle={onWarmUp}
+        onToggle={(enabled) => actions.setWarmUp(domain, enabled)}
         ramps={health.ramps}
       />
       <PostmasterGroup
-        busy={postmasterBusy}
-        failed={postmasterFailed}
+        busy={state.postmasterBusy(domain)}
+        failed={state.postmasterFailed(domain)}
         health={health}
-        onSetUp={onPostmaster}
+        onSetUp={() => actions.setUpPostmaster(domain)}
       />
     </section>
   );

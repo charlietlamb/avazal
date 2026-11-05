@@ -4,6 +4,7 @@ import { EmptyState } from "@avazal/ui/components/empty-state";
 import { useQuery } from "@tanstack/react-query";
 import { DomainHealthBlock } from "@/components/settings/sending-health/domain-health-block";
 import { RecheckButton } from "@/components/settings/sending-health/recheck-button";
+import { SendingHealthProvider } from "@/components/settings/sending-health/sending-health-provider";
 import { SettingsQueryState } from "@/components/settings/settings-query-state";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { permissionToast } from "@/errors/connect-copy";
@@ -11,7 +12,6 @@ import { startGmailConnect } from "@/errors/show-error-toast";
 import { PLACEHOLDER_HEALTH } from "@/settings/health-placeholder";
 import {
   checkableDomains,
-  failedRechecks,
   SENDING_HEALTH_DESCRIPTION,
 } from "@/settings/health-view";
 import { sendingHealthQuery } from "@/settings/settings-queries";
@@ -21,45 +21,19 @@ import {
 } from "@/settings/use-connect-result-toast";
 import { useSendingHealthActions } from "@/settings/use-sending-health";
 
-const NOOP = () => undefined;
-
 const postmasterResultToast = ({ error }: ConnectFailure) =>
   permissionToast(error, "postmaster");
 
 function DomainList({
-  actions,
   domains,
 }: {
-  readonly actions: ReturnType<typeof useSendingHealthActions>;
   readonly domains: readonly DomainHealth[];
 }) {
-  const { recheck, postmaster, warmUp } = actions;
-  const failed = failedRechecks(recheck.variables, recheck.data);
   return (
     <div className="flex flex-col gap-10">
-      {domains.map((health) => {
-        const settingUp = postmaster.variables === health.domain;
-        return (
-          <DomainHealthBlock
-            checking={
-              recheck.isPending &&
-              (recheck.variables?.includes(health.domain) ?? false)
-            }
-            failed={failed.has(health.domain)}
-            health={health}
-            key={health.domain}
-            onPostmaster={() => postmaster.mutate(health.domain)}
-            onWarmUp={(enabled) =>
-              warmUp.mutate({ domain: health.domain, enabled })
-            }
-            postmasterBusy={settingUp && postmaster.isPending}
-            postmasterFailed={settingUp && postmaster.isError}
-            warmUpBusy={
-              warmUp.isPending && warmUp.variables?.domain === health.domain
-            }
-          />
-        );
-      })}
+      {domains.map((health) => (
+        <DomainHealthBlock health={health} key={health.domain} />
+      ))}
     </div>
   );
 }
@@ -87,18 +61,7 @@ export function SendingHealthSection() {
     >
       <SettingsQueryState
         noun="sending health"
-        placeholder={
-          <DomainHealthBlock
-            checking={false}
-            failed={false}
-            health={PLACEHOLDER_HEALTH}
-            onPostmaster={NOOP}
-            onWarmUp={NOOP}
-            postmasterBusy={false}
-            postmasterFailed={false}
-            warmUpBusy={false}
-          />
-        }
+        placeholder={<DomainHealthBlock health={PLACEHOLDER_HEALTH} />}
         query={query}
       >
         {(domains) =>
@@ -117,7 +80,9 @@ export function SendingHealthSection() {
               </EmptyState.Actions>
             </EmptyState>
           ) : (
-            <DomainList actions={actions} domains={domains} />
+            <SendingHealthProvider mutations={actions}>
+              <DomainList domains={domains} />
+            </SendingHealthProvider>
           )
         }
       </SettingsQueryState>
