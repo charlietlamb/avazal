@@ -1,7 +1,6 @@
 import { DatabaseConfig } from "@avazal/db/config";
 import { listenChannels } from "@avazal/db/listen";
 import type { ChatHint } from "@avazal/schema/chat";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   Context,
   Effect,
@@ -15,32 +14,24 @@ import {
 } from "effect";
 import {
   CHAT_REALTIME_CHANNEL,
+  ChatEventsNotice,
   RealtimeNotice,
   type RealtimeSignal,
 } from "../domain/realtime";
 import { CHAT_EVENTS_CHANNEL } from "../repositories/chat-events";
-
-const Notification = Schema.parseJson(
-  Schema.Struct({
-    workspaceId: ChatWorkspaceId,
-    organizationId: Schema.String,
-    seq: Schema.Number,
-  })
-);
-type Notification = typeof Notification.Type;
 
 export type ChatHintSignal =
   | Extract<ChatHint, { _tag: "Changed" | "Resync" }>
   | RealtimeSignal;
 
 type Published =
-  | ({ readonly _tag: "Notification" } & Notification)
+  | ({ readonly _tag: "Notification" } & ChatEventsNotice)
   | RealtimeNotice
   | { readonly _tag: "Resync" };
 
 const RESYNC: Published = { _tag: "Resync" };
 
-const decodeNotification = Schema.decodeUnknownOption(Notification);
+const decodeNotification = Schema.decodeUnknownOption(ChatEventsNotice);
 const decodeRealtime = Schema.decodeUnknownOption(RealtimeNotice);
 
 const decodeFrom = (

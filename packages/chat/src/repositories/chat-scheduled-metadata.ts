@@ -60,7 +60,7 @@ export const ChatScheduledMetadataLive = Layer.effect(
               .from(chatScheduledMetadata)
               .where(eq(chatScheduledMetadata.accountId, viewer.accountId))
           ).map((row) => row.id)
-        ),
+        ).pipe(Effect.withSpan("ChatScheduledMetadata.snapshot")),
       prune: (viewer, snapshot, liveIds) =>
         Effect.gen(function* () {
           const live = new Set(liveIds);

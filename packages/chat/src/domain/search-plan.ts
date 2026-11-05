@@ -23,8 +23,7 @@ export interface SearchPlan {
   readonly threadsOnly: boolean;
 }
 
-export const normalizeQuery = (raw: string) =>
-  raw.replace(WHITESPACE, " ").trim();
+const normalizeQuery = (raw: string) => raw.replace(WHITESPACE, " ").trim();
 
 export const searchPlan = (params: SearchParams): SearchPlan => ({
   text: normalizeQuery(params.q),

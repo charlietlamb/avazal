@@ -19,7 +19,6 @@ export interface ApplyContext {
   readonly accountsByMember: ReadonlyMap<string, readonly ChatAccountId[]>;
   readonly conversations: Map<string, ConversationId>;
   readonly emit: (event: ChatFeedEvent) => void;
-  readonly mintConversationId: () => ConversationId;
   readonly now: Date;
   readonly organizationId: string;
   readonly run: <A>(effect: Effect.Effect<A>) => Promise<A>;

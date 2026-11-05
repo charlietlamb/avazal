@@ -11,6 +11,7 @@ import type { ChatProviderId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import type { SearchHas } from "@avazal/schema/chat-search-api";
 import type {
   Bookmark,
   BookmarkPatch,
@@ -135,15 +136,13 @@ export interface ProfilePatch {
   readonly title?: string;
 }
 
-export type SearchHasFilter = "link" | "file" | "reaction" | "pin";
-
 export interface ProviderSearchQuery {
   readonly after: Date | null;
   readonly before: Date | null;
   readonly conversationId: ExternalId | null;
   readonly count: number;
   readonly fromMemberId: ExternalId | null;
-  readonly has: SearchHasFilter | null;
+  readonly has: SearchHas | null;
   readonly text: string;
 }
 

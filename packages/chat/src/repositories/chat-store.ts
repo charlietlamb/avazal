@@ -1,9 +1,8 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatWorkspace } from "@avazal/db/schema";
-import { makeBrandedId } from "@avazal/ids";
 import type { ChatFeedEvent } from "@avazal/schema/chat";
-import { type ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
 import type { ChatChange, ChatChangeOf } from "../domain/changes";
@@ -93,7 +92,7 @@ type Step =
     }
   | { readonly _tag: "One"; readonly change: ChatChange };
 
-export const planSteps = (changes: readonly ChatChange[]): readonly Step[] => {
+const planSteps = (changes: readonly ChatChange[]): readonly Step[] => {
   const steps: Step[] = [];
   for (const change of changes) {
     const last = steps.at(-1);
@@ -162,10 +161,6 @@ export const ChatStoreLive = Layer.effect(
           return;
         }
         const now = new Date(yield* Clock.currentTimeMillis);
-        const minted = yield* Effect.forEach(
-          changes.filter((change) => change._tag === "ConversationUpserted"),
-          () => makeBrandedId(ConversationId, "chcv")
-        );
         yield* Effect.promise(() =>
           db.transaction(async (tx) => {
             const [workspace] = await tx
@@ -186,13 +181,6 @@ export const ChatStoreLive = Layer.effect(
               sealed,
               conversations: await loadConversations(tx, workspaceId, changes),
               accountsByMember: await loadAccountsByMember(tx, workspaceId),
-              mintConversationId: () => {
-                const id = minted.shift();
-                if (id === undefined) {
-                  throw new Error("ran out of minted conversation ids");
-                }
-                return id;
-              },
               emit: (event) => events.push(event),
             };
             for (const step of planSteps(changes)) {

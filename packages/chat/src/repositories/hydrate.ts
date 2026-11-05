@@ -25,6 +25,7 @@ import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
+import { systemMembers } from "../domain/member-refs";
 import { messageKey } from "../domain/message-key";
 import {
   fileFromRow,
@@ -361,9 +362,7 @@ export const referencedMembers = (message: ChatMessage): readonly string[] => [
   ...mentionTargets(message.content),
   ...message.reactions.flatMap((reaction) => reaction.memberIds),
   ...(message.thread?.replyMemberIds ?? []),
-  ...(message.system !== null && "memberId" in message.system
-    ? [message.system.memberId]
-    : []),
+  ...systemMembers(message.system),
 ];
 
 export const loadMembers = (

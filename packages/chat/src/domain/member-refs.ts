@@ -1,3 +1,4 @@
+import type { SystemEvent } from "@avazal/schema/chat-message";
 import { BroadcastRange, mentionTargets } from "@avazal/schema/chat-rich-text";
 import { Schema } from "effect";
 import type { ChatChange, IncomingMessage } from "./changes";
@@ -6,8 +7,7 @@ const isBroadcast = Schema.is(BroadcastRange);
 
 const isMemberId = (id: string) => !(id.includes(":") || isBroadcast(id));
 
-const systemMembers = (message: IncomingMessage): readonly string[] => {
-  const event = message.system;
+export const systemMembers = (event: SystemEvent | null): readonly string[] => {
   if (event === null) {
     return [];
   }
@@ -32,7 +32,7 @@ const messageMembers = (message: IncomingMessage): readonly string[] => [
     : []),
   ...mentionTargets(message.content),
   ...(message.thread?.replyMemberIds ?? []),
-  ...systemMembers(message),
+  ...systemMembers(message.system),
 ];
 
 const changeMembers = (change: ChatChange): readonly string[] => {

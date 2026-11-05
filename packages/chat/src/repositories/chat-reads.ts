@@ -720,18 +720,16 @@ export const ChatReadsLive = Layer.effect(
       query: string,
       limit?: number
     ) =>
-      Effect.gen(function* () {
-        const viewer = yield* Effect.promise(() =>
-          viewerIn(db, session, workspaceId)
-        );
-        if (viewer === undefined) {
-          return Option.none<readonly Member[]>();
-        }
-        const names = yield* memberNames.of(workspaceId);
-        return Option.some(
-          yield* searchMembers(db, sealed, workspaceId, names, query, limit)
-        );
-      }).pipe(Effect.withSpan("ChatReads.members"));
+      forViewer("members")(
+        () => viewerIn(db, session, workspaceId),
+        () =>
+          Effect.gen(function* () {
+            const names = yield* memberNames.of(workspaceId);
+            return Option.some(
+              yield* searchMembers(db, sealed, workspaceId, names, query, limit)
+            );
+          })
+      );
 
     const file = (
       session: Session,
@@ -747,7 +745,7 @@ export const ChatReadsLive = Layer.effect(
           )
       );
 
-    return {
+    return ChatReads.of({
       workspaces,
       sidebar,
       conversation,
@@ -759,6 +757,6 @@ export const ChatReadsLive = Layer.effect(
       member,
       members,
       file,
-    };
+    });
   })
 ).pipe(Layer.provide(MemberNamesLive));

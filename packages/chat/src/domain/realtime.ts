@@ -40,3 +40,12 @@ export const RealtimeNotice = Schema.parseJson(
   })
 );
 export type RealtimeNotice = typeof RealtimeNotice.Type;
+
+export const ChatEventsNotice = Schema.parseJson(
+  Schema.Struct({
+    workspaceId: ChatWorkspaceId,
+    organizationId: Schema.String,
+    seq: Schema.Number,
+  })
+);
+export type ChatEventsNotice = typeof ChatEventsNotice.Type;

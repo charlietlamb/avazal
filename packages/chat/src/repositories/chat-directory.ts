@@ -4,7 +4,6 @@ import {
   chatAccount,
   chatConversation,
   chatConversationMember,
-  chatMember,
   chatMembership,
   chatPresence,
   chatUsergroup,
@@ -22,10 +21,10 @@ import {
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import type { Session as AuthSession } from "@avazal/schema/principal";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import type { SearchPlan } from "../domain/search-plan";
-import { findMember } from "./directory";
+import { findMember, humanMemberCount } from "./directory";
 import { titleGroups } from "./group-titles";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { MemberNames, MemberNamesLive } from "./member-names";
@@ -267,7 +266,7 @@ export const ChatDirectoryLive = Layer.effect(
               leftAt: chatMembership.leftAt,
               accountId: chatMembership.accountId,
               preview: chatMembership.preview,
-              memberCount: sql<number>`(select count(*)::int from ${chatConversationMember} where ${chatConversationMember.conversationId} = ${chatConversation.id} and not exists (select 1 from ${chatMember} where ${chatMember.workspaceId} = ${chatConversationMember.workspaceId} and ${chatMember.externalId} = ${chatConversationMember.memberExternalId} and ${chatMember.kind} in ('bot', 'app', 'system')))`,
+              memberCount: humanMemberCount(db, chatConversation.id),
             })
             .from(chatConversation)
             .leftJoin(

@@ -14,9 +14,12 @@ import {
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
+import { ChatEventsNotice } from "../domain/realtime";
 import type { Tx } from "./tx";
 
 export const CHAT_EVENTS_CHANNEL = "chat_events";
+
+const encodeNotice = Schema.encodeSync(ChatEventsNotice);
 const PAGE = 500;
 
 const encodeEvent = Schema.encodeSync(ChatFeedEvent);
@@ -44,7 +47,7 @@ const conversationOf = (event: ChatFeedEvent): ConversationId | null => {
 
 const keyOf = (event: ChatFeedEvent) => JSON.stringify(encodeEvent(event));
 
-export const uniqueEvents = (events: readonly ChatFeedEvent[]) => [
+const uniqueEvents = (events: readonly ChatFeedEvent[]) => [
   ...new Map(events.map((event) => [keyOf(event), event])).values(),
 ];
 
@@ -80,7 +83,7 @@ export const appendChatEvents = async (
     }))
   );
   await tx.execute(
-    sql`SELECT pg_notify(${CHAT_EVENTS_CHANNEL}, ${JSON.stringify({
+    sql`SELECT pg_notify(${CHAT_EVENTS_CHANNEL}, ${encodeNotice({
       workspaceId: scope.workspaceId,
       organizationId: scope.organizationId,
       seq: last,
@@ -193,6 +196,6 @@ export const ChatEventsLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
-    return { list };
+    return ChatEvents.of({ list });
   })
 );

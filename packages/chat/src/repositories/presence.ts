@@ -12,7 +12,7 @@ import {
 import type { Db, Tx } from "./tx";
 
 export const WATCH_MS = 2 * 60_000;
-export const POLL_EVERY_MS = 60_000;
+const POLL_EVERY_MS = 60_000;
 
 export interface PresenceScope {
   readonly organizationId: string;

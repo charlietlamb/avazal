@@ -1,16 +1,16 @@
 import type {
   ProviderSearchQuery,
   RecentRequest,
-  SearchHasFilter,
   SearchMatch,
 } from "@avazal/chat/chat-provider";
+import type { SearchHas } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";
 import { SearchHit } from "../schemas/responses";
 import { toId } from "./ids";
 import { mrkdwnToRichText } from "./mrkdwn";
 import { isTs, tsToDate } from "./ts";
 
-const HAS_MODIFIERS: Readonly<Record<SearchHasFilter, string>> = {
+const HAS_MODIFIERS: Readonly<Record<SearchHas, string>> = {
   link: "has:link",
   file: "has:file",
   reaction: "has:reaction",

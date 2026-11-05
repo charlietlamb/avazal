@@ -28,6 +28,7 @@ import type { ProviderLink } from "@avazal/schema/provider-link";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
+import { messageKey } from "../domain/message-key";
 import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
@@ -139,7 +140,7 @@ const partitionHuddles = (
       endedAt: huddle.endedAt,
       memberIds: huddle.memberIds,
       notesFileId: notesOf(
-        notes.get(`${message.conversationId}:${message.externalId}`)
+        notes.get(messageKey(message.conversationId, message.externalId))
       ),
       replyCount: message.replyCount,
       join: isLive ? join(message.conversationExternalId) : null,
@@ -185,7 +186,10 @@ const loadNotes = async (
       )
     );
   return new Map(
-    found.map((row) => [`${row.conversationId}:${row.messageId}`, row.fileId])
+    found.map((row) => [
+      messageKey(row.conversationId, row.messageId),
+      row.fileId,
+    ])
   );
 };
 

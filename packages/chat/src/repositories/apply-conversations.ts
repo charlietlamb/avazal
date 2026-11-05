@@ -4,6 +4,7 @@ import {
   chatMembership,
   chatThreadState,
 } from "@avazal/db/schema";
+import { makeBrandedId } from "@avazal/ids";
 import { ChatAccountId, ConversationId } from "@avazal/schema/chat-ids";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Schema } from "effect";
@@ -55,7 +56,7 @@ export const upsertConversation = async (
   const [row] = await context.tx
     .insert(chatConversation)
     .values({
-      id: context.mintConversationId(),
+      id: await context.run(makeBrandedId(ConversationId, "chcv")),
       organizationId: context.organizationId,
       ...columns,
     })

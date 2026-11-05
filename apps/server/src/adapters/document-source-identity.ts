@@ -1,5 +1,6 @@
 import { Membership } from "@avazal/auth/membership";
-import { ChatLookups, type Viewer } from "@avazal/chat/chat-lookups";
+import { ChatLookups } from "@avazal/chat/chat-lookups";
+import type { Viewer } from "@avazal/chat/viewer";
 import { ChatTokens } from "@avazal/chat-sync/chat-tokens";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount, chatConversation } from "@avazal/db/schema";

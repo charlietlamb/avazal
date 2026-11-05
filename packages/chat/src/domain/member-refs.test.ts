@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatChange, IncomingMessage } from "./changes";
-import { referencedMemberIds } from "./member-refs";
+import { referencedMemberIds, systemMembers } from "./member-refs";
 
 const id = (value: string) => ExternalId.make(value);
 
@@ -103,5 +103,30 @@ describe("referencedMemberIds", () => {
         { _tag: "ConversationRemoved", conversationId: id("C0GONE") },
       ])
     ).toEqual([]);
+  });
+});
+
+describe("systemMembers", () => {
+  test("names the joiner and inviter, the leaver and every huddle member", () => {
+    expect(
+      systemMembers({
+        _tag: "joined",
+        memberId: id("U0JOIN"),
+        inviterId: id("U0INVITE"),
+      })
+    ).toEqual(["U0JOIN", "U0INVITE"]);
+    expect(systemMembers({ _tag: "left", memberId: id("U0LEFT") })).toEqual([
+      "U0LEFT",
+    ]);
+    expect(
+      systemMembers({
+        _tag: "huddle",
+        startedAt: new Date(0),
+        endedAt: null,
+        memberIds: [id("U0HOST"), id("U0GUEST")],
+      })
+    ).toEqual(["U0HOST", "U0GUEST"]);
+    expect(systemMembers({ _tag: "archived" })).toEqual([]);
+    expect(systemMembers(null)).toEqual([]);
   });
 });

@@ -19,6 +19,7 @@ import type {
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { messageKey } from "../domain/message-key";
 import { hydrateMessages, membersOf } from "./hydrate";
 import type { Db } from "./tx";
 import { viewerIn, viewerOf } from "./viewer";
@@ -27,9 +28,6 @@ type LaterRow = typeof chatLater.$inferSelect;
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalId = Schema.decodeSync(ExternalId);
-
-const keyOf = (conversationId: string, messageId: string) =>
-  `${conversationId}:${messageId}`;
 
 const heldInMembership = and(
   eq(chatMembership.accountId, chatLater.accountId),
@@ -79,7 +77,7 @@ const liveMessages = (
     const hydrated = yield* hydrateMessages(db, sealed, accountId, messages);
     return new Map(
       hydrated.map((message) => [
-        keyOf(message.conversationId, message.id),
+        messageKey(message.conversationId, message.id),
         message,
       ])
     );
@@ -94,7 +92,7 @@ const itemFromRow = (
   state: row.state,
   remindAt: row.remindAt,
   savedAt: row.savedAt,
-  message: messages.get(keyOf(row.conversationId, row.messageId)) ?? null,
+  message: messages.get(messageKey(row.conversationId, row.messageId)) ?? null,
 });
 
 export interface ChatLaterShape {

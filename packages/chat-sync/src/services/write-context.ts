@@ -1,11 +1,7 @@
 import { CAPABILITIES } from "@avazal/chat/capabilities";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import type { AccountScope } from "@avazal/chat/chat-events";
-import {
-  ChatLookups,
-  type ConversationViewer,
-  type Viewer,
-} from "@avazal/chat/chat-lookups";
+import { ChatLookups } from "@avazal/chat/chat-lookups";
 import {
   type ChatProviderShape,
   ChatProviders,
@@ -13,6 +9,7 @@ import {
 } from "@avazal/chat/chat-provider";
 import { type ChatWriteError, Rejected } from "@avazal/chat/errors";
 import { operationsOf } from "@avazal/chat/operation-availability";
+import type { ConversationViewer, Viewer } from "@avazal/chat/viewer";
 import type { ChatCapabilities, ConversationKind } from "@avazal/schema/chat";
 import {
   ChatWorkspaceId,

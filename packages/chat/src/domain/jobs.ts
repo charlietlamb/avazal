@@ -65,7 +65,7 @@ export const ChatJob = Schema.Union(
 );
 export type ChatJob = typeof ChatJob.Type;
 
-export const CHAT_SCHEDULE_GROUP = "chat:schedules";
+const CHAT_SCHEDULE_GROUP = "chat:schedules";
 
 export const chatGroupOf = (job: ChatJob) => {
   switch (job._tag) {

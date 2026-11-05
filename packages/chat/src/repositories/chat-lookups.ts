@@ -24,8 +24,6 @@ import {
   viewerOf,
 } from "./viewer";
 
-export type { ConversationViewer, Viewer } from "./viewer";
-
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export interface ChatLookupsShape {

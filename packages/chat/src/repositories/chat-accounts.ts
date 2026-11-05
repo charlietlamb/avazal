@@ -312,7 +312,7 @@ export const ChatAccountsLive = Layer.effect(
         Effect.annotateLogs({ accountId })
       );
 
-    return {
+    return ChatAccounts.of({
       authLinkOf,
       upsertWorkspace,
       organizationRole,
@@ -321,6 +321,6 @@ export const ChatAccountsLive = Layer.effect(
       byAuthAccount,
       providerOf,
       requireReconnect,
-    };
+    });
   })
 );

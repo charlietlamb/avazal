@@ -8,7 +8,16 @@ import {
 } from "@avazal/db/schema";
 import type { Member } from "@avazal/schema/chat";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { and, count, eq, inArray, isNull, notExists } from "drizzle-orm";
+import {
+  type AnyColumn,
+  and,
+  count,
+  eq,
+  inArray,
+  isNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { Effect } from "effect";
 import { loadMembers } from "./hydrate";
 import type { MemberName } from "./member-names";
@@ -33,16 +42,23 @@ const isNonPersonMember = (db: Db) =>
       )
     );
 
+const humanMembersOf = (db: Db, conversation: string | AnyColumn) =>
+  and(
+    eq(chatConversationMember.conversationId, conversation),
+    notExists(isNonPersonMember(db))
+  );
+
+export const humanMemberCount = (db: Db, conversation: AnyColumn) =>
+  sql<number>`(${db
+    .select({ total: count() })
+    .from(chatConversationMember)
+    .where(humanMembersOf(db, conversation))})`.mapWith(Number);
+
 export const memberCount = async (db: Db, conversationId: string) => {
   const [row] = await db
     .select({ total: count() })
     .from(chatConversationMember)
-    .where(
-      and(
-        eq(chatConversationMember.conversationId, conversationId),
-        notExists(isNonPersonMember(db))
-      )
-    );
+    .where(humanMembersOf(db, conversationId));
   return row?.total ?? 0;
 };
 

@@ -1,9 +1,10 @@
 import {
   chatConversation,
   chatMembership,
+  chatMention,
   chatMessage,
 } from "@avazal/db/schema";
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 
 const UNREAD_CAP = 100;
 
@@ -38,11 +39,8 @@ export const activeAtOf = (viewer: { readonly memberId: string }) =>
 
 export const mentionedIn = (targets: readonly string[]) =>
   sql`exists (
-    select 1 from chat_mentions mn
-    where mn.conversation_id = ${chatMessage.conversationId}
-      and mn.message_id = ${chatMessage.externalId}
-      and mn.target in (${sql.join(
-        targets.map((target) => sql`${target}`),
-        sql`, `
-      )})
+    select 1 from ${chatMention}
+    where ${chatMention.conversationId} = ${chatMessage.conversationId}
+      and ${chatMention.messageId} = ${chatMessage.externalId}
+      and ${inArray(chatMention.target, [...targets])}
   )`;

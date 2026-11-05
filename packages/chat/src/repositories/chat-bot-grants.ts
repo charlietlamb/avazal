@@ -192,7 +192,7 @@ export const ChatBotGrantsLive = Layer.effect(
           db
             .delete(chatBotGrant)
             .where(eq(chatBotGrant.authAccountId, authAccountId))
-        ).pipe(Effect.asVoid),
+        ).pipe(Effect.asVoid, Effect.withSpan("ChatBotGrants.remove")),
     });
   })
 );
