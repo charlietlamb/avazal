@@ -27,9 +27,16 @@ import { ContactAvatar } from "@/contacts/contact-avatar";
 import { sectionTarget } from "@/mail/section-tabs";
 import { displaySubject } from "@/mail/thread-row-text";
 import { useThreadActions } from "@/mail/use-thread-actions";
-import { settingsEntry } from "@/settings/settings-sections";
 import type { TabIndicator } from "@/tabs/tab-indicator";
 import { chatIndicator, unreadIndicator } from "@/tabs/tab-indicator";
+import {
+  CALENDAR_LOCATION,
+  chatLocation,
+  documentLocation,
+  FILES_HOME_LOCATION,
+  isChatPath,
+  settingsLocation,
+} from "@/tabs/tab-location";
 import {
   type ChatTab,
   isBlankTab,
@@ -48,7 +55,6 @@ import {
 } from "@/tabs/tab-model";
 import { showBlankTab, useOpenTabs } from "@/tabs/tab-store";
 import { useChatUnread } from "@/tabs/use-chat-unread";
-import { chatTabSearch } from "@/tabs/use-open-tab";
 import { useUnreadThreads } from "@/tabs/use-unread-threads";
 
 interface TabLinkProps {
@@ -88,7 +94,7 @@ const sectionView = (section: Section): TabView => ({
   mark: SECTIONS[section].icon,
   link:
     section === "calendar"
-      ? (props) => <Link {...props} to="/calendar" />
+      ? (props) => <Link {...props} {...CALENDAR_LOCATION} />
       : (props) => <MailLink {...props} go={sectionTarget(section)} />,
 });
 
@@ -124,7 +130,7 @@ const chatView = (
   ...withRead(indicator, markRead),
   title: tab.title,
   mark: chatMark(tab),
-  link: (props) => <Link {...props} search={chatTabSearch(tab)} to="/chat" />,
+  link: (props) => <Link {...props} {...chatLocation(tab)} />,
 });
 
 const threadView = (
@@ -182,7 +188,7 @@ const settingsView = (tab: SettingsTab): TabView => ({
   markRead: null,
   title: "Settings",
   mark: <AccountSlidersIcon />,
-  link: (props) => <Link {...props} to={settingsEntry(tab.section).to} />,
+  link: (props) => <Link {...props} {...settingsLocation(tab)} />,
 });
 
 const filesHomeView: TabView = {
@@ -191,9 +197,7 @@ const filesHomeView: TabView = {
   markRead: null,
   title: "Files",
   mark: <FileTextIcon />,
-  link: (props) => (
-    <Link {...props} search={{ document: undefined }} to="/files" />
-  ),
+  link: (props) => <Link {...props} {...FILES_HOME_LOCATION} />,
 };
 
 const mailHomeView = (mailHere: boolean): TabView => ({
@@ -230,9 +234,7 @@ export function useTabView() {
         markRead: null,
         title: tab.title,
         mark: <FileTextIcon />,
-        link: (props) => (
-          <Link {...props} search={{ document: tab.id }} to="/files" />
-        ),
+        link: (props) => <Link {...props} {...documentLocation(tab)} />,
       };
     }
     if (isBlankTab(tab)) {
@@ -248,7 +250,7 @@ export function useTabView() {
       return mailHomeView(location.pathname === "/");
     }
     if (isChatHomeTab(tab)) {
-      return homeView(chat.activity, home, location.pathname.endsWith("/chat"));
+      return homeView(chat.activity, home, isChatPath(location.pathname));
     }
     if (isSectionTab(tab)) {
       return sectionView(tab.id);

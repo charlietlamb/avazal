@@ -1,39 +1,21 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { type ChatView, patchChatSearch } from "@/chat/chat-view";
-import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
-import { sectionTarget } from "@/mail/section-tabs";
-import { settingsEntry } from "@/settings/settings-sections";
+import { patchSearch } from "@/mail/mail-navigation";
 import {
-  type ChatTab,
+  isChatPath,
+  isMailTab,
+  mailLocation,
+  tabLocation,
+  tabTarget,
+} from "@/tabs/tab-location";
+import {
   isBlankTab,
   isChatHomeTab,
   isChatTab,
-  isDocumentTab,
-  isFilesHomeTab,
-  isMailHomeTab,
-  isSectionTab,
-  isSettingsTab,
   type OpenTab,
 } from "@/tabs/tab-model";
 import { showBlankTab } from "@/tabs/tab-store";
-
-const INBOX: MailTarget = { tab: "all" };
-
-export const tabTarget = (tab: OpenTab | null): MailTarget => {
-  if (tab === null || isMailHomeTab(tab)) {
-    return INBOX;
-  }
-  if (!isSectionTab(tab)) {
-    return { thread: tab.id };
-  }
-  return tab.id === "calendar" ? INBOX : sectionTarget(tab.id);
-};
-
-export const chatTabSearch = (tab: ChatTab) => ({
-  conversation: tab.id,
-  workspace: tab.workspaceId,
-});
 
 const chatRoute = (
   view: ChatView,
@@ -47,16 +29,10 @@ const chatRoute = (
   }),
 });
 
-const isFilesTab = (tab: OpenTab) => isDocumentTab(tab) || isFilesHomeTab(tab);
-
-const filesSearch = (tab: OpenTab) => ({
-  document: isDocumentTab(tab) ? tab.id : undefined,
-});
-
 export function useOpenTab() {
   const navigate = useNavigate();
   const chatHere = useLocation({
-    select: ({ pathname }) => pathname === "/chat" || pathname === "/dev/chat",
+    select: ({ pathname }) => isChatPath(pathname),
   });
   const mailHere = useLocation({
     select: ({ pathname }) => pathname === "/" || pathname === "/dev/mail",
@@ -65,14 +41,6 @@ export function useOpenTab() {
     (tab: OpenTab | null) => {
       if (tab !== null && isBlankTab(tab)) {
         showBlankTab(tab.id);
-        return;
-      }
-      if (tab !== null && isSettingsTab(tab)) {
-        navigate({ to: settingsEntry(tab.section).to });
-        return;
-      }
-      if (tab !== null && isFilesTab(tab)) {
-        navigate({ to: "/files", search: filesSearch(tab) });
         return;
       }
       if (tab !== null && isChatHomeTab(tab)) {
@@ -89,16 +57,14 @@ export function useOpenTab() {
         );
         return;
       }
-      if (tab !== null && isSectionTab(tab) && tab.id === "calendar") {
-        navigate({ to: "/calendar" });
+      if (mailHere && isMailTab(tab)) {
+        navigate({ to: ".", search: patchSearch(tabTarget(tab)) });
         return;
       }
-      const target = tabTarget(tab);
-      if (mailHere) {
-        navigate({ to: ".", search: patchSearch(target) });
-        return;
+      const location = tab === null ? mailLocation(null) : tabLocation(tab);
+      if (location !== null) {
+        navigate(location);
       }
-      navigate({ to: "/", search: patchSearch(target)({}) });
     },
     [navigate, mailHere, chatHere]
   );
