@@ -5,8 +5,10 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
-import { CodeIcon } from "@phosphor-icons/react";
-import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
+import {
+  CANVAS_ACTIONS,
+  HEADER_ICON_BUTTON,
+} from "@/documents/document-header-actions";
 import type { DocumentMode } from "@/documents/document-view";
 import { preloadSourceEditor } from "@/documents/editor-preload";
 
@@ -18,7 +20,7 @@ export function DocumentModeSwitch({
   readonly onMode: (mode: DocumentMode) => void;
 }) {
   const source = mode === "markdown";
-  const label = source ? "View rendered" : "View Markdown source";
+  const label = source ? "View rendered" : CANVAS_ACTIONS.source.label;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -35,7 +37,7 @@ export function DocumentModeSwitch({
           />
         }
       >
-        <CodeIcon aria-hidden="true" />
+        <CANVAS_ACTIONS.source.icon aria-hidden="true" />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

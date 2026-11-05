@@ -1,24 +1,16 @@
 import { Button } from "@avazal/ui/components/button";
-import {
-  ArrowSquareOutIcon,
-  CodeIcon,
-  CopyIcon,
-  DotsThreeIcon,
-} from "@phosphor-icons/react";
 import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasSkeleton } from "@/documents/canvas-skeleton";
-import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
+import {
+  CANVAS_ACTIONS,
+  HEADER_ICON_BUTTON,
+} from "@/documents/document-header-actions";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { useAfter } from "@/documents/use-after";
 
 const SLOW_MS = 4000;
 
-const RESTING_ACTIONS = [
-  { label: "View Markdown source", icon: CodeIcon },
-  { label: "Copy Markdown", icon: CopyIcon },
-  { label: "Open in Slack", icon: ArrowSquareOutIcon },
-  { label: "More canvas actions", icon: DotsThreeIcon },
-] as const;
+const RESTING_ACTIONS = Object.values(CANVAS_ACTIONS);
 
 export function CanvasLoading() {
   const slow = useAfter(SLOW_MS);

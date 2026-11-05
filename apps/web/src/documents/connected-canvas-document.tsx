@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { ArrowSquareOutIcon, DotsThreeIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useCanvasEditors } from "@/documents/canvas-activity";
@@ -19,7 +18,10 @@ import { CanvasRemoteMarks } from "@/documents/canvas-remote-marks";
 import { CanvasSyncStatus } from "@/documents/canvas-sync-status";
 import { CanvasUnavailable } from "@/documents/canvas-unavailable";
 import { DocumentConflict } from "@/documents/document-conflict";
-import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
+import {
+  CANVAS_ACTIONS,
+  HEADER_ICON_BUTTON,
+} from "@/documents/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
@@ -70,12 +72,12 @@ export function ConnectedCanvasDocument({
       <DocumentModeSwitch mode={mode} onMode={setMode} />
       <CopyButton
         className={HEADER_ICON_BUTTON}
-        label="Copy Markdown"
+        label={CANVAS_ACTIONS.copy.label}
         value={session.markdown}
       />
       {document.source?.url ? (
         <a
-          aria-label="Open in Slack"
+          aria-label={CANVAS_ACTIONS.slack.label}
           className={cn(
             HEADER_ICON_BUTTON,
             "flex shrink-0 items-center justify-center outline-none focus-visible:outline-2 focus-visible:outline-ring"
@@ -83,23 +85,23 @@ export function ConnectedCanvasDocument({
           href={document.source.url}
           rel="noreferrer noopener"
           target="_blank"
-          title="Open in Slack"
+          title={CANVAS_ACTIONS.slack.label}
         >
-          <ArrowSquareOutIcon aria-hidden="true" />
+          <CANVAS_ACTIONS.slack.icon aria-hidden="true" />
         </a>
       ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label="More canvas actions"
+              aria-label={CANVAS_ACTIONS.more.label}
               className={HEADER_ICON_BUTTON}
               size="icon-sm"
               variant="bare"
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" />
+          <CANVAS_ACTIONS.more.icon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
