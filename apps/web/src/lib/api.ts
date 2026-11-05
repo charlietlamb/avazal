@@ -1,22 +1,21 @@
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
-import { Option, Schema } from "effect";
+import { Data, Option, Schema } from "effect";
 import { fetchRead } from "@/lib/desktop-read";
 
-export class ApiError extends Error {
+export class ApiError extends Data.TaggedError("ApiError")<{
   readonly body: unknown;
+  readonly message: string;
+  readonly path: string;
   readonly status: number;
   readonly traceId: string | null;
-
+}> {
   constructor(
     path: string,
     status: number,
     body: unknown = null,
     traceId: string | null = null
   ) {
-    super(`${path} ${status}`);
-    this.status = status;
-    this.body = body;
-    this.traceId = traceId;
+    super({ body, message: `${path} ${status}`, path, status, traceId });
   }
 }
 

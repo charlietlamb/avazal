@@ -15,7 +15,7 @@ import {
   organizationClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
-import { Schema } from "effect";
+import { Data, Schema } from "effect";
 import { wipeDeviceCache } from "@/data/device-cache/open-device-cache";
 import { forgetUser } from "@/data/device-cache/remembered-user";
 import { desktop } from "@/lib/desktop";
@@ -169,14 +169,13 @@ export const signOutAll = async () => {
 
 export const useSessionUser = () => authClient.useSession().data?.user ?? null;
 
-export class AuthRequestError extends Error {
+export class AuthRequestError extends Data.TaggedError("AuthRequestError")<{
   readonly code: string | null;
+  readonly message: string;
   readonly status: number;
-
+}> {
   constructor(message: string, status: number, code: string | null = null) {
-    super(message);
-    this.status = status;
-    this.code = code;
+    super({ code, message, status });
   }
 }
 
