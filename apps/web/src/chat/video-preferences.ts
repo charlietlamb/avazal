@@ -1,4 +1,6 @@
 import { MEDIA_RATES } from "@avazal/ui/lib/media-rates";
+import { Option, Schema } from "effect";
+import { storedSchema } from "@/lib/stored-schema";
 
 export interface VideoPreferences {
   readonly muted: boolean;
@@ -14,46 +16,39 @@ export const DEFAULT_VIDEO_PREFERENCES: VideoPreferences = {
 
 const KEY = "avazal:video-player";
 
-const isRate = (value: unknown): value is number =>
-  MEDIA_RATES.some((rate) => rate === value);
+const Saved = Schema.partial(
+  Schema.Struct({
+    muted: Schema.Unknown,
+    rate: Schema.Unknown,
+    volume: Schema.Unknown,
+  })
+);
 
-const isVolume = (value: unknown): value is number =>
-  typeof value === "number" && value >= 0 && value <= 1;
+const stored = storedSchema(KEY, Saved, {});
 
-export const parseVideoPreferences = (raw: string | null): VideoPreferences => {
-  try {
-    const value: unknown = JSON.parse(raw ?? "null");
-    if (typeof value !== "object" || value === null) {
-      return DEFAULT_VIDEO_PREFERENCES;
-    }
-    const saved = value as Record<string, unknown>;
-    return {
-      muted:
-        typeof saved.muted === "boolean"
-          ? saved.muted
-          : DEFAULT_VIDEO_PREFERENCES.muted,
-      rate: isRate(saved.rate) ? saved.rate : DEFAULT_VIDEO_PREFERENCES.rate,
-      volume: isVolume(saved.volume)
-        ? saved.volume
-        : DEFAULT_VIDEO_PREFERENCES.volume,
-    };
-  } catch {
-    return DEFAULT_VIDEO_PREFERENCES;
-  }
+const orDefault =
+  <A, I, B>(schema: Schema.Schema<A, I>, fallback: B) =>
+  (value: unknown): A | B =>
+    Option.getOrElse(Schema.decodeUnknownOption(schema)(value), () => fallback);
+
+const muted = orDefault(Schema.Boolean, DEFAULT_VIDEO_PREFERENCES.muted);
+const rate = orDefault(
+  Schema.Literal(...MEDIA_RATES),
+  DEFAULT_VIDEO_PREFERENCES.rate
+);
+const volume = orDefault(
+  Schema.Number.pipe(Schema.between(0, 1)),
+  DEFAULT_VIDEO_PREFERENCES.volume
+);
+
+export const readVideoPreferences = (): VideoPreferences => {
+  const saved = stored.read();
+  return {
+    muted: muted(saved.muted),
+    rate: rate(saved.rate),
+    volume: volume(saved.volume),
+  };
 };
 
-export const readVideoPreferences = () => {
-  try {
-    return parseVideoPreferences(localStorage.getItem(KEY));
-  } catch {
-    return DEFAULT_VIDEO_PREFERENCES;
-  }
-};
-
-export const saveVideoPreferences = (preferences: VideoPreferences) => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(preferences));
-  } catch {
-    /* Storage can be blocked; playback still works with defaults. */
-  }
-};
+export const saveVideoPreferences = (preferences: VideoPreferences) =>
+  stored.write(preferences);
