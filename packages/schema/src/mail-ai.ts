@@ -150,6 +150,8 @@ export type Gap = typeof Gap.Type;
 
 export const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
 
+export const gapToken = (id: number) => `{{gap:${id}}}`;
+
 export const gapTokenIds = (body: string): readonly number[] =>
   [...body.matchAll(GAP_TOKEN)].map((match) => Number(match[1]));
 

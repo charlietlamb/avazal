@@ -5,6 +5,8 @@ import {
   Classification,
   Draft,
   DraftStatus,
+  gapToken,
+  gapTokenIds,
   LabelPreview,
   Probability,
   SenderOverride,
@@ -306,6 +308,11 @@ const decodeDraft = Schema.decodeUnknownEither(Draft);
 const gap = (id: number) => ({ id, label: "send time", question: "When?" });
 
 describe("draft schemas", () => {
+  test("gapToken writes the token gapTokenIds reads back", () => {
+    expect(gapToken(3)).toBe("{{gap:3}}");
+    expect(gapTokenIds(`a ${gapToken(2)} b ${gapToken(10)}`)).toEqual([2, 10]);
+  });
+
   test("Draft accepts a body whose gap tokens match its gaps one to one", () => {
     const draft = Schema.decodeUnknownSync(Draft)({
       body: "I can do {{gap:1}} or {{gap:2}}, and {{gap:1}} again.",

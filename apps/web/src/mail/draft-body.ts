@@ -1,4 +1,10 @@
-import type { DraftId, Gap, ReplyRequest } from "@avazal/schema/mail-ai";
+import {
+  type DraftId,
+  GAP_TOKEN,
+  type Gap,
+  gapToken,
+  type ReplyRequest,
+} from "@avazal/schema/mail-ai";
 import { plural } from "@avazal/ui/lib/plural";
 
 export type DraftSegment =
@@ -17,10 +23,6 @@ export interface SendTarget {
   readonly draftId: DraftId;
   readonly stale: boolean;
 }
-
-const GAP_TOKEN = /\{\{gap:(\d+)\}\}/g;
-
-const gapToken = (id: number) => `{{gap:${id}}}`;
 
 const text = (value: string): DraftSegment => ({ kind: "text", text: value });
 

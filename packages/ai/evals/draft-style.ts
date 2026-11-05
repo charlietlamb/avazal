@@ -1,4 +1,5 @@
-const GAP_TOKEN = /\{\{gap:\d+\}\}/g;
+import { GAP_TOKEN } from "@avazal/schema/mail-ai";
+
 const HONORIFIC_SALUTATION = /^\S+(?:様|さん)[,、]?$/u;
 const words = new Intl.Segmenter(undefined, { granularity: "word" });
 const LEADING_WORD = /^[\p{L}']+/u;
