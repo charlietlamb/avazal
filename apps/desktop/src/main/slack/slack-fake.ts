@@ -1,4 +1,3 @@
-import type { SlackTypingSeen } from "@avazal/schema/chat-api";
 import type { SlackConnectionRef } from "@avazal/schema/chat-connection-ref";
 import type { FollowedThreadsSnapshot } from "@avazal/schema/chat-followed-threads";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
@@ -7,6 +6,7 @@ import type {
   ImportPlanConversation,
   MessageImportBatch,
 } from "@avazal/schema/chat-message-import";
+import type { SlackTypingSeen } from "@avazal/schema/chat-realtime-api";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
 import { Effect, Layer, Option } from "effect";
 import { ImportApi } from "./import-api";

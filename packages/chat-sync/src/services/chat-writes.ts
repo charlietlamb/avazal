@@ -2,13 +2,13 @@ import { ChatLookups } from "@avazal/chat/chat-lookups";
 import type { SentMessage } from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
-import type { ReadRequest } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ReadRequest } from "@avazal/schema/chat-realtime-api";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type {
   ForwardRequest,

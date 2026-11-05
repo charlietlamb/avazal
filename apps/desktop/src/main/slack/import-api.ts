@@ -1,4 +1,3 @@
-import { SlackTypingSeen } from "@avazal/schema/chat-api";
 import {
   activeSlackConnections,
   type SlackConnectionRef,
@@ -12,6 +11,7 @@ import {
   MessageImportBatch,
   MessageImported,
 } from "@avazal/schema/chat-message-import";
+import { SlackTypingSeen } from "@avazal/schema/chat-realtime-api";
 import {
   SidebarImported,
   SlackSidebarSnapshot,

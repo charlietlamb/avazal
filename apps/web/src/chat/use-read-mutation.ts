@@ -1,7 +1,6 @@
 import type { ReadCursor } from "@avazal/schema/chat";
 import type {
   MessagePage,
-  ReadRequest,
   SidebarPage,
   ThreadPage,
 } from "@avazal/schema/chat-api";
@@ -11,6 +10,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ReadRequest } from "@avazal/schema/chat-realtime-api";
 import {
   type QueryKey,
   useMutation,

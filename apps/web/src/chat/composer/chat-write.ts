@@ -1,10 +1,10 @@
-import type { TypingRequest } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { TypingRequest } from "@avazal/schema/chat-realtime-api";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type {
   RecordSentRequest,

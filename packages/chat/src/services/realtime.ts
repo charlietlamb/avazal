@@ -1,17 +1,17 @@
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
-import type {
-  HeartbeatRequest,
-  SlackTypingSeen,
-  TypingRequest,
-  WorkspacePresences,
-} from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ExternalId,
   toConversationId,
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
+import type {
+  HeartbeatRequest,
+  SlackTypingSeen,
+  TypingRequest,
+  WorkspacePresences,
+} from "@avazal/schema/chat-realtime-api";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Match, Option } from "effect";
 import {
