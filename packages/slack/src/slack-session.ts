@@ -40,6 +40,7 @@ import {
 import { makeAdmin } from "./slack-admin";
 import { makeFiles } from "./slack-files";
 import { setProfilePhoto } from "./slack-profile-photo";
+import { threadReplies } from "./slack-replies";
 import { makeSurfaces } from "./slack-surfaces";
 import { makeTaskComments } from "./slack-task-comments";
 import { makeWrites, mapWriteError } from "./slack-writes";
@@ -219,21 +220,17 @@ export const makeSession = (
         }
       ),
     replies: (conversationId, rootId) =>
-      Effect.map(
-        read(
-          "conversations.replies",
-          {
-            channel: conversationId,
-            ts: rootId,
-            limit: pageLimit("conversations.replies", deps.appListed, 200),
-          },
-          MessagePage
-        ),
-        ({ result }) =>
-          page(
-            historyChanges(conversationId, result.messages),
-            nextCursor(result)
-          )
+      threadReplies(
+        (params) =>
+          Effect.map(
+            read("conversations.replies", params, MessagePage),
+            ({ result }) => result
+          ),
+        {
+          conversationId,
+          rootId,
+          limit: pageLimit("conversations.replies", deps.appListed, 200),
+        }
       ),
     listMembers: (cursor) =>
       Effect.map(
