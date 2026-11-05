@@ -40,6 +40,7 @@ export const SlackRichTextInline = Schema.Union(
     type: Schema.Literal("emoji"),
     name: Schema.String,
     skin_tone: Schema.optional(Schema.Number),
+    display_url: Schema.optional(Schema.String),
   }),
   Schema.Struct({
     type: Schema.Literal("date"),

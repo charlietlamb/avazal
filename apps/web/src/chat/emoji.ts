@@ -42,7 +42,14 @@ export const withSkinTone = (
   return text === undefined ? glyph : { text, url: null };
 };
 
-export const emojiGlyph = (name: string, custom: EmojiSet): EmojiGlyph => {
+export const emojiGlyph = (
+  name: string,
+  custom: EmojiSet,
+  url?: string
+): EmojiGlyph => {
+  if (url !== undefined) {
+    return { text: null, url };
+  }
   const { base, tone } = splitSkinTone(name);
   let current = base;
   const visited = new Set<string>();

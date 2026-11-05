@@ -10,6 +10,7 @@ export function EmojiInline({ inline }: InlineProps<"Emoji">) {
       jumbo={state.jumbo}
       name={inline.name}
       skinTone={inline.skinTone}
+      url={inline.url}
     />
   );
 }

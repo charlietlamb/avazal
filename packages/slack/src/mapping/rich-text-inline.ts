@@ -36,13 +36,15 @@ export const text = (value: string, style?: TextStyle): RichTextText =>
 const isSkinTone = (tone: number | undefined): tone is number =>
   tone !== undefined && Number.isInteger(tone) && tone >= 2 && tone <= 6;
 
-export const emoji = (name: string, tone?: number): Inline => {
+export const emoji = (name: string, tone?: number, url?: string): Inline => {
   const match = SKIN_TONE.exec(name);
   const skinTone = match === null ? tone : Number(match[2]);
-  const base = match?.[1] ?? name;
-  return isSkinTone(skinTone)
-    ? { _tag: "Emoji", name: base, skinTone }
-    : { _tag: "Emoji", name: base };
+  return {
+    _tag: "Emoji",
+    name: match?.[1] ?? name,
+    ...(isSkinTone(skinTone) ? { skinTone } : {}),
+    ...(url === undefined ? {} : { url }),
+  };
 };
 
 const knownInline = (inline: SlackRichTextInline): Inline => {
@@ -70,7 +72,7 @@ const knownInline = (inline: SlackRichTextInline): Inline => {
     case "broadcast":
       return { _tag: "Broadcast", range: inline.range };
     case "emoji":
-      return emoji(inline.name, inline.skin_tone);
+      return emoji(inline.name, inline.skin_tone, inline.display_url);
     case "date": {
       const at = epochSecondsToDate(inline.timestamp);
       return {

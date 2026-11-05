@@ -47,6 +47,7 @@ export const SkinTone = Schema.Int.pipe(Schema.between(2, 6));
 export const RichTextEmoji = Schema.TaggedStruct("Emoji", {
   name: Schema.String,
   skinTone: Schema.optional(SkinTone),
+  url: Schema.optional(Schema.String),
 });
 
 export const RichTextDate = Schema.TaggedStruct("Date", {

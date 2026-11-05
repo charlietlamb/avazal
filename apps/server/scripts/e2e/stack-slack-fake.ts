@@ -183,6 +183,7 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
   },
   "POST /post": async ({ fake, request, run }) => {
     const input = (await request.json()) as {
+      readonly blocks?: readonly unknown[];
       readonly channel: string;
       readonly text: string;
       readonly threadTs?: string;

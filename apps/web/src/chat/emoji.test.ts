@@ -155,3 +155,15 @@ test("skin tone names split into a base and a supported tone", () => {
   expect(splitSkinTone("wave::skin-tone-9")).toEqual({ base: "wave" });
   expect(withTone("wave", 5)).toBe("wave::skin-tone-5");
 });
+
+test("an emoji carrying its own image renders that image even when the workspace lacks it", () => {
+  const url = "https://emoji.slack-edge.com/T0PARTNER/bufo-wave/4f2a9c.png";
+  expect(emojiGlyph("bufo-wave", emojiSet([]))).toEqual({
+    text: ":bufo-wave:",
+    url: null,
+  });
+  expect(emojiGlyph("bufo-wave", emojiSet([]), url)).toEqual({
+    text: null,
+    url,
+  });
+});
