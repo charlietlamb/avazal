@@ -7,12 +7,12 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
 import { WorkspaceLogo } from "@/components/mail/workspace-logo";
-import { authClient } from "@/lib/auth-client";
+import { authClient, switchWorkspace } from "@/lib/auth-client";
 
-const switchTo = async (organizationId: string) => {
-  await authClient.organization.setActive({ organizationId });
-  window.location.assign("/");
-};
+const switchTo = (organizationId: string) =>
+  switchWorkspace(organizationId).catch((error: unknown) =>
+    console.error("Workspace switch failed", error)
+  );
 
 export function WorkspaceSwitcher() {
   const organizations = authClient.useListOrganizations().data ?? [];
