@@ -26,7 +26,8 @@ const revisionView = (row: RevisionRow) =>
 export const documentHistory = Effect.gen(function* () {
   const db = yield* Database;
   const content = yield* DocumentContentStore;
-  const { authorize, prepare, readAs } = yield* documentContent;
+  const { authorize, discardIfRefused, prepare, readAs } =
+    yield* documentContent;
   const repo = makeDocumentRepository(db);
   const writes = makeRevisionWrites(db);
   const loadRevision = (
@@ -96,17 +97,19 @@ export const documentHistory = Effect.gen(function* () {
           source ? "draft" : "native"
         );
         if (source) {
-          yield* databaseCall(() =>
-            writes.draft(
-              restored,
-              input.expectedRevisionId,
-              input.expectedGeneration,
-              "resolve"
+          yield* discardIfRefused(restored)(
+            databaseCall(() =>
+              writes.draft(
+                restored,
+                input.expectedRevisionId,
+                input.expectedGeneration,
+                "resolve"
+              )
             )
           );
         } else {
-          yield* databaseCall(() =>
-            writes.save(restored, input.expectedRevisionId)
+          yield* discardIfRefused(restored)(
+            databaseCall(() => writes.save(restored, input.expectedRevisionId))
           );
         }
         return yield* readAs(member, input.id, source);

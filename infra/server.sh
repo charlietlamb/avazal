@@ -481,11 +481,16 @@ main() {
   }')"
 
   ensure_bucket "$ATTACHMENTS_BUCKET"
-  ensure_inline_policy "$TASK_ROLE" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" '{
+  ensure_inline_policy "$TASK_ROLE" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" \
+    --arg bucket "arn:aws:s3:::${ATTACHMENTS_BUCKET}" '{
     Version: "2012-10-17",
-    Statement: [{Effect: "Allow", Resource: $objects, Action: [
-      "s3:PutObject", "s3:GetObject", "s3:DeleteObject"
-    ]}]
+    Statement: [
+      {Effect: "Allow", Resource: $objects, Action: [
+        "s3:PutObject", "s3:GetObject", "s3:DeleteObject"
+      ]},
+      {Effect: "Allow", Resource: $bucket, Action: ["s3:ListBucket"],
+        Condition: {StringLike: {"s3:prefix": ["org/*"]}}}
+    ]
   }')"
 
   ensure_role "${APP}-execution" ecs-tasks.amazonaws.com

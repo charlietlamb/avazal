@@ -20,6 +20,12 @@ import { sourceVisibility } from "./source-visibility";
 import type { BindingRow } from "./sync-repository";
 
 const isChatWorkspaceId = Schema.is(ChatWorkspaceId);
+const REFUSED = new Set([
+  "DocumentConflict",
+  "DocumentInvalid",
+  "DocumentNotFound",
+]);
+type RevisionKey = Parameters<typeof revisionObjectKey>[0];
 export const sourceOf = (
   binding: BindingRow,
   permission: { readonly canWrite: boolean; readonly url: string | null }
@@ -146,5 +152,26 @@ export const documentContent = Effect.gen(function* () {
       Effect.map(([source, document]) => ({ ...document, source })),
       Effect.withSpan("Documents.read")
     );
-  return { authorize, prepare, read, readAs, revisionMarkdown };
+  /* A write refused with a typed outcome never committed, so nothing will
+     reference the body prepare just uploaded. */
+  const discardIfRefused =
+    (revision: RevisionKey | null) =>
+    <A, E extends { readonly _tag: string }, R>(
+      write: Effect.Effect<A, E, R>
+    ) =>
+      write.pipe(
+        Effect.tapError((error) =>
+          revision !== null && REFUSED.has(error._tag)
+            ? content.remove(revisionObjectKey(revision))
+            : Effect.void
+        )
+      );
+  return {
+    authorize,
+    discardIfRefused,
+    prepare,
+    read,
+    readAs,
+    revisionMarkdown,
+  };
 });

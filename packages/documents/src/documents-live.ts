@@ -25,7 +25,8 @@ export const DocumentsLive = Layer.effect(
     const repo = makeDocumentRepository(db);
     const writes = makeRevisionWrites(db);
     const history = yield* documentHistory;
-    const { authorize, prepare, read, readAs } = yield* documentContent;
+    const { authorize, discardIfRefused, prepare, read, readAs } =
+      yield* documentContent;
     const create = (member: Member, input: CreateDocument) =>
       Effect.gen(function* () {
         const id = yield* makeBrandedId(DocumentId, "doc");
@@ -39,19 +40,21 @@ export const DocumentsLive = Layer.effect(
           id,
           input.name
         );
-        const row = yield* databaseCall(() =>
-          repo.create(
-            {
-              id,
-              organizationId: member.organizationId,
-              parentId: input.parentId,
-              name,
-              kind: input.kind,
-              revisionId: revision?.id ?? null,
-              createdAt: time,
-              updatedAt: time,
-            },
-            revision
+        const row = yield* discardIfRefused(revision)(
+          databaseCall(() =>
+            repo.create(
+              {
+                id,
+                organizationId: member.organizationId,
+                parentId: input.parentId,
+                name,
+                kind: input.kind,
+                revisionId: revision?.id ?? null,
+                createdAt: time,
+                updatedAt: time,
+              },
+              revision
+            )
           )
         );
         return yield* codec.node(row);
@@ -71,12 +74,14 @@ export const DocumentsLive = Layer.effect(
           input.baseRevisionId,
           "draft"
         );
-        yield* databaseCall(() =>
-          writes.draft(
-            revision,
-            input.baseRevisionId,
-            input.expectedGeneration,
-            mode
+        yield* discardIfRefused(revision)(
+          databaseCall(() =>
+            writes.draft(
+              revision,
+              input.baseRevisionId,
+              input.expectedGeneration,
+              mode
+            )
           )
         );
         return yield* readAs(member, input.id, source);
@@ -122,8 +127,8 @@ export const DocumentsLive = Layer.effect(
             input.expectedRevisionId,
             "native"
           );
-          yield* databaseCall(() =>
-            writes.save(revision, input.expectedRevisionId)
+          yield* discardIfRefused(revision)(
+            databaseCall(() => writes.save(revision, input.expectedRevisionId))
           );
           return yield* readAs(member, input.id, source);
         }).pipe(Effect.withSpan("Documents.save")),

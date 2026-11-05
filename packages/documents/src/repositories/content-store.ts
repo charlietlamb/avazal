@@ -16,6 +16,11 @@ export class DocumentContentStore extends Context.Tag(
       markdown: string
     ) => Effect.Effect<void, DocumentStorageFailed>;
     readonly get: (key: string) => Effect.Effect<string, DocumentStorageFailed>;
+    readonly remove: (key: string) => Effect.Effect<void>;
+    readonly revisionKeys: (
+      organizationId: string,
+      before: Date
+    ) => Effect.Effect<readonly string[], DocumentStorageFailed>;
   }
 >() {}
 export const revisionObjectKey = (revision: {
@@ -24,6 +29,9 @@ export const revisionObjectKey = (revision: {
   readonly organizationId: string;
 }) =>
   `org/${revision.organizationId}/documents/${revision.documentId}/revisions/${revision.id}/body.enc`;
+const REVISION_BODY = /\/revisions\/([^/]+)\/body\.enc$/;
+export const revisionIdOfKey = (key: string) =>
+  REVISION_BODY.exec(key)?.[1] ?? null;
 export const planObjectKey = (op: {
   readonly documentId: string;
   readonly id: string;
@@ -38,7 +46,7 @@ const failed = () =>
   });
 const aad = (key: string) => `document_content:${key}`;
 export const makeDocumentContentStore = (
-  files: Pick<Files, "upload" | "download">
+  files: Pick<Files, "upload" | "download" | "delete" | "listAll">
 ) =>
   Effect.gen(function* () {
     const cipher = yield* Cipher;
@@ -88,6 +96,42 @@ export const makeDocumentContentStore = (
           ),
           Effect.mapError(failed),
           Effect.withSpan("DocumentContentStore.get")
+        ),
+      remove: (key) =>
+        Effect.tryPromise({
+          try: (signal) => files.delete(key, { signal, retries: 0 }),
+          catch: (cause) => cause,
+        }).pipe(
+          Effect.catchAllCause((cause) =>
+            Effect.logWarning("Document content could not be deleted", cause)
+          ),
+          Effect.withSpan("DocumentContentStore.remove")
+        ),
+      revisionKeys: (organizationId, before) =>
+        Effect.tryPromise({
+          try: async (signal) => {
+            const keys: string[] = [];
+            for await (const file of files.listAll({
+              prefix: `org/${organizationId}/documents/`,
+              signal,
+            })) {
+              if (
+                revisionIdOfKey(file.key) !== null &&
+                (file.lastModified ?? Number.POSITIVE_INFINITY) <
+                  before.getTime()
+              ) {
+                keys.push(file.key);
+              }
+            }
+            return keys;
+          },
+          catch: (cause) => cause,
+        }).pipe(
+          Effect.tapErrorCause((cause) =>
+            Effect.logWarning("Document content could not be listed", cause)
+          ),
+          Effect.mapError(failed),
+          Effect.withSpan("DocumentContentStore.revisionKeys")
         ),
     });
   });

@@ -23,7 +23,14 @@ export const DocumentWorkerLive = Layer.scopedDiscard(
         keepRunning("document refresh failed"),
         Effect.repeat(Schedule.spaced("30 seconds"))
       );
+    const sweep = documents
+      .sweepRevisions()
+      .pipe(
+        keepRunning("document revision sweep failed"),
+        Effect.repeat(Schedule.spaced("1 hour"))
+      );
     yield* Effect.forkScoped(recover);
     yield* Effect.forkScoped(refresh);
+    yield* Effect.forkScoped(sweep);
   })
 );

@@ -40,5 +40,6 @@ export class DocumentSync extends Context.Tag("@avazal/documents/Sync")<
     ) => Effect.Effect<void, DocumentError>;
     readonly refreshAll: () => Effect.Effect<void, DocumentError>;
     readonly recover: () => Effect.Effect<void, DocumentError>;
+    readonly sweepRevisions: () => Effect.Effect<number, DocumentError>;
   }
 >() {}

@@ -31,6 +31,8 @@ it.effect("disabled document worker performs no recovery or refresh", () =>
           refreshSource: unexpected,
           recover: () => Ref.update(calls, (n) => n + 1),
           refreshAll: () => Ref.update(calls, (n) => n + 1),
+          sweepRevisions: () =>
+            Ref.update(calls, (n) => n + 1).pipe(Effect.as(0)),
         }),
         Effect.withConfigProvider(
           ConfigProvider.fromMap(
@@ -48,6 +50,7 @@ it.effect(
     Effect.gen(function* () {
       const recoveries = yield* Ref.make(0);
       const refreshes = yield* Ref.make(0);
+      const sweeps = yield* Ref.make(0);
       const unexpected = () => Effect.die("Unexpected worker operation");
       const sync = DocumentSync.of({
         connect: unexpected,
@@ -68,6 +71,12 @@ it.effect(
               n === 1 ? Effect.die("Storage defect") : Effect.void
             )
           ),
+        sweepRevisions: () =>
+          Ref.updateAndGet(sweeps, (n) => n + 1).pipe(
+            Effect.flatMap((n) =>
+              n === 1 ? Effect.die("Bucket defect") : Effect.succeed(0)
+            )
+          ),
       });
       yield* Effect.scoped(
         Effect.gen(function* () {
@@ -79,12 +88,14 @@ it.effect(
           yield* TestClock.adjust("31 seconds");
           expect(yield* Ref.get(recoveries)).toBeGreaterThan(1);
           expect(yield* Ref.get(refreshes)).toBe(2);
+          yield* TestClock.adjust("1 hour");
+          expect(yield* Ref.get(sweeps)).toBe(2);
         })
       );
       const before = yield* Ref.get(recoveries);
       yield* TestClock.adjust("1 minute");
       expect(yield* Ref.get(recoveries)).toBe(before);
-      expect(yield* Ref.get(refreshes)).toBe(2);
+      expect(yield* Ref.get(sweeps)).toBe(2);
     })
 );
 
@@ -116,6 +127,7 @@ it.effect("document worker logs the cause of a failed refresh", () =>
                   refreshSource: unexpected,
                   recover: () => Effect.void,
                   refreshAll: () => Effect.die("Storage defect"),
+                  sweepRevisions: () => Effect.succeed(0),
                 })
               )
             )

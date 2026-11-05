@@ -22,8 +22,11 @@ import { makeOperationRepository } from "./operation-repository";
 import { publishWorker } from "./publish-worker";
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
+import { revisionSweep } from "./revision-sweep";
 import { DocumentSourceAccess } from "./source-access";
 import { makeSyncRepository, type OperationRow } from "./sync-repository";
+
+const SWEEP_AGE_MS = 60 * 60 * 1000;
 
 const operationView = (op: OperationRow) =>
   Schema.decodeUnknownSync(DocumentOperation)({
@@ -43,8 +46,14 @@ export const DocumentSyncLive = Layer.effect(
     const process = yield* publishWorker;
     const ops = makeOperationRepository(db);
     const { refresh, refreshBinding } = yield* documentRefresh;
+    const sweep = yield* revisionSweep;
     return DocumentSync.of({
       refresh,
+      sweepRevisions: () =>
+        DateTime.nowAsDate.pipe(
+          Effect.map((now) => new Date(now.getTime() - SWEEP_AGE_MS)),
+          Effect.flatMap(sweep)
+        ),
       process,
       refreshSource: (workspaceId, remoteObjectId) =>
         databaseCall(() => sync.forSource(workspaceId, remoteObjectId)).pipe(
