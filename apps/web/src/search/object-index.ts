@@ -8,7 +8,12 @@ import {
   type ObjectSummary,
 } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
-import type { Query, QueryCache, QueryKey } from "@tanstack/react-query";
+import {
+  partialMatchKey,
+  type Query,
+  type QueryCache,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { Schema } from "effect";
 import { EVENTS_KEY } from "@/calendar/calendar-queries";
 import { DOCUMENTS_KEY } from "@/documents/documents-queries";
@@ -72,11 +77,8 @@ const SOURCES: readonly (readonly [QueryKey, Summarize])[] = [
   ],
 ];
 
-const startsWith = (key: QueryKey, prefix: QueryKey) =>
-  prefix.every((part, index) => key[index] === part);
-
 const summarizerFor = (key: QueryKey) =>
-  SOURCES.find(([prefix]) => startsWith(key, prefix))?.[1];
+  SOURCES.find(([prefix]) => partialMatchKey(key, prefix))?.[1];
 
 export interface ObjectIndex {
   readonly objects: () => readonly ObjectSummary[];

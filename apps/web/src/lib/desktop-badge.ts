@@ -1,8 +1,11 @@
 import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
-import type { InboxPage } from "@avazal/schema/mail";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import {
+  partialMatchKey,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { isSidebarKey } from "@/chat/chat-keys";
-import { INBOX_KEY } from "@/mail/mail-queries";
+import { INBOX_KEY, inboxQueries } from "@/mail/mail-queries";
 import { chatAttention, chatUnreadOf } from "@/tabs/tab-indicator";
 
 export interface BadgeParts {
@@ -16,13 +19,10 @@ const rowsAttention = (rows: readonly SidebarRow[]) =>
   rows.reduce((total, row) => total + chatAttention(chatUnreadOf(row)), 0);
 
 const latestNeedsReply = (queryClient: QueryClient) => {
-  const latest = queryClient
-    .getQueryCache()
-    .findAll({ queryKey: INBOX_KEY })
+  const latest = inboxQueries(queryClient.getQueryCache())
     .filter((query) => query.state.data !== undefined)
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
-  const page = latest?.state.data as InboxPage | undefined;
-  return page?.counts.needs_reply ?? null;
+  return latest?.state.data?.counts.needs_reply ?? null;
 };
 
 const sidebarAttention = (queryClient: QueryClient) => {
@@ -37,8 +37,7 @@ const sidebarAttention = (queryClient: QueryClient) => {
 };
 
 export const affectsBadge = (queryKey: QueryKey) =>
-  isSidebarKey(queryKey) ||
-  (queryKey[0] === INBOX_KEY[0] && queryKey[1] === INBOX_KEY[1]);
+  isSidebarKey(queryKey) || partialMatchKey(queryKey, INBOX_KEY);
 
 export const readBadgeParts = (
   queryClient: QueryClient,

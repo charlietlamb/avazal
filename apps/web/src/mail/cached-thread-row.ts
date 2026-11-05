@@ -1,7 +1,6 @@
-import type { InboxPage } from "@avazal/schema/mail";
 import type { ThreadDetail, ThreadRow } from "@avazal/schema/mail-ai";
 import type { QueryClient } from "@tanstack/react-query";
-import { INBOX_KEY, threadQuery } from "@/mail/mail-queries";
+import { inboxQueries, threadQuery } from "@/mail/mail-queries";
 
 interface Sighting {
   readonly row: ThreadRow;
@@ -13,8 +12,8 @@ const sightings = (
   threadId: string
 ): readonly Sighting[] => {
   const cache = queryClient.getQueryCache();
-  const pages = cache.findAll({ queryKey: INBOX_KEY }).flatMap((query) => {
-    const row = (query.state.data as InboxPage | undefined)?.threads.find(
+  const pages = inboxQueries(cache).flatMap((query) => {
+    const row = query.state.data?.threads.find(
       (thread) => thread.id === threadId
     );
     return row ? [{ row, updatedAt: query.state.dataUpdatedAt }] : [];
