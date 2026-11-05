@@ -31,19 +31,12 @@ import {
   type SlackListItem,
   SurfaceFileInfo,
 } from "./schemas/surfaces";
-import type { SlackMethod } from "./tiers";
-import type { Params } from "./wire";
+import type { SessionCall } from "./wire";
 
 type Surface<A> = Effect.Effect<A, ChatWriteError>;
 
-type Call = <A, I>(
-  method: SlackMethod,
-  params: Params,
-  schema: Schema.Schema<A, I>
-) => Surface<{ readonly result: A; readonly self: ExternalId }>;
-
 export interface SurfaceDeps {
-  readonly call: Call;
+  readonly call: SessionCall<ChatWriteError>;
   readonly download: (url: string) => Surface<string>;
 }
 

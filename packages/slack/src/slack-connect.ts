@@ -11,7 +11,10 @@ import { nextCursor } from "./cursor-stream";
 import { AuthTest } from "./schemas/auth-test";
 import { ConversationInfo, Empty, paged, UserInfo } from "./schemas/responses";
 import { mapWriteError } from "./slack-writes";
-import type { Caller, SlackWireShape } from "./wire";
+import type { Caller, SlackWireShape, WireError } from "./wire";
+
+const keepRejected = (error: WireError | Rejected) =>
+  error._tag === "Rejected" ? error : mapWriteError(error);
 
 const Listing = Schema.Struct({
   invites: Schema.Array(
@@ -159,9 +162,7 @@ export const makeSlackConnect = (wire: SlackWireShape) => {
         nextCursor: Option.getOrNull(nextCursor(result)),
       } satisfies ConnectInvites;
     }).pipe(
-      Effect.mapError((error) =>
-        error._tag === "Rejected" ? error : mapWriteError(error)
-      ),
+      Effect.mapError(keepRejected),
       Effect.withSpan("SlackConnect.list")
     );
   const invite = (
@@ -254,9 +255,7 @@ export const makeSlackConnect = (wire: SlackWireShape) => {
         }
       }
     }).pipe(
-      Effect.mapError((error) =>
-        error._tag === "Rejected" ? error : mapWriteError(error)
-      ),
+      Effect.mapError(keepRejected),
       Effect.withSpan("SlackConnect.write")
     );
   return { connectInvites: list, connectWrite: write };

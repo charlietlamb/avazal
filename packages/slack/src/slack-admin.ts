@@ -8,7 +8,7 @@ import type {
 } from "@avazal/chat/chat-provider";
 import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { Chunk, Effect, Option, type Schema, Stream } from "effect";
+import { Chunk, Effect, Option, Stream } from "effect";
 import { cursorPages } from "./cursor-pages";
 import { nextCursor } from "./cursor-stream";
 import { conversationChanges, membershipSet } from "./mapping/conversation";
@@ -25,22 +25,16 @@ import {
 } from "./schemas/responses";
 import { makeUsergroupWrites } from "./slack-usergroups";
 import type { SlackMethod } from "./tiers";
-import type { Params } from "./wire";
-
-type Call<E> = <A, I>(
-  method: SlackMethod,
-  params: Params,
-  schema: Schema.Schema<A, I>
-) => Effect.Effect<{ readonly result: A; readonly self: ExternalId }, E>;
+import type { Params, SessionCall } from "./wire";
 
 export interface AdminDeps {
   readonly conversationInfo: (
     conversationId: ExternalId
   ) => Effect.Effect<ChangePage, ChatProviderError>;
   readonly now: Effect.Effect<Date>;
-  readonly read: Call<ChatProviderError>;
+  readonly read: SessionCall<ChatProviderError>;
   readonly self: Effect.Effect<ExternalId, ChatProviderError>;
-  readonly write: Call<ChatWriteError>;
+  readonly write: SessionCall<ChatWriteError>;
   readonly writeVoid: (
     method: SlackMethod,
     params: Params,

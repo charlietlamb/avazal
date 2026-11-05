@@ -6,6 +6,7 @@ import {
   Transient,
 } from "@avazal/google-sync/errors";
 import { retryAfter, transientBackoff } from "@avazal/google-sync/google-api";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import {
   HttpClient,
   HttpClientRequest,
@@ -44,6 +45,12 @@ export type WireError =
 export type Params = Readonly<
   Record<string, string | number | boolean | undefined>
 >;
+
+export type SessionCall<E> = <A, I>(
+  method: SlackMethod,
+  params: Params,
+  schema: Schema.Schema<A, I>
+) => Effect.Effect<{ readonly result: A; readonly self: ExternalId }, E>;
 
 export interface Caller {
   readonly teamId: string | null;

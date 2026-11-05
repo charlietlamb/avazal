@@ -30,8 +30,7 @@ import {
   UpdatedMessage,
   UploadTarget,
 } from "./schemas/responses";
-import type { SlackMethod } from "./tiers";
-import { type Params, REQUEST_TIMEOUT, type WireError } from "./wire";
+import { REQUEST_TIMEOUT, type SessionCall, type WireError } from "./wire";
 
 const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 const decodeSent = Schema.decodeUnknownOption(SlackMessage);
@@ -40,17 +39,8 @@ const SHARE_LOOKUPS = 6;
 const SHARE_DELAY = "400 millis";
 const SCHEDULED_PAGE = 100;
 
-type WriteCall = <A, I>(
-  method: SlackMethod,
-  params: Params,
-  schema: Schema.Schema<A, I>
-) => Effect.Effect<
-  { readonly result: A; readonly self: ExternalId },
-  ChatWriteError
->;
-
 export interface WriteDeps {
-  readonly call: WriteCall;
+  readonly call: SessionCall<ChatWriteError>;
   readonly http: HttpClient.HttpClient;
   readonly titles: Ref.Ref<ReadonlyMap<string, string>>;
 }

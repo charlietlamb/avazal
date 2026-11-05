@@ -5,11 +5,10 @@ import { Transient } from "@avazal/google-sync/errors";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import type { ResponseError } from "@effect/platform/HttpClientError";
-import { Effect, Option, Redacted, type Schema } from "effect";
+import { Effect, Option, Redacted } from "effect";
 import { FileInfo } from "./schemas/responses";
 import { type Fetched, type FetchPlan, fetchFile } from "./slack-file-fetch";
-import type { SlackMethod } from "./tiers";
-import { type Params, REQUEST_TIMEOUT } from "./wire";
+import { REQUEST_TIMEOUT, type SessionCall } from "./wire";
 
 const SLACK_FILE_HOSTS = ["slack.com", "slack-files.com"] as const;
 
@@ -35,11 +34,7 @@ export const slackHosted = (url: string, apiUrl?: string) => {
 
 export interface FileDeps {
   readonly apiUrl?: string;
-  readonly call: <A, I>(
-    method: SlackMethod,
-    params: Params,
-    schema: Schema.Schema<A, I>
-  ) => Effect.Effect<{ readonly result: A }, ChatWriteError>;
+  readonly call: SessionCall<ChatWriteError>;
   readonly http: HttpClient.HttpClient;
   readonly token: Redacted.Redacted;
 }
