@@ -14,7 +14,7 @@ import {
   DocumentContentStore,
   revisionObjectKey,
 } from "./repositories/content-store";
-import { databaseCall } from "./repositories/document-codec";
+import { databaseCall } from "./repositories/database-call";
 import { makeDocumentRepository, type RevisionRow } from "./repository";
 import { makeRevisionWrites } from "./revision-writes";
 

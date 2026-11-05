@@ -21,7 +21,8 @@ import { DocumentSync } from "./document-sync";
 import { Documents } from "./documents";
 import { makeOperationRepository } from "./operation-repository";
 import { publishWorker } from "./publish-worker";
-import { databaseCall, documentCodec } from "./repositories/document-codec";
+import { databaseCall } from "./repositories/database-call";
+import { documentCodec } from "./repositories/document-codec";
 import { DocumentSourceAccess } from "./source-access";
 import {
   type BindingRow,

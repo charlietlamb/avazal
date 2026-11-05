@@ -17,7 +17,7 @@ import {
   DocumentContentStore,
   planObjectKey,
 } from "./repositories/content-store";
-import { databaseCall } from "./repositories/document-codec";
+import { databaseCall } from "./repositories/database-call";
 import { makeDocumentRepository } from "./repository";
 import type { BindingRow, OperationRow } from "./sync-repository";
 

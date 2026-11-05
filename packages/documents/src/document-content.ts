@@ -12,7 +12,8 @@ import {
   DocumentContentStore,
   revisionObjectKey,
 } from "./repositories/content-store";
-import { databaseCall, documentCodec } from "./repositories/document-codec";
+import { databaseCall } from "./repositories/database-call";
+import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
 export const documentContent = Effect.gen(function* () {

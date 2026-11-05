@@ -6,7 +6,7 @@ import { DateTime, Effect, Option } from "effect";
 import { makeOperationRepository } from "./operation-repository";
 import { resumableStates } from "./operation-states";
 import { publishExecution } from "./publish-execution";
-import { databaseCall } from "./repositories/document-codec";
+import { databaseCall } from "./repositories/database-call";
 import { DocumentSourceAccess } from "./source-access";
 import {
   type BindingRow,
