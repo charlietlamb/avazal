@@ -1,6 +1,6 @@
-import {
-  type ChatWorkspaceId,
-  type ConversationId,
+import type {
+  ChatWorkspaceId,
+  ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type {
@@ -23,6 +23,7 @@ import {
 } from "@/chat/bookmark-cache";
 import { chatKeys } from "@/chat/chat-keys";
 import { showChatFailure } from "@/chat/chat-toasts";
+import { pendingId } from "@/chat/composer/outbox";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -119,7 +120,7 @@ export function useBookmarkMutations(
   const run = (vars: BookmarkVars) =>
     mutation.mutate({
       ...vars,
-      draftId: ExternalId.make(`pending:${crypto.randomUUID()}`),
+      draftId: pendingId(crypto.randomUUID()),
     });
   return {
     add: (body: BookmarkRequest) => run({ kind: "add", body }),

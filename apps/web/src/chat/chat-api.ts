@@ -63,23 +63,32 @@ export const fetchConversation = async (
   signal?: AbortSignal
 ) => decodeDetail(await getJson(conversationPath(conversationId), signal));
 
-export interface OlderCursor {
+interface OlderCursor {
   readonly before: ExternalId;
   readonly limit: number;
 }
 
+type MessagesWindow = OlderCursor | { readonly around: ExternalId };
+
+const messagesQueryString = (older: MessagesWindow | undefined) => {
+  if (older === undefined) {
+    return "";
+  }
+  const params: Record<string, string> =
+    "around" in older
+      ? { around: older.around }
+      : { before: older.before, limit: String(older.limit) };
+  return `?${new URLSearchParams(params)}`;
+};
+
 export const fetchMessages = async (
   conversationId: ConversationId,
-  older?: OlderCursor | { readonly around: ExternalId },
+  older?: MessagesWindow,
   signal?: AbortSignal
 ) =>
   decodeMessages(
     await getJson(
-      `${conversationPath(conversationId)}/messages${
-        older === undefined
-          ? ""
-          : `?${new URLSearchParams("around" in older ? { around: older.around } : { before: older.before, limit: String(older.limit) })}`
-      }`,
+      `${conversationPath(conversationId)}/messages${messagesQueryString(older)}`,
       signal
     )
   );

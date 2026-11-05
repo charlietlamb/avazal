@@ -1,5 +1,8 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import { fetchConversationLink, fetchWorkspaceLink } from "@/chat/realtime-api";
+import {
+  fetchConversationLink,
+  fetchWorkspaceLink,
+} from "@/chat/provider-link-api";
 import { useChatDirectory } from "@/components/chat/chat-context";
 
 export type LinkTarget = ConversationId | "workspace";

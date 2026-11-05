@@ -23,7 +23,6 @@ import { copyWithNotice } from "@/chat/chat-toasts";
 import {
   deleteMessage,
   editMessage,
-  fetchPermalink,
   forwardMessage,
   markRead,
   runMessageAction,
@@ -45,6 +44,7 @@ import {
   withSidebarUnread,
 } from "@/chat/message-cache";
 import { messageKeyOf } from "@/chat/message-key";
+import { fetchPermalink } from "@/chat/provider-link-api";
 import { openExternal } from "@/chat/provider-links";
 import { optimisticMutation } from "@/data/mutate";
 

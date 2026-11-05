@@ -1,5 +1,4 @@
 import {
-  ChatLink,
   type MessageActionRequest,
   type ReadRequest,
   type RecordSentRequest,
@@ -32,7 +31,6 @@ const decodeScheduledList = Schema.decodeUnknownSync(
   Schema.Array(ScheduledMessage)
 );
 const decodeUploaded = Schema.decodeUnknownSync(UploadedFile);
-const decodeLink = Schema.decodeUnknownSync(ChatLink);
 
 export type SendBody = Partial<SendMessageRequest> & {
   readonly content: RichText;
@@ -134,12 +132,6 @@ export const setPinned = async (
     method: pinned ? "PUT" : "DELETE",
   });
 };
-
-export const fetchPermalink = async (
-  conversationId: ConversationId,
-  messageId: ExternalId
-) =>
-  decodeLink(await json(`${messagePath(conversationId, messageId)}/link`)).url;
 
 export const forwardMessage = async (
   conversationId: ConversationId,
