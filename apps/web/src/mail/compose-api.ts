@@ -4,7 +4,7 @@ import {
   InvalidAttachment,
 } from "@avazal/schema/attachment";
 import { NoMailbox } from "@avazal/schema/compose-api";
-import { InvalidRecipients } from "@avazal/schema/mail";
+import { InvalidRecipients } from "@avazal/schema/drafts-api";
 import {
   ComposeCreate,
   ComposeDraft,

@@ -6,8 +6,8 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { AttachmentsTooLarge, InvalidAttachment } from "./attachment";
+import { InvalidRecipients } from "./drafts-api";
 import { RateLimited, ReconnectRequired, ServerUnreachable } from "./errors";
-import { InvalidRecipients } from "./mail";
 import {
   ComposeCreate,
   ComposeDraft,

@@ -16,6 +16,7 @@
     "./avazal-api": "./src/avazal-api.ts",
     "./mail": "./src/mail.ts",
     "./mail-webhooks-api": "./src/mail-webhooks-api.ts",
+    "./drafts-api": "./src/drafts-api.ts",
     "./compose-api": "./src/compose-api.ts",
     "./mail-settings": "./src/mail-settings.ts",
     "./organization": "./src/organization.ts",

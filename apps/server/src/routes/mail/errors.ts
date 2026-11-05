@@ -16,12 +16,12 @@ import type {
 } from "@avazal/deliverability/postmaster-provider";
 import type { Outbox } from "@avazal/mail/outbox";
 import { NoMailbox } from "@avazal/schema/compose-api";
+import { InvalidRecipients } from "@avazal/schema/drafts-api";
 import {
   PermissionRequired,
   ReconnectRequired,
   ServerUnreachable,
 } from "@avazal/schema/errors";
-import { InvalidRecipients } from "@avazal/schema/mail";
 import { AlreadySent } from "@avazal/schema/outbox-api";
 import { InvalidSender } from "@avazal/schema/send-as";
 import { HttpApiError } from "@effect/platform";
