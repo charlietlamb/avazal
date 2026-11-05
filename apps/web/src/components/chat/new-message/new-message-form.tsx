@@ -1,12 +1,12 @@
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { RecipientField } from "@avazal/ui/components/recipient-field";
+import { closeNewMessage } from "@/chat/new-message-dialog";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import {
   firstNames,
   MAX_RECIPIENTS,
 } from "@/components/chat/new-message/new-message-picker";
-import { closeNewMessage } from "@/components/chat/new-message/new-message-store";
 import { PickerResults } from "@/components/chat/new-message/picker-results";
 import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 import { useNewMessage } from "@/components/chat/new-message/use-new-message";

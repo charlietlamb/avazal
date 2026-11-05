@@ -1,8 +1,8 @@
 import { KbdKeys } from "@avazal/ui/components/kbd";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
+import { openNewMessage } from "@/chat/new-message-dialog";
 import { NewMessageDialog } from "@/components/chat/new-message/new-message-dialog";
-import { openNewMessage } from "@/components/chat/new-message/new-message-store";
 import { ComposeIcon } from "@/components/mail/nav-icons";
 
 export function NewMessageNavRow() {

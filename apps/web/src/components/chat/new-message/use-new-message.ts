@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
+import { closeNewMessage } from "@/chat/new-message-dialog";
 import {
   useChatDirectory,
   useServiceLabel,
@@ -16,7 +17,6 @@ import {
   pickerItems,
   withRecipients,
 } from "@/components/chat/new-message/new-message-picker";
-import { closeNewMessage } from "@/components/chat/new-message/new-message-store";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 
 interface PickerState {
