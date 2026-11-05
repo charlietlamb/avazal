@@ -3,7 +3,7 @@ import {
   FIELD,
   FIELD_INPUT,
   FIELD_LABEL,
-} from "@/components/chat/channels/field-styles";
+} from "@/components/chat/field-styles";
 
 export function BookmarkField({
   autoFocus = false,

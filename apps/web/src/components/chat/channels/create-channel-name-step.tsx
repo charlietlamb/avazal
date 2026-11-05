@@ -10,10 +10,10 @@ import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { ChannelNameField } from "@/components/chat/channels/channel-name-field";
-import { FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import { TemplateLinkRow } from "@/components/chat/channels/template-link-row";
 import { useServiceLabel } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { FIELD_LABEL } from "@/components/chat/field-styles";
 
 export function CreateChannelNameStep({
   onClose,

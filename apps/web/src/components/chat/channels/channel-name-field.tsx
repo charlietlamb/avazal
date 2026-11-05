@@ -6,7 +6,7 @@ import {
   FIELD_HINT,
   FIELD_INPUT,
   FIELD_INVALID,
-} from "@/components/chat/channels/field-styles";
+} from "@/components/chat/field-styles";
 
 export function ChannelNameField({
   error,

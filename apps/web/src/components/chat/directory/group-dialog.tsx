@@ -1,13 +1,13 @@
 import type { Usergroup } from "@avazal/schema/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
-import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import {
   groupCommand,
   groupDraft,
 } from "@/components/chat/directory/group-command";
 import { useGroupWrite } from "@/components/chat/directory/use-group-write";
+import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
 import { OperationFailure } from "@/components/chat/operation-failure";
 import { SlackPermissionNotice } from "@/components/chat/slack-permission-notice";
 

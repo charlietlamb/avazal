@@ -17,12 +17,12 @@ import {
   STATUS_TEXT_MAX,
   statusExpiresAt,
 } from "@/chat/status-presets";
-import { FIELD, FIELD_LABEL } from "@/components/chat/channels/field-styles";
 import {
   useChatDirectory,
   useServiceLabel,
 } from "@/components/chat/chat-context";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
 import { FilterMenu } from "@/components/chat/home/filter-menu";
 import { ClearAfterLabel } from "@/components/chat/status/clear-after-label";
 import { StatusEmoji } from "@/components/chat/status/status-emoji";

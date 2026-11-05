@@ -7,9 +7,9 @@ import { orgsById } from "@/chat/channel-admin";
 import { isPickable, membersOf, pickerOptions } from "@/chat/member-picker";
 import { usePeople, useUsergroups } from "@/chat/use-directory-data";
 import { useListCursor } from "@/chat/use-list-cursor";
-import { FIELD_INPUT } from "@/components/chat/channels/field-styles";
 import { OptionRow } from "@/components/chat/channels/member-option-row";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { FIELD_INPUT } from "@/components/chat/field-styles";
 import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 
 export function MemberPicker({

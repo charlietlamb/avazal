@@ -14,11 +14,11 @@ import { openChannelDialog } from "@/chat/channel-dialogs";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
-import { FIELD, FIELD_INPUT } from "@/components/chat/channels/field-styles";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SearchIcon } from "@/components/chat/chat-icons";
 import { MemberRow } from "@/components/chat/details/member-row";
+import { FIELD, FIELD_INPUT } from "@/components/chat/field-styles";
 
 export function MembersTab({
   conversation,

@@ -11,13 +11,13 @@ import type { EditField } from "@/chat/channel-dialogs";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChannelActions } from "@/chat/use-channel-actions";
 import { ChannelNameField } from "@/components/chat/channels/channel-name-field";
+import { useServiceName } from "@/components/chat/chat-context";
+import { ChatDialog } from "@/components/chat/chat-dialog";
 import {
   FIELD,
   FIELD_COUNT,
   FIELD_LABEL,
-} from "@/components/chat/channels/field-styles";
-import { useServiceName } from "@/components/chat/chat-context";
-import { ChatDialog } from "@/components/chat/chat-dialog";
+} from "@/components/chat/field-styles";
 
 const COPY = {
   name: {

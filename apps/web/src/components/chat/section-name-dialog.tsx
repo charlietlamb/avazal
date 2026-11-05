@@ -1,15 +1,10 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
-import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { closeChannelDialog } from "@/chat/channel-dialogs";
-import {
-  FIELD,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/chat/channels/field-styles";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { ChatTextField } from "@/components/chat/chat-text-field";
 import { sectionNameReady } from "@/components/chat/section-name-ready";
 
 const NAME_MAX = 80;
@@ -58,26 +53,20 @@ export function SectionNameDialog({
           submit();
         }}
       >
-        <div className="flex flex-col gap-1.5">
-          <label className={FIELD_LABEL} htmlFor="section-name">
-            Name
-          </label>
-          <div className={cn(FIELD, "flex h-8 items-center px-2.5")}>
-            <form.Field name="name">
-              {(field) => (
-                <input
-                  autoFocus
-                  className={FIELD_INPUT}
-                  id="section-name"
-                  maxLength={NAME_MAX}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  placeholder="e.g. Projects"
-                  value={field.state.value}
-                />
-              )}
-            </form.Field>
-          </div>
-        </div>
+        <form.Field name="name">
+          {(field) => (
+            <ChatTextField
+              autoFocus
+              boxClassName="h-8 px-2.5"
+              id="section-name"
+              label="Name"
+              maxLength={NAME_MAX}
+              onValue={field.handleChange}
+              placeholder="e.g. Projects"
+              value={field.state.value}
+            />
+          )}
+        </form.Field>
         <DialogFooter
           disabled={!sectionNameReady(name, initial)}
           label={confirmLabel}

@@ -2,14 +2,9 @@ import { ConnectCommand } from "@avazal/schema/chat-connect";
 import { Checkbox } from "@avazal/ui/components/checkbox";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
-import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { Schema } from "effect";
-import {
-  FIELD,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/chat/channels/field-styles";
+import { ChatTextField } from "@/components/chat/chat-text-field";
 
 const labels = {
   Invite: "Send invitation",
@@ -72,23 +67,18 @@ export function ConnectInviteReview({
         <>
           <form.Field name="name">
             {(field) => (
-              <div className="flex flex-col gap-1.5">
-                <label className={FIELD_LABEL} htmlFor="accept-channel">
-                  Channel name in this workspace
-                </label>
-                <div className={cn(FIELD, "flex h-9 items-center px-3")}>
-                  <input
-                    className={cn(FIELD_INPUT, "h-full")}
-                    disabled={disabled || pending}
-                    id="accept-channel"
-                    maxLength={80}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    pattern="[a-z0-9_-]{1,80}"
-                    required
-                    value={field.state.value}
-                  />
-                </div>
-              </div>
+              <ChatTextField
+                boxClassName="h-9 px-3"
+                className="h-full"
+                disabled={disabled || pending}
+                id="accept-channel"
+                label="Channel name in this workspace"
+                maxLength={80}
+                onValue={field.handleChange}
+                pattern="[a-z0-9_-]{1,80}"
+                required
+                value={field.state.value}
+              />
             )}
           </form.Field>
           <form.Field name="private">
