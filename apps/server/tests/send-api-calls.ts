@@ -1,3 +1,4 @@
+import { browserSession, devSignIn } from "@avazal/testing/auth-session";
 import { Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { type ApiCall, apiClient } from "./api-client";
@@ -5,16 +6,9 @@ import { API_ORIGIN, WEB_URL } from "./worker-harness";
 
 export const signedIn = Effect.gen(function* () {
   const fetch = yield* makeFetch;
-  const cookie = yield* Effect.promise(async () => {
-    const response = await fetch(
-      new Request(`${API_ORIGIN}/api/dev/sign-in`, {
-        method: "POST",
-        headers: { origin: WEB_URL },
-      })
-    );
-    return (response.headers.getSetCookie()[0] ?? "").split(";")[0] ?? "";
-  });
-  return yield* apiClient({ jar: { header: () => cookie } });
+  const session = browserSession(fetch, API_ORIGIN, WEB_URL);
+  yield* devSignIn(session);
+  return yield* apiClient(session);
 });
 
 export const mailComposeDraft = (call: ApiCall, subject: string) =>

@@ -6,11 +6,17 @@ export class CookieJar {
   private readonly cookies = new Map<string, string>();
 
   store(response: Response) {
-    for (const cookie of response.headers.getSetCookie()) {
-      const [pair = ""] = cookie.split(";");
-      const [name, ...value] = pair.split("=");
-      if (name) {
-        this.cookies.set(name.trim(), value.join("="));
+    for (const header of response.headers.getSetCookie()) {
+      const [pair = ""] = header.split(";");
+      const [name, ...parts] = pair.split("=");
+      const value = parts.join("=");
+      if (!name) {
+        continue;
+      }
+      if (value === "") {
+        this.cookies.delete(name.trim());
+      } else {
+        this.cookies.set(name.trim(), value);
       }
     }
     return response;
@@ -62,6 +68,9 @@ export const browserSession = (
       ),
   };
 };
+
+export const devSignIn = (session: Session) =>
+  Effect.promise(() => session.post("/api/dev/sign-in", {}));
 
 export const signUp = (session: Session, email: string) =>
   Effect.promise(() =>

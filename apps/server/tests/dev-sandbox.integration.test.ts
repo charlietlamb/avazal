@@ -15,6 +15,7 @@ import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { MailBodies } from "@avazal/mail/sealed-tables";
 import type { Session } from "@avazal/schema/principal";
+import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq, sql } from "drizzle-orm";
@@ -60,62 +61,28 @@ const devSignIn = Effect.gen(function* () {
   });
 }).pipe(Effect.scoped);
 
-const cookieJar = () => {
-  const cookies = new Map<string, string>();
-  return {
-    header: () =>
-      [...cookies].map(([name, value]) => `${name}=${value}`).join("; "),
-    keep: (response: Response) => {
-      for (const set of response.headers.getSetCookie()) {
-        const [pair = ""] = set.split(";");
-        const [name = "", value = ""] = pair.split("=");
-        if (value === "") {
-          cookies.delete(name);
-        } else {
-          cookies.set(name, pair.slice(name.length + 1));
-        }
-      }
-      return response;
-    },
-  };
-};
-
 const signedInDevices = Effect.gen(function* () {
   const fetch = yield* makeFetch;
   return yield* Effect.promise(async () => {
-    const first = cookieJar();
-    const call = (path: string, init: RequestInit = {}) =>
-      Promise.resolve(
-        fetch(
-          new Request(`${API_ORIGIN}${path}`, {
-            ...init,
-            headers: {
-              origin: WEB_URL,
-              "content-type": "application/json",
-              cookie: first.header(),
-            },
-          })
-        )
-      ).then(first.keep);
-    await call("/api/dev/sign-in", { method: "POST" });
-    await call("/api/auth/get-session");
+    const first = browserSession(fetch, API_ORIGIN, WEB_URL);
+    await first.post("/api/dev/sign-in", {});
+    await first.get("/api/auth/get-session");
     await fetch(
       new Request(`${API_ORIGIN}/api/dev/sign-in`, {
         method: "POST",
         headers: { origin: WEB_URL },
       })
     );
-    await call("/api/auth/sign-up/email", {
-      method: "POST",
-      body: JSON.stringify({
-        email: "second.device@personal.example",
-        password: "correct-horse-battery-staple",
-        name: "Riley Second",
-      }),
+    await first.post("/api/auth/sign-up/email", {
+      email: "second.device@personal.example",
+      password: "correct-horse-battery-staple",
+      name: "Riley Second",
     });
-    await call("/v1/mail/threads?tab=all");
-    await call("/api/auth/get-session");
-    const listed = await call("/api/auth/multi-session/list-device-sessions");
+    await first.get("/v1/mail/threads?tab=all");
+    await first.get("/api/auth/get-session");
+    const listed = await first.get(
+      "/api/auth/multi-session/list-device-sessions"
+    );
     const sessions = (await listed.json()) as readonly {
       readonly user: { readonly email: string };
     }[];
