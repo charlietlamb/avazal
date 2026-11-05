@@ -1,45 +1,26 @@
-import { formatAddress as formatParsedAddress } from "@avazal/schema/recipient";
+import {
+  formatAddress as formatParsedAddress,
+  type ParsedAddress,
+  parseAddress as parseHeader,
+  parseAddressList as parseHeaderList,
+} from "@avazal/schema/recipient";
 
 export interface Address {
   readonly email: string;
   readonly name: string;
 }
 
-const ANGLE_ADDRESS = /^(.*)<([^>]+)>\s*$/;
-const SURROUNDING_QUOTES = /^["']|["']$/g;
 const WHITESPACE = /\s+/;
 
 const localPart = (email: string) => email.split("@")[0] ?? email;
 
-export const parseAddress = (raw: string): Address => {
-  const trimmed = raw.trim();
-  const match = ANGLE_ADDRESS.exec(trimmed);
-  if (!match) {
-    return { email: trimmed.toLowerCase(), name: localPart(trimmed) };
-  }
-  const email = (match[2] ?? "").trim().toLowerCase();
-  const name = (match[1] ?? "").trim().replace(SURROUNDING_QUOTES, "").trim();
-  return { email, name: name || localPart(email) };
-};
+const withName = ({ email, name }: ParsedAddress): Address => ({
+  email,
+  name: name ?? localPart(email),
+});
 
-const splitList = (raw: string) => {
-  const parts: string[] = [];
-  let current = "";
-  let quoted = false;
-  for (const character of raw) {
-    if (character === '"') {
-      quoted = !quoted;
-    }
-    if (character === "," && !quoted) {
-      parts.push(current);
-      current = "";
-    } else {
-      current += character;
-    }
-  }
-  parts.push(current);
-  return parts.filter((part) => part.trim().length > 0);
-};
+export const parseAddress = (raw: string): Address =>
+  withName(parseHeader(raw));
 
 export const formatAddress = ({ name, email }: Address) =>
   formatParsedAddress(
@@ -47,7 +28,7 @@ export const formatAddress = ({ name, email }: Address) =>
   );
 
 export const parseAddressList = (raw: string): readonly Address[] =>
-  splitList(raw).map(parseAddress);
+  parseHeaderList(raw).map(withName);
 
 export const senderName = (from: string, fromEmail: string) => {
   const name = parseAddress(from).name;
