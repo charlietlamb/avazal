@@ -1,5 +1,7 @@
+import { injectedFailure } from "./failures";
 import type { FakeState } from "./fake-state";
 import { routeApi } from "./gmail-routes";
+import { logRequest } from "./request-log";
 
 const CONTENT_ID = /^Content-ID: ?(.*)$/im;
 const REQUEST_LINE = /^(GET|POST) (\S+)/m;
@@ -33,17 +35,15 @@ export const batchResponse = async (
   const rendered = await Promise.all(
     parts.map(async (part) => {
       const url = new URL(part.path, "http://fake.local");
-      state.requests.push({
-        method: part.method,
-        path: url.pathname,
-        query: url.search,
-      });
-      const response = await routeApi(
-        state,
-        new Request(url, { method: part.method }),
-        url,
-        now
-      );
+      logRequest(state, part.method, url);
+      const response =
+        injectedFailure(state, url.pathname) ??
+        (await routeApi(
+          state,
+          new Request(url, { method: part.method }),
+          url,
+          now
+        ));
       return [
         `--${responseBoundary}`,
         "Content-Type: application/http",

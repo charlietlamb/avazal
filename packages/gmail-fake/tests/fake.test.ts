@@ -213,4 +213,46 @@ describe("GmailFake", () => {
         ).toBe("owner@example.com");
       })
     ));
+  test("an injected send failure also fails the multipart upload send", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const headers = yield* accessToken;
+        const boundary = "fake_upload";
+        const body = [
+          `--${boundary}`,
+          "Content-Type: application/json; charset=UTF-8",
+          "",
+          "{}",
+          `--${boundary}`,
+          "Content-Type: message/rfc822",
+          "",
+          "From: owner@example.com\r\nTo: ada@example.com\r\nSubject: Hi\r\n\r\nHello",
+          `--${boundary}--`,
+        ].join("\r\n");
+        const upload = () =>
+          call(
+            `${fake.baseUrl}/upload/gmail/v1/users/me/messages/send?uploadType=multipart`,
+            {
+              method: "POST",
+              headers: {
+                ...headers,
+                "content-type": `multipart/related; boundary=${boundary}`,
+              },
+              body,
+            }
+          );
+
+        yield* fake.failNext("/messages/send", 503);
+        const failed = yield* upload();
+        const sent = yield* upload();
+
+        expect([failed.status, failed.body.error.status]).toEqual([
+          503,
+          "UNAVAILABLE",
+        ]);
+        expect(sent.status).toBe(200);
+        expect((yield* fake.sent()).length).toBe(1);
+      })
+    ));
 });

@@ -28,7 +28,9 @@ export class GmailFake extends Context.Tag("@avazal/gmail-fake/GmailFake")<
 
 const isGmailApi = (request: Request) => {
   const { pathname } = new URL(request.url);
-  return pathname.startsWith("/gmail/") || pathname.startsWith("/batch/gmail");
+  return ["/gmail/", "/upload/gmail/", "/batch/gmail"].some((prefix) =>
+    pathname.startsWith(prefix)
+  );
 };
 
 export const makeGmailFake = (emailAddress: string, port = 0) =>

@@ -8,6 +8,7 @@ import {
 } from "./consent";
 import type { FakeState } from "./fake-state";
 import { guarded } from "./guard";
+import { logRequest } from "./request-log";
 
 const base64Url = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -84,11 +85,11 @@ export const identityRoute = (
   now: number
 ): Promise<Response> | undefined => {
   if (url.pathname === "/token" && request.method === "POST") {
-    state.requests.push({ method: "POST", path: url.pathname, query: "" });
+    logRequest(state, "POST", url, "");
     return tokenResponse(state, request, now);
   }
   if (url.pathname === "/revoke" && request.method === "POST") {
-    state.requests.push({ method: "POST", path: url.pathname, query: "" });
+    logRequest(state, "POST", url, "");
     return Promise.resolve(new Response(null, { status: 200 }));
   }
   if (url.pathname === "/o/oauth2/v2/auth" && request.method === "GET") {
