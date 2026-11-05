@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { proxyToServer } from "@/lib/server/proxy";
+import { apiProxyHandlers } from "@/lib/server/proxy";
 
 export const Route = createFileRoute("/api/$")({
-  server: { handlers: { GET: proxyToServer, POST: proxyToServer } },
+  server: { handlers: apiProxyHandlers },
 });
