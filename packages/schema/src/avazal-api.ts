@@ -23,9 +23,9 @@ import {
   InboxApi,
   LabelsApi,
   MailEventsApi,
-  WebhooksApi,
 } from "./mail";
 import { MailSettingsApi } from "./mail-settings";
+import { WebhooksApi } from "./mail-webhooks-api";
 import { NoticesApi } from "./notice";
 import { OrganizationApi } from "./organization";
 import { OutboxApi } from "./outbox-api";
