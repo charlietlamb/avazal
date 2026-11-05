@@ -347,6 +347,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "mail_threads.provider_thread_id": "Gmail thread id",
   "mail_threads.latest_message_id": ID,
   "mail_threads.latest_inbound_message_id": ID,
+  "maintenance_runs.name": "name of a one-time maintenance job",
   "people_profiles.account_id": ID,
   "people_profiles.resource_name": "Google People resource id",
   "people_profiles.organization_id": ID,

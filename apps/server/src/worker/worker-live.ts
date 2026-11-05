@@ -23,6 +23,7 @@ import { attemptEach } from "./attempt-each";
 import { finishWhenScopeDestroyed } from "./destroyed-scope";
 import { GmailPullConfigLive, GmailPullLive } from "./gmail-pull";
 import { LocalSchedulesLive } from "./local-schedules";
+import { MaintenanceRunsLive } from "./maintenance-runs";
 import { OutboxWorkerLive } from "./outbox-worker-live";
 
 const WorkerJob = Schema.Union(
@@ -182,6 +183,7 @@ export const WorkerLive = Layer.unwrapEffect(
             AiWorkerLive,
             OutboxWorkerLive,
             LocalSchedulesLive,
+            MaintenanceRunsLive,
             GmailPullLive.pipe(Layer.provide(GmailPullConfigLive))
           )
         : Layer.empty

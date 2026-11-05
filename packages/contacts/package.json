@@ -12,6 +12,7 @@
     "./contact-book": "./src/services/contact-book.ts",
     "./contact-ready-messages": "./src/services/contact-ready-messages.ts",
     "./eligibility": "./src/domain/eligibility.ts",
+    "./free-mail-refresh": "./src/services/free-mail-refresh.ts",
     "./jobs": "./src/domain/jobs.ts",
     "./people-cleanup": "./src/services/people-cleanup.ts",
     "./sealed-tables": "./src/repositories/sealed-tables.ts",

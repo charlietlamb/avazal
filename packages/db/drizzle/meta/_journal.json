@@ -505,6 +505,13 @@
       "when": 1793887010890,
       "tag": "0071_hot_query_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1793890725600,
+      "tag": "0072_maintenance_runs",
+      "breakpoints": true
     }
   ]
 }
