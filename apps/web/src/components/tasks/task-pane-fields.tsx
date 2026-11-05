@@ -15,7 +15,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
       data-design="todo-pane-fields"
     >
       {fields.map((field) => {
-        const wraps = field.type._tag === "Text";
+        const wraps = field.type._tag === "Text" || field.type._tag === "Ref";
         return (
           <div
             className={cn(

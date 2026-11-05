@@ -9,6 +9,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { CellInput } from "@/components/tasks/cell-input";
 import { type CellLook, EDITING } from "@/components/tasks/cell-look";
+import { MessageCard } from "@/components/tasks/message-card";
 import { MessagePreview } from "@/components/tasks/message-preview";
 import { MessagePill, MORE } from "@/components/tasks/message-refs";
 import { MessagesMenu } from "@/components/tasks/messages-menu";
@@ -110,23 +111,41 @@ export function MessageCell({
       />
     );
   }
+  const pill = (
+    <button
+      className="group/pill flex min-w-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
+      data-cell={cell}
+      onClick={(event) => jump(task, first, event.metaKey || event.ctrlKey)}
+      type="button"
+    >
+      <MessagePill done={isTaskDone(task, doneField)} refValue={first} />
+    </button>
+  );
+  const more =
+    rest.length === 0 ? null : (
+      <MessagesMenu refs={refs} task={task}>
+        <span className={MORE}>+{rest.length}</span>
+      </MessagesMenu>
+    );
+  if (look.place === "pane") {
+    return (
+      <span
+        className={cn(look.lane, "flex-col items-start gap-1.5")}
+        data-design={design}
+      >
+        <MessageCard
+          fallback={pill}
+          onOpen={(newTab) => jump(task, first, newTab)}
+          refValue={first}
+        />
+        {more}
+      </span>
+    );
+  }
   return (
     <span className={look.lane} data-design={design}>
-      <MessagePreview refValue={first}>
-        <button
-          className="group/pill flex min-w-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
-          data-cell={cell}
-          onClick={(event) => jump(task, first, event.metaKey || event.ctrlKey)}
-          type="button"
-        >
-          <MessagePill done={isTaskDone(task, doneField)} refValue={first} />
-        </button>
-      </MessagePreview>
-      {rest.length === 0 ? null : (
-        <MessagesMenu refs={refs} task={task}>
-          <span className={MORE}>+{rest.length}</span>
-        </MessagesMenu>
-      )}
+      <MessagePreview refValue={first}>{pill}</MessagePreview>
+      {more}
     </span>
   );
 }

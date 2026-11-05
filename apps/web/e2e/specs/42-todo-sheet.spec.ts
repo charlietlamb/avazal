@@ -283,4 +283,16 @@ test.describe("todo sheet v2", () => {
       Math.abs((read?.height ?? 0) - (editing?.height ?? 0))
     ).toBeLessThanOrEqual(1);
   });
+
+  test("the pane shows the linked message as a card", async ({ page }) => {
+    await open(page, "05-views-item-open", 6);
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    const card = pane.locator('[data-design="todo-message-card"]');
+    await expect(card).toContainText("Tanvir");
+    await expect(card).toContainText("# team");
+    await expect(card).toContainText("Their next reset date looks a month out");
+    await expect(
+      card.getByRole("button", { name: "Go to message" })
+    ).toBeVisible();
+  });
 });
