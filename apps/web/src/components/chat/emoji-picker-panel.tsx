@@ -1,4 +1,4 @@
-import { Tabs } from "@avazal/ui/components/tabs-primitive";
+import { TabsPrimitive } from "@avazal/ui/components/tabs-primitive";
 import { FLOATING_BAR, FLOATING_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -63,7 +63,7 @@ export function EmojiPickerPanel({
   } = useEmojiPicker(onPick);
   const [choosingTone, setChoosingTone] = useState(false);
   return (
-    <Tabs.Root
+    <TabsPrimitive.Root
       className="flex w-[361px] max-w-full flex-col text-[15px]"
       onValueChange={(value) => {
         setCategory(String(value));
@@ -72,7 +72,7 @@ export function EmojiPickerPanel({
       }}
       value={category}
     >
-      <Tabs.List
+      <TabsPrimitive.List
         aria-label="Emoji categories"
         className="flex h-[42px] shrink-0 border-border-subtle border-b bg-alpha-2 px-2.5 pt-1"
       >
@@ -84,7 +84,7 @@ export function EmojiPickerPanel({
           })),
           { name: "custom", label: "Custom", Icon: SlackLogoIcon },
         ].map(({ name, label, Icon }) => (
-          <Tabs.Tab
+          <TabsPrimitive.Tab
             aria-label={label}
             className="flex min-w-0 flex-1 items-start justify-center border-transparent border-b-2 pt-1 text-ink-subtle outline-none hover:text-ink focus-visible:bg-alpha-8 data-active:border-ink data-active:text-ink"
             key={name}
@@ -92,9 +92,9 @@ export function EmojiPickerPanel({
             value={name}
           >
             <Icon size={20} />
-          </Tabs.Tab>
+          </TabsPrimitive.Tab>
         ))}
-      </Tabs.List>
+      </TabsPrimitive.List>
       {category === "search" ? (
         <div className="flex h-15 shrink-0 items-center px-4">
           <input
@@ -215,6 +215,6 @@ export function EmojiPickerPanel({
           </fieldset>
         ) : null}
       </div>
-    </Tabs.Root>
+    </TabsPrimitive.Root>
   );
 }

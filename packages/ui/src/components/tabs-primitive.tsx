@@ -1,2 +1,3 @@
-import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-export const Tabs = TabsPrimitive;
+import { Tabs } from "@base-ui/react/tabs";
+
+export const TabsPrimitive = Tabs;
