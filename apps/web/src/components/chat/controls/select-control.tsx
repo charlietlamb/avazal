@@ -6,12 +6,14 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { useState } from "react";
 import type { AppOption, AppSelect } from "@/chat/app-content/app-content";
+import { isInvitable } from "@/chat/channel-admin";
 import { useActionScope } from "@/components/chat/block-actions";
 import type { ChatDirectory } from "@/components/chat/chat-context";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import type { ControlProps } from "@/components/chat/controls/control-props";
 import { SelectFace } from "@/components/chat/controls/select-face";
 import { faceClass } from "@/components/chat/controls/select-face-class";
+import { withValue } from "@/components/chat/controls/with-value";
 
 const CHOOSABLE: Record<AppSelect["source"], boolean> = {
   static: true,
@@ -28,7 +30,7 @@ const optionsFor = (
   switch (select.source) {
     case "users":
       return [...directory.members.values()]
-        .filter((member) => member.kind === "person" && !member.deleted)
+        .filter(isInvitable)
         .map((member) => ({
           label: member.name,
           value: member.externalId,
@@ -84,11 +86,7 @@ export function SelectControl({
       ? [...selected.filter((entry) => entry !== value), ...(on ? [value] : [])]
       : [value];
     setSelected(next);
-    scope.run(
-      id,
-      select.action === null ? null : { ...select.action, value },
-      select.confirm
-    );
+    scope.run(id, withValue(select.action, value), select.confirm);
   };
   return (
     <DropdownMenu>

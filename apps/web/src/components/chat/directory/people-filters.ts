@@ -1,5 +1,6 @@
 import type { ChatOrg, Member, Usergroup } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { isInvitable } from "@/chat/channel-admin";
 import { byText, type FilterOption } from "@/chat/filter-option";
 
 export type AccountType = "any" | "full" | "admins" | "guests";
@@ -42,9 +43,6 @@ const ACCOUNT_MATCH: Readonly<
   guests: (member) => member.guest,
 };
 
-export const isPerson = (member: Member) =>
-  member.kind === "person" && !member.deleted;
-
 const homeOrgId = (orgs: readonly ChatOrg[]) =>
   orgs.find((org) => org.isHome)?.externalId ?? null;
 
@@ -85,7 +83,7 @@ export const filterPeople = (
             ?.memberIds ?? []
         );
   const sorted = people
-    .filter(isPerson)
+    .filter(isInvitable)
     .filter((member) => filter.title === null || member.title === filter.title)
     .filter(
       (member) =>

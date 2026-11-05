@@ -1,7 +1,7 @@
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { matchesWords } from "@avazal/schema/match";
-import { isPerson } from "@/components/chat/directory/people-filters";
+import { isInvitable } from "@/chat/channel-admin";
 
 export const MAX_RECIPIENTS = 8;
 const SECTION_LIMIT = 5;
@@ -33,7 +33,7 @@ export const pickerItems = (
   const taken = new Set(picked.map((member) => member.externalId));
   const available = people.filter(
     (member) =>
-      isPerson(member) &&
+      isInvitable(member) &&
       member.externalId !== me &&
       !taken.has(member.externalId)
   );
