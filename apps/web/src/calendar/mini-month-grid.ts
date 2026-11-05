@@ -3,17 +3,11 @@ import {
   type CalendarView,
   isSameDay,
   monthGrid,
-  stepDate,
 } from "@/calendar/calendar-range";
 
 const WEEK_LENGTH = 7;
 
 export type MiniDayTone = "outside" | "inside" | "current" | "today";
-
-export const monthOf = (date: LocalDate): LocalDate => ({ ...date, day: 1 });
-
-export const shiftMonth = (month: LocalDate, direction: 1 | -1) =>
-  stepDate("month", month, direction);
 
 export const miniMonthWeeks = (
   month: LocalDate

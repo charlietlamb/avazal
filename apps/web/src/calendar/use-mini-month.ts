@@ -1,6 +1,6 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
 import { useState } from "react";
-import { monthOf, shiftMonth } from "@/calendar/mini-month-grid";
+import { firstOfMonth, stepDate } from "@/calendar/calendar-range";
 
 interface Browse {
   readonly anchor: string;
@@ -15,8 +15,8 @@ export interface MiniMonthState {
 export const useMiniMonth = (date: LocalDate): MiniMonthState => {
   const anchor = localDateKey(date);
   const [browse, setBrowse] = useState<Browse | null>(null);
-  const month = browse?.anchor === anchor ? browse.month : monthOf(date);
+  const month = browse?.anchor === anchor ? browse.month : firstOfMonth(date);
   const step = (direction: 1 | -1) =>
-    setBrowse({ anchor, month: shiftMonth(month, direction) });
+    setBrowse({ anchor, month: stepDate("month", month, direction) });
   return { month, step };
 };

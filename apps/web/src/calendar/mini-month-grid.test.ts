@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { localDateKey, parseLocalDate } from "@avazal/schema/zoned-time";
+import { firstOfMonth, stepDate } from "@/calendar/calendar-range";
 import {
   isCurrentWeek,
   miniDayTone,
   miniMonthWeeks,
-  monthOf,
-  shiftMonth,
 } from "@/calendar/mini-month-grid";
 
 const date = parseLocalDate;
@@ -21,11 +20,15 @@ describe("miniMonthWeeks", () => {
   });
 });
 
-describe("monthOf and shiftMonth", () => {
+describe("firstOfMonth and stepDate by month", () => {
   test("anchor to the first of the month and cross years", () => {
-    expect(localDateKey(monthOf(date("2026-10-24")))).toBe("2026-10-01");
-    expect(localDateKey(shiftMonth(date("2026-12-01"), 1))).toBe("2027-01-01");
-    expect(localDateKey(shiftMonth(date("2026-01-01"), -1))).toBe("2025-12-01");
+    expect(localDateKey(firstOfMonth(date("2026-10-24")))).toBe("2026-10-01");
+    expect(localDateKey(stepDate("month", date("2026-12-01"), 1))).toBe(
+      "2027-01-01"
+    );
+    expect(localDateKey(stepDate("month", date("2026-01-01"), -1))).toBe(
+      "2025-12-01"
+    );
   });
 });
 

@@ -32,7 +32,10 @@ export const isSameDay = (left: LocalDate, right: LocalDate) =>
 export const isCalendarView = (value: unknown): value is CalendarView =>
   CALENDAR_VIEWS.some((view) => view === value);
 
-const firstOfMonth = (date: LocalDate): LocalDate => ({ ...date, day: 1 });
+export const firstOfMonth = (date: LocalDate): LocalDate => ({
+  ...date,
+  day: 1,
+});
 
 const addMonths = (date: LocalDate, months: number): LocalDate => {
   const index = date.year * 12 + date.month - 1 + months;

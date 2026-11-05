@@ -1,6 +1,10 @@
 import type { DraftTimes, ProposedSlot } from "@avazal/schema/mail-ai";
-import { type LocalDate, localDateTime } from "@avazal/schema/zoned-time";
-import { dayWindow, wallPlacement } from "@/calendar/calendar-layout";
+import type { LocalDate } from "@avazal/schema/zoned-time";
+import {
+  dayWindow,
+  localToday,
+  wallPlacement,
+} from "@/calendar/calendar-layout";
 import { takenLabels } from "@/mail/proposed-slots";
 
 export interface OfferBlock {
@@ -41,6 +45,5 @@ export const offeredDay = (
   if (open === undefined) {
     return;
   }
-  const { year, month, day } = localDateTime(open.start, timeZone);
-  return { year, month, day };
+  return localToday(open.start, timeZone);
 };
