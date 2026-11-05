@@ -1,13 +1,12 @@
+import { findUser } from "@avazal/auth/member-queries";
 import { Billing } from "@avazal/billing/billing";
 import { Database } from "@avazal/db/client";
-import { user } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
 import {
   ChangeRequestId,
   type ChangeRequestStarted,
 } from "@avazal/schema/change-requests";
 import type { Member } from "@avazal/schema/principal";
-import { eq } from "drizzle-orm";
 import { Context, Data, Effect, Layer } from "effect";
 import {
   type RoutineBusy,
@@ -48,13 +47,12 @@ export const ChangeRequestsLive = Layer.effect(
         : Effect.succeed(false);
 
     const requesterOf = (member: Member) =>
-      Effect.promise(() =>
-        db
-          .select({ name: user.name, email: user.email })
-          .from(user)
-          .where(eq(user.id, member.userId))
-      ).pipe(
-        Effect.map(([found]) => found ?? { name: "", email: member.userId })
+      Effect.promise(() => findUser(db, member.userId)).pipe(
+        Effect.map((found) =>
+          found
+            ? { name: found.name, email: found.email }
+            : { name: "", email: member.userId }
+        )
       );
 
     const available = (member: Member) =>

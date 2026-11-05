@@ -1,6 +1,8 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
+  account,
+  chatAccount,
   chatConversation,
   chatMembership,
   chatMessage,
@@ -8,14 +10,15 @@ import {
 } from "@avazal/db/schema";
 import {
   type ChatAccountId,
-  type ChatWorkspaceId,
+  type ChatProviderId,
+  ChatWorkspaceId,
   ConversationId,
   type ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { Session } from "@avazal/schema/principal";
+import type { Member, Session } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { type Cause, Context, Effect, Layer, Option, Schema } from "effect";
 import { hydrateMessages } from "./hydrate";
 import { heldBy } from "./membership";
 import {
@@ -26,8 +29,14 @@ import {
 } from "./viewer";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
+const toWorkspaceId = Schema.decodeUnknownOption(ChatWorkspaceId);
 
 export interface ChatLookupsShape {
+  readonly authScopeOf: (
+    member: Member,
+    accountId: ChatAccountId,
+    provider: ChatProviderId
+  ) => Effect.Effect<Option.Option<string | null>, Cause.UnknownException>;
   readonly conversationIds: (
     accountId: ChatAccountId,
     externalIds: readonly string[]
@@ -36,6 +45,10 @@ export interface ChatLookupsShape {
     session: Session,
     conversationId: ConversationId
   ) => Effect.Effect<Option.Option<ConversationViewer>>;
+  readonly conversationWorkspace: (
+    member: Member,
+    conversationId: ConversationId
+  ) => Effect.Effect<Option.Option<ChatWorkspaceId>, Cause.UnknownException>;
   readonly following: (
     accountId: ChatAccountId,
     conversationId: ConversationId,
@@ -215,7 +228,60 @@ export const ChatLookupsLive = Layer.effect(
         Effect.withSpan("ChatLookups.liveSince")
       );
 
+    const conversationWorkspace = (
+      member: Member,
+      conversationId: ConversationId
+    ) =>
+      Effect.tryPromise(() =>
+        db
+          .select({ workspaceId: chatConversation.workspaceId })
+          .from(chatConversation)
+          .where(
+            and(
+              eq(chatConversation.id, conversationId),
+              eq(chatConversation.organizationId, member.organizationId)
+            )
+          )
+          .limit(1)
+      ).pipe(
+        Effect.map(([row]) =>
+          Option.flatMap(Option.fromNullable(row), (found) =>
+            toWorkspaceId(found.workspaceId)
+          )
+        ),
+        Effect.withSpan("ChatLookups.conversationWorkspace")
+      );
+
+    const authScopeOf = (
+      member: Member,
+      accountId: ChatAccountId,
+      provider: ChatProviderId
+    ) =>
+      Effect.tryPromise(() =>
+        db
+          .select({ scope: account.scope })
+          .from(chatAccount)
+          .innerJoin(account, eq(account.id, chatAccount.authAccountId))
+          .where(
+            and(
+              eq(chatAccount.id, accountId),
+              eq(chatAccount.organizationId, member.organizationId),
+              eq(chatAccount.userId, member.userId),
+              eq(account.userId, member.userId),
+              eq(account.providerId, provider)
+            )
+          )
+          .limit(1)
+      ).pipe(
+        Effect.map(([row]) =>
+          Option.map(Option.fromNullable(row), (found) => found.scope)
+        ),
+        Effect.withSpan("ChatLookups.authScopeOf")
+      );
+
     return ChatLookups.of({
+      authScopeOf,
+      conversationWorkspace,
       storedMessageIds,
       liveSince,
       conversationIds,

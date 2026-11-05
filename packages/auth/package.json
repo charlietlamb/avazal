@@ -12,6 +12,7 @@
     "./late-connections": "./src/late-connections.ts",
     "./organization-settings": "./src/organization-settings.ts",
     "./membership": "./src/membership.ts",
+    "./member-queries": "./src/member-queries.ts",
     "./organization-brand": "./src/organization-brand.ts",
     "./chat-providers": "./src/chat-providers.ts",
     "./member-lifecycle": "./src/member-lifecycle.ts"
