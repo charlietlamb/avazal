@@ -25,11 +25,11 @@ export function DeleteLabelButton({
       <ConfirmDialog
         confirmLabel="Delete label"
         description={`Avazal stops labeling mail as ${label.name} and removes it from every thread. Your mail stays where it is.`}
-        destructive
         onClose={() => setOpen(false)}
         onConfirm={onDelete}
         open={open}
         title={`Delete ${label.name}?`}
+        tone="destructive"
       />
     </>
   );

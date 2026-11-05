@@ -6,18 +6,18 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   confirmLabel?: string;
   description: string;
-  destructive?: boolean;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   open: boolean;
   title: string;
+  tone?: "brand" | "destructive";
 }
 
 export function ConfirmDialog({
   cancelLabel,
   confirmLabel = "Confirm",
   description,
-  destructive,
+  tone = "brand",
   onClose,
   onConfirm,
   open,
@@ -71,7 +71,7 @@ export function ConfirmDialog({
         onCancel={onClose}
         onConfirm={confirm}
         pending={state.pending}
-        tone={destructive ? "destructive" : "brand"}
+        tone={tone}
       />
     </DialogFrame>
   );

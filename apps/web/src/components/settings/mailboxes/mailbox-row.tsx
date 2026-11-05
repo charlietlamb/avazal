@@ -90,13 +90,13 @@ export function MailboxRow({
       <ConfirmDialog
         confirmLabel="Disconnect"
         description="Avazal stops syncing this mailbox and removes its threads from your inbox. Your Gmail account is untouched."
-        destructive
         onClose={() => setConfirming(false)}
         onConfirm={async () => {
           await onDisconnect();
         }}
         open={confirming}
         title={`Disconnect ${view.title}?`}
+        tone="destructive"
       />
     </>
   );

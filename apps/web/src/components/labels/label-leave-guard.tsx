@@ -12,11 +12,11 @@ export function LabelLeaveGuard({ unsaved }: { readonly unsaved: boolean }) {
     <ConfirmDialog
       confirmLabel="Discard"
       description="Your changes to this label aren't saved. Leaving now discards them."
-      destructive
       onClose={() => blocker.reset?.()}
       onConfirm={() => blocker.proceed?.()}
       open={blocker.status === "blocked"}
       title="Discard changes?"
+      tone="destructive"
     />
   );
 }

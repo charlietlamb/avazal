@@ -41,13 +41,13 @@ export function ResetSidebarRow({
       <ConfirmDialog
         confirmLabel="Reset"
         description="Your sections, stars and the conversations in them are replaced with your Slack sidebar as it last synced."
-        destructive
         onClose={() => setOpen(false)}
         onConfirm={async () => {
           await reset.mutateAsync().catch(() => undefined);
         }}
         open={open}
         title="Reset sidebar from Slack?"
+        tone="destructive"
       />
     </List.Row>
   );

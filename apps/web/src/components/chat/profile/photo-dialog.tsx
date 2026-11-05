@@ -37,11 +37,11 @@ export function PhotoDialog({
         <ConfirmDialog
           confirmLabel="Remove photo"
           description="Your current photo will be removed from Slack and Avazal."
-          destructive
           onClose={() => setConfirmRemove(false)}
           onConfirm={() => submit(null)}
           open
           title="Remove profile photo?"
+          tone="destructive"
         />
       ) : null}
       <ChatDialog

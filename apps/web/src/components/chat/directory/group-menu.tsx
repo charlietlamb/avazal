@@ -94,11 +94,11 @@ export function GroupMenu({
               ? "People can mention this user group again."
               : "The group will stop receiving mentions. You can enable it again later."
           }
-          destructive={!group.disabled}
           onClose={close}
           onConfirm={changeState}
           open
           title={`${group.disabled ? "Enable" : "Disable"} ${group.name}?`}
+          tone={group.disabled ? "brand" : "destructive"}
         />
       ) : null}
     </>

@@ -24,13 +24,13 @@ export function RemoveMemberButton({
       <ConfirmDialog
         confirmLabel="Remove"
         description={`${name} loses access to this workspace. Their own connected mailboxes stay with them.`}
-        destructive
         onClose={() => setOpen(false)}
         onConfirm={async () => {
           await onRemove();
         }}
         open={open}
         title={`Remove ${name}?`}
+        tone="destructive"
       />
     </>
   );

@@ -101,11 +101,11 @@ function useActionState() {
         cancelLabel={asking.confirm.deny}
         confirmLabel={asking.confirm.confirm}
         description={asking.confirm.text}
-        destructive={asking.confirm.danger}
         onClose={() => setAsking(null)}
         onConfirm={() => perform(asking.key, asking.action)}
         open
         title={asking.confirm.title}
+        tone={asking.confirm.danger ? "destructive" : "brand"}
       />
     );
   return { dialog, message, scope };

@@ -223,11 +223,11 @@ export function WorkspaceMenu({
       <ConfirmDialog
         confirmLabel="Disconnect"
         description={`Avazal stops syncing ${workspace.name} and deletes its messages and files from Avazal. ${PROVIDER_LABEL[workspace.provider]} is untouched.`}
-        destructive
         onClose={() => setConfirming(false)}
         onConfirm={() => disconnect(connection.account.id)}
         open={confirming}
         title={`Disconnect ${workspace.name}?`}
+        tone="destructive"
       />
     </>
   );
