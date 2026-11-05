@@ -5,13 +5,15 @@ import {
 import { ProviderMark } from "@/components/chat/provider-mark";
 import { SourceMark } from "@/components/shell/source-mark";
 
-export function MessageSourceMark({
+export function ProviderSourceMark({
   className,
-  noun = "message",
+  label,
+  markClassName,
   onOpen,
 }: {
-  readonly className: string;
-  readonly noun?: string;
+  readonly className?: string;
+  readonly label: (service: string) => string;
+  readonly markClassName: string;
   readonly onOpen: () => void;
 }) {
   const { provider } = useChatDirectory();
@@ -20,12 +22,8 @@ export function MessageSourceMark({
     return null;
   }
   return (
-    <SourceMark
-      className={className}
-      label={`Open ${noun} in ${service}`}
-      onOpen={onOpen}
-    >
-      <ProviderMark className="size-3.5" provider={provider} />
+    <SourceMark className={className} label={label(service)} onOpen={onOpen}>
+      <ProviderMark className={markClassName} provider={provider} />
     </SourceMark>
   );
 }

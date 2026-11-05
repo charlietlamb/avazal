@@ -1,10 +1,5 @@
 import { type LinkTarget, useOpenLink } from "@/chat/provider-links";
-import {
-  useChatDirectory,
-  useServiceLabel,
-} from "@/components/chat/chat-context";
-import { ProviderMark } from "@/components/chat/provider-mark";
-import { SourceMark } from "@/components/shell/source-mark";
+import { ProviderSourceMark } from "@/components/chat/provider-source-mark";
 
 export function ChatSourceMark({
   className,
@@ -15,19 +10,15 @@ export function ChatSourceMark({
   readonly name?: string | null;
   readonly to: LinkTarget;
 }) {
-  const { provider } = useChatDirectory();
   const open = useOpenLink();
-  const service = useServiceLabel();
-  if (service === null || provider === null) {
-    return null;
-  }
   return (
-    <SourceMark
+    <ProviderSourceMark
       className={className}
-      label={name === null ? `Open ${service}` : `Open ${name} in ${service}`}
+      label={(service) =>
+        name === null ? `Open ${service}` : `Open ${name} in ${service}`
+      }
+      markClassName="size-3"
       onOpen={() => open(to)}
-    >
-      <ProviderMark className="size-3" provider={provider} />
-    </SourceMark>
+    />
   );
 }

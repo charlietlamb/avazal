@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { useMessageActions } from "@/components/chat/message-actions-context";
-import { MessageSourceMark } from "@/components/chat/message-source-mark";
+import { ProviderSourceMark } from "@/components/chat/provider-source-mark";
 
 export function ThreadSourceMark({ root }: { readonly root: ChatMessage }) {
   const value = useMessageActions();
@@ -8,9 +8,10 @@ export function ThreadSourceMark({ root }: { readonly root: ChatMessage }) {
     return null;
   }
   return (
-    <MessageSourceMark
+    <ProviderSourceMark
       className="size-7"
-      noun="thread"
+      label={(service) => `Open thread in ${service}`}
+      markClassName="size-3.5"
       onOpen={() => value.actions.openInProvider(root)}
     />
   );

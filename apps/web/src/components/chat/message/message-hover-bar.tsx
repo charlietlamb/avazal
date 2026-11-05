@@ -22,7 +22,7 @@ import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMoreMenu } from "@/components/chat/message-menu/message-more-menu";
-import { MessageSourceMark } from "@/components/chat/message-source-mark";
+import { ProviderSourceMark } from "@/components/chat/provider-source-mark";
 import { SaveLaterButton } from "@/components/chat/save-later-button";
 
 const QUICK = 3;
@@ -115,8 +115,10 @@ export function MessageHoverBar() {
         <SaveLaterButton className={FLOATING_BAR_BUTTON} message={message} />
       ) : null}
       {message.deletedAt === null ? (
-        <MessageSourceMark
+        <ProviderSourceMark
           className={FLOATING_BAR_BUTTON}
+          label={(service) => `Open message in ${service}`}
+          markClassName="size-3.5"
           onOpen={() => actions.api.openInProvider(message)}
         />
       ) : null}
