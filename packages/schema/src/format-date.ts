@@ -4,8 +4,11 @@ import { format } from "date-fns";
 export const formatInZone = (
   at: Date | number,
   pattern: string,
-  timeZone: string
-) => format(at, pattern, { in: tz(timeZone) });
+  timeZone?: string
+) =>
+  format(at, pattern, {
+    in: timeZone === undefined ? undefined : tz(timeZone),
+  });
 
 export const serverClock = (at: Date | number) => format(at, "HH:mm");
 

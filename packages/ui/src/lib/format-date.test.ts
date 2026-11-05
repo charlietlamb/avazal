@@ -7,6 +7,8 @@ import {
   sameMonthIn,
   sameYearIn,
 } from "@avazal/ui/lib/format-date";
+import { tz } from "@date-fns/tz";
+import { format } from "date-fns";
 
 const LONDON = "Europe/London";
 const NEW_YORK = "America/New_York";
@@ -24,6 +26,49 @@ describe("formatIn", () => {
       "Thursday 31st December 2026",
       "Fri 1 Jan",
     ]);
+  });
+});
+
+describe("formatIn matches date-fns format in a zone", () => {
+  const patterns = [
+    "EEE",
+    "EEEE",
+    "EEE d MMM",
+    "EEE, MMM d",
+    "EEE h:mm a",
+    "EEEE d MMMM yyyy",
+    "EEEE do MMMM yyyy",
+    "HH:mm",
+    "h:mm",
+    "h:mm a",
+    "h:mmaaa",
+    "haaa",
+    "d MMM",
+    "d MMM yyyy",
+    "d MMMM yyyy",
+    "do MMMM",
+    "mm",
+  ];
+  const zones = [undefined, "UTC", LONDON, NEW_YORK, "Asia/Kolkata"];
+  const instants = [
+    at("2026-03-29T00:59:00Z"),
+    at("2026-03-29T01:00:00Z"),
+    at("2026-10-25T01:30:00Z"),
+    at("2027-01-01T03:00:00Z"),
+    Date.UTC(2026, 10, 5, 23, 45),
+  ];
+  test("for every pattern, zone and instant the app formats", () => {
+    for (const pattern of patterns) {
+      for (const zone of zones) {
+        for (const instant of instants) {
+          expect(formatIn(instant, pattern, zone)).toBe(
+            format(instant, pattern, {
+              in: zone === undefined ? undefined : tz(zone),
+            })
+          );
+        }
+      }
+    }
   });
 });
 

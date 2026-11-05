@@ -1,7 +1,7 @@
+import { formatInZone } from "@avazal/schema/format-date";
 import { tz } from "@date-fns/tz";
 import {
   differenceInCalendarDays,
-  format,
   isSameDay,
   isSameMonth,
   isSameYear,
@@ -11,11 +11,7 @@ const zoned = (timeZone: string | undefined) => ({
   in: timeZone === undefined ? undefined : tz(timeZone),
 });
 
-export const formatIn = (
-  at: Date | number,
-  pattern: string,
-  timeZone?: string
-) => format(at, pattern, zoned(timeZone));
+export const formatIn = formatInZone;
 
 export interface LocalDay {
   readonly day: number;
