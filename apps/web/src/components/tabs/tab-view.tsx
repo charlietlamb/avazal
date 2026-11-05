@@ -41,7 +41,7 @@ import {
   isSectionTab,
   isSettingsTab,
   isThreadTab,
-  type MenuTab,
+  type OpenTab,
   type Section,
   type SettingsTab,
   type ThreadTab,
@@ -222,7 +222,7 @@ export function useTabView() {
   );
   const markConversationRead = useMarkConversationRead();
   const act = useThreadActions();
-  return (tab: MenuTab): TabView => {
+  return (tab: OpenTab): TabView => {
     if (isDocumentTab(tab)) {
       return {
         design: "document-tab",

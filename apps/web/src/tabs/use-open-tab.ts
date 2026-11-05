@@ -14,7 +14,6 @@ import {
   isMailHomeTab,
   isSectionTab,
   isSettingsTab,
-  type MenuTab,
   type OpenTab,
 } from "@/tabs/tab-model";
 import { showBlankTab } from "@/tabs/tab-store";
@@ -48,9 +47,9 @@ const chatRoute = (
   }),
 });
 
-const isFilesTab = (tab: MenuTab) => isDocumentTab(tab) || isFilesHomeTab(tab);
+const isFilesTab = (tab: OpenTab) => isDocumentTab(tab) || isFilesHomeTab(tab);
 
-const filesSearch = (tab: MenuTab) => ({
+const filesSearch = (tab: OpenTab) => ({
   document: isDocumentTab(tab) ? tab.id : undefined,
 });
 
@@ -63,7 +62,7 @@ export function useOpenTab() {
     select: ({ pathname }) => pathname === "/" || pathname === "/dev/mail",
   });
   return useCallback(
-    (tab: MenuTab | null) => {
+    (tab: OpenTab | null) => {
       if (tab !== null && isBlankTab(tab)) {
         showBlankTab(tab.id);
         return;

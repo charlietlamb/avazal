@@ -5,7 +5,6 @@ import {
   closeTab,
   fillTab,
   MAX_TABS,
-  menuTabs,
   navigateTab,
   openTab,
   replaceTab,
@@ -199,11 +198,11 @@ describe("shownRange", () => {
   });
 });
 
-describe("menuTabs", () => {
-  test("lists the chat home first, grouped under Chat", () => {
-    const listed = menuTabs([CHAT_HOME_TAB, tab("a"), sectionTab("drafts")]);
-    expect(listed[0]).toEqual(CHAT_HOME_TAB);
-    expect(listed.map(tabGroup)).toEqual(["Chat", "Mail", "Mail"]);
+describe("tabGroup", () => {
+  test("groups the chat home under Chat and mail tabs under Mail", () => {
+    expect(
+      [CHAT_HOME_TAB, tab("a"), sectionTab("drafts")].map(tabGroup)
+    ).toEqual(["Chat", "Mail", "Mail"]);
   });
 });
 
@@ -212,7 +211,6 @@ test("Activity closes and reopens through the same tab list", () => {
   const closed = closeTab(tabs, CHAT_HOME_TAB.id);
   expect(closed.tabs).toEqual([tab("a")]);
   expect(closed.next).toEqual(tab("a"));
-  expect(menuTabs(closed.tabs)).toEqual([tab("a")]);
   expect(openTab(closed.tabs, CHAT_HOME_TAB)).toEqual([
     tab("a"),
     CHAT_HOME_TAB,

@@ -9,16 +9,16 @@ import {
   isChatTab,
   navigateTab,
   type OpenTab,
+  OpenTabs,
   openTab,
   replaceTab,
   type Section,
   sectionTab,
   type ThreadTab,
-  ThreadTabs,
 } from "@/tabs/tab-model";
 
 const EMPTY: readonly OpenTab[] = [];
-const stored = storedSchema("avazal:tabs:v1", ThreadTabs, EMPTY);
+const stored = storedSchema("avazal:tabs:v1", OpenTabs, EMPTY);
 const tabListeners = createListeners();
 let cache: readonly OpenTab[] | null = null;
 let persisting = true;

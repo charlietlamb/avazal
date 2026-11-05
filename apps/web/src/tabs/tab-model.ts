@@ -81,46 +81,42 @@ export const OpenTab = Schema.Union(
 );
 export type OpenTab = typeof OpenTab.Type;
 
-export const ThreadTabs = Schema.Array(OpenTab);
+export const OpenTabs = Schema.Array(OpenTab);
 
 export const CHAT_HOME_TAB: HomeTab = { id: "home:chat", kind: "home" };
 export const MAIL_HOME_TAB: HomeTab = { id: "home:mail", kind: "home" };
 export const FILES_HOME_TAB: HomeTab = { id: "home:files", kind: "home" };
-
-export type MenuTab = OpenTab;
-
-export const menuTabs = (tabs: readonly OpenTab[]): readonly MenuTab[] => tabs;
 
 export const sectionTab = (id: Section): SectionTab => ({
   id,
   kind: "section",
 });
 
-export const isSectionTab = (tab: MenuTab): tab is SectionTab =>
+export const isSectionTab = (tab: OpenTab): tab is SectionTab =>
   "kind" in tab && tab.kind === "section";
 
-export const isChatTab = (tab: MenuTab): tab is ChatTab =>
+export const isChatTab = (tab: OpenTab): tab is ChatTab =>
   "kind" in tab && tab.kind === "chat";
 
-export const isHomeTab = (tab: MenuTab): tab is HomeTab =>
+export const isHomeTab = (tab: OpenTab): tab is HomeTab =>
   "kind" in tab && tab.kind === "home";
 
-export const isChatHomeTab = (tab: MenuTab): tab is HomeTab =>
+export const isChatHomeTab = (tab: OpenTab): tab is HomeTab =>
   isHomeTab(tab) && tab.id === CHAT_HOME_TAB.id;
 
-export const isMailHomeTab = (tab: MenuTab): tab is HomeTab =>
+export const isMailHomeTab = (tab: OpenTab): tab is HomeTab =>
   isHomeTab(tab) && tab.id === MAIL_HOME_TAB.id;
 
-export const isFilesHomeTab = (tab: MenuTab): tab is HomeTab =>
+export const isFilesHomeTab = (tab: OpenTab): tab is HomeTab =>
   isHomeTab(tab) && tab.id === FILES_HOME_TAB.id;
 
-export const isDocumentTab = (tab: MenuTab): tab is DocumentTab =>
+export const isDocumentTab = (tab: OpenTab): tab is DocumentTab =>
   "kind" in tab && tab.kind === "document";
 
-export const isBlankTab = (tab: MenuTab): tab is BlankTab =>
+export const isBlankTab = (tab: OpenTab): tab is BlankTab =>
   "kind" in tab && tab.kind === "blank";
 
-export const isSettingsTab = (tab: MenuTab): tab is SettingsTab =>
+export const isSettingsTab = (tab: OpenTab): tab is SettingsTab =>
   "kind" in tab && tab.kind === "settings";
 
 export const settingsTab = (section: string): SettingsTab => ({
@@ -134,7 +130,7 @@ export const blankTab = (): BlankTab => ({
   kind: "blank",
 });
 
-export const isThreadTab = (tab: MenuTab): tab is ThreadTab => !("kind" in tab);
+export const isThreadTab = (tab: OpenTab): tab is ThreadTab => !("kind" in tab);
 
 const sameTab = (current: OpenTab, next: OpenTab) => {
   if (isThreadTab(current) && isThreadTab(next)) {
@@ -299,7 +295,7 @@ export const TAB_GROUPS: readonly TabGroup[] = [
   "Settings",
 ];
 
-export const tabGroup = (tab: MenuTab): TabGroup => {
+export const tabGroup = (tab: OpenTab): TabGroup => {
   if (isSettingsTab(tab)) {
     return "Settings";
   }
