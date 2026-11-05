@@ -1,4 +1,3 @@
-import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { Reaction } from "@avazal/schema/chat-message";
 import {
   Popover,
@@ -12,17 +11,15 @@ import {
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { use } from "react";
-import { recordEmoji } from "@/chat/frequent-emoji";
+import { reactedBy } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { AddReactionIcon } from "@/components/chat/chat-icons";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
+import { addReaction } from "@/components/chat/message/add-reaction";
 import { MessageContext } from "@/components/chat/message/message-context";
 import { reactionPill } from "@/components/chat/reaction-pill";
 import { Reactors } from "@/components/chat/reactors";
-
-const isMine = (reaction: Reaction, me: ExternalId | null) =>
-  me !== null && reaction.memberIds.includes(me);
 
 export function ReactionPills({
   reactions,
@@ -36,18 +33,14 @@ export function ReactionPills({
   const live = actions !== null && message !== null;
   const toggle = (reaction: Reaction) => {
     if (live) {
-      actions.api.react(message, reaction.emoji, !isMine(reaction, me));
+      actions.api.react(message, reaction.emoji, !reactedBy(reaction, me));
     }
   };
   const pick = (name: string) => {
     if (!live) {
       return;
     }
-    recordEmoji(name);
-    const existing = reactions.find((reaction) => reaction.emoji === name);
-    if (existing === undefined || !isMine(existing, me)) {
-      actions.api.react(message, name, true);
-    }
+    addReaction(actions.api, message, name, me);
     actions.setOverlay("pills-picker", false);
   };
   return (
@@ -55,10 +48,10 @@ export function ReactionPills({
       {reactions.map((reaction) => (
         <Tooltip key={reaction.emoji}>
           <TooltipTrigger
-            aria-pressed={isMine(reaction, me)}
+            aria-pressed={reactedBy(reaction, me)}
             className={reactionPill({
               interactive: live,
-              own: isMine(reaction, me),
+              own: reactedBy(reaction, me),
             })}
             disabled={!live}
             onClick={() => toggle(reaction)}

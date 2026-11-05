@@ -11,6 +11,7 @@ import {
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
+import { reactedWith } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
   CommentIcon,
@@ -20,6 +21,7 @@ import {
 import { ChatLink } from "@/components/chat/chat-link";
 import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
+import { addReaction } from "@/components/chat/message/add-reaction";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMoreMenu } from "@/components/chat/message-menu/message-more-menu";
 import { ProviderSourceMark } from "@/components/chat/provider-source-mark";
@@ -35,23 +37,13 @@ export function MessageHoverBar() {
     return null;
   }
   const { message, target } = state;
-  const reactedWith = (name: string) =>
-    message.reactions.some(
-      (reaction) =>
-        reaction.emoji === name &&
-        me !== null &&
-        reaction.memberIds.includes(me)
-    );
   const toggle = (name: string) => {
     recordEmoji(name);
-    actions.api.react(message, name, !reactedWith(name));
+    actions.api.react(message, name, !reactedWith(message.reactions, name, me));
     actions.closeOverlay();
   };
   const add = (name: string) => {
-    recordEmoji(name);
-    if (!reactedWith(name)) {
-      actions.api.react(message, name, true);
-    }
+    addReaction(actions.api, message, name, me);
     actions.closeOverlay();
   };
   const canReplyHere = target.place === "stream" && message.deletedAt === null;

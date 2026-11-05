@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { Reaction } from "@avazal/schema/chat-message";
-import { reactorParts } from "@/chat/who-reacted";
+import { reactedWith, reactorParts } from "@/chat/who-reacted";
 
 const me = ExternalId.make("U0ME");
 const maya = ExternalId.make("U0MAYA");
@@ -42,5 +42,22 @@ describe("reactorParts", () => {
     expect(
       whoReacted({ emoji: "+1", count: 4, memberIds: [maya] }, me, nameOf)
     ).toBe("Maya Chen and 3 others");
+  });
+});
+
+describe("reactedWith", () => {
+  const reactions: readonly Reaction[] = [
+    { emoji: "eyes", count: 2, memberIds: [maya, me] },
+    { emoji: "tada", count: 1, memberIds: [daniel] },
+  ];
+
+  test("is true only for an emoji you reacted with", () => {
+    expect(reactedWith(reactions, "eyes", me)).toBe(true);
+    expect(reactedWith(reactions, "tada", me)).toBe(false);
+    expect(reactedWith(reactions, "fire", me)).toBe(false);
+  });
+
+  test("is false while you are unknown", () => {
+    expect(reactedWith(reactions, "eyes", null)).toBe(false);
   });
 });

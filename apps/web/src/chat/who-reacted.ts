@@ -8,11 +8,23 @@ export type ReactorPart =
 
 const text = (value: string): ReactorPart => ({ kind: "text", text: value });
 
+export const reactedBy = (reaction: Reaction, me: ExternalId | null) =>
+  me !== null && reaction.memberIds.includes(me);
+
+export const reactedWith = (
+  reactions: readonly Reaction[],
+  emoji: string,
+  me: ExternalId | null
+) =>
+  reactions.some(
+    (reaction) => reaction.emoji === emoji && reactedBy(reaction, me)
+  );
+
 export const reactorParts = (
   reaction: Reaction,
   me: ExternalId | null
 ): readonly ReactorPart[] => {
-  const mine = me !== null && reaction.memberIds.includes(me);
+  const mine = reactedBy(reaction, me);
   const hidden = reaction.count - reaction.memberIds.length;
   const names: readonly ReactorPart[] = [
     ...(mine ? [text("You")] : []),
