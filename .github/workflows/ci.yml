@@ -30,6 +30,8 @@ jobs:
 
       - run: bun run check
 
-      - run: bunx turbo run build typecheck test
+      - run: bun run knip
+
+      - run: bunx turbo run build typecheck typecheck:scripts test
         env:
           NODE_OPTIONS: --max-old-space-size=4096

@@ -45,6 +45,10 @@
       "dependsOn": ["^typecheck"],
       "outputs": []
     },
+    "//#typecheck:scripts": {
+      "inputs": ["scripts/**/*.ts", "infra/**/*.ts", "tsconfig*.json"],
+      "outputs": []
+    },
     "@avazal/web#typecheck": {
       "dependsOn": ["^typecheck"],
       "outputs": ["src/routeTree.gen.ts"]
