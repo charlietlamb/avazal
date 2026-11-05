@@ -7,7 +7,10 @@ import {
 import { type DoneHolds, sectionOf } from "@/tasks/done-holds";
 import type { ViewTab } from "@/tasks/list-views";
 
-const withViewer = (filter: TaskFilter, me: string | null): TaskFilter =>
+export const withViewer = (
+  filter: TaskFilter,
+  me: string | null
+): TaskFilter =>
   filter.op._tag === "Is" || filter.op._tag === "IsNot"
     ? {
         ...filter,

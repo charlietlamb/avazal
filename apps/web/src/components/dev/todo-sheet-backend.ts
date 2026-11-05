@@ -1,5 +1,6 @@
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
@@ -15,6 +16,7 @@ import {
 } from "@/components/dev/todo-sheet-fixture";
 import type { TodoSheetScene } from "@/components/dev/todo-sheet-scenes";
 import { ApiError } from "@/lib/api";
+import { withSavedShape } from "@/tasks/list-views";
 
 const LATENCY_MS = 120;
 const REJECTED = 422;
@@ -51,6 +53,18 @@ const COMMENTS: ReadonlyMap<string, readonly ChatMessage[]> = new Map([
     ],
   ],
 ]);
+
+const createdView = (id: string, write: SlackListViewWrite, name: string) => ({
+  id,
+  name,
+  kind: "table" as const,
+  preset: null,
+  columns: write.columns,
+  filters: [],
+  sorts: [],
+  groupBy: null,
+  showCompleted: true,
+});
 
 const rejected = (reason: string) =>
   new ApiError("lists", REJECTED, { _tag: "ChatRejected", reason });
@@ -115,6 +129,22 @@ export const todoSheetBackend = (scene: TodoSheetScene): SurfacesBackend => {
   return {
     ...fixtureSurfacesBackend(),
     fetchTasks: () => loadOutcome(scene, source),
+    canWriteSlackViews: () => scene.slackWrites,
+    writeSlackListView: (write) =>
+      reply(() => {
+        const target = write.target;
+        const viewId =
+          target._tag === "Update" ? target.viewId : `View0DEV${created + 1}`;
+        if (target._tag === "Create") {
+          created += 1;
+          source = {
+            ...source,
+            views: [...source.views, createdView(viewId, write, target.name)],
+          };
+        }
+        source = withSavedShape(source, viewId, write);
+        return viewId;
+      }),
     fetchTaskView: (_conversationId, _fileId, viewId) =>
       reply(() => views.get(viewId) ?? scene.view),
     saveTaskView: (_conversationId, _fileId, viewId, next) =>

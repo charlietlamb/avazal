@@ -11,7 +11,7 @@ import {
 } from "@avazal/schema/tasks";
 import { type ApplyInput, applyView } from "@/tasks/apply-view";
 import type { DoneHolds } from "@/tasks/done-holds";
-import { viewTabsOf } from "@/tasks/list-views";
+import { effectiveView, viewTabsOf } from "@/tasks/list-views";
 
 const field = (
   id: string,
@@ -124,7 +124,7 @@ const run = (
     source,
     tab,
     tabs,
-    view: DEFAULT_TASK_VIEW,
+    view: effectiveView(tab, undefined),
     ...patch,
   });
 };
@@ -173,6 +173,34 @@ describe("applyView", () => {
     expect(run("@open", { source, search: "r475" }).counts.get("@open")).toBe(
       0
     );
+  });
+
+  test("a Slack view's filters are chips: other tabs count without them, removing one widens the view", () => {
+    const source = sourceOf([custom({})]);
+    const mine = run("View0MINE", { source });
+    expect(mine.counts.get("@open")).toBe(4);
+    expect(mine.counts.get("View0MINE")).toBe(2);
+    const widened = run("View0MINE", { source, view: DEFAULT_TASK_VIEW });
+    expect(ids(widened)).toHaveLength(4);
+    expect(widened.counts.get("View0MINE")).toBe(4);
+  });
+
+  test("a filter added on top of a Slack view also narrows the other tabs", () => {
+    const source = sourceOf([custom({})]);
+    const tab = viewTabsOf(source).find((entry) => entry.id === "View0MINE");
+    if (tab === undefined) {
+      throw new Error("no tab");
+    }
+    const base = effectiveView(tab, undefined);
+    const applied = run("View0MINE", {
+      source,
+      search: "",
+      view: {
+        ...base,
+        filters: [...base.filters, { fieldId: "Due", op: { _tag: "Empty" } }],
+      },
+    });
+    expect(applied.counts.get("@all")).toBeLessThan(6);
   });
 
   test("an active sort replaces position order; clearing it returns", () => {

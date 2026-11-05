@@ -16,7 +16,7 @@ Run on the Namespace macOS Devbox, 5 November 2026, with `node scripts/e2e/mac.t
 | 01 Open | 14/14 | 0.24% | Views, toolbar, bordered table, header fill, lanes, row hover with pencil, hints and ellipsis, comment counts, overdue dot, message pills | Avatars are the app's (initial tile in the member colour) where the board draws a grey "CL" tile; the `autumn-readymag` pill truncates inside its lane where the board lets it overflow |
 | 02 All items | 16/16 | 0.31% | Done rows in place, faint, filled check | Avatars |
 | 03 Completed | 8/8 | 0.14% | Newest first, no New item row | Avatars |
-| 04 Custom Slack view | 11/11 | 0.16% | Custom tabs after All items, viewer and date filters, no chips | Avatars |
+| 04 Custom Slack view | 11/11 | 0.16% | Custom tabs after All items, viewer and date filters, no chips | Avatars. Since views save to Slack, the view's own filters show as chips ("Due date is before Nov 10"), which the board doesn't draw |
 | 05 Item open | 6/6 | 1.09% | Selected row ring, lanes fit beside the pane, pane header with arrows and ellipsis, fields, comments | The pane is the shared 380px side pane (board 372), so the pane content sits 8px left; +3 shows in the header where the board omits it; the comment composer is the shared chat composer (taller, emoji and Send) |
 | 06 Loading | 6/6 | 0.08% | Real toolbar and header, 8 skeleton rows with the board's bar widths | — |
 | 07 Empty list | 6/6 | 0.08% | "No items yet" inside the table, New item row | — |

@@ -31,7 +31,7 @@ Rules:
 - Open on `default_view` when set; otherwise Open if the list has a done field, otherwise All items.
 - A `board` view opens as this table, grouped by its `grouping` field.
 - A list with no views data falls back to schema order and API order.
-- Sort, filter, group and hidden fields start from the Slack view. Changes save through the existing `PUT /lists/:fileId/view`, per Slack view, and are never written to Slack.
+- Filter, sort, group and hidden fields start from the Slack view. A Slack view's filters show as chips and can be removed like any other. Changes stay in Avazal (`PUT /lists/:fileId/view`, per Slack view) until someone saves them to Slack (see "Saving views to Slack").
 - An active sort replaces position order. Clearing it returns to Slack order.
 
 ### Checked with a real token · 5 November 2026
@@ -50,6 +50,32 @@ An OAuth user token for Parity Tester from the Avazal Dev app, with `lists:read`
 | `slackLists.items.update` | Accepts a title change, a cleared title (empty `rich_text`, which reads back as `""`), and a `message` cell as `["<permalink>"]` or `[]` to clear. |
 
 So the build carries `position` and `view_positions` from items when Slack sends them and sorts by them, the Slack fake sends them with API order different from position order, and real Slack lists show API order until Slack exposes positions to OAuth tokens (see Gaps). Columns, visibility, views, the default view and comment counts all come from real data.
+
+## Saving views to Slack · 5 November 2026
+
+Slack's public API has no view writes. Slack's own client keeps views with `lists.views.create` and `lists.views.update`, which answer the web client token the desktop app holds; checked on avazal.slack.com against "Untitled list" (`F0CEYNRU3PB`):
+
+| Parameter | Shape | Read back by `files.info` |
+|---|---|---|
+| `filters` | `[{column_id, operator, values}]`; operators `contains`, `does_not_contain`, `is_empty`, `is_not_empty`, `less_than`, `greater_than`; `viewer` is the person looking | As sent, plus `key` and `typed_values` |
+| `sorts` | `[{column_id, ascending}]` | As sent, plus `key` |
+| `grouping` | `{group_by_column_id}`; `""` clears it | `{}` when cleared |
+| `columns` | `[{id, visible}]` | Visibility per column |
+| `name`, `show_completed_items` | strings | As sent |
+
+`lists.views.create` needs `type` (`table`), takes the same parameters, and answers the new view's `id`. `lists.views.delete` takes `list_id` and `id`.
+
+Mapping (`packages/slack/src/mapping/list-view-filters.ts`): `contains` is Contains on text columns and Is elsewhere, `does_not_contain` is IsNot, `is_empty` / `is_not_empty` are Empty / NotEmpty, `less_than` / `greater_than` with a `YYYY-MM-DD` value are Before / After. Anything else is dropped on read.
+
+Behaviour, the same as Slack's own Save:
+
+- Changes on a tab stay local. Once the view on screen differs from Slack's in filters, sorts, grouping or hidden fields, the toolbar shows **Save view** after the chips, in the desktop app only.
+- Save view → **Update "<view>"** writes into that Slack view for everyone on the list; **Save as new view** creates a Slack view, named from the field or from the chips ("Assignee is me · Due date, soonest first"), and opens it; **Discard changes** drops the local edits.
+- After a save the tab's local edits are cleared, so the tab follows Slack again. Edits made in Slack show up the next time the list is read (on open, focus, or 10s after the last read).
+- Person filters offer "me", saved to Slack as `viewer`.
+- In a browser there is no Slack session, so views stay local and Save view doesn't show.
+
+The desktop call is `writeSlackListView` (`packages/schema/src/desktop-slack-list-views.ts`); `apps/desktop/src/main/slack/slack-list-views.ts` encodes it with `slackViewParams`. The Slack fake implements both methods and reads them back through `files.info`.
 
 ## Layout (01, full-app-*)
 
@@ -125,7 +151,7 @@ Preview every board on `/dev/todo-sheet?board=<board name>` (the names in `todo-
 Decisions the boards settled where the spec was silent:
 
 - Title minimum is 400px, not 360: board 01 keeps every lane with 416px of title and board 05 drops Priority beside the pane with 366.
-- A Slack view's own filters define the view and aren't chips (board 04 shows none); sort, group and hidden fields start from the Slack view and are editable. A saved view is used only once someone changes it (`TaskView.edited`, or any saved view that isn't the default, for an API that predates the flag), so untouched views keep following Slack. Saved views are keyed per Slack view (`PUT /lists/:fileId/view?view=`), and every tab's view is read when the list opens, so switching tabs doesn't reflow.
+- A Slack view's own filters define the view. Board 04 shows them without chips; since "Saving views to Slack" they show as chips so they can be changed and saved back. Sort, group and hidden fields start from the Slack view and are editable. A saved view is used only once someone changes it (`TaskView.edited`, or any saved view that isn't the default, for an API that predates the flag), so untouched views keep following Slack. Saved views are keyed per Slack view (`PUT /lists/:fileId/view?view=`), and every tab's view is read when the list opens, so switching tabs doesn't reflow.
 - An active sort shows as a chip after the filters ("Due date, soonest first", board 17) and the header shows the arrow; removing the chip returns to Slack order.
 - Search keeps its icon button beside the open field (board 14).
 - Completed has no New item row (board 03).
@@ -140,6 +166,8 @@ Decisions the boards settled where the spec was silent:
 - **Row order on real lists.** Slack's public API gives no row position to OAuth tokens (see "Checked with a real token"). Real lists show API order; the fake and any future token that sends `position` or `view_positions` get Slack order. Options: read positions through the desktop app's web session (`lists.records.list`), or wait for Slack.
 - **Comment counts and the history budget.** Counts come from one `conversations.history` page on the list's comment channel, read beside the items with a 2s cap; on any error or timeout the counts stay empty. Unlisted Slack apps get one history read per minute per workspace, and this read takes that slot.
 - **"Comments live in Slack" on real lists.** The cause was the same budget: `conversations.replies` is limited to one call a minute per workspace for unlisted apps and shared with sync, and the wire waits at most 10s, so the pane fell back. In the desktop app the pane now reads and posts comments through the app's own Slack session (`readSlackListComments`, then `POST …/comments/thread` maps the thread on the server; posting uses `sendSlackMessage` into the record's thread), which that limit doesn't apply to. In a browser the server read still competes for the budget and can fall back; listing the app on the Marketplace lifts it.
+- **Saving views from a browser.** View writes need Slack's web client session, which only the desktop app has; in a browser views stay in Avazal.
+- **Deleting and renaming Slack views** isn't offered yet; `lists.views.delete` works through the same session.
 - **Wrap field** (board 19's column menu) isn't built: there is no wrapped row height in the table.
 - **Several messages** (board 41) lists each message by channel only; sender and date need one thread read per message.
 - **Message preview** (board 40) reads the message through the thread endpoint; a message that is itself a thread reply, or one Avazal hasn't imported, shows no card.

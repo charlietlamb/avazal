@@ -10,6 +10,10 @@ import type {
   SlackListCommentsRequest,
 } from "@avazal/schema/desktop-slack-list-comments";
 import type {
+  SlackListViewOutcome,
+  SlackListViewWrite,
+} from "@avazal/schema/desktop-slack-list-views";
+import type {
   SlackSendOutcome,
   SlackSendRequest,
 } from "@avazal/schema/desktop-slack-send";
@@ -22,6 +26,7 @@ import { ImportApi } from "./import-api";
 import { makeSlackRuntime } from "./runtime";
 import { slackResetFor } from "./session-reset";
 import { SlackListComments } from "./slack-list-comments";
+import { SlackListViews } from "./slack-list-views";
 import { SlackLive } from "./slack-live";
 import { SlackSend } from "./slack-send";
 import { SlackSnapshotSync } from "./snapshot-sync";
@@ -115,6 +120,22 @@ export const makeDesktopSlack = ({
       ).pipe(Effect.orElseSucceed(() => NOT_READY_COMMENTS))
     );
 
+  const NOT_READY_VIEW: SlackListViewOutcome = {
+    _tag: "NotSaved",
+    reason: "Slack on this device is not ready",
+  };
+
+  const writeListView = (request: SlackListViewWrite) =>
+    Effect.runPromise(
+      Effect.flatMap(ready, (slackRuntime) =>
+        Effect.tryPromise(() =>
+          slackRuntime.runPromise(
+            Effect.flatMap(SlackListViews, (views) => views.write(request))
+          )
+        )
+      ).pipe(Effect.orElseSucceed(() => NOT_READY_VIEW))
+    );
+
   const withImport = (use: (slack: SlackImportShape) => Effect.Effect<void>) =>
     run(Effect.flatMap(SlackImport, use));
 
@@ -171,6 +192,7 @@ export const makeDesktopSlack = ({
     },
     send,
     readListComments,
+    writeListView,
     typing: (request: SlackTypingRequest) =>
       withLive((live) => live.typing(request)),
     importHistory: (request: SlackHistoryRequest) =>

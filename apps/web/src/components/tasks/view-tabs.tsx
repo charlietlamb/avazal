@@ -1,4 +1,15 @@
-import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
+import { fitTabRow, tabRow } from "@/chat/conversation-tabs";
+import { useTabFit } from "@/components/chat/tabs/use-tab-fit";
+import {
+  VIEW_TAB,
+  ViewTabButton,
+  ViewTabCount,
+} from "@/components/tasks/view-tab-button";
+import {
+  ViewTabsMore,
+  ViewTabsMoreFace,
+} from "@/components/tasks/view-tabs-more";
 import type { ViewTab } from "@/tasks/list-views";
 
 const STEPS: Readonly<Record<string, number>> = {
@@ -6,60 +17,96 @@ const STEPS: Readonly<Record<string, number>> = {
   ArrowRight: 1,
 };
 
+/* Views that don't fit beside the chips fold into More, keeping the open view in the row. */
 export function ViewTabs({
   active,
+  children,
   counts,
-  loading,
   onChange,
   tabs,
 }: {
   readonly active: string;
-  readonly counts: ReadonlyMap<string, number>;
-  readonly loading: boolean;
+  readonly children: ReactNode;
+  readonly counts: ReadonlyMap<string, number> | null;
   readonly onChange: (tabId: string) => void;
   readonly tabs: readonly ViewTab[];
 }) {
+  const entries = tabs.map((tab) => ({ ...tab, key: tab.id }));
+  const measured = useTabFit(
+    entries
+      .map(
+        (tab) =>
+          `${tab.key}\u0000${tab.label}\u0000${counts?.get(tab.key) ?? ""}`
+      )
+      .join("\n")
+  );
+  const row =
+    measured.fit === null
+      ? tabRow(entries, active)
+      : fitTabRow(entries, active, measured.fit);
+  const step = (key: string) => {
+    const at = entries.findIndex((tab) => tab.key === active);
+    const next =
+      STEPS[key] === undefined ? undefined : entries[at + (STEPS[key] ?? 0)];
+    if (next !== undefined) {
+      onChange(next.key);
+    }
+  };
   return (
-    <div
-      aria-label="Views"
-      className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden"
-      onKeyDown={(event) => {
-        const step = STEPS[event.key];
-        const at = tabs.findIndex((tab) => tab.id === active);
-        const next = step === undefined ? undefined : tabs[at + step];
-        if (next !== undefined) {
-          event.preventDefault();
-          onChange(next.id);
-          event.currentTarget
-            .querySelectorAll<HTMLElement>('[role="tab"]')
-            [at + (step ?? 0)]?.focus();
-        }
-      }}
-      role="tablist"
-    >
-      {tabs.map((tab) => {
-        const selected = tab.id === active;
-        return (
-          <button
-            aria-selected={selected}
-            className={cn(
-              "flex h-6.5 shrink-0 items-center gap-1.5 rounded-sm px-2.25 font-medium text-label leading-4 outline-none hover:text-ink-secondary focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
-              selected ? "bg-chip text-ink" : "text-ink-muted"
-            )}
+    <div className="relative flex min-w-0 flex-1 items-center">
+      <div
+        aria-label="Views"
+        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden"
+        onKeyDown={(event) => {
+          if (STEPS[event.key] !== undefined) {
+            event.preventDefault();
+            step(event.key);
+          }
+        }}
+        ref={measured.nav}
+        role="tablist"
+      >
+        {row.inline.map((tab) => (
+          <ViewTabButton
             data-design="todo-view"
-            key={tab.id}
-            onClick={() => onChange(tab.id)}
-            role="tab"
-            tabIndex={selected ? 0 : -1}
-            type="button"
+            key={tab.key}
+            onClick={() => onChange(tab.key)}
+            selected={tab.key === active}
           >
             {tab.label}
-            <span className="min-w-1.5 font-normal text-ink-faint text-xs tabular-nums leading-4">
-              {loading ? "" : (counts.get(tab.id) ?? 0)}
-            </span>
-          </button>
-        );
-      })}
+            <ViewTabCount count={counts?.get(tab.key) ?? null} />
+          </ViewTabButton>
+        ))}
+        {row.overflow.length === 0 ? null : (
+          <ViewTabsMore
+            counts={counts}
+            onChange={onChange}
+            tabs={row.overflow}
+          />
+        )}
+        <span
+          className="flex min-w-0 shrink-0 empty:hidden"
+          ref={measured.trailing}
+        >
+          {children}
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute top-0 left-0 flex w-max gap-0.5"
+        inert
+        ref={measured.ruler}
+      >
+        {entries.map((tab) => (
+          <span className={VIEW_TAB} data-tab-key={tab.key} key={tab.key}>
+            {tab.label}
+            <ViewTabCount count={counts?.get(tab.key) ?? null} />
+          </span>
+        ))}
+        <span className={VIEW_TAB} data-tab-more="">
+          <ViewTabsMoreFace />
+        </span>
+      </div>
     </div>
   );
 }

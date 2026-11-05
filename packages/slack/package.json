@@ -37,7 +37,8 @@
     "./ts": "./src/mapping/ts.ts",
     "./session-identity": "./src/session-identity.ts",
     "./surfaces": "./src/schemas/surfaces.ts",
-    "./list-views": "./src/schemas/list-views.ts"
+    "./list-views": "./src/schemas/list-views.ts",
+    "./list-view-writes": "./src/mapping/list-view-writes.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

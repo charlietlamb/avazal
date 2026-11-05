@@ -93,7 +93,9 @@ describe("Slack list views", () => {
       { fieldId: "ColA", visible: false },
       { fieldId: "ColB", visible: true },
     ]);
-    expect(views[1]?.filters).toEqual([]);
+    expect(views[1]?.filters).toEqual([
+      { fieldId: "ColA", op: { _tag: "Empty" } },
+    ]);
   });
 
   test("drop a malformed view without losing the list", () => {

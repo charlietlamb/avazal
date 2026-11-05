@@ -189,6 +189,9 @@ export const fixtureSurfacesBackend = (
       }),
     fetchTaskView: () => reply(() => view),
     readTaskCommentThread: () => Promise.resolve(null),
+    canWriteSlackViews: () => false,
+    writeSlackListView: () =>
+      Promise.reject(new Error("Saving views to Slack needs the desktop app")),
     commentThroughDesktop: () => Promise.resolve(false),
     postTaskCommentThread: (conversationId, _fileId, itemId) =>
       reply(() => ({

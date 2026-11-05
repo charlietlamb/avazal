@@ -2,9 +2,11 @@ import {
   fieldWithRole,
   type Task,
   type TaskField,
+  TaskFilter,
   type TaskSource,
   type TaskView,
 } from "@avazal/schema/tasks";
+import { Schema } from "effect";
 import type { DoneHolds } from "@/tasks/done-holds";
 import {
   compareKeys,
@@ -14,7 +16,7 @@ import {
 } from "@/tasks/field-keys";
 import { matchesFilter } from "@/tasks/filter-match";
 import type { ViewTab } from "@/tasks/list-views";
-import { inTabSection, tabFilters } from "@/tasks/tab-filter";
+import { inTabSection, tabFilters, withViewer } from "@/tasks/tab-filter";
 import { bySlackPosition, bySorts, newestFirst } from "@/tasks/task-order";
 
 interface TaskGroup {
@@ -48,6 +50,8 @@ export interface ApplyInput {
 }
 
 const NO_HOLDS: DoneHolds = new Map();
+
+const sameFilter = Schema.equivalence(TaskFilter);
 
 interface Bucket {
   readonly key: FieldKey | undefined;
@@ -100,41 +104,42 @@ export function applyView(input: ApplyInput): AppliedView {
     (field) => field.role === "title" || !view.hidden.includes(field.id)
   );
   const needle = search.trim().toLowerCase();
-  const matches = (task: Task) =>
-    view.filters.every((filter) => {
+  const passes = (filters: readonly TaskFilter[]) => (task: Task) =>
+    filters.every((filter) => {
       const field = byId.get(filter.fieldId);
-      return field === undefined || matchesFilter(filter.op, keys(task, field));
-    }) &&
-    (needle === "" ||
-      fields.some((field) =>
-        keys(task, field).some((key) =>
-          key.label.toLowerCase().includes(needle)
-        )
-      ));
-  const inTab = (candidate: ViewTab, held: DoneHolds) => {
-    const section = inTabSection(candidate, doneField, held);
-    const filters = tabFilters(candidate, me);
+      return (
+        field === undefined ||
+        matchesFilter(withViewer(filter, me).op, keys(task, field))
+      );
+    });
+  const searched = (task: Task) =>
+    needle === "" ||
+    fields.some((field) =>
+      keys(task, field).some((key) => key.label.toLowerCase().includes(needle))
+    );
+  /* The open view carries its Slack filters as chips; other tabs count with their own Slack filters plus what was added here. */
+  const added = view.filters.filter(
+    (filter) =>
+      !(tab.slack?.filters ?? []).some((own) => sameFilter(own, filter))
+  );
+  const matches = (task: Task) => passes(view.filters)(task) && searched(task);
+  const counted = (candidate: ViewTab) => {
+    const section = inTabSection(candidate, doneField, NO_HOLDS);
+    const own = passes(
+      candidate.id === tab.id ? view.filters : tabFilters(candidate, me)
+    );
+    const extra = passes(candidate.id === tab.id ? [] : added);
     return (task: Task) =>
-      section(task) &&
-      filters.every((filter) => {
-        const field = byId.get(filter.fieldId);
-        return (
-          field === undefined || matchesFilter(filter.op, keys(task, field))
-        );
-      });
+      section(task) && own(task) && extra(task) && searched(task);
   };
   const counts = new Map(
     tabs.map((candidate) => {
-      const member = inTab(candidate, NO_HOLDS);
-      return [
-        candidate.id,
-        source.tasks.filter((task) => member(task) && matches(task)).length,
-      ] as const;
+      const member = counted(candidate);
+      return [candidate.id, source.tasks.filter(member).length] as const;
     })
   );
   const apiIndex = new Map(source.tasks.map((task, index) => [task.id, index]));
-  const member = inTab(tab, holds);
-  const total = source.tasks.filter(member);
+  const total = source.tasks.filter(inTabSection(tab, doneField, holds));
   const natural =
     tab.preset === "completed"
       ? newestFirst(holds)

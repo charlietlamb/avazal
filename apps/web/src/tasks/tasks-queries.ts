@@ -6,9 +6,10 @@ import type {
 import { queryOptions } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
+import { polled, STREAMED } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
-const TASKS_STALE_MS = 30_000;
+const TASKS_STALE_MS = 10_000;
 
 export interface TaskSourceKey {
   readonly conversationId: ConversationId;
@@ -30,7 +31,7 @@ export const tasksQuery = (backend: SurfacesBackend, key: TaskSourceKey) =>
     queryKey: tasksKey(key),
     queryFn: ({ signal }) =>
       backend.fetchTasks(key.conversationId, key.fileId, signal),
-    staleTime: TASKS_STALE_MS,
+    ...polled(TASKS_STALE_MS),
     retry: false,
     meta: INLINE_ERRORS,
   });
@@ -44,7 +45,7 @@ export const taskViewQuery = (
     queryKey: taskViewKey(key, viewId),
     queryFn: ({ signal }) =>
       backend.fetchTaskView(key.conversationId, key.fileId, viewId, signal),
-    staleTime: Number.POSITIVE_INFINITY,
+    ...STREAMED,
     retry: false,
     meta: INLINE_ERRORS,
   });

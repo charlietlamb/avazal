@@ -3,6 +3,10 @@ import {
   SlackListCommentsOutcome,
   SlackListCommentsRequest,
 } from "./desktop-slack-list-comments";
+import {
+  SlackListViewOutcome,
+  SlackListViewWrite,
+} from "./desktop-slack-list-views";
 import { SlackSendOutcome, SlackSendRequest } from "./desktop-slack-send";
 import { Notice } from "./notice";
 
@@ -117,6 +121,10 @@ export const DesktopCall = {
   readSlackListComments: {
     input: SlackListCommentsRequest,
     output: SlackListCommentsOutcome,
+  },
+  writeSlackListView: {
+    input: SlackListViewWrite,
+    output: SlackListViewOutcome,
   },
 } as const;
 export type DesktopCallInput = {

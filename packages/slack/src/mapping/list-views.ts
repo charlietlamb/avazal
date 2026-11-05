@@ -1,12 +1,7 @@
-import {
-  type ListView,
-  type ListViewPreset,
-  type TaskFilter,
-  VIEWER,
-} from "@avazal/schema/tasks";
-import type { SlackListView, SlackViewFilter } from "../schemas/list-views";
+import type { ListView, ListViewPreset } from "@avazal/schema/tasks";
+import type { SlackListView } from "../schemas/list-views";
+import { fromSlackFilter, textColumnsOf } from "./list-view-filters";
 
-const SLACK_VIEWER = "viewer";
 const UNNAMED_VIEW = "Untitled view";
 
 const PRESETS: Readonly<Record<string, ListViewPreset>> = {
@@ -40,28 +35,9 @@ const presetOf = (view: SlackListView): ListViewPreset | null =>
   PRESETS[view.default_view_key ?? ""] ??
   (view.is_all_items_view === true ? "all" : null);
 
-/* Only "contains" has been seen on real lists; other operators are dropped. */
-const toFilter = (filter: SlackViewFilter): TaskFilter[] => {
-  const values = (filter.values ?? []).filter(
-    (value): value is string => typeof value === "string"
-  );
-  return filter.operator === "contains" && values.length > 0
-    ? [
-        {
-          fieldId: filter.column_id,
-          op: {
-            _tag: "Is",
-            values: values.map((value) =>
-              value === SLACK_VIEWER ? VIEWER : value
-            ),
-          },
-        },
-      ]
-    : [];
-};
-
 const toListView = (
-  view: SlackListView & { readonly type: ListView["kind"] }
+  view: SlackListView & { readonly type: ListView["kind"] },
+  textColumns: ReadonlySet<string>
 ): ListView => ({
   id: view.id,
   name: view.name ?? UNNAMED_VIEW,
@@ -71,12 +47,14 @@ const toListView = (
     fieldId: column.id,
     visible: column.visible,
   })),
-  filters: present(view.filters).flatMap(toFilter),
+  filters: present(view.filters).flatMap(
+    (filter) => fromSlackFilter(filter, textColumns) ?? []
+  ),
   sorts: present(view.sorts).map((sort) => ({
     fieldId: sort.column_id,
     direction: sort.ascending ? "asc" : "desc",
   })),
-  groupBy: view.grouping?.group_by_column_id ?? null,
+  groupBy: view.grouping?.group_by_column_id || null,
   showCompleted: view.show_completed_items ?? true,
 });
 
@@ -85,9 +63,13 @@ const isShown = (
 ): view is SlackListView & { readonly type: ListView["kind"] } =>
   view.type === "table" || view.type === "board";
 
-export const toListViews = (meta: ListViewsMeta | undefined) => {
-  const views = byPosition(present(meta?.views).filter(isShown)).map(
-    toListView
+export const toListViews = (
+  meta: ListViewsMeta | undefined,
+  columns: readonly { readonly id: string; readonly type: string }[] = []
+) => {
+  const textColumns = textColumnsOf(columns);
+  const views = byPosition(present(meta?.views).filter(isShown)).map((view) =>
+    toListView(view, textColumns)
   );
   const defaultView =
     views.find((view) => view.id === meta?.default_view)?.id ?? null;

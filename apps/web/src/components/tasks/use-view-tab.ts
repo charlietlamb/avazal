@@ -1,7 +1,12 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
-import type { TaskSource } from "@avazal/schema/tasks";
+import {
+  DEFAULT_TASK_VIEW,
+  type TaskSource,
+  type TaskView,
+} from "@avazal/schema/tasks";
 import { useQueries } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
+import { useSlackViewSave } from "@/components/tasks/use-slack-view-save";
 import { useStore } from "@/lib/external-store";
 import {
   defaultTabOf,
@@ -51,9 +56,20 @@ export function useViewTab({
   })[tabs.indexOf(tab)];
   const save = useSaveTaskView(key, tab.id);
   const view = effectiveView(tab, saved?.data);
+  const slackView = useSlackViewSave({
+    key,
+    onCreated: (viewId) => chooseTodoTab(fileId, viewId),
+    reset: (next: TaskView | null) => save(next ?? DEFAULT_TASK_VIEW),
+    source,
+    tab,
+    view,
+  });
   return {
+    /* The open view waits for its saved state, so a saved filter never reflows rows that are already on screen. */
+    settled: saved === undefined || saved.data !== undefined || saved.isError,
     edit: (change: ViewEdit) => save(markEdited(change(view))),
     setTab: (tabId: string) => chooseTodoTab(fileId, tabId),
+    slackView,
     tab,
     tabs,
     view,

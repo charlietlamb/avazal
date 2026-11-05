@@ -17,6 +17,7 @@ export interface TodoSheetScene {
   readonly failure: SceneFailure;
   readonly loading: boolean;
   readonly readOnly: boolean;
+  readonly slackWrites: boolean;
   readonly tab: string | null;
   readonly tasks: readonly Task[];
   readonly view: TaskView;
@@ -32,6 +33,7 @@ const BASE: TodoSheetScene = {
   failure: "none",
   loading: false,
   readOnly: false,
+  slackWrites: false,
   tab: null,
   tasks: tasksOf(ROWS),
   view: DEFAULT_TASK_VIEW,
@@ -160,6 +162,15 @@ const SCENES = {
   "46-pane-comments-loading": scene({ comments: "pending" }),
   "47-pane-comments-in-slack-only": scene({ comments: "link" }),
   "48-pane-pane-menu": scene({}),
+  "49-views-save-to-slack": scene({
+    slackWrites: true,
+    tab: "View0MINE",
+    views: CUSTOM_VIEWS,
+    view: edited({
+      filters: [{ fieldId: "Assignee", op: { _tag: "Is", values: [VIEWER] } }],
+      sorts: [{ fieldId: "Due", direction: "asc" }],
+    }),
+  }),
   "cell-values": scene({ tab: "@all", tasks: tasksOf(CELL_CASES) }),
 } satisfies Record<string, TodoSheetScene>;
 

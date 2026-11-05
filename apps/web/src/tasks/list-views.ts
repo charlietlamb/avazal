@@ -1,8 +1,11 @@
+import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
 import {
   DEFAULT_TASK_VIEW,
   fieldWithRole,
   type ListView,
   type ListViewPreset,
+  TaskFilter,
+  TaskSort,
   type TaskSource,
   TaskView,
 } from "@avazal/schema/tasks";
@@ -76,6 +79,7 @@ const slackBaseView = (tab: ViewTab): TaskView => {
   }
   return {
     ...DEFAULT_TASK_VIEW,
+    filters: slack.filters,
     sorts: slack.sorts,
     groupBy: slack.groupBy,
     hidden: slack.columns
@@ -85,6 +89,8 @@ const slackBaseView = (tab: ViewTab): TaskView => {
 };
 
 const sameView = Schema.equivalence(TaskView);
+const sameFilters = Schema.equivalence(Schema.Array(TaskFilter));
+const sameSorts = Schema.equivalence(Schema.Array(TaskSort));
 
 /* An API without the edited flag drops it, so a saved view that isn't the default also counts as edited. */
 const isEdited = (saved: TaskView) =>
@@ -95,3 +101,57 @@ export const effectiveView = (
   saved: TaskView | undefined
 ): TaskView =>
   saved !== undefined && isEdited(saved) ? saved : slackBaseView(tab);
+
+export type SlackViewShape = Pick<
+  SlackListViewWrite,
+  "filters" | "groupBy" | "hidden" | "sorts"
+>;
+
+export const slackShapeOf = (view: TaskView): SlackViewShape => ({
+  filters: view.filters,
+  sorts: view.sorts,
+  groupBy: view.groupBy,
+  hidden: view.hidden.toSorted(),
+});
+
+/* Whether the view on screen holds filters, sorts, grouping or hidden fields that Slack's view doesn't. */
+export const differsFromSlack = (tab: ViewTab, view: TaskView) => {
+  const mine = slackShapeOf(view);
+  const theirs = slackShapeOf(slackBaseView(tab));
+  return !(
+    sameFilters(mine.filters, theirs.filters) &&
+    sameSorts(mine.sorts, theirs.sorts) &&
+    mine.groupBy === theirs.groupBy &&
+    mine.hidden.join() === theirs.hidden.join()
+  );
+};
+
+export const columnsFor = (source: TaskSource, tab: ViewTab) =>
+  tab.slack !== null && tab.slack.columns.length > 0
+    ? tab.slack.columns
+    : source.fields
+        .filter((field) => field.role !== "done")
+        .map((field) => ({ fieldId: field.id, visible: true }));
+
+/* Slack's view after a save, so the tab reads the saved view before the list refetches. */
+export const withSavedShape = (
+  source: TaskSource,
+  viewId: string,
+  shape: SlackViewShape
+): TaskSource => ({
+  ...source,
+  views: source.views.map((entry) =>
+    entry.id === viewId
+      ? {
+          ...entry,
+          filters: shape.filters,
+          sorts: shape.sorts,
+          groupBy: shape.groupBy,
+          columns: entry.columns.map((column) => ({
+            ...column,
+            visible: !shape.hidden.includes(column.fieldId),
+          })),
+        }
+      : entry
+  ),
+});

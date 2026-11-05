@@ -16,7 +16,7 @@ const SORT_WORDS: Partial<
   Person: ["A to Z", "Z to A"],
 };
 
-const sortLabel = (field: TaskField, sort: TaskSort) => {
+export const sortLabel = (field: TaskField, sort: TaskSort) => {
   const [up, down] = SORT_WORDS[field.type._tag] ?? ["ascending", "descending"];
   return `${field.name}, ${sort.direction === "asc" ? up : down}`;
 };

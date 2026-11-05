@@ -5,12 +5,15 @@ import {
   type ListView,
   type TaskField,
   type TaskSource,
+  VIEWER,
 } from "@avazal/schema/tasks";
 import {
   defaultTabOf,
+  differsFromSlack,
   effectiveView,
   markEdited,
   viewTabsOf,
+  withSavedShape,
 } from "@/tasks/list-views";
 
 const field = (id: string, role: TaskField["role"]): TaskField => ({
@@ -126,5 +129,48 @@ describe("effectiveView", () => {
     expect(effectiveView(tab, markEdited(DEFAULT_TASK_VIEW)).sorts).toEqual([]);
     const fromOldApi = { ...DEFAULT_TASK_VIEW, groupBy: "Name" };
     expect(effectiveView(tab, fromOldApi).groupBy).toBe("Name");
+  });
+});
+
+describe("views against Slack", () => {
+  const mine = view({
+    id: "ViewMine",
+    filters: [{ fieldId: "Name", op: { _tag: "Is", values: [VIEWER] } }],
+    columns: [
+      { fieldId: "Name", visible: true },
+      { fieldId: "Done", visible: true },
+    ],
+  });
+  const source = sourceOf(TODO, [mine]);
+  const tab = viewTabsOf(source).find((entry) => entry.id === "ViewMine");
+
+  test("an untouched view carries Slack's filters and matches Slack", () => {
+    if (tab === undefined) {
+      throw new Error("no tab");
+    }
+    const base = effectiveView(tab, undefined);
+    expect(base.filters).toEqual(mine.filters);
+    expect(differsFromSlack(tab, base)).toBe(false);
+    expect(differsFromSlack(tab, { ...base, widths: { Name: 300 } })).toBe(
+      false
+    );
+    expect(differsFromSlack(tab, { ...base, filters: [] })).toBe(true);
+    expect(differsFromSlack(tab, { ...base, hidden: ["Done"] })).toBe(true);
+  });
+
+  test("a saved shape lands on the Slack view so the tab follows it", () => {
+    const saved = withSavedShape(source, "ViewMine", {
+      filters: [],
+      sorts: [{ fieldId: "Name", direction: "desc" }],
+      groupBy: null,
+      hidden: ["Done"],
+    });
+    const [after] = saved.views;
+    expect(after?.filters).toEqual([]);
+    expect(after?.sorts).toEqual([{ fieldId: "Name", direction: "desc" }]);
+    expect(after?.columns).toEqual([
+      { fieldId: "Name", visible: true },
+      { fieldId: "Done", visible: false },
+    ]);
   });
 });

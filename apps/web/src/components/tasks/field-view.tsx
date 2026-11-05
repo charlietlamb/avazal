@@ -50,13 +50,18 @@ const numberView: Render = (value, field, { faint }) =>
     </span>
   ) : null;
 
-const textView: Render = (value, field, { faint }) =>
+const textView: Render = (value, field, { faint, place }) =>
   value._tag === "Text" ? (
     <RichLine
-      className={valueClass(
-        faint,
-        field.role === "title" && !faint && "text-ink"
-      )}
+      className={
+        place === "pane"
+          ? cn(
+              "text-label leading-5",
+              faint ? "text-ink-faint" : "text-ink-body"
+            )
+          : valueClass(faint, field.role === "title" && !faint && "text-ink")
+      }
+      lines={place === "pane"}
       rich={value.rich}
     />
   ) : null;

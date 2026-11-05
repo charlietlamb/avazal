@@ -64,6 +64,39 @@ const customView = (schema: readonly JsonObject[]) => {
   };
 };
 
+const withEdit = <
+  View extends { readonly columns: readonly JsonObject[]; readonly id: string },
+>(
+  view: View,
+  edit: JsonObject | undefined
+) => {
+  if (edit === undefined) {
+    return view;
+  }
+  const { visibility, created: _created, ...rest } = edit;
+  const shown = (visibility ?? {}) as Readonly<Record<string, boolean>>;
+  return {
+    ...view,
+    ...rest,
+    id: view.id,
+    columns: view.columns.map((column) => ({
+      ...column,
+      visible: shown[String(column.id)] ?? column.visible,
+    })),
+  };
+};
+
+const createdView = (list: FakeList, id: string) => ({
+  id,
+  name: "Untitled view",
+  type: "table",
+  columns: columnsJson(list.schema, list.schema, () => true),
+  sorts: [],
+  filters: [],
+  is_all_items_view: false,
+  show_completed_items: true,
+});
+
 export const listViewsJson = (list: FakeList) => {
   const { schema } = list;
   const [primary] = schema;
@@ -103,7 +136,10 @@ export const listViewsJson = (list: FakeList) => {
         ]
       : []),
     { id: customViewId(list.id), ...customView(schema) },
-  ];
+    ...[...list.viewEdits]
+      .filter(([, edit]) => edit.created === true)
+      .map(([id]) => createdView(list, id)),
+  ].map((view) => withEdit(view, list.viewEdits.get(view.id)));
   return {
     default_view: "",
     views: views.map((view, index) => ({

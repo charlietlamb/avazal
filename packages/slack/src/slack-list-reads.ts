@@ -61,7 +61,10 @@ export const makeListReads = (call: SessionCall<ChatWriteError>) => {
         ? Effect.succeed({
             title: surfaceTitle(file),
             columns: file.list_metadata?.schema ?? [],
-            ...toListViews(file.list_metadata),
+            ...toListViews(
+              file.list_metadata,
+              file.list_metadata?.schema ?? []
+            ),
           })
         : Effect.fail(NOT_A_LIST)
     );

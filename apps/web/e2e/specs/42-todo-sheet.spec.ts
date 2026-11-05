@@ -240,4 +240,47 @@ test.describe("todo sheet v2", () => {
     await expect(pane).toContainText("Quantity add ons in checkout");
     await expect(row(page, "Quantity add ons in checkout")).toBeVisible();
   });
+
+  test("pane text edits in place: same spot, wraps, keeps its lines", async ({
+    page,
+  }) => {
+    await open(page, "05-views-item-open", 3);
+    const pane = page.getByRole("complementary", { name: "Item details" });
+    const context = pane
+      .locator('[data-design="todo-pane-field"]')
+      .filter({ hasText: "Context" })
+      .locator("dd");
+    const reading = context.locator("button");
+    await reading.click();
+    const box = pane.getByRole("textbox", { name: "Context" });
+    await expect(box).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(
+      "Plan turns on once the invoice is paid or checkout completes"
+    );
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("- on_finalize");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("- immediately");
+    const editing = await box.boundingBox();
+    const fill = await box.evaluate(
+      (element) =>
+        getComputedStyle(element.parentElement ?? element).backgroundColor
+    );
+    expect(fill).toBe("rgba(0, 0, 0, 0)");
+    expect(editing?.height ?? 0).toBeGreaterThan(60);
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
+    await expect
+      .poll(() => reading.evaluate((element: HTMLElement) => element.innerText))
+      .toBe(
+        "Plan turns on once the invoice is paid or checkout completes\n- on_finalize\n- immediately"
+      );
+    const read = await reading.locator("span").first().boundingBox();
+    expect(Math.abs((read?.x ?? 0) - (editing?.x ?? 0))).toBeLessThanOrEqual(1);
+    expect(Math.abs((read?.y ?? 0) - (editing?.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs((read?.height ?? 0) - (editing?.height ?? 0))
+    ).toBeLessThanOrEqual(1);
+  });
 });

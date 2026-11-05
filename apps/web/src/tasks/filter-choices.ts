@@ -3,6 +3,7 @@ import {
   type TaskField,
   type TaskFilter,
   type TaskSource,
+  VIEWER,
 } from "@avazal/schema/tasks";
 import { Schema } from "effect";
 import {
@@ -11,6 +12,7 @@ import {
   keysOf,
   type NameOf,
 } from "@/tasks/field-keys";
+import { formatTaskDate } from "@/tasks/task-date";
 
 const sameOp = Schema.equivalence(FilterOp);
 
@@ -29,6 +31,8 @@ const EMPTINESS: readonly FilterChoice[] = [
   { label: "is empty", op: { _tag: "Empty" } },
   { label: "is not empty", op: { _tag: "NotEmpty" } },
 ];
+
+const ME: FilterChoice = { label: "me", op: { _tag: "Is", values: [VIEWER] } };
 
 const valueChoices = (
   field: TaskField,
@@ -55,7 +59,12 @@ export const filterChoices = (
 ): readonly FilterChoice[] => {
   if (VALUE_KINDS.has(field.type._tag)) {
     const values = valueChoices(field, source, nameOf);
-    return field.type._tag === "Checkbox" ? values : [...values, ...EMPTINESS];
+    if (field.type._tag === "Checkbox") {
+      return values;
+    }
+    return field.type._tag === "Person"
+      ? [ME, ...values, ...EMPTINESS]
+      : [...values, ...EMPTINESS];
   }
   if (field.type._tag === "Date") {
     return [
@@ -93,8 +102,17 @@ export const describeFilter = (
     return `${op._tag === "Is" ? "is" : "is not"} ${labels.join(", ")}`;
   }
   const match = choices.find((choice) => sameOp(choice.op, op));
-  if (match === undefined) {
-    return "is filtered";
+  if (match !== undefined) {
+    return match.label;
   }
-  return match.label;
+  switch (op._tag) {
+    case "Contains":
+      return `contains “${op.text}”`;
+    case "Before":
+      return `is before ${formatTaskDate(op.date, today)}`;
+    case "After":
+      return `is after ${formatTaskDate(op.date, today)}`;
+    default:
+      return "is filtered";
+  }
 };

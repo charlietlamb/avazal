@@ -7,6 +7,7 @@ import { SortMenu } from "@/components/tasks/sort-menu";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { TasksSearch } from "@/components/tasks/tasks-search";
 import { ViewChips } from "@/components/tasks/view-chips";
+import { ViewSave } from "@/components/tasks/view-save";
 import { ViewTabs } from "@/components/tasks/view-tabs";
 import type { ViewTab } from "@/tasks/list-views";
 
@@ -37,13 +38,13 @@ export function TasksToolbar({
     >
       <ViewTabs
         active={tab.id}
-        counts={counts}
-        loading={loading}
+        counts={loading ? null : counts}
         onChange={onTab}
         tabs={tabs}
-      />
-      <ViewChips />
-      <span className="flex-1" />
+      >
+        <ViewChips />
+        <ViewSave />
+      </ViewTabs>
       <span className="flex items-center gap-px">
         <TasksSearch label={source.title} onSearch={onSearch} search={search} />
         <FilterMenu />

@@ -28,13 +28,7 @@ export function TaskPaneFields({ task }: { readonly task: Task }) {
             <dt className="w-26 shrink-0 truncate text-ink-faint text-label leading-4.5">
               {field.name}
             </dt>
-            <dd
-              className={cn(
-                "flex min-w-0 flex-1",
-                wraps &&
-                  "[&>*]:min-h-0 [&_.truncate]:whitespace-normal [&_.truncate]:leading-5"
-              )}
-            >
+            <dd className={cn("flex min-w-0 flex-1", wraps && "[&>*]:min-h-0")}>
               <FieldCell field={field} look={PANE_LOOK} task={task} />
             </dd>
           </div>

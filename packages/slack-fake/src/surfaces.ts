@@ -47,6 +47,7 @@ export interface FakeList {
   readonly id: string;
   readonly items: Map<string, FakeListItem>;
   readonly schema: readonly JsonObject[];
+  readonly viewEdits: Map<string, JsonObject>;
 }
 
 export interface SurfaceState {
@@ -186,6 +187,7 @@ export const makeSurfaceOperations = (
           creator: input.user,
           schema: input.schema,
           items,
+          viewEdits: new Map(),
         });
         return { id, itemIds: [...items.keys()] };
       }),

@@ -162,4 +162,73 @@ describe("SlackFake lists", () => {
         });
       })
     ));
+
+  test("views written with lists.views.* read back through files.info", () =>
+    run(
+      Effect.gen(function* () {
+        const list = yield* seed;
+        const token = yield* aliceToken;
+        const viewsOf = () =>
+          call("files.info", { file: list.id }, token).pipe(
+            Effect.map(
+              (info): (View & { id: string })[] =>
+                info.body.file.list_metadata.views
+            )
+          );
+        const created = yield* call(
+          "lists.views.create",
+          {
+            list_id: list.id,
+            type: "table",
+            name: "Due soon",
+            filters: JSON.stringify([
+              { column_id: "Col3", operator: "is_not_empty", values: [] },
+            ]),
+            sorts: JSON.stringify([{ column_id: "Col3", ascending: true }]),
+          },
+          token
+        );
+        const id: string = created.body.id;
+        const updated = yield* call(
+          "lists.views.update",
+          {
+            list_id: list.id,
+            id,
+            sorts: "[]",
+            grouping: JSON.stringify({ group_by_column_id: "Col2" }),
+            columns: JSON.stringify([{ id: "Col4", visible: false }]),
+          },
+          token
+        );
+        expect(updated.body.ok).toBe(true);
+        const view = (yield* viewsOf()).find((entry) => entry.id === id);
+        expect(view).toMatchObject({
+          name: "Due soon",
+          type: "table",
+          sorts: [],
+          grouping: { group_by_column_id: "Col2" },
+          filters: [
+            expect.objectContaining({
+              column_id: "Col3",
+              operator: "is_not_empty",
+            }),
+          ],
+        });
+        expect(
+          view?.columns.find((column) => column.id === "Col4")?.visible
+        ).toBe(false);
+        const refused = yield* call(
+          "lists.views.update",
+          {
+            list_id: list.id,
+            id,
+            filters: JSON.stringify([
+              { column_id: "Col3", operator: "between", values: [] },
+            ]),
+          },
+          token
+        );
+        expect(refused.body.error).toBe("invalid_filter_operator");
+      })
+    ));
 });

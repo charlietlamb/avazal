@@ -125,6 +125,7 @@ export function useTasksTab(
     selected,
     setAdding: (adding) => patchUi({ adding }),
     setEditing: (editing) => patchUi({ editing }),
+    slackView: viewTab.slackView,
     source,
     tab,
     today: localDateKey(localToday(now, browserTimeZone())),
@@ -132,7 +133,7 @@ export function useTasksTab(
     view,
   };
 
-  const loading = tasks.data === undefined;
+  const loading = tasks.data === undefined || !viewTab.settled;
   const narrowed = view.filters.length > 0 || ui.search.trim() !== "";
   return {
     applied,

@@ -12,6 +12,15 @@ import type { NameOf } from "@/tasks/field-keys";
 import type { ViewTab } from "@/tasks/list-views";
 import type { ViewEdit } from "@/tasks/view-edits";
 
+interface SlackViewSave {
+  readonly changed: boolean;
+  readonly discard: () => void;
+  readonly saveAsNew: (name: string) => void;
+  readonly saveToTab: (() => void) | null;
+  readonly saving: boolean;
+  readonly writable: boolean;
+}
+
 export interface CellRef {
   readonly fieldId: string;
   readonly itemId: ExternalId;
@@ -37,6 +46,7 @@ export interface TasksContextValue {
   readonly selected: ExternalId | null;
   readonly setAdding: (adding: boolean) => void;
   readonly setEditing: (cell: CellRef | null) => void;
+  readonly slackView: SlackViewSave;
   readonly source: TaskSource;
   readonly tab: ViewTab;
   readonly today: string;

@@ -1,3 +1,5 @@
+import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views";
+import { slackViewParams } from "@avazal/slack/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
 import {
@@ -37,6 +39,7 @@ const HEADERS = '[data-design="todo-columns"] th';
 const OPEN_2 = /Open\s*2/;
 const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
+const OPEN_WORK = /Open work/;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
@@ -288,6 +291,31 @@ const desktopThroughFake = async (page: Page, asked: DesktopAsk[]) => {
     "e2eDesktopCall",
     async (channel: string, input: Readonly<Record<string, unknown>>) => {
       asked.push({ channel, input });
+      if (channel === "writeSlackListView") {
+        const write = input as unknown as SlackListViewWrite;
+        const params = {
+          list_id: write.fileId,
+          ...slackViewParams(write.columns, write),
+        };
+        const saved =
+          write.target._tag === "Create"
+            ? await slackApi(token, "lists.views.create", {
+                ...params,
+                type: "table",
+                name: write.target.name,
+              })
+            : await slackApi(token, "lists.views.update", {
+                ...params,
+                id: write.target.viewId,
+              });
+        const viewId =
+          write.target._tag === "Create"
+            ? String(saved.id)
+            : write.target.viewId;
+        return saved.ok === true
+          ? { _tag: "Saved", viewId }
+          : { _tag: "NotSaved", reason: String(saved.error) };
+      }
       if (channel === "readSlackListComments") {
         const fileId = String(input.fileId);
         const read = await slackApi(token, "conversations.replies", {
@@ -356,4 +384,78 @@ test("inside the desktop app the pane reads and posts comments through its Slack
   );
   await page.reload();
   await expect(pane.getByText(REPLY)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+});
+
+interface FakeView {
+  readonly filters?: readonly { readonly column_id: string }[];
+  readonly id: string;
+  readonly name: string;
+  readonly sorts?: readonly unknown[];
+}
+
+const slackViews = async () => {
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  const info = await slackApi(token, "files.info", { file: list.id });
+  const file = info.file as {
+    readonly list_metadata: { readonly views: readonly FakeView[] };
+  };
+  return file.list_metadata.views;
+};
+
+const slackView = async (name: string) =>
+  (await slackViews()).find((view) => view.name === name);
+
+test("inside the desktop app filters and sorts save into Slack views, both ways", async ({
+  page,
+}) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 2);
+  await desktopThroughFake(page, []);
+  await openList(page);
+  await page.getByRole("tab", { name: ASSIGNED }).click();
+  const chips = page.locator('[data-design="todo-chip"]');
+  await expect(chips.first()).toBeVisible();
+  const save = page.locator('[data-design="todo-view-save"]');
+  if ((await save.count()) === 0) {
+    await page
+      .getByRole("button", { name: "Remove Due date, soonest first" })
+      .click();
+  }
+  await expect(chips).toHaveText(["Assignee is me"]);
+  await save.click();
+  await page.getByRole("menuitem", { name: "Update “Assigned to me”" }).click();
+  await expect(page.getByText("View saved in Slack")).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await expect(async () => {
+    expect((await slackView("Assigned to me"))?.sorts).toEqual([]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+
+  await page.getByRole("button", { name: "Remove Assignee is me" }).click();
+  await expect(page.locator(TITLES)).toHaveCount(3);
+  await save.click();
+  await page.getByRole("textbox", { name: "New view name" }).fill("Open work");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("View added in Slack")).toBeVisible();
+  const created = page.getByRole("tab", { name: OPEN_WORK });
+  await expect(created).toHaveAttribute("aria-selected", "true", {
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(save).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: ASSIGNED })).toBeVisible();
+  const made = await slackView("Open work");
+  expect(made?.filters).toEqual([]);
+
+  const token = await slackControl<string>("/token", { user: SLACK.alice });
+  await slackApi(token, "lists.views.update", {
+    list_id: list.id,
+    id: made?.id ?? "",
+    sorts: JSON.stringify([{ column_id: "Col3", ascending: false }]),
+  });
+  await expect(async () => {
+    await page.reload();
+    await page.getByRole("tab", { name: OPEN_WORK }).click();
+    await expect(chips).toHaveText(["Due date, latest first"], {
+      timeout: 2000,
+    });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await expect(save).toHaveCount(0);
 });
