@@ -25,7 +25,7 @@ import {
 import { SlackConfig } from "./config";
 import { SLACK_AUTH_ERRORS, SLACK_TRANSIENT_ERRORS } from "./error-codes";
 import { Envelope } from "./schemas/responses";
-import { budgetOf, retriesSafely, type SlackMethod } from "./tiers";
+import { budgetOf, retriesSafely, type SlackMethod, verbOf } from "./tiers";
 
 export const SLACK_PROVIDER_ID = "slack";
 
@@ -51,6 +51,7 @@ export interface Caller {
 }
 
 const UNDECODABLE_RESPONSE = "undecodable_response";
+const RATE_LIMITED_ERROR = "ratelimited";
 
 const REQUEST_TIMEOUT = Duration.seconds(30);
 const MAX_BUDGET_WAIT = Duration.seconds(10);
@@ -73,9 +74,6 @@ const failureOf = (method: string, error: string): WireError => {
   }
   if (SLACK_TRANSIENT_ERRORS.has(error)) {
     return new Transient({ reason: `slack ${method} ${error}` });
-  }
-  if (error === "ratelimited") {
-    return new RateLimited({ retryAfter: RATE_LIMIT_FALLBACK });
   }
   return new SlackApiError({ method, error });
 };
@@ -173,6 +171,25 @@ export const SlackWireLive = Layer.effect(
             )
           );
 
+    const requestOf = (
+      method: SlackMethod,
+      params: Params,
+      multipart: FormData | undefined
+    ) => {
+      const url = `${config.apiUrl}/${method}`;
+      if (verbOf(method) === "GET") {
+        return HttpClientRequest.get(`${url}?${formBody(params)}`);
+      }
+      return HttpClientRequest.post(url).pipe(
+        multipart === undefined
+          ? HttpClientRequest.bodyText(
+              formBody(params),
+              "application/x-www-form-urlencoded"
+            )
+          : HttpClientRequest.bodyFormData(multipart)
+      );
+    };
+
     const readBody = (response: HttpClientResponse.HttpClientResponse) =>
       response.text.pipe(
         Effect.mapError(() => new Transient({ reason: "slack body unread" }))
@@ -187,25 +204,9 @@ export const SlackWireLive = Layer.effect(
     ): Effect.Effect<A, WireError> =>
       Effect.gen(function* () {
         yield* reserve(method, caller.teamId);
-        const postRequest = HttpClientRequest.post(
-          `${config.apiUrl}/${method}`
-        ).pipe(
-          HttpClientRequest.bearerToken(Redacted.value(caller.token)),
-          multipart === undefined
-            ? HttpClientRequest.bodyText(
-                formBody(params),
-                "application/x-www-form-urlencoded"
-              )
-            : HttpClientRequest.bodyFormData(multipart)
+        const request = requestOf(method, params, multipart).pipe(
+          HttpClientRequest.bearerToken(Redacted.value(caller.token))
         );
-        const request =
-          method === "conversations.declineSharedInvite"
-            ? HttpClientRequest.get(
-                `${config.apiUrl}/${method}?${formBody(params)}`
-              ).pipe(
-                HttpClientRequest.bearerToken(Redacted.value(caller.token))
-              )
-            : postRequest;
         const response = yield* http.execute(request).pipe(
           Effect.mapError(
             () => new Transient({ reason: `slack ${method} unreachable` })
@@ -216,13 +217,16 @@ export const SlackWireLive = Layer.effect(
               new Transient({ reason: `slack ${method} timed out` }),
           })
         );
-        if (response.status === 429) {
+        const rateLimited = Effect.gen(function* () {
           const wait = yield* retryAfter(
             response.headers["retry-after"],
             RATE_LIMIT_FALLBACK
           );
           yield* penalize(method, caller.teamId, wait);
           return yield* new RateLimited({ retryAfter: wait });
+        });
+        if (response.status === 429) {
+          return yield* rateLimited;
         }
         const body = yield* readBody(response);
         if (response.status >= 500) {
@@ -235,6 +239,9 @@ export const SlackWireLive = Layer.effect(
           return yield* new Transient({
             reason: `slack ${method} undecodable`,
           });
+        }
+        if (envelope.value.error === RATE_LIMITED_ERROR) {
+          return yield* rateLimited;
         }
         if (!envelope.value.ok) {
           return yield* Effect.fail(

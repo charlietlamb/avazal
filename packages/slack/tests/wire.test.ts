@@ -119,6 +119,27 @@ it.live(Live)("SlackWire against slack-fake", (it) => {
     })
   );
 
+  it.effect("a 200 ratelimited body penalizes the bucket like a 429", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const token = yield* fake.grantToken(DEFAULT_WORKSPACE.alice);
+      yield* fake.refuseNext("conversations.members", "ratelimited");
+      const before = (yield* Ref.get(penalties)).length;
+      const failure = yield* (yield* SlackWire)
+        .call(
+          "conversations.members",
+          { channel: DEFAULT_WORKSPACE.general },
+          AuthTest,
+          caller(token)
+        )
+        .pipe(Effect.flip);
+      expect(failure._tag).toBe("RateLimited");
+      expect((yield* Ref.get(penalties)).slice(before)).toEqual([
+        "tier4:conversations.members",
+      ]);
+    })
+  );
+
   it.effect("a long Retry-After fails fast with RateLimited", () =>
     Effect.gen(function* () {
       const fake = yield* SlackFake;

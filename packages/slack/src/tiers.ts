@@ -4,9 +4,12 @@ type Tier = "tier1" | "tier2" | "tier3" | "tier4" | "special" | "none";
 
 type RetryPolicy = "safe" | "never";
 
+type Verb = "GET" | "POST";
+
 interface MethodSpec {
   readonly retry: RetryPolicy;
   readonly tier: Tier;
+  readonly verb?: Verb;
 }
 
 const SLACK_METHODS = {
@@ -16,7 +19,11 @@ const SLACK_METHODS = {
   "conversations.inviteShared": { tier: "tier2", retry: "never" },
   "conversations.acceptSharedInvite": { tier: "tier2", retry: "never" },
   "conversations.approveSharedInvite": { tier: "tier3", retry: "never" },
-  "conversations.declineSharedInvite": { tier: "tier3", retry: "never" },
+  "conversations.declineSharedInvite": {
+    tier: "tier3",
+    retry: "never",
+    verb: "GET",
+  },
   "auth.test": { tier: "special", retry: "safe" },
   "workflows.featured.list": { tier: "tier2", retry: "safe" },
   "workflows.featured.add": { tier: "tier2", retry: "never" },
@@ -90,6 +97,11 @@ export type SlackMethod = keyof typeof SLACK_METHODS;
 
 export const retriesSafely = (method: SlackMethod) =>
   SLACK_METHODS[method].retry === "safe";
+
+export const verbOf = (method: SlackMethod): Verb => {
+  const spec: MethodSpec = SLACK_METHODS[method];
+  return spec.verb ?? "POST";
+};
 
 const TIER_INTERVALS: Readonly<Record<Tier, Duration.Duration>> = {
   tier1: Duration.seconds(60),
