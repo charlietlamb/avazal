@@ -1,12 +1,11 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import { type LocalDate, localDateKey } from "@avazal/schema/zoned-time";
 import { AllDayLane } from "@/calendar/all-day-lane";
-import { allDayRows, scrollToHour } from "@/calendar/calendar-layout";
+import { allDayRows } from "@/calendar/calendar-layout";
 import { DayHeading } from "@/calendar/day-heading";
 import { HourGutter } from "@/calendar/hour-gutter";
 import { TimedColumn } from "@/calendar/timed-column";
-
-const scrollToMorning = scrollToHour(7);
+import { useOpeningScroll } from "@/calendar/use-opening-scroll";
 
 const columnKey = (count: number, day: LocalDate) =>
   `${count}:${localDateKey(day)}`;
@@ -17,13 +16,22 @@ export function WeekView({
   now,
   timeZone,
   today,
+  workStart,
 }: {
   readonly days: readonly LocalDate[];
   readonly events: readonly CalendarEventView[];
   readonly now: Date;
   readonly timeZone: string;
   readonly today: LocalDate;
+  readonly workStart?: number;
 }) {
+  const openingScroll = useOpeningScroll({
+    days,
+    events,
+    now,
+    timeZone,
+    workStart,
+  });
   const rows = allDayRows(events, days);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-week-view>
@@ -41,7 +49,7 @@ export function WeekView({
       </div>
       <div
         className="min-h-0 flex-1 overflow-y-auto pr-2 [scrollbar-gutter:stable]"
-        ref={scrollToMorning}
+        ref={openingScroll}
       >
         <div className="flex">
           <HourGutter />

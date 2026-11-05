@@ -1,12 +1,12 @@
 import type { CalendarEventView } from "@avazal/schema/calendar-api";
 import type { LocalDate } from "@avazal/schema/zoned-time";
-import { clock24 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { DAY_HEIGHT, timedBlocks } from "@/calendar/calendar-layout";
-import { EventBlock } from "@/calendar/event-block";
+import { timedBlocks } from "@/calendar/calendar-layout";
+import { DAY_HEIGHT } from "@/calendar/calendar-scale";
 import { HourGrid } from "@/calendar/hour-grid";
 import { NowLine } from "@/calendar/now-line";
 import type { OfferBlock } from "@/calendar/offer-blocks";
+import { TimedEvent } from "@/calendar/timed-event";
 
 const percent = (fraction: number) => `${fraction * 100}%`;
 
@@ -29,45 +29,20 @@ export function TimedColumn({
       style={{ height: DAY_HEIGHT }}
     >
       <HourGrid />
-      {timedBlocks(events, day, timeZone).map(
-        ({ event, height, lane, lanes, titleLines, top }) => (
-          <EventBlock
-            className={cn(
-              "absolute overflow-hidden rounded-sm border px-1.5 pt-0.5 text-2xs leading-4",
-              event.availability === "free"
-                ? "border-hairline border-dashed bg-panel text-ink-muted"
-                : "border-border bg-raised text-ink-body shadow-xs"
-            )}
-            data-event={event.title}
-            eventId={event.id}
-            key={event.id}
-            style={{
-              top: percent(top),
-              height: percent(height),
-              left: `calc(${percent(lane / lanes)} + 2px)`,
-              width: `calc(${percent(1 / lanes)} - 4px)`,
-            }}
-          >
-            <p
-              className="line-clamp-1 break-words font-medium"
-              style={{ WebkitLineClamp: titleLines }}
-            >
-              {event.title}
-            </p>
-            {event.time._tag === "Timed" ? (
-              <p className="truncate text-3xs text-ink-muted tabular-nums">
-                {clock24(event.time.start, timeZone)}
-              </p>
-            ) : null}
-          </EventBlock>
-        )
-      )}
+      {timedBlocks(events, day, timeZone).map((block) => (
+        <TimedEvent
+          block={block}
+          key={block.event.id}
+          now={now}
+          timeZone={timeZone}
+        />
+      ))}
       {offers.map(({ height, slot, taken, top }) => (
         <div
           className={cn(
             "pointer-events-none absolute inset-x-0.5 overflow-hidden rounded-sm border border-dashed px-1.5 py-0.5 text-2xs leading-4",
             taken
-              ? "border-warning-border bg-warning-surface text-warning-ink line-through"
+              ? "border-warning-border bg-warning-surface text-warning-ink"
               : "border-brand bg-selected text-brand-text"
           )}
           data-offer={slot.label}

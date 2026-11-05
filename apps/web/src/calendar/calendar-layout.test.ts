@@ -150,7 +150,7 @@ describe("timedBlocks", () => {
     expect(block?.top).toBe(90 / 1440);
     expect(block?.height).toBe(45 / 1440);
   });
-  test("gives short events room for a title and time, longer ones more title lines", () => {
+  test("draws events at their real length and picks a shape to fit", () => {
     const [quick, hour] = timedBlocks(
       [
         timed("Quick chat", "2026-10-29T21:00:00Z", "2026-10-29T21:15:00Z"),
@@ -159,8 +159,42 @@ describe("timedBlocks", () => {
       THURSDAY,
       LONDON
     );
-    expect(quick).toMatchObject({ height: 30 / 1440, titleLines: 1 });
-    expect(hour).toMatchObject({ height: 1 / 24, titleLines: 3 });
+    expect(quick).toMatchObject({
+      height: 15 / 1440,
+      shape: { density: "line", small: false },
+    });
+    expect(hour).toMatchObject({
+      height: 1 / 24,
+      shape: { density: "stack", titleLines: 4 },
+    });
+  });
+  test("captions a bar only when the space below it is free", () => {
+    const [clear] = timedBlocks(
+      [timed("Check", "2026-10-29T09:00:00Z", "2026-10-29T09:05:00Z")],
+      THURSDAY,
+      LONDON
+    );
+    const [crowded] = timedBlocks(
+      [
+        timed("Check", "2026-10-29T09:00:00Z", "2026-10-29T09:05:00Z"),
+        timed("Next", "2026-10-29T09:05:00Z", "2026-10-29T09:30:00Z"),
+      ],
+      THURSDAY,
+      LONDON
+    );
+    expect(clear?.caption).toBe(true);
+    expect(crowded?.caption).toBe(false);
+  });
+  test("short events no longer take a lane from what follows them", () => {
+    const blocks = timedBlocks(
+      [
+        timed("First", "2026-10-29T09:00:00Z", "2026-10-29T09:15:00Z"),
+        timed("Second", "2026-10-29T09:15:00Z", "2026-10-29T09:30:00Z"),
+      ],
+      THURSDAY,
+      LONDON
+    );
+    expect(blocks.map(({ lanes }) => lanes)).toEqual([1, 1]);
   });
   test("splits overlapping events into side-by-side lanes", () => {
     const blocks = timedBlocks(

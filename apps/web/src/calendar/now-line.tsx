@@ -25,7 +25,7 @@ export function NowLine({
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 z-10 h-px bg-brand"
+      className="pointer-events-none absolute inset-x-0 z-10 h-px bg-brand ring-1 ring-panel"
       data-now-line
       style={{ top: `${top * 100}%` }}
     >

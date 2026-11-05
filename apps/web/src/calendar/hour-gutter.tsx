@@ -1,4 +1,4 @@
-import { DAY_HEIGHT, HOUR_HEIGHT, HOURS } from "@/calendar/calendar-layout";
+import { DAY_HEIGHT, HOUR_HEIGHT, HOURS } from "@/calendar/calendar-scale";
 
 export function HourGutter() {
   return (
