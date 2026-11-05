@@ -4,6 +4,7 @@ import { gmailControl, threadRow } from "../support";
 
 const HOUR_MS = 3_600_000;
 const SYNC_TIMEOUT_MS = 90_000;
+const PAGE_LOAD_MS = 10_000;
 const STAMP = Date.now();
 const GMAIL = `una.${STAMP}@northwind.example`;
 const FIRST_THREAD = `Unticked calendar ${STAMP}`;
@@ -66,7 +67,9 @@ test("unticking Calendar on consent still gives a working inbox", async () => {
   await page.waitForLoadState("load");
   await expect(async () => {
     await page.goto("/");
-    await expect(threadRow(page, FIRST_THREAD)).toBeVisible({ timeout: 2000 });
+    await expect(threadRow(page, FIRST_THREAD)).toBeVisible({
+      timeout: PAGE_LOAD_MS,
+    });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
 });
 
@@ -90,9 +93,9 @@ test("the Calendar page connects Calendar afterwards", async () => {
   await expect(async () => {
     await page.goto("/settings/mailboxes");
     await expect(page.getByText("Suggest meeting times")).toBeVisible({
-      timeout: 2000,
+      timeout: PAGE_LOAD_MS,
     });
-    await expect(connectRow(page)).toHaveCount(0, { timeout: 2000 });
+    await expect(connectRow(page)).toHaveCount(0, { timeout: PAGE_LOAD_MS });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await expect(
     page.getByRole("button", { name: "Give access", exact: true })

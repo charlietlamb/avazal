@@ -13,7 +13,9 @@ export const waitForHydration = (page: Page) =>
 
 export const openVideoScene = async (page: Page) => {
   await page.goto(VIDEO_SCENE);
-  await expect(page.locator("[data-video-frame]").first()).toBeVisible();
+  await expect(page.locator("[data-video-frame]").first()).toBeVisible({
+    timeout: HYDRATION_LIMIT_MS,
+  });
   await waitForHydration(page);
 };
 

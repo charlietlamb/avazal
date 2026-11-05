@@ -4,6 +4,7 @@ import { gmailControl, toasts } from "../support";
 const DOMAIN = "postmaster.example";
 const atMailHome = (url: URL) => url.pathname === "/";
 const HEALTH_URL = /\/settings\/sending-health$/;
+const HEALTH_PATH = /\/settings\/sending-health(\?|$)/;
 const DAY_MS = 86_400_000;
 
 test.describe.configure({ mode: "serial" });
@@ -20,6 +21,16 @@ const postmasterCard = () =>
 
 const postmasterItem = () =>
   postmasterGroup().locator("[data-health-item=postmaster]");
+
+const giveAccess = async () => {
+  const returned = page.waitForEvent("framenavigated", {
+    predicate: (frame) =>
+      frame === page.mainFrame() && HEALTH_PATH.test(frame.url()),
+  });
+  await postmasterCard().getByRole("button", { name: "Give access" }).click();
+  await returned;
+  await page.waitForURL(HEALTH_URL);
+};
 
 test.beforeAll(async ({ browser }) => {
   const baseURL = test.info().project.use.baseURL;
@@ -65,8 +76,7 @@ test("Sending health offers Postmaster access for a connected Gmail domain", asy
 
 test("A refused grant says mail keeps working", async () => {
   await gmailControl("/refuse-consent", {});
-  await postmasterCard().getByRole("button", { name: "Give access" }).click();
-  await page.waitForURL(HEALTH_URL);
+  await giveAccess();
   await expect(toasts(page).first()).toContainText(
     "Postmaster access wasn't granted"
   );
@@ -77,8 +87,7 @@ test("A refused grant says mail keeps working", async () => {
 
 test("Picking another Google account changes nothing", async () => {
   await gmailControl("/consent-as", { email: "intruder@other.example" });
-  await postmasterCard().getByRole("button", { name: "Give access" }).click();
-  await page.waitForURL(HEALTH_URL);
+  await giveAccess();
   await expect(
     toasts(page).filter({ hasText: "That's a different Google account" })
   ).toBeVisible();
@@ -88,8 +97,7 @@ test("Picking another Google account changes nothing", async () => {
 });
 
 test("Granting access, then setting up, shows the TXT record and loads Gmail's data", async () => {
-  await postmasterCard().getByRole("button", { name: "Give access" }).click();
-  await page.waitForURL(HEALTH_URL);
+  await giveAccess();
   await expect(postmasterCard()).toContainText(
     "Add this domain to Postmaster Tools"
   );

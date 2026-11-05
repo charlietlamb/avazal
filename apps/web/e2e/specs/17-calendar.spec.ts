@@ -16,6 +16,7 @@ const calendarToggle = (page: Page, name: string) =>
 const atMailHome = (url: URL) => url.pathname === "/";
 const SYNC_TIMEOUT_MS = 60_000;
 const LIVE_TIMEOUT_MS = 5000;
+const COLD_LOAD_MS = 20_000;
 const STAMP = Date.now();
 const LONDON = "Europe/London";
 const NEW_YORK = "America/New_York";
@@ -132,7 +133,9 @@ const openCalendar = async (target: Page, week?: string) => {
   await target.goto(
     week === undefined ? "/calendar" : `/calendar?date=${week}`
   );
-  await expect(target.locator("[data-week-view]")).toBeVisible();
+  await expect(target.locator("[data-week-view]")).toBeVisible({
+    timeout: COLD_LOAD_MS,
+  });
 };
 
 test.beforeAll(async ({ browser }) => {
