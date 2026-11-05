@@ -1,15 +1,7 @@
 import { type ContactDetail, ContactId } from "@avazal/schema/contacts";
 import { Button } from "@avazal/ui/components/button";
-import { Kbd } from "@avazal/ui/components/kbd";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@avazal/ui/components/ui/sheet";
+import { SidePanel } from "@avazal/ui/components/side-panel";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MailLink } from "@/components/mail/mail-link";
@@ -46,43 +38,18 @@ export function ContactCard({
   readonly onClose: () => void;
 }) {
   return (
-    <Sheet
-      onOpenChange={(next) => {
-        if (!next) {
-          onClose();
-        }
-      }}
-      open={contactId !== null}
-    >
-      <SheetContent
-        className={cn(
-          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-90 sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
-          SCRIM_BACKDROP
-        )}
-        showCloseButton={false}
-        side="right"
-      >
-        <header className="flex h-12 shrink-0 items-center justify-between border-border border-b pr-3 pl-5">
-          <SheetTitle className="font-medium text-ink text-label leading-4">
-            Contact
-          </SheetTitle>
-          <button
-            aria-label="Close contact"
-            className="rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            onClick={onClose}
-            type="button"
-          >
-            <Kbd>esc</Kbd>
-          </button>
-        </header>
-        <SheetDescription className="sr-only">
-          What you know about this person
-        </SheetDescription>
-        {contactId ? (
-          <ContactCardBody contactId={contactId} onClose={onClose} />
-        ) : null}
-      </SheetContent>
-    </Sheet>
+    <SidePanel onClose={onClose} open={contactId !== null}>
+      <SidePanel.Header>
+        <SidePanel.Title>Contact</SidePanel.Title>
+        <SidePanel.Close label="Close contact" />
+      </SidePanel.Header>
+      <SidePanel.Description>
+        What you know about this person
+      </SidePanel.Description>
+      {contactId ? (
+        <ContactCardBody contactId={contactId} onClose={onClose} />
+      ) : null}
+    </SidePanel>
   );
 }
 

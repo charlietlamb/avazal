@@ -1,12 +1,4 @@
-import { Kbd } from "@avazal/ui/components/kbd";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@avazal/ui/components/ui/sheet";
-import { SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
+import { SidePanel } from "@avazal/ui/components/side-panel";
 import { useRef } from "react";
 import { ShortcutsGroup } from "@/components/mail/shortcuts-group";
 import { useMailUiDispatch, useMailUiSelect } from "@/mail/use-mail-ui";
@@ -19,49 +11,23 @@ export function ShortcutsSheet() {
   const list = useRef<HTMLDivElement>(null);
   const close = () => dispatch({ type: "overlay", overlay: "none" });
   return (
-    <Sheet
-      onOpenChange={(next) => {
-        if (!next) {
-          close();
-        }
-      }}
-      open={open}
-    >
-      <SheetContent
-        className={cn(
-          "gap-0 border-0 bg-raised shadow-menu motion-reduce:transition-opacity sm:data-[side=right]:w-90 sm:data-[side=right]:rounded-panel sm:data-[side=right]:border-0",
-          SCRIM_BACKDROP
-        )}
-        initialFocus={list}
-        showCloseButton={false}
-        side="right"
+    <SidePanel initialFocus={list} onClose={close} open={open}>
+      <SidePanel.Header>
+        <SidePanel.Title>Keyboard shortcuts</SidePanel.Title>
+        <SidePanel.Close label="Close shortcuts" />
+      </SidePanel.Header>
+      <SidePanel.Description>
+        Every keyboard shortcut in mail, grouped by where it works
+      </SidePanel.Description>
+      <div
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3 outline-none"
+        ref={list}
+        tabIndex={-1}
       >
-        <header className="flex h-12 shrink-0 items-center justify-between border-border border-b pr-3 pl-5">
-          <SheetTitle className="font-medium text-ink text-label leading-4">
-            Keyboard shortcuts
-          </SheetTitle>
-          <button
-            aria-label="Close shortcuts"
-            className="rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            onClick={close}
-            type="button"
-          >
-            <Kbd>esc</Kbd>
-          </button>
-        </header>
-        <SheetDescription className="sr-only">
-          Every keyboard shortcut in mail, grouped by where it works
-        </SheetDescription>
-        <div
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3 outline-none"
-          ref={list}
-          tabIndex={-1}
-        >
-          {GROUPS.map((group) => (
-            <ShortcutsGroup group={group} key={group} />
-          ))}
-        </div>
-      </SheetContent>
-    </Sheet>
+        {GROUPS.map((group) => (
+          <ShortcutsGroup group={group} key={group} />
+        ))}
+      </div>
+    </SidePanel>
   );
 }

@@ -1,50 +1,18 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";
-import { Window } from "happy-dom";
+import { installDom } from "@avazal/ui/lib/test-dom";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-const window = new Window();
-const globals = [
-  "window",
-  "document",
-  "HTMLElement",
-  "Element",
-  "KeyboardEvent",
-  "IS_REACT_ACT_ENVIRONMENT",
-] as const;
-const installed = [
-  window,
-  window.document,
-  window.HTMLElement,
-  window.Element,
-  window.KeyboardEvent,
-  true,
-];
-const previous = globals.map((name) =>
-  Object.getOwnPropertyDescriptor(globalThis, name)
-);
+let dom: ReturnType<typeof installDom>;
+let window: ReturnType<typeof installDom>["window"];
 
 beforeAll(() => {
-  for (const [index, name] of globals.entries()) {
-    Object.defineProperty(globalThis, name, {
-      configurable: true,
-      value: installed[index],
-    });
-  }
+  dom = installDom();
+  window = dom.window;
 });
 
-afterAll(async () => {
-  for (const [index, name] of globals.entries()) {
-    const descriptor = previous[index];
-    if (descriptor === undefined) {
-      Reflect.deleteProperty(globalThis, name);
-    } else {
-      Object.defineProperty(globalThis, name, descriptor);
-    }
-  }
-  await window.happyDOM.abort();
-});
+afterAll(() => dom.restore());
 
 interface Modifiers {
   readonly altKey?: boolean;

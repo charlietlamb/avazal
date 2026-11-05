@@ -399,7 +399,7 @@ Read-only people (the participants line, message headers, member rows) follow op
 
 The sidebar's People section is described under App shell. Clicking an avatar there opens the contact card.
 
-The contact card (`apps/web/src/contacts/contact-card.tsx`) is a 360px right sheet styled like the shortcuts sheet: a 48px header, a 40px avatar beside the name, "Title · Company" and the address, then 13px fact lines (reply speed, last met, next meeting), `line` Pin and `quiet` Hide buttons at `mail-sm`, and 30px recent-thread rows that open the thread. While loading it renders placeholder data inside `SkeletonScope`.
+Right side panels use `SidePanel` (`packages/ui/src/components/side-panel.tsx`, parts in `components/side-panel/`): `SidePanel` (`open`, `onClose`, `initialFocus`) is the 360px `raised` right sheet with `shadow-menu`, `rounded-panel` and the scrim backdrop; `SidePanel.Header` is the 48px `border` header, `SidePanel.Title` the 13px medium `ink` title, `SidePanel.Close label` the `<Kbd>esc</Kbd>` close button and `SidePanel.Description` the screen-reader description. `SheetContent` draws no close button of its own. The contact card (`apps/web/src/contacts/contact-card.tsx`) and the shortcuts sheet are side panels. The contact card has a 40px avatar beside the name, "Title · Company" and the address, then 13px fact lines (reply speed, last met, next meeting), `line` Pin and `quiet` Hide buttons at `mail-sm`, and 30px recent-thread rows that open the thread. While loading it renders placeholder data inside `SkeletonScope`.
 
 ### Record strip
 
