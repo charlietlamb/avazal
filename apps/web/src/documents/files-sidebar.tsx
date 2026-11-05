@@ -1,5 +1,5 @@
 import type { DocumentId, FileNode } from "@avazal/schema/documents";
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { SearchField } from "@avazal/ui/components/search-field";
 import {
   FolderPlusIcon,
@@ -40,24 +40,22 @@ export function FilesSidebar({
         <div className="flex h-7 shrink-0 items-center justify-between pr-1.5 pl-2.5">
           <h1 className="font-semibold text-ink text-label">Files</h1>
           <div className="flex items-center gap-0.5">
-            <Button
+            <IconButton
               aria-label="New folder"
               className={SIDEBAR_ICON_BUTTON}
+              look="bare-xs"
               onClick={() => onCreate("folder")}
-              size="icon-xs"
-              variant="bare"
             >
               <FolderPlusIcon />
-            </Button>
-            <Button
+            </IconButton>
+            <IconButton
               aria-label="New document"
               className={SIDEBAR_ICON_BUTTON}
+              look="bare-xs"
               onClick={() => onCreate("file")}
-              size="icon-xs"
-              variant="bare"
             >
               <PlusIcon />
-            </Button>
+            </IconButton>
           </div>
         </div>
         <form.Field name="search">

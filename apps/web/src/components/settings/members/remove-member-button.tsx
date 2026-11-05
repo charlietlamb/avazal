@@ -1,5 +1,5 @@
-import { Button } from "@avazal/ui/components/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
@@ -13,14 +13,13 @@ export function RemoveMemberButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
+      <IconButton
         aria-label={`Remove ${name}`}
+        look="mail"
         onClick={() => setOpen(true)}
-        size="mail-icon"
-        variant="ghost"
       >
         <XIcon />
-      </Button>
+      </IconButton>
       <ConfirmDialog
         confirmLabel="Remove"
         description={`${name} loses access to this workspace. Their own connected mailboxes stay with them.`}

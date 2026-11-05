@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useMailUiDispatch } from "@/mail/use-mail-ui";
@@ -21,15 +21,14 @@ export function ReaderSidePane({
         <h2 className="flex h-6 items-center rounded-item bg-selected px-2 font-medium text-ink text-xs leading-4">
           {label}
         </h2>
-        <Button
+        <IconButton
           aria-label="Close side pane"
           className="ml-auto size-6 text-icon"
+          look="mail"
           onClick={() => dispatch({ type: "togglePane" })}
-          size="mail-icon"
-          variant="ghost"
         >
           <XIcon />
-        </Button>
+        </IconButton>
       </div>
       {children}
     </aside>

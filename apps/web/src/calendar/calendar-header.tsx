@@ -1,6 +1,7 @@
 import type { LocalDate } from "@avazal/schema/zoned-time";
 import { Button } from "@avazal/ui/components/button";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -43,24 +44,22 @@ export function CalendarHeader({
         Today
       </Button>
       <span className="flex gap-0.5">
-        <Button
+        <IconButton
           aria-label={`Previous ${unit}`}
           className="text-icon"
+          look="mail"
           onClick={() => onPlace({ view, date: stepDate(view, date, -1) })}
-          size="mail-icon"
-          variant="ghost"
         >
           <CaretLeftIcon />
-        </Button>
-        <Button
+        </IconButton>
+        <IconButton
           aria-label={`Next ${unit}`}
           className="text-icon"
+          look="mail"
           onClick={() => onPlace({ view, date: stepDate(view, date, 1) })}
-          size="mail-icon"
-          variant="ghost"
         >
           <CaretRightIcon />
-        </Button>
+        </IconButton>
       </span>
       <HeaderBar.Title
         className="ml-1 whitespace-nowrap tabular-nums"

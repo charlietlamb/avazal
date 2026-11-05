@@ -3,7 +3,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { MODAL, OVERLAY } from "@avazal/ui/lib/popup"
 import { cn } from "@avazal/ui/lib/utils"
-import { Button } from "@avazal/ui/components/button"
+import { IconButton } from "@avazal/ui/components/icon-button"
 import { XIcon } from "@phosphor-icons/react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -55,16 +55,15 @@ function DialogContent({
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
-              <Button
-                variant="ghost"
+              <IconButton
+                aria-label="Close"
                 className="absolute top-2 right-2"
-                size="icon-sm"
+                look="ghost"
               />
             }
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import {
   Tooltip,
   TooltipContent,
@@ -6,10 +6,7 @@ import {
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import type { DocumentMode } from "@/documents/document-editors";
-import {
-  CANVAS_ACTIONS,
-  HEADER_ICON_BUTTON,
-} from "@/documents/document-header-actions";
+import { CANVAS_ACTIONS } from "@/documents/document-header-actions";
 import { preloadSourceEditor } from "@/documents/editor-preload";
 
 export function DocumentModeSwitch({
@@ -25,15 +22,14 @@ export function DocumentModeSwitch({
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button
+          <IconButton
             aria-label={label}
             aria-pressed={source}
-            className={cn(HEADER_ICON_BUTTON, source && "bg-alpha-4 text-ink")}
+            className={cn(source && "bg-alpha-4 text-ink")}
+            look="header"
             onClick={() => onMode(source ? "edit" : "markdown")}
             onFocus={preloadSourceEditor}
             onPointerEnter={preloadSourceEditor}
-            size="icon-sm"
-            variant="bare"
           />
         }
       >

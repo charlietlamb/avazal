@@ -1,11 +1,9 @@
 import type { Weekday, WeeklyRange } from "@avazal/schema/scheduling";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import {
-  RowIconButton,
-  RowIconSlot,
-} from "@/components/settings/scheduling/row-icon-button";
+import { RowIconSlot } from "@/components/settings/scheduling/row-icon-slot";
 import { TimeInput } from "@/components/settings/scheduling/time-input";
 import {
   addRange,
@@ -84,9 +82,14 @@ function RangeLine({
         {problem}
       </span>
       {add}
-      <RowIconButton label={`Remove ${label}`} onClick={onRemove}>
+      <IconButton
+        aria-label={`Remove ${label}`}
+        look="row"
+        onClick={onRemove}
+        type="button"
+      >
         <XIcon className="size-3" />
-      </RowIconButton>
+      </IconButton>
     </div>
   );
 }
@@ -109,12 +112,16 @@ export function DayRow({
   const today = rangesOn(ranges, day);
   const label = DAY_LABELS[day];
   const add = (
-    <RowIconButton
-      label={today.length === 0 ? `Add ${label} ${noun}` : `Split ${label}`}
+    <IconButton
+      aria-label={
+        today.length === 0 ? `Add ${label} ${noun}` : `Split ${label}`
+      }
+      look="row"
       onClick={() => onChange(addRange(ranges, day))}
+      type="button"
     >
       <PlusIcon className="size-3.5" />
-    </RowIconButton>
+    </IconButton>
   );
   if (today.length === 0) {
     return (

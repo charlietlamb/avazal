@@ -1,4 +1,4 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { PaperclipIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 
@@ -10,14 +10,13 @@ export function AttachButton({
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button
+      <IconButton
         aria-label="Attach files"
+        look="mail-quiet"
         onClick={() => input.current?.click()}
-        size="mail-icon"
-        variant="quiet"
       >
         <PaperclipIcon />
-      </Button>
+      </IconButton>
       <input
         className="hidden"
         multiple

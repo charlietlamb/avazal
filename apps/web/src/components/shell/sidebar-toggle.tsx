@@ -1,18 +1,17 @@
-import { Button } from "@avazal/ui/components/button";
+import { IconButton } from "@avazal/ui/components/icon-button";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import { SidebarGlyph } from "@/components/tabs/tab-icons";
 
 export function SidebarToggle() {
   const { open, toggleSidebar } = useSidebar();
   return (
-    <Button
+    <IconButton
       aria-label="Toggle sidebar"
       aria-pressed={open}
+      look="titlebar"
       onClick={toggleSidebar}
-      size="icon-sm"
-      variant="titlebar"
     >
       <SidebarGlyph className="size-3.75" />
-    </Button>
+    </IconButton>
   );
 }
