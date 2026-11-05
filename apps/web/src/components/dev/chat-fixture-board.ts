@@ -8,11 +8,7 @@ import type {
   Conversation,
   Member,
 } from "@avazal/schema/chat";
-import type {
-  SidebarRow,
-  ThreadPage,
-  WorkspaceConnection,
-} from "@avazal/schema/chat-api";
+import type { SidebarRow, ThreadPage } from "@avazal/schema/chat-api";
 import {
   ChatAccountId,
   ChatWorkspaceId,
@@ -21,6 +17,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { FIXTURE_TABS } from "@/components/dev/chat-surface-tabs";
 
 export const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");

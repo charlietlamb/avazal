@@ -1,4 +1,4 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { ConnectWorkspaceTitle } from "@/components/chat/connect-workspace-title";
 import { WorkspaceMenu } from "@/components/chat/workspace-menu";
 

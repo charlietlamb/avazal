@@ -8,12 +8,12 @@ import type {
   ActivityPage,
   ConversationDetail,
   MessagePage,
-  WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets } from "@avazal/schema/chat-rich-text";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { type ChatData, slot } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";

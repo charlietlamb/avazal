@@ -1,5 +1,4 @@
 import type { HistoryDays, ImportMode } from "@avazal/schema/chat";
-import { ChatDisconnected } from "@avazal/schema/chat-api";
 import type {
   ChatAccountId,
   ChatWorkspaceId,
@@ -11,6 +10,7 @@ import {
   SidebarImported,
   SidebarSection,
 } from "@avazal/schema/chat-sidebar-sections";
+import { ChatDisconnected } from "@avazal/schema/chat-workspaces-api";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/chat-http";
 import { jsonBody, request, requestJson } from "@/lib/api";

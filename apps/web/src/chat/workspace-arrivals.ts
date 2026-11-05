@@ -1,4 +1,4 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { clearConnectPending, connectPending } from "@/chat/connect-pending";
 import { refreshSlackImport, signInToSlack } from "@/chat/slack-sign-in";
 import { forgetUnavailableWorkspaceTabs } from "@/tabs/tab-store";

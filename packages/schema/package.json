@@ -53,6 +53,7 @@
     "./chat-operations": "./src/chat-operations.ts",
     "./chat-operation-result": "./src/chat-operation-result.ts",
     "./chat-api": "./src/chat-api.ts",
+    "./chat-workspaces-api": "./src/chat-workspaces-api.ts",
     "./chat-channels-api": "./src/chat-channels-api.ts",
     "./chat-search-api": "./src/chat-search-api.ts",
     "./chat-saved": "./src/chat-saved.ts",

@@ -1,6 +1,7 @@
-import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { conversationTitle } from "@/chat/chat-directory";
 import { sidebarGroups } from "@/chat/sidebar-groups";
 import { useChatPreferences } from "@/chat/use-chat-preferences";

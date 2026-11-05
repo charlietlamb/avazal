@@ -1,4 +1,4 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { useShortcut } from "@avazal/ui/hooks/use-shortcut";

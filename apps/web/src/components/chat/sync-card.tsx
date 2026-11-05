@@ -1,4 +1,5 @@
-import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { List } from "@avazal/ui/components/list";
 import { Tabs } from "@avazal/ui/components/tabs";

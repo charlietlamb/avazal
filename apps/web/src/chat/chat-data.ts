@@ -7,9 +7,9 @@ import type {
   SidebarPage,
   ThreadPage,
   ThreadsPage,
-  WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import type { OlderMessages } from "@/chat/use-older-messages";
 
 export interface Slot<T> {

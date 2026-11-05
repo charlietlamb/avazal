@@ -9,8 +9,8 @@ import {
   type ChatProviderShape,
   ChatProviders,
 } from "@avazal/chat/chat-provider";
-import type { ChatDisconnected } from "@avazal/schema/chat-api";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
+import type { ChatDisconnected } from "@avazal/schema/chat-workspaces-api";
 import { Context, Effect, Layer, Option, type Redacted } from "effect";
 import { ChatTokens } from "./chat-tokens";
 

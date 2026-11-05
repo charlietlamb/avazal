@@ -1,6 +1,6 @@
 import type { Workspace } from "@avazal/schema/chat";
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import {
   DropdownMenu,
   DropdownMenuContent,

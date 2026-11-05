@@ -13,7 +13,6 @@ import type {
   SidebarScope,
   ThreadPage,
   ThreadsPage,
-  WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import {
   type ChatAccountId,
@@ -24,6 +23,7 @@ import {
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";

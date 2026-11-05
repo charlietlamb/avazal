@@ -8,13 +8,13 @@ import {
   ChatPeopleApi,
   ChatReadApi,
   ChatWebhooksApi,
-  ChatWorkspacesApi,
   ChatWriteApi,
   RealtimeApi,
 } from "./chat-api";
 import { ChatChannelsApi } from "./chat-channels-api";
 import { ChatSearchApi } from "./chat-search-api";
 import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
+import { ChatWorkspacesApi } from "./chat-workspaces-api";
 import { ContactsApi } from "./contacts-api";
 import { DocumentsApi } from "./documents-api";
 import { ImagesApi } from "./images-api";

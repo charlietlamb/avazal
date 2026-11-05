@@ -1,4 +1,5 @@
-import type { SidebarRow, WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { useEffect } from "react";
 import { prepareSlackSignIn, signInToSlack } from "@/chat/slack-sign-in";
 import { useSlackSession } from "@/chat/use-slack-session";

@@ -1,5 +1,5 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { desktop } from "@/lib/desktop";
 
 export interface SlackImporter {

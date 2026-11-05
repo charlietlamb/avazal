@@ -7,11 +7,9 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import {
-  ChatAccount,
   ChatEmoji,
   ChatOrg,
   Conversation,
-  HistoryDays,
   Member,
   MemberStatus,
   Presence,
@@ -34,18 +32,7 @@ import {
   FollowedThreadsImported,
   FollowedThreadsSnapshot,
 } from "./chat-followed-threads";
-import {
-  ChatAccountId,
-  ChatProviderId,
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "./chat-ids";
-import {
-  ImportSettings,
-  SetChannelImport,
-  SetImportMode,
-} from "./chat-import-settings";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
 import { ChatMessage } from "./chat-message";
 import {
   ImportPlan,
@@ -85,29 +72,6 @@ export class ChatRejected extends Schema.TaggedError<ChatRejected>()(
   },
   HttpApiSchema.annotations({ status: 422 })
 ) {}
-
-export const SyncProgress = Schema.Struct({
-  conversations: Schema.NonNegativeInt,
-  backfilled: Schema.NonNegativeInt,
-  complete: Schema.NonNegativeInt,
-});
-
-export const WorkspaceConnection = Schema.Struct({
-  workspace: Workspace,
-  account: ChatAccount,
-  sync: Schema.NullOr(SyncProgress),
-});
-export type WorkspaceConnection = typeof WorkspaceConnection.Type;
-
-export const ChatDisconnected = Schema.Struct({
-  providerAccessRevoked: Schema.Boolean,
-});
-export type ChatDisconnected = typeof ChatDisconnected.Type;
-
-export const ChatProviders = Schema.Struct({
-  connectable: Schema.Array(ChatProviderId),
-});
-export type ChatProviders = typeof ChatProviders.Type;
 
 export const SidebarRow = Schema.Struct({
   conversation: Conversation,
@@ -233,108 +197,41 @@ export const ChatEventPage = Schema.Struct({
 export type ChatEventPage = typeof ChatEventPage.Type;
 
 const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
-const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
+
+export const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
 
 export const ChatLink = Schema.Struct({
   url: Schema.String,
   appUrl: Schema.optional(Schema.String),
 });
 export type ChatLink = typeof ChatLink.Type;
+
 const ConversationPath = Schema.Struct({ conversationId: ConversationId });
+
 export const ConversationLinkQuery = Schema.Struct({
   message: Schema.optional(ExternalId),
   thread: Schema.optional(ExternalId),
 });
 export type ConversationLinkQuery = typeof ConversationLinkQuery.Type;
+
 const MessagePath = Schema.Struct({
   conversationId: ConversationId,
   messageId: ExternalId,
 });
+
 const ReactionPath = Schema.Struct({
   ...MessagePath.fields,
   emoji: Schema.String,
 });
+
 const Seq = Schema.NumberFromString.pipe(Schema.int(), Schema.nonNegative());
+
 const MESSAGE_PAGE_MAX = 200;
+
 const MessageLimit = Schema.NumberFromString.pipe(
   Schema.int(),
   Schema.between(1, MESSAGE_PAGE_MAX)
 );
-
-export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
-  .add(
-    HttpApiEndpoint.get("list", "/v1/chat/workspaces").addSuccess(
-      Schema.Array(WorkspaceConnection)
-    )
-  )
-  .add(
-    HttpApiEndpoint.get("providers", "/v1/chat/providers").addSuccess(
-      ChatProviders
-    )
-  )
-  .add(
-    HttpApiEndpoint.post(
-      "reimport",
-      "/v1/chat/workspaces/:workspaceId/reimport"
-    )
-      .setPath(WorkspacePath)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.put(
-      "setHistory",
-      "/v1/chat/workspaces/:workspaceId/history"
-    )
-      .setPath(WorkspacePath)
-      .setPayload(Schema.Struct({ historyDays: HistoryDays }))
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-  )
-  .add(
-    HttpApiEndpoint.get(
-      "importSettings",
-      "/v1/chat/workspaces/:workspaceId/import"
-    )
-      .setPath(WorkspacePath)
-      .addSuccess(ImportSettings)
-      .addError(HttpApiError.NotFound)
-      .addError(HttpApiError.Forbidden)
-  )
-  .add(
-    HttpApiEndpoint.put(
-      "setImportMode",
-      "/v1/chat/workspaces/:workspaceId/import"
-    )
-      .setPath(WorkspacePath)
-      .setPayload(SetImportMode)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-      .addError(HttpApiError.Forbidden)
-  )
-  .add(
-    HttpApiEndpoint.put(
-      "setChannelImport",
-      "/v1/chat/workspaces/:workspaceId/import/:conversationId"
-    )
-      .setPath(
-        Schema.Struct({
-          workspaceId: ChatWorkspaceId,
-          conversationId: ConversationId,
-        })
-      )
-      .setPayload(SetChannelImport)
-      .addSuccess(HttpApiSchema.NoContent)
-      .addError(HttpApiError.NotFound)
-      .addError(HttpApiError.Forbidden)
-  )
-  .add(
-    HttpApiEndpoint.del("disconnect", "/v1/chat/accounts/:accountId")
-      .setPath(Schema.Struct({ accountId: ChatAccountId }))
-      .addSuccess(ChatDisconnected)
-      .addError(HttpApiError.NotFound)
-  )
-  .middleware(Authentication) {}
 
 export class ChatReadApi extends HttpApiGroup.make("chatRead")
   .add(

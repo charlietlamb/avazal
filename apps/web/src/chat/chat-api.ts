@@ -3,20 +3,22 @@ import {
   ActivityPage,
   type ActivityTab,
   ChatEventPage,
-  ChatProviders,
   ConversationDetail,
   MessagePage,
   SidebarPage,
   type SidebarScope,
   ThreadPage,
   ThreadsPage,
-  WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import {
+  ChatProviders,
+  WorkspaceConnection,
+} from "@avazal/schema/chat-workspaces-api";
 import { Schema } from "effect";
 import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
 import { requestJson } from "@/lib/api";

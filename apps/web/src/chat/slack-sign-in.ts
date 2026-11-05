@@ -1,4 +1,4 @@
-import type { WorkspaceConnection } from "@avazal/schema/chat-api";
+import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { fetchProfile } from "@/chat/directory-api";
 import { authClient } from "@/lib/auth-client";
 import { desktop } from "@/lib/desktop";
