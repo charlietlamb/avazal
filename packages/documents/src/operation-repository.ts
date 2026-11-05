@@ -1,29 +1,19 @@
-import { createHash } from "node:crypto";
-import {
-  documentBinding,
-  documentDraft,
-  documentRevision,
-  documentSyncOperation,
-  fileNode,
-} from "@avazal/db/schema";
+import { documentDraft, documentSyncOperation } from "@avazal/db/schema";
 import type { DocumentBodyWrite } from "@avazal/schema/document-sync";
 import {
   DocumentConflict,
   DocumentNotFound,
   type DocumentOperationState,
 } from "@avazal/schema/documents";
+import { and, eq, inArray, ne } from "drizzle-orm";
+import { idempotencyDigest } from "./operation-idempotency";
+import { unknownRetryAt } from "./operation-retry";
+import { dueOperations } from "./operation-schedule";
 import {
-  and,
-  eq,
-  gt,
-  inArray,
-  isNull,
-  lt,
-  ne,
-  notExists,
-  or,
-} from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+  type FinishOptions,
+  matching,
+  settleOperation,
+} from "./operation-settle";
 import {
   activeStates,
   PUBLISH_LEASE_MS,
@@ -31,58 +21,11 @@ import {
 } from "./operation-states";
 import {
   type DocumentDatabase,
-  type DocumentTransaction,
   lockOrganization,
   requireNode,
 } from "./repository";
 import type { OperationRow, RevisionInsert } from "./sync-repository";
 
-const activeOperation = alias(
-  documentSyncOperation,
-  "active_document_operation"
-);
-
-interface FinishOptions {
-  readonly rebase?: boolean;
-  readonly replaced?: RevisionInsert;
-}
-
-const rebaseLater = async (
-  tx: DocumentTransaction,
-  op: OperationRow,
-  documentId: string,
-  revisionId: string
-) => {
-  await tx
-    .update(documentSyncOperation)
-    .set({ baseRevisionId: revisionId })
-    .where(
-      and(
-        eq(documentSyncOperation.documentId, documentId),
-        eq(documentSyncOperation.actorId, op.actorId),
-        eq(documentSyncOperation.baseRevisionId, op.baseRevisionId),
-        eq(documentSyncOperation.state, "queued"),
-        gt(documentSyncOperation.draftGeneration, op.draftGeneration)
-      )
-    );
-  await tx
-    .update(documentDraft)
-    .set({ baseRevisionId: revisionId })
-    .where(
-      and(
-        eq(documentDraft.documentId, documentId),
-        eq(documentDraft.authorId, op.actorId),
-        eq(documentDraft.baseRevisionId, op.baseRevisionId),
-        gt(documentDraft.generation, op.draftGeneration)
-      )
-    );
-};
-
-const matching = (op: OperationRow) =>
-  and(
-    eq(documentSyncOperation.id, op.id),
-    eq(documentSyncOperation.fence, op.fence)
-  );
 export const makeOperationRepository = (db: DocumentDatabase) => ({
   get: async (id: string) => {
     const [op] = await db
@@ -107,9 +50,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     db.transaction(async (tx) => {
       await lockOrganization(tx, org);
       await requireNode(tx, org, id);
-      const keyDigest = createHash("sha256")
-        .update(JSON.stringify([org, id, actorId, key]))
-        .digest("hex");
+      const keyDigest = idempotencyDigest(org, id, actorId, key);
       const [existing] = await tx
         .select()
         .from(documentSyncOperation)
@@ -224,16 +165,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           state === "unknown" && op.state === "unknown"
             ? op.attempts + 1
             : op.attempts,
-        retryAt:
-          state === "unknown"
-            ? new Date(
-                now.getTime() +
-                  Math.min(
-                    300_000,
-                    30_000 * 2 ** Math.min(Math.max(op.attempts - 1, 0), 4)
-                  )
-              )
-            : null,
+        retryAt: state === "unknown" ? unknownRetryAt(op.attempts, now) : null,
       })
       .where(
         and(matching(op), inArray(documentSyncOperation.state, resumableStates))
@@ -257,95 +189,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     revision: RevisionInsert,
     now: Date,
     outcome: "verified" | "conflict" = "verified",
-    { rebase = true, replaced }: FinishOptions = {}
-  ) =>
-    db.transaction(async (tx) => {
-      await lockOrganization(tx, op.organizationId);
-      const [current] = await tx
-        .select()
-        .from(documentSyncOperation)
-        .where(matching(op));
-      if (!(current && activeStates.includes(current.state))) {
-        return;
-      }
-      const node = await requireNode(tx, op.organizationId, op.documentId);
-      await tx.insert(documentRevision).values(revision);
-      if (replaced) {
-        await tx.insert(documentRevision).values(replaced);
-      }
-      if (outcome === "verified") {
-        if (rebase) {
-          await rebaseLater(tx, op, node.id, revision.id);
-        }
-        await tx
-          .update(fileNode)
-          .set({
-            revisionId: revision.id,
-            version: node.version + 1,
-            updatedAt: now,
-          })
-          .where(eq(fileNode.id, node.id));
-        await tx
-          .update(documentBinding)
-          .set({ baseRevisionId: revision.id, refreshedAt: now })
-          .where(eq(documentBinding.documentId, node.id));
-        await tx
-          .delete(documentDraft)
-          .where(
-            and(
-              eq(documentDraft.documentId, node.id),
-              eq(documentDraft.authorId, op.actorId),
-              eq(documentDraft.generation, op.draftGeneration),
-              eq(documentDraft.revisionId, op.revisionId)
-            )
-          );
-      }
-      await tx
-        .update(documentSyncOperation)
-        .set({
-          state: outcome,
-          leaseUntil: null,
-          updatedAt: now,
-          replacedRevisionId: replaced?.id ?? null,
-        })
-        .where(matching(op));
-    }),
-  due: (now: Date) =>
-    db
-      .select()
-      .from(documentSyncOperation)
-      .where(
-        or(
-          and(
-            eq(documentSyncOperation.state, "queued"),
-            notExists(
-              db
-                .select({ id: activeOperation.id })
-                .from(activeOperation)
-                .where(
-                  and(
-                    eq(
-                      activeOperation.documentId,
-                      documentSyncOperation.documentId
-                    ),
-                    inArray(activeOperation.state, activeStates)
-                  )
-                )
-            )
-          ),
-          and(
-            eq(documentSyncOperation.state, "unknown"),
-            or(
-              isNull(documentSyncOperation.retryAt),
-              lt(documentSyncOperation.retryAt, now)
-            )
-          ),
-          and(
-            eq(documentSyncOperation.state, "applying"),
-            lt(documentSyncOperation.leaseUntil, now)
-          )
-        )
-      )
-      .orderBy(documentSyncOperation.updatedAt, documentSyncOperation.id)
-      .limit(100),
+    options: FinishOptions = {}
+  ) => settleOperation(db, op, revision, now, outcome, options),
+  due: (now: Date) => dueOperations(db, now),
 });
