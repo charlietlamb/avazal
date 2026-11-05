@@ -1,7 +1,8 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
+import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import { closeChannelDialog } from "@/chat/channel-dialogs";
 import {
   FIELD,
@@ -9,6 +10,7 @@ import {
   FIELD_LABEL,
 } from "@/components/chat/channels/field-styles";
 import { ChatDialog } from "@/components/chat/chat-dialog";
+import { sectionNameReady } from "@/components/chat/section-name-ready";
 
 const NAME_MAX = 80;
 
@@ -23,16 +25,22 @@ export function SectionNameDialog({
   readonly onSave: (name: string) => Promise<unknown>;
   readonly title: string;
 }) {
-  const [name, setName] = useState(initial);
   const save = useMutation({
     mutationFn: onSave,
     onSuccess: closeChannelDialog,
   });
-  const trimmed = name.trim();
+  const form = useAppForm({
+    defaultValues: { name: initial },
+    onSubmit: ({ value }) => {
+      if (!sectionNameReady(value.name, initial) || save.isPending) {
+        return;
+      }
+      return save.mutateAsync(value.name.trim()).catch(() => undefined);
+    },
+  });
+  const name = useStore(form.store, (state) => state.values.name);
   const submit = () => {
-    if (trimmed !== "" && trimmed !== initial && !save.isPending) {
-      save.mutate(trimmed);
-    }
+    form.handleSubmit().catch(() => undefined);
   };
   return (
     <ChatDialog
@@ -55,19 +63,23 @@ export function SectionNameDialog({
             Name
           </label>
           <div className={cn(FIELD, "flex h-8 items-center px-2.5")}>
-            <input
-              autoFocus
-              className={FIELD_INPUT}
-              id="section-name"
-              maxLength={NAME_MAX}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Projects"
-              value={name}
-            />
+            <form.Field name="name">
+              {(field) => (
+                <input
+                  autoFocus
+                  className={FIELD_INPUT}
+                  id="section-name"
+                  maxLength={NAME_MAX}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder="e.g. Projects"
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
           </div>
         </div>
         <DialogFooter
-          disabled={trimmed === "" || trimmed === initial}
+          disabled={!sectionNameReady(name, initial)}
           label={confirmLabel}
           onCancel={closeChannelDialog}
           onConfirm={submit}
