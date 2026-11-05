@@ -119,7 +119,7 @@ Each suspect, checked against the code and the benchmark (numbers in §4):
 | Renderer timer throttling when hidden | **Not reproducible on Linux/xvfb.** Hidden and minimized windows measured the same as unfocused. macOS adds window occlusion and App Nap, which this machine cannot show. The chat path itself used no timers (`notifyManager` uses `queueMicrotask`), but reminder ticks did. The new path does not run in the renderer at all. |
 | Event stream reconnecting / sleep | **Code finding, not measured.** There was no client silence watchdog and nothing listened for `powerMonitor`. After a real sleep, a half-open socket waits for TCP to give up, possibly minutes. A real sleep can't be simulated here. The new feed reconnects after 15 s without bytes (the server pings every 5 s), and at once on resume or unlock. |
 | Polling instead of push | Chat was push end to end. Reminders polled in the renderer. |
-| Worker off or job delay | The worker runs in the API process in production (`WORKER_ENABLED=true`). Live ingest shares 10 receive loops with every other job type, so a busy worker queues live messages. On the quiet stack, provider to commit is 35–40 ms p50. |
+| Worker off or job delay | **Strong timing evidence on the macOS Devbox: the workspace lock.** Every `ChatStore.apply` takes `SELECT … FOR NO KEY UPDATE` on the workspace row (`chat-store.ts:170`) and holds it for the whole transaction. While a `ChatHistoryStep` backfill ran (15:00:52 to 15:04:37), live DMs took 6.2 to 8.6 s from post to commit. Right after it finished, they took 30 ms. History has its own FIFO group, so the queue isn't the blocker; the row lock is the likely one (not yet traced at the lock level). In production, imports and backfills run all the time, so this is the likeliest server-side cause of multi-second delays. Not changed here (see Follow-ups). |
 | Batching or backoff | 250 ms hint coalescing on `/v1/chat/events` (the old path paid it, the new stream does not). Client reconnect backoff went up to 30 s from 1 s. The new feed starts at 100 ms. |
 
 Stack finding:
@@ -195,7 +195,27 @@ How to read it:
 - "woken" forces a reconnect right before every sample (`powerMonitor` resume), so "after" includes opening a new stream. The old code ignored resume, so its "woken" equals "unfocused".
 - p95 is under 1 s in every scenario, and the benchmark asserts it unless `E2E_NOTIFY_BUDGET=off`.
 
-Not covered in the cloud: a real macOS sleep with a half-open socket, App Nap, and the real notification centre. These need the Devbox or a Mac (see Follow-ups).
+### macOS Devbox (real `Notification`, macOS window occlusion)
+
+- Run: `node scripts/e2e/mac.ts --command "E2E_SERVICES=private E2E_DESKTOP_VISIBLE=1 E2E_SLACK_PORT=3091 E2E_NOTIFY_BUDGET=off … 23-notification-latency.spec.ts"`, 10 samples each.
+- The first three scenarios ran during the history backfill above, so their post → commit hop is about 7 s in both runs. The comparable hop is commit → shown.
+
+| Scenario | Commit → shown, before (p50 / p95) | Commit → shown, after (p50 / p95) | Shown, before → after |
+|---|---|---|---|
+| unfocused | 28 / 294 ms | 21 / 26 ms | 10/10 → 10/10 |
+| hidden | 27 / 268 ms | 18 / 28 ms | 10/10 → 10/10 |
+| minimized | 28 / 168 ms | 16 / 22 ms | 10/10 → 10/10 |
+| woken | 39 / 79 ms | 89 / 109 ms (includes the forced reconnect) | 10/10 → 10/10 |
+| elsewhere (Email screen) | never | 18 / 26 ms; post → shown 52 / 61 ms | 0/10 → 10/10 |
+
+- On macOS the old renderer path had a 170–290 ms p95 tail, against 22–28 ms from main.
+- The large win is still the screens that never notified before.
+
+Not covered:
+- A real macOS sleep with a half-open socket.
+- App Nap on a physical Mac with the app in the background for minutes.
+- The notification centre's own display timing.
+- Real Slack Events API delivery: real Slack can't reach a cloud container, and the real-Slack OAuth step timed out here.
 
 ## 5. Design (built)
 
@@ -269,7 +289,11 @@ Behaviour changes, all deliberate:
 
 ## 8. Follow-ups
 
+- **Workspace lock (server ingest).**
+  - Shorten what holds the workspace row during imports, or move the seq allocation to the end of `ChatStore.apply`, so live messages stop waiting behind history pages.
+  - This needs care: the lock also orders merges. It belongs to the chat sync owner, with a spec showing live latency during a backfill.
+
 - Move the mail needs-reply producer server-side. It is still a renderer diff today because it needs the AI inbox counts per hint.
 - Move the dock badge to main, fed by a server count stream. It still sums renderer caches, so the chat part goes stale off `/chat`.
 - Export Effect spans (no tracer layer exists today), so hop timings come from production traces and not only the benchmark.
-- macOS Devbox and real Slack validation (see the report).
+- Real Slack validation, once the test session's OAuth step works from a cloud session again.
