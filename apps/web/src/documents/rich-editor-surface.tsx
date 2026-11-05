@@ -24,7 +24,7 @@ import { codeHighlightPlugin } from "@/documents/editor-code-highlight";
 import { slackImageHrefAt, slackImageView } from "@/documents/editor-images";
 import { editorInputRules } from "@/documents/editor-input-rules";
 import { editorKeyDown } from "@/documents/editor-keydown";
-import { openLinkAt } from "@/documents/editor-links";
+import { openHref, openLinkAt } from "@/documents/editor-links";
 import {
   configureMarkdown,
   markdownPlugins,
@@ -94,14 +94,8 @@ export function RichEditor({ value, onChange, onReady }: Props) {
   );
   const openObjectLink = openObjectOnClick(useOpenObjectLink());
   const openSlackToken = openSlackTokenOnClick(useOpenSlackToken());
-  const openSlackImage = (event: MouseEvent) => {
-    const href = slackImageHrefAt(event, fileHrefRef.current);
-    if (href === null) {
-      return false;
-    }
-    window.open(href, "_blank", "noopener,noreferrer");
-    return true;
-  };
+  const openSlackImage = (event: MouseEvent) =>
+    openHref(slackImageHrefAt(event, fileHrefRef.current));
   const clickLink = useEffectEvent(
     (event: MouseEvent) =>
       openSlackToken(event) ||

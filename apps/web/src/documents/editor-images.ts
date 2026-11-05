@@ -2,7 +2,11 @@ import { slackFileImageId } from "@avazal/slack/canvas-images";
 import type { NodeViewConstructor } from "@milkdown/kit/prose/view";
 import { retryImageOnError } from "@/chat/image-retry";
 import type { DocumentFileHref } from "@/documents/document-html";
-import { isPlainClick } from "@/lib/plain-click";
+import {
+  closestAt,
+  isPlainClick,
+  type PlainClickEvent,
+} from "@/lib/plain-click";
 
 export const slackImageView =
   (fileHref: () => DocumentFileHref): NodeViewConstructor =>
@@ -24,24 +28,11 @@ export const slackImageView =
     return { dom, destroy: stopRetrying };
   };
 
-interface ImageClick {
-  readonly altKey: boolean;
-  readonly button: number;
-  readonly ctrlKey: boolean;
-  readonly metaKey: boolean;
-  readonly shiftKey: boolean;
-  readonly target: EventTarget | null;
-}
-
 export const slackImageHrefAt = (
-  event: ImageClick,
+  event: PlainClickEvent,
   fileHref: DocumentFileHref
 ): string | null => {
-  const element = event.target as Partial<Element> | null;
-  const image =
-    typeof element?.closest === "function"
-      ? element.closest<HTMLElement>("[data-slack-file]")
-      : null;
+  const image = closestAt<HTMLElement>(event.target, "[data-slack-file]");
   const plain = isPlainClick(event);
   const fileId = image?.dataset.slackFile;
   return plain && fileId !== undefined ? fileHref(fileId, "full") : null;

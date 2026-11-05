@@ -1,4 +1,4 @@
-import { isPlainClick } from "@/lib/plain-click";
+import { closestAt, isPlainClick } from "@/lib/plain-click";
 
 export const PRESS_NAVIGATE = { "data-press-navigate": "" } as const;
 
@@ -13,15 +13,11 @@ const pathOf = ({ pathname, search, hash }: Here) =>
   `${pathname}${search}${hash}`;
 
 export const pressedLink = (event: MouseEvent, here: Here) => {
-  const target = event.target as Partial<Element> | null;
-  if (
-    !isPlainClick(event) ||
-    event.defaultPrevented ||
-    typeof target?.closest !== "function"
-  ) {
+  if (!isPlainClick(event) || event.defaultPrevented) {
     return null;
   }
-  const link = target.closest<HTMLAnchorElement>(
+  const link = closestAt<HTMLAnchorElement>(
+    event.target,
     "a[data-press-navigate][href]"
   );
   if (

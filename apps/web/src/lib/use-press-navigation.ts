@@ -1,5 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { closestAt } from "@/lib/plain-click";
 import { pressedLink } from "@/lib/press-navigation";
 
 export function usePressNavigation() {
@@ -17,8 +18,7 @@ export function usePressNavigation() {
       }
     };
     const click = (event: MouseEvent) => {
-      const target = event.target as Partial<Element> | null;
-      if (pressed !== null && target?.closest?.("a") === pressed) {
+      if (pressed !== null && closestAt(event.target, "a") === pressed) {
         event.preventDefault();
       }
       pressed = null;

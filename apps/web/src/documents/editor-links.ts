@@ -1,3 +1,5 @@
+import { openOutside } from "@/lib/open-outside";
+
 const OPENABLE = /^(?:https?:|mailto:)/i;
 
 const linkHref = (target: EventTarget | null) => {
@@ -6,11 +8,13 @@ const linkHref = (target: EventTarget | null) => {
   return OPENABLE.test(href) ? href : null;
 };
 
-export const openLinkAt = (event: MouseEvent) => {
-  const href = linkHref(event.target);
+export const openHref = (href: string | null) => {
   if (href === null) {
     return false;
   }
-  window.open(href, "_blank", "noopener,noreferrer");
+  openOutside(href);
   return true;
 };
+
+export const openLinkAt = (event: MouseEvent) =>
+  openHref(linkHref(event.target));

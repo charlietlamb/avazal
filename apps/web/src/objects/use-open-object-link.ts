@@ -3,7 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { validateChatSearch } from "@/chat/chat-view";
-import { isPlainClick } from "@/lib/plain-click";
+import { openOutside } from "@/lib/open-outside";
+import {
+  closestAt,
+  isPlainClick,
+  type PlainClickEvent,
+} from "@/lib/plain-click";
 import { withPane } from "@/objects/object-pane-search";
 import { refOf, refQuery } from "@/objects/ref-queries";
 
@@ -14,10 +19,6 @@ export const conversationSearchOf = (summary: SummaryOf<"Conversation">) =>
     message: summary.message,
     thread: summary.thread,
   });
-
-const openOutside = (url: string) => {
-  globalThis.open(url, "_blank", "noopener,noreferrer");
-};
 
 export function useOpenObjectLink() {
   const client = useQueryClient();
@@ -46,23 +47,11 @@ export function useOpenObjectLink() {
   );
 }
 
-interface LinkClick {
-  readonly altKey: boolean;
-  readonly button: number;
-  readonly ctrlKey: boolean;
-  readonly metaKey: boolean;
-  readonly preventDefault: () => void;
-  readonly shiftKey: boolean;
-  readonly target: EventTarget | null;
-}
+type LinkClick = PlainClickEvent & { readonly preventDefault: () => void };
 
 export const openObjectOnClick =
   (open: (url: string) => boolean) => (event: LinkClick) => {
-    const target = event.target as Partial<Element> | null;
-    const link =
-      typeof target?.closest === "function"
-        ? target.closest<HTMLAnchorElement>("a[href]")
-        : null;
+    const link = closestAt<HTMLAnchorElement>(event.target, "a[href]");
     const plain = isPlainClick(event);
     if (link !== null && plain && open(link.href)) {
       event.preventDefault();

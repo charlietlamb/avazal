@@ -1,5 +1,9 @@
 import { readSlackToken, type SlackToken } from "@/documents/slack-tokens";
-import { isPlainClick } from "@/lib/plain-click";
+import {
+  closestAt,
+  isPlainClick,
+  type PlainClickEvent,
+} from "@/lib/plain-click";
 
 export type SlackTokenTarget =
   | { readonly kind: "member"; readonly id: string }
@@ -24,24 +28,10 @@ export const slackTokenLinkData = (
     : { "data-channel-link": target.id };
 };
 
-interface TokenClick {
-  readonly altKey: boolean;
-  readonly button: number;
-  readonly ctrlKey: boolean;
-  readonly metaKey: boolean;
-  readonly preventDefault: () => void;
-  readonly shiftKey: boolean;
-  readonly target: EventTarget | null;
-}
+type TokenClick = PlainClickEvent & { readonly preventDefault: () => void };
 
-const tokenAt = (target: EventTarget | null) => {
-  const element = target as Partial<Element> | null;
-  const chip =
-    typeof element?.closest === "function"
-      ? element.closest<HTMLElement>(TOKEN_SELECTOR)
-      : null;
-  return chip?.dataset.slackToken ?? null;
-};
+const tokenAt = (target: EventTarget | null) =>
+  closestAt<HTMLElement>(target, TOKEN_SELECTOR)?.dataset.slackToken ?? null;
 
 export const openSlackTokenOnClick =
   (open: (target: SlackTokenTarget) => boolean) => (event: TokenClick) => {
