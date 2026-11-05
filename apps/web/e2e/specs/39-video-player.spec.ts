@@ -12,6 +12,8 @@ import {
   frameIn,
   openVideoScene,
   play,
+  reveal,
+  scrollPast,
   videoMessage,
   videoState,
   waitForHydration,
@@ -38,6 +40,7 @@ test("posters load no player and no video bytes until pressed", async ({
   });
   await openVideoScene(page);
   const frame = frameIn(videoMessage(page, LANDSCAPE));
+  await reveal(frame);
   await expect(frame.locator("video")).toHaveCount(0);
   await expect(frame.locator("[data-video-duration]")).toHaveText("0:20");
   expect(videoRequests).toEqual([]);
@@ -52,7 +55,7 @@ test("pressing plays in place without moving anything", async ({ page }) => {
   await recordShifts(page);
   await openVideoScene(page);
   const frame = frameIn(videoMessage(page, LANDSCAPE));
-  await frame.scrollIntoViewIfNeeded();
+  await reveal(frame);
   await settle(page);
   await page.evaluate(() => {
     (window as { __shifts?: unknown[] }).__shifts = [];
@@ -157,9 +160,7 @@ test("a playing video pauses once it scrolls fully out of view", async ({
   await openVideoScene(page);
   const frame = frameIn(videoMessage(page, LANDSCAPE));
   await play(frame);
-  await page
-    .locator("[data-message]", { hasText: "All five takes" })
-    .scrollIntoViewIfNeeded();
+  await scrollPast(frame);
   await expect.poll(async () => (await videoState(frame))?.paused).toBe(true);
   const at = (await videoState(frame))?.currentTime ?? 0;
   expect(at).toBeGreaterThan(0.3);
