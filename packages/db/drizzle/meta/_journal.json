@@ -547,6 +547,14 @@
       "when": 1794234709167,
       "tag": "0077_chat_later_source",
       "breakpoints": true
+    },
+
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794234714968,
+      "tag": "0078_chat_drafts_source",
+      "breakpoints": true
     }
   ]
 }

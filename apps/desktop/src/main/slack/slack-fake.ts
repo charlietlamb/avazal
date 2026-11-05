@@ -9,6 +9,7 @@ import type {
   ImportPlanConversation,
   MessageImportBatch,
 } from "@avazal/schema/chat/messages/import";
+import type { SlackDraftsSnapshot } from "@avazal/schema/chat/messages/slack-drafts";
 import type { SlackSavedSnapshot } from "@avazal/schema/chat/messages/slack-saved";
 import type { FollowedThreadsSnapshot } from "@avazal/schema/chat/sidebar/followed-threads";
 import type { SlackSidebarSnapshot } from "@avazal/schema/chat/sidebar/sections";
@@ -54,10 +55,22 @@ export interface FakeSaved {
   readonly type?: string;
 }
 
+export interface FakeDraft {
+  blocks: readonly unknown[];
+  readonly channel: string;
+  deleted: boolean;
+  readonly files?: readonly string[];
+  readonly id: string;
+  readonly scheduled?: number;
+  readonly thread?: string;
+  updated: number;
+}
+
 export type PostOutcome = "posted" | "response_lost" | "refused";
 
 export interface FakeSlackOptions {
   readonly channels: readonly FakeChannel[];
+  readonly drafts?: readonly FakeDraft[];
   readonly enterpriseId?: string;
   readonly followed?: readonly {
     readonly channel: string;
@@ -116,6 +129,96 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
       { ...item },
     ])
   );
+  const drafts = new Map(
+    (options.drafts ?? []).map((draft) => [draft.id, { ...draft }])
+  );
+  let draftClock = 1_800_000_000;
+  let nextDraft = drafts.size;
+  const draftWire = (draft: FakeDraft) => ({
+    id: draft.id,
+    last_updated_ts: `${draft.updated}.000000`,
+    blocks: draft.blocks,
+    file_ids: draft.files ?? [],
+    destinations: [
+      draft.thread === undefined
+        ? { channel_id: draft.channel }
+        : {
+            channel_id: draft.channel,
+            thread_ts: draft.thread,
+            broadcast: false,
+          },
+    ],
+    is_deleted: draft.deleted,
+    is_sent: false,
+    date_scheduled: draft.scheduled ?? 0,
+  });
+  const liveDraftAt = (channel: string, thread: string | undefined) =>
+    [...drafts.values()].find(
+      (draft) =>
+        !draft.deleted &&
+        (draft.scheduled ?? 0) === 0 &&
+        draft.channel === channel &&
+        draft.thread === thread
+    );
+  /* Mirrors Slack as probed: one draft per destination, millisecond conflict stamps, tombstones stay listed. */
+  const draftCreate = (params: Record<string, string>) => {
+    const [destination] = JSON.parse(params.destinations ?? "[]") as {
+      channel_id: string;
+      thread_ts?: string;
+    }[];
+    if (destination === undefined || !channels.has(destination.channel_id)) {
+      return slackError("invalid_channel");
+    }
+    if (liveDraftAt(destination.channel_id, destination.thread_ts)) {
+      return slackError("attached_draft_exists");
+    }
+    nextDraft += 1;
+    draftClock += 1;
+    const draft: FakeDraft = {
+      id: `Dr${nextDraft}`,
+      channel: destination.channel_id,
+      ...(destination.thread_ts === undefined
+        ? {}
+        : { thread: destination.thread_ts }),
+      blocks: JSON.parse(params.blocks ?? "[]"),
+      deleted: false,
+      updated: draftClock,
+    };
+    drafts.set(draft.id, draft);
+    return ok({ draft: draftWire(draft) });
+  };
+  const draftTouch = (params: Record<string, string>, invalid: string) => {
+    const draft = drafts.get(params.draft_id ?? "");
+    if (params.client_last_updated_ts === undefined) {
+      return { error: slackError("invalid_arguments") };
+    }
+    if (draft === undefined || draft.deleted) {
+      return { error: slackError(invalid) };
+    }
+    if (Number(params.client_last_updated_ts) < draft.updated * 1000) {
+      return { error: slackError("draft_has_conflict") };
+    }
+    draftClock += 1;
+    draft.updated = draftClock;
+    return { draft };
+  };
+  const draftUpdate = (params: Record<string, string>) => {
+    const { draft, error } = draftTouch(params, "draft_update_invalid");
+    if (draft === undefined) {
+      return error;
+    }
+    draft.blocks = JSON.parse(params.blocks ?? "[]");
+    return ok({ draft: draftWire(draft) });
+  };
+  const draftDelete = (params: Record<string, string>) => {
+    const { draft, error } = draftTouch(params, "draft_delete_invalid");
+    if (draft === undefined) {
+      return error;
+    }
+    draft.deleted = true;
+    return ok({});
+  };
+
   const threadOf = (params: Record<string, string>) =>
     channels.get(params.channel ?? "")?.threads?.[params.thread_ts ?? ""];
 
@@ -374,6 +477,18 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return ok({});
       case "saved.list":
         return savedList(params);
+      case "drafts.list":
+        return ok({
+          drafts: [...drafts.values()].map(draftWire),
+          files: [],
+          has_more: false,
+        });
+      case "drafts.create":
+        return draftCreate(params);
+      case "drafts.update":
+        return draftUpdate(params);
+      case "drafts.delete":
+        return draftDelete(params);
       case "subscriptions.thread.getTimestamps":
         return ok({
           subscriptions: (options.followed ?? []).map((thread) => ({
@@ -410,6 +525,15 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
     muted,
     subscribed,
     saved,
+    drafts,
+    editDraftElsewhere: (id: string, blocks: readonly unknown[]) => {
+      const draft = drafts.get(id);
+      if (draft !== undefined) {
+        draftClock += 1;
+        draft.updated = draftClock;
+        draft.blocks = blocks;
+      }
+    },
     transport,
     channel: (id: string) => channels.get(id),
     post: (id: string, messageTs: string) => {
@@ -513,6 +637,7 @@ export const makeFakeServer = (options: {
   const threadSnapshots: (typeof FollowedThreadsSnapshot.Encoded)[] = [];
   const sidebarSnapshots: (typeof SlackSidebarSnapshot.Encoded)[] = [];
   const savedSnapshots: SlackSavedSnapshot[] = [];
+  const draftSnapshots: SlackDraftsSnapshot[] = [];
   const layer = Layer.succeed(
     ImportApi,
     ImportApi.of({
@@ -554,6 +679,15 @@ export const makeFakeServer = (options: {
           skipped: 0,
         });
       },
+      importDrafts: (_workspaceId, snapshot) => {
+        draftSnapshots.push(snapshot);
+        return Effect.succeed({
+          saved: snapshot.drafts.length,
+          kept: 0,
+          removed: 0,
+          skipped: 0,
+        });
+      },
       typingSeen: (seen) =>
         Effect.sync(() => {
           typingSeen.push(seen);
@@ -577,6 +711,7 @@ export const makeFakeServer = (options: {
     sidebarSnapshots,
     agentStatusSeen,
     savedSnapshots,
+    draftSnapshots,
     typingSeen,
     layer,
     stored: (id: string) => channels.get(id)?.stored ?? new Set<string>(),

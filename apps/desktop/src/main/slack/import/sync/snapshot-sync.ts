@@ -80,7 +80,10 @@ export class SlackSnapshotSync extends Context.Tag(
   "@avazal/desktop/SlackSnapshotSync"
 )<
   SlackSnapshotSync,
-  { readonly syncNow: Effect.Effect<readonly SnapshotOutcome[]> }
+  {
+    readonly sync: (task: string) => Effect.Effect<readonly SnapshotOutcome[]>;
+    readonly syncNow: Effect.Effect<readonly SnapshotOutcome[]>;
+  }
 >() {}
 
 const coalesced = <A>(run: Effect.Effect<A>) =>
@@ -123,7 +126,7 @@ export const slackSnapshotSyncLayer = (tasks: readonly SnapshotTask[]) =>
               Effect.forEach(list, task.run)
             ).pipe(Effect.provide(context))
           ),
-          (run) => ({ every: task.every, run })
+          (run) => ({ name: task.name, every: task.every, run })
         )
       );
       yield* Effect.forEach(
@@ -142,6 +145,14 @@ export const slackSnapshotSyncLayer = (tasks: readonly SnapshotTask[]) =>
         { discard: true }
       );
       return SlackSnapshotSync.of({
+        sync: (task) =>
+          Effect.forEach(
+            runners.filter((runner) => runner.name === task),
+            ({ run }) => run
+          ).pipe(
+            Effect.map((outcomes) => outcomes.flat()),
+            Effect.withSpan("SlackSnapshotSync.sync", { attributes: { task } })
+          ),
         syncNow: Effect.forEach(runners, ({ run }) => run, {
           concurrency: "unbounded",
         }).pipe(

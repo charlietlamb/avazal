@@ -71,9 +71,15 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
     )
   );
   let syncs = 0;
+  const taskSyncs: string[] = [];
   const snapshots = Layer.succeed(
     SlackSnapshotSync,
     SlackSnapshotSync.of({
+      sync: (task) =>
+        Effect.sync(() => {
+          taskSyncs.push(task);
+          return [];
+        }),
       syncNow: Effect.sync(() => {
         syncs += 1;
         return [];
@@ -94,7 +100,7 @@ const setup = (options: { readonly signedOut?: boolean } = {}) => {
         Logger.withMinimumLogLevel(LogLevel.Error)
       )
     );
-  return { slack, server, gateway, run, syncs: () => syncs };
+  return { slack, server, gateway, run, syncs: () => syncs, taskSyncs };
 };
 
 const settle = TestClock.adjust(Duration.millis(10));
@@ -315,5 +321,19 @@ describe("slack live connection", () => {
       })
     );
     expect(syncs()).toBe(5);
+  });
+
+  test("draft changes from Slack refresh only the drafts snapshot", async () => {
+    const { gateway, run, syncs, taskSyncs } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({ type: "draft_create", draft: {} });
+        yield* gateway.push({ type: "draft_update", draft: {} });
+        yield* gateway.push({ type: "draft_delete", draft_id: "Dr1" });
+        yield* settle;
+      })
+    );
+    expect([syncs(), taskSyncs]).toEqual([0, ["drafts", "drafts", "drafts"]]);
   });
 });

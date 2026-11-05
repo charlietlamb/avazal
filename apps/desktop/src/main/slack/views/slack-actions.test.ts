@@ -44,9 +44,15 @@ const setup = (
   });
   const server = makeFakeServer({ channels: [] });
   let syncs = 0;
+  const taskSyncs: string[] = [];
   const snapshots = Layer.succeed(
     SlackSnapshotSync,
     SlackSnapshotSync.of({
+      sync: (task) =>
+        Effect.sync(() => {
+          taskSyncs.push(task);
+          return [];
+        }),
       syncNow: Effect.sync(() => {
         syncs += 1;
         return [];
@@ -85,7 +91,7 @@ const setup = (
         (call.method.startsWith("saved.") && call.method !== "saved.list") ||
         call.method.startsWith("subscriptions.thread.")
     );
-  return { slack, run, writes, syncs: () => syncs };
+  return { slack, run, writes, syncs: () => syncs, taskSyncs };
 };
 
 const mute = (muted: boolean): SlackActionRequest => ({

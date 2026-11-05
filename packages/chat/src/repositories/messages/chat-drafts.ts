@@ -2,11 +2,16 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatDraft, chatMembership } from "@avazal/db/schema";
 import {
+  type ChatAccountId,
   type ChatWorkspaceId,
+  type ConversationId,
   ExternalId,
   toConversationId,
 } from "@avazal/schema/chat/ids";
-import { isBlankRichText } from "@avazal/schema/chat/messages/rich-text";
+import {
+  isBlankRichText,
+  type RichText,
+} from "@avazal/schema/chat/messages/rich-text";
 import type {
   ChatDraft,
   DraftKey,
@@ -14,13 +19,27 @@ import type {
   SaveDraftRequest,
 } from "@avazal/schema/chat/messages/saved";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, not, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { keyed } from "../db/keyed";
 import { viewerIn, viewerOf } from "../db/viewer";
 import { heldBy } from "../members/membership";
 import { Drafts } from "../sealing/sealed-tables";
 
 const toRootId = Schema.decodeSync(Schema.NullOr(ExternalId));
+
+export interface SlackDraftRow {
+  readonly content: RichText;
+  readonly conversationId: ConversationId;
+  readonly threadRootId: ExternalId | null;
+  readonly updatedAt: Date;
+}
+
+export interface SlackDraftsOwner {
+  readonly accountId: ChatAccountId;
+  readonly organizationId: string;
+  readonly workspaceId: ChatWorkspaceId;
+}
 
 export interface ChatDraftsShape {
   readonly list: (
@@ -31,6 +50,19 @@ export interface ChatDraftsShape {
     session: Session,
     key: DraftKey
   ) => Effect.Effect<Option.Option<void>>;
+  /*
+   * Takes Slack's drafts unless the local one was edited later, and drops Slack-owned
+   * drafts Slack no longer lists unless they changed after readAt. Avazal-only drafts stay.
+   */
+  readonly replaceSlack: (
+    owner: SlackDraftsOwner,
+    drafts: readonly SlackDraftRow[],
+    readAt: Date
+  ) => Effect.Effect<{
+    readonly kept: number;
+    readonly removed: number;
+    readonly saved: number;
+  }>;
   readonly save: (
     session: Session,
     request: SaveDraftRequest
@@ -90,6 +122,7 @@ export const ChatDraftsLive = Layer.effect(
               threadRootId: toRootId(row.threadRootId),
               content: row.content,
               files: row.files ?? [],
+              source: row.source,
               updatedAt: row.updatedAt,
             })
           ),
@@ -108,7 +141,8 @@ export const ChatDraftsLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<ChatDraft>();
         }
-        const draft: ChatDraft = { ...request, updatedAt };
+        const source = request.source ?? "avazal";
+        const draft: ChatDraft = { ...request, source, updatedAt };
         if (isBlankRichText(request.content) && request.files.length === 0) {
           yield* Effect.promise(() =>
             db.delete(chatDraft).where(keyOf(viewer.accountId, request))
@@ -124,6 +158,7 @@ export const ChatDraftsLive = Layer.effect(
             organizationId: session.organizationId,
             content: request.content,
             files: request.files.length === 0 ? null : request.files,
+            source,
             updatedAt,
           },
         ]);
@@ -141,7 +176,7 @@ export const ChatDraftsLive = Layer.effect(
                 chatDraft.conversationId,
                 chatDraft.threadRootId,
               ],
-              set: { content, files, updatedAt },
+              set: { content, files, source, updatedAt },
             });
           return Option.some(draft);
         });
@@ -163,6 +198,87 @@ export const ChatDraftsLive = Layer.effect(
         Effect.annotateLogs({ conversationId: key.conversationId })
       );
 
-    return ChatDrafts.of({ list, save, remove });
+    const draftKeyColumns = [
+      chatDraft.conversationId,
+      sql`coalesce(${chatDraft.threadRootId}, '')`,
+    ];
+
+    const replaceSlack = (
+      owner: SlackDraftsOwner,
+      drafts: readonly SlackDraftRow[],
+      readAt: Date
+    ) =>
+      Effect.gen(function* () {
+        const rows = yield* sealed.seal(
+          Drafts,
+          drafts.map((draft) => ({
+            ...owner,
+            conversationId: draft.conversationId,
+            threadRootId: draft.threadRootId,
+            content: draft.content,
+            files: null,
+            source: "slack" as const,
+            updatedAt: draft.updatedAt,
+          }))
+        );
+        return yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            const written =
+              rows.length === 0
+                ? []
+                : await tx
+                    .insert(chatDraft)
+                    .values(rows)
+                    .onConflictDoUpdate({
+                      target: [
+                        chatDraft.accountId,
+                        chatDraft.conversationId,
+                        chatDraft.threadRootId,
+                      ],
+                      /* Slack drafts carry no Avazal uploads, so local files stay. */
+                      set: {
+                        content: sql`excluded.content`,
+                        source: sql`excluded.source`,
+                        updatedAt: sql`excluded.updated_at`,
+                      },
+                      setWhere: sql`${chatDraft.updatedAt} < excluded.updated_at`,
+                    })
+                    .returning({ conversationId: chatDraft.conversationId });
+            const removed = await tx
+              .delete(chatDraft)
+              .where(
+                and(
+                  eq(chatDraft.accountId, owner.accountId),
+                  eq(chatDraft.source, "slack"),
+                  lte(chatDraft.updatedAt, readAt),
+                  ...(drafts.length === 0
+                    ? []
+                    : [
+                        not(
+                          keyed(
+                            draftKeyColumns,
+                            drafts.map((draft) => [
+                              draft.conversationId,
+                              draft.threadRootId ?? "",
+                            ])
+                          )
+                        ),
+                      ])
+                )
+              )
+              .returning({ conversationId: chatDraft.conversationId });
+            return {
+              saved: written.length,
+              kept: rows.length - written.length,
+              removed: removed.length,
+            };
+          })
+        );
+      }).pipe(
+        Effect.withSpan("ChatDrafts.replaceSlack"),
+        Effect.annotateLogs({ count: drafts.length })
+      );
+
+    return ChatDrafts.of({ list, save, remove, replaceSlack });
   })
 );

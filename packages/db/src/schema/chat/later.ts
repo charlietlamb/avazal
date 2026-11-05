@@ -1,4 +1,4 @@
-import { LaterSource, LaterState } from "@avazal/schema/chat/messages/saved";
+import { LaterState, SavedSource } from "@avazal/schema/chat/messages/saved";
 import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { instant, oneOf, organizationId, sameTenant } from "../columns";
 import { chatAccount } from "./accounts";
@@ -13,7 +13,7 @@ export const chatLater = pgTable(
     organizationId: organizationId(),
     state: text("state").$type<typeof LaterState.Type>().notNull(),
     source: text("source")
-      .$type<typeof LaterSource.Type>()
+      .$type<typeof SavedSource.Type>()
       .notNull()
       .default("avazal"),
     remindAt: instant("remind_at"),
@@ -36,7 +36,7 @@ export const chatLater = pgTable(
     ),
     index("chat_later_conversation_idx").on(table.conversationId),
     oneOf("chat_later_state_check", table.state, LaterState.literals),
-    oneOf("chat_later_source_check", table.source, LaterSource.literals),
+    oneOf("chat_later_source_check", table.source, SavedSource.literals),
     index("chat_later_account_state_idx").on(
       table.accountId,
       table.state,

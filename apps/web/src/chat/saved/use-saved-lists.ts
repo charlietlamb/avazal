@@ -1,17 +1,22 @@
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { DraftKey, DraftsPage } from "@avazal/schema/chat/messages/saved";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { withDraft, withoutDraft } from "@/chat/composer/drafts/draft-sync";
+import { writeSlackDraft } from "@/chat/composer/drafts/slack-draft";
 import { useChatWrite } from "@/chat/composer/sending/chat-write";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { scheduledQuery } from "@/chat/data/chat-queries";
 import { useSettledFailure } from "@/chat/data/query-failure";
+import { conversationWithId } from "@/chat/directory/chat-directory";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved/saved-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import { showChatNotice } from "@/components/chat/feedback/chat-toasts";
+import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function useSavedLists(
   workspaceId: ChatWorkspaceId | null,
@@ -21,6 +26,15 @@ export function useSavedLists(
   const { backend } = useChatWrite();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const session = useSlackSession();
+  const { conversations } = useChatDirectory();
+  const slackDraft = (key: DraftKey, content: RichText | null) =>
+    writeSlackDraft(
+      session,
+      conversationWithId(conversations, key.conversationId),
+      key,
+      content
+    );
   const draftsOptions = draftsQuery(workspaceId, saved);
   const scheduledOptions = scheduledQuery(
     scheduleEnabled ? workspaceId : null,
@@ -42,7 +56,10 @@ export function useSavedLists(
     showChatNotice(`chat-saved-${title}`, title);
 
   const removeDraft = useMutation({
-    mutationFn: (key: DraftKey) => saved.deleteDraft(key),
+    mutationFn: async (key: DraftKey) => {
+      await slackDraft(key, null);
+      await saved.deleteDraft(key);
+    },
     onMutate: (key) => {
       const before = queryClient.getQueryData(draftsOptions.queryKey);
       patchDrafts((page) => withoutDraft(page, key));
@@ -64,11 +81,16 @@ export function useSavedLists(
   const edit = useMutation({
     mutationFn: async (item: ScheduledMessage) => {
       await backend.unschedule(item.conversationId, item.id);
-      return saved.saveDraft({
+      const key = {
         conversationId: item.conversationId,
         threadRootId: item.threadRootId,
+      };
+      const source = await slackDraft(key, item.content);
+      return saved.saveDraft({
+        ...key,
         content: item.content,
         files: [],
+        source,
       });
     },
     onSuccess: (draft, item) => {

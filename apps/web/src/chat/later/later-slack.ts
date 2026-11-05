@@ -1,5 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import type { LaterKey, LaterSource } from "@avazal/schema/chat/messages/saved";
+import type { LaterKey, SavedSource } from "@avazal/schema/chat/messages/saved";
 import type { SlackSavedChange } from "@avazal/schema/desktop/slack-actions";
 import type { LaterPatch } from "@/chat/later/later-cache";
 
@@ -8,13 +8,13 @@ export type LaterRequest =
   | {
       readonly kind: "set";
       readonly key: LaterKey;
-      readonly owner: LaterSource | null;
+      readonly owner: SavedSource | null;
       readonly patch: LaterPatch;
     }
   | {
       readonly kind: "remove";
       readonly key: LaterKey;
-      readonly owner: LaterSource | null;
+      readonly owner: SavedSource | null;
     };
 
 const patchChanges = (patch: LaterPatch): SlackSavedChange[] => [

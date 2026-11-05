@@ -38,6 +38,7 @@ export const PLACEHOLDER_DRAFTS: readonly ChatDraft[] = indexes(2).map(
     threadRootId: ExternalId.make(`placeholder-${index}`),
     content: text(index),
     files: [],
+    source: "avazal",
     updatedAt: AT,
   })
 );

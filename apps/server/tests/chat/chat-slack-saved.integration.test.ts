@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { chatLater, chatMessage } from "@avazal/db/schema";
-import type { LaterSource, LaterState } from "@avazal/schema/chat/messages/saved";
+import type { LaterState, SavedSource } from "@avazal/schema/chat/messages/saved";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
@@ -54,7 +54,7 @@ const topLevelIn = (conversationId: string) =>
 const row = (
   messageId: string,
   state: LaterState,
-  source: LaterSource,
+  source: SavedSource,
   remindAt: Date | null = null
 ) => ({ messageId, state, source, remindAt });
 

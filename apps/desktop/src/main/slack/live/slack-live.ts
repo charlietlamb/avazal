@@ -132,6 +132,7 @@ export const SlackLiveLayer = Layer.scoped(
       );
 
     const resync = () => Effect.forkScoped(snapshots.syncNow);
+    const resyncDrafts = () => Effect.forkScoped(snapshots.sync("drafts"));
 
     const report = (connection: SlackConnectionRef) =>
       Match.type<Exclude<LiveFrame, { type: "goodbye" }>>().pipe(
@@ -144,6 +145,9 @@ export const SlackLiveLayer = Layer.scoped(
           saved_added: resync,
           saved_updated: resync,
           saved_deleted: resync,
+          draft_create: resyncDrafts,
+          draft_update: resyncDrafts,
+          draft_delete: resyncDrafts,
         })
       );
 

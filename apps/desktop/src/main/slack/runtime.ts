@@ -11,6 +11,7 @@ import { SlackWebLive } from "./transport/web-api";
 import type { SlackView } from "./view";
 import { SlackActionsLive } from "./views/slack-actions";
 import { channelSectionsTask } from "./views/slack-channel-sections";
+import { slackDraftsTask } from "./views/slack-drafts";
 import { followedThreadsTask } from "./views/slack-followed-threads";
 import { SlackListCommentsLive } from "./views/slack-list-comments";
 import { SlackListViewsLive } from "./views/slack-list-views";
@@ -51,6 +52,7 @@ export const makeSlackRuntime = (
     followedThreadsTask,
     channelSectionsTask,
     slackSavedTask,
+    slackDraftsTask,
   ]);
   return ManagedRuntime.make(
     Layer.mergeAll(

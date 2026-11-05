@@ -19,6 +19,10 @@ import {
 } from "../messages/import";
 import { ChatMessage } from "../messages/message";
 import { RichText } from "../messages/rich-text";
+import {
+  SlackDraftsImported,
+  SlackDraftsSnapshot,
+} from "../messages/slack-drafts";
 import { SlackSavedImported, SlackSavedSnapshot } from "../messages/slack-saved";
 import { UploadedFile } from "../messages/uploaded-file";
 import { OperationHeaders } from "../operations/operation-result";
@@ -274,6 +278,17 @@ export class ChatWriteApi extends HttpApiGroup.make("chatWrite")
       .setPath(WorkspacePath)
       .setPayload(SlackSavedSnapshot)
       .addSuccess(SlackSavedImported)
+      .addError(HttpApiError.NotFound)
+      .addError(ChatRejected)
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "importSlackDrafts",
+      "/v1/chat/workspaces/:workspaceId/slack-drafts"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(SlackDraftsSnapshot)
+      .addSuccess(SlackDraftsImported)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
   )

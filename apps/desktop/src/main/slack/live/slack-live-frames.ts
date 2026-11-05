@@ -49,11 +49,16 @@ const StateChanged = Schema.Union(
   })
 );
 
+const DraftChanged = Schema.Struct({
+  type: Schema.Literal("draft_create", "draft_update", "draft_delete"),
+});
+
 const Frame = Schema.Union(
   UserTyping,
   AiAssistantStatus,
   Goodbye,
-  StateChanged
+  StateChanged,
+  DraftChanged
 );
 export type LiveFrame = typeof Frame.Type;
 

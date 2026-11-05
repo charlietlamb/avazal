@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ExternalId } from "../chat/ids";
+import { RichText } from "../chat/messages/rich-text";
 import { LaterState } from "../chat/messages/saved";
 
 const Target = {
@@ -32,10 +33,18 @@ export const SlackSetSaved = Schema.TaggedStruct("SetSaved", {
   change: SlackSavedChange,
 });
 
+/* Null content deletes the Slack draft for the conversation or thread. */
+export const SlackSetDraft = Schema.TaggedStruct("SetDraft", {
+  ...Target,
+  threadRootId: Schema.NullOr(ExternalId),
+  content: Schema.NullOr(RichText),
+});
+
 export const SlackActionRequest = Schema.Union(
   SlackSetMuted,
   SlackSetFollowing,
-  SlackSetSaved
+  SlackSetSaved,
+  SlackSetDraft
 );
 export type SlackActionRequest = typeof SlackActionRequest.Type;
 

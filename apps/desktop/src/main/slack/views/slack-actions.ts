@@ -8,6 +8,7 @@ import { SlackSnapshotSync } from "../import/sync/snapshot-sync";
 import { sessionTeam } from "../session/session-team";
 import { failureOf } from "../transport/slack-errors";
 import { SlackWeb } from "../transport/web-api";
+import { writeDraft } from "./slack-drafts";
 import { mutedIn, NotificationPrefs } from "./slack-notification-prefs";
 import { savedState, WireSaved } from "./slack-saved";
 
@@ -153,6 +154,11 @@ export const SlackActionsLive = Layer.effect(
               SetMuted: (muted) => setMuted(teamId, muted),
               SetFollowing: (following) => setFollowing(teamId, following),
               SetSaved: (saved) => setSaved(teamId, saved),
+              SetDraft: (draft) =>
+                writeDraft(teamId, draft).pipe(
+                  Effect.as(DONE),
+                  Effect.provideService(SlackWeb, web)
+                ),
             }).pipe(
               Effect.catchAll((error) => {
                 const { definite, reason } = failureOf(error);
@@ -163,7 +169,10 @@ export const SlackActionsLive = Layer.effect(
             ),
         }),
         Effect.tap((outcome) =>
-          outcome._tag === "Done" ? snapshots.syncNow : Effect.void
+          /* Draft writes land in Avazal from the composer; resyncing on every keystroke burst is waste. */
+          outcome._tag === "Done" && request._tag !== "SetDraft"
+            ? snapshots.syncNow
+            : Effect.void
         ),
         Effect.tap((outcome) =>
           Effect.annotateCurrentSpan({ outcome: outcome._tag })

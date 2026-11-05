@@ -95,6 +95,7 @@ const DRAFTS: readonly ChatDraft[] = [
       "Quick one on the pilot dashboard: can we add the credit balance next to the plan name so Northwind sees it at a glance?"
     ),
     files: [],
+    source: "avazal",
     updatedAt: clock.minutesAgo(12),
   },
   {
@@ -104,6 +105,7 @@ const DRAFTS: readonly ChatDraft[] = [
       "Can you review the Harbor contract before it goes out? Mainly the discount clause in section 4."
     ),
     files: [],
+    source: "slack",
     updatedAt: clock.daysAgo(1),
   },
 ];
@@ -188,7 +190,11 @@ export const createFixtureSavedBackend = (
   return {
     fetchDrafts: () => Promise.resolve({ drafts }),
     saveDraft: (body) => {
-      const draft: ChatDraft = { ...body, updatedAt: new Date() };
+      const draft: ChatDraft = {
+        ...body,
+        source: body.source ?? "avazal",
+        updatedAt: new Date(),
+      };
       drafts = [draft, ...drafts.filter((entry) => !sameDraft(entry, body))];
       return Promise.resolve(draft);
     },

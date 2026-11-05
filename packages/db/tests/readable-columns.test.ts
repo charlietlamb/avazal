@@ -76,6 +76,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_drafts.conversation_id": ID,
   "chat_drafts.thread_root_id": ID,
   "chat_drafts.organization_id": ID,
+  "chat_drafts.source": ENUM,
   "chat_emoji.workspace_id": ID,
   "chat_emoji.name": "emoji names stay readable by plan",
   "chat_emoji.organization_id": ID,

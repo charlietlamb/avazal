@@ -38,6 +38,7 @@ const draft = (
   threadRootId,
   content: text(value),
   files: [],
+  source: "avazal",
   updatedAt: new Date(at),
 });
 
