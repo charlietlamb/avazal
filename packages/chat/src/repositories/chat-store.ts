@@ -167,7 +167,7 @@ export const ChatStoreLive = Layer.effect(
               .select({ organizationId: chatWorkspace.organizationId })
               .from(chatWorkspace)
               .where(eq(chatWorkspace.id, workspaceId))
-              .for("update");
+              .for("no key update");
             if (workspace === undefined) {
               return;
             }
