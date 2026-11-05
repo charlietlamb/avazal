@@ -15,6 +15,7 @@ import { type CookieJar, openCookieJar } from "./cookie-jar";
 import { deviceCacheKey } from "./device-cache-key";
 import { handleCalls, handleInvokes, handleReads } from "./ipc";
 import { mark } from "./marks";
+import { makeMediaCache } from "./media-cache";
 import { setAppMenu } from "./menu";
 import { registerAppScheme, serveApp } from "./protocol";
 import { cancelRead } from "./read-cancellation";
@@ -124,6 +125,8 @@ const openJar = () =>
   });
 
 const SLACK_SYNC_START_MS = 8000;
+const MEDIA_CACHE_BYTES = 1024 * 1024 * 1024;
+const MEDIA_FILE_BYTES = 50 * 1024 * 1024;
 
 const start = async () => {
   mark("ready");
@@ -163,6 +166,11 @@ const start = async () => {
     apiUrl: config.apiUrl,
     devUrl: config.rendererDevUrl,
     jar,
+    mediaCache: makeMediaCache({
+      dir: join(app.getPath("userData"), "media-cache"),
+      maxBytes: MEDIA_CACHE_BYTES,
+      maxFileBytes: MEDIA_FILE_BYTES,
+    }),
     root: config.rendererDir,
     onApiResult: slack.onApiResult,
   });

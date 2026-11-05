@@ -69,6 +69,36 @@ Each interaction reports two times:
 - **Five-minute cache.** Whole file bodies (images, thumbs, posters) are immutable per file and variant, so they are `private, max-age=604800, immutable` with an `ETag` of `"<fileId>:<variant>"`; a matching `If-None-Match` answers 304 after the membership check without calling Slack. Video byte ranges (206) keep `private, max-age=300` and no `ETag`: with validators Chromium writes ranges into its HTTP cache and a seek waited on the entry the first range was still filling, adding about 600 ms per seek.
 - **Desktop `no-store`.** The Electron proxy forced `no-store` on every API response, so media refetched after every reload. Chat file bodies now keep the API's cache policy; everything else stays `no-store`.
 
+## Busy-channel media benchmark
+
+`bun run perf:media-load` (from `apps/web`) answers "how long until each image is painted, and does any end as Image unavailable" for a channel with many images, cold and warm, with Slack failing in realistic ways:
+
+- seeds `PERF_IMAGES` (default 40) photos of mixed shapes into `#general`, each with a 480px thumb;
+- serves the production build over HTTP/2 through a local TLS proxy (`scripts/perf/h2-proxy-server.mjs`), as Vercel does; `PERF_H2=0` measures the raw HTTP/1.1 stack instead. Chromium trusts the proxy's key with `--ignore-certificate-errors-spki-list`: ignoring certificate errors instead turns its HTTP cache off and every warm number is wrong;
+- paces `files.info` in the fake at one call per 600 ms (429 inside that), and runs each scenario in `scripts/perf/media-load-scenarios.ts`: `clean`, `slow cdn` (+300 ms and up to 1.2 s jitter per file), `flaky cdn` (15% 503, 5% 429), `cdn outage then recovery` (the first 60 file requests answer 503) and `expired urls` (every stored `url_private` redirects to Slack's sign-in page, which arrives as a 200 HTML page). `expired urls` runs last: it leaves the fake's URLs stale;
+- per scenario and fresh profile it times: cold open (click to painted), cold history scroll (on screen to painted), switch back, reopen app (new tab, same profile) and warm history scroll, and prints p50/p95/p99, images never painted, unavailable cards at the end and ever shown, media requests, `files.info` calls and server time to first byte;
+- a second table splits each painted image into on screen → request start, request → first byte, download, and last byte → paint, from Resource Timing joined on the image URL. The file route also sends `Server-Timing: access;dur=…, slack;dur=…`.
+
+`PERF_SCENARIOS="regex"`, `PERF_RUNS`, `PERF_OUT` and `PERF_SETTLE_MS` (default 30 s per phase) are the knobs. A run is about five minutes per scenario; fresh profiles occasionally stall on the sidebar and are logged as `gave up`.
+
+### What the numbers showed (2026-11)
+
+- **The HTTP/1.1 stack misleads.** Cold open read 1.2 s over HTTP/1.1 and 0.6 s over HTTP/2: images queued behind API calls for one of six connections, and Chromium held low-priority image requests back. Judge transport changes on HTTP/2.
+- **Sign-in pages served as images.** An expired or refused `url_private` redirects to Slack's sign-in page with status 200. The route streamed it as the image, the browser cached it as `immutable` for a week, and the card stuck after Slack recovered. The route now treats an HTML answer to a non-HTML file as refused and looks the file up again; web file URLs carry `v=2` so poisoned cache entries are never read.
+- **No retries anywhere.** One 503 or 429 from Slack's CDN became a 422 and an immediate card with Try again; nothing tried again until the channel remounted. The server retries 5xx, 429 and timeouts twice with backoff and answers `503` + `Retry-After` + `no-store` if Slack is still down; images retry quietly three times (about 2 s) before showing the card, then keep checking in the background and replace the card when Slack serves the file.
+- **Lazy loading inside a virtualized list.** `loading="lazy"` added about 250 ms (p95) between an image appearing and its request starting, even for cache hits. Rows in `VirtualRows` only mount near the viewport, so their media loads eagerly.
+- **Nothing warmed media.** Hovering a conversation prefetched its messages but not its images. `warmMedia` now loads the newest media thumbnails into the browser cache with the messages (eight on hover, four when warming idle conversations).
+- **Desktop never cached media across launches.** Electron's HTTP cache skips `app://` responses: a reload reused the renderer's memory cache, but a new window or relaunch refetched everything. The main process now keeps chat file bodies on disk (`media-cache`), keyed per session, honouring the API's `max-age`.
+
+Before and after those changes, HTTP/2, p95 in ms (unavailable cards at the end):
+
+| scenario | cold open | cold scroll | switch back | reopen | warm scroll |
+| - | - | - | - | - | - |
+| clean | 838 → 264 | 379 → 0 | 113 → 120 | 270 → 229 | 263 → 0 |
+| slow cdn | 1928 → 877 | 1431 → 1176 | 119 → 137 | 254 → 276 | 260 → 0 |
+| outage then recovery | 8 of 8 cards → all painted | 17 cards shown → 0 | | | |
+| expired urls | 0 painted, 8 cards → all painted | 0 painted → all painted (p95 15.9 s, paced `files.info`) | | | |
+
 ## Bundle analysis
 
 1. `cd apps/web && bun x vite build --sourcemap` (or temporarily set `build.sourcemap`), then sum `sourcesContent` lengths per package from the client `.map` files to see what each chunk carries.

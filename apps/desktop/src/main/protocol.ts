@@ -4,8 +4,9 @@ import { DESKTOP_READ_ID } from "@avazal/schema/desktop-bridge";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { Schema } from "effect";
 import { net, protocol } from "electron";
-import { absorbCookies, apiHeaders } from "./api-session";
+import { absorbCookies, apiHeaders, sessionIdentity } from "./api-session";
 import type { CookieJar } from "./cookie-jar";
+import type { MediaCache } from "./media-cache";
 import { readController } from "./read-cancellation";
 
 const APP_SCHEME = "app";
@@ -94,10 +95,36 @@ export interface ApiResult {
   readonly pathname: string;
 }
 
+const cacheKeyOf = (
+  cache: MediaCache | undefined,
+  request: Request,
+  url: URL,
+  jar: CookieJar
+) =>
+  cache !== undefined &&
+  request.method === "GET" &&
+  !request.headers.has("range") &&
+  CHAT_FILE.test(url.pathname)
+    ? cache.keyOf(url.pathname + url.search, sessionIdentity(jar.header()))
+    : null;
+
 const forwardToApi =
-  (apiUrl: string, jar: CookieJar, onResult: (result: ApiResult) => void) =>
+  (
+    apiUrl: string,
+    jar: CookieJar,
+    onResult: (result: ApiResult) => void,
+    cache: MediaCache | undefined
+  ) =>
   async (request: Request) => {
     const url = new URL(request.url);
+    const cacheKey = cacheKeyOf(cache, request, url, jar);
+    const cached =
+      cacheKey === null || cache === undefined
+        ? null
+        : await cache.read(cacheKey).catch(() => null);
+    if (cached !== null) {
+      return cached;
+    }
     const headers = new Headers(request.headers);
     const readId = headers.get(DESKTOP_READ_ID);
     headers.delete(DESKTOP_READ_ID);
@@ -157,11 +184,14 @@ const forwardToApi =
       "cache-control",
       apiCacheControl(url.pathname, response.headers.get("cache-control"))
     );
-    return new Response(response.body, {
+    const forwarded = new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
       headers: out,
     });
+    return cacheKey === null || cache === undefined
+      ? forwarded
+      : cache.keep(cacheKey, forwarded);
   };
 
 const htmlResponse = (html: string, csp: string) =>
@@ -212,16 +242,20 @@ export const serveApp = ({
   apiUrl,
   devUrl,
   jar,
+  mediaCache,
   root,
   onApiResult = () => undefined,
 }: {
   readonly apiUrl: string;
+  readonly mediaCache?: MediaCache;
   readonly devUrl: string | undefined;
   readonly jar: Promise<CookieJar>;
   readonly onApiResult?: (result: ApiResult) => void;
   readonly root: string;
 }) => {
-  const forward = jar.then((ready) => forwardToApi(apiUrl, ready, onApiResult));
+  const forward = jar.then((ready) =>
+    forwardToApi(apiUrl, ready, onApiResult, mediaCache)
+  );
   const csp = contentSecurityPolicy(
     devUrl ? new URL(devUrl).origin : undefined
   );
