@@ -207,6 +207,13 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
         const stale = yield* page([message(ts(10), memberId, "real")], {
           hasMore: true,
         });
+        const unreadable = yield* page(
+          [
+            { type: "message", text: "no ts" },
+            message(`${now + 86_400}.000200`, memberId, "from the future"),
+          ],
+          { hasMore: true }
+        );
         const [row] = yield* Effect.promise(() =>
           db
             .select({ author: chatMessage.authorExternalId })
@@ -226,13 +233,15 @@ it.live(ChatApiHarness, 180_000)("message import", (it) => {
           author: row?.author,
           future,
           stale: stale.body.next,
-          cursor: plan?.before,
+          unreadable: unreadable.body,
+          cursor: [plan?.backfill, plan?.before],
         }).toEqual({
           forged: { applied: 0, skipped: 2, next: null },
           author: memberId,
           future: [],
           stale: ts(30),
-          cursor: ts(30),
+          unreadable: { applied: 0, skipped: 2, next: null },
+          cursor: ["partial", ts(30)],
         });
       }).pipe(Effect.scoped)
   );

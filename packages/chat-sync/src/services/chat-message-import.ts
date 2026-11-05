@@ -76,6 +76,12 @@ export const ChatMessageImportLive = Layer.effect(
         const boundary = backfill.hasMore
           ? Option.map(oldestTs(page.messages), ExternalId.make)
           : Option.none<ExternalId>();
+        if (backfill.hasMore && Option.isNone(boundary)) {
+          yield* Effect.logWarning(
+            "chat import batch without readable messages left the backfill open"
+          ).pipe(Effect.annotateLogs({ count: batch.messages.length }));
+          return Option.none<ExternalId>();
+        }
         return yield* backfills.record({
           conversation: {
             id: conversationId,
