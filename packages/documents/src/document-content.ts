@@ -16,6 +16,17 @@ import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { DocumentSourceAccess } from "./source-access";
+import type { BindingRow } from "./sync-repository";
+export const sourceOf = (
+  binding: BindingRow,
+  permission: { readonly canWrite: boolean; readonly url: string | null }
+) => ({
+  ...permission,
+  provider: binding.provider,
+  remoteId: binding.remoteObjectId,
+  workspaceId: binding.workspaceId,
+});
+type DocumentSource = ReturnType<typeof sourceOf>;
 export const documentContent = Effect.gen(function* () {
   const db = yield* Database;
   const access = yield* DocumentSourceAccess;
@@ -26,14 +37,9 @@ export const documentContent = Effect.gen(function* () {
     databaseCall(() => repo.binding(member.organizationId, id)).pipe(
       Effect.flatMap((binding) =>
         binding
-          ? access.check(member, binding).pipe(
-              Effect.map((permission) => ({
-                ...permission,
-                provider: binding.provider,
-                remoteId: binding.remoteObjectId,
-                workspaceId: binding.workspaceId,
-              }))
-            )
+          ? access
+              .check(member, binding)
+              .pipe(Effect.map((permission) => sourceOf(binding, permission)))
           : Effect.succeed(null)
       )
     );
@@ -117,17 +123,23 @@ export const documentContent = Effect.gen(function* () {
       );
       return { node, markdown };
     });
-  const read = (member: Member, id: Id) =>
-    Effect.all([authorize(member, id), body(member, id), draftOf(member, id)], {
+  const stored = (member: Member, id: Id) =>
+    Effect.all([body(member, id), draftOf(member, id)], {
       concurrency: "unbounded",
     }).pipe(
-      Effect.map(([source, { node, markdown }, draft]) => ({
-        node,
-        markdown,
-        draft,
-        source,
-      })),
+      Effect.map(([{ node, markdown }, draft]) => ({ node, markdown, draft }))
+    );
+  const readAs = (member: Member, id: Id, source: DocumentSource | null) =>
+    stored(member, id).pipe(
+      Effect.map((document) => ({ ...document, source })),
       Effect.withSpan("Documents.read")
     );
-  return { authorize, prepare, read, revisionMarkdown };
+  const read = (member: Member, id: Id) =>
+    Effect.all([authorize(member, id), stored(member, id)], {
+      concurrency: "unbounded",
+    }).pipe(
+      Effect.map(([source, document]) => ({ ...document, source })),
+      Effect.withSpan("Documents.read")
+    );
+  return { authorize, prepare, read, readAs, revisionMarkdown };
 });

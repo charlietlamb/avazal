@@ -26,17 +26,19 @@ const revisionView = (row: RevisionRow) =>
 export const documentHistory = Effect.gen(function* () {
   const db = yield* Database;
   const content = yield* DocumentContentStore;
-  const { authorize, prepare, read } = yield* documentContent;
+  const { authorize, prepare, readAs } = yield* documentContent;
   const repo = makeDocumentRepository(db);
   const writes = makeRevisionWrites(db);
-  const revision = (
+  const loadRevision = (
     member: Member,
     id: DocumentId,
     revisionId: DocumentRevisionId
   ) =>
     Effect.gen(function* () {
-      yield* authorize(member, id);
-      yield* databaseCall(() => repo.node(member.organizationId, id));
+      const source = yield* authorize(member, id);
+      const node = yield* databaseCall(() =>
+        repo.node(member.organizationId, id)
+      );
       const row = yield* databaseCall(() =>
         repo.revision(member.organizationId, id, revisionId)
       );
@@ -44,10 +46,24 @@ export const documentHistory = Effect.gen(function* () {
         return yield* new DocumentNotFound();
       }
       return {
+        source,
+        node,
         revision: revisionView(row),
         markdown: yield* content.get(revisionObjectKey(row)),
       };
-    }).pipe(Effect.withSpan("Documents.revision"));
+    });
+  const revision = (
+    member: Member,
+    id: DocumentId,
+    revisionId: DocumentRevisionId
+  ) =>
+    loadRevision(member, id, revisionId).pipe(
+      Effect.map(({ revision: view, markdown }) => ({
+        revision: view,
+        markdown,
+      })),
+      Effect.withSpan("Documents.revision")
+    );
   return {
     revision,
     history: (member: Member, id: DocumentId) =>
@@ -61,11 +77,12 @@ export const documentHistory = Effect.gen(function* () {
       }).pipe(Effect.withSpan("Documents.history")),
     restore: (member: Member, input: RestoreDocument) =>
       Effect.gen(function* () {
-        const previous = yield* revision(member, input.id, input.revisionId);
-        const source = yield* authorize(member, input.id);
-        const node = yield* databaseCall(() =>
-          repo.node(member.organizationId, input.id)
+        const previous = yield* loadRevision(
+          member,
+          input.id,
+          input.revisionId
         );
+        const { source, node } = previous;
         if (node.revisionId !== input.expectedRevisionId) {
           return yield* new DocumentConflict({
             reason: "Document changed before restoring",
@@ -92,7 +109,7 @@ export const documentHistory = Effect.gen(function* () {
             writes.save(restored, input.expectedRevisionId)
           );
         }
-        return yield* read(member, input.id);
+        return yield* readAs(member, input.id, source);
       }).pipe(Effect.withSpan("Documents.restore")),
   };
 });

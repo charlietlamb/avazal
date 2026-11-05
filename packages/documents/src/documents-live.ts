@@ -26,7 +26,7 @@ export const DocumentsLive = Layer.effect(
     const repo = makeDocumentRepository(db);
     const writes = makeRevisionWrites(db);
     const history = yield* documentHistory;
-    const { authorize, prepare, read } = yield* documentContent;
+    const { authorize, prepare, read, readAs } = yield* documentContent;
     const create = (member: Member, input: CreateDocument) =>
       Effect.gen(function* () {
         const id = yield* makeBrandedId(DocumentId, "doc");
@@ -63,7 +63,7 @@ export const DocumentsLive = Layer.effect(
       mode: DraftMode = "edit"
     ) =>
       Effect.gen(function* () {
-        yield* authorize(member, input.id);
+        const source = yield* authorize(member, input.id);
         yield* databaseCall(() => repo.node(member.organizationId, input.id));
         const revision = yield* prepare(
           member,
@@ -80,7 +80,7 @@ export const DocumentsLive = Layer.effect(
             mode
           )
         );
-        return yield* read(member, input.id);
+        return yield* readAs(member, input.id, source);
       }).pipe(Effect.withSpan("Documents.saveDraft"));
     const visible = (member: Member, binding: BindingRow | undefined) =>
       binding
@@ -133,7 +133,7 @@ export const DocumentsLive = Layer.effect(
       list,
       save: (member, input) =>
         Effect.gen(function* () {
-          yield* authorize(member, input.id);
+          const source = yield* authorize(member, input.id);
           yield* databaseCall(() => repo.node(member.organizationId, input.id));
           const revision = yield* prepare(
             member,
@@ -145,7 +145,7 @@ export const DocumentsLive = Layer.effect(
           yield* databaseCall(() =>
             writes.save(revision, input.expectedRevisionId)
           );
-          return yield* read(member, input.id);
+          return yield* readAs(member, input.id, source);
         }).pipe(Effect.withSpan("Documents.save")),
       move: (member, input) =>
         Effect.gen(function* () {

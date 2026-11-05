@@ -15,7 +15,7 @@ import {
 } from "@avazal/schema/documents";
 import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
-import { documentContent } from "./document-content";
+import { documentContent, sourceOf } from "./document-content";
 import { DocumentProviders } from "./document-providers";
 import { DocumentSync } from "./document-sync";
 import { Documents } from "./documents";
@@ -43,7 +43,7 @@ export const DocumentSyncLive = Layer.effect(
     const docs = yield* Documents;
     const providers = yield* DocumentProviders;
     const access = yield* DocumentSourceAccess;
-    const { prepare, revisionMarkdown } = yield* documentContent;
+    const { prepare, readAs, revisionMarkdown } = yield* documentContent;
     const codec = yield* documentCodec;
     const sync = makeSyncRepository(db);
     const process = yield* publishWorker;
@@ -53,7 +53,7 @@ export const DocumentSyncLive = Layer.effect(
         const binding = yield* databaseCall(() =>
           sync.binding(member.organizationId, id)
         );
-        yield* access.check(member, binding);
+        const permission = yield* access.check(member, binding);
         const remote = yield* providers.read(member, binding);
         const base = binding.baseRevisionId
           ? yield* revisionMarkdown(
@@ -74,7 +74,7 @@ export const DocumentSyncLive = Layer.effect(
               );
         const time = yield* DateTime.nowAsDate;
         yield* databaseCall(() => sync.import(binding, revision, time));
-        return yield* docs.read(member, id);
+        return yield* readAs(member, id, sourceOf(binding, permission));
       }).pipe(Effect.withSpan("DocumentSync.refresh"));
     const refreshBinding = (binding: BindingRow) =>
       Effect.gen(function* () {
