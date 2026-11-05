@@ -1,18 +1,17 @@
+import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-api";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
 import type {
   BoardConversation,
   ChatBoard,
 } from "@avazal/chat-fixtures/chat-board-builders";
-import { plain } from "@avazal/chat-fixtures/chat-board-builders";
-import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-api";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { ChatMessage } from "@avazal/schema/chat-message";
+import { clockOf, plain } from "@avazal/chat-fixtures/chat-board-builders";
 import {
   fixtureConversation,
   fixtureMembers,
   fixtureMessage,
 } from "@/components/dev/chat-fixture-board";
 
-const MINUTE_MS = 60_000;
 const HOUR_MINUTES = 60;
 const DAY_MINUTES = 24 * HOUR_MINUTES;
 
@@ -104,7 +103,7 @@ const followed = (
     return null;
   }
   const base = fixtureMessage(entry, template);
-  const at = new Date(now.getTime() - seed.ago * MINUTE_MS);
+  const at = clockOf(now).minutesAgo(seed.ago);
   const rootId = ExternalId.make(`9${index}00000000.000000`);
   const thread = {
     rootId,
@@ -137,7 +136,7 @@ const followed = (
   return {
     root: message(
       rootId,
-      new Date(at.getTime() - HOUR_MINUTES * MINUTE_MS),
+      clockOf(at).minutesAgo(HOUR_MINUTES),
       board.me,
       "Thread root"
     ),

@@ -1,10 +1,7 @@
 import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-
-const paragraph = (text: string): RichText => ({
-  blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
-});
+import { plain } from "@avazal/chat-fixtures/chat-board-builders";
 
 export const taskComment = (
   conversationId: ConversationId,
@@ -42,7 +39,7 @@ export const fixtureTaskComments = (
           "1793600000.000100",
           "U0DANIEL",
           new Date("2026-11-01T09:12:00Z"),
-          paragraph(
+          plain(
             "Reset interval comes from the Stripe price, not the plan. Fix is to read it from the plan when it's prepaid."
           )
         ),
@@ -51,7 +48,7 @@ export const fixtureTaskComments = (
           "1793600000.000200",
           "U0MAYA",
           new Date("2026-11-01T10:40:00Z"),
-          paragraph("Can you backfill Lumen and Craz once it ships?")
+          plain("Can you backfill Lumen and Craz once it ships?")
         ),
       ],
     ],

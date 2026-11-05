@@ -2,6 +2,7 @@ import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { plainText } from "@avazal/schema/chat-rich-text";
+import { tsOf } from "@avazal/chat-fixtures/chat-board-builders";
 import type { ComposerBackend } from "@/chat/composer/chat-write";
 import { pendingId, pendingMessage } from "@/chat/composer/outbox";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
@@ -52,7 +53,7 @@ export const fixtureBackend = ({
           },
           me
         ),
-        id: ExternalId.make((at.getTime() / 1000).toFixed(6)),
+        id: tsOf(at),
         thread:
           body.threadRootId === undefined
             ? null

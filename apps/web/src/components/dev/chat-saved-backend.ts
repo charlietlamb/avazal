@@ -2,7 +2,6 @@ import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   type ActivityDone,
   type ChatDraft,
@@ -13,9 +12,11 @@ import {
   type LaterKey,
   type LaterState,
 } from "@avazal/schema/chat-saved";
+import { clockOf, plain } from "@avazal/chat-fixtures/chat-board-builders";
 import { messageKeyOf } from "@/chat/message-key";
 import type { SavedBackend } from "@/chat/saved-backend";
 import {
+  atHour,
   boardEntry,
   conversationIdOf,
   fixtureMessage,
@@ -26,23 +27,9 @@ import {
 } from "@/components/dev/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-const at = (offsetMs: number) =>
-  new Date(CHAT_FIXTURE_NOW.getTime() + offsetMs);
-
-const atClock = (days: number, hour: number) => {
-  const day = new Date(CHAT_FIXTURE_NOW);
-  day.setDate(day.getDate() + days);
-  day.setHours(hour, 0, 0, 0);
-  return day;
-};
-
-const text = (value: string): RichText => ({
-  blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text: value }] }],
-});
+const clock = clockOf(CHAT_FIXTURE_NOW);
+const atClock = (day: number, hour: number) =>
+  atHour(CHAT_FIXTURE_NOW, day, hour);
 
 const boardMessages = (
   externalId: string,
@@ -86,7 +73,7 @@ export const FIXTURE_SCHEDULED: readonly ScheduledMessage[] = [
     conversationId: customers,
     threadRootId: null,
     sendAt: atClock(0, 17),
-    content: text(
+    content: plain(
       "Reminder: usage-based pricing FAQ goes live Monday. Send questions to Tom before Friday."
     ),
   },
@@ -95,7 +82,7 @@ export const FIXTURE_SCHEDULED: readonly ScheduledMessage[] = [
     conversationId: sarah,
     threadRootId: null,
     sendAt: atClock(5, 9),
-    content: text(
+    content: plain(
       "Morning! Harbor's discount is approved at 15% for 12 months, contract going out today."
     ),
   },
@@ -105,18 +92,18 @@ const DRAFTS: readonly ChatDraft[] = [
   {
     conversationId: design,
     threadRootId: designThread,
-    content: text(
+    content: plain(
       "Quick one on the pilot dashboard: can we add the credit balance next to the plan name so Northwind sees it at a glance?"
     ),
-    updatedAt: at(-12 * MINUTE_MS),
+    updatedAt: clock.minutesAgo(12),
   },
   {
     conversationId: sarah,
     threadRootId: null,
-    content: text(
+    content: plain(
       "Can you review the Harbor contract before it goes out? Mainly the discount clause in section 4."
     ),
-    updatedAt: at(-DAY_MS),
+    updatedAt: clock.daysAgo(1),
   },
 ];
 
@@ -134,7 +121,7 @@ const later = (
           messageId: message.id,
           state,
           remindAt,
-          savedAt: at(-savedMinutesAgo * MINUTE_MS),
+          savedAt: clock.minutesAgo(savedMinutesAgo),
           message,
         },
       ];

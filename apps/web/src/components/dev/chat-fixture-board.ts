@@ -41,6 +41,13 @@ const SLACK_LIKE: ChatCapabilities = {
   linkOut: { label: "Slack" },
 };
 
+export const atHour = (now: Date, day: number, hour: number, minute = 0) => {
+  const at = new Date(now);
+  at.setDate(at.getDate() + day);
+  at.setHours(hour, minute, 0, 0);
+  return at;
+};
+
 export const conversationIdOf = (externalId: string) =>
   ConversationId.make(`chcv_${externalId.toLowerCase()}`);
 

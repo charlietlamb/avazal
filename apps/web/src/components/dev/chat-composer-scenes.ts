@@ -1,6 +1,7 @@
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { plain } from "@avazal/chat-fixtures/chat-board-builders";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import type { ComposerAttachment } from "@/chat/composer/composer-state";
 import {
@@ -35,16 +36,7 @@ export type ComposerScene = (typeof COMPOSER_SCENES)[number];
 export const isComposerScene = (value: unknown): value is ComposerScene =>
   COMPOSER_SCENES.some((scene) => scene === value);
 
-const section = (...text: readonly string[]): RichText => ({
-  blocks: [
-    {
-      _tag: "Section",
-      inlines: text.map((value) => ({ _tag: "Text", text: value })),
-    },
-  ],
-});
-
-const TYPED = section("Approving Harbor at 15% for 12 months");
+const TYPED = plain("Approving Harbor at 15% for 12 months");
 
 const WITH_MENTIONS: RichText = {
   blocks: [
@@ -115,11 +107,11 @@ const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   idle: null,
   focused: seed(TYPED),
   typing: seed(WITH_MENTIONS),
-  mention: seed(section("Can @ma")),
-  channel: seed(section("Moving this to #des")),
-  emoji: seed(section("Nice :ey")),
+  mention: seed(plain("Can @ma")),
+  channel: seed(plain("Moving this to #des")),
+  emoji: seed(plain("Nice :ey")),
   plus: seed(null, { menu: "plus" }),
-  attachments: seed(section("Q4 launch files attached"), {
+  attachments: seed(plain("Q4 launch files attached"), {
     attachments: ATTACHMENTS,
   }),
   "files-ready": seed(null, {
@@ -134,7 +126,7 @@ const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   banner: null,
   snippet: seed(null, { dialog: "snippet" }),
   thread: seed(
-    section("Refund is through, closing this out."),
+    plain("Refund is through, closing this out."),
     {},
     {
       target: "thread",
@@ -176,7 +168,7 @@ export const sceneScheduled = (
           conversationId,
           threadRootId: null,
           sendAt: new Date(now.getTime() + 22 * HOUR_MS),
-          content: section("Reminder: pricing review at 10."),
+          content: plain("Reminder: pricing review at 10."),
         },
       ]
     : [];
@@ -213,13 +205,13 @@ export const sceneOutbox = (
         workspaceId: FIXTURE_WORKSPACE_ID,
         threadRootId: null,
         broadcast: false,
-        content: section(text),
+        content: plain(text),
         files: [],
         createdAt: now,
         status,
       }))
     : [];
 
-export const EDITING_CONTENT = section(
+export const EDITING_CONTENT = plain(
   "Approved the refund, Priya. Northwind should see it by Friday."
 );

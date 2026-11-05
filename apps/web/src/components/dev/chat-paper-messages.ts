@@ -6,17 +6,13 @@ import {
   plain,
   say,
   t,
+  tsOf,
 } from "@avazal/chat-fixtures/chat-board-builders";
+import { atHour } from "@/components/dev/chat-fixture-board";
 
 export const paperMessages = (now: Date) => {
   const at = (day: number, hour: number, minute: number) =>
-    new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + day,
-      hour,
-      minute
-    );
+    atHour(now, day, hour, minute);
   return [
     say(
       at(-1, 16, 12),
@@ -39,7 +35,7 @@ export const paperMessages = (now: Date) => {
         )
       ),
       thread: {
-        rootId: id((at(-1, 17, 30).getTime() / 1000).toFixed(6)),
+        rootId: tsOf(at(-1, 17, 30)),
         replyCount: 3,
         replyMemberIds: [id("U0MAYA"), id("U0PRIYA")],
         latestReplyAt: at(-1, 18, 2),
