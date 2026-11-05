@@ -1,4 +1,6 @@
-import type { FakeMessageInput, FakePart, StoredMessage } from "./mailbox";
+import { addressOf } from "./addresses";
+import type { FakeMessageInput, StoredMessage } from "./mailbox";
+import { textPart } from "./text-part";
 
 export interface FakeBounce {
   readonly diagnostic: string;
@@ -7,25 +9,13 @@ export interface FakeBounce {
 
 const MAILER_DAEMON = "Mail Delivery Subsystem <mailer-daemon@googlemail.com>";
 const ADDRESS_LIST_SEPARATOR = /,(?=(?:[^"]*"[^"]*")*[^"]*$)/;
-const ANGLE_ADDRESS = /<([^>]+)>\s*$/;
 
 const header = (name: string, value: string) => ({ name, value });
-
-const textPart = (mimeType: string, text: string): FakePart => ({
-  mimeType,
-  headers: [header("Content-Type", `${mimeType}; charset="UTF-8"`)],
-  body: {
-    data: Buffer.from(text).toString("base64url"),
-    size: Buffer.byteLength(text),
-  },
-});
 
 export const recipientsOf = (message: StoredMessage) =>
   [message.to, message.cc ?? "", message.bcc ?? ""]
     .flatMap((list) => list.split(ADDRESS_LIST_SEPARATOR))
-    .map((entry) =>
-      (entry.match(ANGLE_ADDRESS)?.[1] ?? entry).trim().toLowerCase()
-    )
+    .map(addressOf)
     .filter(Boolean);
 
 const humanText = (recipient: string, bounce: FakeBounce) =>

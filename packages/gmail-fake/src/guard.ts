@@ -1,8 +1,9 @@
 import { apiError } from "./api-error";
+import { bearerOf } from "./consent";
 import type { FakeState } from "./fake-state";
 
 export const authorized = (state: FakeState, request: Request) => {
-  const token = request.headers.get("authorization")?.replace("Bearer ", "");
+  const token = bearerOf(request);
   return !state.revoked && token !== undefined && state.accessTokens.has(token);
 };
 

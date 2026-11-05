@@ -1,23 +1,18 @@
 import { Clock, Duration, Effect } from "effect";
+import { addressOf } from "./addresses";
 import { notifyCalendar } from "./calendar-channels";
 import { insertEvent, updateEvent } from "./calendar-events";
 import type { FakeState } from "./fake-state";
 import type { FakeMessageInput } from "./mailbox";
 import type { GmailFakeOperations } from "./operations-shape";
 
-const ANGLE_ADDRESS = /<([^>]+)>\s*$/;
-
 const filedBySender = (
   state: FakeState,
   input: FakeMessageInput
-): FakeMessageInput => {
-  const sender = (input.from.match(ANGLE_ADDRESS)?.[1] ?? input.from)
-    .trim()
-    .toLowerCase();
-  return state.spamSenders.has(sender)
+): FakeMessageInput =>
+  state.spamSenders.has(addressOf(input.from))
     ? { ...input, labelIds: ["SPAM", "UNREAD"] }
     : input;
-};
 
 export const makeOperations = (state: FakeState): GmailFakeOperations => {
   const calendar = state.calendar;

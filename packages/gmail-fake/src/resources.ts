@@ -4,10 +4,9 @@ import type {
   StoredFile,
   StoredMessage,
 } from "./mailbox";
+import { textPart } from "./text-part";
 
 export type MessageFormat = "minimal" | "metadata" | "full";
-
-const base64Url = (text: string) => Buffer.from(text).toString("base64url");
 
 const headersOf = (message: StoredMessage) => [
   { name: "From", value: message.from },
@@ -19,12 +18,10 @@ const headersOf = (message: StoredMessage) => [
   ...Object.entries(message.headers).map(([name, value]) => ({ name, value })),
 ];
 
-const textPart = (mimeType: string, partId: string, text: string) => ({
+const numberedTextPart = (mimeType: string, partId: string, text: string) => ({
   partId,
-  mimeType,
+  ...textPart(mimeType, text),
   filename: "",
-  headers: [{ name: "Content-Type", value: `${mimeType}; charset="UTF-8"` }],
-  body: { size: Buffer.byteLength(text), data: base64Url(text) },
 });
 
 const childId = (partId: string, index: number) =>
@@ -32,7 +29,7 @@ const childId = (partId: string, index: number) =>
 
 const bodyPayload = (message: StoredMessage, partId: string) =>
   message.html === undefined
-    ? textPart("text/plain", partId, message.text)
+    ? numberedTextPart("text/plain", partId, message.text)
     : {
         partId,
         mimeType: "multipart/alternative",
@@ -40,8 +37,8 @@ const bodyPayload = (message: StoredMessage, partId: string) =>
         headers: [],
         body: { size: 0 },
         parts: [
-          textPart("text/plain", childId(partId, 0), message.text),
-          textPart("text/html", childId(partId, 1), message.html),
+          numberedTextPart("text/plain", childId(partId, 0), message.text),
+          numberedTextPart("text/html", childId(partId, 1), message.html),
         ],
       };
 

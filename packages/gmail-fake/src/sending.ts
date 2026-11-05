@@ -1,14 +1,10 @@
+import { addressOf } from "./addresses";
 import { bounceReport, recipientsOf } from "./bounces";
 import type { FakeState } from "./fake-state";
 import type { StoredMessage } from "./mailbox";
 import { parseOutgoing } from "./outgoing";
 import { messageRef } from "./resources";
 import { type RouteContext, readJson } from "./route-context";
-
-const ANGLE_ADDRESS = /<([^>]+)>\s*$/;
-
-const addressOf = (header: string) =>
-  (header.match(ANGLE_ADDRESS)?.[1] ?? header).trim().toLowerCase();
 
 const senderOf = (state: FakeState, from: string | undefined) => {
   const verified = [
