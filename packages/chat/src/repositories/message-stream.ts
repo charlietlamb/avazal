@@ -2,6 +2,7 @@ import { chatMessage } from "@avazal/db/schema";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import { and, asc, desc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { messageKey } from "../domain/message-key";
+import { keyed } from "./keyed";
 import { showsInChannelSql } from "./message-visibility";
 import type { MessageRow } from "./rows";
 import type { Db } from "./tx";
@@ -205,12 +206,10 @@ export const threadRepliesOf = async (
     .from(chatMessage)
     .where(
       and(
-        sql`(${chatMessage.conversationId}, ${chatMessage.threadRootId}) in (${sql.join(
-          roots.map(
-            (root) => sql`(${root.conversationId}, ${root.externalId})`
-          ),
-          sql`, `
-        )})`,
+        keyed(
+          [chatMessage.conversationId, chatMessage.threadRootId],
+          roots.map((root) => [root.conversationId, root.externalId])
+        ),
         ne(chatMessage.externalId, chatMessage.threadRootId)
       )
     )

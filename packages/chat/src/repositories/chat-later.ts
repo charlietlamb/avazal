@@ -17,10 +17,11 @@ import type {
   SaveLaterRequest,
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { messageKey } from "../domain/message-key";
 import { hydrateMessages, membersOf } from "./hydrate";
+import { keyed } from "./keyed";
 import { heldBy } from "./membership";
 import type { Db } from "./tx";
 import { viewerIn, viewerOf } from "./viewer";
@@ -63,13 +64,9 @@ const liveMessages = (
         .where(
           and(
             isNull(chatMessage.deletedAt),
-            or(
-              ...rows.map((row) =>
-                and(
-                  eq(chatMessage.conversationId, row.conversationId),
-                  eq(chatMessage.externalId, row.messageId)
-                )
-              )
+            keyed(
+              [chatMessage.conversationId, chatMessage.externalId],
+              rows.map((row) => [row.conversationId, row.messageId])
             )
           )
         )
@@ -149,21 +146,24 @@ export const ChatLaterLive = Layer.effect(
         if (viewer === undefined) {
           return Option.none<LaterPage>();
         }
-        const [rows, counts] = yield* Effect.promise(() =>
-          Promise.all([
-            db
-              .select({ later: chatLater })
-              .from(chatLater)
-              .innerJoin(chatMembership, heldInMembership)
-              .where(
-                and(
-                  eq(chatLater.accountId, viewer.accountId),
-                  eq(chatLater.state, state)
+        const [rows, counts] = yield* Effect.all(
+          [
+            Effect.promise(() =>
+              db
+                .select({ later: chatLater })
+                .from(chatLater)
+                .innerJoin(chatMembership, heldInMembership)
+                .where(
+                  and(
+                    eq(chatLater.accountId, viewer.accountId),
+                    eq(chatLater.state, state)
+                  )
                 )
-              )
-              .orderBy(desc(chatLater.savedAt), desc(chatLater.messageId)),
-            countsFor(viewer.accountId),
-          ])
+                .orderBy(desc(chatLater.savedAt), desc(chatLater.messageId))
+            ),
+            Effect.promise(() => countsFor(viewer.accountId)),
+          ],
+          { concurrency: "unbounded" }
         );
         const later = rows.map((row) => row.later);
         const messages = yield* liveMessages(

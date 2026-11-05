@@ -15,7 +15,7 @@ import {
   isActivityDone,
 } from "@avazal/schema/chat-saved";
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { messageKey } from "../domain/message-key";
 import { heldBy } from "./membership";
 import { showsInChannelSql } from "./message-visibility";
@@ -230,27 +230,38 @@ const ALL_KINDS = kindsFor.all;
 const inTab = (hits: readonly ActivityHit[], tab: ActivityTab) =>
   hits.filter((hit) => kindsFor[tab].includes(hit.kind)).slice(0, LIMIT);
 
-export const activityHits = async (
+export const activityHits = (
   db: Db,
   viewer: Viewer,
   targets: readonly string[],
   tab: ActivityTab
-) => {
-  const [found, done] = await Promise.all([
-    Promise.all(ALL_KINDS.map((kind) => sources[kind](db, viewer, targets))),
-    doneFor(db, viewer),
-  ]);
-  const hits = found
-    .flat()
-    .filter(notDone(done))
-    .sort((left, right) => right.at.getTime() - left.at.getTime());
-  return {
-    counts: {
-      all: inTab(hits, "all").length,
-      dms: inTab(hits, "dms").length,
-      mentions: inTab(hits, "mentions").length,
-      threads: inTab(hits, "threads").length,
-    },
-    hits: inTab(hits, tab),
-  };
-};
+) =>
+  Effect.gen(function* () {
+    const [found, done] = yield* Effect.all(
+      [
+        Effect.forEach(
+          ALL_KINDS,
+          (kind) =>
+            Effect.promise(() => sources[kind](db, viewer, targets)).pipe(
+              Effect.withSpan(`ChatActivity.${kind}`)
+            ),
+          { concurrency: "unbounded" }
+        ),
+        Effect.promise(() => doneFor(db, viewer)),
+      ],
+      { concurrency: "unbounded" }
+    );
+    const hits = found
+      .flat()
+      .filter(notDone(done))
+      .sort((left, right) => right.at.getTime() - left.at.getTime());
+    return {
+      counts: {
+        all: inTab(hits, "all").length,
+        dms: inTab(hits, "dms").length,
+        mentions: inTab(hits, "mentions").length,
+        threads: inTab(hits, "threads").length,
+      },
+      hits: inTab(hits, tab),
+    };
+  });

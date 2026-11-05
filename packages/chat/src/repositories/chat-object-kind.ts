@@ -24,6 +24,7 @@ import { and, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { ChatProviders } from "../ports/chat-provider";
 import { webLink } from "../services/chat-links";
+import { keyed } from "./keyed";
 import { ChatConversations, ChatMembers } from "./sealed-tables";
 import { ownedBy } from "./viewer";
 
@@ -53,13 +54,9 @@ export const makeChatObjectKind = Effect.gen(function* () {
             })
             .from(chatMember)
             .where(
-              or(
-                ...pairs.map((pair) =>
-                  and(
-                    eq(chatMember.workspaceId, pair.workspaceId),
-                    eq(chatMember.externalId, pair.externalId)
-                  )
-                )
+              keyed(
+                [chatMember.workspaceId, chatMember.externalId],
+                pairs.map((pair) => [pair.workspaceId, pair.externalId])
               )
             )
         ).pipe(

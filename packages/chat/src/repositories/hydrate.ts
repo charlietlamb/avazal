@@ -27,6 +27,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
 import { systemMembers } from "../domain/member-refs";
 import { messageKey } from "../domain/message-key";
+import { keyed } from "./keyed";
 import {
   fileFromRow,
   type MessageRow,
@@ -40,7 +41,7 @@ import type { Db } from "./tx";
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalIds = Schema.decodeSync(Schema.Array(ExternalId));
 
-const keyed = (
+const keyedMessages = (
   conversationColumn: AnyPgColumn,
   messageColumn: AnyPgColumn,
   rows: readonly {
@@ -48,10 +49,10 @@ const keyed = (
     readonly externalId: string;
   }[]
 ) =>
-  sql`(${conversationColumn}, ${messageColumn}) in (${sql.join(
-    rows.map((row) => sql`(${row.conversationId}, ${row.externalId})`),
-    sql`, `
-  )})`;
+  keyed(
+    [conversationColumn, messageColumn],
+    rows.map((row) => [row.conversationId, row.externalId])
+  );
 
 const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
   const found = await db
@@ -65,7 +66,9 @@ const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
       first: sql<Date>`min(${chatReaction.createdAt})`,
     })
     .from(chatReaction)
-    .where(keyed(chatReaction.conversationId, chatReaction.messageId, rows))
+    .where(
+      keyedMessages(chatReaction.conversationId, chatReaction.messageId, rows)
+    )
     .groupBy(
       chatReaction.conversationId,
       chatReaction.messageId,
@@ -112,7 +115,11 @@ const loadFiles = (
           )
         )
         .where(
-          keyed(chatMessageFile.conversationId, chatMessageFile.messageId, rows)
+          keyedMessages(
+            chatMessageFile.conversationId,
+            chatMessageFile.messageId,
+            rows
+          )
         )
         .orderBy(asc(chatMessageFile.position))
     );
@@ -155,7 +162,7 @@ const loadFollowing = async (
       and(
         eq(chatThreadState.accountId, accountId),
         eq(chatThreadState.following, true),
-        keyed(
+        keyedMessages(
           chatThreadState.conversationId,
           chatThreadState.rootMessageId,
           roots
@@ -202,7 +209,11 @@ const loadRootPreviews = (
         .from(chatMessage)
         .where(
           and(
-            keyed(chatMessage.conversationId, chatMessage.externalId, roots),
+            keyedMessages(
+              chatMessage.conversationId,
+              chatMessage.externalId,
+              roots
+            ),
             isNull(chatMessage.deletedAt)
           )
         )
@@ -249,13 +260,18 @@ const loadShareReplyCounts = async (
       eq(chatConversation.id, chatMessage.conversationId)
     )
     .where(
-      sql`(${chatConversation.workspaceId}, ${chatConversation.externalId}, ${chatMessage.externalId}) in (${sql.join(
-        shares.map(
-          (share) =>
-            sql`(${share.workspaceId}, ${share.conversationExternalId}, ${share.messageId})`
-        ),
-        sql`, `
-      )})`
+      keyed(
+        [
+          chatConversation.workspaceId,
+          chatConversation.externalId,
+          chatMessage.externalId,
+        ],
+        shares.map((share) => [
+          share.workspaceId,
+          share.conversationExternalId,
+          share.messageId,
+        ])
+      )
     );
   return new Map(
     found.map((row) => [

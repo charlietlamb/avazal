@@ -463,8 +463,14 @@ export const ChatReadsLive = Layer.effect(
         () => viewerIn(db, session, workspaceId),
         (viewer) =>
           Effect.gen(function* () {
-            const { counts, hits } = yield* Effect.promise(async () =>
-              activityHits(db, viewer, await mentionTargetsFor(db, viewer), tab)
+            const targets = yield* Effect.promise(() =>
+              mentionTargetsFor(db, viewer)
+            );
+            const { counts, hits } = yield* activityHits(
+              db,
+              viewer,
+              targets,
+              tab
             );
             const hydrated = yield* hydrateMessages(
               db,

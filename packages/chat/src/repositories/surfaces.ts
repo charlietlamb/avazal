@@ -25,12 +25,13 @@ import type {
   MessageList,
 } from "@avazal/schema/chat-surfaces";
 import type { ProviderLink } from "@avazal/schema/provider-link";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { fileKind } from "../domain/file-kind";
 import { messageKey } from "../domain/message-key";
 import { fileTextQuery } from "./file-text";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
+import { keyed } from "./keyed";
 import { heldBy } from "./membership";
 import { fileFromRow, type MessageRow, type OpenedMessage } from "./rows";
 import { ChatFiles, ChatMessages } from "./sealed-tables";
@@ -173,10 +174,10 @@ const loadNotes = async (
       and(
         eq(chatFile.mode, "huddle_notes"),
         isNull(chatFile.deletedAt),
-        sql`(${chatMessageFile.conversationId}, ${chatMessageFile.messageId}) in (${sql.join(
-          rows.map((row) => sql`(${row.conversationId}, ${row.externalId})`),
-          sql`, `
-        )})`
+        keyed(
+          [chatMessageFile.conversationId, chatMessageFile.messageId],
+          rows.map((row) => [row.conversationId, row.externalId])
+        )
       )
     );
   return new Map(

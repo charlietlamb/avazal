@@ -105,24 +105,25 @@ export const ChatRealtimeLive = Layer.effect(
     };
 
     const heartbeat = (session: Session, request: HeartbeatRequest) =>
-      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
-        traced("heartbeat")(async () => {
-          const now = new Date(millis);
-          const beats = await Promise.all(
-            [...new Set(request.workspaceIds)].map((workspaceId) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const beats = yield* Effect.forEach(
+          [...new Set(request.workspaceIds)],
+          (workspaceId) =>
+            traced("beatIn")(() =>
               beatIn(session, workspaceId, request.watching, now)
-            )
-          );
-          const found = beats.flatMap(Option.toArray);
-          return {
-            workspaces: found.map(({ workspaceId, presences }) => ({
-              workspaceId,
-              presences,
-            })),
-            due: found.flatMap((beat) => (beat.due ? [beat.workspaceId] : [])),
-          };
-        })
-      );
+            ),
+          { concurrency: "unbounded" }
+        );
+        const found = beats.flatMap(Option.toArray);
+        return {
+          workspaces: found.map(({ workspaceId, presences }) => ({
+            workspaceId,
+            presences,
+          })),
+          due: found.flatMap((beat) => (beat.due ? [beat.workspaceId] : [])),
+        };
+      }).pipe(Effect.withSpan("ChatRealtime.heartbeat"));
 
     const notifyTyping = async (
       session: Session,
