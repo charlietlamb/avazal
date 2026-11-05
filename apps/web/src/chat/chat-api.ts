@@ -2,7 +2,6 @@ import { ChatEmoji } from "@avazal/schema/chat";
 import {
   ActivityPage,
   type ActivityTab,
-  ChatEventPage,
   ConversationDetail,
   MessagePage,
   SidebarPage,
@@ -10,6 +9,7 @@ import {
   ThreadPage,
   ThreadsPage,
 } from "@avazal/schema/chat-api";
+import { ChatEventPage } from "@avazal/schema/chat-events-api";
 import type {
   ChatWorkspaceId,
   ConversationId,

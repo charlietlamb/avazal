@@ -4,7 +4,6 @@ import { BillingApi } from "./billing";
 import { CalendarApi } from "./calendar-api";
 import { ChangeRequestsApi } from "./change-requests";
 import {
-  ChatEventsApi,
   ChatPeopleApi,
   ChatReadApi,
   ChatWebhooksApi,
@@ -12,6 +11,7 @@ import {
   RealtimeApi,
 } from "./chat-api";
 import { ChatChannelsApi } from "./chat-channels-api";
+import { ChatEventsApi } from "./chat-events-api";
 import { ChatSearchApi } from "./chat-search-api";
 import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
 import { ChatWorkspacesApi } from "./chat-workspaces-api";

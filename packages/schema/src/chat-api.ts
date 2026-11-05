@@ -14,7 +14,6 @@ import {
   MemberStatus,
   Presence,
   ReadCursor,
-  StoredChatEvent,
   Usergroup,
   Workspace,
 } from "./chat";
@@ -191,12 +190,7 @@ export const MemberProfile = Schema.Struct({
 });
 export type MemberProfile = typeof MemberProfile.Type;
 
-export const ChatEventPage = Schema.Struct({
-  events: Schema.Array(StoredChatEvent),
-});
-export type ChatEventPage = typeof ChatEventPage.Type;
-
-const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
+export const WorkspaceQuery = Schema.Struct({ workspaceId: ChatWorkspaceId });
 
 export const WorkspacePath = Schema.Struct({ workspaceId: ChatWorkspaceId });
 
@@ -224,7 +218,10 @@ const ReactionPath = Schema.Struct({
   emoji: Schema.String,
 });
 
-const Seq = Schema.NumberFromString.pipe(Schema.int(), Schema.nonNegative());
+export const Seq = Schema.NumberFromString.pipe(
+  Schema.int(),
+  Schema.nonNegative()
+);
 
 const MESSAGE_PAGE_MAX = 200;
 
@@ -823,16 +820,6 @@ export class ChatPeopleApi extends HttpApiGroup.make("chatPeople")
       .addSuccess(MemberProfile)
       .addError(HttpApiError.NotFound)
       .addError(ChatRejected)
-  )
-  .middleware(Authentication) {}
-
-export class ChatEventsApi extends HttpApiGroup.make("chatEvents")
-  .add(HttpApiEndpoint.get("stream", "/v1/chat/events"))
-  .add(
-    HttpApiEndpoint.get("list", "/v1/chat/events/list")
-      .setUrlParams(Schema.Struct({ ...WorkspaceQuery.fields, after: Seq }))
-      .addSuccess(ChatEventPage)
-      .addError(HttpApiError.NotFound)
   )
   .middleware(Authentication) {}
 
