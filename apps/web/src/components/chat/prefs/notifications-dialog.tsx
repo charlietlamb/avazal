@@ -1,16 +1,14 @@
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
-import { useNavigate } from "@tanstack/react-router";
 import { preferencesSearch } from "@/chat/chat-view";
+import { useChatNavigate } from "@/chat/use-chat-navigate";
 import { NotificationPrefsProvider } from "@/components/chat/prefs/notification-prefs-provider";
 import { NotificationsBlocked } from "@/components/chat/prefs/notifications-blocked";
 import { NotificationsCard } from "@/components/chat/prefs/notifications-card";
 
 export function NotificationsDialog() {
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const close = () => {
-    navigate({ to: ".", search: preferencesSearch(null) }).catch(
-      () => undefined
-    );
+    navigate(preferencesSearch(null));
   };
   return (
     <NotificationPrefsProvider>

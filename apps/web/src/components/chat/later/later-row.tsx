@@ -2,7 +2,6 @@ import type { LaterItem, LaterState } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
-import { useNavigate } from "@tanstack/react-router";
 import {
   conversationTitle,
   conversationWithId,
@@ -17,6 +16,7 @@ import { laterPreview } from "@/chat/later-view";
 import { messageView } from "@/chat/message-view";
 import { shownName } from "@/chat/preference-view";
 import { dayClock } from "@/chat/saved-time";
+import { useChatNavigate } from "@/chat/use-chat-navigate";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { CompleteIcon } from "@/components/chat/chat-icons";
@@ -46,7 +46,7 @@ export function LaterRow({
   readonly reminderTime: string;
 }) {
   const { conversations, now } = useChatDirectory();
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const { message } = item;
   const conversation = conversationWithId(conversations, item.conversationId);
   const { names } = useChatDisplay();
@@ -113,9 +113,7 @@ export function LaterRow({
           className={cn(ICON_BUTTON, "[&_svg]:size-3.5")}
           onMove={move}
           onOpen={() => {
-            navigate({ to: ".", search: patchChatSearch(target) }).catch(
-              () => undefined
-            );
+            navigate(patchChatSearch(target));
           }}
           onRemove={onRemove}
           state={item.state}

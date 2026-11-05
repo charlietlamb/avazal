@@ -10,9 +10,9 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { useNavigate } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channel-dialogs";
 import { detailsSearch } from "@/chat/chat-view";
+import { useChatNavigate } from "@/chat/use-chat-navigate";
 import {
   AppsIcon,
   MoveIcon,
@@ -45,9 +45,9 @@ export function ConversationMenu({
   readonly conversation: Conversation;
   readonly triggerClassName: string;
 }) {
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const openDetails = (tab: "about" | "settings") =>
-    navigate({ to: ".", search: detailsSearch(tab) }).catch(() => undefined);
+    navigate(detailsSearch(tab));
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger aria-label="More" className={triggerClassName}>

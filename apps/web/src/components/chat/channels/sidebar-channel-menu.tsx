@@ -7,9 +7,9 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
 } from "@avazal/ui/components/dropdown-menu";
-import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { openChannelDialog } from "@/chat/channel-dialogs";
+import { useChatNavigate } from "@/chat/use-chat-navigate";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { BellOffIcon } from "@/components/chat/channels/channel-icons";
 import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
@@ -36,7 +36,7 @@ export function SidebarChannelMenu({
   readonly conversation: Conversation;
   readonly unread: boolean;
 }) {
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const markRead = useMarkConversationRead();
   const { capabilities } = useChatDirectory();
   return (
@@ -46,12 +46,7 @@ export function SidebarChannelMenu({
         <ChannelMenuItem
           icon={<InfoIcon />}
           label="Channel details"
-          onClick={() =>
-            navigate({
-              to: ".",
-              search: detailsOf(conversation, "about"),
-            }).catch(() => undefined)
-          }
+          onClick={() => navigate(detailsOf(conversation, "about"))}
         />
         <ChannelMenuItem
           icon={<LinkIcon />}

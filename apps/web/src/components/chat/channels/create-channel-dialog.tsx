@@ -1,8 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { patchChatSearch } from "@/chat/chat-view";
+import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
 import { CreateChannelNameStep } from "@/components/chat/channels/create-channel-name-step";
 
@@ -13,7 +12,7 @@ export function CreateChannelDialog({
   readonly onClose: () => void;
   readonly workspaceId: ChatWorkspaceId;
 }) {
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const [created, setCreated] = useState<Conversation | null>(null);
   if (created !== null) {
     return (
@@ -30,14 +29,7 @@ export function CreateChannelDialog({
       onClose={onClose}
       onCreated={(conversation) => {
         setCreated(conversation);
-        navigate({
-          to: ".",
-          search: patchChatSearch({
-            kind: "conversation",
-            conversationId: conversation.id,
-            threadId: null,
-          }),
-        }).catch(() => undefined);
+        navigate(conversationSearch(conversation.id));
       }}
       workspaceId={workspaceId}
     />

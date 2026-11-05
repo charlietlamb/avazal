@@ -1,9 +1,8 @@
 import type { Member } from "@avazal/schema/chat";
-import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { closeNewMessage } from "@/chat/new-message-dialog";
+import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
 import { useListCursor } from "@/chat/use-list-cursor";
 import {
   useChatDirectory,
@@ -23,7 +22,7 @@ import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm"
 export const useNewMessage = (onClose = closeNewMessage) => {
   const { conversations, me } = useChatDirectory();
   const service = useServiceLabel() ?? "Slack";
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const open = useOpenDirectMessage();
   const cursor = useListCursor();
   const [picked, setPicked] = useState<readonly Member[]>([]);
@@ -41,14 +40,7 @@ export const useNewMessage = (onClose = closeNewMessage) => {
   const choose = (item: PickerItem) => {
     if (item.kind === "channel") {
       onClose();
-      navigate({
-        to: ".",
-        search: patchChatSearch({
-          kind: "conversation",
-          conversationId: item.conversation.id,
-          threadId: null,
-        }),
-      }).catch(() => undefined);
+      navigate(conversationSearch(item.conversation.id));
       return;
     }
     const added = item.kind === "person" ? [item.member] : item.adds;

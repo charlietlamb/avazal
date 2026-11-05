@@ -4,10 +4,10 @@ import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { type DetailsTab, detailsSearch } from "@/chat/chat-view";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
+import { useChatNavigate } from "@/chat/use-chat-navigate";
 import { copyConversationId } from "@/components/chat/channels/conversation-commands";
 import { AboutTab } from "@/components/chat/details/about-tab";
 import { DetailsHeader } from "@/components/chat/details/details-header";
@@ -43,13 +43,13 @@ export function ConversationDetails({
   readonly detail: ConversationDetail | null;
   readonly tab: DetailsTab;
 }) {
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const backend = useDirectoryBackend();
   const members = useQuery(
     conversationMembersQuery(backend, conversation.workspaceId, conversation.id)
   );
   const close = () => {
-    navigate({ to: ".", search: detailsSearch(null) }).catch(() => undefined);
+    navigate(detailsSearch(null));
   };
   const shown = detail?.conversation.id === conversation.id ? detail : null;
   return (

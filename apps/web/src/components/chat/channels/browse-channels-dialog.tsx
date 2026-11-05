@@ -16,12 +16,11 @@ import {
 } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useState } from "react";
 import { restoreChannelDialogFocus } from "@/chat/channel-dialogs";
-import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { useChannelActions } from "@/chat/use-channel-actions";
+import { conversationSearch, useChatNavigate } from "@/chat/use-chat-navigate";
 import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row";
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useServiceName } from "@/components/chat/chat-context";
@@ -69,21 +68,14 @@ export function BrowseChannelsDialog({
   readonly workspaceId: ChatWorkspaceId;
 }) {
   const service = useServiceName();
-  const navigate = useNavigate();
+  const navigate = useChatNavigate();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const directory = useChannelDirectory(query, workspaceId);
   const { act } = useChannelActions(workspaceId);
   const open = (conversationId: ConversationId) => {
     onClose();
-    navigate({
-      to: ".",
-      search: patchChatSearch({
-        kind: "conversation",
-        conversationId,
-        threadId: null,
-      }),
-    }).catch(() => undefined);
+    navigate(conversationSearch(conversationId));
   };
   const join = useMutation({
     mutationFn: (conversationId: ConversationId) =>
