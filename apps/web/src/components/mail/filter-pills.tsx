@@ -2,35 +2,11 @@ import type { InboxPage } from "@avazal/schema/mail";
 import type { InboxTab } from "@avazal/schema/mail-ai";
 import { Tabs } from "@avazal/ui/components/tabs";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
+import { FilterPill } from "@/components/mail/filter-pill";
 import { LabelDot } from "@/components/mail/label-dot";
-import { MailLink } from "@/components/mail/mail-link";
 import { TabDot } from "@/components/mail/tab-dot";
-import type { MailTarget } from "@/mail/mail-navigation";
 import { isLabelView, isTabView, type MailView } from "@/mail/mail-view";
 import { TAB_ORDER, TABS } from "@/mail/tabs";
-
-function FilterPill({
-  active,
-  count,
-  go,
-  label,
-  marker,
-}: {
-  readonly active: boolean;
-  readonly count: number;
-  readonly go: MailTarget;
-  readonly label: string;
-  readonly marker: ReactNode;
-}) {
-  return (
-    <Tabs.Tab active={active} data-design="pill" render={<MailLink go={go} />}>
-      {marker}
-      <Tabs.Label>{label}</Tabs.Label>
-      <Tabs.Count>{count}</Tabs.Count>
-    </Tabs.Tab>
-  );
-}
 
 const sum = (counts: InboxPage["counts"]) =>
   TAB_ORDER.reduce((total, tab) => total + counts[tab], 0);

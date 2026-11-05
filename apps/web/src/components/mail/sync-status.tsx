@@ -2,51 +2,10 @@ import type { InboxMailbox } from "@avazal/schema/mail";
 import { cn } from "@avazal/ui/lib/utils";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import { ProgressRing } from "@/components/mail/progress-ring";
 import { useMailActions } from "@/mail/mail-actions";
 import { type SyncTone, syncStatus } from "@/mail/mailbox-status";
 import { useRejectionNotice } from "@/mail/use-rejection-notice";
-
-const RING_RADIUS = 5.25;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-const SPINNER_SHARE = 0.28;
-
-function ProgressRing({
-  progress,
-  quiet,
-}: {
-  readonly progress: number | undefined;
-  readonly quiet: boolean;
-}) {
-  const share = progress ?? SPINNER_SHARE;
-  return (
-    <svg
-      aria-hidden="true"
-      className={cn(
-        "size-3.5 shrink-0 -rotate-90",
-        progress === undefined && "motion-safe:animate-spin"
-      )}
-      fill="none"
-      viewBox="0 0 14 14"
-    >
-      <circle
-        className="stroke-alpha-8"
-        cx="7"
-        cy="7"
-        r={RING_RADIUS}
-        strokeWidth="1.75"
-      />
-      <circle
-        className={quiet ? "stroke-ink-faint" : "stroke-brand-text"}
-        cx="7"
-        cy="7"
-        r={RING_RADIUS}
-        strokeDasharray={`${share * RING_LENGTH} ${RING_LENGTH}`}
-        strokeLinecap="round"
-        strokeWidth="1.75"
-      />
-    </svg>
-  );
-}
 
 const ICONS: Record<SyncTone, string | null> = {
   quiet: null,
