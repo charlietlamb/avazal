@@ -2,7 +2,20 @@ import { Window } from "happy-dom";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
-const GLOBALS = ["window", "document", "IS_REACT_ACT_ENVIRONMENT"] as const;
+const DOM_CLASSES = [
+  "Element",
+  "HTMLElement",
+  "HTMLInputElement",
+  "Node",
+  "Text",
+] as const;
+
+const GLOBALS = [
+  "window",
+  "document",
+  "IS_REACT_ACT_ENVIRONMENT",
+  ...DOM_CLASSES,
+] as const;
 
 export const withDom = async <A,>(
   run: (window: Window) => Promise<A>
@@ -11,7 +24,12 @@ export const withDom = async <A,>(
   const previous = GLOBALS.map((name) =>
     Object.getOwnPropertyDescriptor(globalThis, name)
   );
-  const install = [window, window.document, true];
+  const install = [
+    window,
+    window.document,
+    true,
+    ...DOM_CLASSES.map((name) => window[name]),
+  ];
   for (const [index, name] of GLOBALS.entries()) {
     Object.defineProperty(globalThis, name, {
       configurable: true,
