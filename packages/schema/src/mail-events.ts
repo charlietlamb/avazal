@@ -17,6 +17,18 @@ export const MailMessageId = Schema.TemplateLiteral(
 export type MailMessageId = typeof MailMessageId.Type;
 export const toMailMessageId = Schema.decodeUnknownSync(MailMessageId);
 
+export const MailAccountStatusTag = Schema.Literal(
+  "Connecting",
+  "Backfilling",
+  "Live",
+  "Degraded",
+  "ReauthRequired",
+  "Disconnected"
+);
+export type MailAccountStatusTag = typeof MailAccountStatusTag.Type;
+
+/* Keyed by MailAccountStatusTag in packages/mail transitions, so the two
+   lists cannot drift. */
 export const MailAccountStatus = Schema.Union(
   Schema.TaggedStruct("Connecting", {}),
   Schema.TaggedStruct("Backfilling", {}),

@@ -1,7 +1,10 @@
-import type { MailAccountStatus } from "@avazal/schema/mail-events";
+import type {
+  MailAccountStatus,
+  MailAccountStatusTag,
+} from "@avazal/schema/mail-events";
 import { Schema } from "effect";
 
-type StatusTag = MailAccountStatus["_tag"];
+type StatusTag = MailAccountStatusTag;
 
 export const SYNCING_STATUSES = [
   "Backfilling",

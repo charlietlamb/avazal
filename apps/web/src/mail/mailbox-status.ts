@@ -1,4 +1,6 @@
 import type { InboxMailbox } from "@avazal/schema/mail";
+import { MailAccountStatusTag } from "@avazal/schema/mail-events";
+import { Schema } from "effect";
 
 export type SyncTone = "quiet" | "progress" | "warning" | "error";
 
@@ -17,13 +19,20 @@ type MailboxSync = Pick<InboxMailbox, "status"> &
 type Rule = (mailbox: MailboxSync) => SyncStatus | null;
 
 const whenStatus =
-  (status: string, result: SyncStatus): Rule =>
+  (status: MailAccountStatusTag, result: SyncStatus): Rule =>
   (mailbox) =>
     mailbox.status === status ? result : null;
 
 const COUNT = new Intl.NumberFormat("en-US");
 
-const importing: Rule = ({ status, sorting }) => {
+const backfilling = whenStatus("Backfilling", {
+  label: "Importing the last 30 days",
+  needsReconnect: false,
+  tone: "progress",
+});
+
+const importing: Rule = (mailbox) => {
+  const { sorting } = mailbox;
   if (sorting && sorting.total > 0) {
     return {
       label: "Sorting",
@@ -33,13 +42,7 @@ const importing: Rule = ({ status, sorting }) => {
       tone: "progress",
     };
   }
-  return status === "Backfilling"
-    ? {
-        label: "Importing the last 30 days",
-        needsReconnect: false,
-        tone: "progress",
-      }
-    : null;
+  return backfilling(mailbox);
 };
 
 export interface RejectionNotice {
@@ -118,10 +121,12 @@ export const syncStatus = (
 
 export type FirstSync = "importing" | "sorting";
 
-const STILL_IMPORTING = new Set(["Connecting", "Backfilling"]);
+const stillImporting = Schema.is(
+  MailAccountStatusTag.pipe(Schema.pickLiteral("Connecting", "Backfilling"))
+);
 
 export const isImporting = ({ status }: Pick<InboxMailbox, "status">) =>
-  STILL_IMPORTING.has(status);
+  stillImporting(status);
 
 export const firstSync = (
   mailboxes: readonly MailboxSync[]

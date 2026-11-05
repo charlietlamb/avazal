@@ -84,15 +84,6 @@ export const SortProgress = Schema.Struct({
 });
 export type SortProgress = typeof SortProgress.Type;
 
-export const MailAccountStatusTag = Schema.Literal(
-  "Connecting",
-  "Backfilling",
-  "Live",
-  "Degraded",
-  "ReauthRequired",
-  "Disconnected"
-);
-
 export const MailProviderId = Schema.Literal("gmail", "sandbox");
 
 export const InboxMailbox = Schema.Struct({

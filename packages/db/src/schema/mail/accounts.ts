@@ -1,4 +1,5 @@
-import { MailAccountStatusTag, MailProviderId } from "@avazal/schema/mail";
+import { MailProviderId } from "@avazal/schema/mail";
+import { MailAccountStatusTag } from "@avazal/schema/mail-events";
 import {
   bigint,
   index,
