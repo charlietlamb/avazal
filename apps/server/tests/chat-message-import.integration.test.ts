@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 import { ChatStore } from "@avazal/chat/chat-store";
+import { by, id, plain, say } from "@avazal/chat-fixtures/chat-board-builders";
 import { Database } from "@avazal/db/client";
 import { chatMessage } from "@avazal/db/schema";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import { by, id, plain, say } from "@avazal/testing/chat-board-builders";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";

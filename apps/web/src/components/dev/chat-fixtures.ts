@@ -1,4 +1,10 @@
 import type {
+  BoardConversation,
+  BoardMessage,
+  ChatBoard,
+} from "@avazal/chat-fixtures/chat-board-builders";
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import type {
   ActivityItem,
   ActivityPage,
   ConversationDetail,
@@ -9,12 +15,6 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets } from "@avazal/schema/chat-rich-text";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
-import type {
-  BoardConversation,
-  BoardMessage,
-  ChatBoard,
-} from "@avazal/testing/chat-board-builders";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import { type ChatData, slot } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";

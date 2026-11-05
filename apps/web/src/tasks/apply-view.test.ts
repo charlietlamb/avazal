@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
 import { ConversationId } from "@avazal/schema/chat-ids";
 import {
   DEFAULT_TASK_VIEW,
   type TaskSource,
   type TaskView,
 } from "@avazal/schema/tasks";
-import { launchTracker } from "@avazal/testing/chat-board-surfaces";
 import { applyView } from "@/tasks/apply-view";
 import { COMPLETED_OPEN } from "@/tasks/completed-section";
 

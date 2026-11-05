@@ -1,3 +1,4 @@
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { ScheduledMessage } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
@@ -12,7 +13,6 @@ import {
   type LaterKey,
   type LaterState,
 } from "@avazal/schema/chat-saved";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import { messageKeyOf } from "@/chat/message-key";
 import type { SavedBackend } from "@/chat/saved-backend";
 import {

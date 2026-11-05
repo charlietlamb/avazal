@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { ChatChange, IncomingMessage } from "@avazal/chat/changes";
+import { APP_BLOCKS } from "@avazal/chat-fixtures/chat-board-blocks";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { APP_BLOCKS } from "@avazal/testing/chat-board-blocks";
 import { Schema } from "effect";
 import capture from "../../../infra/slack/fixtures/C0CBZASTGE8-1792885350506.json";
 import { historyChanges, messageChanges } from "../src/mapping/from-history";

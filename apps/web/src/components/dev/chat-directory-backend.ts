@@ -1,6 +1,6 @@
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { Conversation, Member } from "@avazal/schema/chat";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import {
   conversationIdOf,

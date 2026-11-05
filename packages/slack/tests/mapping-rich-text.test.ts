@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import { Option } from "effect";
 import { catalogue } from "../../../infra/slack/block-catalogue";
 import { fromRichTextBlocks } from "../src/mapping/rich-text";

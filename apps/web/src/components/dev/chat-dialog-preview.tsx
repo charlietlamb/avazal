@@ -1,5 +1,5 @@
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import { useState } from "react";
 import { AddPeopleDialog } from "@/components/chat/channels/add-people-dialog";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";

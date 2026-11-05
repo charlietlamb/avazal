@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { person } from "@avazal/chat-fixtures/chat-board-builders";
 import type { Member } from "@avazal/schema/chat";
 import {
   ChatWorkspaceId,
@@ -6,7 +7,6 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { HuddleEntry } from "@avazal/schema/chat-surfaces";
-import { person } from "@avazal/testing/chat-board-builders";
 import { membersById } from "@/chat/chat-directory";
 import {
   durationLabel,

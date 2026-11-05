@@ -1,3 +1,5 @@
+import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { Member } from "@avazal/schema/chat";
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
@@ -9,8 +11,6 @@ import type {
 } from "@avazal/schema/chat-surfaces";
 import type { ProviderLink } from "@avazal/schema/provider-link";
 import type { Task, TaskSource } from "@avazal/schema/tasks";
-import { launchTracker } from "@avazal/testing/chat-board-surfaces";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   conversationIdOf,
   fixtureMembers,

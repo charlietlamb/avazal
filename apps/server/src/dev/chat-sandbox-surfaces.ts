@@ -1,13 +1,13 @@
 import type { ChatSession } from "@avazal/chat/chat-provider";
 import { Rejected } from "@avazal/chat/errors";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import type { Bookmark } from "@avazal/schema/chat-surfaces";
-import { type Task, valueFits } from "@avazal/schema/tasks";
 import {
   DESIGN_BOOKMARKS,
   launchTracker,
   pilotPlan,
-} from "@avazal/testing/chat-board-surfaces";
+} from "@avazal/chat-fixtures/chat-board-surfaces";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import type { Bookmark } from "@avazal/schema/chat-surfaces";
+import { type Task, valueFits } from "@avazal/schema/tasks";
 import { Clock, Effect, Option, Ref } from "effect";
 
 type SurfaceMethods = Pick<

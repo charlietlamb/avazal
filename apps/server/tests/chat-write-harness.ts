@@ -1,6 +1,7 @@
 import { Auth } from "@avazal/auth";
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
 import { ChatStore } from "@avazal/chat/chat-store";
+import { id } from "@avazal/chat-fixtures/chat-board-builders";
 import { ChatSync } from "@avazal/chat-sync/chat-sync";
 import { Database } from "@avazal/db/client";
 import {
@@ -14,7 +15,6 @@ import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import type { Session } from "@avazal/testing/auth-session";
-import { id } from "@avazal/testing/chat-board-builders";
 import { eq } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";
 import { makeFetch } from "../src/app";

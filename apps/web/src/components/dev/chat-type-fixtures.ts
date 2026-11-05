@@ -1,10 +1,3 @@
-import type {
-  Attachment,
-  ChatFile,
-  SystemEvent,
-  TaskPreview,
-} from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   app,
   type BoardConversation,
@@ -19,8 +12,15 @@ import {
   readThrough,
   say,
   t,
-} from "@avazal/testing/chat-board-builders";
-import { launchTracker } from "@avazal/testing/chat-board-surfaces";
+} from "@avazal/chat-fixtures/chat-board-builders";
+import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
+import type {
+  Attachment,
+  ChatFile,
+  SystemEvent,
+  TaskPreview,
+} from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
 import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
 import { RICH_FIXTURES } from "@/components/dev/chat-rich-fixtures";
 import { TYPE_BLOCKS } from "@/components/dev/chat-type-blocks";

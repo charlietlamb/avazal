@@ -1,11 +1,11 @@
 import { expect } from "bun:test";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
+import { id } from "@avazal/chat-fixtures/chat-board-builders";
+import { BOARD_ME } from "@avazal/chat-fixtures/chat-boards";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
-import { id } from "@avazal/testing/chat-board-builders";
-import { BOARD_ME } from "@avazal/testing/chat-boards";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Clock, Effect, Option } from "effect";

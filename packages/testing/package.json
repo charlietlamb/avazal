@@ -12,11 +12,7 @@
     "./test-database": "./src/test-database.ts",
     "./test-bucket": "./src/test-bucket.ts",
     "./test-queue": "./src/test-queue.ts",
-    "./pubsub-signer": "./src/pubsub-signer.ts",
-    "./chat-boards": "./src/chat-boards.ts",
-    "./chat-board-builders": "./src/chat-board-builders.ts",
-    "./chat-board-blocks": "./src/chat-board-blocks.ts",
-    "./chat-board-surfaces": "./src/chat-board-surfaces.ts"
+    "./pubsub-signer": "./src/pubsub-signer.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

@@ -6,7 +6,7 @@ import {
   plain,
   say,
   t,
-} from "@avazal/testing/chat-board-builders";
+} from "@avazal/chat-fixtures/chat-board-builders";
 
 export const paperMessages = (now: Date) => {
   const at = (day: number, hour: number, minute: number) =>

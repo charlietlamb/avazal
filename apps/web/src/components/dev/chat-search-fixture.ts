@@ -1,3 +1,4 @@
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Inline } from "@avazal/schema/chat-rich-text";
@@ -7,7 +8,6 @@ import type {
   SearchHas,
   SearchPage,
 } from "@avazal/schema/chat-search-api";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import type { SearchInput } from "@/chat/directory-api";
 import { queryTerms, searchInlines } from "@/chat/search-highlight";
 import {

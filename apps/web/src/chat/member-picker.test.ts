@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
+import { appMember, person } from "@avazal/chat-fixtures/chat-board-builders";
 import type { Member, Usergroup } from "@avazal/schema/chat";
 import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { appMember, person } from "@avazal/testing/chat-board-builders";
 import { orgsById } from "@/chat/channel-admin";
 import { isPickable, pickerOptions } from "@/chat/member-picker";
 

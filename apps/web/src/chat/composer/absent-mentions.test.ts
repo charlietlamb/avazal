@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { Conversation, Member } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import { absentAgents, absentNotice } from "@/chat/composer/absent-mentions";
 import { memberSuggestions } from "@/chat/composer/autocomplete";
 import {

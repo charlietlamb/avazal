@@ -1,6 +1,6 @@
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import { MessagePage } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import { expect } from "@playwright/test";
 import { Schema } from "effect";
 import { pendingMessage } from "../../src/chat/composer/outbox";

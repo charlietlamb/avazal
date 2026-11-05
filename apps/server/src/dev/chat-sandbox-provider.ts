@@ -1,11 +1,11 @@
 import type { ChatProviderShape } from "@avazal/chat/chat-provider";
 import { InvalidSignature, Rejected } from "@avazal/chat/errors";
+import { plain } from "@avazal/chat-fixtures/chat-board-builders";
 import { Transient } from "@avazal/google-sync/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { serverClock } from "@avazal/schema/format-date";
 import { resolveAppAction } from "@avazal/slack/app-actions";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
-import { plain } from "@avazal/testing/chat-board-builders";
 import { Clock, Effect, Option, Ref } from "effect";
 import {
   type SandboxState,

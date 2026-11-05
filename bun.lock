@@ -49,6 +49,7 @@
         "@avazal/billing": "workspace:*",
         "@avazal/calendar": "workspace:*",
         "@avazal/chat": "workspace:*",
+        "@avazal/chat-fixtures": "workspace:*",
         "@avazal/chat-sync": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
@@ -122,6 +123,7 @@
         "react-dom": "catalog:",
       },
       "devDependencies": {
+        "@avazal/chat-fixtures": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/mail": "workspace:*",
@@ -264,6 +266,18 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@types/pg": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/chat-fixtures": {
+      "name": "@avazal/chat-fixtures",
+      "version": "0.0.0",
+      "dependencies": {
+        "@avazal/schema": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "effect": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -611,6 +625,7 @@
         "micromark-extension-gfm": "3.0.0",
       },
       "devDependencies": {
+        "@avazal/chat-fixtures": "workspace:*",
         "@avazal/slack-fake": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
@@ -814,6 +829,8 @@
     "@avazal/calendar": ["@avazal/calendar@workspace:packages/calendar"],
 
     "@avazal/chat": ["@avazal/chat@workspace:packages/chat"],
+
+    "@avazal/chat-fixtures": ["@avazal/chat-fixtures@workspace:packages/chat-fixtures"],
 
     "@avazal/chat-sync": ["@avazal/chat-sync@workspace:packages/chat-sync"],
 

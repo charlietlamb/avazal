@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { MessagePage } from "@avazal/schema/chat-api";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import { chatBoard } from "@avazal/testing/chat-boards";
 import {
   createOutbox,
   hasLanded,

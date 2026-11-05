@@ -3,7 +3,7 @@ import type {
   BoardConversation,
   BoardMessage,
   ChatBoard,
-} from "@avazal/testing/chat-board-builders";
+} from "@avazal/chat-fixtures/chat-board-builders";
 
 const DAY = 86_400_000;
 

@@ -36,6 +36,7 @@
     "@avazal/billing": "workspace:*",
     "@avazal/calendar": "workspace:*",
     "@avazal/chat": "workspace:*",
+    "@avazal/chat-fixtures": "workspace:*",
     "@avazal/chat-sync": "workspace:*",
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",

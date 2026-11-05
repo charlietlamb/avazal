@@ -1,4 +1,9 @@
 import type {
+  BoardConversation,
+  BoardMessage,
+  ChatBoard,
+} from "@avazal/chat-fixtures/chat-board-builders";
+import type {
   ChatCapabilities,
   Conversation,
   Member,
@@ -16,11 +21,6 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { mentionTargets, previewText } from "@avazal/schema/chat-rich-text";
-import type {
-  BoardConversation,
-  BoardMessage,
-  ChatBoard,
-} from "@avazal/testing/chat-board-builders";
 import { FIXTURE_TABS } from "@/components/dev/chat-surface-tabs";
 
 export const FIXTURE_WORKSPACE_ID = ChatWorkspaceId.make("chws_board");
