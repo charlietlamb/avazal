@@ -1,5 +1,3 @@
-import { chatScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatDraft, chatMembership } from "@avazal/db/schema";
@@ -8,7 +6,6 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { RichText } from "@avazal/schema/chat-rich-text";
 import type {
   ChatDraft,
   DraftKey,
@@ -20,16 +17,11 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { isBlankRichText } from "../domain/blank-rich-text";
 import { heldBy } from "./membership";
+import { Drafts } from "./sealed-tables";
 import { viewerIn, viewerOf } from "./viewer";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toRootId = Schema.decodeSync(Schema.NullOr(ExternalId));
-
-export const Drafts = sealedTable(chatDraft, {
-  scope: ["workspaceId", chatScope],
-  rowId: ["accountId", "conversationId", "threadRootId"],
-  cells: { content: RichText },
-});
 
 export interface ChatDraftsShape {
   readonly list: (

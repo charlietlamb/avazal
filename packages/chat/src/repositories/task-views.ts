@@ -1,5 +1,3 @@
-import { orgScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatTaskView } from "@avazal/db/schema";
@@ -7,12 +5,7 @@ import type { Session } from "@avazal/schema/principal";
 import { DEFAULT_TASK_VIEW, TaskView } from "@avazal/schema/tasks";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
-
-export const TaskViews = sealedTable(chatTaskView, {
-  scope: ["organizationId", orgScope],
-  rowId: ["userId", "sourceKey"],
-  cells: { view: Schema.Unknown },
-});
+import { TaskViews } from "./sealed-tables";
 
 const decodeView = Schema.decodeUnknownOption(TaskView);
 const encodeView = Schema.encodeSync(TaskView);

@@ -1,5 +1,3 @@
-import { orgScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { memberSettings } from "@avazal/db/schema";
@@ -9,15 +7,10 @@ import type {
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Runtime, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Runtime } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
+import { Preferences } from "./sealed-tables";
 import type { Db, Tx } from "./tx";
-
-export const Preferences = sealedTable(memberSettings, {
-  scope: ["organizationId", orgScope],
-  rowId: ["organizationId", "userId"],
-  cells: { chatPreferences: Schema.Unknown },
-});
 
 const lockPreferences = (tx: Tx, session: Session) =>
   tx.execute(

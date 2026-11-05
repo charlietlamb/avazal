@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
-import { chatScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatOperation } from "@avazal/db/schema";
 import {
   OPERATION_RETENTION_MS,
-  OperationOutcome,
+  type OperationOutcome,
   type OperationReceipt,
   operationStartedAt,
 } from "@avazal/schema/chat-operation-result";
@@ -22,18 +20,8 @@ import {
   Schema,
 } from "effect";
 import { Rejected } from "../domain/errors";
+import { type OperationRecord, Operations } from "./sealed-tables";
 import type { Viewer } from "./viewer";
-
-const Record = Schema.Struct({
-  action: Schema.String,
-  fingerprint: Schema.String,
-  outcome: OperationOutcome,
-});
-export const Operations = sealedTable(chatOperation, {
-  scope: ["workspaceId", chatScope],
-  rowId: ["accountId", "operationId"],
-  cells: { record: Record },
-});
 
 const uncertain = (
   id: string,
@@ -89,7 +77,11 @@ export const ChatOperationsLive = Layer.effect(
         );
         return Option.fromNullable(opened[0]);
       });
-    const save = (viewer: Viewer, id: string, record: typeof Record.Type) =>
+    const save = (
+      viewer: Viewer,
+      id: string,
+      record: typeof OperationRecord.Type
+    ) =>
       Effect.gen(function* () {
         const rows = yield* sealed.seal(Operations, [
           {
@@ -143,7 +135,7 @@ export const ChatOperationsLive = Layer.effect(
         Effect.uninterruptibleMask((restore) =>
           Effect.gen(function* () {
             const hash = fingerprint(action, command);
-            const record: typeof Record.Type = {
+            const record: typeof OperationRecord.Type = {
               action,
               fingerprint: hash,
               outcome: { _tag: "Pending" },

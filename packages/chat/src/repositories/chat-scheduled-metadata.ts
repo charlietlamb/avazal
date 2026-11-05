@@ -1,22 +1,15 @@
-import { chatScope } from "@avazal/crypto/scope";
-import { sealedTable } from "@avazal/crypto/sealed-table";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { chatScheduledMetadata } from "@avazal/db/schema";
-import {
-  type ScheduledMessage,
+import type {
+  ScheduledMessage,
   ScheduleMessageRequest,
 } from "@avazal/schema/chat-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import { and, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
+import { ScheduledMetadata } from "./sealed-tables";
 import type { Viewer } from "./viewer";
-
-export const ScheduledMetadata = sealedTable(chatScheduledMetadata, {
-  scope: ["workspaceId", chatScope],
-  rowId: ["accountId", "scheduledId"],
-  cells: { request: ScheduleMessageRequest },
-});
 
 export class ChatScheduledMetadata extends Context.Tag(
   "@avazal/chat/ChatScheduledMetadata"

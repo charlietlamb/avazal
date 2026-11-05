@@ -1,8 +1,4 @@
 import type { AnySealedTable } from "@avazal/crypto/sealed-table";
-import { Drafts } from "./chat-drafts";
-import { Operations } from "./chat-operations";
-import { Preferences } from "./chat-preferences";
-import { ScheduledMetadata } from "./chat-scheduled-metadata";
 import {
   ChatConversations,
   ChatFiles,
@@ -13,8 +9,12 @@ import {
   ChatSidebarSections,
   ChatUsergroups,
   ChatWorkspaces,
+  Drafts,
+  Operations,
+  Preferences,
+  ScheduledMetadata,
+  TaskViews,
 } from "./sealed-tables";
-import { TaskViews } from "./task-views";
 
 export const ChatSealedTables: readonly AnySealedTable[] = [
   ChatMessages,

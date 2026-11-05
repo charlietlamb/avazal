@@ -1,15 +1,20 @@
-import { chatScope } from "@avazal/crypto/scope";
+import { chatScope, orgScope } from "@avazal/crypto/scope";
 import { sealedTable } from "@avazal/crypto/sealed-table";
 import {
   chatConversation,
+  chatDraft,
   chatFile,
   chatMember,
   chatMessage,
+  chatOperation,
   chatOrg,
+  chatScheduledMetadata,
   chatSidebarImport,
   chatSidebarSection,
+  chatTaskView,
   chatUsergroup,
   chatWorkspace,
+  memberSettings,
 } from "@avazal/db/schema";
 import {
   AvatarImage,
@@ -17,11 +22,13 @@ import {
   MemberStatus,
   ProfileField,
 } from "@avazal/schema/chat";
+import { ScheduleMessageRequest } from "@avazal/schema/chat-api";
 import {
   AppAuthor,
   Attachment,
   SystemEvent,
 } from "@avazal/schema/chat-message";
+import { OperationOutcome } from "@avazal/schema/chat-operation-result";
 import { plainText, RichText } from "@avazal/schema/chat-rich-text";
 import { SlackSidebarSnapshot } from "@avazal/schema/chat-sidebar-sections";
 import { Schema } from "effect";
@@ -125,4 +132,39 @@ export const ChatSidebarImports = sealedTable(chatSidebarImport, {
   scope: ["workspaceId", chatScope],
   rowId: ["accountId"],
   cells: { snapshot: SlackSidebarSnapshot },
+});
+
+export const Drafts = sealedTable(chatDraft, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["accountId", "conversationId", "threadRootId"],
+  cells: { content: RichText },
+});
+
+export const Preferences = sealedTable(memberSettings, {
+  scope: ["organizationId", orgScope],
+  rowId: ["organizationId", "userId"],
+  cells: { chatPreferences: Schema.Unknown },
+});
+
+export const ScheduledMetadata = sealedTable(chatScheduledMetadata, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["accountId", "scheduledId"],
+  cells: { request: ScheduleMessageRequest },
+});
+
+export const TaskViews = sealedTable(chatTaskView, {
+  scope: ["organizationId", orgScope],
+  rowId: ["userId", "sourceKey"],
+  cells: { view: Schema.Unknown },
+});
+
+export const OperationRecord = Schema.Struct({
+  action: Schema.String,
+  fingerprint: Schema.String,
+  outcome: OperationOutcome,
+});
+export const Operations = sealedTable(chatOperation, {
+  scope: ["workspaceId", chatScope],
+  rowId: ["accountId", "operationId"],
+  cells: { record: OperationRecord },
 });
