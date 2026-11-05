@@ -60,7 +60,7 @@ export type DocumentFileHref = (
   variant: "thumb" | "full"
 ) => string | null;
 
-export interface DocumentMarkupOptions {
+interface DocumentMarkupOptions {
   readonly fileHref: DocumentFileHref;
   readonly labels: SlackTokenLabels;
   readonly now: Date;
@@ -101,12 +101,10 @@ const documentRenderer = (fileHref: DocumentFileHref): RendererObject => ({
 
 const tokenMarkup = (raw: string, labels: SlackTokenLabels, now: Date) => {
   const token = readSlackToken(raw);
-  const link = Object.entries(slackTokenLinkData(token));
-  const linkMarkup = link
-    .map(([name, value]) => ` ${name}="${escapeHtml(value)}"`)
-    .join("");
-  const focus = link.length === 0 ? "" : ' role="link" tabindex="0"';
-  return `<span data-slack-token="${escapeHtml(raw)}"${linkMarkup}${focus} class="${escapeHtml(slackTokenClass(token))}">${escapeHtml(slackTokenText(token, labels, now))}</span>`;
+  const link = slackTokenLinkData(token);
+  const focus =
+    Object.keys(link).length === 0 ? "" : ' role="link" tabindex="0"';
+  return `<span data-slack-token="${escapeHtml(raw)}"${attributes(link)}${focus} class="${escapeHtml(slackTokenClass(token))}">${escapeHtml(slackTokenText(token, labels, now))}</span>`;
 };
 
 const literalTokens = (html: string, tokens: readonly string[]) =>
