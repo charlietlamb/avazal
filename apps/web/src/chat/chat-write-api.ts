@@ -4,7 +4,7 @@ import {
   type ReadRequest,
   type RecordSentRequest,
   ScheduledMessage,
-  type ScheduleMessageRequest,
+  ScheduleMessageRequest,
   type SendMessageRequest,
   UploadedFile,
 } from "@avazal/schema/chat-api";
@@ -38,7 +38,7 @@ export type SendBody = Partial<SendMessageRequest> & {
   readonly content: RichText;
 };
 
-const encodeDate = (date: Date) => date.toISOString();
+const encodeSchedule = Schema.encodeSync(ScheduleMessageRequest);
 
 export const sendMessage = async (
   conversationId: ConversationId,
@@ -75,7 +75,7 @@ export const scheduleMessage = (
   operationRequest(
     `${conversationPath(conversationId)}/scheduled`,
     "POST",
-    { ...body, sendAt: encodeDate(body.sendAt) },
+    encodeSchedule({ broadcast: false, fileIds: [], ...body }),
     decodeScheduled
   );
 
