@@ -1,5 +1,5 @@
 import type { SidebarPage } from "@avazal/schema/chat-api";
-import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import {
   applySidebarEdit,
   type SidebarEdit,
@@ -8,10 +8,16 @@ import {
   DEFAULT_SECTIONS,
   type SidebarSection,
 } from "@avazal/schema/chat-sidebar-sections";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { sidebarQuery } from "@/chat/chat-queries";
 import { editSidebarSections } from "@/chat/workspace-api";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { optimisticMutation } from "@/data/mutate";
 
 const withSections =
   (sections: readonly SidebarSection[]) => (page: SidebarPage | undefined) =>
@@ -33,33 +39,40 @@ export function useSidebarSections() {
   };
 }
 
+export const sidebarEditMutation = (
+  queryClient: QueryClient,
+  workspaceId: ChatWorkspaceId | null,
+  run: (
+    workspaceId: ChatWorkspaceId,
+    edit: SidebarEdit
+  ) => Promise<readonly SidebarSection[]>
+) => {
+  const { queryKey } = sidebarQuery(workspaceId);
+  return {
+    ...optimisticMutation<SidebarEdit, readonly SidebarSection[]>(queryClient, {
+      run: (edit) =>
+        workspaceId === null
+          ? Promise.reject(new Error("No chat workspace"))
+          : run(workspaceId, edit),
+      scope: () => [queryKey],
+      patch: (edit) =>
+        queryClient.setQueryData(
+          queryKey,
+          (page) =>
+            page && withSections(applySidebarEdit(page.sections, edit))(page)
+        ),
+      settle: () => Promise.resolve(),
+    }),
+    onSuccess: (sections: readonly SidebarSection[]) => {
+      queryClient.setQueryData(queryKey, withSections(sections));
+    },
+  };
+};
+
 export function useSidebarEdit() {
   const { workspaceId } = useChatDirectory();
   const queryClient = useQueryClient();
-  const { queryKey } = sidebarQuery(workspaceId);
-  return useMutation({
-    mutationFn: (edit: SidebarEdit) =>
-      workspaceId === null
-        ? Promise.reject(new Error("No chat workspace"))
-        : editSidebarSections(workspaceId, edit),
-    onMutate: async (edit) => {
-      await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData(queryKey);
-      if (previous !== undefined) {
-        queryClient.setQueryData(
-          queryKey,
-          withSections(applySidebarEdit(previous.sections, edit))
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, _edit, context) => {
-      if (context?.previous !== undefined) {
-        queryClient.setQueryData(queryKey, context.previous);
-      }
-    },
-    onSuccess: (sections) => {
-      queryClient.setQueryData(queryKey, withSections(sections));
-    },
-  });
+  return useMutation(
+    sidebarEditMutation(queryClient, workspaceId, editSidebarSections)
+  );
 }
