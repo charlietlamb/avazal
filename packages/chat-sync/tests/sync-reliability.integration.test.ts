@@ -12,6 +12,7 @@ import {
 import {
   toAccountId,
   toConversationId,
+  toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
@@ -325,52 +326,108 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
   );
 });
 
+const rosterJobs = Effect.map(takeJobs, (jobs) =>
+  jobs.filter((job) => job._tag === "ChatSyncRosters")
+);
+
+const rosterStep = (job: ChatJob) =>
+  Effect.gen(function* () {
+    const before = (yield* calls("conversations.members")).length;
+    yield* Effect.flatMap(ChatSync, (sync) => sync.handle(job));
+    const fetched = (yield* calls("conversations.members"))
+      .slice(before)
+      .map((request) => String(request.params.channel));
+    return { fetched, next: yield* rosterJobs };
+  });
+
+const rosterPass = (job: ChatJob) =>
+  Effect.gen(function* () {
+    const fetched: string[] = [];
+    let next: ChatJob | undefined = job;
+    while (next !== undefined) {
+      const step: {
+        readonly fetched: readonly string[];
+        readonly next: readonly ChatJob[];
+      } = yield* rosterStep(next);
+      fetched.push(...step.fetched);
+      expect(step.next.length).toBeLessThanOrEqual(1);
+      next = step.next[0];
+    }
+    return fetched;
+  });
+
+const addRosterChannels = (prefix: string) =>
+  Effect.flatMap(SlackFake, (fake) =>
+    Effect.forEach(
+      Array.from({ length: ROSTER_CHUNK + 1 }, (_, index) => index),
+      (index) =>
+        fake.addConversation({
+          id: `${prefix}${index}`,
+          kind: "public_channel",
+          name: `${prefix.toLowerCase()}-${index}`,
+          members: [alice, bob],
+        }),
+      { discard: true }
+    )
+  );
+
+const firstRosterJob = (queued: readonly ChatJob[]) => {
+  const [rosters] = queued.filter((job) => job._tag === "ChatSyncRosters");
+  return rosters === undefined
+    ? Effect.dieMessage("rosters not queued")
+    : Effect.succeed(rosters);
+};
+
 it.live(harness(true, {}, RateBudgetsUnlimited), 60_000)(
   "chunked rosters",
   (it) => {
-    it.effect("member rosters run in chunks that continue themselves", () =>
+    it.effect("member rosters continue after the last channel of a chunk", () =>
       Effect.gen(function* () {
-        const fake = yield* SlackFake;
-        yield* Effect.forEach(
-          Array.from({ length: ROSTER_CHUNK + 1 }, (_, index) => index),
-          (index) =>
-            fake.addConversation({
-              id: `C0ROSTER${index}`,
-              kind: "public_channel",
-              name: `roster-${index}`,
-              members: [alice, bob],
-            }),
-          { discard: true }
-        );
+        yield* addRosterChannels("C0ROSTER");
         const { workspaceId, queued } = yield* syncOnly("reliability_rosters");
-        const sync = yield* ChatSync;
-        const before = (yield* calls("conversations.members")).length;
-        const [rosters] = queued.filter(
-          (job) => job._tag === "ChatSyncRosters"
-        );
-        if (rosters === undefined) {
-          return yield* Effect.dieMessage("rosters not queued");
+        const first = yield* rosterStep(yield* firstRosterJob(queued));
+        const last = [...first.fetched].sort().at(-1);
+        if (last === undefined) {
+          return yield* Effect.dieMessage("no rosters fetched");
         }
-
-        yield* sync.handle(rosters);
-        const firstChunk = (yield* calls("conversations.members")).length;
-        const continued = (yield* takeJobs).filter(
-          (job) => job._tag === "ChatSyncRosters"
-        );
-        expect(firstChunk - before).toBe(ROSTER_CHUNK);
-        expect(continued).toEqual([
-          { _tag: "ChatSyncRosters", workspaceId, offset: ROSTER_CHUNK },
+        const after = toExternalId(last);
+        expect(first.fetched).toHaveLength(ROSTER_CHUNK);
+        expect(first.next).toEqual([
+          { _tag: "ChatSyncRosters", workspaceId, after },
         ]);
 
-        yield* Effect.forEach(continued, sync.handle, { discard: true });
-        const rest =
-          (yield* calls("conversations.members")).length - firstChunk;
-        expect(rest).toBeGreaterThan(0);
-        expect(rest).toBeLessThan(ROSTER_CHUNK);
-        expect(
-          (yield* takeJobs).filter((job) => job._tag === "ChatSyncRosters")
-        ).toEqual([]);
+        const [continued] = first.next;
+        if (continued === undefined) {
+          return yield* Effect.dieMessage("rosters did not continue");
+        }
+        const rest = yield* rosterPass(continued);
+        expect(rest.length).toBeGreaterThan(0);
+        expect(rest.length).toBeLessThan(ROSTER_CHUNK);
+        expect(rest.every((channel) => channel > after)).toBe(true);
+        expect(new Set([...first.fetched, ...rest]).size).toBe(
+          first.fetched.length + rest.length
+        );
       })
+    );
+
+    it.effect(
+      "a roster job queued with an offset still runs to completion",
+      () =>
+        Effect.gen(function* () {
+          yield* addRosterChannels("C0LEGACY");
+          const { workspaceId, queued } = yield* syncOnly(
+            "reliability_rosters_offset"
+          );
+          const full = yield* rosterPass(yield* firstRosterJob(queued));
+          const resumed = yield* rosterPass({
+            _tag: "ChatSyncRosters",
+            workspaceId,
+            offset: 1,
+          });
+          expect(full.length).toBeGreaterThan(ROSTER_CHUNK + 1);
+          expect(new Set(full).size).toBe(full.length);
+          expect([...resumed].sort()).toEqual([...full].sort().slice(1));
+        })
     );
   }
 );

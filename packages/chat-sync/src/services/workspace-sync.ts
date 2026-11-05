@@ -17,7 +17,7 @@ import { changePages } from "../domain/change-pages";
 import { drainUntil } from "../domain/drain-until";
 import { listedFor, unlistedMemberships } from "../domain/unlisted-memberships";
 import { ChatJobs } from "./chat-jobs";
-import { DirectorySync } from "./directory-sync";
+import { DirectorySync, type RosterStart } from "./directory-sync";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
 
@@ -40,7 +40,7 @@ export interface WorkspaceSyncShape {
   ) => Effect.Effect<void, SyncError>;
   readonly rosters: (
     workspaceId: ChatWorkspaceId,
-    offset: number
+    start: RosterStart
   ) => Effect.Effect<void, SyncError>;
   readonly sync: (
     workspaceId: ChatWorkspaceId,
@@ -291,7 +291,7 @@ export const WorkspaceSyncLive = Layer.effect(
         Effect.annotateLogs({ workspaceId })
       );
 
-    const rosters = (workspaceId: ChatWorkspaceId, offset: number) =>
+    const rosters = (workspaceId: ChatWorkspaceId, start: RosterStart) =>
       Effect.gen(function* () {
         const workspace = yield* store.workspace(workspaceId);
         if (Option.isNone(workspace)) {
@@ -300,20 +300,16 @@ export const WorkspaceSyncLive = Layer.effect(
         const next = yield* directory.rosters(
           workspace.value,
           yield* store.activeAccounts(workspaceId),
-          offset
+          start
         );
         yield* Option.match(next, {
           onNone: () => Effect.void,
-          onSome: (nextOffset) =>
-            jobs.enqueue({
-              _tag: "ChatSyncRosters",
-              workspaceId,
-              offset: nextOffset,
-            }),
+          onSome: (after) =>
+            jobs.enqueue({ _tag: "ChatSyncRosters", workspaceId, after }),
         });
       }).pipe(
         Effect.withSpan("WorkspaceSync.rosters"),
-        Effect.annotateLogs({ workspaceId, offset })
+        Effect.annotateLogs({ workspaceId, ...start })
       );
 
     return WorkspaceSync.of({ describe, memberships, rosters, sync });

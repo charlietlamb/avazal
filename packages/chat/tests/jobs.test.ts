@@ -3,6 +3,7 @@ import {
   ChatAccountId,
   ChatWorkspaceId,
   ConversationId,
+  ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Effect } from "effect";
 import {
@@ -82,6 +83,7 @@ test("continuation jobs carry their cursor through the queue", () => {
       membersCursor: "dXNlcjpVMDY=",
     },
     { _tag: "ChatSyncRosters", workspaceId, offset: 200 },
+    { _tag: "ChatSyncRosters", workspaceId, after: ExternalId.make("C0200") },
   ];
   for (const job of jobs) {
     expect(Effect.runSync(decodeChatJob(encodeChatJob(job)))).toEqual(job);

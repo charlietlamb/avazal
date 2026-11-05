@@ -1,7 +1,7 @@
 import type { ChangePage } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
-import { toExternalId } from "@avazal/schema/chat-ids";
+import { type ExternalId, toExternalId } from "@avazal/schema/chat-ids";
 import { Array as Arr, Context, Effect, Layer, Option, Order } from "effect";
 import { type ConversationKinds, DirectoryStore } from "./directory-store";
 import { ProviderAccess, type SyncError } from "./provider-access";
@@ -14,12 +14,25 @@ const byConversation = Order.mapInput(
   (pair: { readonly conversationId: string }) => pair.conversationId
 );
 
+export interface RosterStart {
+  readonly after?: ExternalId | undefined;
+  readonly offset?: number | undefined;
+}
+
+const remainingPairs = <A extends { readonly conversationId: ExternalId }>(
+  sorted: readonly A[],
+  { after, offset }: RosterStart
+): readonly A[] =>
+  after === undefined
+    ? sorted.slice(offset ?? 0)
+    : sorted.filter((pair) => pair.conversationId > after);
+
 export interface DirectorySyncShape {
   readonly rosters: (
     workspace: SyncWorkspace,
     accounts: readonly SyncAccount[],
-    offset: number
-  ) => Effect.Effect<Option.Option<number>, SyncError>;
+    start: RosterStart
+  ) => Effect.Effect<Option.Option<ExternalId>, SyncError>;
   readonly sync: (
     workspace: SyncWorkspace,
     account: SyncAccount
@@ -132,11 +145,11 @@ export const DirectorySyncLive = Layer.effect(
     const rosters = (
       workspace: SyncWorkspace,
       accounts: readonly SyncAccount[],
-      offset: number
+      start: RosterStart
     ) =>
       Effect.gen(function* () {
-        const pairs = yield* rosterPairs(accounts);
-        const chunk = pairs.slice(offset, offset + ROSTER_CHUNK);
+        const pairs = remainingPairs(yield* rosterPairs(accounts), start);
+        const chunk = pairs.slice(0, ROSTER_CHUNK);
         const byAccount = Map.groupBy(chunk, (pair) => pair.account);
         for (const [account, owned] of byAccount) {
           yield* access.asAccount(workspace, account.id, (session) =>
@@ -154,11 +167,13 @@ export const DirectorySyncLive = Layer.effect(
             )
           );
         }
-        const next = offset + ROSTER_CHUNK;
-        return next < pairs.length ? Option.some(next) : Option.none();
+        const last = chunk.at(-1);
+        return pairs.length > ROSTER_CHUNK && last !== undefined
+          ? Option.some(last.conversationId)
+          : Option.none();
       }).pipe(
         Effect.withSpan("DirectorySync.rosters"),
-        Effect.annotateLogs({ workspaceId: workspace.id, offset })
+        Effect.annotateLogs({ workspaceId: workspace.id, ...start })
       );
 
     return DirectorySync.of({ rosters, sync });

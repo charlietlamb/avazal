@@ -50,6 +50,7 @@ export const ChatJob = Schema.Union(
   Schema.TaggedStruct("ChatSyncRosters", {
     workspaceId: ChatWorkspaceId,
     offset: Schema.optional(Schema.NonNegativeInt),
+    after: Schema.optional(ExternalId),
   }),
   Schema.TaggedStruct("ChatResolveMembers", {
     workspaceId: ChatWorkspaceId,
