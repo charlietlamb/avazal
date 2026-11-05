@@ -8,10 +8,12 @@ import {
 } from "@/components/chat/chat-context";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
+import { CanvasDocumentView } from "@/documents/canvas-document-view";
 import { CanvasOutline } from "@/documents/canvas-outline";
+import type { DocumentMode } from "@/documents/document-editors";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { DocumentReader } from "@/documents/document-reader";
-import { type DocumentMode, DocumentView } from "@/documents/document-view";
+import { FileDocumentView } from "@/documents/file-document-view";
 import {
   PILOT_MARKDOWN,
   SLACK_CANVAS_MARKDOWN,
@@ -49,6 +51,7 @@ function CanvasOutlinePreview() {
   const [backend] = useState(() => fixtureSurfacesBackend());
   const scrollRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<DocumentMode>("edit");
+  const ViewOf = file ? FileDocumentView : CanvasDocumentView;
   const form = useForm({
     defaultValues: { markdown: SAMPLES[sample] },
   });
@@ -79,8 +82,7 @@ function CanvasOutlinePreview() {
                     <DocumentReader markdown={markdown} />
                   </div>
                 ) : (
-                  <DocumentView
-                    layout={file ? "file" : "canvas"}
+                  <ViewOf
                     markdown={markdown}
                     mode={mode}
                     onChange={(value) => form.setFieldValue("markdown", value)}

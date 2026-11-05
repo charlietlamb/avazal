@@ -5,11 +5,11 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
+import type { DocumentMode } from "@/documents/document-editors";
 import {
   CANVAS_ACTIONS,
   HEADER_ICON_BUTTON,
 } from "@/documents/document-header-actions";
-import type { DocumentMode } from "@/documents/document-view";
 import { preloadSourceEditor } from "@/documents/editor-preload";
 
 export function DocumentModeSwitch({

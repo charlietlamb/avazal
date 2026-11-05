@@ -10,9 +10,9 @@ import {
 import { DotsThreeIcon, ExportIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { DocumentBreadcrumb } from "@/documents/document-breadcrumb";
+import type { DocumentMode } from "@/documents/document-editors";
 import { HEADER_ICON_BUTTON } from "@/documents/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
-import type { DocumentMode } from "@/documents/document-view";
 import { downloadMarkdown } from "@/documents/download-markdown";
 
 export function DocumentHeader({

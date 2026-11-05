@@ -3,9 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
+import type { DocumentMode } from "@/documents/document-editors";
 import { DocumentHeader } from "@/documents/document-header";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
-import { type DocumentMode, DocumentView } from "@/documents/document-view";
+import { FileDocumentView } from "@/documents/file-document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import {
   FILES_FIXTURE,
@@ -42,7 +43,7 @@ function DevFiles() {
           status={<DocumentSaveIndicator status="Synced with Slack" />}
           trail={fileAncestors(FILES_FIXTURE, PILOT_ID)}
         />
-        <DocumentView
+        <FileDocumentView
           markdown={markdown}
           mode={mode}
           onChange={(value) => form.setFieldValue("markdown", value)}

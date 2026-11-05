@@ -11,6 +11,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useCanvasEditors } from "@/documents/canvas-activity";
+import { CanvasDocumentView } from "@/documents/canvas-document-view";
 import { CanvasFrame } from "@/documents/canvas-frame";
 import { CanvasOutline } from "@/documents/canvas-outline";
 import { CanvasPeople } from "@/documents/canvas-people";
@@ -18,12 +19,12 @@ import { CanvasRemoteMarks } from "@/documents/canvas-remote-marks";
 import { CanvasSyncStatus } from "@/documents/canvas-sync-status";
 import { CanvasUnavailable } from "@/documents/canvas-unavailable";
 import { DocumentConflict } from "@/documents/document-conflict";
+import type { DocumentMode } from "@/documents/document-editors";
 import {
   CANVAS_ACTIONS,
   HEADER_ICON_BUTTON,
 } from "@/documents/document-header-actions";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
-import { type DocumentMode, DocumentView } from "@/documents/document-view";
 import { documentQuery } from "@/documents/documents-queries";
 import { downloadMarkdown } from "@/documents/download-markdown";
 import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
@@ -143,9 +144,8 @@ export function ConnectedCanvasDocument({
             workspaceId={document.source?.workspaceId}
           >
             <div className="relative flex flex-1 flex-col" ref={marksRef}>
-              <DocumentView
+              <CanvasDocumentView
                 key={session.editorKey}
-                layout="canvas"
                 markdown={session.markdown}
                 mode={mode}
                 onChange={session.change}

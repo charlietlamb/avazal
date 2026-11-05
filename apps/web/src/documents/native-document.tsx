@@ -3,9 +3,10 @@ import { Button } from "@avazal/ui/components/button";
 import { useState } from "react";
 import { CanvasSyncStatus } from "@/documents/canvas-sync-status";
 import { DocumentConflict } from "@/documents/document-conflict";
+import type { DocumentMode } from "@/documents/document-editors";
 import { DocumentHeader } from "@/documents/document-header";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
-import { type DocumentMode, DocumentView } from "@/documents/document-view";
+import { FileDocumentView } from "@/documents/file-document-view";
 import { fileAncestors } from "@/documents/file-tree";
 import { SlackDocumentDirectory } from "@/documents/slack-document-directory";
 import { useCanvasLive } from "@/documents/use-canvas-live";
@@ -97,7 +98,7 @@ export function NativeDocument({
         markdown={state.markdown}
         workspaceId={document.source?.workspaceId}
       >
-        <DocumentView
+        <FileDocumentView
           key={state.editorKey}
           markdown={state.markdown}
           mode={mode}
