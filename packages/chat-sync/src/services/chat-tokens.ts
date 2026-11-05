@@ -1,10 +1,11 @@
 import { Connections } from "@avazal/auth/connections";
+import type { ChatProviderShape } from "@avazal/chat/chat-provider";
 import { Database } from "@avazal/db/client";
 import { account, chatAccount } from "@avazal/db/schema";
 import { AuthRevoked, Transient } from "@avazal/google-sync/errors";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, type Redacted } from "effect";
+import { Context, Effect, Layer, Redacted } from "effect";
 
 export interface ChatTokensShape {
   readonly accessToken: (
@@ -58,3 +59,12 @@ const makeChatTokens = Effect.gen(function* () {
 });
 
 export const ChatTokensLive = Layer.effect(ChatTokens, makeChatTokens);
+
+export const providerToken = (
+  tokens: ChatTokensShape,
+  provider: ChatProviderShape,
+  accountId: ChatAccountId
+) =>
+  provider.tokenless
+    ? Effect.succeed(Redacted.make(""))
+    : tokens.accessToken(accountId);

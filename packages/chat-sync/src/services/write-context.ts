@@ -21,9 +21,9 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatOperation } from "@avazal/schema/chat-operations";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { writeRejection } from "../domain/write-rejection";
-import { ChatTokens } from "./chat-tokens";
+import { ChatTokens, providerToken } from "./chat-tokens";
 
 export class WriteNotFound extends Schema.TaggedError<WriteNotFound>()(
   "WriteNotFound",
@@ -97,11 +97,10 @@ export const WriteContextLive = Layer.effect(
         const provider = yield* providers
           .forProvider(providerId)
           .pipe(Effect.orElseFail(() => new WriteNotFound()));
-        const sessionOf = provider.tokenless
-          ? Effect.succeed(provider.session(Redacted.make(""), viewer.memberId))
-          : Effect.map(tokens.accessToken(viewer.accountId), (token) =>
-              provider.session(token, viewer.memberId)
-            );
+        const sessionOf = Effect.map(
+          providerToken(tokens, provider, viewer.accountId),
+          (token) => provider.session(token, viewer.memberId)
+        );
         const guard = <A>(
           effect: Effect.Effect<A, ChatWriteError>
         ): Effect.Effect<A, Rejected> =>

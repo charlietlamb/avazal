@@ -10,8 +10,8 @@ import type {
 } from "@avazal/chat/errors";
 import type { AuthRevoked } from "@avazal/google-sync/errors";
 import type { ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
-import { Context, Effect, Layer, Option, Redacted } from "effect";
-import { ChatTokens } from "./chat-tokens";
+import { Context, Effect, Layer, Option, type Redacted } from "effect";
+import { ChatTokens, providerToken } from "./chat-tokens";
 import type { SyncWorkspace } from "./sync-store";
 
 export interface ProviderAccessShape {
@@ -55,9 +55,7 @@ export const ProviderAccessLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const chatProvider = yield* provider(workspace.provider);
-        const token = chatProvider.tokenless
-          ? Redacted.make("")
-          : yield* tokens.accessToken(accountId);
+        const token = yield* providerToken(tokens, chatProvider, accountId);
         return Option.some(
           yield* use(chatProvider.session(token), chatProvider, token)
         );
