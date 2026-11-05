@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { MediaLoading } from "@/components/chat/media-loading";
-import type { StreamWindow } from "@/components/chat/use-stream-virtualizer";
+import {
+  type StreamWindow,
+  useMeasureMountedRows,
+} from "@/components/chat/use-stream-virtualizer";
 
 export function VirtualRows({
   linked,
@@ -11,12 +14,15 @@ export function VirtualRows({
   readonly renderRow: (index: number) => ReactNode;
   readonly stream: StreamWindow;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  useMeasureMountedRows(virtualizer, list);
   const before = rows[0]?.start ?? 0;
   const after = size - (rows.at(-1)?.end ?? 0);
   return (
     <MediaLoading value="eager">
       <div
         className="flex flex-col"
+        ref={list}
         style={{ paddingBottom: after, paddingTop: before }}
       >
         {rows.map((row) => (

@@ -137,6 +137,7 @@ export function useStickToBottom({
         bottom: atBottom,
       }
     );
+    virtualizer.scrollOffset = element.scrollTop;
     reachTop(element, nearTop.current);
   }, [loading, onBottomChange, queryClient, resetKey, scroller, virtualizer]);
 

@@ -47,6 +47,7 @@ const sizeScroller = (element: HTMLElement, height: number) => {
 };
 
 interface Probe {
+  onNearTop?: () => void;
   onScroll: () => void;
 }
 
@@ -61,6 +62,7 @@ function Stream({
   const content = useRef<HTMLDivElement>(null);
   const stick = useStickToBottom({
     content,
+    onNearTop: () => probe.onNearTop?.(),
     resetKey: "chcv_stick",
     scroller,
     sent,
@@ -161,5 +163,33 @@ test("rows resizing above the viewport only move a reader, never a pinned stream
   virtualizer.scrollOffset = scroller.scrollTop;
   expect(adjustsFor(rowAbove)).toBe(true);
   expect(adjustsFor({ ...rowAbove, start: HISTORY_PX })).toBe(false);
+  act(() => stream.root.unmount());
+});
+
+test("rows measured above a reader scrolling up keep the reading position", async () => {
+  const stream = mount();
+  await stream.render(undefined);
+  const scroller = stream.scroller();
+  sizeScroller(scroller, HISTORY_PX);
+  readFrom(scroller, stream.probe, 300);
+  virtualizer.scrollOffset = scroller.scrollTop;
+  virtualizer.scrollDirection = "backward";
+  expect(adjustsFor(rowAbove)).toBe(true);
+  virtualizer.scrollDirection = null;
+  act(() => stream.root.unmount());
+});
+
+test("older history loads against the offset the reader just scrolled to", async () => {
+  const stream = mount();
+  await stream.render(undefined);
+  const scroller = stream.scroller();
+  sizeScroller(scroller, HISTORY_PX);
+  readFrom(scroller, stream.probe, 300);
+  const offsets: number[] = [];
+  stream.probe.onNearTop = () => offsets.push(virtualizer.scrollOffset ?? -1);
+  virtualizer.scrollOffset = HISTORY_PX - VIEWPORT_PX;
+  scroller.scrollTop = 0;
+  act(() => stream.probe.onScroll());
+  expect(offsets.at(-1)).toBe(0);
   act(() => stream.root.unmount());
 });
