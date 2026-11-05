@@ -9,12 +9,23 @@ import { useMeMutation } from "@/components/chat/status/use-my-profile";
 const PREPARE_FAILED =
   "Could not prepare or save this photo. Check the result before trying again.";
 
+const photoRequest = async (
+  source: HTMLCanvasElement | null
+): Promise<ProfilePhotoRequest> =>
+  source === null
+    ? { _tag: "Remove" }
+    : {
+        _tag: "Upload",
+        mimeType: "image/png",
+        image: await photoBytes(source),
+      };
+
 export function usePhotoSave({
   onDone,
   onError,
 }: {
   readonly onDone: () => void;
-  readonly onError: (message: string) => void;
+  readonly onError: (message: string | null) => void;
 }) {
   const backend = useDirectoryBackend();
   const { workspaceId, operations } = useChatDirectory();
@@ -34,21 +45,14 @@ export function usePhotoSave({
     }
     submitting.current = true;
     setPreparing(true);
+    onError(null);
     try {
-      const request: ProfilePhotoRequest =
-        source === null
-          ? { _tag: "Remove" }
-          : {
-              _tag: "Upload",
-              mimeType: "image/png",
-              image: await photoBytes(source),
-            };
-      await save.mutateAsync(request);
-      onDone();
-    } catch (cause) {
-      if (cause instanceof Error && !save.isError) {
+      const request = await photoRequest(source).catch(() => null);
+      if (request === null) {
         onError(PREPARE_FAILED);
+        return;
       }
+      await save.mutateAsync(request).then(onDone, () => undefined);
     } finally {
       submitting.current = false;
       setPreparing(false);

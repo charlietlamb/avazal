@@ -25,7 +25,7 @@ export function usePhotoImage() {
     shown.current = image;
     setState({ ...EMPTY, image });
   };
-  const fail = (error: string) =>
+  const fail = (error: string | null) =>
     setState((current) => ({ ...current, error }));
   const pick = (file: File) => {
     const problem = photoFileProblem(file);
