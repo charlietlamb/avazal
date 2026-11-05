@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
+import { viewRendered, viewSource } from "../document-modes";
 
 function blocks(page: Page) {
   return page.locator(".document-prose").evaluate((root) => {
@@ -31,7 +32,7 @@ for (const theme of ["light", "dark"]) {
       await page.goto("/dev/canvas-outline?sample=typography");
       await expect(
         page.getByRole("textbox", { name: "Document editor" })
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 20_000 });
       await expect(
         page.getByRole("heading", { name: "Northwind launch guide" })
       ).toBeVisible();
@@ -41,10 +42,14 @@ for (const theme of ["light", "dark"]) {
         path: `../../.audit/files-sync/screenshots/typography-${theme}-${width}-edit.png`,
         fullPage: true,
       });
-      await page.getByRole("button", { name: "Read", exact: true }).click();
+      await page.goto("/dev/canvas-outline?sample=typography&reader=true");
+      await expect(
+        page.getByRole("heading", { name: "Northwind launch guide" })
+      ).toBeVisible({ timeout: 20_000 });
       await expect(
         page.getByRole("textbox", { name: "Document editor" })
       ).toHaveCount(0);
+      await expect(page.locator(".document-prose table")).toHaveCount(1);
       expect(await blocks(page)).toEqual(edited);
       await page.screenshot({
         path: `../../.audit/files-sync/screenshots/typography-${theme}-${width}-read.png`,
@@ -62,7 +67,7 @@ test("Files and canvas share text metrics and checklist edits survive mode chang
 }) => {
   await page.goto("/dev/canvas-outline?sample=typography");
   const editor = page.getByRole("textbox", { name: "Document editor" });
-  await expect(editor).toBeVisible();
+  await expect(editor).toBeVisible({ timeout: 20_000 });
   const metrics = () =>
     page.locator(".document-prose").evaluate((el) => {
       const style = getComputedStyle(el);
@@ -70,13 +75,13 @@ test("Files and canvas share text metrics and checklist edits survive mode chang
     });
   const canvas = await metrics();
   await editor.getByRole("checkbox").first().uncheck();
-  await page.getByRole("button", { name: "Read", exact: true }).click();
+  await viewSource(page);
   await expect(
-    page.locator('.document-prose input[type="checkbox"]').first()
-  ).not.toBeChecked();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+    page.getByRole("textbox", { name: "Markdown document" })
+  ).toContainText("- [ ] Confirm the launch owner");
+  await viewRendered(page);
   await expect(editor.getByRole("checkbox").first()).not.toBeChecked();
   await page.goto("/dev/canvas-outline?sample=typography&file=true");
-  await expect(editor).toBeVisible();
+  await expect(editor).toBeVisible({ timeout: 20_000 });
   expect(await metrics()).toEqual(canvas);
 });

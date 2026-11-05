@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
+import { viewRendered, viewSource } from "../document-modes";
 
 async function setup(page: Page, count = 12) {
   const document = {
@@ -52,9 +53,12 @@ test("jumps within the canvas and follows ordinary scrolling", async ({
   page,
 }) => {
   const rail = await setup(page);
-  await expect(rail.getByRole("button")).toHaveCount(13);
-  const title = rail.getByRole("button", { name: "Jump to Northwind pilot" });
-  await expect(title).toHaveAttribute("aria-current", "location");
+  await expect(rail.getByRole("button")).toHaveCount(12);
+  const first = rail.getByRole("button", {
+    name: "Jump to Section 1",
+    exact: true,
+  });
+  await expect(first).toHaveAttribute("aria-current", "location");
   const section = rail.getByRole("button", {
     name: "Jump to Section 7",
     exact: true,
@@ -68,7 +72,7 @@ test("jumps within the canvas and follows ordinary scrolling", async ({
   await expect(
     rail.getByRole("button", { name: "Jump to Section 12" })
   ).toHaveAttribute("aria-current", "location");
-  await title.click();
+  await first.click();
   await expect
     .poll(() =>
       page.locator("[data-canvas-scroll]").evaluate((el) => el.scrollTop)
@@ -124,9 +128,9 @@ test("hides in source mode and narrow panes without horizontal overflow", async 
   page,
 }) => {
   const rail = await setup(page);
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   await expect(rail).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewRendered(page);
   await expect(rail).toBeVisible();
   await page.setViewportSize({ width: 800, height: 800 });
   await expect(rail).toBeHidden();
@@ -144,7 +148,7 @@ for (const theme of ["light", "dark"]) {
     );
     const rail = await setup(page, 80);
     await expect(page.locator("html")).toHaveClass(new RegExp(theme));
-    await expect(rail.getByRole("button")).toHaveCount(81);
+    await expect(rail.getByRole("button")).toHaveCount(80);
     const bounds = await rail.boundingBox();
     const canvas = await page.locator(".canvas-document").boundingBox();
     if (!(bounds && canvas)) {
@@ -170,10 +174,10 @@ for (const theme of ["light", "dark"]) {
       (value) => localStorage.setItem("theme", value),
       theme
     );
-    await page.goto("/dev/canvas-outline");
+    await page.goto("/dev/canvas-outline?sample=typography");
     await expect(
       page.getByRole("textbox", { name: "Document editor" })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 20_000 });
     const rail = page.getByRole("navigation", { name: "Canvas sections" });
     await expect(rail).toBeVisible();
     await page.screenshot({

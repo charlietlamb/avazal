@@ -1,11 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "../design-test";
+import { viewRendered, viewSource } from "../document-modes";
 
 async function selectedText(page: Page, text = "Selected words") {
   await page.goto("/dev/files");
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   await page.getByRole("textbox", { name: "Markdown document" }).fill("");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewRendered(page);
   const editor = page.getByRole("textbox", { name: "Document editor" });
   await editor.click();
   await page.keyboard.type(text);
@@ -161,7 +162,7 @@ test("Dismissing the style menu into another input does not steal focus", async 
 }) => {
   await selectedText(page);
   await page.getByRole("button", { name: "Text style" }).click();
-  const search = page.getByRole("textbox", { name: "Search files" });
+  const search = page.getByRole("searchbox", { name: "Filter files" });
   await search.click();
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(search).toBeFocused();

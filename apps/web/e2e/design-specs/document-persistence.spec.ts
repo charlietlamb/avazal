@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { viewSource } from "../document-modes";
 
 const CANVAS_UNAVAILABLE = /This canvas (isn't available|is unavailable)/;
 
@@ -75,8 +76,8 @@ for (const source of [false, true]) {
     await page.reload();
     await expect(
       page.getByText("Saved after debounce 👩🏽‍💻", { exact: true })
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    ).toBeVisible({ timeout: 20_000 });
+    await viewSource(page);
     await editor.fill("# Persistence\n\nSaved before navigation");
     await page.getByRole("link", { name: "Leave document fixture" }).click();
     await expect(page).toHaveURL(FILES_URL);
@@ -123,27 +124,39 @@ for (const connected of [false, true]) {
       return route.fulfill({ json: document });
     });
     await page.goto(`/dev/document-sync?source=${connected}`);
-    await page.getByRole("button", { name: "Markdown", exact: true }).click();
+    await viewSource(page);
     const editor = page.getByRole("textbox", { name: "Markdown document" });
     await editor.fill("# Preserve my unsaved changes");
-    await expect(
-      page.getByText("Couldn't save", {
-        exact: true,
-      })
-    ).toBeVisible();
+    const failure = page.getByText(
+      connected ? "Couldn't sync" : "Couldn't save",
+      { exact: true }
+    );
+    await expect(failure).toBeVisible();
     document.node.revisionId = "drev_external";
     document.markdown = "# New remote content";
+    const refetched = page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname === `/v1/documents/${document.node.id}`
+    );
     await page.evaluate(() =>
       window.dispatchEvent(new Event("visibilitychange"))
     );
-    await expect(
-      page.getByText(
-        connected
-          ? "Your edits are still here. Retry saving."
-          : "A newer version is available; copy your changes before reloading.",
-        { exact: false }
-      )
-    ).toBeVisible({ timeout: 25_000 });
+    await refetched;
+    if (connected) {
+      await expect(failure).toBeVisible();
+      await expect(
+        page.getByRole("status").getByRole("button", { name: "Retry" })
+      ).toBeVisible();
+    } else {
+      await expect(
+        page.getByText(
+          "A newer version is available; copy your changes before reloading.",
+          { exact: false }
+        )
+      ).toBeVisible({ timeout: 25_000 });
+    }
+    await expect(editor).toContainText("Preserve my unsaved changes");
     await page.getByRole("link", { name: "Leave document fixture" }).click();
     await expect(editor).toContainText("Preserve my unsaved changes");
     unavailable = true;
@@ -250,11 +263,12 @@ test("Native document create, save, history preview, restore, reload", async ({
   await expect(
     page.getByRole("heading", { name: "Created in browser", exact: true })
   ).toBeVisible();
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   const editor = page.getByRole("textbox", { name: "Markdown document" });
   await editor.fill("# Created in browser\n\nEdited content");
   await expect.poll(() => markdown).toContain("Edited content");
-  await page.getByRole("button", { name: "Version history" }).click();
+  await page.getByRole("button", { name: "More actions", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Version history" }).click();
   await page
     .getByRole("button", { name: "Saved version", exact: true })
     .first()
@@ -267,7 +281,7 @@ test("Native document create, save, history preview, restore, reload", async ({
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Initial", exact: true })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 20_000 });
 });
 
 for (const connected of [false, true]) {

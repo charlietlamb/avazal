@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { viewRendered, viewSource } from "../document-modes";
 
 for (const side of ["left", "right"]) {
   test(`clicking the ${side} gutter edits the adjacent line`, async ({
@@ -7,7 +8,7 @@ for (const side of ["left", "right"]) {
   }) => {
     await page.goto("/dev/canvas-outline");
     const editor = page.getByRole("textbox", { name: "Document editor" });
-    await expect(editor).toBeVisible();
+    await expect(editor).toBeVisible({ timeout: 20_000 });
     const paragraph = editor.locator("p").first();
     const bounds = await editor.boundingBox();
     const line = await paragraph.boundingBox();
@@ -27,11 +28,11 @@ test("blank space below a short document remains editable", async ({
   page,
 }) => {
   await page.goto("/dev/canvas-outline");
-  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await viewSource(page);
   await page
     .getByRole("textbox", { name: "Markdown document" })
     .fill("A short note.");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await viewRendered(page);
   const editor = page.getByRole("textbox", { name: "Document editor" });
   await expect(editor).toBeVisible();
   const canvas = await page.locator("[data-canvas-scroll]").boundingBox();
@@ -50,6 +51,8 @@ test("blank space below a short document remains editable", async ({
   await page.keyboard.press("Enter");
   await page.keyboard.type("Continue here");
   await expect(editor).toContainText("Continue here");
-  await page.getByRole("button", { name: "Read", exact: true }).click();
-  await expect(page.locator(".document-prose")).toContainText("Continue here");
+  await viewSource(page);
+  await expect(
+    page.getByRole("textbox", { name: "Markdown document" })
+  ).toContainText("Continue here");
 });

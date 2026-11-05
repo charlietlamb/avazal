@@ -78,8 +78,13 @@ function CanvasOutlinePreview() {
                   <DocumentModeSwitch mode={mode} onMode={setMode} />
                 </header>
                 {reader && mode !== "markdown" ? (
-                  <div className="document-edit-frame flex w-full flex-col">
-                    <DocumentReader markdown={markdown} />
+                  <div
+                    className="flex min-h-0 flex-1 justify-center"
+                    data-document-layout={file ? "file" : "canvas"}
+                  >
+                    <div className="document-edit-frame flex w-full flex-col">
+                      <DocumentReader markdown={markdown} />
+                    </div>
                   </div>
                 ) : (
                   <ViewOf
