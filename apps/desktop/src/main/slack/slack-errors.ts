@@ -1,16 +1,14 @@
+import {
+  SLACK_AUTH_ERRORS,
+  SLACK_TRANSIENT_ERRORS,
+} from "@avazal/slack/error-codes";
+import { Envelope } from "@avazal/slack/responses";
 import { Duration, Effect, Option, Schedule, Schema } from "effect";
 import type { SlackResponse } from "./slack-transport";
 
 const RETRIES = 5;
 const TRANSIENT_DELAY = Duration.seconds(1);
 const DEFAULT_RETRY_AFTER = Duration.seconds(5);
-const AUTH_ERRORS: ReadonlySet<string> = new Set([
-  "not_authed",
-  "invalid_auth",
-  "token_revoked",
-  "token_expired",
-  "account_inactive",
-]);
 
 export class SlackSignedOut extends Schema.TaggedError<SlackSignedOut>()(
   "SlackSignedOut",
@@ -38,12 +36,9 @@ export type SlackWebError =
   | SlackRateLimited
   | SlackCallFailed;
 
-const Envelope = Schema.Struct({
-  ok: Schema.optional(Schema.Boolean),
-  error: Schema.optional(Schema.String),
-});
-
-const decodeEnvelope = Schema.decodeUnknownOption(Envelope);
+const decodeEnvelope = Schema.decodeUnknownOption(
+  Schema.partial(Envelope.pick("ok", "error"))
+);
 
 export const classify = (
   method: string,
@@ -77,9 +72,13 @@ export const classify = (
   if (envelope.ok !== true) {
     const error = envelope.error ?? "unknown";
     return Effect.fail(
-      AUTH_ERRORS.has(error)
+      SLACK_AUTH_ERRORS.has(error)
         ? new SlackAuthExpired({ error })
-        : new SlackCallFailed({ method, error, transient: false })
+        : new SlackCallFailed({
+            method,
+            error,
+            transient: SLACK_TRANSIENT_ERRORS.has(error),
+          })
     );
   }
   return Effect.succeed(response.json);

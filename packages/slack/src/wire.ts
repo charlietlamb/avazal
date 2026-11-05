@@ -23,6 +23,7 @@ import {
   Schema,
 } from "effect";
 import { SlackConfig } from "./config";
+import { SLACK_AUTH_ERRORS, SLACK_TRANSIENT_ERRORS } from "./error-codes";
 import { Envelope } from "./schemas/responses";
 import { budgetOf, retriesSafely, type SlackMethod } from "./tiers";
 
@@ -49,22 +50,7 @@ export interface Caller {
   readonly token: Redacted.Redacted;
 }
 
-const AUTH_ERRORS: ReadonlySet<string> = new Set([
-  "invalid_auth",
-  "not_authed",
-  "token_revoked",
-  "token_expired",
-  "account_inactive",
-]);
-
 const UNDECODABLE_RESPONSE = "undecodable_response";
-
-const TRANSIENT_ERRORS: ReadonlySet<string> = new Set([
-  "internal_error",
-  "fatal_error",
-  "service_unavailable",
-  "request_timeout",
-]);
 
 const REQUEST_TIMEOUT = Duration.seconds(30);
 const MAX_BUDGET_WAIT = Duration.seconds(10);
@@ -82,10 +68,10 @@ export const formBody = (params: Params) =>
   ).toString();
 
 const failureOf = (method: string, error: string): WireError => {
-  if (AUTH_ERRORS.has(error)) {
+  if (SLACK_AUTH_ERRORS.has(error)) {
     return new AuthRevoked();
   }
-  if (TRANSIENT_ERRORS.has(error)) {
+  if (SLACK_TRANSIENT_ERRORS.has(error)) {
     return new Transient({ reason: `slack ${method} ${error}` });
   }
   if (error === "ratelimited") {

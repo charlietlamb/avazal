@@ -245,6 +245,17 @@ describe("slack web-api", () => {
     expect((identityAt ?? started) - started).toBeGreaterThanOrEqual(140);
   });
 
+  test("retries a transient Slack error code", async () => {
+    const slack = scripted({
+      "auth.test": [identity],
+      "subscriptions.thread.getTimestamps": [
+        ok({ ok: false, error: "internal_error" }),
+        ok({ ok: true, subscriptions: [] }),
+      ],
+    });
+    expect(await slack.read()).toMatchObject({ ok: true, threads: [] });
+  });
+
   test("returns a failure for a non-auth provider error", async () => {
     const slack = scripted({
       "auth.test": [identity],
