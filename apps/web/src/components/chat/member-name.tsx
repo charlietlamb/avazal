@@ -1,4 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { firstWord } from "@/chat/chat-directory";
 import { useMember } from "@/components/chat/use-member";
 
 export function MemberName({
@@ -21,11 +22,7 @@ export function MemberName({
     );
   }
   const shown = name ?? member.name;
-  return (
-    <span className={className}>
-      {first ? (shown.split(" ")[0] ?? shown) : shown}
-    </span>
-  );
+  return <span className={className}>{first ? firstWord(shown) : shown}</span>;
 }
 
 const MEMBER_PLACEHOLDER = "Member name";

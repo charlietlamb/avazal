@@ -13,8 +13,10 @@ export const membersById = (
 export const memberName = (members: Members, memberId: ExternalId | string) =>
   members.get(memberId)?.name ?? "Someone";
 
+export const firstWord = (name: string) => name.split(" ")[0] ?? name;
+
 export const firstName = (members: Members, memberId: ExternalId | string) =>
-  memberName(members, memberId).split(" ")[0] ?? "";
+  firstWord(memberName(members, memberId));
 
 export interface Speaker {
   readonly emoji: string | null;
