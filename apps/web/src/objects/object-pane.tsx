@@ -1,4 +1,4 @@
-import type { DocumentId } from "@avazal/schema/documents";
+import { DocumentId } from "@avazal/schema/documents";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane";
@@ -6,6 +6,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { Schema } from "effect";
 import { useState } from "react";
 import { EventPane } from "@/calendar/event-pane";
 import { CloseIcon } from "@/components/mail/nav-icons";
@@ -77,18 +78,20 @@ function EventObjectPane({ id }: { readonly id: string }) {
   );
 }
 
+const isDocumentId = Schema.is(DocumentId);
+
 export function ObjectPane({ id }: { readonly id: PaneId }) {
   if (id.startsWith("cevt_")) {
     return <EventObjectPane id={id} />;
   }
-  if (id.startsWith("doc_")) {
+  if (isDocumentId(id)) {
     return (
       <PaneFrame
         open={
           <Link
             aria-label="Open in Files"
             className={HEADER_BUTTON}
-            search={{ document: id as DocumentId }}
+            search={{ document: id }}
             title="Open in Files"
             to="/files"
           >
@@ -97,7 +100,7 @@ export function ObjectPane({ id }: { readonly id: PaneId }) {
         }
         title="Document"
       >
-        <DocumentBody id={id as DocumentId} key={id} />
+        <DocumentBody id={id} key={id} />
       </PaneFrame>
     );
   }

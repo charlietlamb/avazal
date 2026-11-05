@@ -1,4 +1,4 @@
-import type { ContactDetail, ContactId } from "@avazal/schema/contacts";
+import { type ContactDetail, ContactId } from "@avazal/schema/contacts";
 import { Button } from "@avazal/ui/components/button";
 import { Kbd } from "@avazal/ui/components/kbd";
 import {
@@ -20,7 +20,7 @@ import { contactDetailQuery } from "@/contacts/contacts-queries";
 import { listTime } from "@/mail/mail-time";
 
 const PLACEHOLDER: ContactDetail = {
-  id: "cnt_placeholder" as ContactId,
+  id: ContactId.make("cnt_placeholder"),
   name: "Contact name",
   email: "person@example.com",
   photoUrl: null,
