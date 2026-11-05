@@ -173,7 +173,7 @@ Files (step 3): `message-stream.tsx`, `stream-divider.tsx`, `jump-to-unread.tsx`
 | Loading history from Slack | A 2px progress track (`alpha-4`, `brand` fill at the backfill percent) then a 36px row `px-6`: 12px ring spinner (`RingSpinner`), 12 / 16 `ink-muted` "Loading history from Slack", `ink-subtle` tabular "38%"; then skeleton rows. |
 | History limit | `HistoryLimitLine` as a 44px rule: `border-subtle` rules both sides, 12px clock `ink-subtle`, 12 / 16 `ink-faint` "Older messages are hidden on Slack's free plan", 12 / 16 medium `ink-muted` "Learn more ↗". |
 
-Step 4 (reuse `ring-spinner.tsx`).
+Step 4 (reuse `packages/ui/src/components/ring-spinner.tsx`).
 
 ## Data
 

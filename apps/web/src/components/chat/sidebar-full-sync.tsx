@@ -1,8 +1,8 @@
 import { Button } from "@avazal/ui/components/button";
+import { RingSpinner } from "@avazal/ui/components/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
-import { RingSpinner } from "@/components/chat/ring-spinner";
 import { SYNC_CARD } from "@/components/chat/sync-card-class";
 
 const PROMISES = [

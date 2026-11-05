@@ -1,4 +1,4 @@
-import { RingSpinner } from "@/components/chat/ring-spinner";
+import { RingSpinner } from "@avazal/ui/components/ring-spinner";
 
 export function RepliesImporting() {
   return (

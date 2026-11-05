@@ -1,9 +1,9 @@
+import { RingSpinner } from "@avazal/ui/components/ring-spinner";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CONNECTABLE, PROVIDER_LABEL } from "@/chat/provider-display";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ProviderMark } from "@/components/chat/provider-mark";
-import { RingSpinner } from "@/components/chat/ring-spinner";
 import { startChatConnect } from "@/errors/show-error-toast";
 
 const HEAD_BOX =

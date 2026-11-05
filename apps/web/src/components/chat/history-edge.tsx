@@ -1,11 +1,11 @@
 import { ALL_HISTORY } from "@avazal/schema/chat";
 import { Button } from "@avazal/ui/components/button";
+import { RingSpinner } from "@avazal/ui/components/ring-spinner";
 import type { ReactNode } from "react";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HistoryCutLine } from "@/components/chat/history-cut-line";
 import { EdgeLine } from "@/components/chat/history-edge-line";
-import { RingSpinner } from "@/components/chat/ring-spinner";
 
 export function HistoryEdge({
   backfilling,
