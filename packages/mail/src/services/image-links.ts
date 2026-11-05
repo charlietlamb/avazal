@@ -1,5 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { AuthConfig } from "@avazal/auth/config";
+import { constantTimeEqual } from "@avazal/crypto/constant-time";
 import {
   IMAGE_PROXY_PATH,
   IMAGE_URL_ATTRIBUTES,
@@ -90,9 +91,7 @@ export const makeImageLinks = (secret: string): ImageLinksShape => {
 
   const target = (signature: string, encoded: string) => {
     const url = Buffer.from(encoded, "base64url").toString();
-    const expected = Buffer.from(sign(url));
-    const given = Buffer.from(signature);
-    return given.length === expected.length && timingSafeEqual(given, expected)
+    return constantTimeEqual(signature, sign(url))
       ? Option.some(url)
       : Option.none();
   };

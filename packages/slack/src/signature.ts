@@ -1,4 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { constantTimeEqual } from "@avazal/crypto/constant-time";
 
 const MAX_SKEW_SECONDS = 300;
 
@@ -27,7 +28,8 @@ export const isValidSignature = (
   ) {
     return false;
   }
-  const expected = Buffer.from(signBody(secret, timestamp, request.rawBody));
-  const actual = Buffer.from(signature);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  return constantTimeEqual(
+    signBody(secret, timestamp, request.rawBody),
+    signature
+  );
 };

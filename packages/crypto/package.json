@@ -9,6 +9,7 @@
     "./kms-key-provider": "./src/kms-key-provider.ts",
     "./layers": "./src/layers.ts",
     "./log-redaction": "./src/log-redaction.ts",
+    "./constant-time": "./src/constant-time.ts",
     "./scope": "./src/scope.ts",
     "./sealed-table": "./src/sealed-table.ts",
     "./sealed-tables": "./src/sealed-tables.ts",

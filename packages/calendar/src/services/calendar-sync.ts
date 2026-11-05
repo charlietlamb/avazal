@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { constantTimeEqual } from "@avazal/crypto/constant-time";
 import type { RateLimited, Transient } from "@avazal/google-sync/errors";
 import type { SyncFleet, SyncTrigger } from "@avazal/google-sync/sync-resource";
 import {
@@ -28,15 +28,10 @@ export interface CalendarPush {
 
 export type CalendarPushOutcome = "enqueued" | "handshake" | "rejected";
 
-const encoder = new TextEncoder();
-
 const sameHash = (token: string | undefined, hash: string | null) =>
   token !== undefined &&
   hash !== null &&
-  timingSafeEqual(
-    encoder.encode(hashChannelToken(token)),
-    encoder.encode(hash)
-  );
+  constantTimeEqual(hashChannelToken(token), hash);
 
 type JobResult = Effect.Effect<void, RateLimited | Transient>;
 

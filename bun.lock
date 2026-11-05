@@ -422,6 +422,7 @@
       "name": "@avazal/email",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/schema": "workspace:*",
         "effect": "catalog:",
         "resend": "catalog:",
       },
@@ -623,6 +624,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/chat": "workspace:*",
+        "@avazal/crypto": "workspace:*",
         "@avazal/google-sync": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@effect/platform": "catalog:",

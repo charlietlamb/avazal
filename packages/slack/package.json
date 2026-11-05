@@ -47,6 +47,7 @@
   },
   "dependencies": {
     "@avazal/chat": "workspace:*",
+    "@avazal/crypto": "workspace:*",
     "@avazal/google-sync": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@effect/platform": "catalog:",
