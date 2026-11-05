@@ -26,7 +26,7 @@ export function editorKeyDown(view: EditorView, event: KeyboardEvent) {
   if (event.altKey && event.key === "F10") {
     view.dom
       .closest("[data-rich-editor]")
-      ?.querySelector<HTMLElement>("[aria-label='Text style']")
+      ?.querySelector<HTMLElement>("[data-text-style]")
       ?.focus();
     return true;
   }

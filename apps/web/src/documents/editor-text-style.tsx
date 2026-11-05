@@ -41,6 +41,7 @@ export function EditorTextStyle({
               FLOATING_BAR_LABEL_BUTTON,
               "min-w-19 justify-between gap-1 px-2 font-normal"
             )}
+            data-text-style=""
             type="button"
           />
         }

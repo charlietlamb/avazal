@@ -36,6 +36,38 @@ export interface EditorSelection {
   readonly y: number;
 }
 
+export const TOOLBAR_WIDTH = 248;
+export const TOOLBAR_OFFSET = 40;
+
+const MARKS = [
+  {
+    kind: "bold",
+    label: "Bold",
+    icon: TextBIcon,
+    command: toggleStrongCommand,
+  },
+  {
+    kind: "italic",
+    label: "Italic",
+    icon: TextItalicIcon,
+    command: toggleEmphasisCommand,
+  },
+  {
+    kind: "code",
+    label: "Inline code",
+    icon: CodeIcon,
+    command: toggleInlineCodeCommand,
+  },
+  {
+    kind: "strike",
+    label: "Strikethrough",
+    icon: TextStrikethroughIcon,
+    command: toggleStrikethroughCommand,
+  },
+] as const;
+
+type Mark = (typeof MARKS)[number];
+
 export function EditorSelectionToolbar({
   getEditor,
   selection,
@@ -46,23 +78,25 @@ export function EditorSelectionToolbar({
   const [link, setLink] = useState(false);
   const focus = () =>
     getEditor()?.action((ctx) => ctx.get(editorViewCtx).focus());
-  const command = (kind: "bold" | "italic" | "code" | "strike") =>
-    getEditor()?.action((ctx) => {
-      ctx.get(editorViewCtx).focus();
-      const commands = ctx.get(commandsCtx);
-      if (kind === "bold") {
-        commands.call(toggleStrongCommand.key);
+  const markButton = (mark: Mark) => (
+    <button
+      aria-label={mark.label}
+      aria-pressed={selection[mark.kind]}
+      className={FLOATING_BAR_BUTTON}
+      key={mark.kind}
+      onClick={() =>
+        getEditor()?.action((ctx) => {
+          ctx.get(editorViewCtx).focus();
+          ctx.get(commandsCtx).call(mark.command.key);
+        })
       }
-      if (kind === "italic") {
-        commands.call(toggleEmphasisCommand.key);
-      }
-      if (kind === "strike") {
-        commands.call(toggleStrikethroughCommand.key);
-      }
-      if (kind === "code") {
-        commands.call(toggleInlineCodeCommand.key);
-      }
-    });
+      onMouseDown={(event) => event.preventDefault()}
+      title={mark.label}
+      type="button"
+    >
+      <mark.icon />
+    </button>
+  );
   return (
     <>
       <Toolbar
@@ -116,28 +150,7 @@ export function EditorSelectionToolbar({
           value={selection.heading}
         />
         <span aria-hidden className={FLOATING_BAR_DIVIDER} />
-        <button
-          aria-label="Bold"
-          aria-pressed={selection.bold}
-          className={FLOATING_BAR_BUTTON}
-          onClick={() => command("bold")}
-          onMouseDown={(event) => event.preventDefault()}
-          title="Bold"
-          type="button"
-        >
-          <TextBIcon />
-        </button>
-        <button
-          aria-label="Italic"
-          aria-pressed={selection.italic}
-          className={FLOATING_BAR_BUTTON}
-          onClick={() => command("italic")}
-          onMouseDown={(event) => event.preventDefault()}
-          title="Italic"
-          type="button"
-        >
-          <TextItalicIcon />
-        </button>
+        {MARKS.slice(0, 2).map(markButton)}
         <button
           aria-label="Add link"
           className={FLOATING_BAR_BUTTON}
@@ -148,28 +161,7 @@ export function EditorSelectionToolbar({
         >
           <LinkIcon />
         </button>
-        <button
-          aria-label="Inline code"
-          aria-pressed={selection.code}
-          className={FLOATING_BAR_BUTTON}
-          onClick={() => command("code")}
-          onMouseDown={(event) => event.preventDefault()}
-          title="Inline code"
-          type="button"
-        >
-          <CodeIcon />
-        </button>
-        <button
-          aria-label="Strikethrough"
-          aria-pressed={selection.strike}
-          className={FLOATING_BAR_BUTTON}
-          onClick={() => command("strike")}
-          onMouseDown={(event) => event.preventDefault()}
-          title="Strikethrough"
-          type="button"
-        >
-          <TextStrikethroughIcon />
-        </button>
+        {MARKS.slice(2).map(markButton)}
       </Toolbar>
       {link ? (
         <EditorLinkDialog

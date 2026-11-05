@@ -1,5 +1,9 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { EditorSelection } from "@/documents/editor-selection-toolbar";
+import {
+  type EditorSelection,
+  TOOLBAR_OFFSET,
+  TOOLBAR_WIDTH,
+} from "@/documents/editor-selection-toolbar";
 
 export const readEditorSelection = (
   view: EditorView
@@ -27,11 +31,14 @@ export const readEditorSelection = (
     return mark !== undefined && view.state.doc.rangeHasMark(from, to, mark);
   };
   return {
-    x: Math.max(0, Math.min(start.left - rect.left, rect.width - 248)),
+    x: Math.max(
+      0,
+      Math.min(start.left - rect.left, rect.width - TOOLBAR_WIDTH)
+    ),
     y:
-      start.top - rect.top < 40
+      start.top - rect.top < TOOLBAR_OFFSET
         ? start.bottom - rect.top + 8
-        : start.top - rect.top - 40,
+        : start.top - rect.top - TOOLBAR_OFFSET,
     heading:
       block?.type.name === "heading" ? String(block.attrs.level) : "text",
     bold: active("strong"),
