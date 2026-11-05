@@ -20,7 +20,7 @@ const INVERT = {
   light: "invert dark:invert-0",
 } as const;
 
-export function WorkspaceLogo({
+export function OrganizationLogo({
   logo,
   metadata,
   name,

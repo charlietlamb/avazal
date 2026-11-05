@@ -9,14 +9,14 @@ import { keyGlyphs } from "@avazal/ui/lib/key-glyphs";
 import { MENU_HINT } from "@avazal/ui/lib/popup";
 import type { ReactNode } from "react";
 import {
-  AccountSwitcher,
-  type SwitcherOpenState,
-} from "@/components/mail/account-switcher";
-import { WorkspaceSwitcher } from "@/components/mail/workspace-switcher";
-import {
   AccountSignOutIcon,
   AccountSlidersIcon,
 } from "@/components/shell/account-menu-icons";
+import {
+  AccountSwitcher,
+  type SwitcherOpenState,
+} from "@/components/shell/account-switcher";
+import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { startSignOut } from "@/errors/show-error-toast";
 import { useDeviceAccounts } from "@/lib/use-device-accounts";
 import { keysFor } from "@/mail/keymap";

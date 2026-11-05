@@ -14,9 +14,9 @@ import {
 import { relativeDay } from "@/calendar/calendar-range";
 import { DayColumn } from "@/calendar/day-column";
 import { DayStrip } from "@/calendar/day-strip";
+import { DraftTimesFooter } from "@/calendar/draft-times-footer";
 import { EventColorsContext, eventColors } from "@/calendar/event-colors";
 import { offerBlocks } from "@/calendar/offer-blocks";
-import { DraftTimesFooter } from "@/components/mail/draft-times-footer";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 
 const dayTitle = (day: LocalDate) => formatLocalDay(day, "EEEE d");

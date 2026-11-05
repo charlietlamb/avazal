@@ -2,8 +2,8 @@ import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
 import { cn } from "@avazal/ui/lib/utils";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { WorkspaceLogo } from "@/components/mail/workspace-logo";
 import { SettingsLane } from "@/components/settings/settings-lane";
+import { OrganizationLogo } from "@/components/shell/organization-logo";
 import { useBrandRefresh } from "@/settings/use-brand-refresh";
 
 const logoNote = (logo: string | null, domain: string | null) => {
@@ -45,7 +45,7 @@ export function LogoRow({
       </List.Content>
       <SettingsLane kind="control">
         <div className="flex items-center gap-2.5">
-          <WorkspaceLogo
+          <OrganizationLogo
             logo={logo}
             metadata={metadata}
             name={name}
