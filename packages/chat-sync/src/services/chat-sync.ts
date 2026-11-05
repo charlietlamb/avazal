@@ -21,7 +21,7 @@ import { Sweep, SweepLive } from "./sweep";
 import { SyncStoreLive } from "./sync-store";
 import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
 
-export const HISTORY_JOB_STALE_AFTER = Duration.minutes(30);
+const HISTORY_JOB_STALE_AFTER = Duration.minutes(30);
 
 const dropWhenStale =
   (queuedAt: number | undefined) =>

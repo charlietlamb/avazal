@@ -23,7 +23,7 @@ const oldestSent = (changes: readonly ChatChange[]) =>
     Number.POSITIVE_INFINITY
   );
 
-export interface HistoryLimits {
+interface HistoryLimits {
   readonly historyDays: number | null;
   readonly retentionDays: number | null;
 }
