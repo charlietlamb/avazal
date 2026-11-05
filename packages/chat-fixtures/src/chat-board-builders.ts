@@ -74,6 +74,24 @@ export const clockOf = (now: Date) => ({
 
 export const tsOf = (at: Date) => id((at.getTime() / 1000).toFixed(6));
 
+export const chatFile = (
+  fileId: string,
+  name: string,
+  extra: Partial<ChatFile> = {}
+): ChatFile => ({
+  id: id(fileId),
+  name,
+  title: name,
+  mimeType: null,
+  fileType: name.split(".").pop() ?? null,
+  mode: "hosted",
+  size: null,
+  imageSize: null,
+  access: "ok",
+  deletedAt: null,
+  ...extra,
+});
+
 export const t = (text: string, style?: TextStyle): RichTextText =>
   style === undefined ? { _tag: "Text", text } : { _tag: "Text", text, style };
 

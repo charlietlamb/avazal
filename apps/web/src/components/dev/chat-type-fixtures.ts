@@ -1,8 +1,16 @@
+import type {
+  Attachment,
+  ChatFile,
+  SystemEvent,
+  TaskPreview,
+} from "@avazal/schema/chat-message";
+import type { RichText } from "@avazal/schema/chat-rich-text";
 import {
   app,
   type BoardConversation,
   type BoardMessage,
   by,
+  chatFile,
   clockOf,
   conversation,
   id,
@@ -14,23 +22,22 @@ import {
   t,
 } from "@avazal/chat-fixtures/chat-board-builders";
 import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
-import type {
-  Attachment,
-  ChatFile,
-  SystemEvent,
-  TaskPreview,
-} from "@avazal/schema/chat-message";
-import type { RichText } from "@avazal/schema/chat-rich-text";
+import {
+  AUTUMN_BILLING,
+  CALL_NOTES_FILE,
+  GITHUB,
+} from "@avazal/chat-fixtures/chat-boards";
 import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
 import { RICH_FIXTURES } from "@/components/dev/chat-rich-fixtures";
-import { TYPE_BLOCKS } from "@/components/dev/chat-type-blocks";
+import {
+  APP_UNFURL_BLOCKS,
+  devLogo,
+  type LogoUrl,
+  typeBlocks,
+} from "@/components/dev/chat-type-blocks";
 
 const MESSAGE_TYPES_CHANNEL = "C0TYPES";
 
-const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
-  iconUrl: "/dev/logos/autumn.svg",
-  memberId: id("U0AUTUMNBILL"),
-});
 const LINEAR = app("A0LINEAR", "Linear");
 const LOOM = app("A0LOOM", "Loom");
 const DRIVE = app("A0DRIVE", "Google Drive");
@@ -201,9 +208,6 @@ export const SNIPPET_FILE: ChatFile = {
 
 export const SNIPPET_HREF = `data:text/plain;charset=utf-8,${encodeURIComponent(SNIPPET)}`;
 
-const GITHUB = app("A0GITHUB", "GitHub", {
-  iconUrl: "/dev/logos/github-app.svg",
-});
 const DATADOG = app("A0DATADOG", "Datadog");
 
 const TRACKER_ITEMS: readonly TaskPreview[] = launchTracker.tasks
@@ -327,7 +331,7 @@ const ATTACHMENTS = {
     {
       _tag: "ProviderBlocks",
       provider: "slack",
-      payload: TYPE_BLOCKS.appUnfurl,
+      payload: APP_UNFURL_BLOCKS,
       frame: { source: "Linear", iconUrl: null, color: null },
     },
   ],
@@ -366,22 +370,10 @@ const fixtureFile = (
   name: string,
   mimeType: string,
   extra: Partial<ChatFile> = {}
-): ChatFile => ({
-  id: id(fileId),
-  name,
-  title: name,
-  mimeType,
-  fileType: name.split(".").pop() ?? null,
-  mode: "hosted",
-  size: 412_000,
-  imageSize: null,
-  access: "ok",
-  deletedAt: null,
-  ...extra,
-});
+): ChatFile => chatFile(fileId, name, { mimeType, size: 412_000, ...extra });
 
 const CHIP_FILES: readonly ChatFile[] = [
-  fixtureFile("F0CALLNOTES", "call-notes.pdf", "application/pdf"),
+  CALL_NOTES_FILE,
   fixtureFile("F0PILOTXLSX", "pilot-metrics.xlsx", "application/vnd.ms-excel", {
     size: 88_000,
   }),
@@ -403,7 +395,11 @@ const ROUND_FILES: readonly ChatFile[] = [1, 2, 3, 4, 5, 6].map((round) =>
   imageFile(`F0ROUND${round}`, `exploration-round-${round}.png`)
 );
 
-export const messageTypesConversation = (now: Date): BoardConversation => {
+export const messageTypesConversation = (
+  now: Date,
+  logo: LogoUrl = devLogo
+): BoardConversation => {
+  const payloads = typeBlocks(logo);
   const clock = clockOf(now);
   const at = (minutes: number) => clock.minutesAgo(minutes);
   const messages: readonly BoardMessage[] = [
@@ -440,24 +436,24 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
       plain("is heads down on the onboarding flow until 3"),
       { kind: "me" }
     ),
-    appSay(at(75), AUTUMN_BILLING, "Weekly revenue", TYPE_BLOCKS.layout),
-    appSay(at(74), LINEAR, "Your issues", TYPE_BLOCKS.accessories),
-    appSay(at(73), by("U0SARAH"), "Heads up", TYPE_BLOCKS.mixed, {
+    appSay(at(75), AUTUMN_BILLING, "Weekly revenue", payloads.layout),
+    appSay(at(74), LINEAR, "Your issues", payloads.accessories),
+    appSay(at(73), by("U0SARAH"), "Heads up", payloads.mixed, {
       kind: "message",
     }),
-    appSay(at(72), AUTUMN_BILLING, "MRR chart", TYPE_BLOCKS.image),
-    appSay(at(71), AUTUMN_BILLING, "Top accounts", TYPE_BLOCKS.table),
-    appSay(at(70), LINEAR, "Cycle 42 summary", TYPE_BLOCKS.markdown),
-    appSay(at(69), LOOM, "Walkthrough", TYPE_BLOCKS.video),
-    appSay(at(68), DRIVE, "October close checklist", TYPE_BLOCKS.file),
-    appSay(at(67), ZOOM, "Refund policy sync", TYPE_BLOCKS.call),
-    appSay(at(66), AUTUMN_BILLING, "Task card", TYPE_BLOCKS.unknown),
-    appSay(at(60), AUTUMN_BILLING, "Refund request", TYPE_BLOCKS.buttons),
-    appSay(at(59), LINEAR, "New issue", TYPE_BLOCKS.selects),
-    appSay(at(58), AUTUMN_BILLING, "Month-end checklist", TYPE_BLOCKS.choices),
-    appSay(at(57), WORKFLOWS, "Expense request", TYPE_BLOCKS.inputs),
-    appSay(at(56), AUTUMN_BILLING, "Deploy approval", TYPE_BLOCKS.pending),
-    appSay(at(55), AUTUMN_BILLING, "Overage on Acme Corp", TYPE_BLOCKS.failing),
+    appSay(at(72), AUTUMN_BILLING, "MRR chart", payloads.image),
+    appSay(at(71), AUTUMN_BILLING, "Top accounts", payloads.table),
+    appSay(at(70), LINEAR, "Cycle 42 summary", payloads.markdown),
+    appSay(at(69), LOOM, "Walkthrough", payloads.video),
+    appSay(at(68), DRIVE, "October close checklist", payloads.file),
+    appSay(at(67), ZOOM, "Refund policy sync", payloads.call),
+    appSay(at(66), AUTUMN_BILLING, "Task card", payloads.unknown),
+    appSay(at(60), AUTUMN_BILLING, "Refund request", payloads.buttons),
+    appSay(at(59), LINEAR, "New issue", payloads.selects),
+    appSay(at(58), AUTUMN_BILLING, "Month-end checklist", payloads.choices),
+    appSay(at(57), WORKFLOWS, "Expense request", payloads.inputs),
+    appSay(at(56), AUTUMN_BILLING, "Deploy approval", payloads.pending),
+    appSay(at(55), AUTUMN_BILLING, "Overage on Acme Corp", payloads.failing),
     say(
       at(50),
       GITHUB,
@@ -564,7 +560,7 @@ export const messageTypesConversation = (now: Date): BoardConversation => {
       endedAt: at(12),
       memberIds: ["U0MAYA", "U0DANIEL", "U0PRIYA"].map(id),
     }),
-    appSay(at(11), ZOOM, "Design review", TYPE_BLOCKS.endedCall),
+    appSay(at(11), ZOOM, "Design review", payloads.endedCall),
     say(at(10), by("U0CHARLIE"), plain("Everything from the Harbor call:"), {
       files: CHIP_FILES,
     }),

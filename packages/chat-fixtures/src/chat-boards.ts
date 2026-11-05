@@ -57,11 +57,11 @@ const LOGOS = {
   sazabi: "/dev/logos/sazabi.png",
 } as const;
 
-const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
+export const AUTUMN_BILLING = app("A0AUTUMNBILL", "Autumn Billing", {
   iconEmoji: ":autumn:",
   memberId: id("U0AUTUMNBILL"),
 });
-const GITHUB = app("A0GITHUB", "GitHub", {
+export const GITHUB = app("A0GITHUB", "GitHub", {
   iconUrl: LOGOS.github,
   memberId: id("U0GITHUB"),
 });
@@ -70,7 +70,7 @@ const SAZABI = app("A0SAZABI", "Sazabi", {
   iconUrl: LOGOS.sazabi,
 });
 
-const callNotes: ChatFile = {
+export const CALL_NOTES_FILE: ChatFile = {
   id: id("F0CALLNOTES"),
   name: "harbor-pm-call-notes.pdf",
   title: "Harbor PM — call notes.pdf",
@@ -164,7 +164,7 @@ const designMessages = (clock: ReturnType<typeof clockOf>) => {
         by(MEMBERS.charlie),
         plain("Call notes attached"),
         {
-          files: [callNotes],
+          files: [CALL_NOTES_FILE],
           reactions: [{ emoji: "raised_hands", memberIds: [id(MEMBERS.maya)] }],
         }
       ),

@@ -34,6 +34,11 @@ import {
 import { paperMessages } from "@/components/dev/chat-paper-messages";
 import { IMPORTED_SECTIONS } from "@/components/dev/chat-sections-fixture";
 import { designThreadsPage } from "@/components/dev/chat-threads-fixture";
+import {
+  devLogo,
+  type LogoUrl,
+  missingLogo,
+} from "@/components/dev/chat-type-blocks";
 import { messageTypesConversation } from "@/components/dev/chat-type-fixtures";
 import { videoConversation } from "@/components/dev/chat-video-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
@@ -68,14 +73,17 @@ export const BARE_STATES: ReadonlySet<ChatFixtureState> = new Set([
 
 export const CHAT_FIXTURE_NOW = FIXTURE_NOW;
 
-const board: ChatBoard = {
+const withTypes = (logo: LogoUrl): ChatBoard => ({
   ...designBoard,
   conversations: [
     ...designBoard.conversations,
-    messageTypesConversation(CHAT_FIXTURE_NOW),
+    messageTypesConversation(CHAT_FIXTURE_NOW, logo),
     videoConversation(CHAT_FIXTURE_NOW),
   ],
-};
+});
+
+const board = withTypes(devLogo);
+const brokenBoard = withTypes(missingLogo);
 
 export const CHAT_FIXTURE_TABS: readonly ConversationId[] = [
   conversationIdOf("C0DESIGN"),
@@ -105,8 +113,6 @@ const membersFor = (state: ChatFixtureState) =>
     state === "paper" ? { ...member, displayName: member.name } : member
   );
 
-const DEV_LOGOS = "/dev/logos/";
-
 const brokenUrl = (url: string | null | undefined) =>
   url === null || url === undefined ? null : BROKEN_IMAGE_HREF;
 
@@ -118,16 +124,6 @@ const withBrokenImage = (attachment: Attachment): Attachment => {
         ...attachment,
         imageUrl: brokenUrl(attachment.imageUrl),
         thumbUrl: brokenUrl(attachment.thumbUrl),
-      };
-    case "ProviderBlocks":
-      return {
-        ...attachment,
-        payload: JSON.parse(
-          JSON.stringify(attachment.payload).replaceAll(
-            DEV_LOGOS,
-            `${DEV_LOGOS}missing-`
-          )
-        ),
       };
     default:
       return attachment;
@@ -143,7 +139,10 @@ const messagePage = (
   conversationId: ConversationId,
   state: ChatFixtureState
 ): MessagePage | null => {
-  const entry = boardEntry(board, conversationId);
+  const entry = boardEntry(
+    state === "image-error" ? brokenBoard : board,
+    conversationId
+  );
   if (entry === undefined) {
     return null;
   }

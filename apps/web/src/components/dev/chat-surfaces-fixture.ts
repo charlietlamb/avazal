@@ -1,6 +1,7 @@
 import { ExternalId as Id } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type {
+  Bookmark,
   BookmarkList,
   CanvasDocument,
   FileEntry,
@@ -8,24 +9,22 @@ import type {
 } from "@avazal/schema/chat-surfaces";
 import type { ProviderLink } from "@avazal/schema/provider-link";
 import type { Task, TaskSource } from "@avazal/schema/tasks";
-import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
-import { conversationIdOf } from "@/components/dev/chat-fixture-board";
+import { chatFile, clockOf } from "@avazal/chat-fixtures/chat-board-builders";
+import {
+  DESIGN_BOOKMARKS,
+  LAUNCH_TRACKER_FILE,
+  launchTracker,
+  PILOT_PLAN_FILE,
+  pilotPlan,
+} from "@avazal/chat-fixtures/chat-board-surfaces";
+import { CALL_NOTES_FILE } from "@avazal/chat-fixtures/chat-boards";
+import { atHour, conversationIdOf } from "@/components/dev/chat-fixture-board";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat-fixture-store";
 import { CHAT_FIXTURE_NOW } from "@/components/dev/chat-fixtures";
-import {
-  LAUNCH_TRACKER_ID,
-  PILOT_PLAN_ID,
-} from "@/components/dev/chat-surface-tabs";
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
-const ago = (minutes: number) =>
-  new Date(CHAT_FIXTURE_NOW.getTime() - minutes * MINUTE_MS);
-const daysAgo = (days: number, hour: number, minute = 0) => {
-  const at = new Date(CHAT_FIXTURE_NOW.getTime() - days * DAY_MS);
-  at.setHours(hour, minute, 0, 0);
-  return at;
-};
+const ago = clockOf(CHAT_FIXTURE_NOW).minutesAgo;
+const daysAgo = (days: number, hour: number, minute = 0) =>
+  atHour(CHAT_FIXTURE_NOW, -days, hour, minute);
 
 const link = (path: string): ProviderLink => ({
   appUrl: `slack://open?team=T0AUTUMN&${path}`,
@@ -38,18 +37,8 @@ const DESIGN = conversationIdOf("C0DESIGN");
 const file = (
   id: string,
   fields: Partial<ChatFile> & Pick<ChatFile, "name">
-): ChatFile => ({
-  id: Id.make(id),
-  title: null,
-  mimeType: null,
-  fileType: null,
-  mode: "hosted",
-  size: null,
-  imageSize: null,
-  access: "ok",
-  deletedAt: null,
-  ...fields,
-});
+): ChatFile =>
+  chatFile(id, fields.name, { title: null, fileType: null, ...fields });
 
 const entry = (
   fields: Omit<FileEntry, "conversationId" | "messageId" | "sharedBy"> & {
@@ -79,7 +68,7 @@ export const FIXTURE_FILES: readonly FileEntry[] = [
     sharedAt: daysAgo(0, 9, 6),
   }),
   entry({
-    file: file(PILOT_PLAN_ID, {
+    file: file(PILOT_PLAN_FILE.id, {
       name: "Northwind pilot plan",
       mode: "canvas",
       fileType: "canvas",
@@ -90,7 +79,7 @@ export const FIXTURE_FILES: readonly FileEntry[] = [
     sharedAt: daysAgo(0, 8, 40),
   }),
   entry({
-    file: file(LAUNCH_TRACKER_ID, {
+    file: file(LAUNCH_TRACKER_FILE.id, {
       name: "Q4 launch tracker",
       mode: "list",
       fileType: "list",
@@ -140,12 +129,7 @@ export const FIXTURE_FILES: readonly FileEntry[] = [
     sharedAt: daysAgo(4, 10, 0),
   }),
   entry({
-    file: file("F0CALLNOTES", {
-      name: "call-notes.pdf",
-      mimeType: "application/pdf",
-      fileType: "pdf",
-      size: 421_888,
-    }),
+    file: CALL_NOTES_FILE,
     kind: "pdfs",
     conversation: "C0DESIGN",
     sharedBy: "U0MAYA",
@@ -225,7 +209,7 @@ export const FIXTURE_HUDDLES: HuddlesPage = {
       startedAt: daysAgo(0, 8, 0),
       endedAt: daysAgo(0, 8, 32),
       memberIds: ["U0DANIEL", "U0PRIYA", "U0TOM", "U0CHARLIE"].map(member),
-      notesFileId: PILOT_PLAN_ID,
+      notesFileId: PILOT_PLAN_FILE.id,
       replyCount: 0,
       join: null,
     },
@@ -235,7 +219,7 @@ export const FIXTURE_HUDDLES: HuddlesPage = {
       startedAt: daysAgo(1, 15, 0),
       endedAt: daysAgo(1, 15, 12),
       memberIds: ["U0ANA", "U0TOM", "U0CHARLIE"].map(member),
-      notesFileId: PILOT_PLAN_ID,
+      notesFileId: PILOT_PLAN_FILE.id,
       replyCount: 0,
       join: null,
     },
@@ -253,32 +237,13 @@ export const FIXTURE_HUDDLES: HuddlesPage = {
   members: FIXTURE_MEMBERS,
 };
 
-const CANVAS_HTML = [
-  "<h1>Northwind pilot plan</h1>",
-  "<p>A six-week pilot moving Northwind from seat-based invoices to credit-based usage billing, with a dashboard their finance team can reconcile against.</p>",
-  "<h2>Launch checklist</h2>",
-  '<ul class="checklist">',
-  '<li class="checked">Agree credit rate card with Northwind finance</li>',
-  '<li class="checked">Ship invoice layout v3 to staging</li>',
-  "<li>Pilot dashboard shows credits with a dollar total</li>",
-  "<li>First credit-based invoice in the November run</li>",
-  "</ul>",
-  "<h2>Milestones</h2>",
-  "<table><thead><tr><th>Milestone</th><th>Owner</th><th>Date</th></tr></thead><tbody>",
-  "<tr><td>Rate card signed</td><td>Daniel Ortiz</td><td>14 Oct</td></tr>",
-  "<tr><td>Dashboard beta</td><td>Maya Chen</td><td>31 Oct</td></tr>",
-  "<tr><td>First credit invoice</td><td>Priya Raman</td><td>3 Nov</td></tr>",
-  "</tbody></table>",
-  '<p onclick="alert(1)">Questions go in <a href="https://autumn.slack.com/archives/C0DESIGN">#design</a>.<script>alert(2)</script></p>',
-].join("");
+const HOSTILE_LINE =
+  '<p onclick="alert(1)">Questions go in <a href="https://autumn.slack.com/archives/C0DESIGN">#design</a>.<script>alert(2)</script></p>';
 
 export const FIXTURE_CANVAS: CanvasDocument = {
-  fileId: PILOT_PLAN_ID,
-  title: "Northwind pilot plan",
-  html: CANVAS_HTML,
-  editedBy: member("U0DANIEL"),
-  editedAt: ago(120),
-  link: link("docs/T0AUTUMN/F0PILOTPLAN"),
+  ...pilotPlan(CHAT_FIXTURE_NOW),
+  html: pilotPlan(CHAT_FIXTURE_NOW).html + HOSTILE_LINE,
+  link: link(`docs/T0AUTUMN/${PILOT_PLAN_FILE.id}`),
 };
 
 const edgeTask = (id: string, values: Task["values"]): Task => ({
@@ -321,46 +286,38 @@ export const FIXTURE_TASKS: TaskSource = {
   ref: {
     _tag: "SlackList",
     conversationId: conversationIdOf("C0DESIGN"),
-    fileId: LAUNCH_TRACKER_ID,
+    fileId: LAUNCH_TRACKER_FILE.id,
   },
   title: launchTracker.title,
   fields: launchTracker.fields,
   tasks: [...launchTracker.tasks, ...EDGE_TASKS],
   members: FIXTURE_MEMBERS,
-  link: link("lists/T0AUTUMN/F0Q4TRACKER"),
+  link: link(`lists/T0AUTUMN/${LAUNCH_TRACKER_FILE.id}`),
   capabilities: { create: true, comments: "native" },
 };
 
-const bookmark = (
-  id: string,
-  title: string,
-  url: string | null,
-  parentId: string | null = null
-) => ({
+const devBookmark = (id: string, title: string, url: string): Bookmark => ({
   id: Id.make(id),
-  kind: url === null ? ("folder" as const) : ("link" as const),
+  kind: "link",
   title,
   url,
   emoji: null,
   iconUrl: null,
-  parentId: parentId === null ? null : Id.make(parentId),
+  parentId: Id.make("Bk0NORTHWIND"),
 });
 
 export const FIXTURE_BOOKMARKS: BookmarkList = {
   bookmarks: [
-    bookmark("Bk1", "Pilot brief", "https://docs.autumn.dev/northwind/brief"),
-    bookmark("Bk2", "Northwind docs", null),
-    bookmark(
-      "Bk3",
+    ...DESIGN_BOOKMARKS,
+    devBookmark(
+      "Bk0RATECARD",
       "Rate card",
-      "https://docs.autumn.dev/northwind/rates",
-      "Bk2"
+      "https://docs.autumn.dev/northwind/rates"
     ),
-    bookmark(
-      "Bk4",
+    devBookmark(
+      "Bk0FINANCE",
       "Finance contacts",
-      "https://docs.autumn.dev/northwind/finance",
-      "Bk2"
+      "https://docs.autumn.dev/northwind/finance"
     ),
   ],
 };

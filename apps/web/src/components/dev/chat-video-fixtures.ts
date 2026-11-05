@@ -2,6 +2,7 @@ import {
   type BoardConversation,
   type BoardMessage,
   by,
+  chatFile,
   clockOf,
   conversation,
   id,
@@ -39,20 +40,15 @@ const video = (
   fileId: string,
   name: string,
   extra: Partial<ChatFile> = {}
-): ChatFile => ({
-  id: id(fileId),
-  name,
-  title: name,
-  mimeType: "video/mp4",
-  fileType: "mp4",
-  mode: "hosted",
-  size: 373_397,
-  imageSize: { width: 960, height: 540 },
-  durationMs: 20_000,
-  access: "ok",
-  deletedAt: null,
-  ...extra,
-});
+): ChatFile =>
+  chatFile(fileId, name, {
+    mimeType: "video/mp4",
+    fileType: "mp4",
+    size: 373_397,
+    imageSize: { width: 960, height: 540 },
+    durationMs: 20_000,
+    ...extra,
+  });
 
 const image = (fileId: string, name: string): ChatFile => ({
   ...video(fileId, name),
