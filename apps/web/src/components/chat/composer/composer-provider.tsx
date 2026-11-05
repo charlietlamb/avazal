@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import {
-  ComposerContext,
-  type ComposerContextValue,
-} from "@/components/chat/composer/composer-context";
+import type { ComposerContextValue } from "@/chat/composer/composer-engine-types";
+import { ComposerContext } from "@/components/chat/composer/composer-context";
 
 export function ComposerProvider({
   actions,

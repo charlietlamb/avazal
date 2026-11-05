@@ -5,6 +5,7 @@ import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
 import { type KeyboardEvent, useReducer, useRef, useState } from "react";
 import { lapsedMention } from "@/chat/composer/autocomplete";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
+import type { ComposerContextValue } from "@/chat/composer/composer-engine-types";
 import { composerKey, type KeyIntent } from "@/chat/composer/composer-keys";
 import {
   type ComposerMode,
@@ -20,7 +21,6 @@ import {
   useTokenLabels,
 } from "@/chat/composer/use-composer-suggestions";
 import { useComposerUploads } from "@/chat/composer/use-composer-uploads";
-import type { ComposerContextValue } from "@/components/chat/composer/composer-context";
 
 const KEEPS_CONTENT: Readonly<Record<ComposerMode["kind"], boolean>> = {
   new: false,

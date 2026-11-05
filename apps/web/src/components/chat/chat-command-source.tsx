@@ -1,7 +1,7 @@
 import type { ChatCommandId } from "@/chat/chat-commands";
-import { chatMenuGroups } from "@/chat/chat-menu-items";
 import type { ChatView } from "@/chat/chat-view";
 import { useCommandSource } from "@/command-menu/command-sources";
+import { chatMenuGroups } from "@/components/chat/chat-menu-items";
 
 export function ChatCommandSource({
   run,

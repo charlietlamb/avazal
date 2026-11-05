@@ -7,7 +7,10 @@ import {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatCommandId } from "@/chat/chat-commands";
-import { chatMenuGroups, conversationGroup } from "@/chat/chat-menu-items";
+import {
+  chatMenuGroups,
+  conversationGroup,
+} from "@/components/chat/chat-menu-items";
 
 const row = (
   name: string,
