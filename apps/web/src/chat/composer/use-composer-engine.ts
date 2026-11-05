@@ -28,6 +28,7 @@ import {
 import { useComposerEditor } from "@/chat/composer/use-composer-editor";
 import {
   useComposerSuggestions,
+  usePasteMentions,
   useTokenLabels,
 } from "@/chat/composer/use-composer-suggestions";
 import { useComposerUploads } from "@/chat/composer/use-composer-uploads";
@@ -97,6 +98,7 @@ export function useComposerEngine({
   const fileInput = useRef<HTMLInputElement>(null);
   const uploads = useComposerUploads(conversation.workspaceId, store);
   const suggestions = useComposerSuggestions(state.autocomplete, conversation);
+  const pasteMentions = usePasteMentions(conversation);
   const autocomplete = lapsedMention(state.autocomplete, suggestions.length)
     ? null
     : state.autocomplete;
@@ -117,6 +119,7 @@ export function useComposerEngine({
     onBlur,
     onChange,
     onFiles: attachFiles,
+    pasteMentions,
   });
   const ready = canSend(state, attachments);
 

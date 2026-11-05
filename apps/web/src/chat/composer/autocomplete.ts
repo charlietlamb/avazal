@@ -1,10 +1,17 @@
-import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
+import type {
+  ChatOrg,
+  Conversation,
+  Member,
+  Usergroup,
+} from "@avazal/schema/chat";
+import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
 import { rankBy } from "@avazal/schema/match";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { plainSpaces } from "@/chat/composer/chars";
 import type { ComposerToken } from "@/chat/composer/composer-tokens";
 import { type EmojiSet, standardEmojiNames } from "@/chat/emoji";
+import { isExternal } from "@/chat/people-filters";
 import { objectKind } from "@/objects/object-kinds";
 
 const TRIGGERS = ["@", "#", ":"] as const;
@@ -61,25 +68,46 @@ export type Suggestion =
 
 const BROADCASTS: readonly BroadcastRange[] = ["here", "channel", "everyone"];
 
+export const broadcastRanges = (
+  conversation: Conversation
+): readonly BroadcastRange[] =>
+  conversation.kind === "channel" || conversation.kind === "private"
+    ? BROADCASTS
+    : [];
+
 export const broadcastSuggestions = (
   query: string,
   conversation: Conversation
 ): readonly Suggestion[] =>
-  conversation.kind === "channel" || conversation.kind === "private"
-    ? BROADCASTS.filter((range) => range === query.toLowerCase()).map(
-        (range) => ({ kind: "broadcast", range })
-      )
-    : [];
+  broadcastRanges(conversation)
+    .filter((range) => range === query.toLowerCase())
+    .map((range) => ({ kind: "broadcast", range }));
+
+export type MemberPriority = (member: Member) => number;
+
+export const mentionPriority =
+  (
+    inConversation: ReadonlySet<ExternalId>,
+    orgs: readonly ChatOrg[]
+  ): MemberPriority =>
+  (member) => {
+    if (inConversation.has(member.externalId)) {
+      return 0;
+    }
+    return isExternal(member, orgs) ? 2 : 1;
+  };
 
 export const memberSuggestions = (
   members: readonly Member[],
-  query: string
+  query: string,
+  priority: MemberPriority = () => 0
 ): readonly Suggestion[] =>
   rankBy(
     members.filter((member) => !member.deleted),
     (member) => member.displayName || member.name,
     query
   )
+    .toSorted((left, right) => priority(left) - priority(right))
     .slice(0, LIMIT)
     .map((member) => ({ kind: "member", member }));
 

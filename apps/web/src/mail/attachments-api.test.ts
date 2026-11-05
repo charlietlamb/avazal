@@ -6,7 +6,10 @@ const realXhr = globalThis.XMLHttpRequest;
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  globalThis.XMLHttpRequest = realXhr;
+  Object.defineProperty(globalThis, "XMLHttpRequest", {
+    configurable: true,
+    value: realXhr,
+  });
 });
 
 const presigned = {
@@ -27,11 +30,14 @@ test("an upload removed while presigning never reaches the bucket", async () => 
       respond = resolve;
     })) as unknown as typeof fetch;
   let bucketPuts = 0;
-  globalThis.XMLHttpRequest = class {
-    constructor() {
-      bucketPuts += 1;
-    }
-  } as unknown as typeof XMLHttpRequest;
+  Object.defineProperty(globalThis, "XMLHttpRequest", {
+    configurable: true,
+    value: class {
+      constructor() {
+        bucketPuts += 1;
+      }
+    },
+  });
   const controller = new AbortController();
   const uploading = uploadAttachment(
     { filename: "notes.txt", contentType: "text/plain", size: 4 },
