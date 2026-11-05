@@ -18,6 +18,7 @@ import { Reconcile, ReconcileLive } from "./reconcile";
 import { SearchBackfill, SearchBackfillLive } from "./search-backfill";
 import { SearchStoreLive } from "./search-store";
 import { Sweep, SweepLive } from "./sweep";
+import { SweepStoreLive } from "./sweep-store";
 import { SyncStoreLive } from "./sync-store";
 import { WorkspaceSync, WorkspaceSyncLive } from "./workspace-sync";
 
@@ -123,7 +124,8 @@ const RepositoriesLive = Layer.mergeAll(
   ChatDeletionLive,
   SyncStoreLive,
   BackfillStoreLive,
-  SearchStoreLive
+  SearchStoreLive,
+  SweepStoreLive
 );
 
 const ServicesLive = Layer.mergeAll(
