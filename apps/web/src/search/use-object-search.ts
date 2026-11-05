@@ -1,5 +1,9 @@
 import { matchesWords, rankBy } from "@avazal/schema/match";
-import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import {
+  isSearchSummary,
+  type ObjectSummary,
+  type SearchSummary,
+} from "@avazal/schema/refs/object-summary";
 import {
   type QueryCache,
   useQuery,
@@ -21,18 +25,18 @@ const indexFor = (cache: QueryCache) => {
   return index;
 };
 
-const NO_OBJECTS: readonly ObjectSummary[] = [];
+const NO_OBJECTS: readonly SearchSummary[] = [];
 
 export const mergeFound = (
-  local: readonly ObjectSummary[],
+  local: readonly SearchSummary[],
   remote: readonly ObjectSummary[],
   text: string,
   limit: number
-): readonly ObjectSummary[] => {
+): readonly SearchSummary[] => {
   const shown = new Set(local.map(({ id }) => id));
-  const extra = remote.filter(
-    ({ id, title }) => !shown.has(id) && matchesWords(text, title)
-  );
+  const extra = remote
+    .filter(isSearchSummary)
+    .filter(({ id, title }) => !shown.has(id) && matchesWords(text, title));
   return [...local, ...extra].slice(0, limit);
 };
 
@@ -40,7 +44,7 @@ export function useObjectSearch(
   text: string | null,
   limit: number,
   enabled = true
-): readonly ObjectSummary[] {
+): readonly SearchSummary[] {
   const index = indexFor(useQueryClient().getQueryCache());
   const objects = useSyncExternalStore(
     index.subscribe,

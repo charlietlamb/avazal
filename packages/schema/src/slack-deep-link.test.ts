@@ -71,6 +71,9 @@ test("Slack web links become slack:// links when they name the team", () => {
   expect(slackAppUrl("https://app.slack.com/lists/T1/F1")).toBe(
     "slack://list?team=T1&id=F1"
   );
+  expect(
+    slackAppUrl("https://autumnpricing.slack.com/lists/T1/F1?record_id=Rec1")
+  ).toBe("slack://list?team=T1&id=F1");
 });
 
 test("links without a team or outside Slack have no app link", () => {

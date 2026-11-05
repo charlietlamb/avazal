@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { EventTime } from "../calendar";
 import { ConversationKind } from "../chat";
-import { ChatWorkspaceId, ConversationId } from "../chat-ids";
+import { ChatWorkspaceId, ConversationId, ExternalId } from "../chat-ids";
 import { DocumentId } from "../documents";
 import { FileProvider } from "./object-ref";
 
@@ -40,6 +40,26 @@ export const ObjectSummary = Schema.Union(
     workspaceId: ChatWorkspaceId,
     message: Schema.NullOr(Schema.String),
     thread: Schema.NullOr(Schema.String),
+  }),
+  Schema.TaggedStruct("List", {
+    ...Base,
+    workspaceId: ChatWorkspaceId,
+    conversationId: Schema.NullOr(ConversationId),
+    fileId: ExternalId,
+    item: Schema.NullOr(ExternalId),
+  }),
+  Schema.TaggedStruct("File", {
+    ...Base,
+    workspaceId: ChatWorkspaceId,
+    conversationId: Schema.NullOr(ConversationId),
+    fileId: ExternalId,
+    kind: Schema.Literal("canvas", "file"),
+    messageId: Schema.NullOr(ExternalId),
+  }),
+  Schema.TaggedStruct("Person", {
+    ...Base,
+    workspaceId: ChatWorkspaceId,
+    memberId: ExternalId,
   })
 );
 export type ObjectSummary = typeof ObjectSummary.Type;
@@ -47,3 +67,19 @@ export type SummaryOf<Tag extends ObjectSummary["_tag"]> = Extract<
   ObjectSummary,
   { _tag: Tag }
 >;
+
+const PANE_TAGS: ReadonlySet<ObjectSummary["_tag"]> = new Set([
+  "MailThread",
+  "CalendarEvent",
+  "Document",
+]);
+export type PaneSummary = SummaryOf<
+  "MailThread" | "CalendarEvent" | "Document"
+>;
+export const isPaneSummary = (summary: ObjectSummary): summary is PaneSummary =>
+  PANE_TAGS.has(summary._tag);
+export type SearchSummary = PaneSummary | SummaryOf<"Conversation">;
+export const isSearchSummary = (
+  summary: ObjectSummary
+): summary is SearchSummary =>
+  summary._tag === "Conversation" || isPaneSummary(summary);

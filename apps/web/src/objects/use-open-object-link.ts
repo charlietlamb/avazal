@@ -1,8 +1,14 @@
-import type { SummaryOf } from "@avazal/schema/refs/object-summary";
+import {
+  isPaneSummary,
+  type ObjectSummary,
+  type SummaryOf,
+} from "@avazal/schema/refs/object-summary";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { validateChatSearch } from "@/chat/chat-search";
+import type { ChatSearch, ChatSearchInput } from "@/chat/chat-view";
+import { taskItemParam } from "@/chat/task-item";
 import { openOutside } from "@/lib/open-outside";
 import {
   closestAt,
@@ -12,13 +18,67 @@ import {
 import { withPane } from "@/objects/object-pane-search";
 import { refOf, refQuery } from "@/objects/ref-queries";
 
-export const conversationSearchOf = (summary: SummaryOf<"Conversation">) =>
+const conversationSearchOf = (summary: SummaryOf<"Conversation">) =>
   validateChatSearch({
     workspace: summary.workspaceId,
     conversation: summary.id,
     message: summary.message,
     thread: summary.thread,
   });
+
+type ChatSearchUpdate = (prev: ChatSearchInput) => ChatSearch;
+
+const surfaceSearch = (
+  summary: SummaryOf<"List" | "File">
+): ChatSearch | null => {
+  const { conversationId, fileId, workspaceId } = summary;
+  if (conversationId === null) {
+    return null;
+  }
+  const base = { workspace: workspaceId, conversation: conversationId };
+  if (summary._tag === "List") {
+    return validateChatSearch({
+      ...base,
+      panel: `list:${fileId}`,
+      item:
+        summary.item === null
+          ? undefined
+          : taskItemParam({ fileId, itemId: summary.item }),
+    });
+  }
+  if (summary.kind === "canvas") {
+    return validateChatSearch({ ...base, panel: `canvas:${fileId}` });
+  }
+  return summary.messageId === null
+    ? null
+    : validateChatSearch({ ...base, message: summary.messageId });
+};
+
+export const chatSearchOf = (
+  summary: ObjectSummary
+): ChatSearchUpdate | null => {
+  switch (summary._tag) {
+    case "Conversation": {
+      const search = conversationSearchOf(summary);
+      return () => search;
+    }
+    case "List":
+    case "File": {
+      const search = surfaceSearch(summary);
+      return search === null ? null : () => search;
+    }
+    case "Person":
+      return (prev) =>
+        validateChatSearch({
+          ...(prev.workspace === summary.workspaceId
+            ? prev
+            : { workspace: summary.workspaceId }),
+          profile: summary.memberId,
+        });
+    default:
+      return null;
+  }
+};
 
 export function useOpenObjectLink() {
   const client = useQueryClient();
@@ -32,12 +92,13 @@ export function useOpenObjectLink() {
       client
         .fetchQuery(refQuery(url, ref))
         .then((summary) => {
-          if (summary === null) {
-            openOutside(url);
-          } else if (summary._tag === "Conversation") {
-            navigate({ to: "/chat", search: conversationSearchOf(summary) });
-          } else {
+          const search = summary === null ? null : chatSearchOf(summary);
+          if (search !== null) {
+            navigate({ to: "/chat", search });
+          } else if (summary !== null && isPaneSummary(summary)) {
             navigate({ to: ".", search: withPane(summary.id) });
+          } else {
+            openOutside(url);
           }
         })
         .catch(() => openOutside(url));

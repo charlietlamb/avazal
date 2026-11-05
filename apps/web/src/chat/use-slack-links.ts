@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { desktop } from "@/lib/desktop";
 import { refOf, refQuery } from "@/objects/ref-queries";
-import { conversationSearchOf } from "@/objects/use-open-object-link";
+import { chatSearchOf } from "@/objects/use-open-object-link";
 
 const conversationSearch = async (
   client: ReturnType<typeof useQueryClient>,
@@ -12,9 +12,7 @@ const conversationSearch = async (
   const ref = refOf(url);
   const summary =
     ref === null ? null : await client.fetchQuery(refQuery(url, ref));
-  return summary?._tag === "Conversation"
-    ? conversationSearchOf(summary)
-    : null;
+  return summary ? chatSearchOf(summary) : null;
 };
 
 export function useSlackLinks() {

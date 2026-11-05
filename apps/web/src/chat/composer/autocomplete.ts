@@ -7,7 +7,11 @@ import type {
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
 import { rankBy } from "@avazal/schema/match";
-import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import {
+  isPaneSummary,
+  type ObjectSummary,
+  type PaneSummary,
+} from "@avazal/schema/refs/object-summary";
 import { plainSpaces } from "@/chat/composer/chars";
 import type { ComposerToken } from "@/chat/composer/composer-tokens";
 import { type EmojiSet, standardEmojiNames } from "@/chat/emoji";
@@ -64,7 +68,7 @@ export type Suggestion =
   | { readonly kind: "broadcast"; readonly range: BroadcastRange }
   | { readonly kind: "channel"; readonly conversation: Conversation }
   | { readonly kind: "emoji"; readonly custom: boolean; readonly name: string }
-  | { readonly kind: "object"; readonly summary: ObjectSummary };
+  | { readonly kind: "object"; readonly summary: PaneSummary };
 
 const BROADCASTS: readonly BroadcastRange[] = ["here", "channel", "everyone"];
 
@@ -154,7 +158,7 @@ export const objectSuggestions = (
   summaries: readonly ObjectSummary[]
 ): readonly Suggestion[] =>
   summaries
-    .filter((summary) => summary._tag !== "Conversation")
+    .filter(isPaneSummary)
     .slice(0, LIMIT)
     .map((summary) => ({ kind: "object", summary }));
 

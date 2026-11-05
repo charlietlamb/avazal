@@ -17,6 +17,11 @@ export const ObjectRef = Schema.Union(
     calendarId: Schema.NullOr(Schema.String),
   }),
   Schema.TaggedStruct("ChatRef", { conversation: Schema.String, ...ChatFocus }),
+  Schema.TaggedStruct("ChatList", {
+    fileId: Schema.String,
+    item: Schema.NullOr(Schema.String),
+  }),
+  Schema.TaggedStruct("ChatMember", { member: Schema.String }),
   Schema.TaggedStruct("RemoteFile", {
     provider: FileProvider,
     fileId: Schema.String,
@@ -43,6 +48,10 @@ const keyBody = (ref: ObjectRef): string => {
       return ref.eventId;
     case "ChatRef":
       return `${ref.conversation}${focusKey(ref.message)}`;
+    case "ChatList":
+      return `${ref.fileId}${focusKey(ref.item)}`;
+    case "ChatMember":
+      return ref.member;
     case "RemoteFile":
       return `${ref.provider}:${ref.fileId}`;
     case "Avazal":

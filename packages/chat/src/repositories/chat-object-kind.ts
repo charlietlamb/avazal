@@ -20,6 +20,8 @@ import { and, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { ChatProviders } from "../ports/chat-provider";
 import { webLink } from "../services/chat-links";
+import { resolvePersonRefs } from "./chat-person-refs";
+import { resolveSurfaceRefs, type SurfaceRef } from "./chat-surface-refs";
 import { keyed } from "./keyed";
 import { ChatConversations, ChatMembers } from "./sealed-tables";
 import { ownedBy } from "./viewer";
@@ -75,6 +77,7 @@ export const makeChatObjectKind = Effect.gen(function* () {
             externalId: chatConversation.externalId,
             kind: chatConversation.kind,
             name: chatConversation.name,
+            properties: chatConversation.properties,
             dmMemberExternalId: chatConversation.dmMemberExternalId,
             provider: chatWorkspace.provider,
             workspaceExternalId: chatWorkspace.externalId,
@@ -145,7 +148,7 @@ export const makeChatObjectKind = Effect.gen(function* () {
 
   return objectKind({
     prefix: "chcv",
-    tags: ["ChatRef"],
+    tags: ["ChatRef", "ChatList", "ChatMember", "RemoteFile"],
     search: (viewer, text, limit) =>
       visible(viewer, eq(chatConversation.isArchived, false)).pipe(
         Effect.map((rows) => {
@@ -162,6 +165,23 @@ export const makeChatObjectKind = Effect.gen(function* () {
       ),
     resolve: (viewer, refs) =>
       Effect.gen(function* () {
+        const surfaces = refs.filter(
+          (ref): ref is SurfaceRef =>
+            ref._tag === "ChatList" ||
+            (ref._tag === "RemoteFile" && ref.provider === "slack")
+        );
+        const members = refs.flatMap((ref) =>
+          ref._tag === "ChatMember" ? [ref] : []
+        );
+        const hosts =
+          surfaces.length === 0 ? [] : yield* visible(viewer, sql`true`);
+        const [surfaceSummaries, personSummaries] = yield* Effect.all(
+          [
+            resolveSurfaceRefs(db, sealed, hosts, surfaces),
+            resolvePersonRefs(db, sealed, viewer, members),
+          ],
+          { concurrency: "unbounded" }
+        );
         const conversations = yield* visible(
           viewer,
           or(
@@ -177,7 +197,10 @@ export const makeChatObjectKind = Effect.gen(function* () {
             )
           ) ?? sql`false`
         );
-        const found = yield* Effect.forEach(refs, (ref) => {
+        const chats = refs.filter(
+          (ref) => ref._tag === "ChatRef" || ref._tag === "Avazal"
+        );
+        const found = yield* Effect.forEach(chats, (ref) => {
           const row = conversations.find((candidate) =>
             ref._tag === "Avazal"
               ? candidate.id === ref.id
@@ -189,7 +212,11 @@ export const makeChatObjectKind = Effect.gen(function* () {
                 Effect.map((summary) => [[refKey(ref), summary] as const])
               );
         });
-        return new Map<RefKey, ObjectSummary>(found.flat());
+        return new Map<RefKey, ObjectSummary>([
+          ...surfaceSummaries,
+          ...personSummaries,
+          ...found.flat(),
+        ]);
       }).pipe(Effect.withSpan("ChatObjectKind.resolve")),
   });
 });
