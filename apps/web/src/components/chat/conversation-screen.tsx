@@ -25,7 +25,6 @@ import { ChannelComposer } from "@/components/chat/composer/channel-composer";
 import { ComposerSlot } from "@/components/chat/composer-slot";
 import { CONVERSATION_HEADER } from "@/components/chat/conversation-header";
 import { ConversationIntro } from "@/components/chat/conversation-intro";
-import { ConversationNotice } from "@/components/chat/conversation-notice";
 import { HistoryLimitLine } from "@/components/chat/history-limit-line";
 import { LinkedHistoryNotice } from "@/components/chat/linked-history-notice";
 import { useMessageActions } from "@/components/chat/message-actions-context";
@@ -179,7 +178,6 @@ export function ConversationScreen({
           onActions={setTabActions}
           panel={panel}
         />
-        <ConversationNotice conversation={conversation} />
         {panel.kind === "messages" ? (
           <>
             <BackToTodo conversationId={conversation.id} />

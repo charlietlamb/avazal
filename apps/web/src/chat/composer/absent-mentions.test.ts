@@ -3,7 +3,11 @@ import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import type { Conversation, Member } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { absentAgents, absentNotice } from "@/chat/composer/absent-mentions";
+import {
+  absentAgents,
+  absentNotice,
+  listNames,
+} from "@/chat/composer/absent-mentions";
 import { memberSuggestions } from "@/chat/composer/autocomplete";
 import {
   fixtureConversation,
@@ -124,5 +128,13 @@ describe("the @ menu", () => {
       );
     expect(offered("dev")).toContain("Devin");
     expect(offered("linear")).toContain("Linear");
+  });
+});
+
+describe("listNames", () => {
+  test("joins with commas and a final and", () => {
+    expect(listNames(["A", "B", "C"])).toBe("A, B and C");
+    expect(listNames(["A"])).toBe("A");
+    expect(listNames([])).toBe("");
   });
 });
