@@ -1,3 +1,4 @@
+import type { MailEvent } from "@avazal/schema/mail-events";
 import {
   bigint,
   index,
@@ -16,7 +17,7 @@ export const mailEvent = pgTable(
     seq: bigint("seq", { mode: "number" }).notNull(),
     organizationId: organizationId(),
     type: text("type").notNull(),
-    payload: jsonb("payload").notNull(),
+    payload: jsonb("payload").$type<typeof MailEvent.Encoded>().notNull(),
     createdAt: instant("created_at").notNull(),
   },
   (table) => [

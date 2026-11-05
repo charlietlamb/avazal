@@ -1,13 +1,13 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailComposeDraft, user } from "@avazal/db/schema";
-import { MailAccountId } from "@avazal/mail/account";
 import { ComposeDrafts } from "@avazal/mail/sealed-drafts";
 import {
   ComposeDraft,
   type ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { formatAddress, Recipient } from "@avazal/schema/recipient";
 import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";

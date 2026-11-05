@@ -5,6 +5,7 @@ import {
   SyncSignal,
   SyncState,
 } from "@avazal/google-sync/sync-resource";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   AuthRevoked,
   RateLimited,
@@ -19,7 +20,7 @@ import {
   Option,
   Stream,
 } from "effect";
-import { isActive, type MailAccountId } from "../domain/account";
+import { isActive } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type { CursorExpired, ProviderUnavailable } from "../domain/errors";
 import { MailProvider } from "../ports/mail-provider";

@@ -1,11 +1,10 @@
-import type { MailAccountId } from "@avazal/mail/account";
-import type { MailMessageId } from "@avazal/mail/events";
 import {
   type LabelPreview,
   type LabelPreviewMatch,
   SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import type { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { parseAddress } from "@avazal/schema/recipient";
 import { Effect, Order } from "effect";
 import { displayName } from "../domain/address";

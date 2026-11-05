@@ -1,5 +1,5 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Clock, Duration, Effect, Option } from "effect";
-import type { MailAccountId } from "../domain/account";
 import type { BackfillPhase } from "../domain/jobs";
 import {
   MailProvider,

@@ -1,8 +1,8 @@
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { issueFakeToken } from "@avazal/gmail-fake/issue-token";
-import { MailAccountId } from "@avazal/mail/account";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { FetchHttpClient } from "@effect/platform";
 import { Console, Duration, Effect, Layer, Redacted } from "effect";
 import { GmailConfig } from "../../src/config";

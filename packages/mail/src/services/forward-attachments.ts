@@ -1,7 +1,7 @@
 import type { Attachment } from "@avazal/schema/attachment";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
-import type { MailAccountId } from "../domain/account";
 import { MailProvider, type ProviderError } from "../ports/mail-provider";
 import { OutboxRepository } from "../repositories/outbox";
 import { AttachmentStore } from "./attachment-store";

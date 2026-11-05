@@ -1,5 +1,4 @@
-import { MailAccountId } from "@avazal/mail/account";
-import { MailMessageId } from "@avazal/mail/events";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { Schema } from "effect";
 
 export const AiLane = Schema.Literal("realtime", "backfill");

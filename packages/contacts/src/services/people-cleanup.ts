@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { toMailAccountId } from "@avazal/mail/account";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
 import {

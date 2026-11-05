@@ -3,12 +3,12 @@ import { makeConnectionsMemory } from "@avazal/auth/connections";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount } from "@avazal/db/schema";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Duration, Effect, Layer, TestClock } from "effect";
-import { MailAccountId } from "../src/domain/account";
 import {
   MailAccounts,
   MailAccountsLive,

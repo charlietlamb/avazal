@@ -3,9 +3,9 @@ import {
   type CalendarProviderShape,
 } from "@avazal/calendar/calendar-provider";
 import { Database } from "@avazal/db/client";
-import type { MailAccountId } from "@avazal/mail/account";
 import type { MailboxRelease } from "@avazal/mail/disconnect-mailbox";
 import { type HoldStateTag, isLiveHold } from "@avazal/schema/holds";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { DateTime, Effect } from "effect";
 import { moveHold, releasedState } from "../domain/hold";
 import {

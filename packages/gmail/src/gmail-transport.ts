@@ -4,8 +4,8 @@ import {
   isRetryableTransient,
   logGoogleFailure,
 } from "@avazal/google-sync/google-api";
-import type { MailAccountId } from "@avazal/mail/account";
 import type { Priority } from "@avazal/mail/mail-provider";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import { transientBackoff } from "@avazal/schema/provider-retry";
 import type { HttpClientRequest, HttpClientResponse } from "@effect/platform";

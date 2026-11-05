@@ -95,7 +95,8 @@
     "./refs/parsers/slack": "./src/refs/parsers/slack.ts",
     "./refs/title-match": "./src/refs/title-match.ts",
     "./provider-errors": "./src/provider-errors.ts",
-    "./provider-retry": "./src/provider-retry.ts"
+    "./provider-retry": "./src/provider-retry.ts",
+    "./mail-events": "./src/mail-events.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

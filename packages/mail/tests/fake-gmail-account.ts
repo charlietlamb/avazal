@@ -2,10 +2,10 @@ import { Database } from "@avazal/db/client";
 import { account, mailEvent } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { issueFakeToken } from "@avazal/gmail-fake/issue-token";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
-import { MailAccountId } from "../src/domain/account";
 import { MailAccounts } from "../src/repositories/mail-accounts";
 
 const EPOCH = new Date(0);

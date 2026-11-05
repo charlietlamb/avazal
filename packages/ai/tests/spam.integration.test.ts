@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
-import type { MailAccountId } from "@avazal/mail/account";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
 import { ThreadActions, ThreadActionsLive } from "@avazal/mail/thread-actions";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
 import { Classifier } from "../src/services/classify";

@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { TOKEN_REFRESH_FAILED } from "@avazal/google-sync/sync-resource";
-import { MailAccountId } from "@avazal/mail/account";
 import { MailProvider } from "@avazal/mail/mail-provider";
 import { MailTokens } from "@avazal/mail/mail-tokens";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import { HttpClient } from "@effect/platform";

@@ -1,6 +1,6 @@
 import { authorizedClient } from "@avazal/google-sync/google-api";
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailTokens } from "@avazal/mail/mail-tokens";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import {
   HttpClient,

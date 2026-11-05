@@ -1,10 +1,13 @@
 import type { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange, mailThread } from "@avazal/db/schema";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  type MailMessageId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
-import type { MailAccountId } from "../domain/account";
-import { type MailMessageId, toMailMessageId } from "../domain/events";
 import { ACTION_EFFECTS } from "../domain/thread-actions";
 import { appendEvents, lockAccount } from "./events";
 import { refreshThreadFacts } from "./thread-summaries";

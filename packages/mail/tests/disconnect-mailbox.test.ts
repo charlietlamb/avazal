@@ -1,8 +1,11 @@
 import { describe, expect } from "bun:test";
+import {
+  MailAccountId,
+  type MailAccountStatus,
+} from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Layer } from "effect";
-import { MailAccountId, type MailAccountStatus } from "../src/domain/account";
 import {
   MailAccounts,
   type MailAccountsShape,

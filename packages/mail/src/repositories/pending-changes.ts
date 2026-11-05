@@ -1,9 +1,9 @@
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailPendingChange } from "@avazal/db/schema";
 import { ThreadAction } from "@avazal/schema/mail-ai";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
-import type { MailAccountId } from "../domain/account";
 import { withPendingActions } from "../domain/thread-actions";
 import type { ProviderMessage } from "../ports/mail-provider";
 import { appendEvents, type Tx } from "./events";

@@ -20,7 +20,6 @@
     "./test-attachment-store": "./src/services/test-attachment-store.ts",
     "./cursor": "./src/domain/cursor.ts",
     "./errors": "./src/domain/errors.ts",
-    "./events": "./src/domain/events.ts",
     "./hint-payload": "./src/domain/hint-payload.ts",
     "./event-log": "./src/repositories/events.ts",
     "./mail-accounts": "./src/repositories/mail-accounts.ts",

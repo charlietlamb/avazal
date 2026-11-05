@@ -1,5 +1,4 @@
 import { makeBrandedId } from "@avazal/ids";
-import type { MailAccountId } from "@avazal/mail/account";
 import type { AttachmentRejection } from "@avazal/mail/attachment-domain";
 import type { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
 import type { ProviderError } from "@avazal/mail/mail-provider";
@@ -22,6 +21,7 @@ import {
   ComposeDraftId,
   type ComposeFields,
 } from "@avazal/schema/mail-ai";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { SendAccepted, SendOptions } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
 import type { ComposeSenders } from "@avazal/schema/send-as";

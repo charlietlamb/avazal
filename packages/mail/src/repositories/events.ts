@@ -1,16 +1,18 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent } from "@avazal/db/schema";
+import {
+  type MailAccountId,
+  MailAccountStatus,
+  MailEvent,
+} from "@avazal/schema/mail-events";
 import { eq, sql } from "drizzle-orm";
 import { type Effect, Schema } from "effect";
 import {
   type AccountSignal,
-  type MailAccountId,
-  MailAccountStatus,
   type SignalFor,
   transition,
 } from "../domain/account";
-import { MailEvent } from "../domain/events";
 import {
   encodeUnstampedAccountHint,
   type UnstampedAccountHint,

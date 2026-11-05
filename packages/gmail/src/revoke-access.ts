@@ -1,5 +1,5 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import type { MailTokensShape } from "@avazal/mail/mail-tokens";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import { transientBackoff } from "@avazal/schema/provider-retry";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";

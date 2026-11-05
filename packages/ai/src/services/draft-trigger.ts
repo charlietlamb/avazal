@@ -1,7 +1,9 @@
-import type { MailAccountId } from "@avazal/mail/account";
-import { toMailMessageId } from "@avazal/mail/events";
 import { latestInbound } from "@avazal/mail/reply";
 import { SendAs } from "@avazal/mail/send-as";
+import {
+  type MailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import type { Transient } from "@avazal/schema/provider-errors";
 import { Clock, Context, DateTime, Effect, Layer } from "effect";

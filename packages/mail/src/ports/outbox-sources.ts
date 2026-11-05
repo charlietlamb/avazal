@@ -1,6 +1,6 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { HeldReason, OutboxId, OutboxSource } from "@avazal/schema/outbox";
 import { Context, type Effect, type Option } from "effect";
-import type { MailAccountId } from "../domain/account";
 import type { OutboxEntry, SettledStatus } from "../domain/outbox";
 
 export interface Settlement {

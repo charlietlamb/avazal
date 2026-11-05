@@ -1,10 +1,10 @@
 import type { SealedTablesShape } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/mail/account";
 import { lockAccount } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import { DraftId, type ProposedSlot } from "@avazal/schema/mail-ai";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import type { ProposedSlots } from "@avazal/schema/meeting";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { Effect, Schema } from "effect";

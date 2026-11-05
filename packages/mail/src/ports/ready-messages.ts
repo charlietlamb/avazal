@@ -1,7 +1,6 @@
+import type { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import type { Transient } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
-import type { MailAccountId } from "../domain/account";
-import type { MailMessageId } from "../domain/events";
 import type { Priority } from "./mail-provider";
 
 export interface ReadyMessagesShape {

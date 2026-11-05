@@ -1,10 +1,11 @@
 import { GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import { and, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
-import { INACTIVE_STATUSES, toMailAccountId } from "../domain/account";
+import { INACTIVE_STATUSES } from "../domain/account";
 import { MailJobs } from "./mail-jobs";
 
 export const GmailNotification = Schema.Struct({

@@ -10,9 +10,9 @@ import {
   user,
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import type { InboxPage } from "@avazal/schema/mail";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { eq } from "drizzle-orm";

@@ -1,7 +1,7 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts, type SendingMailbox } from "@avazal/mail/mail-accounts";
 import { MailStore } from "@avazal/mail/mail-store";
 import type { DomainHealth } from "@avazal/schema/deliverability";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { parseAddressList } from "@avazal/schema/recipient";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";

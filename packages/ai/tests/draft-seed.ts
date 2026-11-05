@@ -2,8 +2,10 @@ import { ContactProjection } from "@avazal/contacts/contact-projection";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailDraft } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
-import type { MailAccountId } from "@avazal/mail/account";
-import { toMailMessageId } from "@avazal/mail/events";
+import {
+  type MailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";

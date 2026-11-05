@@ -2,14 +2,18 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { tracedQuery } from "@avazal/db/traced-query";
 import { makeBrandedId } from "@avazal/ids";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import { type MailMessageId, toMailMessageId } from "@avazal/mail/events";
 import { MailMessages } from "@avazal/mail/sealed-tables";
 import {
   type SmartLabel,
   SmartLabelId,
   type SmartLabelInput,
 } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  type MailMessageId,
+  toMailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { Context, DateTime, Effect, Layer, Runtime } from "effect";
 import type { LabelOverrides } from "../domain/label-questions";

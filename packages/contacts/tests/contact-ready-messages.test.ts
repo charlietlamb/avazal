@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
 import { JobQueue, JobQueueError } from "@avazal/jobs";
-import { MailAccountId } from "@avazal/mail/account";
-import { MailMessageId } from "@avazal/mail/events";
 import { ReadyMessages } from "@avazal/mail/ready-messages";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import { Effect, Layer } from "effect";
 import { ContactJobsLive } from "../src/services/contact-jobs";
 import { ContactProjection } from "../src/services/contact-projection";

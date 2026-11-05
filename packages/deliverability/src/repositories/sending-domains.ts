@@ -1,9 +1,8 @@
 import { Database } from "@avazal/db/client";
 import { mailSendingDomain } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount } from "@avazal/mail/event-log";
-import type { MailEvent } from "@avazal/mail/events";
 import type { HealthState } from "@avazal/schema/deliverability";
+import type { MailAccountId, MailEvent } from "@avazal/schema/mail-events";
 import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { summarise } from "../domain/health";

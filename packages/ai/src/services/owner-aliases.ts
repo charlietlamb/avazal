@@ -1,5 +1,5 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import type { SendAsShape } from "@avazal/mail/send-as";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { Effect, Option } from "effect";
 

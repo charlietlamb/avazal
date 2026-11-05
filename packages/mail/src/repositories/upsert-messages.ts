@@ -1,7 +1,10 @@
 import { mailMessage, mailMessageBody, mailThread } from "@avazal/db/schema";
+import {
+  type MailAccountId,
+  type MailMessageId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { MailAccountId } from "../domain/account";
-import { type MailMessageId, toMailMessageId } from "../domain/events";
 import type { ProviderMessage } from "../ports/mail-provider";
 import type { Sealing, Tx } from "./events";
 import { isAutoSubmitted, MailMessages, MailThreads } from "./sealed-tables";

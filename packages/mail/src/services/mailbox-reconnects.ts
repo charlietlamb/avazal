@@ -1,5 +1,5 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Context, Layer, PubSub } from "effect";
-import type { MailAccountId } from "../domain/account";
 
 export class MailboxReconnects extends Context.Tag(
   "@avazal/mail/MailboxReconnects"

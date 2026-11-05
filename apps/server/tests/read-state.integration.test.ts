@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/gmail-fake";
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { Effect } from "effect";

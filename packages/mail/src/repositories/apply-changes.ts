@@ -1,14 +1,14 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { gmailSyncRow, googleSyncState, mailMessage } from "@avazal/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
-import { Array as Arr, Effect, Runtime } from "effect";
-import type { MailAccountId } from "../domain/account";
 import {
+  type MailAccountId,
   type MailEvent,
   type MailMessageId,
   toMailMessageId,
-} from "../domain/events";
+} from "@avazal/schema/mail-events";
+import { and, eq, inArray } from "drizzle-orm";
+import { Array as Arr, Effect, Runtime } from "effect";
 import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
 import type { MailStoreShape, SyncedEvents } from "./mail-store";
 import { withLocalIntent } from "./pending-changes";

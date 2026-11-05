@@ -4,15 +4,15 @@ import {
   SyncRunnerLive,
   withSyncSignals,
 } from "@avazal/google-sync/sync-runner";
+import type { MailAccountId, MailMessageId } from "@avazal/schema/mail-events";
 import type {
   AuthRevoked,
   RateLimited,
   Transient,
 } from "@avazal/schema/provider-errors";
 import { Context, Effect, Layer } from "effect";
-import { isActive, type MailAccountId } from "../domain/account";
+import { isActive } from "../domain/account";
 import type { ProviderUnavailable } from "../domain/errors";
-import type { MailMessageId } from "../domain/events";
 import type { DeliveryReports } from "../ports/delivery-reports";
 import type { ReadyMessages } from "../ports/ready-messages";
 import { type AccountSyncState, MailStore } from "../repositories/mail-store";

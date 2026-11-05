@@ -2,22 +2,22 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent, mailOutbox } from "@avazal/db/schema";
 import type { StoredMailEvent } from "@avazal/schema/mail";
-import { OutboxId, SendFailure } from "@avazal/schema/outbox";
+import type { MailEvent } from "@avazal/schema/mail-events";
+import { SendFailure } from "@avazal/schema/outbox";
 import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { MailStoreShape } from "./mail-store";
 import { MailOutbox } from "./sealed-tables";
 import { ownedBy } from "./viewer";
 
-const FailedOutboxEvent = Schema.Struct(
-  {
-    _tag: Schema.Literal("outbox.updated"),
-    outboxId: OutboxId,
-    status: Schema.Literal("failed"),
-  },
-  Schema.Record({ key: Schema.String, value: Schema.Unknown })
-);
-const failedOutboxEvent = Schema.decodeUnknownOption(FailedOutboxEvent);
+type StoredEvent = Omit<StoredMailEvent, "payload"> & {
+  readonly payload: typeof MailEvent.Encoded;
+};
+
+const failedOutboxEvent = (payload: typeof MailEvent.Encoded) =>
+  payload._tag === "outbox.updated" && payload.status === "failed"
+    ? Option.some(payload)
+    : Option.none();
 const encodeFailure = Schema.encodeSync(SendFailure);
 
 export const makeEventFeed = Effect.gen(function* () {
@@ -46,8 +46,8 @@ export const makeEventFeed = Effect.gen(function* () {
 
   const withOutboxErrors = (
     accountId: string,
-    events: readonly StoredMailEvent[]
-  ) =>
+    events: readonly StoredEvent[]
+  ): Effect.Effect<readonly StoredMailEvent[]> =>
     Effect.gen(function* () {
       const failed = events.flatMap((event) =>
         Option.toArray(failedOutboxEvent(event.payload))

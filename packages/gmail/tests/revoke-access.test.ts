@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MailAccountId } from "@avazal/mail/account";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import {
   HttpClient,
   type HttpClientRequest,

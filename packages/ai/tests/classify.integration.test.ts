@@ -3,9 +3,9 @@ import { BillingOff } from "@avazal/billing/billing";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailEvent } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailStoreLive } from "@avazal/mail/mail-store";
 import { SendAs } from "@avazal/mail/send-as";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
@@ -479,7 +479,7 @@ it.live(Harness)("Classifier", (it) => {
           organizationId,
           seq: 3,
           type: "message.synced",
-          payload: {},
+          payload: { _tag: "message.synced", accountId, messageId },
           createdAt: new Date(0),
         })
       );

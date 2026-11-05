@@ -1,8 +1,14 @@
-import { HealthState } from "@avazal/schema/deliverability";
-import { ThreadAction } from "@avazal/schema/mail-ai";
-import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Schema } from "effect";
-import { MailAccountId, MailAccountStatus } from "./account";
+import { HealthState } from "./deliverability";
+import { ThreadAction } from "./mail-ai";
+import { OutboxUpdate } from "./outbox";
+
+export const MailAccountId = Schema.TemplateLiteral(
+  "macc_",
+  Schema.String
+).pipe(Schema.brand("MailAccountId"));
+export type MailAccountId = typeof MailAccountId.Type;
+export const toMailAccountId = Schema.decodeUnknownSync(MailAccountId);
 
 export const MailMessageId = Schema.TemplateLiteral(
   "mmsg_",
@@ -11,11 +17,27 @@ export const MailMessageId = Schema.TemplateLiteral(
 export type MailMessageId = typeof MailMessageId.Type;
 export const toMailMessageId = Schema.decodeUnknownSync(MailMessageId);
 
+export const MailAccountStatus = Schema.Union(
+  Schema.TaggedStruct("Connecting", {}),
+  Schema.TaggedStruct("Backfilling", {}),
+  Schema.TaggedStruct("Live", {}),
+  Schema.TaggedStruct("Degraded", { reason: Schema.String }),
+  Schema.TaggedStruct("ReauthRequired", {}),
+  Schema.TaggedStruct("Disconnected", {})
+);
+export type MailAccountStatus = typeof MailAccountStatus.Type;
+
 const messageEvent = <Tag extends string>(tag: Tag) =>
   Schema.TaggedStruct(tag, {
     accountId: MailAccountId,
     messageId: MailMessageId,
   });
+
+export const ThreadActionFailed = Schema.TaggedStruct("thread.action_failed", {
+  accountId: MailAccountId,
+  threadId: Schema.String,
+  action: ThreadAction,
+});
 
 export const MailEvent = Schema.Union(
   messageEvent("message.synced"),
@@ -34,11 +56,7 @@ export const MailEvent = Schema.Union(
     accountId: MailAccountId,
     threadId: Schema.String,
   }),
-  Schema.TaggedStruct("thread.action_failed", {
-    accountId: MailAccountId,
-    threadId: Schema.String,
-    action: ThreadAction,
-  }),
+  ThreadActionFailed,
   Schema.TaggedStruct("mailbox.imported", {
     accountId: MailAccountId,
     count: Schema.Number,

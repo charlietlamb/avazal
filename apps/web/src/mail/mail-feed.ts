@@ -1,5 +1,5 @@
 import { MailEventPage, MailHint } from "@avazal/schema/mail";
-import { ThreadAction } from "@avazal/schema/mail-ai";
+import { ThreadActionFailed } from "@avazal/schema/mail-events";
 import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Option, Schema } from "effect";
 import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";
@@ -8,10 +8,7 @@ import { request } from "@/lib/api";
 import { sendTracker } from "@/mail/send-tracker";
 import { threadActionWatch } from "@/mail/thread-action-watch";
 
-const ActionFailed = Schema.TaggedStruct("thread.action_failed", {
-  threadId: Schema.String,
-  action: ThreadAction,
-});
+const ActionFailed = ThreadActionFailed.pipe(Schema.omit("accountId"));
 export type ActionFailed = typeof ActionFailed.Type;
 
 const decodeHint = Schema.decodeUnknownOption(Schema.parseJson(MailHint));

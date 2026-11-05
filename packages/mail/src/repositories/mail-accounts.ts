@@ -1,10 +1,10 @@
-import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer } from "effect";
 import type {
-  AccountSignal,
   MailAccountId,
   MailAccountStatus,
-} from "../domain/account";
+} from "@avazal/schema/mail-events";
+import type { Session } from "@avazal/schema/principal";
+import { Context, Effect, Layer } from "effect";
+import type { AccountSignal } from "../domain/account";
 import { makeMailAccountLifecycle } from "./mail-account-lifecycle";
 import { makeMailAccountPermissions } from "./mail-account-permissions";
 import { makeMailAccountTokens } from "./mail-account-tokens";

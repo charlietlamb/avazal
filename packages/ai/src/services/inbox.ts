@@ -1,10 +1,10 @@
-import { toMailAccountId } from "@avazal/mail/account";
 import { ReceivedAttachment } from "@avazal/schema/attachment";
 import type { InboxPage } from "@avazal/schema/mail";
 import type {
   SenderOverrideRequest,
   ThreadDetail,
 } from "@avazal/schema/mail-ai";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import type { Transient } from "@avazal/schema/provider-errors";
 import { parseAddress } from "@avazal/schema/recipient";

@@ -1,10 +1,10 @@
 import { GMAIL_PROVIDER_ID } from "@avazal/auth";
-import { toMailAccountId } from "@avazal/mail/account";
 import { MailAccounts, type SendingMailbox } from "@avazal/mail/mail-accounts";
 import {
   type DomainHealth,
   hasCapability,
 } from "@avazal/schema/deliverability";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { Clock, Context, Effect, Layer, Option } from "effect";
 import { domainOf } from "../domain/domain-checks";

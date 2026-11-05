@@ -8,12 +8,15 @@ import {
   mailAccount,
   mailMessageBody,
 } from "@avazal/db/schema";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
-import { toMailMessageId } from "@avazal/mail/events";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { MailSync } from "@avazal/mail/mail-sync";
 import { NotifyMailbox } from "@avazal/mail/notify-mailbox";
 import { MailBodies } from "@avazal/mail/sealed-tables";
+import {
+  type MailAccountId,
+  toMailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { browserSession } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";

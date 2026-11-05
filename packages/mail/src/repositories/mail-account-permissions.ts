@@ -1,8 +1,8 @@
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { and, desc, eq, gte, ne } from "drizzle-orm";
 import { Effect } from "effect";
-import { toMailAccountId } from "../domain/account";
 import type { MailAccountsShape } from "./mail-accounts";
 import { ownedBy } from "./viewer";
 

@@ -1,6 +1,6 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailStore } from "@avazal/mail/mail-store";
 import { OutboxRepository } from "@avazal/mail/outbox-repository";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Context, Duration, Effect, Layer, Option } from "effect";
 import { domainOf } from "../domain/domain-checks";
 import type { RampHistory } from "../domain/ramp";

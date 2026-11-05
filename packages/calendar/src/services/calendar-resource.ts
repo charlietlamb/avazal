@@ -5,8 +5,8 @@ import {
   SyncSignal,
   SyncState,
 } from "@avazal/google-sync/sync-resource";
-import type { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { Transient } from "@avazal/schema/provider-errors";
 import {
   Array as Arr,

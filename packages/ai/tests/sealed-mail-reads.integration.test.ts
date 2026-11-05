@@ -3,8 +3,8 @@ import {
   insertContactEmails,
   insertContacts,
 } from "@avazal/contacts/sealed-seed";
-import { MailMessageId } from "@avazal/mail/events";
 import { MailStore } from "@avazal/mail/mail-store";
+import { MailMessageId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { rescuedThreadIds, rescueSince } from "../src/domain/spam-rescue";

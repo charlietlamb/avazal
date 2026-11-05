@@ -7,9 +7,12 @@ import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { Outcome } from "@avazal/jobs";
-import { type MailAccountId, toMailAccountId } from "@avazal/mail/account";
 import { MailThreads } from "@avazal/mail/sealed-tables";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import {
+  type MailAccountId,
+  toMailAccountId,
+} from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
 import { seedMailAccount } from "@avazal/testing/fixtures";

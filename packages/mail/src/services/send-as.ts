@@ -1,3 +1,4 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import {
   Cache,
@@ -9,7 +10,6 @@ import {
   PubSub,
   Queue,
 } from "effect";
-import type { MailAccountId } from "../domain/account";
 import { MailProvider, type ProviderError } from "../ports/mail-provider";
 import { MailboxReconnects } from "./mailbox-reconnects";
 

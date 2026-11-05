@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { toMailAccountId } from "@avazal/mail/account";
 import type { FailureClass } from "@avazal/schema/deliverability";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import {
   deliveryItems,
   lastPolicyRejection,

@@ -1,4 +1,3 @@
-import type { MailAccountId } from "@avazal/mail/account";
 import type { AttachmentRejection } from "@avazal/mail/attachment-domain";
 import type { SendRefused, SendUnconfirmed } from "@avazal/mail/errors";
 import type { ProviderError } from "@avazal/mail/mail-provider";
@@ -18,6 +17,7 @@ import { SendAs } from "@avazal/mail/send-as";
 import { aliasSender, replyAlias } from "@avazal/mail/send-as-domain";
 import { SendGuard } from "@avazal/mail/send-guard";
 import { gapTokenIds, type ReplyRequest } from "@avazal/schema/mail-ai";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type { SendAccepted } from "@avazal/schema/outbox";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Either, Layer } from "effect";

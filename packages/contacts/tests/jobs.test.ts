@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { MailAccountId } from "@avazal/mail/account";
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import { contactDeduplicationId } from "../src/domain/jobs";
 
 const accountId = "macc_1" as MailAccountId;

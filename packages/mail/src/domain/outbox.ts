@@ -1,4 +1,5 @@
 import { Acknowledgement } from "@avazal/schema/deliverability";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import {
   OutboxId,
   OutboxSource,
@@ -8,7 +9,6 @@ import {
 } from "@avazal/schema/outbox";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { Duration, Option, Schema } from "effect";
-import { MailAccountId } from "./account";
 import { OutgoingEmail } from "./outgoing";
 
 export const OutboxEntry = Schema.Struct({

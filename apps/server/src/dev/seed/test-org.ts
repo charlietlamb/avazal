@@ -14,7 +14,6 @@ import {
   user,
 } from "@avazal/db/schema";
 import { makeBrandedId, makeId } from "@avazal/ids";
-import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { MailStore } from "@avazal/mail/mail-store";
 import {
@@ -22,6 +21,7 @@ import {
   SANDBOX_PROVIDER_ID,
 } from "@avazal/mail/sandbox-provider";
 import { ComposeDraftId } from "@avazal/schema/mail-ai";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import type { Session } from "@avazal/schema/principal";
 import { Recipient } from "@avazal/schema/recipient";
 import { and, eq } from "drizzle-orm";

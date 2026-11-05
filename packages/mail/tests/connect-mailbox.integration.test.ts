@@ -11,12 +11,12 @@ import {
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { grantState, scopesFor } from "@avazal/schema/deliverability";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { UserId } from "@avazal/schema/principal";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
 import { Chunk, Effect, Option, PubSub, Queue } from "effect";
-import { toMailAccountId } from "../src/domain/account";
 import { MailAccounts } from "../src/repositories/mail-accounts";
 import { MailTokens } from "../src/services/mail-tokens";
 import { MailboxReconnects } from "../src/services/mailbox-reconnects";

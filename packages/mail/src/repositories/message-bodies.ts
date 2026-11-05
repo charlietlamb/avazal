@@ -1,10 +1,9 @@
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailMessage, mailMessageBody } from "@avazal/db/schema";
+import { toMailAccountId, toMailMessageId } from "@avazal/schema/mail-events";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { toMailAccountId } from "../domain/account";
-import { toMailMessageId } from "../domain/events";
 import { appendEvents, lockAccount } from "./events";
 import type { MailStoreShape } from "./mail-store";
 import { MailBodies } from "./sealed-tables";

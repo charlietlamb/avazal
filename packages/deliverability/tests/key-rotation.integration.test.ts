@@ -6,7 +6,7 @@ import { mailScope } from "@avazal/crypto/scope";
 import { sealedRegistry } from "@avazal/crypto/sealed-registry";
 import { Database } from "@avazal/db/client";
 import { mailAccount, mailRecipientSuppression } from "@avazal/db/schema";
-import { toMailAccountId } from "@avazal/mail/account";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";

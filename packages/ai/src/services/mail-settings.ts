@@ -1,6 +1,6 @@
-import { MailAccountId } from "@avazal/mail/account";
 import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { MailJobs } from "@avazal/mail/mail-jobs";
+import { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   ConnectedMailbox,
   SenderRule,

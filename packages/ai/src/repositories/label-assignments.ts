@@ -1,9 +1,11 @@
 import type { Database } from "@avazal/db/client";
 import { mailClassification, smartLabelAssignment } from "@avazal/db/schema";
-import type { MailAccountId } from "@avazal/mail/account";
 import { appendEvents, lockAccount, type Tx } from "@avazal/mail/event-log";
-import { toMailMessageId } from "@avazal/mail/events";
 import { LabelProbability } from "@avazal/schema/mail-ai";
+import {
+  type MailAccountId,
+  toMailMessageId,
+} from "@avazal/schema/mail-events";
 import { eq } from "drizzle-orm";
 import { Schema } from "effect";
 import { sameLabels } from "../domain/label-questions";

@@ -1,3 +1,4 @@
+import type { MailAccountId } from "@avazal/schema/mail-events";
 import type {
   AuthRevoked,
   RateLimited,
@@ -5,7 +6,6 @@ import type {
 } from "@avazal/schema/provider-errors";
 import type { SendAsAliases } from "@avazal/schema/send-as";
 import { Context, type Effect, type Option } from "effect";
-import type { MailAccountId } from "../domain/account";
 import type { SyncCursor } from "../domain/cursor";
 import type {
   CursorExpired,

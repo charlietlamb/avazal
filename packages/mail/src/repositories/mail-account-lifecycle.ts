@@ -2,9 +2,9 @@ import { Keyring } from "@avazal/crypto/keyring";
 import { mailScope } from "@avazal/crypto/scope";
 import { Database } from "@avazal/db/client";
 import { googleSyncState, mailAccount } from "@avazal/db/schema";
+import { toMailAccountId } from "@avazal/schema/mail-events";
 import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import { Effect } from "effect";
-import { toMailAccountId } from "../domain/account";
 import { applySignalInTx, statusColumns, statusOf } from "./events";
 import type { MailAccountsShape } from "./mail-accounts";
 
