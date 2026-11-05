@@ -1,3 +1,4 @@
+import { takeFirst } from "@avazal/fake-server/failure-queue";
 import { type CdnFaults, type FakePacing, makeCdnFaults } from "./cdn-faults";
 import type { Envelope } from "./events";
 import type { Params } from "./params";
@@ -119,13 +120,8 @@ export const rateLimitedFor = (harness: Harness, method: string, now: number) =>
   retryAfterOf(harness.limits, method, now) ??
   retryAfterOf(harness.limits, ANY_METHOD, now);
 
-export const takeFailure = (harness: Harness, method: string) => {
-  const index = harness.failures.findIndex(
+export const takeFailure = (harness: Harness, method: string) =>
+  takeFirst(
+    harness.failures,
     (failure) => failure.method === method || failure.method === ANY_METHOD
   );
-  if (index < 0) {
-    return;
-  }
-  const [failure] = harness.failures.splice(index, 1);
-  return failure;
-};

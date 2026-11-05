@@ -1,4 +1,5 @@
-import { Clock, Context, Effect, Layer, Runtime } from "effect";
+import { fakeRuntime, serveSocketFake } from "@avazal/fake-server";
+import { Context, Effect, Layer } from "effect";
 import { DEFAULT_WORKSPACE, seedDefaultWorkspace } from "./default-workspace";
 import { emitEvent } from "./events";
 import { makeFakeState } from "./fake-state";
@@ -62,8 +63,7 @@ export interface SlackFakeOptions {
 
 export const makeSlackFake = (options: SlackFakeOptions = {}) =>
   Effect.gen(function* () {
-    const runtime = yield* Effect.runtime<never>();
-    const now = () => Runtime.runSync(runtime)(Clock.currentTimeMillis);
+    const { now, warn } = yield* fakeRuntime;
     const team = options.team ?? {
       id: DEFAULT_WORKSPACE.team,
       name: "Fake Workspace",
@@ -89,33 +89,24 @@ export const makeSlackFake = (options: SlackFakeOptions = {}) =>
       state.harness.throttle = unlistedThrottle();
     }
     const operations = makeOperations(state);
-    const server = yield* Effect.acquireRelease(
-      Effect.sync(() =>
-        Bun.serve<SocketData>({
-          hostname: "127.0.0.1",
-          port: options.port ?? 0,
-          fetch: (request, bunServer) =>
-            handle(
-              {
-                state,
-                server: bunServer,
-                now,
-                emit: (emitted, at) => {
-                  emitEvent(state, at, emitted).catch((cause: unknown) =>
-                    Runtime.runFork(runtime)(
-                      Effect.logWarning("slack fake emit failed", cause)
-                    )
-                  );
-                },
-              },
-              request
-            ),
-          websocket: socketHandlers(state.hub, state.config.apiAppId),
-        })
-      ),
-      (running) => Effect.promise(() => running.stop(true))
-    );
-    const baseUrl = `http://127.0.0.1:${server.port}`;
+    const { baseUrl } = yield* serveSocketFake<SocketData>({
+      port: options.port ?? 0,
+      fetch: (request, server) =>
+        handle(
+          {
+            state,
+            server,
+            now,
+            emit: (emitted, at) => {
+              emitEvent(state, at, emitted).catch((cause: unknown) =>
+                warn("slack fake emit failed", cause)
+              );
+            },
+          },
+          request
+        ),
+      websocket: socketHandlers(state.hub, state.config.apiAppId),
+    });
     const apiUrl = `${baseUrl}/api`;
 
     return SlackFake.of({

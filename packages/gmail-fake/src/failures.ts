@@ -1,3 +1,4 @@
+import { takeFirst } from "@avazal/fake-server/failure-queue";
 import { apiError } from "./api-error";
 import { CALENDAR_PREFIX } from "./calendar-state";
 import { API_PREFIX, type FakeState } from "./fake-state";
@@ -16,8 +17,7 @@ const failureKey = (pathname: string) => {
 
 export const injectedFailure = (state: FakeState, pathname: string) => {
   const key = failureKey(pathname);
-  const index = state.failures.findIndex((failure) => failure.path === key);
-  const failure = index === -1 ? undefined : state.failures.splice(index, 1)[0];
+  const failure = takeFirst(state.failures, (entry) => entry.path === key);
   return failure === undefined
     ? undefined
     : apiError(failure.status, "UNAVAILABLE", "The service is unavailable.");

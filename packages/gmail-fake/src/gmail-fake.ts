@@ -1,4 +1,5 @@
-import { Clock, Config, Context, Effect, Layer, Runtime } from "effect";
+import { fakeRuntime, serveFake } from "@avazal/fake-server";
+import { Config, Context, Effect, Layer } from "effect";
 import { makeFakeState } from "./fake-state";
 import { subjectOf } from "./identity";
 import { makeOperations } from "./operations";
@@ -35,31 +36,17 @@ const isGmailApi = (request: Request) => {
 
 export const makeGmailFake = (emailAddress: string, port = 0) =>
   Effect.gen(function* () {
-    const runtime = yield* Effect.runtime<never>();
-    const now = () => Runtime.runSync(runtime)(Clock.currentTimeMillis);
+    const { now, warn } = yield* fakeRuntime;
     const logRequests = yield* Config.boolean("GOOGLE_FAKE_LOG_REQUESTS").pipe(
       Config.withDefault(false),
       Effect.orDie
     );
-    const state = makeFakeState(emailAddress, logRequests, (message, cause) =>
-      Runtime.runFork(runtime)(Effect.logWarning(message, cause))
-    );
-    const server = yield* Effect.acquireRelease(
-      Effect.sync(() =>
-        Bun.serve({
-          hostname: "127.0.0.1",
-          port,
-          fetch: async (request) => {
-            if (state.latencyMs > 0 && isGmailApi(request)) {
-              await Bun.sleep(state.latencyMs);
-            }
-            return handle(state, request, now());
-          },
-        })
-      ),
-      (server) => Effect.promise(() => server.stop(true))
-    );
-    const baseUrl = `http://127.0.0.1:${server.port}`;
+    const state = makeFakeState(emailAddress, logRequests, warn);
+    const { baseUrl } = yield* serveFake({
+      port,
+      latencyMs: (request) => (isGmailApi(request) ? state.latencyMs : 0),
+      fetch: (request) => handle(state, request, now()),
+    });
     return GmailFake.of({
       ...makeOperations(state),
       baseUrl,

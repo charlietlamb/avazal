@@ -433,6 +433,17 @@
         "typescript": "catalog:",
       },
     },
+    "packages/fake-server": {
+      "name": "@avazal/fake-server",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/gmail": {
       "name": "@avazal/gmail",
       "version": "0.0.0",
@@ -462,6 +473,7 @@
       "name": "@avazal/gmail-fake",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/fake-server": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -636,6 +648,7 @@
       "name": "@avazal/slack-fake",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/fake-server": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -850,6 +863,8 @@
     "@avazal/documents": ["@avazal/documents@workspace:packages/documents"],
 
     "@avazal/email": ["@avazal/email@workspace:packages/email"],
+
+    "@avazal/fake-server": ["@avazal/fake-server@workspace:packages/fake-server"],
 
     "@avazal/gmail": ["@avazal/gmail@workspace:packages/gmail"],
 
