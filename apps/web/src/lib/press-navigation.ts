@@ -1,6 +1,6 @@
-export const PRESS_NAVIGATE = { "data-press-navigate": "" } as const;
+import { isPlainClick } from "@/lib/plain-click";
 
-const PRIMARY_BUTTON = 0;
+export const PRESS_NAVIGATE = { "data-press-navigate": "" } as const;
 
 interface Here {
   readonly hash: string;
@@ -15,12 +15,8 @@ const pathOf = ({ pathname, search, hash }: Here) =>
 export const pressedLink = (event: MouseEvent, here: Here) => {
   const target = event.target as Partial<Element> | null;
   if (
-    event.button !== PRIMARY_BUTTON ||
+    !isPlainClick(event) ||
     event.defaultPrevented ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey ||
     typeof target?.closest !== "function"
   ) {
     return null;
