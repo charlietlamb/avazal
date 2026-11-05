@@ -1,12 +1,9 @@
 import { expect, test } from "bun:test";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
-import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
-import { makeTestBucket } from "@avazal/testing/test-bucket";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { Effect, Either } from "effect";
-import { Files } from "files-sdk";
-import { s3 } from "files-sdk/s3";
 import { makeDocumentContentStore } from "../src/repositories/content-store";
+import { localstackFiles } from "./testing";
 
 test(
   "Files SDK stores ciphertext in S3 and rejects substitution across keys",
@@ -14,21 +11,7 @@ test(
     Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          const bucket = yield* makeTestBucket;
-          const endpoint = yield* localstackUrl;
-          const files = yield* Effect.acquireRelease(
-            Effect.sync(
-              () =>
-                new Files({
-                  adapter: s3({
-                    bucket: bucket.bucket,
-                    ...localstackS3Options(endpoint),
-                  }),
-                  retries: 0,
-                })
-            ),
-            (value) => Effect.sync(() => value.raw.destroy())
-          );
+          const { bucket, files } = yield* localstackFiles;
           const store = yield* makeDocumentContentStore(files);
           const key =
             "org/org_test/documents/doc_one/revisions/drev_one/body.enc";

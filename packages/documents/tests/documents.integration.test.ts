@@ -10,21 +10,20 @@ import {
   DocumentStorageFailed,
 } from "@avazal/schema/documents";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
-import { localstackS3Options, localstackUrl } from "@avazal/testing/localstack";
-import { makeTestBucket } from "@avazal/testing/test-bucket";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { eq } from "drizzle-orm";
 import { Effect, Either, Layer, Schema } from "effect";
-import { Files } from "files-sdk";
-import { s3 } from "files-sdk/s3";
 import { Documents } from "../src/documents";
 import { DocumentsLive } from "../src/documents-live";
 import {
   DocumentContentStore,
   makeDocumentContentStore,
 } from "../src/repositories/content-store";
-import { DocumentSourceAccessDenied } from "../src/source-access";
-import { seedChatWorkspace } from "./testing";
+import {
+  DocumentSourceAccessDenied,
+  localstackFiles,
+  seedChatWorkspace,
+} from "./testing";
 
 const infrastructure = CryptoMemoryKmsLive.pipe(
   Layer.provideMerge(TestDatabase)
@@ -38,21 +37,7 @@ const run = <A, E>(
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const bucket = yield* makeTestBucket;
-        const endpoint = yield* localstackUrl;
-        const files = yield* Effect.acquireRelease(
-          Effect.sync(
-            () =>
-              new Files({
-                adapter: s3({
-                  bucket: bucket.bucket,
-                  ...localstackS3Options(endpoint),
-                }),
-                retries: 0,
-              })
-          ),
-          (value) => Effect.sync(() => value.raw.destroy())
-        );
+        const { files } = yield* localstackFiles;
         const store = yield* makeDocumentContentStore(files);
         return yield* program.pipe(
           Effect.provide(

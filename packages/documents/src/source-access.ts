@@ -1,7 +1,7 @@
 import type { documentBinding } from "@avazal/db/schema";
-import { type DocumentError, DocumentNotFound } from "@avazal/schema/documents";
+import type { DocumentError } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
-import { Context, Effect, Layer } from "effect";
+import { Context, type Effect } from "effect";
 export class DocumentSourceAccess extends Context.Tag(
   "@avazal/documents/SourceAccess"
 )<
@@ -16,9 +16,3 @@ export class DocumentSourceAccess extends Context.Tag(
     >;
   }
 >() {}
-export const DocumentSourceAccessDenied = Layer.succeed(DocumentSourceAccess, {
-  check: () =>
-    Effect.fail(new DocumentNotFound()).pipe(
-      Effect.withSpan("DocumentSourceAccess.check")
-    ),
-});
