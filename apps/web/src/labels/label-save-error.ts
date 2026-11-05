@@ -1,4 +1,4 @@
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
+import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
 import { MAX_SMART_LABELS } from "@avazal/schema/mail-ai";
 
 const LIMIT_MESSAGE = `You have ${MAX_SMART_LABELS} labels. Delete one to add another.`;

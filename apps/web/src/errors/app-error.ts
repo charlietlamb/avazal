@@ -14,7 +14,7 @@ import {
   ServerError,
   ServerUnreachable,
 } from "@avazal/schema/errors";
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
+import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { InvalidSendTime } from "@avazal/schema/outbox";
 import { AlreadySent } from "@avazal/schema/outbox-api";

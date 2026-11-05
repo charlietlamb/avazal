@@ -1,4 +1,4 @@
-import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
+import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
 import {
   SmartLabel,
   type SmartLabelId,

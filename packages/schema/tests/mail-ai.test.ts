@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Schema } from "effect";
-import { InboxPage, LabelLimitReached, LabelNameTaken } from "../src/mail";
+import { LabelLimitReached, LabelNameTaken } from "../src/labels-api";
+import { InboxPage } from "../src/mail";
 import {
   Classification,
   Draft,
