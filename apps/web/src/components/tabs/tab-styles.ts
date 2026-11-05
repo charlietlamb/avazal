@@ -1,10 +1,15 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
-export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${FOCUS_RING}`;
+
+const LINK_FOCUS_RING =
+  "has-[[data-tab-link]:focus-visible]:ring-2 has-[[data-tab-link]:focus-visible]:ring-ring/30 has-[[data-tab-link]:focus-visible]:ring-inset";
+
+export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${FOCUS_RING} ${LINK_FOCUS_RING}`;
 
 export const ACTIVE_TAB =
   "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active";
 
-export const TAB_LINK = `flex h-full min-w-0 flex-1 items-center gap-2 outline-none ${FOCUS_RING}`;
+export const TAB_LINK =
+  "flex h-full min-w-0 flex-1 items-center gap-2 outline-none";
 
 export const TAB_TITLE =
   "fade-end min-w-0 flex-1 overflow-hidden whitespace-nowrap";
