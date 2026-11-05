@@ -8,6 +8,7 @@ import {
   test,
 } from "@playwright/test";
 import { authStatePath } from "./auth-state";
+import { expectHydrated } from "./hydration";
 import { signInWithTestOrg } from "./support";
 
 const SEED_SCRIPT = fileURLToPath(
@@ -49,6 +50,7 @@ export const chatSidebar = (page: Page) =>
 
 export const openChat = async (page: Page, path = "/chat") => {
   await page.goto(path);
+  await expectHydrated(chatSidebar(page));
   await expect(chatSidebar(page)).toBeVisible();
 };
 
