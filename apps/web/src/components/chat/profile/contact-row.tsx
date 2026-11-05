@@ -1,7 +1,7 @@
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import { copyOrLog } from "@/chat/chat-toasts";
+import { copyWithNotice } from "@/chat/chat-toasts";
 
 export function ContactRow({
   icon,
@@ -26,7 +26,9 @@ export function ContactRow({
           "rounded-tile text-ink-faint text-xs leading-5 outline-none hover:text-ink-secondary",
           FOCUS_RING
         )}
-        onClick={() => copyOrLog(`copy:${label}`, `${label} copied`, value)}
+        onClick={() =>
+          copyWithNotice(`copy:${label}`, `${label} copied`, value)
+        }
         type="button"
       >
         Copy

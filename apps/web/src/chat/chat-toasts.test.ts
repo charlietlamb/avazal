@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { panelToasts } from "@avazal/ui/lib/panel-toasts";
-import { copyOrLog, copyWithNotice } from "./chat-toasts";
+import { copyWithNotice } from "./chat-toasts";
 
 const original = globalThis.navigator;
 
@@ -28,23 +28,16 @@ describe("copyWithNotice", () => {
     show.mockRestore();
   });
 
-  test("rejects without a notice when the clipboard refuses", async () => {
+  test("shows one failure toast and logs when the clipboard refuses", async () => {
     const show = spyOn(panelToasts, "show").mockImplementation(() => undefined);
-    refused();
-    await expect(copyWithNotice("copy:x", "Link copied", "x")).rejects.toThrow(
-      "denied"
-    );
-    expect(show).not.toHaveBeenCalled();
-    show.mockRestore();
-  });
-});
-
-describe("copyOrLog", () => {
-  test("logs a refused copy instead of dropping it", async () => {
     const log = spyOn(console, "error").mockImplementation(() => undefined);
     refused();
-    await copyOrLog("copy:x", "Link copied", "x");
+    await copyWithNotice("copy:x", "Link copied", "x");
+    expect(
+      show.mock.calls.map(([toast, duration]) => [toast.id, duration])
+    ).toEqual([["copy:x", Number.POSITIVE_INFINITY]]);
     expect(log.mock.calls.map(([message]) => message)).toEqual(["Copy failed"]);
+    show.mockRestore();
     log.mockRestore();
   });
 });
