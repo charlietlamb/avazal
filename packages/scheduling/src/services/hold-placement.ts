@@ -210,7 +210,13 @@ export const makeHoldPlacement = ({
               : unavailable("NoCalendar")
           )
         );
-      yield* settle(row, "Confirmed", { etag });
+      const confirmed = yield* settle(row, "Confirmed", { etag });
+      if (!confirmed) {
+        const stored = yield* slotRow(draftId, slot);
+        return stored?.state === "Confirmed"
+          ? toHold(stored)
+          : yield* unavailable("Changed");
+      }
       const others = yield* draftRows(draftId);
       yield* release(
         others.filter((other) => other.id !== row.id && isLiveRow(other)),
