@@ -5,6 +5,7 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import {
   createOutbox,
   hasLanded,
+  isPendingId,
   type OutboxEntry,
   pendingId,
   pendingMessage,
@@ -205,4 +206,9 @@ test("confirmation compares attachment identities and reply destinations", () =>
   expect(hasLanded({ ...queued, threadRootId: rootId }, [copy], me)).toBe(
     false
   );
+});
+
+test("pending ids are recognised and landed ids are not", () => {
+  expect(isPendingId(pendingId("abc"))).toBe(true);
+  expect(isPendingId("1800000000.000100")).toBe(false);
 });

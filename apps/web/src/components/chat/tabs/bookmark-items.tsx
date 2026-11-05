@@ -1,5 +1,6 @@
 import type { Bookmark } from "@avazal/schema/chat-surfaces";
 import type { BookmarkNode } from "@/chat/bookmark-cache";
+import { isPendingId } from "@/chat/composer/outbox";
 import { BookmarkFolder } from "@/components/chat/tabs/bookmark-folder";
 import { BookmarkLink } from "@/components/chat/tabs/bookmark-link";
 
@@ -18,7 +19,7 @@ export function BookmarkItems({
     ) : (
       <BookmarkLink
         bookmark={node.bookmark}
-        editable={editable && !node.bookmark.id.startsWith("pending:")}
+        editable={editable && !isPendingId(node.bookmark.id)}
         key={node.bookmark.id}
         onRemove={() => onRemove(node.bookmark)}
       />

@@ -51,6 +51,8 @@ const WHITESPACE = /\s+/g;
 export const pendingId = (uuid: string) =>
   ExternalId.make(`${PENDING_PREFIX}${uuid}`);
 
+export const isPendingId = (id: string) => id.startsWith(PENDING_PREFIX);
+
 const settledRows = new Map<ExternalId, ExternalId>();
 const settledEntries = new Set<ExternalId>();
 
@@ -121,7 +123,7 @@ const isOwnSyncedCopy = (
     : message.thread?.rootId === entry.threadRootId) &&
   message.author._tag === "Member" &&
   message.author.memberId === me &&
-  !message.id.startsWith(PENDING_PREFIX) &&
+  !isPendingId(message.id) &&
   !settledRows.has(message.id) &&
   message.sentAt.getTime() >=
     entry.createdAt.getTime() - LANDED_CLOCK_SKEW_MS &&
