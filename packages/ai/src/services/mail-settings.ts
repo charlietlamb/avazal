@@ -1,12 +1,13 @@
 import type { Transient } from "@avazal/google-sync/errors";
 import { MailAccountId } from "@avazal/mail/account";
+import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import type {
   ConnectedMailbox,
   SenderRule,
 } from "@avazal/schema/mail-settings";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import {
   ownedMailboxes,
   ownedSenderOverrides,
@@ -23,6 +24,10 @@ export interface MailSettingsShape {
     owner: Session,
     mailboxId: string
   ) => Effect.Effect<boolean, Transient>;
+  readonly requestPermission: (
+    owner: Session,
+    accountId: string | undefined
+  ) => Effect.Effect<boolean>;
   readonly senders: (owner: Session) => Effect.Effect<readonly SenderRule[]>;
 }
 
@@ -37,6 +42,7 @@ export const MailSettingsLive = Layer.effect(
     const mailboxes = yield* ownedMailboxes;
     const senderOverrides = yield* ownedSenderOverrides;
     const jobs = yield* MailJobs;
+    const accounts = yield* MailAccounts;
 
     const reimport = (owner: Session, mailboxId: string) =>
       Effect.gen(function* () {
@@ -60,6 +66,25 @@ export const MailSettingsLive = Layer.effect(
         Effect.annotateLogs({ userId: owner.userId, mailboxId })
       );
 
+    const requestPermission = (owner: Session, accountId: string | undefined) =>
+      Effect.gen(function* () {
+        const mailbox =
+          accountId === undefined
+            ? Option.some(undefined)
+            : mailboxIdOf(accountId);
+        if (Option.isNone(mailbox)) {
+          return false;
+        }
+        return yield* accounts.requestPermission(
+          owner,
+          mailbox.value,
+          new Date(yield* Clock.currentTimeMillis)
+        );
+      }).pipe(
+        Effect.withSpan("MailSettings.requestPermission"),
+        Effect.annotateLogs({ userId: owner.userId, accountId })
+      );
+
     return MailSettings.of({
       mailboxes: (owner) =>
         mailboxes(owner).pipe(
@@ -72,6 +97,7 @@ export const MailSettingsLive = Layer.effect(
           Effect.annotateLogs({ userId: owner.userId })
         ),
       reimport,
+      requestPermission,
     });
   })
 );

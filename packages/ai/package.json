@@ -27,6 +27,7 @@
     "./draft-store": "./src/repositories/draft-store.ts",
     "./draft-trigger": "./src/services/draft-trigger.ts",
     "./drafts": "./src/services/drafts.ts",
+    "./draft-verdicts": "./src/services/draft-verdicts.ts",
     "./mail-settings": "./src/services/mail-settings.ts",
     "./outbox-sources": "./src/services/outbox-sources-live.ts",
     "./send-reply": "./src/services/send-reply.ts",

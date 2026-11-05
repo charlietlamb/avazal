@@ -1,26 +1,17 @@
-import { Compose } from "@avazal/ai/compose";
-import { ReplySender } from "@avazal/ai/send-reply";
+import { DraftVerdicts } from "@avazal/ai/draft-verdicts";
+import { MailSettings } from "@avazal/ai/mail-settings";
 import { Postmaster } from "@avazal/deliverability/postmaster";
-import {
-  draftOfEmail,
-  SendVerdicts,
-} from "@avazal/deliverability/send-verdicts";
 import { SendingHealth } from "@avazal/deliverability/sending-health";
-import { MailAccountId } from "@avazal/mail/account";
-import { MailAccounts } from "@avazal/mail/mail-accounts";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
-import { Clock, Effect, Option, Schema } from "effect";
+import { Effect } from "effect";
 import { requirePermission } from "../../http/permit";
 import {
-  composePreviewFailure,
+  draftPreviewFailure,
   postmasterFailure,
-  replyPreviewFailure,
   sendingDomainMissing,
 } from "../mail/errors";
-
-const accountIdOf = Schema.decodeUnknownOption(MailAccountId);
 
 const manageSendingDomain = requirePermission({ sendingDomain: ["manage"] });
 
@@ -31,10 +22,8 @@ export const SendingHealthApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const health = yield* SendingHealth;
       const postmaster = yield* Postmaster;
-      const accounts = yield* MailAccounts;
-      const verdicts = yield* SendVerdicts;
-      const compose = yield* Compose;
-      const replies = yield* ReplySender;
+      const settings = yield* MailSettings;
+      const verdicts = yield* DraftVerdicts;
 
       return handlers
         .handle("overview", ({ urlParams }) =>
@@ -80,17 +69,9 @@ export const SendingHealthApiLive = HttpApiBuilder.group(
         )
         .handle("requestPermission", ({ payload }) =>
           Effect.gen(function* () {
-            const accountId =
-              payload.accountId === undefined
-                ? Option.some(undefined)
-                : accountIdOf(payload.accountId);
-            if (Option.isNone(accountId)) {
-              return yield* new HttpApiError.NotFound();
-            }
-            const requested = yield* accounts.requestPermission(
+            const requested = yield* settings.requestPermission(
               yield* CurrentMember,
-              accountId.value,
-              new Date(yield* Clock.currentTimeMillis)
+              payload.accountId
             );
             if (!requested) {
               return yield* new HttpApiError.NotFound();
@@ -104,27 +85,11 @@ export const SendingHealthApiLive = HttpApiBuilder.group(
           )
         )
         .handle("verdict", ({ payload }) =>
-          Effect.gen(function* () {
-            const member = yield* CurrentMember;
-            const preview = yield* payload._tag === "compose"
-              ? compose
-                  .preview(member, payload.composeId)
-                  .pipe(Effect.catchAll(composePreviewFailure))
-              : replies
-                  .preview(member, payload.threadId, payload.reply)
-                  .pipe(Effect.catchAll(replyPreviewFailure));
-            return yield* verdicts.review(
-              member,
-              preview.accountId,
-              {
-                ...draftOfEmail(preview.email),
-                takenSlots: "takenSlots" in preview ? preview.takenSlots : [],
-              },
-              payload._tag === "compose"
-                ? payload.timeZone
-                : payload.reply.timeZone
-            );
-          }).pipe(
+          Effect.flatMap(CurrentMember, (member) =>
+            verdicts
+              .verdictFor(member, payload)
+              .pipe(Effect.catchAll(draftPreviewFailure))
+          ).pipe(
             Effect.withSpan("SendingHealthApi.verdict"),
             Effect.annotateLogs({ source: payload._tag })
           )

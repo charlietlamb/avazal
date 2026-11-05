@@ -1,4 +1,8 @@
 import type { Compose } from "@avazal/ai/compose";
+import type {
+  ComposePreviewError,
+  ReplyPreviewError,
+} from "@avazal/ai/draft-verdicts";
 import type { ForwardCompose } from "@avazal/ai/forward-compose";
 import type { ReplySender } from "@avazal/ai/send-reply";
 import type { UndoError } from "@avazal/ai/send-undo";
@@ -89,13 +93,15 @@ export const replyFailure = Match.type<
   })
 );
 
-export const composePreviewFailure = Match.type<
-  ErrorOf<(typeof Compose.Service)["preview"]>
->().pipe(Match.tagsExhaustive({ ...composeDraftFailures, ...gmailFailures }));
-
-export const replyPreviewFailure = Match.type<
-  ErrorOf<(typeof ReplySender.Service)["preview"]>
->().pipe(Match.tagsExhaustive({ ...replyDraftFailures, ...gmailFailures }));
+export const draftPreviewFailure = Match.type<
+  ComposePreviewError | ReplyPreviewError
+>().pipe(
+  Match.tagsExhaustive({
+    ...composeDraftFailures,
+    ...replyDraftFailures,
+    ...gmailFailures,
+  })
+);
 
 const alreadySent = ({ status }: { readonly status: AlreadySent["status"] }) =>
   Effect.fail(new AlreadySent({ status }));

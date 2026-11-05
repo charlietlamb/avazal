@@ -1,3 +1,4 @@
+import { DraftVerdictsLive } from "@avazal/ai/draft-verdicts";
 import { ThreadViewLive } from "@avazal/ai/thread-view";
 import { AuthLive, GMAIL_PROVIDER_ID } from "@avazal/auth";
 import { ConnectionsLive } from "@avazal/auth/connections";
@@ -76,6 +77,7 @@ export const MailProviderLive = BindConnectionsLive.pipe(
 
 export const MailLive = Layer.mergeAll(
   ThreadActionsLive,
+  DraftVerdictsLive,
   ThreadViewLive.pipe(Layer.provideMerge(ThreadBodiesLive)),
   MailSyncLive,
   NotifyMailboxLive,

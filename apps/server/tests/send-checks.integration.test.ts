@@ -147,6 +147,24 @@ it.live(ApiHarness, 90_000)("send-time checks", (it) => {
         expect(confirmed.status).toBe(202);
         expect(webRiskCalls).toHaveLength(1);
         expect(sent).toHaveLength(2);
+
+        const missing = yield* Effect.all([
+          verdict("mcmp_missing"),
+          call("/v1/mail/sending-health/verdict", {
+            method: "POST",
+            body: JSON.stringify({
+              _tag: "reply",
+              threadId: "mthr_missing",
+              reply: {
+                draftId: "mdrf_missing",
+                body: "Thanks",
+                recipients: { to: ["ada@example.com"], cc: [] },
+                gapValues: {},
+              },
+            }),
+          }),
+        ]);
+        expect(missing.map(({ status }) => status)).toEqual([404, 404]);
       }).pipe(Effect.scoped)
   );
 });

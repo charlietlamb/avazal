@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import type { MailJob } from "@avazal/mail/jobs";
+import { MailAccountsLive } from "@avazal/mail/mail-accounts";
 import { MailJobs } from "@avazal/mail/mail-jobs";
 import { grantsOf } from "@avazal/schema/deliverability";
 import { it } from "@avazal/testing/effect-test";
@@ -24,8 +25,8 @@ const RecordedMailJobs = Layer.effect(
 
 const Harness = Layer.provideMerge(
   MailSettingsLive,
-  Layer.mergeAll(LabelHarness, RecordedMailJobs).pipe(
-    Layer.provideMerge(EnqueuedJobs.Default)
+  Layer.merge(RecordedMailJobs, MailAccountsLive).pipe(
+    Layer.provideMerge(Layer.merge(LabelHarness, EnqueuedJobs.Default))
   )
 );
 
@@ -105,6 +106,24 @@ it.live(Harness, 60_000)("MailSettings", (it) => {
       expect(yield* Ref.get(yield* EnqueuedJobs)).toEqual([
         { _tag: "BackfillPage", accountId: seeded.accountId, phase: "headers" },
       ]);
+    })
+  );
+
+  it.effect("requests a permission only for an owned mailbox id", () =>
+    Effect.gen(function* () {
+      const seeded = yield* seedAccount("permission");
+      const stranger = yield* seedAccount("permission-stranger");
+      const owner = {
+        organizationId: seeded.organizationId,
+        userId: seeded.userId,
+      };
+      const settings = yield* MailSettings;
+
+      expect([
+        yield* settings.requestPermission(owner, seeded.accountId),
+        yield* settings.requestPermission(owner, stranger.accountId),
+        yield* settings.requestPermission(owner, "not-a-mailbox"),
+      ]).toEqual([true, false, false]);
     })
   );
 });
