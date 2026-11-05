@@ -1,4 +1,6 @@
 import type { ChatEmoji } from "@avazal/schema/chat";
+import { SkinTone } from "@avazal/schema/chat-rich-text";
+import { Schema } from "effect";
 import catalog from "./emoji-catalog.json";
 
 const STANDARD: ReadonlyMap<string, string> = new Map(
@@ -17,6 +19,20 @@ export interface EmojiGlyph {
 
 export type EmojiSet = ReadonlyMap<string, ChatEmoji>;
 
+const TONE_SEPARATOR = "::skin-tone-";
+const isSkinTone = Schema.is(SkinTone);
+
+export const splitSkinTone = (
+  name: string
+): { readonly base: string; readonly tone?: number } => {
+  const [base = name, modifier] = name.split(TONE_SEPARATOR);
+  const tone = Number(modifier);
+  return modifier !== undefined && isSkinTone(tone) ? { base, tone } : { base };
+};
+
+export const withTone = (base: string, tone: number) =>
+  `${base}${TONE_SEPARATOR}${tone}`;
+
 export const emojiSet = (emoji: readonly ChatEmoji[]): EmojiSet =>
   new Map(emoji.map((entry) => [entry.name, entry] as const));
 
@@ -32,7 +48,7 @@ export const withSkinTone = (
 };
 
 export const emojiGlyph = (name: string, custom: EmojiSet): EmojiGlyph => {
-  const [base = name, modifier] = name.split("::skin-tone-");
+  const { base, tone } = splitSkinTone(name);
   let current = base;
   const visited = new Set<string>();
   while (!visited.has(current)) {
@@ -46,10 +62,7 @@ export const emojiGlyph = (name: string, custom: EmojiSet): EmojiGlyph => {
       continue;
     }
     const text = STANDARD.get(current) ?? `:${name}:`;
-    return withSkinTone(
-      { text, url: null },
-      modifier === undefined ? undefined : Number(modifier)
-    );
+    return withSkinTone({ text, url: null }, tone);
   }
   return { text: `:${name}:`, url: null };
 };
@@ -59,11 +72,11 @@ export const skinToneName = (
   custom: EmojiSet,
   tone: number | undefined
 ): string => {
-  const base = name.split("::skin-tone-")[0] ?? name;
+  const { base } = splitSkinTone(name);
   const glyph = emojiGlyph(base, custom);
-  return withSkinTone(glyph, tone).text === glyph.text
+  return tone === undefined || withSkinTone(glyph, tone).text === glyph.text
     ? base
-    : `${base}::skin-tone-${tone}`;
+    : withTone(base, tone);
 };
 
 const SHORTCODE = /:([a-z0-9_+-]+):(?::skin-tone-([2-6]):)?/g;

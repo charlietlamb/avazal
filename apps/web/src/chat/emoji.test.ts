@@ -4,8 +4,10 @@ import {
   emojiSet,
   shortcodeText,
   skinToneName,
+  splitSkinTone,
   standardEmojiNames,
   withSkinTone,
+  withTone,
 } from "@/chat/emoji";
 import { EMOJI_CATEGORIES, searchEmojiNames } from "@/chat/emoji-search";
 
@@ -145,4 +147,11 @@ test("changing a frequent emoji tone replaces rather than stacks modifiers", () 
   );
   expect(skinToneName("wave::skin-tone-3", new Map(), undefined)).toBe("wave");
   expect(skinToneName("heart", new Map(), 4)).toBe("heart");
+});
+
+test("skin tone names split into a base and a supported tone", () => {
+  expect(splitSkinTone("wave::skin-tone-3")).toEqual({ base: "wave", tone: 3 });
+  expect(splitSkinTone("wave")).toEqual({ base: "wave" });
+  expect(splitSkinTone("wave::skin-tone-9")).toEqual({ base: "wave" });
+  expect(withTone("wave", 5)).toBe("wave::skin-tone-5");
 });

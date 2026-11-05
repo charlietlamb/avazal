@@ -47,12 +47,12 @@ import { linkUrl, markdownLink, typedLink } from "@/chat/composer/links";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
 import { blockShortcut, inlineShortcut } from "@/chat/composer/shortcuts";
+import { splitSkinTone } from "@/chat/emoji";
 
 const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
 const PLAIN_TAGS = ["A", "CODE", "PRE"];
 const BLOCK_KEYS = new Set([" ", "`"]);
 const ANY_EMOJI_QUERY = 0;
-const EMOJI_TONE = /^(.*)::skin-tone-([2-6])$/;
 
 const isEmpty = (root: HTMLElement) => readRichText(root).blocks.length === 0;
 
@@ -289,13 +289,13 @@ export function useComposerEditor({
         }
         const range = selection.getRangeAt(0);
         range.deleteContents();
-        const toned = EMOJI_TONE.exec(name);
+        const { base, tone } = splitSkinTone(name);
         const token = tokenElement(
           document,
           {
             _tag: "Emoji",
-            name: toned?.[1] ?? name,
-            ...(toned ? { skinTone: Number(toned[2]) } : {}),
+            name: base,
+            ...(tone === undefined ? {} : { skinTone: tone }),
           },
           labels
         );
