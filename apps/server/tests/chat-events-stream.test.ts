@@ -98,3 +98,49 @@ it.effect(
       );
     })
 );
+
+it.effect(
+  "canvas activity and threaded typing keep their wire shape for deployed clients",
+  () =>
+    Effect.gen(function* () {
+      const signals: readonly ChatHintSignal[] = [
+        {
+          _tag: "Typing",
+          workspaceId: mine,
+          conversationId: ConversationId.make("chcv_design"),
+          threadRootId: ExternalId.make("1700000000.000100"),
+          memberId: ExternalId.make("U0MAYA"),
+        },
+        {
+          _tag: "CanvasActivity",
+          workspaceId: mine,
+          fileId: ExternalId.make("F0SPEC"),
+          memberId: ExternalId.make("U0MAYA"),
+        },
+        {
+          _tag: "CanvasActivity",
+          workspaceId: mine,
+          fileId: ExternalId.make("F0PLAN"),
+        },
+      ];
+      const output = yield* Effect.fork(
+        Stream.runCollect(
+          chatEventStream(
+            Stream.fromIterable(signals).pipe(Stream.concat(Stream.never)),
+            () => Effect.succeed(true),
+            Effect.succeed(true)
+          ).pipe(Stream.take(5))
+        )
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(output)).slice(2)).toEqual(
+        [
+          'event: typing\ndata: {"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":"1700000000.000100","memberId":"U0MAYA"}\n\n',
+          'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0SPEC","memberId":"U0MAYA"}\n\n',
+          'event: canvas\ndata: {"workspaceId":"chws_mine","fileId":"F0PLAN","memberId":null}\n\n',
+        ]
+      );
+    })
+);

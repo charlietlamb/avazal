@@ -44,6 +44,7 @@
     "./meeting": "./src/meeting.ts",
     "./holds": "./src/holds.ts",
     "./chat": "./src/chat.ts",
+    "./chat-live-events": "./src/chat-live-events.ts",
     "./chat-usergroups": "./src/chat-usergroups.ts",
     "./chat-operations": "./src/chat-operations.ts",
     "./chat-operation-result": "./src/chat-operation-result.ts",

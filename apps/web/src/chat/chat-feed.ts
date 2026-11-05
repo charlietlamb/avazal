@@ -1,47 +1,24 @@
+import type { ChatFeedEvent, StoredChatEvent } from "@avazal/schema/chat";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import {
-  type ChatFeedEvent,
-  Presence,
-  type StoredChatEvent,
-} from "@avazal/schema/chat";
-import {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
-} from "@avazal/schema/chat-ids";
+  ChatCanvasFrame,
+  ChatChangedFrame,
+  ChatPresenceFrame,
+  ChatTypingFrame,
+} from "@avazal/schema/chat-live-events";
 import type { QueryKey } from "@tanstack/react-query";
 import { Match, Schema } from "effect";
 import { chatKeys } from "@/chat/chat-keys";
 
-const ChangedHint = Schema.Struct({
-  workspaceId: Schema.String,
-  seq: Schema.Number,
-});
-
-const PresenceEvent = Schema.Struct({
-  workspaceId: ChatWorkspaceId,
-  presences: Schema.Array(Presence),
-});
-
-const TypingEvent = Schema.Struct({
-  workspaceId: ChatWorkspaceId,
-  conversationId: ConversationId,
-  threadRootId: Schema.NullOr(ExternalId),
-  memberId: ExternalId,
-});
-export type TypingSignal = typeof TypingEvent.Type;
-
-const CanvasEvent = Schema.Struct({
-  fileId: Schema.String,
-  memberId: Schema.NullOr(Schema.String),
-});
+export type TypingSignal = ChatTypingFrame;
 
 const parseEvent = <A, I>(schema: Schema.Schema<A, I>) =>
   Schema.decodeUnknownOption(Schema.parseJson(schema));
 
-export const parseHint = parseEvent(ChangedHint);
-export const parsePresenceEvent = parseEvent(PresenceEvent);
-export const parseTypingEvent = parseEvent(TypingEvent);
-export const parseCanvasEvent = parseEvent(CanvasEvent);
+export const parseHint = parseEvent(ChatChangedFrame);
+export const parsePresenceEvent = parseEvent(ChatPresenceFrame);
+export const parseTypingEvent = parseEvent(ChatTypingFrame);
+export const parseCanvasEvent = parseEvent(ChatCanvasFrame);
 
 const keysFor = (workspaceId: ChatWorkspaceId) => {
   const sidebar = chatKeys.sidebar(workspaceId);

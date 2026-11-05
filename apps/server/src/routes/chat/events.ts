@@ -2,14 +2,17 @@ import { ChatEvents } from "@avazal/chat/chat-events";
 import { type ChatHintSignal, ChatHints } from "@avazal/chat/chat-hints";
 import { ChatRealtime } from "@avazal/chat/realtime";
 import { AvazalApi } from "@avazal/schema/avazal-api";
-import { Presence } from "@avazal/schema/chat";
+import {
+  ChatCanvasFrame,
+  ChatChangedFrame,
+  ChatPresenceFrame,
+  ChatTypingFrame,
+} from "@avazal/schema/chat-live-events";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Match, Schema, Stream } from "effect";
 import { found } from "../../http/api-errors";
 import { hintStream, sessionCheck, sseResponse } from "../../http/hint-stream";
-
-const encodePresences = Schema.encodeSync(Schema.Array(Presence));
 
 const key = Match.typeTags<ChatHintSignal>()({
   Changed: ({ workspaceId }) => `Changed:${workspaceId}`,
@@ -22,24 +25,39 @@ const key = Match.typeTags<ChatHintSignal>()({
     `CanvasActivity:${fileId}:${memberId ?? ""}`,
 });
 
-const named = (event: string, data: unknown) =>
-  `event: ${event}\ndata: ${JSON.stringify(data)}`;
+const frame =
+  <A, I>(schema: Schema.Schema<A, I>) =>
+  (data: A) =>
+    JSON.stringify(Schema.encodeSync(schema)(data));
+
+const changedFrame = frame(ChatChangedFrame);
+const presenceFrame = frame(ChatPresenceFrame);
+const typingFrame = frame(ChatTypingFrame);
+const canvasFrame = frame(ChatCanvasFrame);
+
+const named = (event: string, data: string) => `event: ${event}\ndata: ${data}`;
 
 const line = Match.typeTags<ChatHintSignal>()({
   Changed: ({ workspaceId, seq }) =>
-    `data: ${JSON.stringify({ workspaceId, seq })}`,
+    `data: ${changedFrame({ workspaceId, seq })}`,
   Resync: () => "event: resync\ndata: {}",
   Presence: ({ workspaceId, presences }) =>
-    named("presence", { workspaceId, presences: encodePresences(presences) }),
+    named("presence", presenceFrame({ workspaceId, presences })),
   Typing: ({ workspaceId, conversationId, threadRootId, memberId }) =>
-    named("typing", {
-      workspaceId,
-      conversationId,
-      threadRootId: threadRootId ?? null,
-      memberId,
-    }),
+    named(
+      "typing",
+      typingFrame({
+        workspaceId,
+        conversationId,
+        threadRootId: threadRootId ?? null,
+        memberId,
+      })
+    ),
   CanvasActivity: ({ workspaceId, fileId, memberId }) =>
-    named("canvas", { workspaceId, fileId, memberId: memberId ?? null }),
+    named(
+      "canvas",
+      canvasFrame({ workspaceId, fileId, memberId: memberId ?? null })
+    ),
 });
 
 export const chatEventStream = (

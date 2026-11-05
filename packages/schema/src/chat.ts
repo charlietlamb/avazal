@@ -244,27 +244,10 @@ export const Presence = Schema.Struct({
 });
 export type Presence = typeof Presence.Type;
 
-export const Typing = Schema.Struct({
-  conversationId: ConversationId,
-  threadRootId: Schema.optional(ExternalId),
-  memberId: ExternalId,
-  at: Schema.Date,
-});
-export type Typing = typeof Typing.Type;
-
 export const ChatHint = Schema.Union(
   Schema.TaggedStruct("Changed", {
     workspaceId: ChatWorkspaceId,
     seq: Schema.Number,
-  }),
-  Schema.TaggedStruct("Presence", {
-    workspaceId: ChatWorkspaceId,
-    presences: Schema.Array(Presence),
-  }),
-  Schema.TaggedStruct("Typing", Typing.fields),
-  Schema.TaggedStruct("Read", {
-    accountId: ChatAccountId,
-    cursor: ReadCursor,
   }),
   Schema.TaggedStruct("Resync", {})
 );

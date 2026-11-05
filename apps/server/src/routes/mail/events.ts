@@ -1,9 +1,10 @@
 import { type MailHintSignal, MailHints } from "@avazal/mail/mail-hints";
 import { MailStore } from "@avazal/mail/mail-store";
 import { AvazalApi } from "@avazal/schema/avazal-api";
+import { MailHint } from "@avazal/schema/mail";
 import { CurrentMember } from "@avazal/schema/principal";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
-import { Effect, Match, Stream } from "effect";
+import { Effect, Match, Schema, Stream } from "effect";
 import {
   type HintFormat,
   hintStream,
@@ -12,6 +13,8 @@ import {
 } from "../../http/hint-stream";
 
 const PAGE_SIZE = 500;
+
+const encodeHint = Schema.encodeSync(MailHint);
 
 const MAIL_HINTS: HintFormat<MailHintSignal> = {
   key: Match.typeTags<MailHintSignal>()({
@@ -22,7 +25,7 @@ const MAIL_HINTS: HintFormat<MailHintSignal> = {
   }),
   line: Match.typeTags<MailHintSignal>()({
     Changed: ({ accountId, seq }) =>
-      `data: ${JSON.stringify({ accountId, seq })}`,
+      `data: ${JSON.stringify(encodeHint({ accountId, seq }))}`,
     CalendarChanged: ({ accountId }) =>
       `event: calendar.changed\ndata: ${JSON.stringify({ accountId })}`,
     ContactsChanged: () => "event: contacts.changed\ndata: {}",
