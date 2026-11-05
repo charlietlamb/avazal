@@ -4,6 +4,7 @@ import { useState } from "react";
 import { patchChatSearch } from "@/chat/chat-view";
 import { failureReason } from "@/chat/composer/send-failure";
 import { closeNewMessage } from "@/chat/new-message-dialog";
+import { useListCursor } from "@/chat/use-list-cursor";
 import {
   useChatDirectory,
   useServiceLabel,
@@ -19,30 +20,23 @@ import {
 } from "@/components/chat/new-message/new-message-picker";
 import { useOpenDirectMessage } from "@/components/chat/new-message/use-open-dm";
 
-interface PickerState {
-  readonly active: number;
-  readonly picked: readonly Member[];
-  readonly query: string;
-}
-
-const EMPTY: PickerState = { active: 0, picked: [], query: "" };
-
 export const useNewMessage = (onClose = closeNewMessage) => {
   const { conversations, me } = useChatDirectory();
   const service = useServiceLabel() ?? "Slack";
   const navigate = useNavigate();
   const open = useOpenDirectMessage();
-  const [state, setState] = useState<PickerState>(EMPTY);
+  const cursor = useListCursor();
+  const [picked, setPicked] = useState<readonly Member[]>([]);
   const peopleQuery = usePeople("");
   const groupsQuery = useUsergroups();
   const people = peopleQuery.data ?? [];
   const groups = groupsQuery.data?.usergroups ?? [];
-  const items = pickerItems(state.query, {
+  const items = pickerItems(cursor.query, {
     channels: [...conversations.values()],
     groups,
     me,
     people,
-    picked: state.picked,
+    picked,
   });
   const choose = (item: PickerItem) => {
     if (item.kind === "channel") {
@@ -58,39 +52,22 @@ export const useNewMessage = (onClose = closeNewMessage) => {
       return;
     }
     const added = item.kind === "person" ? [item.member] : item.adds;
-    setState((current) => ({
-      active: 0,
-      query: "",
-      picked: withRecipients(current.picked, added),
-    }));
+    cursor.setQuery("");
+    setPicked((current) => withRecipients(current, added));
   };
   const submit = () => {
-    if (state.picked.length === 0 || open.isPending) {
+    if (picked.length === 0 || open.isPending) {
       return;
     }
     open.mutate(
-      state.picked.map((member) => member.externalId),
+      picked.map((member) => member.externalId),
       { onSuccess: onClose }
     );
   };
   const onKey = (key: string) => {
     const handlers: Readonly<Record<string, () => boolean>> = {
-      ArrowDown: () => {
-        setState((current) => ({
-          ...current,
-          active: Math.min(current.active + 1, Math.max(items.length - 1, 0)),
-        }));
-        return true;
-      },
-      ArrowUp: () => {
-        setState((current) => ({
-          ...current,
-          active: Math.max(current.active - 1, 0),
-        }));
-        return true;
-      },
       Enter: () => {
-        const item = items[state.active];
+        const item = items[cursor.active];
         if (item === undefined) {
           submit();
         } else {
@@ -99,20 +76,17 @@ export const useNewMessage = (onClose = closeNewMessage) => {
         return true;
       },
       Backspace: () => {
-        if (state.query !== "") {
+        if (cursor.query !== "") {
           return false;
         }
-        setState((current) => ({
-          ...current,
-          picked: current.picked.slice(0, -1),
-        }));
+        setPicked((current) => current.slice(0, -1));
         return true;
       },
     };
-    return handlers[key]?.() ?? false;
+    return cursor.onKey(key, items.length) || (handlers[key]?.() ?? false);
   };
   return {
-    active: state.active,
+    active: cursor.active,
     directoryError: peopleQuery.error ?? groupsQuery.error,
     loading: peopleQuery.isPending || groupsQuery.isPending,
     retryDirectory: () => {
@@ -124,17 +98,13 @@ export const useNewMessage = (onClose = closeNewMessage) => {
     onKey,
     error: open.isError ? failureReason(open.error, service) : null,
     opening: open.isPending,
-    picked: state.picked,
-    query: state.query,
+    picked,
+    query: cursor.query,
     remove: (member: Member) =>
-      setState((current) => ({
-        ...current,
-        picked: current.picked.filter(
-          (entry) => entry.externalId !== member.externalId
-        ),
-      })),
-    setQuery: (query: string) =>
-      setState((current) => ({ ...current, active: 0, query })),
+      setPicked((current) =>
+        current.filter((entry) => entry.externalId !== member.externalId)
+      ),
+    setQuery: cursor.setQuery,
     submit,
   };
 };

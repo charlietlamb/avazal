@@ -2,9 +2,10 @@ import type { Member } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { RecipientField } from "@avazal/ui/components/recipient-field";
 import { cn } from "@avazal/ui/lib/utils";
-import { type KeyboardEvent, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { orgsById } from "@/chat/channel-admin";
 import { isPickable, membersOf, pickerOptions } from "@/chat/member-picker";
+import { useListCursor } from "@/chat/use-list-cursor";
 import { FIELD_INPUT } from "@/components/chat/channels/field-styles";
 import { OptionRow } from "@/components/chat/channels/member-option-row";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -30,9 +31,7 @@ export function MemberPicker({
   readonly workspaceId: ChatWorkspaceId;
 }) {
   const { orgs } = useChatDirectory();
-  const [choice, setChoice] = useState({ query: "", active: 0 });
-  const query = choice.query;
-  const setQuery = (value: string) => setChoice({ query: value, active: 0 });
+  const { active, onKey, query, setQuery } = useListCursor();
   const people = usePeople(query, workspaceId);
   const groups = useUsergroups(workspaceId);
   const options = pickerOptions({
@@ -46,8 +45,7 @@ export function MemberPicker({
     query,
   });
   const available = options.filter(isPickable);
-  const firstPickable =
-    available[Math.min(choice.active, available.length - 1)];
+  const firstPickable = available[Math.min(active, available.length - 1)];
   const add = (members: readonly Member[]) => {
     const ids = new Set(picked.map((member) => member.externalId));
     onChange([
@@ -57,16 +55,8 @@ export function MemberPicker({
     setQuery("");
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (onKey(event.key, available.length)) {
       event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      setChoice((current) => ({
-        ...current,
-        active: Math.max(
-          0,
-          Math.min(current.active + step, available.length - 1)
-        ),
-      }));
     }
     if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();

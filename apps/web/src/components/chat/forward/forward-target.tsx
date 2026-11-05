@@ -1,12 +1,12 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { RecipientField } from "@avazal/ui/components/recipient-field";
-import { useState } from "react";
 import {
   conversationTitle,
   conversationWithId,
   isChannel,
   type Members,
 } from "@/chat/chat-directory";
+import { useListCursor } from "@/chat/use-list-cursor";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useForward } from "@/components/chat/composer/forward-context";
 import { TargetRow } from "@/components/chat/forward/target-row";
@@ -30,9 +30,7 @@ const forwardTargets = (
 export function ForwardTarget() {
   const { conversations, members } = useChatDirectory();
   const { actions, state } = useForward();
-  const [choice, setChoice] = useState({ query: "", active: 0 });
-  const query = choice.query;
-  const setQuery = (value: string) => setChoice({ query: value, active: 0 });
+  const { active, onKey, query, setQuery } = useListCursor();
   const picked =
     state.target === null
       ? undefined
@@ -51,20 +49,12 @@ export function ForwardTarget() {
             className="min-w-0 flex-1 bg-transparent text-ink text-label leading-4 outline-none placeholder:text-ink-subtle"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              if (onKey(event.key, options.length)) {
                 event.preventDefault();
-                const step = event.key === "ArrowDown" ? 1 : -1;
-                setChoice((current) => ({
-                  ...current,
-                  active: Math.max(
-                    0,
-                    Math.min(current.active + step, options.length - 1)
-                  ),
-                }));
               }
               if (event.key === "Enter" && !(event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
-                const target = options[choice.active];
+                const target = options[active];
                 if (target !== undefined) {
                   actions.pick(target.id);
                   setQuery("");
@@ -100,7 +90,7 @@ export function ForwardTarget() {
         >
           {options.map((conversation, index) => (
             <TargetRow
-              active={index === choice.active}
+              active={index === active}
               conversation={conversation}
               key={conversation.id}
               onPick={(id) => {
