@@ -34,9 +34,9 @@ import {
   videoFileEntries,
   videoFixtureHref,
 } from "@/components/dev/chat-video-fixtures";
+import { PILOT_MARKDOWN } from "@/components/dev/files-fixtures";
 import { FIXTURE_NOW } from "@/components/dev/mail-fixture-builders";
 import { later } from "@/components/dev/settle";
-import { PILOT_MARKDOWN } from "@/documents/files-fixtures";
 import { ApiError } from "@/lib/api";
 
 const REJECTED = 422;

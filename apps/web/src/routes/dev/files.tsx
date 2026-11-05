@@ -1,6 +1,11 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import {
+  FILES_FIXTURE,
+  PILOT_ID,
+  PILOT_MARKDOWN,
+} from "@/components/dev/files-fixtures";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { useFixtureSidebarData } from "@/components/dev/use-fixture-sidebar-data";
 import type { DocumentMode } from "@/documents/document-editors";
@@ -8,11 +13,6 @@ import { DocumentHeader } from "@/documents/document-header";
 import { DocumentSaveIndicator } from "@/documents/document-save-indicator";
 import { FileDocumentView } from "@/documents/file-document-view";
 import { fileAncestors } from "@/documents/file-tree";
-import {
-  FILES_FIXTURE,
-  PILOT_ID,
-  PILOT_MARKDOWN,
-} from "@/documents/files-fixtures";
 import { FilesScreen } from "@/documents/files-screen";
 
 export const Route = createFileRoute("/dev/files")({

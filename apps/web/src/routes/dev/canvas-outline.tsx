@@ -8,17 +8,17 @@ import {
 } from "@/components/chat/chat-context";
 import { FIXTURE_WORKSPACE_ID } from "@/components/dev/chat-fixture-board";
 import { fixtureSurfacesBackend } from "@/components/dev/chat-surfaces-backend";
+import {
+  PILOT_MARKDOWN,
+  SLACK_CANVAS_MARKDOWN,
+  TYPOGRAPHY_MARKDOWN,
+} from "@/components/dev/files-fixtures";
 import { CanvasDocumentView } from "@/documents/canvas-document-view";
 import { CanvasOutline } from "@/documents/canvas-outline";
 import type { DocumentMode } from "@/documents/document-editors";
 import { DocumentModeSwitch } from "@/documents/document-mode-switch";
 import { DocumentReader } from "@/documents/document-reader";
 import { FileDocumentView } from "@/documents/file-document-view";
-import {
-  PILOT_MARKDOWN,
-  SLACK_CANVAS_MARKDOWN,
-  TYPOGRAPHY_MARKDOWN,
-} from "@/documents/files-fixtures";
 
 type Sample = "pilot" | "slack" | "typography";
 
