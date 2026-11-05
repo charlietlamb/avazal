@@ -20,6 +20,7 @@ import { Clock, Effect, Layer } from "effect";
 import { makeFetch } from "../src/app";
 import { UnusedPushVerifier } from "./api-client";
 import { openStream } from "./chat-stream";
+import { jobsSettled } from "./jobs-settled";
 import { withOpenedSubjects } from "./sealed-mail";
 import {
   API_ORIGIN,
@@ -236,7 +237,7 @@ it.live(harness(quick), 90_000)("first-run import", (it) => {
           draftedSubjects(accountId),
           (rows) => rows.length > 0
         );
-        yield* Effect.sleep("1000 millis");
+        yield* jobsSettled;
         const drafted = yield* draftedSubjects(accountId);
         const updates = yield* inboxPage(cookie, "updates");
 

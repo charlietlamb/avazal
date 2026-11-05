@@ -31,6 +31,7 @@ import { makeFetch } from "../src/app";
 import { TEST_OWNER } from "../src/dev/seed/people";
 import { seedTestOrg } from "../src/dev/seed/test-org";
 import { apiHarness } from "./api-client";
+import { jobsSettled } from "./jobs-settled";
 import { API_ORIGIN, accountState, WEB_URL } from "./worker-harness";
 
 const REPLY_SUBJECT = "Re: Pilot contract redlines";
@@ -331,7 +332,7 @@ it.live(apiHarness({ enabled: true }), 60_000)("sandbox jobs", (it) => {
             state?.backfillCompletedAt !== null &&
             (state?.watchExpiresAt?.getTime() ?? 0) > Date.now()
         );
-        yield* Effect.sleep("3 seconds");
+        yield* jobsSettled;
         const after = yield* snapshot;
 
         expect(notified).toBe(0);
@@ -429,7 +430,7 @@ it.live(apiHarness({ enabled: false }), 60_000)("sandbox disabled", (it) => {
       const before = yield* snapshot;
 
       yield* runEveryJob(accountId);
-      yield* Effect.sleep("3 seconds");
+      yield* jobsSettled;
       const failure = yield* Effect.flip(
         (yield* ReplySender).reply(owner, target.threadId, {
           draftId: target.draftId,

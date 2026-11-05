@@ -8,6 +8,7 @@ import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
+import { jobsSettled } from "./jobs-settled";
 import { messagesOf, threadsOf } from "./sealed-mail";
 import { accountState, connect, events, WorkerHarness } from "./worker-harness";
 
@@ -128,7 +129,7 @@ it.live(WorkerHarness, 60_000)("WorkerLive syncs a mailbox", (it) => {
           historyCalls,
           (count) => count >= callsBefore + 2
         );
-        yield* Effect.sleep("2500 millis");
+        yield* jobsSettled;
 
         expect(calls - callsBefore).toBe(2);
         expect((yield* historyCalls) - callsBefore).toBe(2);

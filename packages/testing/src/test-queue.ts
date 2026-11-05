@@ -1,4 +1,9 @@
-import { DeleteQueueCommand, type SQSClient } from "@aws-sdk/client-sqs";
+import {
+  DeleteQueueCommand,
+  GetQueueAttributesCommand,
+  type QueueAttributeName,
+  type SQSClient,
+} from "@aws-sdk/client-sqs";
 import { Context, Effect, Layer } from "effect";
 import { localstackSqs, localstackUrl, randomSuffix } from "./localstack";
 import {
@@ -69,3 +74,30 @@ export const makeTestQueue = (kind: TestQueueKind) =>
   });
 
 export const TestQueueLive = Layer.scoped(TestQueue, makeTestQueue("fifo"));
+
+const BACKLOG: readonly QueueAttributeName[] = [
+  "ApproximateNumberOfMessages",
+  "ApproximateNumberOfMessagesNotVisible",
+];
+
+/* Waiting messages plus received-but-unacknowledged ones; delayed messages
+   are left out because a job may schedule a recheck far past the test. */
+export const queueBacklog = (queue: TestQueueShape) =>
+  Effect.promise(() =>
+    queue.client.send(
+      new GetQueueAttributesCommand({
+        QueueUrl: queue.queueUrl,
+        AttributeNames: [...BACKLOG],
+      })
+    )
+  ).pipe(
+    Effect.map(({ Attributes }) =>
+      BACKLOG.reduce(
+        (total, name) => total + Number(Attributes?.[name] ?? 0),
+        0
+      )
+    )
+  );
+
+export const queueDrained = (queue: TestQueueShape) =>
+  Effect.map(queueBacklog(queue), (backlog) => backlog === 0);
