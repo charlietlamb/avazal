@@ -1,0 +1,218 @@
+import { type ChatChange, conversationRefs } from "@avazal/chat/changes";
+import { ChatAccounts } from "@avazal/chat/chat-accounts";
+import { ChatDeletion } from "@avazal/chat/chat-deletion";
+import type {
+  ChangePage,
+  ChatFollowUp,
+  ChatSession,
+} from "@avazal/chat/chat-provider";
+import { ChatStore } from "@avazal/chat/chat-store";
+import type { ChatProviderError } from "@avazal/chat/errors";
+import type { Transient } from "@avazal/google-sync/errors";
+import { ExternalId } from "@avazal/schema/chat-ids";
+import { Effect, Option } from "effect";
+import { CanvasChanges } from "./canvas-changes";
+import { ChatJobs } from "./chat-jobs";
+import { MemberResolve } from "./member-resolve";
+import { ProviderAccess, type SyncError } from "./provider-access";
+import { type SyncAccount, SyncStore, type SyncWorkspace } from "./sync-store";
+import { WorkspaceSync } from "./workspace-sync";
+
+const RECONCILE_ALL_LIMIT = 50;
+
+export const ingestFollowUps = Effect.gen(function* () {
+  const store = yield* SyncStore;
+  const chatStore = yield* ChatStore;
+  const access = yield* ProviderAccess;
+  const jobs = yield* ChatJobs;
+  const members = yield* MemberResolve;
+  const deletion = yield* ChatDeletion;
+  const chatAccounts = yield* ChatAccounts;
+  const workspaces = yield* WorkspaceSync;
+
+  const canvasChanged = (
+    workspace: SyncWorkspace,
+    fileId: ExternalId,
+    editorId: ExternalId | undefined
+  ) =>
+    Effect.flatMap(Effect.serviceOption(CanvasChanges), (canvases) =>
+      Option.match(canvases, {
+        onNone: () => Effect.void,
+        onSome: ({ changed }) =>
+          changed({
+            workspaceId: workspace.id,
+            organizationId: workspace.organizationId,
+            fileId,
+            editorId,
+          }),
+      })
+    );
+
+  const firstSeeing = (
+    workspace: SyncWorkspace,
+    accounts: readonly SyncAccount[],
+    fetch: (
+      session: ChatSession
+    ) => Effect.Effect<ChangePage, ChatProviderError>
+  ) =>
+    Effect.gen(function* () {
+      let unreachable = Option.none<Transient>();
+      for (const account of accounts) {
+        const page = yield* access.asAccount(workspace, account.id, fetch).pipe(
+          Effect.catchTag("Transient", (error) => {
+            unreachable = Option.some(error);
+            return Effect.logWarning("chat follow-up fetch failed").pipe(
+              Effect.annotateLogs({
+                accountId: account.id,
+                reason: error.reason,
+              }),
+              Effect.as(Option.none<ChangePage>())
+            );
+          })
+        );
+        if (Option.isSome(page)) {
+          yield* chatStore.apply(workspace.id, page.value.changes);
+          yield* members.afterApply(workspace.id, page.value.changes);
+          return true;
+        }
+      }
+      if (Option.isSome(unreachable)) {
+        return yield* unreachable.value;
+      }
+      return false;
+    });
+
+  const fetchConversation = (
+    workspace: SyncWorkspace,
+    accounts: readonly SyncAccount[],
+    conversationId: string
+  ) =>
+    firstSeeing(workspace, accounts, (session) =>
+      session.conversationInfo(ExternalId.make(conversationId))
+    ).pipe(
+      Effect.flatMap((seen) =>
+        seen
+          ? Effect.void
+          : Effect.logWarning("no account can see conversation").pipe(
+              Effect.annotateLogs({ conversationId })
+            )
+      )
+    );
+
+  const fetchUnknown = (
+    workspace: SyncWorkspace,
+    changes: readonly ChatChange[],
+    accounts: readonly SyncAccount[]
+  ) =>
+    Effect.gen(function* () {
+      const referenced = [
+        ...new Set(
+          changes
+            .filter((change) => change._tag !== "ConversationUpserted")
+            .flatMap(conversationRefs)
+        ),
+      ];
+      const known = yield* store.knownConversations(workspace.id, referenced);
+      yield* Effect.forEach(
+        referenced.filter((id) => !known.has(id)),
+        (conversationId) =>
+          fetchConversation(workspace, accounts, conversationId),
+        { discard: true }
+      );
+    });
+
+  const reconcileAll = (workspace: SyncWorkspace) =>
+    Effect.gen(function* () {
+      const provider = yield* access.provider(workspace.provider);
+      if (provider.historyThrottled) {
+        yield* Effect.logInfo(
+          "chat reconcile-all skipped, history is throttled; the sweep catches up"
+        );
+        return;
+      }
+      const [first] = yield* store.activeAccounts(workspace.id);
+      if (first === undefined) {
+        return;
+      }
+      const conversations = yield* store.recentConversations(
+        first.id,
+        RECONCILE_ALL_LIMIT
+      );
+      yield* Effect.forEach(
+        conversations,
+        (conversation) =>
+          jobs.enqueue({
+            _tag: "ChatReconcile",
+            workspaceId: workspace.id,
+            conversationId: conversation.id,
+          }),
+        { discard: true }
+      );
+    });
+
+  const followUp = (
+    workspace: SyncWorkspace,
+    accounts: readonly SyncAccount[],
+    next: ChatFollowUp
+  ): Effect.Effect<void, SyncError> => {
+    switch (next._tag) {
+      case "FetchConversation":
+        return fetchConversation(workspace, accounts, next.conversationId);
+      case "FetchReplies":
+        return jobs.enqueue({
+          _tag: "ChatFetchReplies",
+          workspaceId: workspace.id,
+          conversationId: next.conversationId,
+          rootId: next.rootId,
+        });
+      case "ReconcileAll":
+        return reconcileAll(workspace);
+      case "RevokeMembers":
+        return Effect.flatMap(
+          store.accountsForMembers(workspace.id, next.memberIds),
+          (accountIds) =>
+            Effect.forEach(accountIds, chatAccounts.requireReconnect, {
+              discard: true,
+            })
+        );
+      case "Uninstalled":
+        return Effect.asVoid(deletion.deleteWorkspace(workspace.id));
+      case "FetchFile":
+        return firstSeeing(workspace, accounts, (session) =>
+          session.fileInfo(next.fileId)
+        ).pipe(
+          Effect.zipRight(canvasChanged(workspace, next.fileId, next.editorId)),
+          Effect.asVoid
+        );
+      case "FetchUsergroups":
+        return Effect.asVoid(
+          firstSeeing(workspace, accounts, (session) =>
+            session.listUsergroups()
+          )
+        );
+      case "RefreshTeam":
+        return Effect.forEach(
+          accounts.slice(0, 1),
+          (account) => workspaces.describe(workspace, account.id),
+          { discard: true }
+        );
+      case "ReconcileConversation":
+        return Effect.flatMap(
+          store.conversationIdOf(workspace.id, next.conversationId),
+          Option.match({
+            onNone: () => Effect.void,
+            onSome: (conversationId) =>
+              jobs.enqueue({
+                _tag: "ChatReconcile",
+                workspaceId: workspace.id,
+                conversationId,
+              }),
+          })
+        );
+      default:
+        return next satisfies never;
+    }
+  };
+
+  return { fetchUnknown, firstSeeing, followUp };
+});
