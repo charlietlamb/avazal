@@ -8,15 +8,21 @@ import type {
   ChatPreferencesPatch,
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
-import { and, eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { and, eq, sql } from "drizzle-orm";
+import { Clock, Context, Effect, Layer, Runtime, Schema } from "effect";
 import { resolvePreferences } from "../domain/preference-merge";
+import type { Db, Tx } from "./tx";
 
 export const Preferences = sealedTable(memberSettings, {
   scope: ["organizationId", orgScope],
   rowId: ["organizationId", "userId"],
   cells: { chatPreferences: Schema.Unknown },
 });
+
+const lockPreferences = (tx: Tx, session: Session) =>
+  tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${`chat-preferences:${session.organizationId}:${session.userId}`}))`
+  );
 
 export interface ChatPreferencesStoreShape {
   readonly get: (session: Session) => Effect.Effect<ChatPreferences>;
@@ -35,11 +41,12 @@ export const ChatPreferencesStoreLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const sealed = yield* SealedTables;
+    const run = Runtime.runPromise(yield* Effect.runtime<never>());
 
-    const storedFor = (session: Session) =>
+    const storedFor = (source: Db | Tx, session: Session) =>
       Effect.gen(function* () {
         const rows = yield* Effect.promise(() =>
-          db
+          source
             .select({
               organizationId: memberSettings.organizationId,
               userId: memberSettings.userId,
@@ -58,7 +65,7 @@ export const ChatPreferencesStoreLive = Layer.effect(
       });
 
     const get = (session: Session) =>
-      storedFor(session).pipe(
+      storedFor(db, session).pipe(
         Effect.map((stored) => resolvePreferences(stored)),
         Effect.withSpan("ChatPreferencesStore.get"),
         Effect.annotateLogs({ userId: session.userId })
@@ -67,30 +74,41 @@ export const ChatPreferencesStoreLive = Layer.effect(
     const set = (session: Session, patch: ChatPreferencesPatch) =>
       Effect.gen(function* () {
         const updatedAt = new Date(yield* Clock.currentTimeMillis);
-        const preferences = resolvePreferences(
-          yield* storedFor(session),
-          patch
+        return yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await lockPreferences(tx, session);
+            const preferences = resolvePreferences(
+              await run(storedFor(tx, session)),
+              patch
+            );
+            const [row] = await run(
+              sealed.seal(Preferences, [
+                {
+                  organizationId: session.organizationId,
+                  userId: session.userId,
+                  chatPreferences: preferences,
+                },
+              ])
+            );
+            if (row !== undefined) {
+              const values = {
+                chatPreferences: row.chatPreferences,
+                updatedAt,
+              };
+              await tx
+                .insert(memberSettings)
+                .values({ ...row, ...values, createdAt: updatedAt })
+                .onConflictDoUpdate({
+                  target: [
+                    memberSettings.organizationId,
+                    memberSettings.userId,
+                  ],
+                  set: values,
+                });
+            }
+            return preferences;
+          })
         );
-        const [row] = yield* sealed.seal(Preferences, [
-          {
-            organizationId: session.organizationId,
-            userId: session.userId,
-            chatPreferences: preferences,
-          },
-        ]);
-        if (row !== undefined) {
-          const values = { chatPreferences: row.chatPreferences, updatedAt };
-          yield* Effect.promise(() =>
-            db
-              .insert(memberSettings)
-              .values({ ...row, ...values, createdAt: updatedAt })
-              .onConflictDoUpdate({
-                target: [memberSettings.organizationId, memberSettings.userId],
-                set: values,
-              })
-          );
-        }
-        return preferences;
       }).pipe(
         Effect.withSpan("ChatPreferencesStore.set"),
         Effect.annotateLogs({ userId: session.userId })
