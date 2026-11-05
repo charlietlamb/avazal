@@ -1,5 +1,4 @@
 import type { ThreadsPage } from "@avazal/schema/chat-api";
-import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { List } from "@avazal/ui/components/list";
 import { ArrowElbowDownRightIcon, ChatsIcon } from "@phosphor-icons/react";
 import type { LoadFailure } from "@/chat/chat-data";
@@ -13,7 +12,7 @@ import { HomeBody } from "@/components/chat/home/home-body";
 import { HomeHeader } from "@/components/chat/home/home-header";
 import { HomeScreen } from "@/components/chat/home/home-screen";
 import { HomeTab } from "@/components/chat/home/home-tab";
-import { HomeTabs } from "@/components/chat/home/home-tabs";
+import { HomeTabBar } from "@/components/chat/home/home-tab-bar";
 import { ListEmpty } from "@/components/chat/home/list-empty";
 import { ThreadRow } from "@/components/chat/thread-row";
 
@@ -33,21 +32,16 @@ export function ThreadsScreen({
       <HomeHeader
         icon={ArrowElbowDownRightIcon}
         tabs={
-          <HeaderBar
-            className="no-scrollbar h-auto gap-2.5 overflow-x-auto overflow-y-hidden"
-            size="sm"
-          >
-            <HomeTabs label="Threads">
-              <HomeTab
-                active
-                count={loading ? null : withNewReplies(page)}
-                icon={ChatsIcon}
-                to={{ kind: "threads" }}
-              >
-                Following
-              </HomeTab>
-            </HomeTabs>
-          </HeaderBar>
+          <HomeTabBar label="Threads">
+            <HomeTab
+              active
+              count={loading ? null : withNewReplies(page)}
+              icon={ChatsIcon}
+              to={{ kind: "threads" }}
+            >
+              Following
+            </HomeTab>
+          </HomeTabBar>
         }
         title="Threads"
       />
