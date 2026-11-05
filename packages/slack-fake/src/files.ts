@@ -1,14 +1,52 @@
 import { versionedUrl } from "./cdn-faults";
 import { SlackError } from "./params";
 import { previewJson } from "./preview";
-import type { FakeFile, JsonObject, WorkspaceState } from "./workspace-state";
+import {
+  type FakeFile,
+  type FakePreview,
+  type JsonObject,
+  nextSequence,
+  type WorkspaceState,
+} from "./workspace-state";
 
 const EXTENSION = /\.([a-z0-9]+)$/i;
+
+interface NewFile {
+  readonly bytes?: ArrayBuffer;
+  readonly mimeType?: string;
+  readonly name: string;
+  readonly prefix: string;
+  readonly preview?: FakePreview;
+  readonly snippetType?: string;
+  readonly user: string;
+}
+
+export const createFile = (
+  workspace: WorkspaceState,
+  now: number,
+  input: NewFile
+): FakeFile => {
+  const id = `F0${input.prefix}${String(nextSequence(workspace)).padStart(6, "0")}`;
+  const file: FakeFile = {
+    id,
+    name: input.name,
+    title: input.name,
+    user: input.user,
+    created: Math.floor(now / 1000),
+    snippetType: input.snippetType,
+    mimeType: input.mimeType,
+    bytes: input.bytes,
+    shares: new Map(),
+    ...(input.preview === undefined ? {} : { preview: input.preview }),
+  };
+  workspace.files.set(id, file);
+  return file;
+};
 
 export const fileOf = (workspace: WorkspaceState, id: string) => {
   const file = workspace.files.get(id);
   if (file === undefined) {
-    throw new SlackError("file_not_found");
+    throw new SlackError({ code: "file_not_found" });
   }
   return file;
 };
@@ -31,7 +69,7 @@ export const visibleFileOf = (
       );
     });
   if (!visible) {
-    throw new SlackError("file_not_found");
+    throw new SlackError({ code: "file_not_found" });
   }
   return file;
 };

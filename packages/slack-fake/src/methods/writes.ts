@@ -58,10 +58,10 @@ const pin = (
   const pinnedTo: unknown = message.pinned_to;
   const already = Array.isArray(pinnedTo) && pinnedTo.length > 0;
   if (pinned && already) {
-    throw new SlackError("already_pinned");
+    throw new SlackError({ code: "already_pinned" });
   }
   if (!(pinned || already)) {
-    throw new SlackError("no_pin");
+    throw new SlackError({ code: "no_pin" });
   }
   const updated: SlackMessageJson = pinned
     ? { ...message, pinned_to: [conversation.id] }
@@ -102,7 +102,7 @@ export const writeMethods: MethodFamily = {
   "chat.update": userMethod((context, caller) => {
     const { conversation, ts } = target(context, caller);
     if (!ownedBy(findMessage(conversation, ts), caller)) {
-      throw new SlackError("cant_update_message");
+      throw new SlackError({ code: "cant_update_message" });
     }
     const blocks = blocksParam(context.params);
     const edited = editedMessage(context.state.workspace, context.now, {
@@ -122,7 +122,7 @@ export const writeMethods: MethodFamily = {
   "chat.delete": userMethod((context, caller) => {
     const { conversation, ts } = target(context, caller);
     if (!ownedBy(findMessage(conversation, ts), caller)) {
-      throw new SlackError("cant_delete_message");
+      throw new SlackError({ code: "cant_delete_message" });
     }
     context.emit(
       removeMessage(context.state.workspace, context.now, conversation.id, ts)

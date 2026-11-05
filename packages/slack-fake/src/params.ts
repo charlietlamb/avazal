@@ -1,13 +1,9 @@
+import { Data } from "effect";
 export type Params = Readonly<Record<string, unknown>>;
 
-export class SlackError extends Error {
+export class SlackError extends Data.TaggedError("SlackError")<{
   readonly code: string;
-
-  constructor(code: string) {
-    super(code);
-    this.code = code;
-  }
-}
+}> {}
 
 const SECRET_PARAMS = new Set([
   "token",
@@ -30,7 +26,7 @@ export const textParam = (params: Params, key: string) => {
 export const requiredParam = (params: Params, key: string) => {
   const value = textParam(params, key);
   if (value === undefined || value === "") {
-    throw new SlackError("invalid_arguments");
+    throw new SlackError({ code: "invalid_arguments" });
   }
   return value;
 };
@@ -54,11 +50,11 @@ export const jsonParam = (params: Params, key: string): unknown => {
   try {
     return JSON.parse(value);
   } catch {
-    throw new SlackError("invalid_blocks");
+    throw new SlackError({ code: "invalid_blocks" });
   }
 };
 
-const isRecord = (value: unknown): value is Params =>
+export const isRecord = (value: unknown): value is Params =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const bodyParams = async (request: Request): Promise<Params> => {
@@ -100,7 +96,7 @@ const encodeCursor = (key: string) =>
 const decodeCursor = (cursor: string) => {
   const decoded = Buffer.from(cursor, "base64").toString();
   if (!decoded.startsWith("next:")) {
-    throw new SlackError("invalid_cursor");
+    throw new SlackError({ code: "invalid_cursor" });
   }
   return decoded.slice("next:".length);
 };
@@ -117,7 +113,7 @@ export const pageOf = <A>(
       ? 0
       : items.findIndex((item) => keyOf(item) === decodeCursor(cursor));
   if (start < 0) {
-    throw new SlackError("invalid_cursor");
+    throw new SlackError({ code: "invalid_cursor" });
   }
   const limit = Number(textParam(params, "limit") ?? defaultLimit);
   const end = limit > 0 ? start + limit : items.length;

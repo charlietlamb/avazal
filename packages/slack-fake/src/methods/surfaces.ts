@@ -1,12 +1,12 @@
 import { fileJson, visibleFileOf } from "../files";
-import { jsonParam, requiredParam, SlackError, textParam } from "../params";
 import {
-  bookmarkJson,
-  bookmarksIn,
-  listItemJson,
-  listOf,
-  surfacesOf,
-} from "../surfaces";
+  isRecord,
+  jsonParam,
+  requiredParam,
+  SlackError,
+  textParam,
+} from "../params";
+import { bookmarkJson, bookmarksIn, listItemJson, listOf } from "../surfaces";
 import {
   type JsonObject,
   joinedConversation,
@@ -26,9 +26,6 @@ const VALUE_KEYS = [
   "checkbox",
 ] as const;
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const plainText = (value: unknown): string => {
   if (Array.isArray(value)) {
     return value.map(plainText).join("");
@@ -44,7 +41,7 @@ const plainText = (value: unknown): string => {
 const fieldOf = (cell: Readonly<Record<string, unknown>>): JsonObject => {
   const key = VALUE_KEYS.find((candidate) => candidate in cell);
   if (key === undefined) {
-    throw new SlackError("invalid_arguments");
+    throw new SlackError({ code: "invalid_arguments" });
   }
   const value = cell[key];
   return key === "rich_text"
@@ -60,14 +57,14 @@ const bookmarkOf = ({ state, params }: MethodContext, userId: string) => {
     (entry) => entry.id === id
   );
   if (bookmark === undefined) {
-    throw new SlackError("not_found");
+    throw new SlackError({ code: "not_found" });
   }
   return { channel, bookmark };
 };
 
 const validLink = (link: string | undefined) => {
   if (link !== undefined && !LINK.test(link)) {
-    throw new SlackError("invalid_link");
+    throw new SlackError({ code: "invalid_link" });
   }
   return link;
 };
@@ -86,7 +83,7 @@ export const surfacesMethods: MethodFamily = {
     const channel = requiredParam(params, "channel_id");
     joinedConversation(state.workspace, channel, caller.userId);
     if (requiredParam(params, "type") !== "link") {
-      throw new SlackError("invalid_bookmark_type");
+      throw new SlackError({ code: "invalid_bookmark_type" });
     }
     const bookmark = {
       id: `Bk0${String(nextSequence(state.workspace)).padStart(6, "0")}`,
@@ -140,7 +137,7 @@ export const surfacesMethods: MethodFamily = {
       url.origin,
       visibleFileOf(state.workspace, id, caller.userId)
     );
-    const surfaces = surfacesOf(state.workspace);
+    const surfaces = state.workspace.surfaces;
     const canvas = surfaces.canvases.get(id);
     if (canvas !== undefined) {
       return {
@@ -169,8 +166,8 @@ export const surfacesMethods: MethodFamily = {
     };
   }),
   "slackLists.items.list": userMethod(({ state, params }) => {
-    if (!surfacesOf(state.workspace).listsAllowed) {
-      throw new SlackError("not_allowed");
+    if (!state.workspace.surfaces.listsAllowed) {
+      throw new SlackError({ code: "not_allowed" });
     }
     const list = listOf(state.workspace, requiredParam(params, "list_id"));
     return {
@@ -179,18 +176,18 @@ export const surfacesMethods: MethodFamily = {
     };
   }),
   "slackLists.items.update": userMethod(({ state, params }) => {
-    if (!surfacesOf(state.workspace).listsAllowed) {
-      throw new SlackError("not_allowed");
+    if (!state.workspace.surfaces.listsAllowed) {
+      throw new SlackError({ code: "not_allowed" });
     }
     const list = listOf(state.workspace, requiredParam(params, "list_id"));
     const cells = jsonParam(params, "cells");
     if (!(Array.isArray(cells) && cells.every(isRecord))) {
-      throw new SlackError("invalid_arguments");
+      throw new SlackError({ code: "invalid_arguments" });
     }
     for (const cell of cells) {
       const item = list.items.get(String(cell.row_id));
       if (item === undefined) {
-        throw new SlackError("row_not_found");
+        throw new SlackError({ code: "row_not_found" });
       }
       item.fields.set(String(cell.column_id), fieldOf(cell));
     }

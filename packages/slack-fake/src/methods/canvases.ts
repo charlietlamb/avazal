@@ -6,7 +6,6 @@ import {
 } from "../canvas-blocks";
 import { canvasEditError, storedCanvasMarkdown } from "../canvas-markdown";
 import { jsonParam, requiredParam, SlackError, textParam } from "../params";
-import { surfacesOf } from "../surfaces";
 import {
   type Caller,
   type MethodContext,
@@ -67,13 +66,13 @@ const canvasOf = (
   scope: string
 ) => {
   if (!state.workspace.tokens.get(caller.token)?.scopes.includes(scope)) {
-    throw new SlackError("missing_scope");
+    throw new SlackError({ code: "missing_scope" });
   }
   const id = requiredParam(params, "canvas_id");
-  const canvas = surfacesOf(state.workspace).canvases.get(id);
+  const canvas = state.workspace.surfaces.canvases.get(id);
   const file = state.workspace.files.get(id);
   if (!(canvas && file) || file.user !== caller.userId) {
-    throw new SlackError("canvas_not_found");
+    throw new SlackError({ code: "canvas_not_found" });
   }
   return { canvas, file };
 };
@@ -105,7 +104,7 @@ const applyChange = (
   const refusal =
     change.operation === "delete" ? undefined : canvasEditError(source);
   if (refusal !== undefined) {
-    throw new SlackError(refusal);
+    throw new SlackError({ code: refusal });
   }
   const markdown = storedCanvasMarkdown(source, domain);
   const block = blockChange(change, markdown);
@@ -137,15 +136,15 @@ export const canvasMethods: MethodFamily = {
   "canvases.edit": userMethod((context, caller) => {
     const { canvas, file } = canvasOf(context, caller, "canvases:write");
     if (canvas.readOnly) {
-      throw new SlackError("no_permission");
+      throw new SlackError({ code: "no_permission" });
     }
     const decoded = decodeChanges(jsonParam(context.params, "changes"));
     if (decoded._tag === "None" || decoded.value.length !== 1) {
-      throw new SlackError("invalid_arguments");
+      throw new SlackError({ code: "invalid_arguments" });
     }
     const change = decoded.value[0];
     if (!change) {
-      throw new SlackError("invalid_arguments");
+      throw new SlackError({ code: "invalid_arguments" });
     }
     applyChange(canvas, file, change, context.state.workspace.team.domain);
     canvas.updated = Math.floor(context.now / 1000);
@@ -161,7 +160,7 @@ export const canvasMethods: MethodFamily = {
     });
     if (canvas.loseNextResponse) {
       canvas.loseNextResponse = false;
-      throw new SlackError("fatal_error");
+      throw new SlackError({ code: "fatal_error" });
     }
     return {};
   }),

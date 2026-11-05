@@ -70,7 +70,7 @@ export const chatMethods: MethodFamily = {
     const text = textParam(params, "text") ?? "";
     const blocks = blocksParam(params);
     if (text === "" && blocks === undefined) {
-      throw new SlackError("no_text");
+      throw new SlackError({ code: "no_text" });
     }
     const clientMessageId = textParam(params, "client_msg_id");
     const earlier =

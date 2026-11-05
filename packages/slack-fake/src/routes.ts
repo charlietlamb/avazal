@@ -76,10 +76,10 @@ const callerOf = (state: FakeState, token: string | undefined): Caller => {
   const held =
     token === undefined ? undefined : state.workspace.tokens.get(token);
   if (token === undefined || held === undefined) {
-    throw new SlackError("not_authed");
+    throw new SlackError({ code: "not_authed" });
   }
   if (held.revoked) {
-    throw new SlackError("token_revoked");
+    throw new SlackError({ code: "token_revoked" });
   }
   return held.appId === undefined
     ? { token, userId: held.userId }

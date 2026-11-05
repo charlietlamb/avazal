@@ -14,7 +14,7 @@ export const usersMethods: MethodFamily = {
   "users.info": userMethod(({ state, params }) => {
     const user = state.workspace.users.get(requiredParam(params, "user"));
     if (user === undefined) {
-      throw new SlackError("user_not_found");
+      throw new SlackError({ code: "user_not_found" });
     }
     return { user };
   }),

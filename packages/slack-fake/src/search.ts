@@ -210,7 +210,7 @@ export const searchMessages = (
   options: { readonly count?: string; readonly page?: string }
 ) => {
   if (query.trim() === "") {
-    throw new SlackError("no_query");
+    throw new SlackError({ code: "no_query" });
   }
   const parsed = parseQuery(query);
   const count = countOf(options.count);

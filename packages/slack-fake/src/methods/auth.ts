@@ -59,10 +59,10 @@ export const authMethods: MethodFamily = {
     run: ({ state, request, params, url }) => {
       const token = bearerOf(request, params);
       if (state.config.appToken === undefined || token === undefined) {
-        throw new SlackError("not_authed");
+        throw new SlackError({ code: "not_authed" });
       }
       if (token !== state.config.appToken) {
-        throw new SlackError("invalid_auth");
+        throw new SlackError({ code: "invalid_auth" });
       }
       const ticket = `ticket-${nextSequence(state.workspace)}`;
       state.hub.tickets.add(ticket);

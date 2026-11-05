@@ -94,27 +94,27 @@ export const exchangeCode = (
 ) => {
   const merged = { ...params, ...basicCredentials(request) };
   if (textParam(merged, "client_id") !== credentials.clientId) {
-    throw new SlackError("invalid_client_id");
+    throw new SlackError({ code: "invalid_client_id" });
   }
   if (textParam(merged, "client_secret") !== credentials.clientSecret) {
-    throw new SlackError("bad_client_secret");
+    throw new SlackError({ code: "bad_client_secret" });
   }
   const code = textParam(params, "code") ?? "";
   const pending = consent.codes.get(code);
   if (pending === undefined) {
-    throw new SlackError("invalid_code");
+    throw new SlackError({ code: "invalid_code" });
   }
   consent.codes.delete(code);
   const redirectUri = textParam(params, "redirect_uri");
   if (redirectUri !== undefined && redirectUri !== pending.redirectUri) {
-    throw new SlackError("bad_redirect_uri");
+    throw new SlackError({ code: "bad_redirect_uri" });
   }
   const verifier = textParam(params, "code_verifier");
   if (
     pending.codeChallenge !== undefined &&
     (verifier === undefined || challengeOf(verifier) !== pending.codeChallenge)
   ) {
-    throw new SlackError("invalid_code_verifier");
+    throw new SlackError({ code: "invalid_code_verifier" });
   }
   return pending;
 };

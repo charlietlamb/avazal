@@ -1,5 +1,6 @@
 import { Clock, Effect } from "effect";
 import type { FakeCanvasBlocks } from "./canvas-blocks";
+import { createFile } from "./files";
 import { SlackError } from "./params";
 import {
   type JsonObject,
@@ -47,25 +48,8 @@ export interface SurfaceState {
   listsAllowed: boolean;
 }
 
-const states = new WeakMap<WorkspaceState, SurfaceState>();
-
-export const surfacesOf = (workspace: WorkspaceState): SurfaceState => {
-  const known = states.get(workspace);
-  if (known !== undefined) {
-    return known;
-  }
-  const created: SurfaceState = {
-    bookmarks: new Map(),
-    canvases: new Map(),
-    lists: new Map(),
-    listsAllowed: true,
-  };
-  states.set(workspace, created);
-  return created;
-};
-
 export const bookmarksIn = (workspace: WorkspaceState, channel: string) => {
-  const surfaces = surfacesOf(workspace);
+  const surfaces = workspace.surfaces;
   const existing = surfaces.bookmarks.get(channel);
   if (existing !== undefined) {
     return existing;
@@ -76,9 +60,9 @@ export const bookmarksIn = (workspace: WorkspaceState, channel: string) => {
 };
 
 export const listOf = (workspace: WorkspaceState, id: string) => {
-  const list = surfacesOf(workspace).lists.get(id);
+  const list = workspace.surfaces.lists.get(id);
   if (list === undefined) {
-    throw new SlackError("list_not_found");
+    throw new SlackError({ code: "list_not_found" });
   }
   return list;
 };
@@ -145,32 +129,10 @@ export interface FakeSurfaceOperations {
   readonly setListsAllowed: (allowed: boolean) => Effect.Effect<void>;
 }
 
-const fileId = (workspace: WorkspaceState, prefix: string) =>
-  `F0${prefix}${String(nextSequence(workspace)).padStart(6, "0")}`;
-
 export const makeSurfaceOperations = (
   workspace: WorkspaceState
 ): FakeSurfaceOperations => {
-  const surfaces = surfacesOf(workspace);
-  const addFile = (
-    id: string,
-    input: { readonly title: string; readonly user: string },
-    now: number,
-    bytes: ArrayBuffer | undefined,
-    mimeType: string | undefined
-  ) => {
-    workspace.files.set(id, {
-      id,
-      name: input.title,
-      title: input.title,
-      user: input.user,
-      created: Math.floor(now / 1000),
-      snippetType: undefined,
-      mimeType,
-      bytes,
-      shares: new Map(),
-    });
-  };
+  const surfaces = workspace.surfaces;
   return {
     addBookmark: (channel, input) =>
       Effect.sync(() => {
@@ -187,9 +149,13 @@ export const makeSurfaceOperations = (
       }),
     addCanvas: (input) =>
       Effect.map(Clock.currentTimeMillis, (now) => {
-        const id = fileId(workspace, "CANVAS");
-        const html = new TextEncoder().encode(input.html);
-        addFile(id, input, now, html.buffer, "text/html");
+        const { id } = createFile(workspace, now, {
+          prefix: "CANVAS",
+          name: input.title,
+          user: input.user,
+          mimeType: "text/html",
+          bytes: new TextEncoder().encode(input.html).buffer,
+        });
         surfaces.canvases.set(id, {
           blocks: { ids: [], next: 0 },
           markdown: input.markdown ?? "",
@@ -206,8 +172,11 @@ export const makeSurfaceOperations = (
       }),
     addList: (input) =>
       Effect.map(Clock.currentTimeMillis, (now) => {
-        const id = fileId(workspace, "LIST");
-        addFile(id, input, now, undefined, undefined);
+        const { id } = createFile(workspace, now, {
+          prefix: "LIST",
+          name: input.title,
+          user: input.user,
+        });
         const items = new Map(
           input.items.map((item) => {
             const itemId = `Rec0${String(nextSequence(workspace)).padStart(6, "0")}`;

@@ -21,7 +21,7 @@ const PROFILE_KEYS = [
 
 const profilePatch = (raw: unknown): Readonly<Record<string, unknown>> => {
   if (typeof raw !== "object" || raw === null) {
-    throw new SlackError("invalid_profile");
+    throw new SlackError({ code: "invalid_profile" });
   }
   return Object.fromEntries(
     Object.entries(raw).filter(([key]) =>
@@ -41,7 +41,7 @@ export const peopleMethods: MethodFamily = {
   "users.profile.set": userMethod(({ state, params }, caller) => {
     const user = state.workspace.users.get(caller.userId);
     if (user === undefined) {
-      throw new SlackError("user_not_found");
+      throw new SlackError({ code: "user_not_found" });
     }
     const patch = profilePatch(jsonParam(params, "profile"));
     const profile = { ...profileOf(user), ...patch };
@@ -57,7 +57,7 @@ export const peopleMethods: MethodFamily = {
   "users.setPresence": userMethod(({ state, params }, caller) => {
     const presence = requiredParam(params, "presence");
     if (presence !== "auto" && presence !== "away") {
-      throw new SlackError("invalid_presence");
+      throw new SlackError({ code: "invalid_presence" });
     }
     presenceOf(state.workspace, caller.userId).away = presence === "away";
     return {};
@@ -71,7 +71,7 @@ export const peopleMethods: MethodFamily = {
   "dnd.endSnooze": userMethod(({ state }, caller) => {
     const presence = presenceOf(state.workspace, caller.userId);
     if (presence.snoozeUntil === undefined) {
-      throw new SlackError("snooze_not_active");
+      throw new SlackError({ code: "snooze_not_active" });
     }
     presence.snoozeUntil = undefined;
     return { dnd_enabled: true, snooze_enabled: false };

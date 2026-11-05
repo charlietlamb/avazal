@@ -111,7 +111,7 @@ export const applyFakeBlockChange = (
   } else {
     const index = ids.indexOf(change.section_id);
     if (index < 0) {
-      throw new SlackError("invalid_arguments");
+      throw new SlackError({ code: "invalid_arguments" });
     }
     if (change.operation === "delete") {
       blocks.splice(index, 1);

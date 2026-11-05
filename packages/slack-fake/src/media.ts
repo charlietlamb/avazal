@@ -1,11 +1,6 @@
-import { fileJson } from "./files";
+import { createFile, fileJson } from "./files";
 import { type FakePostInput, postMessage } from "./messages";
-import {
-  type FakeFile,
-  type FakePreview,
-  nextSequence,
-  type WorkspaceState,
-} from "./workspace-state";
+import type { FakePreview, WorkspaceState } from "./workspace-state";
 
 export interface FakeMediaInput {
   readonly bytes: ArrayBuffer;
@@ -23,20 +18,14 @@ export const shareMedia = (
   origin: string,
   input: FakeMediaInput
 ) => {
-  const id = `F0MEDIA${String(nextSequence(workspace)).padStart(6, "0")}`;
-  const file: FakeFile = {
-    id,
+  const file = createFile(workspace, now, {
+    prefix: "MEDIA",
     name: input.name,
-    title: input.name,
     user: input.user,
-    created: Math.floor(now / 1000),
-    snippetType: undefined,
     mimeType: input.mimeType,
     bytes: input.bytes,
-    shares: new Map(),
     ...(input.preview === undefined ? {} : { preview: input.preview }),
-  };
-  workspace.files.set(id, file);
+  });
   const post: FakePostInput = {
     channel: input.channel,
     user: input.user,
@@ -45,5 +34,5 @@ export const shareMedia = (
   };
   const posted = postMessage(workspace, now, post);
   file.shares.set(input.channel, [{ ts: posted.ts }]);
-  return { id, posted };
+  return { id: file.id, posted };
 };

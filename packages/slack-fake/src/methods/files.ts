@@ -1,7 +1,7 @@
-import { fileJson, fileOf } from "../files";
+import { createFile, fileJson, fileOf } from "../files";
 import { postMessage } from "../messages";
 import { jsonParam, requiredParam, SlackError, textParam } from "../params";
-import { joinedConversation, nextSequence } from "../workspace-state";
+import { joinedConversation } from "../workspace-state";
 import { type MethodFamily, userMethod } from "./method";
 import { blocksParam } from "./writes";
 
@@ -22,19 +22,14 @@ export const filesMethods: MethodFamily = {
       const name = requiredParam(params, "filename");
       const length = Number(requiredParam(params, "length"));
       if (!Number.isInteger(length) || length <= 0) {
-        throw new SlackError("invalid_arguments");
+        throw new SlackError({ code: "invalid_arguments" });
       }
-      const id = `F0FAKE${String(nextSequence(state.workspace)).padStart(6, "0")}`;
-      state.workspace.files.set(id, {
-        id,
+      const snippetType = textParam(params, "snippet_type");
+      const { id } = createFile(state.workspace, now, {
+        prefix: "FAKE",
         name,
-        title: name,
         user: caller.userId,
-        created: Math.floor(now / 1000),
-        snippetType: textParam(params, "snippet_type"),
-        mimeType: undefined,
-        bytes: undefined,
-        shares: new Map(),
+        ...(snippetType === undefined ? {} : { snippetType }),
       });
       return { upload_url: `${url.origin}/upload/${id}`, file_id: id };
     }
@@ -43,12 +38,12 @@ export const filesMethods: MethodFamily = {
     ({ state, params, now, url, emit }, caller) => {
       const listed = jsonParam(params, "files");
       if (!(Array.isArray(listed) && listed.every(isCompletedFile))) {
-        throw new SlackError("invalid_arguments");
+        throw new SlackError({ code: "invalid_arguments" });
       }
       const files = listed.map((entry) => {
         const file = fileOf(state.workspace, entry.id);
         if (file.user !== caller.userId || file.bytes === undefined) {
-          throw new SlackError("file_not_found");
+          throw new SlackError({ code: "file_not_found" });
         }
         if (entry.title !== undefined) {
           file.title = entry.title;

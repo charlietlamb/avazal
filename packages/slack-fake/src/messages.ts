@@ -53,7 +53,7 @@ export const findMessage = (conversation: FakeConversation, ts: string) => {
     .flat()
     .find((candidate) => candidate.ts === ts);
   if (message === undefined) {
-    throw new SlackError("message_not_found");
+    throw new SlackError({ code: "message_not_found" });
   }
   return message;
 };
@@ -73,7 +73,7 @@ export const sentBefore = (
 export const threadRootOf = (conversation: FakeConversation, ts: string) => {
   const root = conversation.messages.find((message) => message.ts === ts);
   if (root === undefined) {
-    throw new SlackError("thread_not_found");
+    throw new SlackError({ code: "thread_not_found" });
   }
   return root;
 };

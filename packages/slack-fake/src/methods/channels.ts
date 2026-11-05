@@ -30,13 +30,13 @@ const CHANNEL_NAME = /^[a-z0-9][a-z0-9_-]{0,79}$/;
 
 const validName = (workspace: WorkspaceState, name: string) => {
   if (!CHANNEL_NAME.test(name)) {
-    throw new SlackError("invalid_name_specials");
+    throw new SlackError({ code: "invalid_name_specials" });
   }
   const taken = [...workspace.conversations.values()].some(
     (conversation) => conversation.name === name
   );
   if (taken) {
-    throw new SlackError("name_taken");
+    throw new SlackError({ code: "name_taken" });
   }
   return name;
 };
@@ -63,10 +63,10 @@ const editable = (
     caller.userId
   );
   if (conversation.archived) {
-    throw new SlackError("is_archived");
+    throw new SlackError({ code: "is_archived" });
   }
   if (conversation.kind === "im" || conversation.kind === "mpim") {
-    throw new SlackError("method_not_supported_for_channel_type");
+    throw new SlackError({ code: "method_not_supported_for_channel_type" });
   }
   return conversation;
 };
@@ -204,10 +204,10 @@ export const channelsMethods: MethodFamily = {
       caller.userId
     );
     if (!isPublic(conversation)) {
-      throw new SlackError("method_not_supported_for_channel_type");
+      throw new SlackError({ code: "method_not_supported_for_channel_type" });
     }
     if (conversation.archived) {
-      throw new SlackError("is_archived");
+      throw new SlackError({ code: "is_archived" });
     }
     if (!conversation.members.has(caller.userId)) {
       membershipChange(context, caller.userId, true);
@@ -221,7 +221,7 @@ export const channelsMethods: MethodFamily = {
       caller.userId
     );
     if (conversation.isGeneral) {
-      throw new SlackError("cant_leave_general");
+      throw new SlackError({ code: "cant_leave_general" });
     }
     membershipChange(context, caller.userId, false);
     return {};
@@ -233,10 +233,10 @@ export const channelsMethods: MethodFamily = {
       caller.userId
     );
     if (conversation.isGeneral) {
-      throw new SlackError("cant_archive_general");
+      throw new SlackError({ code: "cant_archive_general" });
     }
     if (conversation.archived) {
-      throw new SlackError("already_archived");
+      throw new SlackError({ code: "already_archived" });
     }
     announce(context, conversation, caller.userId, "archive", {}, "archived");
     conversation.archived = true;
@@ -253,7 +253,7 @@ export const channelsMethods: MethodFamily = {
       caller.userId
     );
     if (!conversation.archived) {
-      throw new SlackError("not_archived");
+      throw new SlackError({ code: "not_archived" });
     }
     conversation.archived = false;
     announce(
@@ -294,11 +294,11 @@ export const channelsMethods: MethodFamily = {
     const conversation = editable(context, caller);
     const users = usersParam(context.params);
     if (users.includes(caller.userId)) {
-      throw new SlackError("cant_invite_self");
+      throw new SlackError({ code: "cant_invite_self" });
     }
     for (const user of users) {
       if (!context.state.workspace.users.has(user)) {
-        throw new SlackError("user_not_found");
+        throw new SlackError({ code: "user_not_found" });
       }
       if (!conversation.members.has(user)) {
         membershipChange(context, user, true);
@@ -310,10 +310,10 @@ export const channelsMethods: MethodFamily = {
     const conversation = editable(context, caller);
     const user = requiredParam(context.params, "user");
     if (user === caller.userId) {
-      throw new SlackError("cant_kick_self");
+      throw new SlackError({ code: "cant_kick_self" });
     }
     if (!conversation.members.has(user)) {
-      throw new SlackError("not_in_channel");
+      throw new SlackError({ code: "not_in_channel" });
     }
     membershipChange(context, user, false);
     return {};
@@ -322,7 +322,7 @@ export const channelsMethods: MethodFamily = {
     const { workspace } = context.state;
     const others = usersParam(context.params);
     if (others.length === 0) {
-      throw new SlackError("users_list_not_supplied");
+      throw new SlackError({ code: "users_list_not_supplied" });
     }
     const members = new Set([caller.userId, ...others]);
     const existing = [...workspace.conversations.values()].find(

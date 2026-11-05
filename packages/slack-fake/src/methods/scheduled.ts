@@ -12,12 +12,12 @@ export const scheduledMethods: MethodFamily = {
     );
     const postAt = Number(requiredParam(params, "post_at"));
     if (!Number.isFinite(postAt) || postAt * 1000 <= now) {
-      throw new SlackError("time_in_past");
+      throw new SlackError({ code: "time_in_past" });
     }
     const text = textParam(params, "text") ?? "";
     const blocks = blocksParam(params);
     if (text === "" && blocks === undefined) {
-      throw new SlackError("no_text");
+      throw new SlackError({ code: "no_text" });
     }
     const id = `Q0FAKE${String(nextSequence(state.workspace)).padStart(6, "0")}`;
     state.workspace.scheduled.set(id, {
@@ -71,7 +71,7 @@ export const scheduledMethods: MethodFamily = {
       entry.user !== caller.userId ||
       entry.channel !== requiredParam(params, "channel")
     ) {
-      throw new SlackError("invalid_scheduled_message_id");
+      throw new SlackError({ code: "invalid_scheduled_message_id" });
     }
     state.workspace.scheduled.delete(id);
     return {};

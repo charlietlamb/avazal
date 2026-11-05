@@ -24,10 +24,10 @@ const reactionsAfter = (
   const existing = reactions.find((reaction) => reaction.name === input.name);
   const reacted = existing?.users.includes(input.user) ?? false;
   if (add && reacted) {
-    throw new SlackError("already_reacted");
+    throw new SlackError({ code: "already_reacted" });
   }
   if (!(add || reacted)) {
-    throw new SlackError("no_reaction");
+    throw new SlackError({ code: "no_reaction" });
   }
   if (existing === undefined) {
     return [...reactions, { name: input.name, users: [input.user], count: 1 }];

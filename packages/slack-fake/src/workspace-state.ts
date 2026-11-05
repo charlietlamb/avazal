@@ -1,5 +1,6 @@
 import type { FakeAgentInput, FakeAppMention } from "./agents";
 import { SlackError } from "./params";
+import type { SurfaceState } from "./surfaces";
 
 export type JsonObject = Readonly<Record<string, unknown>>;
 
@@ -130,6 +131,7 @@ export interface WorkspaceState {
   readonly presence: Map<string, FakePresence>;
   readonly scheduled: Map<string, FakeScheduled>;
   sequence: number;
+  readonly surfaces: SurfaceState;
   readonly team: FakeTeam;
   readonly tokens: Map<string, FakeToken>;
   readonly usergroups: Map<string, FakeUsergroup>;
@@ -146,6 +148,12 @@ export const makeWorkspaceState = (team: FakeTeam): WorkspaceState => ({
   scheduled: new Map(),
   sequence: 0,
   presence: new Map(),
+  surfaces: {
+    bookmarks: new Map(),
+    canvases: new Map(),
+    lists: new Map(),
+    listsAllowed: true,
+  },
   team,
   tokens: new Map(),
   usergroups: new Map(),
@@ -184,7 +192,7 @@ export const tsMicros = (ts: string) => {
 export const conversationOf = (workspace: WorkspaceState, id: string) => {
   const conversation = workspace.conversations.get(id);
   if (conversation === undefined) {
-    throw new SlackError("channel_not_found");
+    throw new SlackError({ code: "channel_not_found" });
   }
   return conversation;
 };
@@ -199,7 +207,7 @@ export const visibleConversation = (
 ) => {
   const conversation = conversationOf(workspace, id);
   if (!(isPublic(conversation) || conversation.members.has(userId))) {
-    throw new SlackError("channel_not_found");
+    throw new SlackError({ code: "channel_not_found" });
   }
   return conversation;
 };
@@ -211,7 +219,7 @@ export const joinedConversation = (
 ) => {
   const conversation = visibleConversation(workspace, id, userId);
   if (!conversation.members.has(userId)) {
-    throw new SlackError("not_in_channel");
+    throw new SlackError({ code: "not_in_channel" });
   }
   return conversation;
 };
