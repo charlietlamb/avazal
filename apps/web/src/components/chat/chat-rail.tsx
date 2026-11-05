@@ -9,8 +9,9 @@ import { isPaused } from "@/components/chat/status/dnd-durations";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
-import { AppRail, type RailUnread } from "@/components/shell/app-rail";
+import { AppRail } from "@/components/shell/app-rail";
 import { RailAvatar } from "@/components/shell/rail-avatar";
+import type { RailUnread } from "@/components/shell/rail-spaces";
 
 export function ChatRail({
   loading,

@@ -19,8 +19,6 @@ import { RailTooltip } from "@/components/shell/rail-tooltip";
 import { useCommandHeld } from "@/lib/use-command-held";
 import { useToggleTheme } from "@/lib/use-toggle-theme";
 
-export type { RailSpace, RailUnread } from "@/components/shell/rail-spaces";
-
 export function AppRail({
   account,
   active,
