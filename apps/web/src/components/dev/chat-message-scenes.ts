@@ -81,7 +81,7 @@ export const PREVIEW_ACTIONS: MessageActions = {
     showChatNotice(`dev-text:${message.id}`, "Text copied"),
   edit: () => Promise.resolve(),
   forward: () => Promise.resolve(),
-  markRead: noop,
+  markRead: () => Promise.resolve(true),
   markUnread: noop,
   openInProvider: noop,
   pin: noop,

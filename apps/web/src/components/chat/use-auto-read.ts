@@ -44,12 +44,16 @@ export function useAutoRead({
     (threadRootId === null
       ? !readsThrough(cursor, newest)
       : !sentThreadReads.has(key));
-  const send = useEffectEvent((messageId: ExternalId) => {
+  const send = useEffectEvent(async (messageId: ExternalId) => {
     attempted.current = key;
-    if (threadRootId !== null) {
+    const read = await value?.actions.markRead({
+      conversationId,
+      messageId,
+      threadRootId,
+    });
+    if (read === true && threadRootId !== null) {
       sentThreadReads.add(key);
     }
-    value?.actions.markRead({ conversationId, messageId, threadRootId });
   });
 
   useEffect(() => {

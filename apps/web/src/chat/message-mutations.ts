@@ -63,7 +63,7 @@ export interface MessageActions {
     target: ConversationId,
     note: RichText | null
   ) => Promise<unknown>;
-  readonly markRead: (target: ReadTarget) => void;
+  readonly markRead: (target: ReadTarget) => Promise<boolean>;
   readonly markUnread: (message: ChatMessage) => void;
   readonly openInProvider: (message: ChatMessage) => void;
   readonly pin: (message: ChatMessage, pinned: boolean) => void;
@@ -269,23 +269,28 @@ export function useMessageMutations(
     });
   };
 
+  const sendRead = (vars: ReadVars) =>
+    read.mutateAsync(vars).then(
+      () => true,
+      () => false
+    );
+
   const markReadTo = ({
     conversationId,
     messageId,
     threadRootId,
   }: ReadTarget) => {
     if (threadRootId !== null) {
-      read.mutate({
+      return sendRead({
         body: { conversationId, messageId, threadRootId, unread: false },
         cursor: null,
         unread: 0,
       });
-      return;
     }
     const message = queryClient
       .getQueryData<MessagePage>(messagesKey(conversationId))
       ?.messages.find((entry) => entry.id === messageId);
-    read.mutate({
+    return sendRead({
       body: { conversationId, messageId, unread: false },
       cursor:
         message === undefined
