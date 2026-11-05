@@ -4,8 +4,8 @@ import { chatLater, chatMembership, chatMessage } from "@avazal/db/schema";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
+  toConversationId,
+  toExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type {
@@ -18,7 +18,7 @@ import type {
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { messageKey } from "../domain/message-key";
 import { hydrateMessages, membersOf } from "./hydrate";
 import { keyed } from "./keyed";
@@ -27,9 +27,6 @@ import type { Db } from "./tx";
 import { viewerIn, viewerOf } from "./viewer";
 
 type LaterRow = typeof chatLater.$inferSelect;
-
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toExternalId = Schema.decodeSync(ExternalId);
 
 const heldInMembership = and(
   heldBy(chatLater.accountId),

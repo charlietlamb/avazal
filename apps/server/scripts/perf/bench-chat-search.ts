@@ -17,20 +17,19 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import {
-  ChatAccountId,
-  ConversationId,
+  type ConversationId,
   ExternalId,
+  toAccountId,
+  toConversationId,
 } from "@avazal/schema/chat-ids";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { adminQuery } from "@avazal/testing/test-database";
 import { BunRuntime } from "@effect/platform-bun";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Console, Duration, Effect, Layer, Redacted, Schema } from "effect";
+import { Console, Duration, Effect, Layer, Redacted } from "effect";
 import { percentile } from "./percentile";
 
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const MESSAGES = Number(process.env.BENCH_MESSAGES ?? 200_000);
 const QUERIES = Number(process.env.BENCH_QUERIES ?? 300);
 const BATCH = 500;

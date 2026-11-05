@@ -9,18 +9,17 @@ import {
   chatUsergroup,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { type ChatWorkspaceId, toWorkspaceId } from "@avazal/schema/chat-ids";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { type Envelope, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq } from "drizzle-orm";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect } from "effect";
 import { ChatIngest } from "../src/services/ingest";
 import { connect, drainJobs, harness, signed } from "./harness";
 
 const { alice, bob, general } = DEFAULT_WORKSPACE;
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const LAUNCH = "C0LAUNCH";
 
 const connected = (slug: string) =>

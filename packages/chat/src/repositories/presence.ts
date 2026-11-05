@@ -1,6 +1,10 @@
 import { chatMember, chatPresence } from "@avazal/db/schema";
 import { type Presence, PresenceState } from "@avazal/schema/chat";
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import {
+  type ChatWorkspaceId,
+  type ExternalId,
+  toExternalId,
+} from "@avazal/schema/chat-ids";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Option, Schema } from "effect";
 import { AVAZAL_FRESH_MS, mergePresence } from "../domain/presence-merge";
@@ -22,7 +26,6 @@ export interface PresenceScope {
 type PresenceRow = typeof chatPresence.$inferSelect;
 
 const toPresenceState = Schema.decodeUnknownOption(PresenceState);
-const toExternalId = Schema.decodeSync(ExternalId);
 const encodeNotice = Schema.encodeSync(RealtimeNotice);
 
 const before = (now: Date, millis: number) => new Date(now.getTime() - millis);

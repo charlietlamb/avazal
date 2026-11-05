@@ -3,8 +3,8 @@ import { Database } from "@avazal/db/client";
 import { chatDraft, chatMembership } from "@avazal/db/schema";
 import {
   type ChatWorkspaceId,
-  ConversationId,
   ExternalId,
+  toConversationId,
 } from "@avazal/schema/chat-ids";
 import { isBlankRichText } from "@avazal/schema/chat-rich-text";
 import type {
@@ -20,7 +20,6 @@ import { heldBy } from "./membership";
 import { Drafts } from "./sealed-tables";
 import { viewerIn, viewerOf } from "./viewer";
 
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toRootId = Schema.decodeSync(Schema.NullOr(ExternalId));
 
 export interface ChatDraftsShape {

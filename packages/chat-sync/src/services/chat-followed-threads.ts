@@ -6,14 +6,13 @@ import type {
   FollowedThreadsImported,
   FollowedThreadsSnapshot,
 } from "@avazal/schema/chat-followed-threads";
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import { type ChatWorkspaceId, toExternalId } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { ChatJobs } from "./chat-jobs";
 import { snapshotScopeIn } from "./snapshot-scope";
 import { WriteContext, type WriteError } from "./write-context";
 
-const toExternalId = Schema.decodeSync(ExternalId);
 const keyOf = (thread: { conversationId: string; rootId: string }) =>
   `${thread.conversationId}:${thread.rootId}`;
 

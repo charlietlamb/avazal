@@ -12,8 +12,9 @@ import {
   type ChatAccountId,
   type ChatProviderId,
   ChatWorkspaceId,
-  ConversationId,
+  type ConversationId,
   type ExternalId,
+  toConversationId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { Member, Session } from "@avazal/schema/principal";
@@ -28,7 +29,6 @@ import {
   viewerOf,
 } from "./viewer";
 
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toWorkspaceId = Schema.decodeUnknownOption(ChatWorkspaceId);
 
 export interface ChatLookupsShape {

@@ -2,18 +2,19 @@ import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatOrg } from "@avazal/db/schema";
 import type { ChatOrg } from "@avazal/schema/chat";
 import type { ConversationDetail } from "@avazal/schema/chat-api";
-import { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import {
+  type ChatWorkspaceId,
+  toExternalId,
+  toWorkspaceId,
+} from "@avazal/schema/chat-ids";
 import { eq } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { findMember, memberCount } from "./directory";
 import { titleGroup } from "./group-titles";
 import { conversationFromRow } from "./rows";
 import { ChatConversations, ChatOrgs } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { ConversationViewer } from "./viewer";
-
-const toExternalId = Schema.decodeSync(ExternalId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 export const conversationDetail = (
   db: Db,

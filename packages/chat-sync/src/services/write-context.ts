@@ -12,9 +12,11 @@ import { operationsOf } from "@avazal/chat/operation-availability";
 import type { ConversationViewer, Viewer } from "@avazal/chat/viewer";
 import type { ChatCapabilities, ConversationKind } from "@avazal/schema/chat";
 import {
-  ChatWorkspaceId,
+  type ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  type ExternalId,
+  toExternalId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { ChatOperation } from "@avazal/schema/chat-operations";
 import type { Session } from "@avazal/schema/principal";
@@ -28,9 +30,6 @@ export class WriteNotFound extends Schema.TaggedError<WriteNotFound>()(
 ) {}
 
 export type WriteError = WriteNotFound | Rejected;
-
-const toExternalId = Schema.decodeSync(ExternalId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 export interface Writer {
   readonly capabilities: ChatCapabilities;

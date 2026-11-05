@@ -12,8 +12,8 @@ import type { Member } from "@avazal/schema/chat";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
-  ConversationId,
   ExternalId,
+  toConversationId,
 } from "@avazal/schema/chat-ids";
 import type {
   Attachment,
@@ -38,7 +38,6 @@ import {
 import { ChatFiles, ChatMembers, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
 
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const toExternalIds = Schema.decodeSync(Schema.Array(ExternalId));
 
 const keyedMessages = (

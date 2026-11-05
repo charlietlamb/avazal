@@ -6,11 +6,13 @@ import {
   chatMessage,
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
-import { ChatAccountId, type ConversationId } from "@avazal/schema/chat-ids";
+import {
+  type ChatAccountId,
+  type ConversationId,
+  toAccountId,
+} from "@avazal/schema/chat-ids";
 import { and, between, eq, isNull, lt, or, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
-
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
+import { Context, Effect, Layer } from "effect";
 
 export interface ReconcileStoreShape {
   readonly storedTopLevel: (

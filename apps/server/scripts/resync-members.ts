@@ -4,13 +4,12 @@ import { DatabaseConfigLive } from "@avazal/db/config";
 import { chatMember, chatWorkspace } from "@avazal/db/schema";
 import { JobQueueLive } from "@avazal/jobs";
 import { SqsClientLive } from "@avazal/jobs/sqs-client";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { toWorkspaceId } from "@avazal/schema/chat-ids";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
-import { Console, Effect, Layer, Schema } from "effect";
+import { Console, Effect, Layer } from "effect";
 
 const apply = process.argv.includes("--apply");
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 const staleWorkspaces = Effect.flatMap(Database, (db) =>
   Effect.promise(() =>

@@ -5,18 +5,15 @@ import {
   chatMessage,
   chatMessageFile,
 } from "@avazal/db/schema";
-import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import { toConversationId, toExternalId } from "@avazal/schema/chat-ids";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { fileTextQuery } from "./file-text";
 import { heldBy } from "./membership";
 import { fileFromRow } from "./rows";
 import { ChatFiles } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
-
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toExternalId = Schema.decodeUnknownSync(ExternalId);
 
 export interface VisibleFileFilter {
   readonly conversationId?: string;

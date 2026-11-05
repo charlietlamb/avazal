@@ -7,12 +7,13 @@ import type {
   WorkspacePresences,
 } from "@avazal/schema/chat-api";
 import {
-  ChatWorkspaceId,
-  ConversationId,
+  type ChatWorkspaceId,
   type ExternalId,
+  toConversationId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import { Clock, Context, Effect, Layer, Match, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Match, Option } from "effect";
 import {
   anyDue,
   knownPeople,
@@ -30,9 +31,6 @@ import {
   viewerOfExternal,
 } from "../repositories/viewer";
 import type { ChatHintSignal } from "./chat-hints";
-
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export interface Heartbeat {
   readonly due: readonly ChatWorkspaceId[];

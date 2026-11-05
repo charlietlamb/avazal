@@ -5,19 +5,21 @@ import {
   chatMessage,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import {
+  type ChatWorkspaceId,
+  toConversationId,
+  toWorkspaceId,
+} from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
-import { Duration, Effect, Fiber, Schedule, Schema } from "effect";
+import { Duration, Effect, Fiber, Schedule } from "effect";
 import { ChatJobs } from "../src/services/chat-jobs";
 import { ChatSync } from "../src/services/chat-sync";
 import { connect, harness, runQueue, takeJobs } from "./harness";
 
 const { alice, bob, general } = DEFAULT_WORKSPACE;
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const LONG = "C0LONG";
 const LONG_MESSAGES = 160;
 

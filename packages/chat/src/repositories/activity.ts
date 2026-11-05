@@ -8,14 +8,14 @@ import {
   chatThreadState,
 } from "@avazal/db/schema";
 import type { ActivityKind, ActivityTab } from "@avazal/schema/chat-api";
-import { ExternalId } from "@avazal/schema/chat-ids";
+import { type ExternalId, toExternalId } from "@avazal/schema/chat-ids";
 import {
   activityDoneId,
   type DoneIndex,
   isActivityDone,
 } from "@avazal/schema/chat-saved";
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { messageKey } from "../domain/message-key";
 import { heldBy } from "./membership";
 import { showsInChannelSql } from "./message-visibility";
@@ -24,7 +24,6 @@ import type { Db } from "./tx";
 import type { Viewer } from "./viewer";
 
 const LIMIT = 50;
-const toExternalId = Schema.decodeSync(ExternalId);
 
 interface ActivityHit {
   readonly actorId: ExternalId | null;

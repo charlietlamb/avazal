@@ -5,16 +5,16 @@ import {
   chatThreadState,
 } from "@avazal/db/schema";
 import { makeBrandedId } from "@avazal/ids";
-import { ChatAccountId, ConversationId } from "@avazal/schema/chat-ids";
+import {
+  ConversationId,
+  toAccountId,
+  toConversationId,
+} from "@avazal/schema/chat-ids";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
-import { Schema } from "effect";
 import type { ChatChangeOf } from "../domain/changes";
 import { type ApplyContext, accountsOf } from "./apply-context";
 import { joinedMembership } from "./membership";
 import { ChatConversations } from "./sealed-tables";
-
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 
 export const upsertConversation = async (
   context: ApplyContext,

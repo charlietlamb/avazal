@@ -3,15 +3,13 @@ import type { ChatLink } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  toExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { type ChatLinkTarget, ChatProviders } from "../ports/chat-provider";
 import { capabilitiesOf, type WorkspaceRow } from "../repositories/rows";
 import { viewerIn, viewerOf } from "../repositories/viewer";
-
-const toExternalId = Schema.decodeSync(ExternalId);
 
 export interface ChatLinksShape {
   readonly conversation: (

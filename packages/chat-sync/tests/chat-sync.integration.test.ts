@@ -12,13 +12,13 @@ import {
   chatOperation,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import { toConversationId, toWorkspaceId } from "@avazal/schema/chat-ids";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { Clock, Duration, Effect, Exit, Option, Schema } from "effect";
+import { Clock, Duration, Effect, Exit, Option } from "effect";
 import {
   ingestPayloads,
   MAX_SEALED_PAYLOAD_BYTES,
@@ -38,8 +38,6 @@ import {
 } from "./harness";
 
 const { alice, bob, general, secret, dm } = DEFAULT_WORKSPACE;
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 const workspaceOf = (organizationId: string) =>
   Effect.gen(function* () {

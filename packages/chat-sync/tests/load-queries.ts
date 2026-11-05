@@ -10,14 +10,12 @@ import {
   chatReaction,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { type ChatWorkspaceId, toWorkspaceId } from "@avazal/schema/chat-ids";
 import type { SearchHas } from "@avazal/schema/chat-search-api";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, sql } from "drizzle-orm";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 import { CANARY } from "./load-scenarios";
-
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 export const workspaceOf = (organizationId: string) =>
   Effect.gen(function* () {

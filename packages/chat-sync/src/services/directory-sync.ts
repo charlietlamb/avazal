@@ -1,21 +1,11 @@
 import type { ChangePage } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
-import { ExternalId } from "@avazal/schema/chat-ids";
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Layer,
-  Option,
-  Order,
-  Schema,
-} from "effect";
+import { toExternalId } from "@avazal/schema/chat-ids";
+import { Array as Arr, Context, Effect, Layer, Option, Order } from "effect";
 import { type ConversationKinds, DirectoryStore } from "./directory-store";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import type { SyncAccount, SyncWorkspace } from "./sync-store";
-
-const toExternalId = Schema.decodeSync(ExternalId);
 
 export const ROSTER_CHUNK = 100;
 

@@ -13,16 +13,18 @@ import { tracedQuery } from "@avazal/db/traced-query";
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
 import type { MemberProfile, UsergroupPage } from "@avazal/schema/chat-api";
 import {
-  ChatAccountId,
-  ChatWorkspaceId,
+  type ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  type ExternalId,
+  toAccountId,
+  toExternalId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import type { Session as AuthSession } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import type { SearchPlan } from "../domain/search-plan";
 import { findMember, humanMemberCount } from "./directory";
 import { titleGroups } from "./group-titles";
@@ -49,10 +51,6 @@ import {
   type Viewer,
   viewerIn,
 } from "./viewer";
-
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toExternalId = Schema.decodeUnknownSync(ExternalId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 export interface ReachableConversation {
   readonly conversation: ConversationRow;

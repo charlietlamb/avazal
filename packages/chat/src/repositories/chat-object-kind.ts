@@ -11,9 +11,9 @@ import { tracedQuery } from "@avazal/db/traced-query";
 import { objectKind } from "@avazal/refs/object-kinds";
 import { ConversationKind } from "@avazal/schema/chat";
 import {
-  ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
+  toConversationId,
+  toExternalId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
@@ -28,9 +28,6 @@ import { keyed } from "./keyed";
 import { ChatConversations, ChatMembers } from "./sealed-tables";
 import { ownedBy } from "./viewer";
 
-const toExternalId = Schema.decodeSync(ExternalId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const toKind = Schema.decodeUnknownSync(ConversationKind);
 const traced = tracedQuery("ChatObjectKind");
 

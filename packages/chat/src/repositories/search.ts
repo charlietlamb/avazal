@@ -1,10 +1,10 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatConversation, chatMembership } from "@avazal/db/schema";
 import type { Conversation, Member } from "@avazal/schema/chat";
-import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import { toWorkspaceId } from "@avazal/schema/chat-ids";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import { and, eq, inArray } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { searchMembers } from "./directory";
 import { fileTextQuery } from "./file-text";
 import { titleGroups } from "./group-titles";
@@ -18,7 +18,6 @@ import { visibleFiles } from "./visible-files";
 
 const SIDE_LIMIT = 20;
 const FILE_CANDIDATES = 200;
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const CHANNEL_KINDS = ["channel", "private"];
 
 const visibleTo = (viewer: Viewer) => heldBy(viewer.accountId);

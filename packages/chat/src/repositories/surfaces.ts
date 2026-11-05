@@ -9,10 +9,12 @@ import {
 } from "@avazal/db/schema";
 import type { Member } from "@avazal/schema/chat";
 import {
-  ChatWorkspaceId,
+  type ChatWorkspaceId,
   type ConversationId,
   ConversationId as ConversationIdSchema,
-  ExternalId,
+  type ExternalId,
+  toExternalId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { SystemEvent } from "@avazal/schema/chat-message";
 import type {
@@ -44,8 +46,6 @@ const SENT_CAP = 100;
 const LIVE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const toConversationId = Schema.decodeUnknownSync(ConversationIdSchema);
-const toExternalId = Schema.decodeUnknownSync(ExternalId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 const workspaceOf = (viewer: Viewer) => toWorkspaceId(viewer.workspace.id);
 
 export interface FileQuery {

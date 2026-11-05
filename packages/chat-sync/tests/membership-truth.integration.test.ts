@@ -10,26 +10,25 @@ import {
 } from "@avazal/db/schema";
 import type { SharedState } from "@avazal/schema/chat";
 import {
-  ChatAccountId,
-  ChatWorkspaceId,
-  ConversationId,
+  type ChatAccountId,
+  type ChatWorkspaceId,
   ExternalId,
+  toAccountId,
+  toConversationId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { type Envelope, SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
-import { Clock, Effect, Fiber, Schema } from "effect";
+import { Clock, Effect, Fiber } from "effect";
 import { ChatSync } from "../src/services/chat-sync";
 import { ChatIngest } from "../src/services/ingest";
 import { connect, drainJobs, harness, signed } from "./harness";
 
 const { alice, bob, general } = DEFAULT_WORKSPACE;
 const PARTNER_TEAM = "T0PARTNER";
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 const deliver = (envelope: Envelope) =>
   Effect.gen(function* () {

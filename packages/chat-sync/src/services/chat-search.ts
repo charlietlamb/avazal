@@ -6,7 +6,11 @@ import {
   searchPlan,
   wantsProvider,
 } from "@avazal/chat/search-plan";
-import { type ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import {
+  type ConversationId,
+  type ExternalId,
+  toExternalId,
+} from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type {
   MessageHit,
@@ -15,7 +19,7 @@ import type {
   SearchParams,
 } from "@avazal/schema/chat-search-api";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Either, Layer, Option, Schema } from "effect";
+import { Context, Effect, Either, Layer, Option } from "effect";
 import { WriteContext, type WriteNotFound, type Writer } from "./write-context";
 
 export interface ChatSearchShape {
@@ -47,8 +51,6 @@ const skipped = (state: ProviderSearchState, reason: string) =>
     Effect.annotateLogs({ state, reason }),
     Effect.as(Either.left(state))
   );
-
-const toExternalId = Schema.decodeSync(ExternalId);
 
 const DIRECT_KINDS: ReadonlySet<string> = new Set(["dm", "group", "self"]);
 

@@ -15,18 +15,18 @@ import {
   type WorkspaceStatus,
 } from "@avazal/schema/chat";
 import {
-  ChatAccountId,
+  type ChatAccountId,
   type ChatProviderId,
-  ChatWorkspaceId,
-  ConversationId,
+  type ChatWorkspaceId,
+  type ConversationId,
   ExternalId,
+  toAccountId,
+  toConversationId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const decodeHistoryDays = Schema.decodeUnknownSync(StoredHistoryDays);
 const encodeHistoryDays = Schema.encodeSync(StoredHistoryDays);
 

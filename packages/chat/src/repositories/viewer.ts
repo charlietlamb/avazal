@@ -6,20 +6,18 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import {
-  ChatAccountId,
+  type ChatAccountId,
   type ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
+  type ConversationId,
+  type ExternalId,
+  toAccountId,
+  toConversationId,
+  toExternalId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { Schema } from "effect";
 import type { ConversationRow, WorkspaceRow } from "./rows";
 import type { Db } from "./tx";
-
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toExternalId = Schema.decodeSync(ExternalId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export interface Viewer {
   readonly accountId: ChatAccountId;

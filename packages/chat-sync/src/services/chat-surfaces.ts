@@ -14,7 +14,8 @@ import type { ChatCapabilities } from "@avazal/schema/chat";
 import {
   type ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  type ExternalId,
+  toExternalId,
 } from "@avazal/schema/chat-ids";
 import type {
   Bookmark,
@@ -35,15 +36,7 @@ import {
   type TaskValueUpdate,
   taskMemberIds,
 } from "@avazal/schema/tasks";
-import {
-  Context,
-  Duration,
-  Effect,
-  Either,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+import { Context, Duration, Effect, Either, Layer, Option } from "effect";
 import {
   type ConversationWriter,
   WriteContext,
@@ -58,8 +51,6 @@ type Surface<A> = Effect.Effect<A, WriteError>;
 type Stored<A> = Effect.Effect<A, WriteNotFound>;
 
 type Gated = "bookmarks" | "canvases" | "huddles" | "lists" | "pins";
-
-const toExternalId = Schema.decodeSync(ExternalId);
 
 export type SurfaceFileQuery = Omit<FileQuery, "conversationId">;
 

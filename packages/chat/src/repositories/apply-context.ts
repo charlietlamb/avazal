@@ -2,18 +2,17 @@ import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatAccount, chatConversation } from "@avazal/db/schema";
 import type { ChatFeedEvent } from "@avazal/schema/chat";
 import {
-  ChatAccountId,
+  type ChatAccountId,
   type ChatWorkspaceId,
-  ConversationId,
+  type ConversationId,
   type ExternalId,
+  toAccountId,
+  toConversationId,
 } from "@avazal/schema/chat-ids";
 import { and, eq, inArray } from "drizzle-orm";
-import { type Effect, Schema } from "effect";
+import type { Effect } from "effect";
 import { type ChatChange, conversationRefs } from "../domain/changes";
 import type { Tx } from "./tx";
-
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 
 export interface ApplyContext {
   readonly accountsByMember: ReadonlyMap<string, readonly ChatAccountId[]>;

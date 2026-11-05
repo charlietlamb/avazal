@@ -14,9 +14,11 @@ import type {
   UpdateConversationRequest,
 } from "@avazal/schema/chat-channels-api";
 import {
-  ChatWorkspaceId,
+  type ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  type ExternalId,
+  toExternalId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
@@ -32,8 +34,6 @@ import {
 } from "./write-context";
 
 const DIRECTORY_PAGES = 5;
-const toExternalId = Schema.decodeSync(ExternalId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 type Write<A> = Effect.Effect<A, WriteError>;
 

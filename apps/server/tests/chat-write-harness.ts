@@ -11,12 +11,16 @@ import {
   user,
 } from "@avazal/db/schema";
 import type { ImportMode } from "@avazal/schema/chat";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import {
+  type ChatWorkspaceId,
+  toConversationId,
+  toWorkspaceId,
+} from "@avazal/schema/chat-ids";
 import { SlackFake } from "@avazal/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/slack-fake/default-workspace";
 import type { Session } from "@avazal/testing/auth-session";
 import { eq } from "drizzle-orm";
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect } from "effect";
 import { makeFetch } from "../src/app";
 import { apiClient } from "./api-client";
 import {
@@ -25,9 +29,6 @@ import {
   TEST_APP_ID,
   TEST_BOT_USER,
 } from "./worker-harness";
-
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export const SLACK = DEFAULT_WORKSPACE;
 

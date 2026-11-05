@@ -16,13 +16,12 @@ import {
   type ChatProviderId,
   ChatWorkspaceId,
   type ExternalId,
+  toAccountId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import { and, eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { ChatWorkspaces } from "./sealed-tables";
-
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 
 export interface WorkspaceInput {
   readonly domain: string | null;

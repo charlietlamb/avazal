@@ -26,3 +26,8 @@ export const ConversationId = Schema.TemplateLiteral(
   Schema.String
 ).pipe(Schema.brand("ConversationId"));
 export type ConversationId = typeof ConversationId.Type;
+
+export const toExternalId = Schema.decodeUnknownSync(ExternalId);
+export const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
+export const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
+export const toConversationId = Schema.decodeUnknownSync(ConversationId);

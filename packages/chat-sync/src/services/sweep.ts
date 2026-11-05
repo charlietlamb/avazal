@@ -1,15 +1,12 @@
 import { ChatProviders } from "@avazal/chat/chat-provider";
 import type { ChatJob } from "@avazal/chat/jobs";
-import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { toConversationId, toWorkspaceId } from "@avazal/schema/chat-ids";
+import { Clock, Context, Effect, Layer } from "effect";
 import { ChatJobs } from "./chat-jobs";
 import { budgetKey, SweepStore } from "./sweep-store";
 
 const RECONCILE_LIMIT = 100;
 export const THROTTLED_RECONCILES_PER_WORKSPACE = 2;
-
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export interface SweepShape {
   readonly sweep: () => Effect.Effect<void>;

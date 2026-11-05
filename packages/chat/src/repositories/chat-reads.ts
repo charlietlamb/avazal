@@ -24,14 +24,17 @@ import type {
   WorkspaceConnection,
 } from "@avazal/schema/chat-api";
 import {
-  ChatAccountId,
-  ChatWorkspaceId,
+  type ChatAccountId,
+  type ChatWorkspaceId,
   type ConversationId,
-  ExternalId,
+  type ExternalId,
+  toAccountId,
+  toExternalId,
+  toWorkspaceId,
 } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { messageKey } from "../domain/message-key";
 import { operationsOf } from "../domain/operation-availability";
 import { newRepliesAfter } from "../domain/thread-unread";
@@ -78,9 +81,6 @@ import {
 
 const THREADS = 20;
 const THREAD_PREVIEW = 3;
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
-const toExternalId = Schema.decodeSync(ExternalId);
-const toWorkspaceId = Schema.decodeUnknownSync(ChatWorkspaceId);
 
 const readCursorOf = (
   viewer: ConversationViewer,

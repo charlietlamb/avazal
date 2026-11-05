@@ -2,8 +2,8 @@ import { Database } from "@avazal/db/client";
 import { chatActivityDone } from "@avazal/db/schema";
 import {
   type ChatWorkspaceId,
-  ConversationId,
-  ExternalId,
+  toConversationId,
+  toExternalId,
 } from "@avazal/schema/chat-ids";
 import type {
   ActivityDone,
@@ -12,13 +12,10 @@ import type {
 } from "@avazal/schema/chat-saved";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { viewerIn, viewerOf } from "./viewer";
 
 type DoneRow = typeof chatActivityDone.$inferSelect;
-
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
-const toExternalId = Schema.decodeSync(ExternalId);
 
 const doneFromRow = (row: DoneRow): ActivityDone => ({
   conversationId: toConversationId(row.conversationId),

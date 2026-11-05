@@ -9,16 +9,16 @@ import type { ImportMode } from "@avazal/schema/chat";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
-  ConversationId,
+  type ConversationId,
+  toConversationId,
 } from "@avazal/schema/chat-ids";
 import type {
   ChannelHistory,
   ImportSettings,
 } from "@avazal/schema/chat-import-settings";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 const PREVIEWABLE_KIND = "channel";
 
 const historyOf = (row: {

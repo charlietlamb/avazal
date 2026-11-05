@@ -1,6 +1,6 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatSidebarSection, chatSidebarSectionItem } from "@avazal/db/schema";
-import { type ChatAccountId, ConversationId } from "@avazal/schema/chat-ids";
+import { type ChatAccountId, toConversationId } from "@avazal/schema/chat-ids";
 import {
   DEFAULT_SECTIONS,
   type SidebarSection,
@@ -12,7 +12,6 @@ import { ChatSidebarSections } from "./sealed-tables";
 import type { Db, Tx } from "./tx";
 
 const toSectionId = Schema.decodeUnknownSync(SidebarSectionId);
-const toConversationId = Schema.decodeUnknownSync(ConversationId);
 
 export const sidebarSectionsOf = (
   db: Db | Tx,
