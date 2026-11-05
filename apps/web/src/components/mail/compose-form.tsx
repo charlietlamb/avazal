@@ -15,12 +15,10 @@ import { ReaderFooter } from "@/components/mail/reader-footer";
 import { ReaderFrame } from "@/components/mail/reader-frame";
 import { RecipientRow } from "@/components/mail/recipient-row";
 import { SendConfirmDialog } from "@/components/mail/send-confirm-dialog";
-import { RECIPIENT_ROWS, type RecipientRow as Row } from "@/mail/compose-send";
+import { RECIPIENT_LABELS, RECIPIENT_ROWS } from "@/mail/compose-send";
 import { footerHints } from "@/mail/reader-hints";
 import { showsFromPicker } from "@/mail/send-as";
 import { hasRecipient, useComposeForm } from "@/mail/use-compose-form";
-
-const ROW_LABELS: Record<Row, string> = { to: "To", cc: "Cc", bcc: "Bcc" };
 
 const COMPOSE_HINTS = footerHints({ kind: "compose" });
 
@@ -72,7 +70,7 @@ export function ComposeForm({
                     inputRef={(input) => {
                       compose.inputs.current[row] = input ?? undefined;
                     }}
-                    label={ROW_LABELS[row]}
+                    label={RECIPIENT_LABELS[row]}
                     onRecipients={recipients.handleChange}
                     onTyped={typed.handleChange}
                     recipients={recipients.state.value}

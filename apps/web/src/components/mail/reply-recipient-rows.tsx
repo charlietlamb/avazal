@@ -1,11 +1,9 @@
 import { RecipientRow } from "@/components/mail/recipient-row";
+import { RECIPIENT_LABELS } from "@/mail/compose-send";
 import {
   REPLY_ROWS,
   type ReplyRecipientsField,
-  type ReplyRow,
 } from "@/mail/use-reply-recipients";
-
-const ROW_LABELS: Record<ReplyRow, string> = { to: "To", cc: "Cc" };
 
 export function ReplyRecipientRows({
   recipients,
@@ -22,7 +20,7 @@ export function ReplyRecipientRows({
               inputRef={(input) => {
                 inputs.current[row] = input ?? undefined;
               }}
-              label={ROW_LABELS[row]}
+              label={RECIPIENT_LABELS[row]}
               onRecipients={list.handleChange}
               onTyped={typed.handleChange}
               recipients={list.state.value}

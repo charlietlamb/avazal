@@ -5,6 +5,12 @@ import type { ComposeInput } from "@/mail/compose-saver";
 export const RECIPIENT_ROWS = ["to", "cc", "bcc"] as const;
 export type RecipientRow = (typeof RECIPIENT_ROWS)[number];
 
+export const RECIPIENT_LABELS: Record<RecipientRow, string> = {
+  to: "To",
+  cc: "Cc",
+  bcc: "Bcc",
+};
+
 export type TypedRecipients = Readonly<Record<RecipientRow, string>>;
 
 export const NO_TYPED: TypedRecipients = { to: "", cc: "", bcc: "" };
