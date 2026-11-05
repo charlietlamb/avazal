@@ -16,8 +16,8 @@ const warmDocuments = async () => {
 export const Route = createFileRoute("/_authed/files")({
   ssr: false,
   validateSearch: validateFilesSearch,
-  loader: ({ context }) => {
-    if (context.session === "signedIn") {
+  loader: ({ cause, context }) => {
+    if (context.session === "signedIn" && cause !== "stay") {
       warmDocuments().catch(() => undefined);
     }
   },
