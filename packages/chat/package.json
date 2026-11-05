@@ -55,14 +55,12 @@
     "@avazal/refs": "workspace:*",
     "@avazal/schema": "workspace:*",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:",
-    "pg": "catalog:"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@types/pg": "catalog:",
     "typescript": "catalog:"
   }
 }

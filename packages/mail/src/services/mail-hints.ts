@@ -1,19 +1,16 @@
-import { DatabaseConfig, listenUrl } from "@avazal/db/config";
+import { DatabaseConfig } from "@avazal/db/config";
+import { listenChannels } from "@avazal/db/listen";
 import type { Session } from "@avazal/schema/principal";
 import {
   Context,
-  Deferred,
   Effect,
   Layer,
   Option,
   PubSub,
-  Redacted,
   Runtime,
-  Schedule,
   type Scope,
   Stream,
 } from "effect";
-import { Client } from "pg";
 import { decodeHintPayload, type HintPayload } from "../domain/hint-payload";
 import { MAIL_EVENTS_CHANNEL } from "../repositories/events";
 
@@ -50,7 +47,6 @@ export const MailHintsLive = Layer.scoped(
     const config = yield* DatabaseConfig;
     const hub = yield* PubSub.sliding<Published>(HINT_BUFFER);
     const runtime = yield* Effect.runtime<never>();
-    const listening = yield* Deferred.make<void>();
     const publish = (payload: string | undefined) =>
       Runtime.runFork(runtime)(
         Option.match(decodeHintPayload(payload), {
@@ -62,39 +58,13 @@ export const MailHintsLive = Layer.scoped(
         })
       );
 
-    const listen = Effect.acquireRelease(
-      Effect.promise(async () => {
-        const client = new Client({
-          connectionString: Redacted.value(listenUrl(config.url)),
-        });
-        await client.connect();
-        client.on("notification", (message) => publish(message.payload));
-        await client.query(`LISTEN ${MAIL_EVENTS_CHANNEL}`);
-        return client;
-      }),
-      (client) => Effect.promise(() => client.end()).pipe(Effect.ignore)
-    ).pipe(
-      Effect.tap(() =>
-        Effect.flatMap(Deferred.succeed(listening, undefined), (first) =>
-          first ? Effect.void : PubSub.publish(hub, RESYNC)
-        )
-      ),
-      Effect.flatMap((client) =>
-        Effect.async<never, Error>((resume) => {
-          client.on("error", (error) => resume(Effect.fail(error)));
-          client.on("end", () => resume(Effect.fail(new Error("ended"))));
-        })
-      ),
-      Effect.scoped
-    );
-
-    yield* Effect.forkScoped(
-      listen.pipe(
-        Effect.tapError(() => Effect.logWarning("mail hint listener lost")),
-        Effect.retry(Schedule.spaced("1 second"))
-      )
-    );
-    yield* Deferred.await(listening);
+    yield* listenChannels({
+      url: config.url,
+      channels: [MAIL_EVENTS_CHANNEL],
+      label: "mail hint",
+      onNotification: (_channel, payload) => publish(payload),
+      onReconnect: PubSub.publish(hub, RESYNC),
+    });
 
     return MailHints.of({
       subscribe: (viewer) =>

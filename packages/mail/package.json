@@ -79,8 +79,7 @@
     "@avazal/schema": "workspace:*",
     "@aws-sdk/client-s3": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:",
-    "pg": "catalog:"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@avazal/billing": "workspace:*",
@@ -89,7 +88,6 @@
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@types/pg": "catalog:",
     "typescript": "catalog:"
   }
 }

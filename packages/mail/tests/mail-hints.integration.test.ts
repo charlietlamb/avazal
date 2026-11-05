@@ -1,11 +1,13 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { DatabaseConfig } from "@avazal/db/config";
 import { mailAccount } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { seedMember, seedOrganization } from "@avazal/testing/fixtures";
+import { refusingProxy } from "@avazal/testing/refusing-proxy";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { sql } from "drizzle-orm";
-import { Chunk, Effect, Fiber, Layer, Stream } from "effect";
+import { Chunk, Context, Effect, Fiber, Layer, Redacted, Stream } from "effect";
 import type { MailAccountId } from "../src/domain/account";
 import {
   appendEvents,
@@ -37,6 +39,13 @@ const dropListener = Effect.flatMap(Database, (db) =>
     )
   )
 );
+
+const hintsThrough = (url: string) =>
+  Layer.build(
+    MailHintsLive.pipe(
+      Layer.provide(Layer.succeed(DatabaseConfig, { url: Redacted.make(url) }))
+    )
+  ).pipe(Effect.map(Context.get(MailHints)));
 
 const seedAccount = (owner: { organizationId: string; userId: string }) =>
   Effect.flatMap(Database, (db) =>
@@ -147,5 +156,27 @@ it.live(Harness, 30_000)("MailHintsLive", (it) => {
           { _tag: "Resync" },
         ]);
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("starts once a refused first connect is retried", () =>
+    Effect.gen(function* () {
+      const config = yield* DatabaseConfig;
+      const proxy = yield* refusingProxy(Redacted.value(config.url), 1);
+      const hints = yield* hintsThrough(proxy.url);
+      const stream = yield* hints.subscribe({
+        organizationId: "org_retry",
+        userId: "user_retry",
+      });
+      const received = yield* Effect.fork(
+        Stream.runCollect(Stream.take(stream, 1))
+      );
+
+      yield* notify("org_retry", "user_retry", 7);
+
+      expect(Chunk.toReadonlyArray(yield* Fiber.join(received))).toEqual([
+        { _tag: "Changed", accountId: "macc_hints", seq: 7 },
+      ]);
+      expect(proxy.refused()).toBe(1);
+    }).pipe(Effect.scoped)
   );
 });
