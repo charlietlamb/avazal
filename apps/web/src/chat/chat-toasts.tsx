@@ -1,7 +1,7 @@
 import { Kbd } from "@avazal/ui/components/kbd";
 import { Toast } from "@avazal/ui/components/toast";
 import { copyText } from "@avazal/ui/lib/copy-text";
-import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { dismissThen, panelToasts } from "@avazal/ui/lib/panel-toasts";
 import { ToastAlertIcon, ToastBellIcon } from "@/chat/toast-icons";
 import { CheckIcon, CloseIcon } from "@/components/mail/nav-icons";
 
@@ -26,10 +26,7 @@ export const showChatNotice = (id: string, title: string, detail = "") =>
       render: () => (
         <Toast.Body>
           <Toast.Icon render={<CheckIcon />} tone="muted" />
-          <Toast.Text>
-            <Toast.Title>{title}</Toast.Title>
-            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
-          </Toast.Text>
+          <Toast.Lines detail={detail} title={title} />
         </Toast.Body>
       ),
     },
@@ -49,19 +46,9 @@ export const showChatFailure = (
       render: () => (
         <Toast.Body variant="alert">
           <Toast.Icon render={<ToastAlertIcon />} tone="destructive" />
-          <Toast.Text>
-            <Toast.Title>{title}</Toast.Title>
-            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
-          </Toast.Text>
+          <Toast.Lines detail={detail} title={title} />
           {retry === undefined ? null : (
-            <Toast.Action
-              onClick={() => {
-                panelToasts.dismiss(id);
-                retry();
-              }}
-            >
-              Retry
-            </Toast.Action>
+            <Toast.Action onClick={dismissThen(id, retry)}>Retry</Toast.Action>
           )}
           <Toast.Dismiss onClick={() => panelToasts.dismiss(id)}>
             <CloseIcon />
@@ -85,16 +72,8 @@ export const showChatOffer = (
       render: () => (
         <Toast.Body>
           <Toast.Icon render={<ToastAlertIcon />} tone="muted" />
-          <Toast.Text>
-            <Toast.Title>{title}</Toast.Title>
-            <Toast.Detail>{detail}</Toast.Detail>
-          </Toast.Text>
-          <Toast.Action
-            onClick={() => {
-              panelToasts.dismiss(id);
-              offer.act();
-            }}
-          >
+          <Toast.Lines detail={detail} title={title} />
+          <Toast.Action onClick={dismissThen(id, offer.act)}>
             {offer.label}
           </Toast.Action>
           <Toast.Dismiss onClick={() => panelToasts.dismiss(id)}>
@@ -119,16 +98,8 @@ export const showChatReminder = (
       render: () => (
         <Toast.Body>
           <Toast.Icon render={<ToastBellIcon />} tone="ink" />
-          <Toast.Text>
-            <Toast.Title>{title}</Toast.Title>
-            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
-          </Toast.Text>
-          <Toast.Action
-            onClick={() => {
-              panelToasts.dismiss(id);
-              open();
-            }}
-          >
+          <Toast.Lines detail={detail} title={title} />
+          <Toast.Action onClick={dismissThen(id, open)}>
             Open
             <Kbd>↵</Kbd>
           </Toast.Action>

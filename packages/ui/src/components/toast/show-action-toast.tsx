@@ -28,10 +28,7 @@ export const showActionToast = ({
       render: () => (
         <Toast.Body>
           <Toast.Icon render={icon} tone="muted" />
-          <Toast.Text>
-            <Toast.Title>{title}</Toast.Title>
-            {detail === "" ? null : <Toast.Detail>{detail}</Toast.Detail>}
-          </Toast.Text>
+          <Toast.Lines detail={detail} title={title} />
           <Toast.Action onClick={onUndo}>
             {action}
             <Kbd>Z</Kbd>

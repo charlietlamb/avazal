@@ -58,6 +58,11 @@ export const panelToasts = createPanelToasts({
   show: notifyPanel,
 });
 
+export const dismissThen = (id: string, run: () => void) => () => {
+  panelToasts.dismiss(id);
+  run();
+};
+
 export const panelUndo = {
   available: () => panelToasts.latestUndo(Date.now()) !== undefined,
   run: () => panelToasts.latestUndo(Date.now())?.run(),
