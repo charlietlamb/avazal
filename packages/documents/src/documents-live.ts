@@ -14,15 +14,14 @@ import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
 import { type DraftMode, makeRevisionWrites } from "./revision-writes";
-import { DocumentSourceAccess } from "./source-access";
-import type { BindingRow } from "./sync-repository";
+import { sourceVisibility } from "./source-visibility";
 
 export const DocumentsLive = Layer.effect(
   Documents,
   Effect.gen(function* () {
     const db = yield* Database;
     const codec = yield* documentCodec;
-    const sourceAccess = yield* DocumentSourceAccess;
+    const visibility = yield* sourceVisibility;
     const repo = makeDocumentRepository(db);
     const writes = makeRevisionWrites(db);
     const history = yield* documentHistory;
@@ -82,22 +81,6 @@ export const DocumentsLive = Layer.effect(
         );
         return yield* readAs(member, input.id, source);
       }).pipe(Effect.withSpan("Documents.saveDraft"));
-    const visible = (member: Member, binding: BindingRow | undefined) =>
-      binding
-        ? sourceAccess.check(member, binding).pipe(
-            Effect.tapError((error) =>
-              error._tag === "DocumentNotFound"
-                ? Effect.void
-                : Effect.logWarning("Connected document hidden from list").pipe(
-                    Effect.annotateLogs({
-                      documentId: binding.documentId,
-                      reason: error._tag,
-                    })
-                  )
-            ),
-            Effect.match({ onFailure: () => false, onSuccess: () => true })
-          )
-        : Effect.succeed(true);
     const list = (member: Member) =>
       Effect.gen(function* () {
         const [rows, bindings] = yield* Effect.all(
@@ -107,20 +90,17 @@ export const DocumentsLive = Layer.effect(
           ],
           { concurrency: 2 }
         );
-        const byDocument = new Map(
-          bindings.map((binding) => [binding.documentId, binding])
+        const bound = new Set(bindings.map((binding) => binding.documentId));
+        const shown = new Set(
+          (yield* visibility.visible(member, bindings)).map(
+            (binding) => binding.documentId
+          )
         );
-        const nodes = yield* Effect.forEach(
-          rows,
-          (row) =>
-            Effect.flatMap(visible(member, byDocument.get(row.id)), (shown) =>
-              shown
-                ? Effect.map(codec.node(row), (node) => [node])
-                : Effect.succeed([])
-            ),
+        return yield* Effect.forEach(
+          rows.filter((row) => !bound.has(row.id) || shown.has(row.id)),
+          codec.node,
           { concurrency: 8 }
         );
-        return nodes.flat();
       }).pipe(Effect.withSpan("Documents.list"));
     return Documents.of({
       read,

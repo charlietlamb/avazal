@@ -1,12 +1,6 @@
-import { ownedBy } from "@avazal/chat/viewer";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
-import {
-  chatAccount,
-  chatMembership,
-  documentBinding,
-  fileNode,
-} from "@avazal/db/schema";
+import { documentBinding, fileNode } from "@avazal/db/schema";
 import { objectKind, summariesByRef } from "@avazal/refs/object-kinds";
 import { DocumentId } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
@@ -15,18 +9,10 @@ import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { slackFileUrl } from "@avazal/schema/refs/parsers/slack";
 import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";
-import {
-  and,
-  desc,
-  eq,
-  exists,
-  inArray,
-  isNull,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { sourceVisibility } from "../source-visibility";
+import { sourceSeenBy } from "./document-visibility";
 import { FileNodes } from "./sealed-registry";
 
 const isFileProvider = Schema.is(FileProvider);
@@ -34,34 +20,11 @@ const isFileProvider = Schema.is(FileProvider);
 export const makeDocumentObjectKind = Effect.gen(function* () {
   const db = yield* Database;
   const sealed = yield* SealedTables;
+  const visibility = yield* sourceVisibility;
 
   const canSee = (viewer: Member): SQL =>
-    or(
-      isNull(documentBinding.documentId),
-      exists(
-        db
-          .select({ id: chatAccount.id })
-          .from(chatAccount)
-          .leftJoin(
-            chatMembership,
-            and(
-              eq(chatMembership.accountId, chatAccount.id),
-              eq(chatMembership.conversationId, documentBinding.conversationId),
-              isNull(chatMembership.leftAt)
-            )
-          )
-          .where(
-            and(
-              ownedBy(viewer),
-              eq(chatAccount.workspaceId, documentBinding.workspaceId),
-              or(
-                isNull(documentBinding.conversationId),
-                sql`${chatMembership.conversationId} is not null`
-              )
-            )
-          )
-      )
-    ) ?? sql`false`;
+    or(isNull(documentBinding.documentId), sourceSeenBy(db, viewer)) ??
+    sql`false`;
 
   const visible = (viewer: Member, match: SQL) =>
     Effect.promise(() =>
@@ -70,9 +33,7 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
           id: fileNode.id,
           organizationId: fileNode.organizationId,
           name: fileNode.name,
-          provider: documentBinding.provider,
-          remoteWorkspaceId: documentBinding.remoteWorkspaceId,
-          remoteObjectId: documentBinding.remoteObjectId,
+          binding: documentBinding,
         })
         .from(fileNode)
         .leftJoin(
@@ -106,17 +67,27 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
 
   type Visible = Effect.Effect.Success<ReturnType<typeof visible>>[number];
 
+  const liveOnly = (viewer: Member, rows: readonly Visible[]) =>
+    Effect.filter(
+      rows,
+      ({ binding }) =>
+        binding === null
+          ? Effect.succeed(true)
+          : visibility.live(viewer, binding),
+      { concurrency: 8 }
+    );
+
   const summaryOf = (row: Visible): ObjectSummary => {
-    const { id } = row;
-    const source = isFileProvider(row.provider) ? row.provider : "avazal";
+    const { id, binding } = row;
+    const source = isFileProvider(binding?.provider)
+      ? binding.provider
+      : "avazal";
     return {
       _tag: "Document",
       id,
       url:
-        source === "slack" &&
-        row.remoteWorkspaceId !== null &&
-        row.remoteObjectId !== null
-          ? slackFileUrl(row.remoteWorkspaceId, row.remoteObjectId)
+        source === "slack" && binding !== null
+          ? slackFileUrl(binding.remoteWorkspaceId, binding.remoteObjectId)
           : objectUrl(id),
       title: row.name,
       source,
@@ -128,13 +99,14 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
     tags: ["RemoteFile"],
     search: (viewer, text, limit) =>
       visible(viewer, sql`true`).pipe(
-        Effect.map((rows) => {
+        Effect.flatMap((rows) => {
           const wanted = typeAheadQuery(text);
-          return rows
-            .filter(({ name }) => matchesTitle(wanted, name))
-            .slice(0, limit)
-            .map(({ id }) => id);
+          return liveOnly(
+            viewer,
+            rows.filter(({ name }) => matchesTitle(wanted, name))
+          );
         }),
+        Effect.map((rows) => rows.slice(0, limit).map(({ id }) => id)),
         Effect.withSpan("DocumentObjectKind.search")
       ),
     resolve: (viewer, refs) =>
@@ -153,13 +125,14 @@ export const makeDocumentObjectKind = Effect.gen(function* () {
           )
         ) ?? sql`false`
       ).pipe(
+        Effect.flatMap((rows) => liveOnly(viewer, rows)),
         Effect.map((documents) =>
           summariesByRef(refs, (ref) => {
             const row = documents.find((candidate) =>
               ref._tag === "Avazal"
                 ? candidate.id === ref.id
-                : candidate.provider === ref.provider &&
-                  candidate.remoteObjectId === ref.fileId
+                : candidate.binding?.provider === ref.provider &&
+                  candidate.binding.remoteObjectId === ref.fileId
             );
             return row && summaryOf(row);
           })

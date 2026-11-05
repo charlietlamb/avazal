@@ -16,7 +16,7 @@ import {
 import { databaseCall } from "./repositories/database-call";
 import { documentCodec } from "./repositories/document-codec";
 import { makeDocumentRepository } from "./repository";
-import { DocumentSourceAccess } from "./source-access";
+import { sourceVisibility } from "./source-visibility";
 import type { BindingRow } from "./sync-repository";
 
 const isChatWorkspaceId = Schema.is(ChatWorkspaceId);
@@ -34,7 +34,7 @@ export const sourceOf = (
 type DocumentSource = ReturnType<typeof sourceOf>;
 export const documentContent = Effect.gen(function* () {
   const db = yield* Database;
-  const access = yield* DocumentSourceAccess;
+  const visibility = yield* sourceVisibility;
   const content = yield* DocumentContentStore;
   const codec = yield* documentCodec;
   const repo = makeDocumentRepository(db);
@@ -42,7 +42,7 @@ export const documentContent = Effect.gen(function* () {
     databaseCall(() => repo.binding(member.organizationId, id)).pipe(
       Effect.flatMap((binding) =>
         binding
-          ? access
+          ? visibility
               .check(member, binding)
               .pipe(Effect.map((permission) => sourceOf(binding, permission)))
           : Effect.succeed(null)
