@@ -1,4 +1,4 @@
-import { cn } from "@avazal/ui/lib/utils";
+import { cn, SPIN } from "@avazal/ui/lib/utils";
 import {
   CheckCircleIcon,
   CircleIcon,
@@ -23,7 +23,10 @@ export function TaskStatus({ status }: { readonly status: AppTask["status"] }) {
         status === "error" && "text-warning"
       )}
     >
-      <Icon aria-hidden="true" className="size-3.5" />
+      <Icon
+        aria-hidden="true"
+        className={cn("size-3.5", status === "in_progress" && SPIN)}
+      />
       <span className="sr-only">{label}</span>
     </span>
   );

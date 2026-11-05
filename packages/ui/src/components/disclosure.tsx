@@ -8,7 +8,15 @@ export function DisclosurePanel({
   className,
   ...props
 }: ComponentProps<typeof Collapsible.Panel>) {
-  return <Collapsible.Panel className={cn("min-w-0", className)} {...props} />;
+  return (
+    <Collapsible.Panel
+      className={cn(
+        "h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 ease-emphasised data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
+        className
+      )}
+      {...props}
+    />
+  );
 }
 
 export function DisclosureTrigger({
