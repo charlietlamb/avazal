@@ -7,7 +7,7 @@ import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
 import { workspacePath } from "@/chat/chat-http";
 import { requestJson } from "@/lib/api";
-import { linkAcrossOrigins } from "@/lib/auth-client";
+import { linkAcrossOrigins } from "@/lib/auth-linking";
 import { operationRequest } from "./operation-request";
 
 const path = (id: ChatWorkspaceId) => `${workspacePath(id)}/connect-invites`;

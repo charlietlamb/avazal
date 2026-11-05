@@ -25,7 +25,7 @@ import {
   MenuThreadsGlyph,
 } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
-import type { ChatTab } from "@/tabs/tab-model";
+import type { ChatTab } from "@/tabs/tab-schema";
 
 type MenuGlyph = ComponentType<{ readonly className?: string }>;
 

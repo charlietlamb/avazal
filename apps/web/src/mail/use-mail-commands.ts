@@ -26,7 +26,7 @@ import { useDoneToast } from "@/mail/use-done-toast";
 import { useForwardMessage } from "@/mail/use-forward-message";
 import { useDraftEditor, useMailUiStore } from "@/mail/use-mail-ui";
 import { useReaderCommands } from "@/mail/use-reader-commands";
-import { stepTab } from "@/tabs/tab-model";
+import { stepTab } from "@/tabs/tab-list";
 import { forgetTab, openTabs, replaceTabOnOpen } from "@/tabs/tab-store";
 import { useOpenTab } from "@/tabs/use-open-tab";
 

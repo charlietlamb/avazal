@@ -1,5 +1,5 @@
 import { rememberClosed } from "@/tabs/closed-tabs";
-import type { OpenTab } from "@/tabs/tab-model";
+import type { OpenTab } from "@/tabs/tab-schema";
 import {
   closeTabsRightOf,
   forgetTab,

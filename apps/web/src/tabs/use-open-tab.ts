@@ -15,7 +15,7 @@ import {
   isChatHomeTab,
   isChatTab,
   type OpenTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 import { showBlankTab } from "@/tabs/tab-store";
 
 const chatRoute = (

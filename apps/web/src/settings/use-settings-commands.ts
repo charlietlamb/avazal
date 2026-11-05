@@ -8,7 +8,7 @@ import type { CommandId } from "@/mail/keymap";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { SCHEDULED_VIEW } from "@/mail/mail-view";
 import { useMailUiDispatch } from "@/mail/use-mail-ui";
-import { stepTab } from "@/tabs/tab-model";
+import { stepTab } from "@/tabs/tab-list";
 import { openTabs } from "@/tabs/tab-store";
 import { useOpenTab } from "@/tabs/use-open-tab";
 

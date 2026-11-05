@@ -7,7 +7,7 @@ import {
 } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
 import { ContactAvatar } from "@/contacts/contact-avatar";
-import { isChatTab } from "@/tabs/tab-model";
+import { isChatTab } from "@/tabs/tab-schema";
 
 export function RecentPlaceIcon({ place }: { readonly place: RecentPlace }) {
   if (!isChatTab(place)) {

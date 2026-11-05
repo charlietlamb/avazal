@@ -5,11 +5,8 @@ import { createAuthClient } from "better-auth/react";
 import { Schema } from "effect";
 import { toAppError } from "@/errors/app-error";
 import { toastAppError } from "@/errors/show-error-toast";
-import {
-  GMAIL_PROVIDER_ID,
-  GOOGLE_CAPABILITIES,
-  unwrap,
-} from "@/lib/auth-client";
+import { GMAIL_PROVIDER_ID, GOOGLE_CAPABILITIES } from "@/lib/auth-linking";
+import { unwrap } from "@/lib/auth-result";
 import { desktopScheme } from "@/lib/desktop-scheme";
 
 export interface DesktopHandoff {

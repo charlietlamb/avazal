@@ -9,7 +9,7 @@ import {
 import { Window } from "happy-dom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import type { ThreadTab } from "@/tabs/tab-model";
+import type { ThreadTab } from "@/tabs/tab-schema";
 import {
   afterNavigate,
   beforeNavigate,

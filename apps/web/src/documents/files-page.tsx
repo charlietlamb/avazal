@@ -12,7 +12,7 @@ import { FilesScreen } from "@/documents/files-screen";
 import { OpenDocument } from "@/documents/open-document";
 import type { FileDialog } from "@/documents/use-file-properties";
 import { useFilesTab } from "@/documents/use-files-tab";
-import { useSessionUser } from "@/lib/auth-client";
+import { useSessionUser } from "@/lib/auth-session-actions";
 
 export function FilesPage({
   id,

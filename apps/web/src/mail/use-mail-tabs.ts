@@ -5,7 +5,7 @@ import {
   MAIL_HOME_TAB,
   type Section,
   sectionTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 import { openInNewTab, rememberTab } from "@/tabs/tab-store";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
 

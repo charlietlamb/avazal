@@ -20,7 +20,7 @@ import { WorkspaceSwitcher } from "@/components/shell/workspace-switcher";
 import { startSignOut } from "@/errors/show-error-toast";
 import { useDeviceAccounts } from "@/lib/use-device-accounts";
 import { keysFor } from "@/mail/keymap";
-import { isSettingsTab, settingsTab } from "@/tabs/tab-model";
+import { isSettingsTab, settingsTab } from "@/tabs/tab-schema";
 import { openTabs } from "@/tabs/tab-store";
 import { useOpenTab } from "@/tabs/use-open-tab";
 

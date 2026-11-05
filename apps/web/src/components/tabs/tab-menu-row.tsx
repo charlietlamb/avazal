@@ -4,7 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon, CloseIcon } from "@/components/icons/app-icons";
 import { TabIndicatorMark } from "@/components/tabs/tab-indicator-mark";
 import { INDICATOR_TONE } from "@/components/tabs/tab-styles";
-import type { TabView } from "@/components/tabs/tab-view";
+import type { TabView } from "@/components/tabs/tab-views";
 
 export function TabMenuRow({
   active,

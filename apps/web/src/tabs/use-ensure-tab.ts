@@ -1,5 +1,5 @@
 import { useEffectEvent, useLayoutEffect } from "react";
-import type { OpenTab } from "@/tabs/tab-model";
+import type { OpenTab } from "@/tabs/tab-schema";
 import {
   ensureTab,
   rememberOpenTab,

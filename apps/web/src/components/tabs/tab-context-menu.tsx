@@ -10,8 +10,8 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import type { ReactNode } from "react";
 import { copyOrLog } from "@/chat/chat-toasts";
-import type { TabView } from "@/components/tabs/tab-view";
-import type { OpenTab } from "@/tabs/tab-model";
+import type { TabView } from "@/components/tabs/tab-views";
+import type { OpenTab } from "@/tabs/tab-schema";
 import { useOpenTabs } from "@/tabs/tab-store";
 import type { TabActions } from "@/tabs/use-tab-actions";
 import { useTabHref } from "@/tabs/use-tab-href";

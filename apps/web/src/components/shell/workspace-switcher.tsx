@@ -7,7 +7,8 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { CheckIcon } from "@phosphor-icons/react";
 import { OrganizationLogo } from "@/components/shell/organization-logo";
-import { authClient, switchWorkspace } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
+import { switchWorkspace } from "@/lib/auth-session-actions";
 
 const switchTo = (organizationId: string) =>
   switchWorkspace(organizationId).catch((error: unknown) =>

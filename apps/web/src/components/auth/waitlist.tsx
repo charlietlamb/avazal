@@ -2,7 +2,7 @@ import { Button } from "@avazal/ui/components/button";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { signOut, useSessionUser } from "@/lib/auth-client";
+import { signOut, useSessionUser } from "@/lib/auth-session-actions";
 
 export function Waitlist() {
   const router = useRouter();

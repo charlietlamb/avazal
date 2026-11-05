@@ -1,0 +1,62 @@
+import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
+import { wipeDeviceCache } from "@/data/device-cache/open-device-cache";
+import { forgetUser } from "@/data/device-cache/remembered-user";
+import { authClient, currentPath } from "@/lib/auth-client";
+import { unwrap } from "@/lib/auth-result";
+import { desktop } from "@/lib/desktop";
+import { signOutAccount } from "@/lib/device-accounts";
+
+const { signIn } = authClient;
+
+export const signInWithGoogle = (callbackURL = currentPath()) =>
+  desktop
+    ? desktop.invoke("signIn", "signIn")
+    : unwrap(
+        signIn.social({
+          provider: "google",
+          callbackURL,
+          errorCallbackURL: SIGN_IN_RESULT_PATH,
+        })
+      );
+
+export const addAccount = () =>
+  desktop ? desktop.invoke("signIn", "addAccount") : signInWithGoogle("/");
+
+export const listDeviceSessions = () =>
+  unwrap(authClient.multiSession.listDeviceSessions());
+
+const forgetDevice = () => {
+  forgetUser();
+  return wipeDeviceCache();
+};
+
+export const switchAccount = async (sessionToken: string) => {
+  await unwrap(authClient.multiSession.setActive({ sessionToken }));
+  forgetUser();
+  window.location.assign("/");
+};
+
+export const switchWorkspace = async (organizationId: string) => {
+  await unwrap(authClient.organization.setActive({ organizationId }));
+  window.location.assign("/");
+};
+
+export const signOut = async (returnTo = "/") => {
+  await signOutAccount({
+    current: () => unwrap(authClient.getSession()),
+    listed: listDeviceSessions,
+    revoke: (sessionToken) =>
+      unwrap(authClient.multiSession.revoke({ sessionToken })),
+    signOutDevice: () => unwrap(authClient.signOut()),
+  });
+  await forgetDevice();
+  window.location.assign(returnTo);
+};
+
+export const signOutAll = async () => {
+  await unwrap(authClient.signOut());
+  await forgetDevice();
+  window.location.assign("/");
+};
+
+export const useSessionUser = () => authClient.useSession().data?.user ?? null;

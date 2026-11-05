@@ -8,7 +8,7 @@ import {
   SectionTab,
   SettingsTab,
   ThreadTab,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 
 export const MAX_RECENT_PLACES = 8;
 

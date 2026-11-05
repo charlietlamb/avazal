@@ -1,6 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { ChatTab, ChatTabGlyph } from "@/tabs/tab-model";
+import type { ChatTab, ChatTabGlyph } from "@/tabs/tab-schema";
 
 const GLYPHS: Readonly<Record<Conversation["kind"], ChatTabGlyph>> = {
   channel: "channel",

@@ -43,7 +43,7 @@ import { useDesktopAttention } from "@/lib/use-desktop-attention";
 import { inboxUnread } from "@/mail/inbox-unread";
 import { schedulingPreferencesQuery } from "@/settings/settings-queries";
 import { useCalendarGrant } from "@/settings/use-calendar-grant";
-import { sectionTab } from "@/tabs/tab-model";
+import { sectionTab } from "@/tabs/tab-schema";
 import { useChatRailUnread } from "@/tabs/use-chat-rail-unread";
 import { useEnsureTab } from "@/tabs/use-ensure-tab";
 

@@ -4,7 +4,7 @@ import { type ChatCommandId, chatCommandView } from "@/chat/chat-commands";
 import { patchChatSearch } from "@/chat/chat-search-patches";
 import type { ChatView } from "@/chat/chat-view";
 import { openNewMessage } from "@/chat/new-message-dialog";
-import { CHAT_HOME_TAB } from "@/tabs/tab-model";
+import { CHAT_HOME_TAB } from "@/tabs/tab-schema";
 
 export interface ChatCommandRunner {
   readonly run: (id: ChatCommandId) => boolean;

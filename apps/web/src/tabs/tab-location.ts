@@ -2,6 +2,7 @@ import { linkOptions } from "@tanstack/react-router";
 import { type MailTarget, patchSearch } from "@/mail/mail-navigation";
 import { sectionTarget } from "@/mail/section-tabs";
 import { settingsEntry } from "@/settings/settings-sections";
+import { tabGroup } from "@/tabs/tab-group";
 import {
   type ChatTab,
   type DocumentTab,
@@ -13,8 +14,7 @@ import {
   isSettingsTab,
   type OpenTab,
   type SettingsTab,
-  tabGroup,
-} from "@/tabs/tab-model";
+} from "@/tabs/tab-schema";
 
 const INBOX: MailTarget = { tab: "all" };
 
