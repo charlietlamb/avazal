@@ -2,7 +2,7 @@ import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useEffectEvent, useLayoutEffect, useState } from "react";
 import type { StreamItem } from "@/chat/stream-items";
 import { useMessageActions } from "@/components/chat/message-actions-context";
-import { useEscapeToMarkRead } from "@/components/chat/use-chat-keymap";
+import { useEscapeToMarkRead } from "@/components/chat/use-escape-to-mark-read";
 import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 
 const unreadOf = (items: readonly StreamItem[]) => {

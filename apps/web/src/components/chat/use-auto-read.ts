@@ -2,8 +2,8 @@ import type { ReadCursor } from "@avazal/schema/chat";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { isPendingId } from "@/chat/composer/outbox";
 import { readsThrough } from "@/chat/message-cache";
+import { newestReadable } from "@/chat/newest-readable";
 import {
   useMessageActions,
   useMessageUi,
@@ -13,9 +13,6 @@ import { useWindowAttention } from "@/lib/window-attention";
 const READ_DELAY_MS = 600;
 
 const sentThreadReads = new Set<string>();
-
-export const newestReadable = (messages: readonly ChatMessage[]) =>
-  messages.findLast((message) => !isPendingId(message.id)) ?? null;
 
 export function useAutoRead({
   conversationId,

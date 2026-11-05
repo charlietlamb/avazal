@@ -9,18 +9,12 @@ import {
 } from "@/chat/chat-keymap";
 import { patchChatSearch } from "@/chat/chat-view";
 import type { MessageUiStore } from "@/chat/message-ui-store";
+import { newestReadable } from "@/chat/newest-readable";
+import { chatKeyBlocked } from "@/components/chat/chat-key-blocked";
 import {
   setOverlay,
   useMessageActions,
 } from "@/components/chat/message-actions-context";
-import { newestReadable } from "@/components/chat/use-auto-read";
-
-const BLOCKING =
-  'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';
-
-const blocked = (event: KeyboardEvent) =>
-  event.defaultPrevented ||
-  (event.target instanceof Element && event.target.closest(BLOCKING) !== null);
 
 export function useChatKeymap({
   conversation,
@@ -84,19 +78,6 @@ export function useChatKeymap({
       const command = chatCommand(event);
       return command !== null && value !== null && run(command, value.store);
     },
-    { ignore: blocked }
-  );
-}
-
-export function useEscapeToMarkRead(onMarkRead: (() => void) | null) {
-  useKeymap(
-    (event) => {
-      if (onMarkRead === null || event.key !== "Escape") {
-        return false;
-      }
-      onMarkRead();
-      return true;
-    },
-    { ignore: blocked }
+    { ignore: chatKeyBlocked }
   );
 }
