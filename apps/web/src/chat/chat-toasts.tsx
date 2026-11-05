@@ -11,6 +11,13 @@ const UNTIL_ACTED = Number.POSITIVE_INFINITY;
 export const copyWithNotice = (id: string, title: string, text: string) =>
   copyText(text).then(() => showChatNotice(id, title));
 
+const logCopyFailure = (error: unknown) => {
+  console.error("Copy failed", error);
+};
+
+export const copyOrLog = (id: string, title: string, text: string) =>
+  copyWithNotice(id, title, text).catch(logCopyFailure);
+
 export const showChatNotice = (id: string, title: string, detail = "") =>
   panelToasts.show(
     {

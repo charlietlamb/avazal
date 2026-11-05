@@ -26,7 +26,10 @@ export function useCopy() {
             COPY_RESET_MS
           );
         },
-        () => setCopied(false)
+        (error: unknown) => {
+          setCopied(false);
+          console.error("Copy failed", error);
+        }
       ),
     [clearReset]
   );
