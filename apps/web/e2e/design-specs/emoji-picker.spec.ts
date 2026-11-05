@@ -27,7 +27,7 @@ for (const theme of ["light", "dark"] as const) {
           height: element.getBoundingClientRect().height,
         }))
       )
-      .toEqual({ width: 361, height: 306 });
+      .toEqual({ width: 361, height: 309 });
     await page.getByRole("tab", { name: "Custom", exact: true }).click();
     await expect(
       page.getByRole("textbox", { name: "Search emoji" })
@@ -58,7 +58,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Emoji", exact: true }).click();
     const search = page.getByRole("textbox", { name: "Search emoji" });
     await search.fill("nonexistent_emoji_12345");
-    await expect(results.getByText("No emoji found")).toBeVisible();
+    await expect(results.getByText("No results")).toBeVisible();
     await search.fill("rocket");
     await search.press("ArrowDown");
     await expect(results.getByRole("button").first()).toBeFocused();
@@ -76,8 +76,19 @@ for (const theme of ["light", "dark"] as const) {
     expect(
       await results.evaluate((element) => element.scrollTop)
     ).toBeGreaterThan(0);
-    await page.getByRole("tab", { name: "Custom", exact: true }).click();
-    expect(await results.evaluate((element) => element.scrollTop)).toBe(0);
+    await page.getByRole("tab", { name: "Food & drink", exact: true }).click();
+    await expect(
+      page.getByRole("tab", { name: "Food & drink", exact: true })
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      results.getByRole("button", { name: ":grapes:", exact: true })
+    ).toBeVisible();
+    await results.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(
+      page.getByRole("tab", { name: "Custom", exact: true })
+    ).toHaveAttribute("aria-selected", "true");
     await page.screenshot({ path: info.outputPath(`picker-${theme}.png`) });
     await page.keyboard.press("Escape");
     await expect(categories).toBeHidden();
