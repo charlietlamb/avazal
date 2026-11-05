@@ -17,7 +17,7 @@ export function VideoFailureBlock({
   readonly failure: VideoFailure;
   readonly file: ChatFile;
   readonly href: string | null;
-  readonly onRetry: () => void;
+  readonly onRetry?: () => void;
 }) {
   const name = fileTitle(file);
   const copy = {
@@ -32,7 +32,7 @@ export function VideoFailureBlock({
       <MediaFailure.Icon icon={VideoCameraSlashIcon} />
       <MediaFailure.Title>{title}</MediaFailure.Title>
       <MediaFailure.Note>{note}</MediaFailure.Note>
-      {failure === "error" ? (
+      {failure === "error" && onRetry !== undefined ? (
         <MediaFailure.Action onClick={onRetry}>Try again</MediaFailure.Action>
       ) : null}
       {failure === "format" && href !== null ? (

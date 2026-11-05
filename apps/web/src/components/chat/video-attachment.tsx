@@ -15,7 +15,7 @@ export function VideoAttachment({
 }) {
   const fileHref = useFileHref();
   const href = fileHref(file, "full");
-  const failure = knownFailure(file) ?? (href === null ? "unavailable" : null);
+  const failure = knownFailure(file);
   const box = videoBox(file);
   if (failure !== null || href === null) {
     return (
@@ -24,7 +24,6 @@ export function VideoAttachment({
           failure={failure ?? "unavailable"}
           file={file}
           href={href}
-          onRetry={() => undefined}
         />
       </VideoFrame>
     );
