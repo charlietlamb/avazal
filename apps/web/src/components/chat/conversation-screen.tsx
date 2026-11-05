@@ -35,7 +35,6 @@ import { ConversationPanelView } from "@/components/chat/tabs/conversation-panel
 import { ConversationTabsBar } from "@/components/chat/tabs/conversation-tabs-bar";
 import { TabActionsSlot } from "@/components/chat/tabs/tab-actions-slot";
 import { ThreadPane } from "@/components/chat/thread-pane";
-import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useChatKeymap } from "@/components/chat/use-chat-keymap";
 import { InlineError } from "@/components/errors/inline-error";
 import { TaskItemPane } from "@/components/tasks/task-item-pane";
@@ -83,10 +82,9 @@ const placeholderFor = (
 
 const canMarkRead = (
   messageId: string | undefined,
-  caughtUp: boolean,
   loading: boolean,
   panel: string
-) => !messageId && caughtUp && !loading && panel === "messages";
+) => !(messageId || loading) && panel === "messages";
 
 export function ConversationScreen({
   content,
@@ -107,19 +105,11 @@ export function ConversationScreen({
   const authors = authorsOf(content.messages);
   const { faces, listed } = useConversationMembers(conversation, authors);
   const pending = usePendingMessages(conversation.id, null, content.messages);
-  const [caughtUp, setCaughtUp] = useState(true);
   const [tabActions, setTabActions] = useState<HTMLElement | null>(null);
   const search = useSearch({ strict: false });
   const panel = conversationPanel(search);
   const itemPane = sidePaneItem(taskItemOf(search), panel);
   const messageId = search.message;
-  useAutoRead({
-    conversationId: conversation.id,
-    cursor: content.readCursor,
-    enabled: canMarkRead(messageId, caughtUp, content.loading, panel.kind),
-    messages: content.messages,
-    threadRootId: null,
-  });
   useTypingClearsOnMessage(conversation.id, null, content.messages);
   const messageActions = useMessageActions();
   const editLast = () => {
@@ -203,6 +193,11 @@ export function ConversationScreen({
               </div>
             ) : (
               <MessageStream
+                autoRead={{
+                  cursor: content.readCursor,
+                  enabled: canMarkRead(messageId, content.loading, panel.kind),
+                  messages: content.messages,
+                }}
                 backfilling={content.backfilling}
                 conversation={conversation}
                 footer={footer}
@@ -227,7 +222,6 @@ export function ConversationScreen({
                 )}
                 loading={content.loading}
                 older={content.older}
-                onCaughtUpChange={setCaughtUp}
                 pending={pending.entries}
                 provider={provider}
                 targetMessage={search.thread ?? messageId}

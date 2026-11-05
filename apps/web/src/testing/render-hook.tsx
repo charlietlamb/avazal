@@ -7,6 +7,7 @@ const DOM_CLASSES = [
   "HTMLElement",
   "HTMLInputElement",
   "Node",
+  "ResizeObserver",
   "Text",
 ] as const;
 

@@ -1,4 +1,5 @@
-import type { Conversation } from "@avazal/schema/chat";
+import type { Conversation, ReadCursor } from "@avazal/schema/chat";
+import type { ChatMessage } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   type ReactNode,
@@ -14,6 +15,7 @@ import { HistoryEdge } from "@/components/chat/history-edge";
 import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { MessageLoading } from "@/components/chat/message-loading";
 import { MessageStreamRow } from "@/components/chat/message-stream-row";
+import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 import { useUnreadLine } from "@/components/chat/use-unread-line";
@@ -42,7 +44,14 @@ const BACKFILL_RECHECK_MS = 10_000;
 
 const NO_PENDING: PendingEntries = new Map();
 
+interface StreamAutoRead {
+  readonly cursor: ReadCursor | null;
+  readonly enabled: boolean;
+  readonly messages: readonly ChatMessage[];
+}
+
 export function MessageStream({
+  autoRead,
   backfilling,
   conversation,
   footer,
@@ -52,11 +61,11 @@ export function MessageStream({
   items,
   loading = false,
   older,
-  onCaughtUpChange,
   pending = NO_PENDING,
   provider,
   targetMessage,
 }: {
+  readonly autoRead: StreamAutoRead;
   readonly targetMessage?: string;
   readonly backfilling: boolean;
   readonly conversation: Conversation;
@@ -67,7 +76,6 @@ export function MessageStream({
   readonly items: readonly StreamItem[];
   readonly loading?: boolean;
   readonly older: OlderMessages;
-  readonly onCaughtUpChange?: (caughtUp: boolean) => void;
   readonly pending?: PendingEntries;
   readonly provider: string | null;
 }) {
@@ -97,6 +105,13 @@ export function MessageStream({
     items,
     virtualizer: stream.virtualizer,
   });
+  useAutoRead({
+    conversationId: conversation.id,
+    cursor: autoRead.cursor,
+    enabled: autoRead.enabled && line.caughtUp,
+    messages: autoRead.messages,
+    threadRootId: null,
+  });
   const edge = loading ? (
     <MessageLoading />
   ) : (
@@ -117,9 +132,6 @@ export function MessageStream({
     }
     return whenIdle(warmOlder);
   }, [hasOlder, loading, conversation.id]);
-  useEffect(() => {
-    onCaughtUpChange?.(line.caughtUp);
-  }, [line.caughtUp, onCaughtUpChange]);
   useEffect(() => {
     if (!backfilling) {
       return;
