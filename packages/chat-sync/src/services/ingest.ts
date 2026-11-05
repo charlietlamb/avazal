@@ -187,15 +187,30 @@ export const ChatIngestLive = Layer.effect(
       ) => Effect.Effect<ChangePage, ChatProviderError>
     ) =>
       Effect.gen(function* () {
+        let unreachable = Option.none<Transient>();
         for (const account of accounts) {
           const page = yield* access
             .asAccount(workspace, account.id, fetch)
-            .pipe(Effect.catchTag("Transient", () => Effect.succeedNone));
+            .pipe(
+              Effect.catchTag("Transient", (error) => {
+                unreachable = Option.some(error);
+                return Effect.logWarning("chat follow-up fetch failed").pipe(
+                  Effect.annotateLogs({
+                    accountId: account.id,
+                    reason: error.reason,
+                  }),
+                  Effect.as(Option.none<ChangePage>())
+                );
+              })
+            );
           if (Option.isSome(page)) {
             yield* chatStore.apply(workspace.id, page.value.changes);
             yield* members.afterApply(workspace.id, page.value.changes);
             return true;
           }
+        }
+        if (Option.isSome(unreachable)) {
+          return yield* unreachable.value;
         }
         return false;
       });

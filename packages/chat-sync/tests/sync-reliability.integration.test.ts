@@ -5,6 +5,7 @@ import { Database } from "@avazal/db/client";
 import {
   chatConversation,
   chatMembership,
+  chatMessage,
   chatRateBudget,
   chatWorkspace,
 } from "@avazal/db/schema";
@@ -216,6 +217,66 @@ it.live(harness(true), 60_000)("chat sync reliability", (it) => {
 
         expect(yield* liveIn(secret)).toHaveLength(0);
         expect(yield* liveIn(general)).toHaveLength(1);
+      })
+  );
+
+  it.effect(
+    "a message in an unseen channel is retried when its lookup fails",
+    () =>
+      Effect.gen(function* () {
+        const linked = yield* connect("reliability_unseen", alice);
+        yield* drainJobs();
+        const workspaceId = yield* workspaceIdOf(linked.organizationId);
+        const fake = yield* SlackFake;
+        const sync = yield* ChatSync;
+        const channel = yield* fake.addConversation({
+          id: "C0UNSEENRETRY",
+          kind: "public_channel",
+          name: "unseen-retry",
+          members: [alice, bob],
+        });
+        yield* fake.setAutoEvents(false);
+        const posted = yield* fake.post({
+          channel,
+          user: bob,
+          text: "arrives while Slack is down",
+        });
+        yield* fake.setAutoEvents(true);
+        yield* (yield* ChatIngest).receive(
+          SLACK_PROVIDER_ID,
+          signed(posted.envelope, yield* Clock.currentTimeMillis),
+          { trusted: false }
+        );
+        const [ingest] = (yield* takeJobs).filter(
+          (job) => job._tag === "ChatIngest" && job.workspaceId === workspaceId
+        );
+        if (ingest === undefined) {
+          return yield* Effect.dieMessage("ingest not queued");
+        }
+        yield* Effect.forEach(
+          [1, 2, 3, 4],
+          () => fake.failNext("conversations.info", 503),
+          { discard: true }
+        );
+        const db = yield* Database;
+        const stored = Effect.promise(() =>
+          db
+            .select({ id: chatMessage.externalId })
+            .from(chatMessage)
+            .where(
+              and(
+                eq(chatMessage.workspaceId, workspaceId),
+                eq(chatMessage.externalId, posted.ts)
+              )
+            )
+        );
+
+        const failed = yield* sync.handle(ingest).pipe(Effect.flip);
+
+        expect(failed._tag).toBe("Transient");
+        expect(yield* stored).toEqual([]);
+        yield* sync.handle(ingest);
+        expect(yield* stored).toEqual([{ id: posted.ts }]);
       })
   );
 
