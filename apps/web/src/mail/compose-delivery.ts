@@ -22,6 +22,9 @@ export const composeDelivery = async (
         Promise.resolve({ _tag: "compose", composeId: id, timeZone }),
     },
     deliver: async (options) => {
+      /* A send that finishes deletes its draft, so a retry after a lost
+         response gets 404: treat that as sent rather than "This draft is
+         gone." while the first send goes out. */
       const accepted = await sendComposeDraft(id, {
         ...options,
         timeZone,
