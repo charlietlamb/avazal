@@ -8,6 +8,7 @@ import {
   nextSequence,
   nextTs,
   type SlackMessageJson,
+  tsMicros,
   type WorkspaceState,
 } from "./workspace-state";
 
@@ -23,6 +24,7 @@ export interface FakePostInput {
   readonly extra?: JsonObject;
   readonly text: string;
   readonly threadTs?: string;
+  readonly ts?: string;
   readonly user: string;
 }
 
@@ -116,7 +118,7 @@ export const postMessage = (
     input.threadTs === undefined
       ? undefined
       : threadRootOf(conversation, input.threadTs);
-  const ts = nextTs(workspace, now);
+  const ts = input.ts ?? nextTs(workspace, now);
   const broadcast = root !== undefined && input.broadcast === true;
   const message: SlackMessageJson = {
     ...input.extra,
@@ -132,7 +134,9 @@ export const postMessage = (
     ...(broadcast ? { subtype: "thread_broadcast", root } : {}),
   };
   if (root === undefined || broadcast) {
-    conversation.messages.push(message);
+    conversation.messages = [...conversation.messages, message].toSorted(
+      (left, right) => tsMicros(left.ts) - tsMicros(right.ts)
+    );
   }
   if (root !== undefined) {
     const replies = conversation.replies.get(root.ts) ?? [];

@@ -3,14 +3,17 @@ import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { TaskRef } from "@avazal/schema/tasks";
 import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";
 import { speakerOf } from "@/chat/chat-directory";
+import { chatKeys } from "@/chat/chat-keys";
 import { repliesQuery } from "@/chat/chat-queries";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RichTextView } from "@/components/chat/rich-text";
 import { useLinkedMessage } from "@/components/tasks/use-linked-message";
+import { desktop } from "@/lib/desktop";
+import { importLinkedMessage } from "@/tasks/linked-import";
 
 const CARD =
   "flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border px-3 py-2.5 text-left";
@@ -106,11 +109,33 @@ export function MessageCard({
     enabled: conversation !== undefined && messageId !== null,
     retry: false,
   });
-  if (conversation === undefined || messageId === null || thread.isError) {
+  const importable =
+    thread.isError && desktop !== null && conversation !== undefined;
+  const imported = useQuery({
+    queryKey: chatKeys.threadImport(
+      conversation?.externalId ?? null,
+      messageId
+    ),
+    queryFn:
+      importable && messageId !== null
+        ? async () => {
+            await importLinkedMessage(conversation, messageId);
+            await thread.refetch();
+            return true;
+          }
+        : skipToken,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  if (conversation === undefined || messageId === null) {
     return fallback;
   }
   if (thread.data === undefined) {
-    return <CardSkeleton />;
+    return thread.isError && !(importable && imported.data === undefined) ? (
+      fallback
+    ) : (
+      <CardSkeleton />
+    );
   }
   return (
     <span

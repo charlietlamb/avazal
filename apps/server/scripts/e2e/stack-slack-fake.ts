@@ -186,9 +186,18 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
       readonly channel: string;
       readonly text: string;
       readonly threadTs?: string;
+      readonly ts?: string;
       readonly user: string;
     };
-    const posted = await run(fake.post(input));
+    const backdated = input.ts !== undefined;
+    const posted = await run(
+      Effect.gen(function* () {
+        yield* fake.setAutoEvents(!backdated);
+        const sent = yield* fake.post(input);
+        yield* fake.setAutoEvents(true);
+        return sent;
+      })
+    );
     return { channel: posted.channel, ts: posted.ts };
   },
 };

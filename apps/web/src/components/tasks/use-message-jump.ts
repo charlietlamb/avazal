@@ -1,10 +1,16 @@
+import type { Conversation } from "@avazal/schema/chat";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { Task, TaskRef } from "@avazal/schema/tasks";
+import { panelToasts } from "@avazal/ui/lib/panel-toasts";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { messagesQuery } from "@/chat/chat-queries";
 import { validateChatSearch } from "@/chat/chat-search";
 import type { ChatSearchInput } from "@/chat/chat-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
+import { importLinkedMessage } from "@/tasks/linked-import";
 import { linkedMessage } from "@/tasks/linked-message";
 import { rememberTodoPlace, todoReturn } from "@/tasks/todo-places";
 
@@ -14,10 +20,33 @@ const scrollTopOf = () =>
   document.querySelector(`[data-design="${TODO_SCROLLER}"] table`)?.scrollTop ??
   0;
 
+const storedAround = (
+  queryClient: QueryClient,
+  conversation: Conversation,
+  messageId: ExternalId
+) =>
+  queryClient
+    .fetchQuery({
+      ...messagesQuery(conversation.workspaceId, conversation.id, messageId),
+      staleTime: 0,
+    })
+    .then(
+      (page) => page.messages.some((message) => message.id === messageId),
+      () => false
+    );
+
+interface JumpTarget {
+  readonly conversation: ConversationId;
+  readonly message: ExternalId;
+}
+
+const PENDING_MS = 300;
+
 export function useMessageJump() {
   const { conversations } = useChatDirectory();
   const { conversation, source, tab } = useTasks();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { workspace }: { readonly workspace?: string } = useSearch({
     strict: false,
   });
@@ -30,19 +59,7 @@ export function useMessageJump() {
       id: "todo:message",
       title: "That message isn't available",
     });
-  return (task: Task, ref: TaskRef, newTab: boolean) => {
-    const { conversation: found, messageId } = linkedMessage(
-      ref,
-      conversations
-    );
-    const target =
-      found === undefined || messageId === null
-        ? null
-        : { conversation: found.id, message: messageId };
-    if (target === null) {
-      unavailable(ref);
-      return;
-    }
+  const open = (task: Task, target: JumpTarget, newTab: boolean) => {
     const search = (prev: ChatSearchInput) =>
       validateChatSearch({ workspace: prev.workspace, ...target });
     if (newTab) {
@@ -67,5 +84,34 @@ export function useMessageJump() {
       target: target.conversation,
     });
     navigate({ to: ".", search }).catch(() => undefined);
+  };
+  return (task: Task, ref: TaskRef, newTab: boolean) => {
+    const { conversation: found, messageId } = linkedMessage(
+      ref,
+      conversations
+    );
+    if (found === undefined || messageId === null) {
+      unavailable(ref);
+      return;
+    }
+    const reachable = async () =>
+      (await storedAround(queryClient, found, messageId)) ||
+      ((await importLinkedMessage(found, messageId)) &&
+        (await storedAround(queryClient, found, messageId)));
+    const pending = setTimeout(
+      () => showTodoToast({ id: "todo:message", title: "Opening message…" }),
+      PENDING_MS
+    );
+    reachable()
+      .then((stored) => {
+        clearTimeout(pending);
+        if (stored) {
+          panelToasts.dismiss("todo:message");
+          open(task, { conversation: found.id, message: messageId }, newTab);
+          return;
+        }
+        unavailable(ref);
+      })
+      .catch(() => clearTimeout(pending));
   };
 }

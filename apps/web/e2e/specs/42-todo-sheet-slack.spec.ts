@@ -2,6 +2,7 @@ import type { SlackListViewWrite } from "@avazal/schema/desktop-slack-list-views
 import { slackViewParams } from "@avazal/slack/list-view-writes";
 import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE, prepareChat } from "../chat";
+import { expectNoShift, recordShifts, syntheticClick } from "../layout-shift";
 import {
   disconnectSlack,
   linkSlack,
@@ -40,6 +41,7 @@ const OPEN_2 = /Open\s*2/;
 const COMPLETED_1 = /Completed\s*1/;
 const ASSIGNED = /Assigned to me/;
 const OPEN_WORK = /Open work/;
+const MESSAGE_PARAM = /message=/;
 const PINNED_TEXT = "The parity run is booked for Friday";
 const BOOKED = "Booked the room for Friday";
 const REPLY = "Thanks, I'll bring the parity report";
@@ -94,9 +96,9 @@ const seedList = (posted: Posted) =>
 const cellsOf = (itemId: string) =>
   slackControl<ListCells | null>(`/list-item?list=${list.id}&item=${itemId}`);
 
-const openList = async (page: Page) => {
+const openList = async (page: Page, listId = list.id) => {
   await page.goto(
-    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${list.id}`
+    `/chat?workspace=${workspaceId}&conversation=${generalId}&panel=list:${listId}`
   );
   await expect(page.locator(TITLES).first()).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
@@ -259,6 +261,117 @@ test("Go to message opens the message and Back to Todo returns to the row", asyn
   await expect(
     row(page, "Ship the sheet").locator("button[data-cell]").first()
   ).toBeFocused();
+});
+
+const OLDER_TEXT = "Kickoff notes from the first week";
+const ARCHIVED_TEXT = "Kickoff notes from last year";
+const NEWER_COUNT = 60;
+const DAY_SECONDS = 86_400;
+const ARCHIVED_DAYS = 400;
+const PILL = '[data-design="todo-message"] button[data-cell]';
+
+const seedMessageList = (title: string, posted: Posted) =>
+  slackControl<SeededList>("/list", {
+    title,
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+      { id: "Col4", name: "Message", type: "message" },
+    ],
+    items: [
+      {
+        fields: {
+          Col0: { text: "Revisit the kickoff" },
+          Col4: { message: [{ value: permalink(posted) }] },
+        },
+      },
+    ],
+  });
+
+const latestIds = async (page: Page) => {
+  const response = await page.request.get(
+    `/v1/chat/conversations/${generalId}/messages`
+  );
+  const body: { readonly messages: readonly { readonly id: string }[] } =
+    await response.json();
+  return body.messages.map((entry) => entry.id);
+};
+
+test("Go to message opens a message far above the latest window in view, without shifting", async ({
+  page,
+}) => {
+  test.setTimeout(SYNC_TIMEOUT_MS * 2);
+  const older = await slackControl<Posted>("/post", {
+    channel: SLACK.general,
+    text: OLDER_TEXT,
+    user: SLACK.bob,
+  });
+  let newest = older;
+  for (let index = 0; index < NEWER_COUNT; index += 1) {
+    newest = await slackControl<Posted>("/post", {
+      channel: SLACK.general,
+      text: `Standup note ${index + 1}`,
+      user: SLACK.alice,
+    });
+  }
+  await page.goto("/");
+  await expect(async () => {
+    const ids = await latestIds(page);
+    expect(ids).toContain(newest.ts);
+    expect(ids).not.toContain(older.ts);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const sheet = await seedMessageList("Kickoff todo", older);
+  await recordShifts(page);
+  await openList(page, sheet.id);
+  await expectNoShift(page, "Go to an older message", async () => {
+    await syntheticClick(page.locator(PILL).first());
+    await expect(page.getByText(OLDER_TEXT)).toBeInViewport();
+  });
+  await expect(page).toHaveURL(
+    new RegExp(`message=(%22)?${older.ts.replace(".", "\\.")}`)
+  );
+  await expect(page.getByText("This message is unavailable.")).toHaveCount(0);
+});
+
+test("in a browser a message Avazal never imported stays on the sheet and offers Slack, without shifting", async ({
+  page,
+}) => {
+  const archived = await slackControl<Posted>("/post", {
+    channel: SLACK.general,
+    text: ARCHIVED_TEXT,
+    user: SLACK.bob,
+    ts: `${Math.floor(Date.now() / 1000) - ARCHIVED_DAYS * DAY_SECONDS}.000100`,
+  });
+  const sheet = await seedMessageList("Archive todo", archived);
+  await recordShifts(page);
+  await openList(page, sheet.id);
+  await expectNoShift(page, "Go to an unimported message", async () => {
+    await syntheticClick(page.locator(PILL).first());
+    await expect(page.getByText("That message isn't available")).toBeVisible();
+  });
+  await expect(
+    page.getByRole("button", { name: "Open in Slack" })
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`panel=list(%3A|:)${sheet.id}`));
+  await expect(page).not.toHaveURL(MESSAGE_PARAM);
+  await expect(page.locator(TITLES).first()).toBeVisible();
+});
+
+test("the pane shows the linked message as a card that opens it", async ({
+  page,
+}) => {
+  await openList(page);
+  await row(page, "Ship the sheet")
+    .locator('[data-design="todo-title"] button[data-cell]')
+    .click();
+  const pane = page.getByRole("complementary", { name: "Item details" });
+  const card = pane.locator('[data-design="todo-message-card"]');
+  await expect(card).toContainText(PINNED_TEXT, { timeout: SYNC_TIMEOUT_MS });
+  await expect(card).toContainText("# general");
+  await card.getByRole("button", { name: "Go to message" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`message=(%22)?${message.ts.replace(".", "\\.")}`)
+  );
 });
 
 interface DesktopAsk {
