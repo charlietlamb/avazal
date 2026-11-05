@@ -1,4 +1,4 @@
-import type { RecentPage } from "@avazal/chat/chat-provider";
+import type { RecentPage } from "@avazal/chat/chat-provider-types";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 
 export const SEED_SCREEN = 50;

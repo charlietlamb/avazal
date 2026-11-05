@@ -2,7 +2,17 @@ import type { Conversation } from "@avazal/schema/chat";
 import type { UploadedFile } from "@avazal/schema/chat-api";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { useMetaKeyLabel } from "@avazal/ui/hooks/use-meta-key-label";
-import { type KeyboardEvent, useReducer, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  type AttachmentStore,
+  attachmentStore,
+} from "@/chat/composer/attachment-store";
 import { lapsedMention } from "@/chat/composer/autocomplete";
 import type { ComposerSeed } from "@/chat/composer/chat-write";
 import type { ComposerContextValue } from "@/chat/composer/composer-engine-types";
@@ -40,6 +50,7 @@ export interface ComposerSubmission {
 
 export interface ComposerEngineOptions {
   readonly attach: boolean;
+  readonly attachments?: AttachmentStore;
   readonly conversation: Conversation;
   readonly initial?: RichText | null;
   readonly label: string;
@@ -62,6 +73,7 @@ export interface ComposerEngine extends ComposerContextValue {
 
 export function useComposerEngine({
   attach,
+  attachments: shared,
   conversation,
   initial = null,
   label,
@@ -74,18 +86,29 @@ export function useComposerEngine({
   placeholder,
   seed,
 }: ComposerEngineOptions): ComposerEngine {
+  const { attachments: seeded, ...seedState } = seed?.state ?? {};
   const [state, dispatch] = useReducer(composerReducer, null, () =>
-    initialComposer(mode, seed?.state)
+    initialComposer(mode, seedState)
   );
+  const [local] = useState(() => attachmentStore(seeded));
+  const store = shared ?? local;
+  const attachments = useSyncExternalStore(store.subscribe, store.get);
   const mac = useMetaKeyLabel() === "⌘";
   const { labels, version } = useTokenLabels();
   const fileInput = useRef<HTMLInputElement>(null);
-  const uploads = useComposerUploads(conversation.workspaceId, dispatch);
+  const uploads = useComposerUploads(conversation.workspaceId, store);
   const suggestions = useComposerSuggestions(state.autocomplete, conversation);
   const pasteMentions = usePasteMentions(conversation);
   const autocomplete = lapsedMention(state.autocomplete, suggestions.length)
     ? null
     : state.autocomplete;
+  const attachFiles = (files: readonly File[]) => {
+    uploads.attach(files);
+    if (files.length > 0 && state.menu !== "none") {
+      dispatch({ type: "menu", menu: "none" });
+    }
+  };
+
   const editor = useComposerEditor({
     autocomplete: state.autocomplete,
     autoFocus: seed?.state.focused ?? false,
@@ -95,13 +118,14 @@ export function useComposerEngine({
     labelsVersion: version,
     onBlur,
     onChange,
-    onFiles: uploads.attach,
+    onFiles: attachFiles,
     pasteMentions,
   });
-  const ready = canSend(state);
+  const ready = canSend(state, attachments);
 
   const reset = () => {
     editor.clear();
+    store.set(() => []);
     dispatch({ type: "sent" });
   };
 
@@ -111,7 +135,7 @@ export function useComposerEngine({
     }
     const outcome = onSubmit({
       content: editor.read(),
-      files: uploadedFiles(state),
+      files: uploadedFiles(attachments),
       alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
     });
     if (outcome === "sent" && !KEEPS_CONTENT[state.mode.kind]) {
@@ -179,7 +203,7 @@ export function useComposerEngine({
       return;
     }
     const intent = composerKey(event, {
-      blank: state.empty && state.attachments.length === 0,
+      blank: state.empty && attachments.length === 0,
       cancellable: onCancel !== undefined,
       attachable: attach,
       mac,
@@ -196,7 +220,7 @@ export function useComposerEngine({
   return {
     state: {
       alsoSend: state.mode.kind === "thread" && state.mode.alsoSend,
-      attachments: state.attachments,
+      attachments,
       autocomplete,
       dialog: state.dialog,
       empty: state.empty,
@@ -205,14 +229,14 @@ export function useComposerEngine({
       menu: state.menu,
       ready,
       suggestions,
-      waiting: uploadsInFlight(state),
+      waiting: uploadsInFlight(attachments),
     },
     actions: {
       addLink: (text, url) => {
         editor.addLink(text, url);
         dispatch({ type: "dialog", dialog: "none" });
       },
-      attach: uploads.attach,
+      attach: attachFiles,
       browse,
       cancel: () => onCancel?.(),
       choose: editor.choose,
@@ -236,7 +260,7 @@ export function useComposerEngine({
       label,
       placeholder,
     },
-    files: () => uploadedFiles(state),
+    files: () => uploadedFiles(attachments),
     read: editor.read,
     reset,
     restore: (content) => editor.load(content, false),

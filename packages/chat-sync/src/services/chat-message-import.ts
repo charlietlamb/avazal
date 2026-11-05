@@ -1,10 +1,13 @@
-import type { ChatChange } from "@avazal/chat/changes";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
+import type {
+  ImportedHistory,
+  ImportedMessage,
+} from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
-import {
-  type ChatWorkspaceId,
-  type ConversationId,
+import type {
+  ChatWorkspaceId,
+  ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type {
@@ -12,21 +15,11 @@ import type {
   MessageImported,
 } from "@avazal/schema/chat-message-import";
 import type { Session } from "@avazal/schema/principal";
-import { historyChanges } from "@avazal/slack/from-history";
-import { SlackMessage } from "@avazal/slack/message";
-import {
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import {
   CLOCK_SKEW,
   notAfter,
-  oldestTs,
+  oldestId,
   trustedImport,
 } from "../domain/message-trust";
 import { historyCutoff, pastCutoff } from "./backfill";
@@ -35,8 +28,6 @@ import { MemberResolve } from "./member-resolve";
 import { snapshotScopeIn } from "./snapshot-scope";
 import { SyncStore } from "./sync-store";
 import { WriteContext, type WriteError, type Writer } from "./write-context";
-
-const decodeMessage = Schema.decodeUnknownOption(SlackMessage);
 
 export class ChatMessageImport extends Context.Tag(
   "@avazal/chat-sync/ChatMessageImport"
@@ -66,15 +57,13 @@ export const ChatMessageImportLive = Layer.effect(
       conversationId: ConversationId,
       batch: MessageImportBatch,
       backfill: NonNullable<MessageImportBatch["backfill"]>,
-      page: {
-        readonly messages: readonly SlackMessage[];
-        readonly changes: readonly ChatChange[];
-      }
+      history: ImportedHistory,
+      messages: readonly ImportedMessage[]
     ) =>
       Effect.gen(function* () {
         const cutoff = yield* historyCutoff(writer.viewer.workspace);
         const boundary = backfill.hasMore
-          ? Option.map(oldestTs(page.messages), ExternalId.make)
+          ? oldestId(history.compare, messages)
           : Option.none<ExternalId>();
         if (backfill.hasMore && Option.isNone(boundary)) {
           yield* Effect.logWarning(
@@ -90,7 +79,9 @@ export const ChatMessageImportLive = Layer.effect(
             accountId: writer.viewer.accountId,
           },
           next: boundary,
-          cutoff: Option.isSome(boundary) && pastCutoff(page.changes, cutoff),
+          cutoff:
+            Option.isSome(boundary) &&
+            pastCutoff(history.changes(messages), cutoff),
           takeOver: backfill.takeOver === true,
         });
       });
@@ -126,12 +117,12 @@ export const ChatMessageImportLive = Layer.effect(
       }
       const latestAllowed =
         (yield* Clock.currentTimeMillis) + Duration.toMillis(CLOCK_SKEW);
-      const messages = batch.messages.flatMap((raw) =>
-        Option.match(decodeMessage(raw), {
-          onNone: () => [],
-          onSome: (message) =>
-            notAfter(message, latestAllowed) ? [message] : [],
-        })
+      const history = writer.provider.importedHistory(
+        batch.conversationId,
+        batch.messages
+      );
+      const messages = history.messages.filter((message) =>
+        notAfter(message, latestAllowed)
       );
       const liveSince = yield* lookups.liveSince(conversationId);
       const trusted = messages.filter((message) =>
@@ -139,20 +130,24 @@ export const ChatMessageImportLive = Layer.effect(
       );
       const stored = yield* lookups.storedMessageIds(
         conversationId,
-        trusted.map((message) => ExternalId.make(message.ts))
+        trusted.map((message) => message.id)
       );
-      const unseen = trusted.filter((message) => !stored.has(message.ts));
-      const changes = historyChanges(batch.conversationId, unseen);
+      const unseen = trusted.filter((message) => !stored.has(message.id));
+      const changes = history.changes(unseen);
       if (changes.length > 0) {
         yield* store.apply(writer.workspaceId, changes);
       }
       const next =
         batch.backfill === undefined
           ? Option.none<ExternalId>()
-          : yield* recordPage(writer, conversationId, batch, batch.backfill, {
-              messages,
-              changes: historyChanges(batch.conversationId, messages),
-            });
+          : yield* recordPage(
+              writer,
+              conversationId,
+              batch,
+              batch.backfill,
+              history,
+              messages
+            );
       yield* members.afterApply(writer.workspaceId, changes);
       return {
         applied: unseen.length,

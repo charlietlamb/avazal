@@ -1,6 +1,6 @@
 import type { ChatChange, ChatChangeOf } from "@avazal/chat/changes";
 import { ChatDirectory } from "@avazal/chat/chat-directory";
-import type { ChangePage } from "@avazal/chat/chat-provider";
+import type { ChangePage } from "@avazal/chat/chat-provider-types";
 import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";

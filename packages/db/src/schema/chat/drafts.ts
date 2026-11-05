@@ -12,6 +12,7 @@ export const chatDraft = pgTable(
     threadRootId: text("thread_root_id"),
     organizationId: organizationId(),
     content: sealed("content").notNull(),
+    files: sealed("files"),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

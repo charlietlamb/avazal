@@ -30,7 +30,7 @@ export function LightboxRoot({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Popup
           aria-label={label}
-          className="fixed inset-0 z-50 flex flex-col bg-black outline-none"
+          className="fixed inset-0 z-50 flex flex-col bg-media-backdrop outline-none backdrop-blur-md"
           data-lightbox=""
         >
           {children}

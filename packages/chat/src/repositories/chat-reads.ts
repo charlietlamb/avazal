@@ -28,7 +28,7 @@ import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";
 import { operationsOf } from "../domain/operation-availability";
-import type { StoredFile } from "../ports/chat-provider";
+import type { StoredFile } from "../ports/chat-provider-types";
 import { activityRead } from "./activity-read";
 import { conversationDetail } from "./conversation-detail";
 import { findMember, searchMembers, visibleFile } from "./directory";

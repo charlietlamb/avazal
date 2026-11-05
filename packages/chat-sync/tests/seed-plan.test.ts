@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { RecentPage } from "@avazal/chat/chat-provider";
+import type { RecentPage } from "@avazal/chat/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import {
   advanceSeed,

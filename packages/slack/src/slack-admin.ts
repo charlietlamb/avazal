@@ -1,11 +1,11 @@
+import type { ChatSession } from "@avazal/chat/chat-provider";
 import type {
   ChangePage,
   ChannelPage,
-  ChatSession,
   ConversationLifecycle,
   ConversationPatch,
   ProfilePatch,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import type { ChatProviderError, ChatWriteError } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Chunk, Effect, Option, Stream } from "effect";

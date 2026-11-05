@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ConnectCredentials } from "@avazal/chat/chat-provider";
+import type { ConnectCredentials } from "@avazal/chat/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect, Either, Redacted, Schema } from "effect";
 import { makeSlackConnect } from "../src/slack-connect";

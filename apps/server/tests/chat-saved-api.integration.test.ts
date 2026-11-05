@@ -173,6 +173,40 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
     }).pipe(Effect.scoped)
   );
 
+  it.effect("a draft with only files is kept and restores its files", () =>
+    Effect.gen(function* () {
+      const { call, workspaceId, design } = yield* designStream("chat-files");
+      const file = {
+        fileId: "F0AGENDA",
+        name: "agenda.txt",
+        mimeType: "text/plain",
+        size: 44,
+      };
+      const blank: RichText = { blocks: [] };
+      yield* call(
+        "/v1/chat/drafts",
+        put({
+          conversationId: design,
+          threadRootId: null,
+          content: blank,
+          files: [file],
+        })
+      );
+      const list = `/v1/chat/drafts?workspaceId=${workspaceId}`;
+      expect(
+        (yield* call(list)).body.drafts.map(
+          (draft: { readonly files: unknown }) => draft.files
+        )
+      ).toEqual([[file]]);
+
+      yield* call(
+        "/v1/chat/drafts",
+        put({ conversationId: design, threadRootId: null, content: blank })
+      );
+      expect((yield* call(list)).body.drafts).toEqual([]);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("drafts belong to one user and need a visible conversation", () =>
     Effect.gen(function* () {
       const owner = yield* designStream("chat-drafts-owner");

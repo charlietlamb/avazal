@@ -1,4 +1,4 @@
-import type { ConnectCredentials } from "@avazal/chat/chat-provider";
+import type { ConnectCredentials } from "@avazal/chat/chat-provider-types";
 import { Rejected } from "@avazal/chat/errors";
 import type {
   ConnectCommand,

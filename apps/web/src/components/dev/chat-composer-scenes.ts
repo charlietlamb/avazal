@@ -64,7 +64,6 @@ const WITH_MENTIONS: RichText = {
 
 const uploaded = (name: string, size: number): ComposerAttachment => ({
   id: name,
-  file: new Blob(["x"]),
   name,
   size,
   state: {
@@ -77,17 +76,19 @@ const ATTACHMENTS: readonly ComposerAttachment[] = [
   uploaded("launch-plan.pdf", 482_000),
   {
     id: "board.png",
-    file: new Blob(["x"]),
     name: "board.png",
     size: 1_240_000,
     state: { _tag: "Uploading", progress: 0.62 },
   },
   {
     id: "pricing.xlsx",
-    file: new Blob(["x"]),
     name: "pricing.xlsx",
     size: 96_000,
-    state: { _tag: "Failed", reason: "Upload failed" },
+    state: {
+      _tag: "Failed",
+      reason: "Upload failed",
+      source: new Blob(["x"]),
+    },
   },
 ];
 

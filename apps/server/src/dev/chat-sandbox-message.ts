@@ -1,5 +1,5 @@
 import type { IncomingMessage } from "@avazal/chat/changes";
-import type { ScheduledSend } from "@avazal/chat/chat-provider";
+import type { ScheduledSend } from "@avazal/chat/chat-provider-types";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";

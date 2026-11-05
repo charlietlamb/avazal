@@ -31,6 +31,7 @@
     "./sidebar-unread": "./src/repositories/sidebar-unread.ts",
     "./sidebar-seed": "./src/domain/sidebar-seed.ts",
     "./chat-provider": "./src/ports/chat-provider.ts",
+    "./chat-provider-types": "./src/ports/chat-provider-types.ts",
     "./chat-reads": "./src/repositories/chat-reads.ts",
     "./chat-store": "./src/repositories/chat-store.ts",
     "./errors": "./src/domain/errors.ts",

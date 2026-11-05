@@ -1,5 +1,5 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type { TaskThread } from "@avazal/chat/chat-provider";
+import type { TaskThread } from "@avazal/chat/chat-provider-types";
 import { ChatSurfaceReads } from "@avazal/chat/chat-surface-reads";
 import { Rejected } from "@avazal/chat/errors";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";

@@ -17,6 +17,7 @@
   "dependencies": {
     "@avazal/ai": "workspace:*",
     "@avazal/auth": "workspace:*",
+    "@avazal/calendar": "workspace:*",
     "@avazal/chat": "workspace:*",
     "@avazal/contacts": "workspace:*",
     "@avazal/crypto": "workspace:*",

@@ -1,10 +1,8 @@
 import { ChatAccounts, ChatAccountsLive } from "@avazal/chat/chat-accounts";
 import { ChatBotGrants, ChatBotGrantsLive } from "@avazal/chat/chat-bot-grants";
 import { ChatDeletionLive } from "@avazal/chat/chat-deletion";
-import {
-  ChatProviders,
-  type ConnectionIdentity,
-} from "@avazal/chat/chat-provider";
+import { ChatProviders } from "@avazal/chat/chat-provider";
+import type { ConnectionIdentity } from "@avazal/chat/chat-provider-types";
 import { permits } from "@avazal/schema/access/org-permissions";
 import { defaultImportMode } from "@avazal/schema/chat";
 import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";

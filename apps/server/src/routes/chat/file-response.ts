@@ -2,7 +2,7 @@ import type {
   FileBody,
   FileVariant,
   StoredFile,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { HttpServerResponse } from "@effect/platform";
 import { Duration } from "effect";

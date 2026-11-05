@@ -1,8 +1,8 @@
+import type { ChatSession } from "@avazal/chat/chat-provider";
 import type {
-  ChatSession,
   MessageCursor,
   RecentPage,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
 import type {

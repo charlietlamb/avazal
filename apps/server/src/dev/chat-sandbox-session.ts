@@ -1,9 +1,6 @@
 import type { ChatChange } from "@avazal/chat/changes";
-import type {
-  ChangePage,
-  ChatSession,
-  SendRequest,
-} from "@avazal/chat/chat-provider";
+import type { ChatSession } from "@avazal/chat/chat-provider";
+import type { ChangePage, SendRequest } from "@avazal/chat/chat-provider-types";
 import { Rejected } from "@avazal/chat/errors";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Effect, Option, Ref } from "effect";

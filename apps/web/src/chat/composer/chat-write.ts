@@ -23,7 +23,10 @@ import {
   type UploadOptions,
   uploadFile,
 } from "@/chat/chat-write-api";
-import type { ComposerState } from "@/chat/composer/composer-state";
+import type {
+  ComposerAttachment,
+  ComposerState,
+} from "@/chat/composer/composer-state";
 import { createOutbox, type Outbox } from "@/chat/composer/outbox";
 import { sendTyping } from "@/chat/realtime-api";
 
@@ -59,7 +62,9 @@ export interface ComposerBackend {
 export interface ComposerSeed {
   readonly content: RichText | null;
   readonly picking: boolean;
-  readonly state: Partial<Omit<ComposerState, "mode">>;
+  readonly state: Partial<Omit<ComposerState, "mode">> & {
+    readonly attachments?: readonly ComposerAttachment[];
+  };
   readonly target: "stream" | "thread";
 }
 

@@ -94,6 +94,7 @@ const DRAFTS: readonly ChatDraft[] = [
     content: plain(
       "Quick one on the pilot dashboard: can we add the credit balance next to the plan name so Northwind sees it at a glance?"
     ),
+    files: [],
     updatedAt: clock.minutesAgo(12),
   },
   {
@@ -102,6 +103,7 @@ const DRAFTS: readonly ChatDraft[] = [
     content: plain(
       "Can you review the Harbor contract before it goes out? Mainly the discount clause in section 4."
     ),
+    files: [],
     updatedAt: clock.daysAgo(1),
   },
 ];

@@ -34,6 +34,7 @@ export const PLACEHOLDER_DRAFTS: readonly ChatDraft[] = indexes(2).map(
     conversationId: PLACEHOLDER_CONVERSATION,
     threadRootId: ExternalId.make(`placeholder-${index}`),
     content: text(index),
+    files: [],
     updatedAt: AT,
   })
 );

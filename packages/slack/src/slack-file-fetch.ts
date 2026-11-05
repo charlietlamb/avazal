@@ -1,4 +1,4 @@
-import type { FileBody } from "@avazal/chat/chat-provider";
+import type { FileBody } from "@avazal/chat/chat-provider-types";
 import { Transient } from "@avazal/schema/provider-errors";
 import { transientBackoff } from "@avazal/schema/provider-retry";
 import type { HttpClient, HttpClientRequest } from "@effect/platform";

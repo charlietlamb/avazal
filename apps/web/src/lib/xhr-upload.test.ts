@@ -73,6 +73,7 @@ beforeEach(() => {
   FakeXhr.last = null;
   Object.defineProperty(globalThis, "XMLHttpRequest", {
     configurable: true,
+    writable: true,
     value: FakeXhr,
   });
 });
@@ -80,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   Object.defineProperty(globalThis, "XMLHttpRequest", {
     configurable: true,
+    writable: true,
     value: realXhr,
   });
 });

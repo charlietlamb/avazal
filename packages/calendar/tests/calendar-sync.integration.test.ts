@@ -1,5 +1,4 @@
 import { describe, expect } from "bun:test";
-import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarEvent } from "@avazal/db/schema";
@@ -12,12 +11,13 @@ import { eq } from "drizzle-orm";
 import { Effect, type Layer, TestClock } from "effect";
 import { Calendars } from "../src/repositories/calendars";
 import { CalendarEvents } from "../src/repositories/events";
+import { CalendarEventsTable } from "../src/repositories/sealed-calendar";
 import { CalendarSync } from "../src/services/calendar-sync";
 import {
   CalendarHarness,
   connectAccount,
-  contactJobs,
   enqueued,
+  meetingProjections,
 } from "./calendar-harness";
 
 const NOW = Date.parse("2026-04-15T12:00:00Z");
@@ -154,12 +154,12 @@ describe("CalendarSync over the Google fake", () => {
     Effect.gen(function* () {
       const { accountId } = yield* connectAccount("cal-meetings");
       yield* seed;
-      contactJobs.length = 0;
+      meetingProjections.length = 0;
       yield* (yield* CalendarSync).backfill(accountId);
 
-      expect(
-        contactJobs.map((job) => ({ tag: job._tag, accountId: job.accountId }))
-      ).toContainEqual({ tag: "ProjectMeetings", accountId });
+      expect(meetingProjections.map((request) => request.accountId)).toContain(
+        accountId
+      );
     })
   );
 
@@ -321,7 +321,7 @@ describe("CalendarSync over the Google fake", () => {
         { _tag: "Disconnect" },
         new Date(NOW)
       );
-      contactJobs.length = 0;
+      meetingProjections.length = 0;
 
       yield* sync.sweepStale();
 
@@ -329,8 +329,8 @@ describe("CalendarSync over the Google fake", () => {
       expect(yield* rows(accountId)).toEqual([]);
       expect(yield* calendars.list(keptId)).toHaveLength(1);
       expect(yield* rows(keptId)).toHaveLength(3);
-      expect(contactJobs).toEqual([
-        { _tag: "ProjectMeetings", accountId, syncedAt: new Date(NOW) },
+      expect(meetingProjections).toEqual([
+        { accountId, syncedAt: new Date(NOW) },
       ]);
     })
   );

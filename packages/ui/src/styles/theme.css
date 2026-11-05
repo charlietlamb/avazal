@@ -141,6 +141,7 @@
   --color-line-strong: var(--line-strong);
   --color-search-hit: var(--search-hit);
   --color-media-scrim: rgb(0 0 0 / 55%);
+  --color-media-backdrop: rgb(0 0 0 / 80%);
   --color-media-ink: #ffffff;
   --color-source-slack-blue: #36c5f0;
   --color-source-slack-green: #2eb67d;

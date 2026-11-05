@@ -180,7 +180,7 @@ Each was built with the spec's default; Charlie to confirm.
 1. Two or more videos go to the grid and lightbox (Slack stacks them full size). Built: grid.
 2. A video scrolled fully out of view pauses and keeps its position. Built: pause.
 3. The box limit is 360 tall, which makes 4:3 video larger too. Built: 360.
-4. The lightbox stage is black in light mode, with only the header following the theme. Built: black.
+4. The lightbox is an 80% black `media-backdrop` overlay with a background blur in both themes, with only the header following the theme. Built: translucent overlay.
 5. `durationMs` was added now rather than shipping without the pill.
 6. No storyboard pipeline; the scrub preview stays parked.
 

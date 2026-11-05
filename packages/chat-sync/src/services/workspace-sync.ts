@@ -1,5 +1,5 @@
 import { ChatAccounts } from "@avazal/chat/chat-accounts";
-import type { ChangePage } from "@avazal/chat/chat-provider";
+import type { ChangePage } from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {

@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
+import { ExternalId } from "@avazal/schema/chat-ids";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
@@ -194,6 +195,14 @@ const seedCanaries = Effect.gen(function* () {
         },
       ],
     },
+    files: [
+      {
+        fileId: ExternalId.make("F0DRAFT"),
+        name: canary("draftfile"),
+        mimeType: "text/plain",
+        size: 4,
+      },
+    ],
   });
   yield* (yield* ChatPreferencesStore).set(seeded.owner, {
     keywords: [canary("keyword")],
@@ -252,6 +261,9 @@ it.layer(ChatTestLive)("chat at rest", (it) => {
             member.status?.text,
           ]),
           drafts: drafts.drafts.map((draft) => draft.content),
+          draftFiles: drafts.drafts.flatMap((draft) =>
+            draft.files.map((file) => file.name)
+          ),
           keywords: preferences.keywords,
         }).toEqual({
           workspace: [canary("workspacename"), canary("workspacedomain")],
@@ -346,6 +358,7 @@ it.layer(ChatTestLive)("chat at rest", (it) => {
               ],
             },
           ],
+          draftFiles: [canary("draftfile")],
           keywords: [canary("keyword")],
         });
       })

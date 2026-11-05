@@ -5,6 +5,7 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import { serverClock } from "@avazal/schema/format-date";
 import { Transient } from "@avazal/schema/provider-errors";
 import { resolveAppAction } from "@avazal/slack/app-actions";
+import { importedHistory } from "@avazal/slack/imported-history";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/wire";
 import { Clock, Effect, Option, Ref } from "effect";
 import {
@@ -36,6 +37,7 @@ export const makeChatSandboxProvider = Effect.gen(function* () {
   const provider: ChatProviderShape = {
     provider: "sandbox",
     historyThrottled: false,
+    importedHistory,
     tokenless: true,
     connectionOf: () => Option.none(),
     verify: () => Effect.fail(new InvalidSignature()),

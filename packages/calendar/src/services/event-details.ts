@@ -1,8 +1,8 @@
-import { ContactBook } from "@avazal/contacts/contact-book";
 import type { CalendarEventDetail } from "@avazal/schema/calendar-api";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option } from "effect";
 import { otherPeople } from "../domain/other-people";
+import { CalendarContacts } from "../ports/calendar-contacts";
 import { CalendarReads } from "./calendar-reads";
 
 export interface EventDetailsShape {
@@ -21,7 +21,7 @@ export const EventDetailsLive = Layer.effect(
   EventDetails,
   Effect.gen(function* () {
     const reads = yield* CalendarReads;
-    const book = yield* ContactBook;
+    const contacts = yield* CalendarContacts;
 
     const open = (viewer: Session, eventId: string) =>
       Effect.gen(function* () {
@@ -29,7 +29,7 @@ export const EventDetailsLive = Layer.effect(
         if (found === undefined) {
           return;
         }
-        const thread = yield* book.latestThread(viewer, otherPeople(found));
+        const thread = yield* contacts.latestThread(viewer, otherPeople(found));
         return {
           ...found.view,
           calendar: {

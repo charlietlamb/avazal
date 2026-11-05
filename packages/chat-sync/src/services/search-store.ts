@@ -1,4 +1,4 @@
-import type { MessageCursor } from "@avazal/chat/chat-provider";
+import type { MessageCursor } from "@avazal/chat/chat-provider-types";
 import { Database } from "@avazal/db/client";
 import { chatAccount, chatConversation, chatMessage } from "@avazal/db/schema";
 import {

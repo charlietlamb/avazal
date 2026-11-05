@@ -3,7 +3,7 @@ import type {
   ChangePage,
   FileBody,
   FileVariant,
-} from "@avazal/chat/chat-provider";
+} from "@avazal/chat/chat-provider-types";
 import { ChatStore } from "@avazal/chat/chat-store";
 import {
   ChatSurfaceReads,

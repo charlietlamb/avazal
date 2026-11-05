@@ -1,3 +1,4 @@
+import { CalendarEventsTable } from "@avazal/calendar/sealed-calendar";
 import {
   calendarCalendar,
   calendarEvent,
@@ -8,7 +9,6 @@ import { Effect } from "effect";
 import type { ObservedInteraction } from "../domain/derive-contact";
 import type { Meeting } from "../domain/interaction";
 import { insertInteractions } from "./interactions";
-import { CalendarEventsTable } from "./sealed-calendar";
 import { ContactInteractions } from "./sealed-tables";
 import type { Db, Owner, Sealed } from "./types";
 

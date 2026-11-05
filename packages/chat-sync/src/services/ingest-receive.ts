@@ -1,4 +1,4 @@
-import type { IngestRequest } from "@avazal/chat/chat-provider";
+import type { IngestRequest } from "@avazal/chat/chat-provider-types";
 import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import { Effect, Option } from "effect";
 import { ingestPayloads } from "../repositories/ingest-payload";

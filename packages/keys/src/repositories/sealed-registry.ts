@@ -1,4 +1,5 @@
 import { AiSealedTables } from "@avazal/ai/sealed-registry";
+import { CalendarSealedTables } from "@avazal/calendar/sealed-registry";
 import { ChatSealedTables } from "@avazal/chat/sealed-registry";
 import { ContactsSealedTables } from "@avazal/contacts/sealed-registry";
 import { sealedRegistry } from "@avazal/crypto/sealed-registry";
@@ -21,6 +22,7 @@ export const SealedTablesRegistry = sealedRegistry(
     ...DeliverabilitySealedTables,
     ...AiSealedTables,
     ...ContactsSealedTables,
+    ...CalendarSealedTables,
     ...SchedulingSealedTables,
   ],
   [...MailSealedBlobs, ...DocumentSealedBlobs]

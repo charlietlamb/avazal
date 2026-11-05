@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Member } from "./chat";
+import { UploadedFile } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
 import { ChatMessage } from "./chat-message";
 import { RichText } from "./chat-rich-text";
@@ -10,9 +11,14 @@ export const DraftKey = Schema.Struct({
 });
 export type DraftKey = typeof DraftKey.Type;
 
+const DraftFiles = Schema.optionalWith(Schema.Array(UploadedFile), {
+  default: () => [],
+});
+
 export const ChatDraft = Schema.Struct({
   ...DraftKey.fields,
   content: RichText,
+  files: DraftFiles,
   updatedAt: Schema.Date,
 });
 export type ChatDraft = typeof ChatDraft.Type;
@@ -25,6 +31,7 @@ export type DraftsPage = typeof DraftsPage.Type;
 export const SaveDraftRequest = Schema.Struct({
   ...DraftKey.fields,
   content: RichText,
+  files: DraftFiles,
 });
 export type SaveDraftRequest = typeof SaveDraftRequest.Type;
 

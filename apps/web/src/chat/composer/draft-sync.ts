@@ -1,3 +1,4 @@
+import type { UploadedFile } from "@avazal/schema/chat-api";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { isBlankRichText } from "@avazal/schema/chat-rich-text";
 import type {
@@ -8,27 +9,37 @@ import type {
 
 export const DRAFT_SAVE_DELAY_MS = 800;
 
+export interface DraftBody {
+  readonly content: RichText;
+  readonly files: readonly UploadedFile[];
+}
+
 export type DraftDecision =
-  | { readonly kind: "save"; readonly content: RichText }
+  | { readonly kind: "save"; readonly body: DraftBody }
   | { readonly kind: "delete" }
   | { readonly kind: "skip" };
 
 const SKIP: DraftDecision = { kind: "skip" };
 
-const sameContent = (left: RichText, right: RichText) =>
-  JSON.stringify(left) === JSON.stringify(right);
+const sameBody = (left: DraftBody, right: DraftBody) =>
+  JSON.stringify(left.content) === JSON.stringify(right.content) &&
+  left.files.map((file) => file.fileId).join() ===
+    right.files.map((file) => file.fileId).join();
+
+export const isBlankDraft = (body: DraftBody) =>
+  isBlankRichText(body.content) && body.files.length === 0;
 
 export const decideDraft = (
-  saved: RichText | null,
-  current: RichText
+  saved: DraftBody | null,
+  current: DraftBody
 ): DraftDecision => {
-  if (isBlankRichText(current)) {
+  if (isBlankDraft(current)) {
     return saved === null ? SKIP : { kind: "delete" };
   }
-  if (saved !== null && sameContent(saved, current)) {
+  if (saved !== null && sameBody(saved, current)) {
     return SKIP;
   }
-  return { kind: "save", content: current };
+  return { kind: "save", body: current };
 };
 
 const sameKey = (left: DraftKey, right: DraftKey) =>
