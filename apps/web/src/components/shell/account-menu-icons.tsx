@@ -1,22 +1,13 @@
-import type { SVGProps } from "react";
+import {
+  type GlyphProps as IconProps,
+  ROUND_STROKE,
+  strokeGlyph,
+} from "@/components/shell/stroke-glyph";
 
-type IconProps = SVGProps<SVGSVGElement>;
+const STROKE = { ...ROUND_STROKE, strokeWidth: 1.3 } as const;
 
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.3,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-const glyph = (paths: readonly string[]) => (props: IconProps) => (
-  <svg aria-hidden="true" height={15} viewBox="0 0 16 16" width={15} {...props}>
-    {paths.map((d) => (
-      <path d={d} key={d} {...STROKE} />
-    ))}
-  </svg>
-);
+const glyph = (paths: readonly string[]) =>
+  strokeGlyph(paths.map((d) => <path d={d} key={d} {...STROKE} />));
 
 export const AccountBellIcon = glyph([
   "M4.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5l1 1.5h-9ZM6.8 13.5h2.4",

@@ -1,19 +1,7 @@
-import type { ReactNode, SVGProps } from "react";
-
-type GlyphProps = SVGProps<SVGSVGElement>;
-
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-const glyph = (children: ReactNode) => (props: GlyphProps) => (
-  <svg aria-hidden="true" height={15} viewBox="0 0 16 16" width={15} {...props}>
-    {children}
-  </svg>
-);
+import {
+  strokeGlyph as glyph,
+  ROUND_STROKE as STROKE,
+} from "@/components/shell/stroke-glyph";
 
 export const MenuSearchGlyph = glyph(
   <>

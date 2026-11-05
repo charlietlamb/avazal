@@ -1,25 +1,7 @@
-import type { ReactNode, SVGProps } from "react";
-
-type IconProps = SVGProps<SVGSVGElement>;
-
-const ROUND = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-const glyph = (children: ReactNode, size: number) => (props: IconProps) => (
-  <svg
-    aria-hidden="true"
-    height={size}
-    viewBox="0 0 16 16"
-    width={size}
-    {...props}
-  >
-    {children}
-  </svg>
-);
+import {
+  strokeGlyph as glyph,
+  ROUND_STROKE as ROUND,
+} from "@/components/shell/stroke-glyph";
 
 export const BellMark = glyph(
   <path
