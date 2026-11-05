@@ -6,11 +6,9 @@ import {
 } from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import {
-  chatView as parseChatView,
-  searchFor,
-  validateChatSearch,
-} from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
+import { searchFor } from "@/chat/chat-search-patches";
+import { chatView as parseChatView } from "@/chat/chat-view";
 import { useMarkConversationRead } from "@/chat/use-mark-conversation-read";
 import { homeTab } from "@/components/chat/chat-home-tab";
 import { LockIcon } from "@/components/chat/chat-icons";

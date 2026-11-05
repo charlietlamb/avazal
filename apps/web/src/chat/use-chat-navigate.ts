@@ -1,6 +1,6 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useNavigate } from "@tanstack/react-router";
-import { patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 
 type SearchPatch = <Search extends object>(prev: Search) => Search;
 

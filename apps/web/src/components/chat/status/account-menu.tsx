@@ -8,7 +8,7 @@ import {
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
-import { preferencesSearch } from "@/chat/chat-view";
+import { preferencesSearch } from "@/chat/chat-search-patches";
 import { isPaused } from "@/chat/dnd-durations";
 import { useChatNavigate } from "@/chat/use-chat-navigate";
 import {

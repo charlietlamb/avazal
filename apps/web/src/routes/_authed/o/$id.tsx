@@ -1,6 +1,6 @@
 import { isObjectId, prefixOf } from "@avazal/schema/refs/object-id";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
 import { validateFilesSearch } from "@/documents/files-search";
 
 const fullView = (id: string, message: string | undefined) => {

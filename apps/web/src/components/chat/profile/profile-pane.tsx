@@ -6,7 +6,7 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { profileSearch } from "@/chat/chat-view";
+import { profileSearch } from "@/chat/chat-search-patches";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
 import { useChatDirectory } from "@/components/chat/chat-context";

@@ -11,7 +11,7 @@ import {
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { openChannelDialog } from "@/chat/channel-dialogs";
-import { detailsSearch } from "@/chat/chat-view";
+import { detailsSearch } from "@/chat/chat-search-patches";
 import { useChatNavigate } from "@/chat/use-chat-navigate";
 import { MoveIcon, PlusIcon } from "@/components/chat/channels/channel-icons";
 import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";

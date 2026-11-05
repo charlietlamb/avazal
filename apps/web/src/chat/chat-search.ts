@@ -1,0 +1,131 @@
+import { ActivityTab } from "@avazal/schema/chat-api";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import { LaterState } from "@avazal/schema/chat-saved";
+import { SearchType } from "@avazal/schema/chat-search-api";
+import { Option, Schema } from "effect";
+import { conversationPanel, panelParam } from "@/chat/chat-search-patches";
+import {
+  ACTIVITY_TABS,
+  type ChatSearch,
+  type ChatSearchInput,
+  DETAILS_TABS,
+  DIRECTORY_TABS,
+  DRAFTS_TABS,
+  PREFERENCES_PAGES,
+  type ShownActivityTab,
+  VIEWS,
+} from "@/chat/chat-view";
+import { taskItemOf, taskItemParam } from "@/chat/task-item";
+import { isPaneId } from "@/objects/object-pane-search";
+
+const decodeWorkspace = Schema.decodeUnknownOption(ChatWorkspaceId);
+const decodeConversation = Schema.decodeUnknownOption(ConversationId);
+const decodeExternal = Schema.decodeUnknownOption(ExternalId);
+const decodeTab = Schema.decodeUnknownOption(
+  ActivityTab.pipe(Schema.filter((tab) => tab !== "reactions"))
+);
+const decodeDirectoryTab = Schema.decodeUnknownOption(
+  Schema.Literal(...DIRECTORY_TABS)
+);
+const decodeDetailsTab = Schema.decodeUnknownOption(
+  Schema.Literal(...DETAILS_TABS)
+);
+const decodeSearchType = Schema.decodeUnknownOption(SearchType);
+const decodeView = Schema.decodeUnknownOption(Schema.Literal(...VIEWS));
+const decodeDraftsTab = Schema.decodeUnknownOption(
+  Schema.Literal(...DRAFTS_TABS)
+);
+const decodeLaterState = Schema.decodeUnknownOption(LaterState);
+const decodePreferences = Schema.decodeUnknownOption(
+  Schema.Literal(...PREFERENCES_PAGES)
+);
+const decodeQuery = Schema.decodeUnknownOption(Schema.String);
+
+const isShown = (tab: ActivityTab): tab is ShownActivityTab =>
+  ACTIVITY_TABS.some((shown) => shown === tab);
+
+const viewParams = (search: ChatSearchInput): ChatSearch => {
+  const view = Option.getOrUndefined(decodeView(search.view));
+  switch (view) {
+    case "threads":
+    case "huddles":
+      return { view };
+    case "drafts": {
+      const box = Option.getOrUndefined(decodeDraftsTab(search.box));
+      return { view, ...(box && box !== "drafts" ? { box } : {}) };
+    }
+    case "later": {
+      const later = Option.getOrUndefined(decodeLaterState(search.later));
+      return { view, ...(later && later !== "in_progress" ? { later } : {}) };
+    }
+    case "directory": {
+      const dir = Option.getOrUndefined(decodeDirectoryTab(search.dir));
+      return { view, ...(dir && dir !== "people" ? { dir } : {}) };
+    }
+    case "search": {
+      const q = Option.getOrElse(decodeQuery(search.q), () => "");
+      const type = Option.getOrUndefined(decodeSearchType(search.type));
+      return {
+        view,
+        ...(q === "" ? {} : { q }),
+        ...(type && type !== "messages" ? { type } : {}),
+      };
+    }
+    default: {
+      const tab = Option.getOrUndefined(
+        decodeTab(search.tab).pipe(Option.filter(isShown))
+      );
+      return tab && tab !== "all" ? { tab } : {};
+    }
+  }
+};
+
+const conversationParams = (
+  conversation: ConversationId,
+  search: ChatSearchInput
+): ChatSearch => {
+  const item = taskItemOf(search);
+  const thread = item
+    ? undefined
+    : Option.getOrUndefined(decodeExternal(search.thread));
+  const message = Option.getOrUndefined(decodeExternal(search.message));
+  const details = Option.getOrUndefined(decodeDetailsTab(search.details));
+  const panel = panelParam(conversationPanel({ panel: search.panel }));
+  return {
+    conversation,
+    ...(item ? { item: taskItemParam(item) } : {}),
+    ...(thread ? { thread } : {}),
+    ...(message ? { message } : {}),
+    ...(details ? { details } : {}),
+    ...(panel ? { panel } : {}),
+  };
+};
+
+export const validateChatSearch = (search: ChatSearchInput): ChatSearch => {
+  const conversation = Option.getOrUndefined(
+    decodeConversation(search.conversation)
+  );
+  const workspace = Option.getOrUndefined(decodeWorkspace(search.workspace));
+  const profile = Option.getOrUndefined(decodeExternal(search.profile));
+  const prefs = Option.getOrUndefined(decodePreferences(search.prefs));
+  const pane = isPaneId(search.pane);
+  const error = Option.getOrUndefined(
+    decodeQuery(search.error).pipe(Option.filter((code) => code !== ""))
+  );
+  return {
+    ...(workspace ? { workspace } : {}),
+    ...(conversation
+      ? conversationParams(conversation, {
+          ...search,
+          thread: profile || pane ? undefined : search.thread,
+        })
+      : viewParams(search)),
+    ...(profile ? { profile } : {}),
+    ...(prefs ? { prefs } : {}),
+    ...(error ? { error } : {}),
+  };
+};

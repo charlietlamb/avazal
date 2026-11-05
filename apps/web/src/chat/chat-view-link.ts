@@ -1,5 +1,6 @@
 import type { AnyRouter } from "@tanstack/react-router";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
+import type { ChatView } from "@/chat/chat-view";
 
 export const chatViewLink = (router: AnyRouter, view: ChatView) => {
   const search = patchChatSearch(view);

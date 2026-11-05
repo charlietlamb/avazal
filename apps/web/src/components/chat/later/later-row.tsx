@@ -10,7 +10,7 @@ import {
   speakerOf,
 } from "@/chat/chat-directory";
 import { useChatDisplay } from "@/chat/chat-display";
-import { patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 import type { LaterPatch } from "@/chat/later-cache";
 import { laterPreview } from "@/chat/later-view";
 import { messageView } from "@/chat/message-view";

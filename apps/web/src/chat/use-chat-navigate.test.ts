@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ConversationId } from "@avazal/schema/chat-ids";
-import { patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
 import { conversationSearch } from "@/chat/use-chat-navigate";
 
 test("conversationSearch opens the conversation without a thread, keeping other search keys", () => {

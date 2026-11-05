@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { preferencesSearch } from "@/chat/chat-view";
+import { preferencesSearch } from "@/chat/chat-search-patches";
 import { BellIcon, BellOffIcon } from "@/components/chat/chat-icons";
 
 export function HeaderBell({

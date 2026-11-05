@@ -2,7 +2,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { panesOf } from "@/chat/chat-panes";
 import { chatProvidersQuery, workspacesQuery } from "@/chat/chat-queries";
-import { activityTabOf, chatView, validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
+import { activityTabOf, chatView } from "@/chat/chat-view";
 import {
   prefetchConversation,
   prefetchWorkspace,

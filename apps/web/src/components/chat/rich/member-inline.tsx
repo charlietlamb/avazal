@@ -8,7 +8,7 @@ import { mentionClass } from "@avazal/ui/lib/mention";
 import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { profileSearch } from "@/chat/chat-view";
+import { profileSearch } from "@/chat/chat-search-patches";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { MemberName } from "@/components/chat/member-name";
 import { MentionCard } from "@/components/chat/mention-card";

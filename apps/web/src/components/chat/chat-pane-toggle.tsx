@@ -2,7 +2,7 @@ import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import { Button } from "@avazal/ui/components/button";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
 import { PaneGlyph } from "@/components/tabs/tab-icons";
 
 interface ClosedPane {

@@ -2,7 +2,7 @@ import type { FileEntry } from "@avazal/schema/chat-surfaces";
 import { Button } from "@avazal/ui/components/button";
 import { EmptyState } from "@avazal/ui/components/empty-state";
 import { Link } from "@tanstack/react-router";
-import { panelSearch } from "@/chat/chat-view";
+import { panelSearch } from "@/chat/chat-search-patches";
 import { fileTitle } from "@/chat/file-kinds";
 import { FileKindIcon } from "@/components/chat/files/file-kind-icon";
 

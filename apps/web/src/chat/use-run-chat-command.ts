@@ -1,7 +1,8 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { useNavigate } from "@tanstack/react-router";
 import { type ChatCommandId, chatCommandView } from "@/chat/chat-commands";
-import { type ChatView, patchChatSearch } from "@/chat/chat-view";
+import { patchChatSearch } from "@/chat/chat-search-patches";
+import type { ChatView } from "@/chat/chat-view";
 import { openNewMessage } from "@/chat/new-message-dialog";
 import { CHAT_HOME_TAB } from "@/tabs/tab-model";
 

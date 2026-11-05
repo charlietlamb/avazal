@@ -4,7 +4,7 @@ import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { memberSpeaker } from "@/chat/chat-directory";
-import { detailsSearch } from "@/chat/chat-view";
+import { detailsSearch } from "@/chat/chat-search-patches";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 

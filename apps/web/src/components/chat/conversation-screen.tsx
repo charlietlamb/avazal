@@ -8,7 +8,7 @@ import { useState } from "react";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import type { LoadFailure } from "@/chat/chat-data";
 import { conversationTitle } from "@/chat/chat-directory";
-import { conversationPanel } from "@/chat/chat-view";
+import { conversationPanel } from "@/chat/chat-search-patches";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { isOwnMessage } from "@/chat/own-message";

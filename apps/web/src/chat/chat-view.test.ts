@@ -4,14 +4,14 @@ import {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import { validateChatSearch } from "@/chat/chat-search";
 import {
-  chatView,
   patchChatSearch,
   profileSearch,
   searchFor,
-  validateChatSearch,
   workspaceSearch,
-} from "@/chat/chat-view";
+} from "@/chat/chat-search-patches";
+import { chatView } from "@/chat/chat-view";
 
 const design = ConversationId.make("chcv_design");
 const root = ExternalId.make("1792882206.393000");

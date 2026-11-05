@@ -7,7 +7,7 @@ import {
 } from "@avazal/ui/components/dropdown-menu";
 import { useNavigate } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channel-dialogs";
-import { detailsSearch } from "@/chat/chat-view";
+import { detailsSearch } from "@/chat/chat-search-patches";
 import { ChannelLinkItem } from "@/components/chat/channels/channel-link-item";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { copyConversationLink } from "@/components/chat/channels/conversation-commands";
