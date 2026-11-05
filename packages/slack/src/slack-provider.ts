@@ -52,32 +52,48 @@ const authorizedMembers = (delivery: EventCallback) =>
     .filter((authorization) => authorization.is_bot !== true)
     .map((authorization) => ExternalId.make(authorization.user_id));
 
-export const decodeSlackDelivery = (rawBody: string): DecodedDelivery => {
+interface ReadDelivery {
+  readonly delivery: DecodedDelivery;
+  readonly undecodable: Option.Option<string>;
+}
+
+const UNDECODABLE_DELIVERY = "delivery";
+
+const readSlackDelivery = (rawBody: string): ReadDelivery => {
   const decoded = decodeDelivery(rawBody);
   if (Either.isLeft(decoded)) {
     return {
-      deliveryId: `undecodable:${bodyHash(rawBody)}`,
-      workspaceExternalId: UNKNOWN_TEAM,
-      changes: [],
-      followUps: [],
+      delivery: {
+        deliveryId: `undecodable:${bodyHash(rawBody)}`,
+        workspaceExternalId: UNKNOWN_TEAM,
+        changes: [],
+        followUps: [],
+      },
+      undecodable: Option.some(UNDECODABLE_DELIVERY),
     };
   }
   const delivery = decoded.right;
   switch (delivery.type) {
     case "url_verification":
       return {
-        deliveryId: `url_verification:${bodyHash(rawBody)}`,
-        workspaceExternalId: UNKNOWN_TEAM,
-        challenge: delivery.challenge,
-        changes: [],
-        followUps: [],
+        delivery: {
+          deliveryId: `url_verification:${bodyHash(rawBody)}`,
+          workspaceExternalId: UNKNOWN_TEAM,
+          challenge: delivery.challenge,
+          changes: [],
+          followUps: [],
+        },
+        undecodable: Option.none(),
       };
     case "app_rate_limited":
       return {
-        deliveryId: `app_rate_limited:${delivery.team_id}:${delivery.minute_rate_limited}`,
-        workspaceExternalId: ExternalId.make(delivery.team_id),
-        changes: [],
-        followUps: [{ _tag: "ReconcileAll" }],
+        delivery: {
+          deliveryId: `app_rate_limited:${delivery.team_id}:${delivery.minute_rate_limited}`,
+          workspaceExternalId: ExternalId.make(delivery.team_id),
+          changes: [],
+          followUps: [{ _tag: "ReconcileAll" }],
+        },
+        undecodable: Option.none(),
       };
     default: {
       const teamId = ExternalId.make(delivery.team_id);
@@ -86,14 +102,34 @@ export const decodeSlackDelivery = (rawBody: string): DecodedDelivery => {
         authorizedMemberIds: authorizedMembers(delivery),
       });
       return {
-        deliveryId: delivery.event_id,
-        workspaceExternalId: teamId,
-        changes: mapped.changes,
-        followUps: mapped.followUps,
+        delivery: {
+          deliveryId: delivery.event_id,
+          workspaceExternalId: teamId,
+          changes: mapped.changes,
+          followUps: mapped.followUps,
+        },
+        undecodable:
+          mapped.undecodable === true
+            ? Option.some(delivery.event.type)
+            : Option.none(),
       };
     }
   }
 };
+
+export const decodeSlackDelivery = (rawBody: string) =>
+  Effect.gen(function* () {
+    const { delivery, undecodable } = readSlackDelivery(rawBody);
+    if (Option.isSome(undecodable)) {
+      yield* Effect.logWarning("slack delivery undecodable").pipe(
+        Effect.annotateLogs({
+          eventType: undecodable.value,
+          deliveryId: delivery.deliveryId,
+        })
+      );
+    }
+    return delivery;
+  });
 
 export const makeSlackProvider = Effect.gen(function* () {
   const config = yield* SlackConfig;
@@ -142,7 +178,7 @@ export const makeSlackProvider = Effect.gen(function* () {
         : Option.none();
     },
     verify,
-    decode: (request) => Effect.succeed(decodeSlackDelivery(request.rawBody)),
+    decode: (request) => decodeSlackDelivery(request.rawBody),
     describeWorkspace: (token) =>
       Effect.gen(function* () {
         const who = yield* identify(token);

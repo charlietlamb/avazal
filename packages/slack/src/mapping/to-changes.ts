@@ -17,6 +17,7 @@ export interface EventContext {
 export interface MappedEvent {
   readonly changes: readonly ChatChange[];
   readonly followUps: readonly ChatFollowUp[];
+  readonly undecodable?: boolean;
 }
 
 const HANDLERS: Readonly<Record<string, EventHandler>> = {

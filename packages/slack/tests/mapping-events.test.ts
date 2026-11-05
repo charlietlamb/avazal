@@ -775,16 +775,17 @@ describe("fallbacks", () => {
     expect(mapped(name)).toEqual(NONE);
   });
 
-  test("payloads of the wrong shape never throw", () => {
+  test("payloads of the wrong shape never throw and are marked undecodable", () => {
     expect(
       eventChanges({ type: "message", channel: "", ts: "1.0" }, context)
-    ).toEqual(NONE);
+    ).toEqual({ ...NONE, undecodable: true });
     expect(
       eventChanges({ type: "emoji_changed", subtype: "add" }, context)
-    ).toEqual(NONE);
-    expect(eventChanges({ type: "user_change", user: "U1" }, context)).toEqual(
-      NONE
-    );
+    ).toEqual({ ...NONE, undecodable: true });
+    expect(eventChanges({ type: "user_change", user: "U1" }, context)).toEqual({
+      ...NONE,
+      undecodable: true,
+    });
     expect(
       eventChanges({ type: "message", channel: "C1", ts: "1.0" }, context)
         .changes

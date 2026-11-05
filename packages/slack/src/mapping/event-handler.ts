@@ -6,6 +6,7 @@ import type { EventContext, MappedEvent } from "./to-changes";
 export type EventHandler = (raw: unknown, context: EventContext) => MappedEvent;
 
 const NOTHING: MappedEvent = { changes: [], followUps: [] };
+const UNDECODABLE: MappedEvent = { ...NOTHING, undecodable: true };
 
 export const changesOnly = (changes: readonly ChatChange[]): MappedEvent => ({
   changes,
@@ -26,7 +27,7 @@ export const decoded =
   (raw, context) =>
     Schema.decodeUnknownOption(schema)(raw).pipe(
       Option.match({
-        onNone: () => NOTHING,
+        onNone: () => UNDECODABLE,
         onSome: (event) => map(event, context),
       })
     );
