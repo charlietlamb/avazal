@@ -51,6 +51,7 @@ import { SlackConfig } from "@avazal/slack/config";
 import { SlackFake, SlackFakeLive } from "@avazal/slack-fake";
 import {
   browserSession,
+  linkGmail as linkProviderGmail,
   type Session,
   signUp,
 } from "@avazal/testing/auth-session";
@@ -337,17 +338,7 @@ export const linkGmail = (
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    yield* Effect.promise(async () => {
-      const started = await session.post("/api/auth/oauth2/link", {
-        providerId: "gmail",
-        callbackURL: `${WEB_URL}/inbox`,
-      });
-      const { url } = (await started.json()) as { url: string };
-      const state = new URL(url).searchParams.get("state") ?? "";
-      await session.get(
-        `/api/auth/oauth2/callback/gmail?code=${slug}&state=${state}`
-      );
-    });
+    yield* linkProviderGmail(session, `${WEB_URL}/inbox`, slug);
     const [row] = yield* Effect.promise(() =>
       db
         .select({ id: mailAccount.id })

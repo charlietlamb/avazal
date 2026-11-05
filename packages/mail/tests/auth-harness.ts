@@ -18,7 +18,7 @@ import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
-import { browserSession } from "@avazal/testing/auth-session";
+import { browserSession, startLink } from "@avazal/testing/auth-session";
 import { TestDatabase } from "@avazal/testing/test-database";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { makeMailAccountHooks } from "../src/adapters/mail-account-hooks";
@@ -115,16 +115,19 @@ export const linkGmail = (
   session: ReturnType<typeof browserSession>,
   scopes?: readonly string[]
 ) =>
-  Effect.promise(async () => {
-    const started = await session.post("/api/auth/oauth2/link", {
+  Effect.flatMap(
+    startLink(session, {
       providerId: "gmail",
       callbackURL: `${WEB_URL}/inbox`,
       ...(scopes ? { scopes } : {}),
-    });
-    const { url } = (await started.json()) as { url: string };
-    const authorize = new URL(url);
-    const consent = await fetch(url, { redirect: "manual" });
-    const granted = new URL(consent.headers.get("location") ?? "");
-    const callback = await session.get(`${granted.pathname}${granted.search}`);
-    return { authorize, callback };
-  });
+    }),
+    (authorize) =>
+      Effect.promise(async () => {
+        const consent = await fetch(authorize, { redirect: "manual" });
+        const granted = new URL(consent.headers.get("location") ?? "");
+        const callback = await session.get(
+          `${granted.pathname}${granted.search}`
+        );
+        return { authorize, callback };
+      })
+  );

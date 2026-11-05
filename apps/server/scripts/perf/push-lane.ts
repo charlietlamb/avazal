@@ -1,4 +1,10 @@
-import { browserSession, type CookieJar } from "@avazal/testing/auth-session";
+import {
+  browserSession,
+  type CookieJar,
+  linkGmail,
+  signUp,
+} from "@avazal/testing/auth-session";
+import { Effect } from "effect";
 import { percentile } from "./percentile";
 
 const env = (name: string) => {
@@ -66,20 +72,13 @@ const startServer = async () => {
 
 const session = browserSession((request) => fetch(request), SERVER, WEB);
 
-const connect = async () => {
-  await session.post("/api/auth/sign-up/email", {
-    email: "push@acme.test",
-    password: "correct-horse-battery",
-    name: "Push",
-  });
-  const started = await session.post("/api/auth/oauth2/link", {
-    providerId: "gmail",
-    callbackURL: `${WEB}/inbox`,
-  });
-  const { url } = (await started.json()) as { url: string };
-  const state = new URL(url).searchParams.get("state") ?? "";
-  await session.get(`/api/auth/oauth2/callback/gmail?code=push&state=${state}`);
-};
+const connect = () =>
+  Effect.runPromise(
+    Effect.zipRight(
+      signUp(session, "push@acme.test"),
+      linkGmail(session, `${WEB}/inbox`, "push")
+    )
+  );
 
 interface StoredEvent {
   readonly payload: { readonly status?: { readonly _tag: string } };

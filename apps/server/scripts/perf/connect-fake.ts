@@ -1,7 +1,11 @@
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { DatabaseConfigLive } from "@avazal/db/config";
 import { mailAccount, user } from "@avazal/db/schema";
-import { browserSession, signUp } from "@avazal/testing/auth-session";
+import {
+  browserSession,
+  linkGmail,
+  signUp,
+} from "@avazal/testing/auth-session";
 import { eq } from "drizzle-orm";
 import { Config, Console, Effect, Layer } from "effect";
 
@@ -16,17 +20,7 @@ const program = Effect.gen(function* () {
     webUrl
   );
   yield* signUp(session, `${slug}@acme.test`);
-  yield* Effect.promise(async () => {
-    const started = await session.post("/api/auth/oauth2/link", {
-      providerId: "gmail",
-      callbackURL: `${webUrl}/inbox`,
-    });
-    const { url } = (await started.json()) as { url: string };
-    const state = new URL(url).searchParams.get("state") ?? "";
-    await session.get(
-      `/api/auth/oauth2/callback/gmail?code=${slug}&state=${state}`
-    );
-  });
+  yield* linkGmail(session, `${webUrl}/inbox`, slug);
   const db = yield* Database;
   const [row] = yield* Effect.promise(() =>
     db

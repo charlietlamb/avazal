@@ -1,6 +1,11 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { browserSession } from "@avazal/testing/auth-session";
+import {
+  browserSession,
+  linkGmail,
+  signUp,
+} from "@avazal/testing/auth-session";
+import { Effect } from "effect";
 import { chromium } from "playwright-core";
 
 const env = (name: string) => {
@@ -64,21 +69,11 @@ const expectOk = async (label: string, response: Response) => {
 const sql = (query: string) => Bun.$`psql ${DATABASE_URL} -Atc ${query}`.text();
 
 const session = browserSession((request) => fetch(request), SERVER, WEB);
-await session.post("/api/auth/sign-up/email", {
-  email: "inbox@acme.test",
-  password: "correct-horse-battery",
-  name: "Inbox",
-});
-const started = await expectOk(
-  "link",
-  await session.post("/api/auth/oauth2/link", {
-    providerId: "gmail",
-    callbackURL: `${WEB}/inbox`,
-  })
-);
-const { url } = (await started.json()) as { url: string };
-await session.get(
-  `/api/auth/oauth2/callback/gmail?code=inbox&state=${new URL(url).searchParams.get("state")}`
+await Effect.runPromise(
+  Effect.zipRight(
+    signUp(session, "inbox@acme.test"),
+    linkGmail(session, `${WEB}/inbox`, "inbox")
+  )
 );
 const mailbox = await until(async () => {
   const [id, status] = (

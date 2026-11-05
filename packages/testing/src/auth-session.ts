@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 export type Fetch = (request: Request) => Response | Promise<Response>;
 
@@ -70,4 +70,36 @@ export const signUp = (session: Session, email: string) =>
       password: "correct-horse-battery",
       name: "Owner",
     })
+  );
+
+const LinkStarted = Schema.Struct({ url: Schema.String });
+
+export const startLink = (
+  session: Session,
+  body: { readonly callbackURL: string; readonly providerId: string } & Record<
+    string,
+    unknown
+  >
+) =>
+  Effect.promise(async () =>
+    (await session.post("/api/auth/oauth2/link", body)).json()
+  ).pipe(
+    Effect.flatMap(Schema.decodeUnknown(LinkStarted)),
+    Effect.map(({ url }) => new URL(url)),
+    Effect.orDie
+  );
+
+export const linkGmail = (
+  session: Session,
+  callbackURL: string,
+  code: string
+) =>
+  Effect.flatMap(
+    startLink(session, { providerId: "gmail", callbackURL }),
+    (authorize) =>
+      Effect.promise(() =>
+        session.get(
+          `/api/auth/oauth2/callback/gmail?code=${code}&state=${authorize.searchParams.get("state") ?? ""}`
+        )
+      )
   );

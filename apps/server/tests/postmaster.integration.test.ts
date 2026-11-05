@@ -11,7 +11,11 @@ import { statsDates } from "@avazal/deliverability/postmaster-records";
 import { GmailFake } from "@avazal/gmail-fake";
 import { toMailAccountId } from "@avazal/mail/account";
 import { scopesFor } from "@avazal/schema/deliverability";
-import { browserSession, type Session } from "@avazal/testing/auth-session";
+import {
+  browserSession,
+  type Session,
+  startLink,
+} from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq } from "drizzle-orm";
@@ -32,22 +36,23 @@ const PM_TRAFFIC =
 const RESULT = `${WEB_URL}/settings/sending-health`;
 
 const consentFlow = (session: Session, scopes?: readonly string[]) =>
-  Effect.promise(async () => {
-    const started = await session.post("/api/auth/oauth2/link", {
+  Effect.flatMap(
+    startLink(session, {
       providerId: "gmail",
       callbackURL: RESULT,
       errorCallbackURL: RESULT,
       ...(scopes ? { scopes } : {}),
-    });
-    const { url } = (await started.json()) as { url: string };
-    const consent = await fetch(url, { redirect: "manual" });
-    const callback = new URL(consent.headers.get("location") ?? "");
-    const landed = await session.get(`${callback.pathname}${callback.search}`);
-    return {
-      authorization: new URL(url),
-      location: landed.headers.get("location"),
-    };
-  });
+    }),
+    (authorization) =>
+      Effect.promise(async () => {
+        const consent = await fetch(authorization, { redirect: "manual" });
+        const callback = new URL(consent.headers.get("location") ?? "");
+        const landed = await session.get(
+          `${callback.pathname}${callback.search}`
+        );
+        return { authorization, location: landed.headers.get("location") };
+      })
+  );
 
 const rowsOf = (email: string) =>
   Effect.flatMap(Database, (db) =>
