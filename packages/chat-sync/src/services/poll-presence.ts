@@ -2,6 +2,7 @@ import { ChatStore } from "@avazal/chat/chat-store";
 import { dueForPoll } from "@avazal/chat/presence";
 import { RateBudgets } from "@avazal/chat/rate-budgets";
 import { Database } from "@avazal/db/client";
+import { tracedQuery } from "@avazal/db/traced-query";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "./chat-jobs";
@@ -76,7 +77,7 @@ export const PresencePollLive = Layer.effect(
           return;
         }
         const now = new Date(yield* Clock.currentTimeMillis);
-        const due = yield* Effect.promise(() =>
+        const due = yield* tracedQuery("PresencePoll")("due")(() =>
           dueForPoll(db, workspaceId, now, PER_SLOT)
         );
         if (due.length === 0) {

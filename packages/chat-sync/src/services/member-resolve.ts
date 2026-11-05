@@ -1,21 +1,15 @@
 import type { ChatChange } from "@avazal/chat/changes";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { referencedMemberIds } from "@avazal/chat/member-refs";
-import { Database } from "@avazal/db/client";
-import { chatMember, chatOrg } from "@avazal/db/schema";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
-import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { Chunk, Context, Effect, Layer, Option } from "effect";
 import { ChatJobs } from "./chat-jobs";
+import { DirectoryStore } from "./directory-store";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import { SyncStore } from "./sync-store";
 
 const BATCH = 25;
 
-const hasCurrentAvatar = or(
-  isNull(chatMember.avatarUrl),
-  isNotNull(chatMember.avatarImages)
-);
 const LOOKUPS = 8;
 
 export interface MemberResolveShape {
@@ -40,7 +34,7 @@ export class MemberResolve extends Context.Tag(
 export const MemberResolveLive = Layer.effect(
   MemberResolve,
   Effect.gen(function* () {
-    const db = yield* Database;
+    const queries = yield* DirectoryStore;
     const store = yield* SyncStore;
     const access = yield* ProviderAccess;
     const chatStore = yield* ChatStore;
@@ -54,25 +48,13 @@ export const MemberResolveLive = Layer.effect(
       if (ids.length === 0) {
         return Effect.succeed<readonly ExternalId[]>([]);
       }
-      return Effect.promise(() =>
-        db
-          .select({ externalId: chatMember.externalId })
-          .from(chatMember)
-          .where(
-            and(
-              eq(chatMember.workspaceId, workspaceId),
-              inArray(chatMember.externalId, ids),
-              hasCurrentAvatar
-            )
+      return queries
+        .knownMembers(workspaceId, ids)
+        .pipe(
+          Effect.map((known) =>
+            ids.filter((id) => !known.has(id)).map((id) => ExternalId.make(id))
           )
-      ).pipe(
-        Effect.map((rows) => {
-          const known = new Set(rows.map((row) => row.externalId));
-          return ids
-            .filter((id) => !known.has(id))
-            .map((id) => ExternalId.make(id));
-        })
-      );
+        );
     };
 
     const missingOrgs = (
@@ -92,22 +74,9 @@ export const MemberResolveLive = Layer.effect(
       if (ids.length === 0) {
         return Effect.succeed<readonly ExternalId[]>([]);
       }
-      return Effect.promise(() =>
-        db
-          .select({ externalId: chatOrg.externalId })
-          .from(chatOrg)
-          .where(
-            and(
-              eq(chatOrg.workspaceId, workspaceId),
-              inArray(chatOrg.externalId, ids)
-            )
-          )
-      ).pipe(
-        Effect.map((rows) => {
-          const known = new Set(rows.map((row) => row.externalId));
-          return ids.filter((id) => !known.has(id));
-        })
-      );
+      return queries
+        .knownOrgs(workspaceId, ids)
+        .pipe(Effect.map((known) => ids.filter((id) => !known.has(id))));
     };
 
     const request = (

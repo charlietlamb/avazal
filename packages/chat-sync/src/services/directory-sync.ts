@@ -1,26 +1,7 @@
 import type { ChangePage } from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import type { ChatProviderError } from "@avazal/chat/errors";
-import { Database } from "@avazal/db/client";
-import {
-  chatConversation,
-  chatMember,
-  chatMembership,
-  chatOrg,
-} from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import {
-  and,
-  asc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  ne,
-  notExists,
-  notInArray,
-  sql,
-} from "drizzle-orm";
 import {
   Array as Arr,
   Context,
@@ -30,6 +11,7 @@ import {
   Order,
   Schema,
 } from "effect";
+import { type ConversationKinds, DirectoryStore } from "./directory-store";
 import { ProviderAccess, type SyncError } from "./provider-access";
 import type { SyncAccount, SyncWorkspace } from "./sync-store";
 
@@ -61,82 +43,37 @@ export class DirectorySync extends Context.Tag(
 export const DirectorySyncLive = Layer.effect(
   DirectorySync,
   Effect.gen(function* () {
-    const db = yield* Database;
+    const queries = yield* DirectoryStore;
     const access = yield* ProviderAccess;
     const chatStore = yield* ChatStore;
 
     const conversationsOf = (
       accounts: readonly SyncAccount[],
-      kinds: "groups" | "channels"
+      kinds: ConversationKinds
     ) =>
-      Effect.promise(async () =>
-        accounts.length === 0
-          ? []
-          : await db
-              .select({
-                accountId: chatMembership.accountId,
-                externalId: chatConversation.externalId,
-              })
-              .from(chatMembership)
-              .innerJoin(
-                chatConversation,
-                eq(chatConversation.id, chatMembership.conversationId)
-              )
-              .where(
-                and(
-                  inArray(
-                    chatMembership.accountId,
-                    accounts.map((account) => account.id)
-                  ),
-                  isNull(chatMembership.leftAt),
-                  kinds === "groups"
-                    ? eq(chatConversation.kind, "group")
-                    : notInArray(chatConversation.kind, ["group", "dm", "self"])
-                )
-              )
-              .orderBy(asc(chatConversation.externalId))
-      ).pipe(
-        Effect.map((rows) => Map.groupBy(rows, (row) => row.accountId)),
-        Effect.map((byAccount) =>
-          accounts.map((account) => ({
-            account,
-            conversationIds: (byAccount.get(account.id) ?? []).map((row) =>
-              toExternalId(row.externalId)
-            ),
-          }))
+      queries
+        .heldConversations(
+          accounts.map((account) => account.id),
+          kinds
         )
-      );
+        .pipe(
+          Effect.map((rows) => Map.groupBy(rows, (row) => row.accountId)),
+          Effect.map((byAccount) =>
+            accounts.map((account) => ({
+              account,
+              conversationIds: (byAccount.get(account.id) ?? []).map((row) =>
+                toExternalId(row.externalId)
+              ),
+            }))
+          )
+        );
 
     const unknownOrgs = (workspace: SyncWorkspace) =>
-      Effect.promise(() =>
-        db
-          .selectDistinct({ orgId: chatMember.orgExternalId })
-          .from(chatMember)
-          .where(
-            and(
-              eq(chatMember.workspaceId, workspace.id),
-              isNotNull(chatMember.orgExternalId),
-              ne(chatMember.orgExternalId, workspace.externalId),
-              notExists(
-                db
-                  .select({ one: sql`1` })
-                  .from(chatOrg)
-                  .where(
-                    and(
-                      eq(chatOrg.workspaceId, chatMember.workspaceId),
-                      eq(chatOrg.externalId, chatMember.orgExternalId)
-                    )
-                  )
-              )
-            )
-          )
-      ).pipe(
-        Effect.map((rows) =>
-          rows.flatMap((row) =>
-            row.orgId === null ? [] : [toExternalId(row.orgId)]
-          )
-        )
-      );
+      queries
+        .unknownOrgs(workspace.id, workspace.externalId)
+        .pipe(
+          Effect.map((orgIds) => orgIds.map((orgId) => toExternalId(orgId)))
+        );
 
     const optional = <A>(
       label: string,

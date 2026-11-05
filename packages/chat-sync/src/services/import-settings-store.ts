@@ -5,6 +5,7 @@ import {
   chatMessage,
   chatWorkspace,
 } from "@avazal/db/schema";
+import type { ImportMode } from "@avazal/schema/chat";
 import {
   type ChatAccountId,
   type ChatWorkspaceId,
@@ -18,6 +19,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 const toConversationId = Schema.decodeUnknownSync(ConversationId);
+const PREVIEWABLE_KIND = "channel";
 
 const historyOf = (row: {
   readonly completedAt: Date | null;
@@ -38,6 +40,16 @@ export class ChatImportSettingsStore extends Context.Tag(
       workspaceId: ChatWorkspaceId,
       accountId: ChatAccountId
     ) => Effect.Effect<Option.Option<ImportSettings>>;
+    readonly setChannel: (
+      workspaceId: ChatWorkspaceId,
+      conversationId: ConversationId,
+      enabled: boolean,
+      accountId: ChatAccountId
+    ) => Effect.Effect<boolean>;
+    readonly setMode: (
+      workspaceId: ChatWorkspaceId,
+      mode: ImportMode
+    ) => Effect.Effect<boolean>;
   }
 >() {}
 
@@ -98,6 +110,66 @@ export const ChatImportSettingsStoreLive = Layer.effect(
         Effect.annotateLogs(effect, { workspaceId, accountId })
     );
 
-    return ChatImportSettingsStore.of({ settings });
+    const setMode = (workspaceId: ChatWorkspaceId, mode: ImportMode) =>
+      Effect.promise(() =>
+        db
+          .update(chatWorkspace)
+          .set({ importMode: mode })
+          .where(eq(chatWorkspace.id, workspaceId))
+          .returning({ id: chatWorkspace.id })
+      ).pipe(
+        Effect.map((updated) => updated.length > 0),
+        Effect.withSpan("ChatImportSettingsStore.setMode")
+      );
+
+    const setChannel = (
+      workspaceId: ChatWorkspaceId,
+      conversationId: ConversationId,
+      enabled: boolean,
+      accountId: ChatAccountId
+    ) =>
+      Effect.promise(() =>
+        db.transaction(async (tx) => {
+          const [conversation] = await tx
+            .update(chatConversation)
+            .set({ importEnabled: enabled })
+            .where(
+              and(
+                eq(chatConversation.id, conversationId),
+                eq(chatConversation.workspaceId, workspaceId)
+              )
+            )
+            .returning({
+              kind: chatConversation.kind,
+              organizationId: chatConversation.organizationId,
+            });
+          if (conversation === undefined) {
+            return false;
+          }
+          if (!enabled) {
+            await tx
+              .delete(chatMembership)
+              .where(
+                and(
+                  eq(chatMembership.conversationId, conversationId),
+                  eq(chatMembership.preview, true)
+                )
+              );
+          } else if (conversation.kind === PREVIEWABLE_KIND) {
+            await tx
+              .insert(chatMembership)
+              .values({
+                accountId,
+                conversationId,
+                organizationId: conversation.organizationId,
+                preview: true,
+              })
+              .onConflictDoNothing();
+          }
+          return true;
+        })
+      ).pipe(Effect.withSpan("ChatImportSettingsStore.setChannel"));
+
+    return ChatImportSettingsStore.of({ settings, setChannel, setMode });
   })
 );

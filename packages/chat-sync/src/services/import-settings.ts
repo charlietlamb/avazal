@@ -1,20 +1,12 @@
-import { Database } from "@avazal/db/client";
-import {
-  chatConversation,
-  chatMembership,
-  chatWorkspace,
-} from "@avazal/db/schema";
 import type { ImportMode } from "@avazal/schema/chat";
 import type {
   ChatAccountId,
   ChatWorkspaceId,
   ConversationId,
 } from "@avazal/schema/chat-ids";
-import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { ChatJobs } from "./chat-jobs";
-
-const PREVIEWABLE_KIND = "channel";
+import { ChatImportSettingsStore } from "./import-settings-store";
 
 export class ChatImportTargetMissing extends Schema.TaggedError<ChatImportTargetMissing>()(
   "ChatImportTargetMissing",
@@ -41,7 +33,7 @@ export class ChatImportSettings extends Context.Tag(
 export const ChatImportSettingsLive = Layer.effect(
   ChatImportSettings,
   Effect.gen(function* () {
-    const db = yield* Database;
+    const store = yield* ChatImportSettingsStore;
     const jobs = yield* ChatJobs;
 
     const backfill = (
@@ -58,14 +50,7 @@ export const ChatImportSettingsLive = Layer.effect(
 
     const setMode = Effect.fn("ChatImportSettings.setMode")(
       function* (workspaceId: ChatWorkspaceId, mode: ImportMode) {
-        const updated = yield* Effect.promise(() =>
-          db
-            .update(chatWorkspace)
-            .set({ importMode: mode })
-            .where(eq(chatWorkspace.id, workspaceId))
-            .returning({ id: chatWorkspace.id })
-        );
-        if (updated.length === 0) {
+        if (!(yield* store.setMode(workspaceId, mode))) {
           return yield* new ChatImportTargetMissing();
         }
         if (mode === "all") {
@@ -84,46 +69,11 @@ export const ChatImportSettingsLive = Layer.effect(
         enabled: boolean,
         accountId: ChatAccountId
       ) {
-        const found = yield* Effect.promise(() =>
-          db.transaction(async (tx) => {
-            const [conversation] = await tx
-              .update(chatConversation)
-              .set({ importEnabled: enabled })
-              .where(
-                and(
-                  eq(chatConversation.id, conversationId),
-                  eq(chatConversation.workspaceId, workspaceId)
-                )
-              )
-              .returning({
-                kind: chatConversation.kind,
-                organizationId: chatConversation.organizationId,
-              });
-            if (conversation === undefined) {
-              return false;
-            }
-            if (!enabled) {
-              await tx
-                .delete(chatMembership)
-                .where(
-                  and(
-                    eq(chatMembership.conversationId, conversationId),
-                    eq(chatMembership.preview, true)
-                  )
-                );
-            } else if (conversation.kind === PREVIEWABLE_KIND) {
-              await tx
-                .insert(chatMembership)
-                .values({
-                  accountId,
-                  conversationId,
-                  organizationId: conversation.organizationId,
-                  preview: true,
-                })
-                .onConflictDoNothing();
-            }
-            return true;
-          })
+        const found = yield* store.setChannel(
+          workspaceId,
+          conversationId,
+          enabled,
+          accountId
         );
         if (!found) {
           return yield* new ChatImportTargetMissing();

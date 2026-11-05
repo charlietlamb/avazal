@@ -7,6 +7,7 @@ import { ChatAccountControlLive } from "./account-control";
 import { Backfill, BackfillLive } from "./backfill";
 import { BackfillStoreLive } from "./backfill-store";
 import { ChatTokensLive } from "./chat-tokens";
+import { DirectoryStoreLive } from "./directory-store";
 import { DirectorySyncLive } from "./directory-sync";
 import { ChatImportSettingsLive } from "./import-settings";
 import { ChatImportSettingsStoreLive } from "./import-settings-store";
@@ -15,6 +16,7 @@ import { MemberResolve, MemberResolveLive } from "./member-resolve";
 import { PresencePoll, PresencePollLive } from "./poll-presence";
 import { ProviderAccessLive, type SyncError } from "./provider-access";
 import { Reconcile, ReconcileLive } from "./reconcile";
+import { ReconcileStoreLive } from "./reconcile-store";
 import { SearchBackfill, SearchBackfillLive } from "./search-backfill";
 import { SearchStoreLive } from "./search-store";
 import { Sweep, SweepLive } from "./sweep";
@@ -125,7 +127,10 @@ const RepositoriesLive = Layer.mergeAll(
   SyncStoreLive,
   BackfillStoreLive,
   SearchStoreLive,
-  SweepStoreLive
+  SweepStoreLive,
+  ReconcileStoreLive,
+  DirectoryStoreLive,
+  ChatImportSettingsStoreLive
 );
 
 const ServicesLive = Layer.mergeAll(
@@ -136,7 +141,6 @@ const ServicesLive = Layer.mergeAll(
   SweepLive,
   ChatAccountControlLive,
   ChatImportSettingsLive,
-  ChatImportSettingsStoreLive,
   PresencePollLive
 ).pipe(
   Layer.provideMerge(WorkspaceSyncLive.pipe(Layer.provide(DirectorySyncLive))),

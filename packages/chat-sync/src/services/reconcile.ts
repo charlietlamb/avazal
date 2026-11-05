@@ -1,23 +1,16 @@
 import { CAPABILITIES } from "@avazal/chat/capabilities";
 import type { ChatChange } from "@avazal/chat/changes";
 import { ChatStore } from "@avazal/chat/chat-store";
-import { Database } from "@avazal/db/client";
 import {
-  chatAccount,
-  chatConversation,
-  chatMembership,
-  chatMessage,
-} from "@avazal/db/schema";
-import {
-  ChatAccountId,
+  type ChatAccountId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { and, between, eq, isNull, lt, or, sql } from "drizzle-orm";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { NEWEST_PAGE } from "./backfill";
 import { MemberResolve } from "./member-resolve";
 import { ProviderAccess, type SyncError } from "./provider-access";
+import { ReconcileStore } from "./reconcile-store";
 import {
   type SyncConversation,
   SyncStore,
@@ -38,8 +31,6 @@ export class Reconcile extends Context.Tag("@avazal/chat-sync/Reconcile")<
   Reconcile,
   ReconcileShape
 >() {}
-
-const toAccountId = Schema.decodeUnknownSync(ChatAccountId);
 
 const pageWindow = (changes: readonly ChatChange[]) => {
   const sent = changes.flatMap((change) =>
@@ -74,59 +65,11 @@ const missedDeletes = (
 export const ReconcileLive = Layer.effect(
   Reconcile,
   Effect.gen(function* () {
-    const db = yield* Database;
     const store = yield* SyncStore;
+    const queries = yield* ReconcileStore;
     const access = yield* ProviderAccess;
     const chatStore = yield* ChatStore;
     const members = yield* MemberResolve;
-
-    const storedTopLevel = (
-      conversationId: ConversationId,
-      from: Date,
-      to: Date
-    ) =>
-      Effect.promise(() =>
-        db
-          .select({ id: chatMessage.externalId })
-          .from(chatMessage)
-          .where(
-            and(
-              eq(chatMessage.conversationId, conversationId),
-              between(chatMessage.sentAt, from, to),
-              isNull(chatMessage.deletedAt),
-              or(
-                isNull(chatMessage.threadRootId),
-                eq(chatMessage.threadRootId, chatMessage.externalId),
-                sql`${chatMessage.isBroadcast}`
-              )
-            )
-          )
-      ).pipe(Effect.map((rows) => rows.map((row) => row.id)));
-
-    const unreadAccounts = (conversationId: ConversationId) =>
-      Effect.promise(() =>
-        db
-          .select({ accountId: chatMembership.accountId })
-          .from(chatMembership)
-          .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
-          .innerJoin(
-            chatConversation,
-            eq(chatConversation.id, chatMembership.conversationId)
-          )
-          .where(
-            and(
-              eq(chatMembership.conversationId, conversationId),
-              isNull(chatMembership.leftAt),
-              eq(chatAccount.status, "active"),
-              or(
-                isNull(chatMembership.lastReadAt),
-                lt(chatMembership.lastReadAt, chatConversation.latestMessageAt)
-              )
-            )
-          )
-      ).pipe(
-        Effect.map((rows) => rows.map((row) => toAccountId(row.accountId)))
-      );
 
     const withWorkspace = (
       workspaceId: SyncWorkspace["id"],
@@ -166,8 +109,9 @@ export const ReconcileLive = Layer.effect(
             const deletes = yield* Option.match(window, {
               onNone: () => Effect.succeed<readonly ChatChange[]>([]),
               onSome: ({ from, to, ids }) =>
-                Effect.map(storedTopLevel(target.id, from, to), (stored) =>
-                  missedDeletes(target.externalId, stored, ids, now)
+                Effect.map(
+                  queries.storedTopLevel(target.id, from, to),
+                  (stored) => missedDeletes(target.externalId, stored, ids, now)
                 ),
             });
             yield* chatStore.apply(workspace.id, [
@@ -182,7 +126,7 @@ export const ReconcileLive = Layer.effect(
             }
             if (CAPABILITIES[workspace.provider].readState === "write+poll") {
               yield* Effect.forEach(
-                yield* unreadAccounts(target.id),
+                yield* queries.unreadAccounts(target.id),
                 (accountId) =>
                   refreshIn(workspace, accountId, [{ ...target, accountId }]),
                 { discard: true }
