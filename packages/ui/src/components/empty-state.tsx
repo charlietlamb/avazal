@@ -123,11 +123,11 @@ function EmptyStateRoot({
   );
 }
 
-export function EmptyStateIcon({ children }: { readonly children: ReactNode }) {
+function EmptyStateIcon({ children }: { readonly children: ReactNode }) {
   return <div className={use(EmptyStateContext).icon}>{children}</div>;
 }
 
-export function EmptyStateContent({
+function EmptyStateContent({
   children,
   className,
 }: {
@@ -141,7 +141,7 @@ export function EmptyStateContent({
   );
 }
 
-export function EmptyStateTitle({
+function EmptyStateTitle({
   className,
   render,
   ...props
@@ -154,20 +154,13 @@ export function EmptyStateTitle({
   });
 }
 
-export function EmptyStateDescription({
-  className,
-  ...props
-}: ComponentProps<"p">) {
+function EmptyStateDescription({ className, ...props }: ComponentProps<"p">) {
   const look = use(EmptyStateContext);
   const Description = look.descriptionTag;
   return <Description className={cn(look.description, className)} {...props} />;
 }
 
-export function EmptyStateActions({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
+function EmptyStateActions({ children }: { readonly children: ReactNode }) {
   const { actions } = use(EmptyStateContext);
   if (actions === undefined) {
     return children;

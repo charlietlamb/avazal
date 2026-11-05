@@ -22,7 +22,7 @@ const kbdVariants = cva("font-sans", {
 
 type KbdProps = ComponentProps<"kbd"> & VariantProps<typeof kbdVariants>;
 
-function KbdRoot({ className, variant, ...props }: KbdProps) {
+export function Kbd({ className, variant, ...props }: KbdProps) {
   return <kbd className={cn(kbdVariants({ variant }), className)} {...props} />;
 }
 
@@ -31,7 +31,7 @@ export function KbdChord({
   ...props
 }: Omit<KbdProps, "children"> & { readonly keys: string }) {
   const mod = useMetaKeyLabel();
-  return <KbdRoot {...props}>{keyGlyphs(keys, mod).join("")}</KbdRoot>;
+  return <Kbd {...props}>{keyGlyphs(keys, mod).join("")}</Kbd>;
 }
 
 export function KbdKeys({ keys }: { readonly keys: readonly string[] }) {
@@ -43,14 +43,9 @@ export function KbdKeys({ keys }: { readonly keys: readonly string[] }) {
       </span>
       <span aria-hidden className="flex gap-1">
         {keys.map((sequence) => (
-          <KbdRoot key={sequence}>{keyGlyphs(sequence, mod).join("")}</KbdRoot>
+          <Kbd key={sequence}>{keyGlyphs(sequence, mod).join("")}</Kbd>
         ))}
       </span>
     </span>
   );
 }
-
-export const Kbd = Object.assign(KbdRoot, {
-  Chord: KbdChord,
-  Keys: KbdKeys,
-});
