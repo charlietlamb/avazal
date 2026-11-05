@@ -17,20 +17,12 @@ import {
 } from "@avazal/schema/chat-saved";
 import { MessageList } from "@avazal/schema/chat-surfaces";
 import { Schema } from "effect";
-import { json, workspacePath } from "@/chat/chat-http";
-import { jsonBody, request } from "@/lib/api";
+import { workspacePath } from "@/chat/chat-http";
+import { jsonBody, request, requestJson } from "@/lib/api";
 
-const decodeDrafts = Schema.decodeUnknownSync(DraftsPage);
-const decodeDraft = Schema.decodeUnknownSync(ChatDraft);
-const decodeDonePage = Schema.decodeUnknownSync(ActivityDonePage);
-const decodeDone = Schema.decodeUnknownSync(ActivityDone);
 const encodeDoneKey = Schema.encodeSync(
   ActivityDone.pipe(Schema.pick("conversationId", "messageId"))
 );
-const decodeLaterPage = Schema.decodeUnknownSync(LaterPage);
-const decodeLaterItem = Schema.decodeUnknownSync(LaterItem);
-const decodePreferences = Schema.decodeUnknownSync(ChatPreferences);
-const decodeSent = Schema.decodeUnknownSync(MessageList);
 const encodeDraft = Schema.encodeSync(SaveDraftRequest);
 const encodeLater = Schema.encodeSync(SaveLaterRequest);
 const encodePreferences = Schema.encodeSync(ChatPreferencesPatch);
@@ -42,20 +34,19 @@ const draftParams = (key: DraftKey) =>
   });
 
 export const fetchDrafts = async (workspaceId: ChatWorkspaceId) =>
-  decodeDrafts(
-    await json(`/v1/chat/drafts?${new URLSearchParams({ workspaceId })}`)
+  requestJson(
+    DraftsPage,
+    `/v1/chat/drafts?${new URLSearchParams({ workspaceId })}`
   );
 
 export const saveDraft = async (
   body: SaveDraftRequest,
   init: Pick<RequestInit, "keepalive"> = {}
 ) =>
-  decodeDraft(
-    await json("/v1/chat/drafts", {
-      ...jsonBody("PUT", encodeDraft(body)),
-      ...init,
-    })
-  );
+  requestJson(ChatDraft, "/v1/chat/drafts", {
+    ...jsonBody("PUT", encodeDraft(body)),
+    ...init,
+  });
 
 export const deleteDraft = async (
   key: DraftKey,
@@ -71,14 +62,13 @@ export const fetchLater = async (
   workspaceId: ChatWorkspaceId,
   state: LaterState
 ) =>
-  decodeLaterPage(
-    await json(`/v1/chat/later?${new URLSearchParams({ workspaceId, state })}`)
+  requestJson(
+    LaterPage,
+    `/v1/chat/later?${new URLSearchParams({ workspaceId, state })}`
   );
 
 export const saveLater = async (body: SaveLaterRequest) =>
-  decodeLaterItem(
-    await json("/v1/chat/later", jsonBody("PUT", encodeLater(body)))
-  );
+  requestJson(LaterItem, "/v1/chat/later", jsonBody("PUT", encodeLater(body)));
 
 export const deleteLater = async (key: LaterKey) => {
   await request(
@@ -90,12 +80,13 @@ export const deleteLater = async (key: LaterKey) => {
 const DONE_PATH = "/v1/chat/activity/done";
 
 export const fetchActivityDone = async (workspaceId: ChatWorkspaceId) =>
-  decodeDonePage(
-    await json(`${DONE_PATH}?${new URLSearchParams({ workspaceId })}`)
+  requestJson(
+    ActivityDonePage,
+    `${DONE_PATH}?${new URLSearchParams({ workspaceId })}`
   );
 
 export const markActivityDone = async (key: ActivityDoneKey) =>
-  decodeDone(await json(DONE_PATH, jsonBody("PUT", encodeDoneKey(key))));
+  requestJson(ActivityDone, DONE_PATH, jsonBody("PUT", encodeDoneKey(key)));
 
 export const undoActivityDone = async (key: ActivityDoneKey) => {
   await request(
@@ -105,15 +96,14 @@ export const undoActivityDone = async (key: ActivityDoneKey) => {
 };
 
 export const fetchPreferences = async () =>
-  decodePreferences(await json("/v1/chat/preferences"));
+  requestJson(ChatPreferences, "/v1/chat/preferences");
 
 export const setPreferences = async (patch: ChatPreferencesPatch) =>
-  decodePreferences(
-    await json(
-      "/v1/chat/preferences",
-      jsonBody("PUT", encodePreferences(patch))
-    )
+  requestJson(
+    ChatPreferences,
+    "/v1/chat/preferences",
+    jsonBody("PUT", encodePreferences(patch))
   );
 
 export const fetchSent = async (workspaceId: ChatWorkspaceId) =>
-  decodeSent(await json(`${workspacePath(workspaceId)}/sent`));
+  requestJson(MessageList, `${workspacePath(workspaceId)}/sent`);

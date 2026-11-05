@@ -26,18 +26,12 @@ import {
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
 import { Schema } from "effect";
-import { conversationPath, json, workspacePath } from "@/chat/chat-http";
-import { jsonBody, request } from "@/lib/api";
+import { conversationPath, workspacePath } from "@/chat/chat-http";
+import { jsonBody, request, requestJson } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
-const decodeDirectory = Schema.decodeUnknownSync(ChannelDirectory);
-const decodeConversation = Schema.decodeUnknownSync(Conversation);
-const decodeDetail = Schema.decodeUnknownSync(ConversationDetail);
 const decodeMembers = Schema.decodeUnknownSync(ConversationMembers);
-const decodeMemberList = Schema.decodeUnknownSync(Schema.Array(Member));
-const decodeUsergroups = Schema.decodeUnknownSync(UsergroupPage);
 const decodeProfile = Schema.decodeUnknownSync(MemberProfile);
-const decodeSearch = Schema.decodeUnknownSync(SearchPage);
 const encodeSearch = Schema.encodeSync(SearchParams);
 const encodeStatus = Schema.encodeSync(MemberStatus);
 const encodeDnd = Schema.encodeSync(DndRequest);
@@ -46,29 +40,29 @@ export const fetchChannelDirectory = async (
   workspaceId: ChatWorkspaceId,
   query: string
 ) =>
-  decodeDirectory(
-    await json(
-      `${workspacePath(workspaceId)}/conversations?${new URLSearchParams(query === "" ? {} : { query })}`
-    )
+  requestJson(
+    ChannelDirectory,
+    `${workspacePath(workspaceId)}/conversations?${new URLSearchParams(query === "" ? {} : { query })}`
   );
 
 export const createChannel = async (
   workspaceId: ChatWorkspaceId,
   body: Partial<CreateChannelRequest> & Pick<CreateChannelRequest, "name">
 ) =>
-  decodeConversation(
-    await json(
-      `${workspacePath(workspaceId)}/conversations`,
-      jsonBody("POST", body)
-    )
+  requestJson(
+    Conversation,
+    `${workspacePath(workspaceId)}/conversations`,
+    jsonBody("POST", body)
   );
 
 export const updateConversation = async (
   conversationId: ConversationId,
   body: UpdateConversationRequest
 ) =>
-  decodeDetail(
-    await json(conversationPath(conversationId), jsonBody("PATCH", body))
+  requestJson(
+    ConversationDetail,
+    conversationPath(conversationId),
+    jsonBody("PATCH", body)
   );
 
 export const actOnConversation = async (
@@ -82,7 +76,11 @@ export const actOnConversation = async (
 
 export const fetchConversationMembers = async (
   conversationId: ConversationId
-) => decodeMembers(await json(`${conversationPath(conversationId)}/members`));
+) =>
+  requestJson(
+    ConversationMembers,
+    `${conversationPath(conversationId)}/members`
+  );
 
 export const inviteMembers = async (
   conversationId: ConversationId,
@@ -99,36 +97,33 @@ export const removeMember = async (
   conversationId: ConversationId,
   memberId: ExternalId
 ) =>
-  decodeMembers(
-    await json(
-      `${conversationPath(conversationId)}/members/${encodeURIComponent(memberId)}`,
-      { method: "DELETE" }
-    )
+  requestJson(
+    ConversationMembers,
+    `${conversationPath(conversationId)}/members/${encodeURIComponent(memberId)}`,
+    { method: "DELETE" }
   );
 
 export const openDirectMessage = async (
   workspaceId: ChatWorkspaceId,
   memberIds: readonly ExternalId[]
 ) =>
-  decodeConversation(
-    await json(
-      `${workspacePath(workspaceId)}/dms`,
-      jsonBody("POST", { memberIds })
-    )
+  requestJson(
+    Conversation,
+    `${workspacePath(workspaceId)}/dms`,
+    jsonBody("POST", { memberIds })
   );
 
 export const fetchDirectoryMembers = async (
   workspaceId: ChatWorkspaceId,
   query: string
 ) =>
-  decodeMemberList(
-    await json(
-      `${workspacePath(workspaceId)}/members?${new URLSearchParams({ query, limit: "1000" })}`
-    )
+  requestJson(
+    Schema.Array(Member),
+    `${workspacePath(workspaceId)}/members?${new URLSearchParams({ query, limit: "1000" })}`
   );
 
 export const fetchUsergroups = async (workspaceId: ChatWorkspaceId) =>
-  decodeUsergroups(await json(`${workspacePath(workspaceId)}/usergroups`));
+  requestJson(UsergroupPage, `${workspacePath(workspaceId)}/usergroups`);
 
 export const resolveMembers = async (
   workspaceId: ChatWorkspaceId,
@@ -144,10 +139,9 @@ export const fetchProfile = async (
   workspaceId: ChatWorkspaceId,
   memberId: ExternalId
 ) =>
-  decodeProfile(
-    await json(
-      `${workspacePath(workspaceId)}/members/${encodeURIComponent(memberId)}`
-    )
+  requestJson(
+    MemberProfile,
+    `${workspacePath(workspaceId)}/members/${encodeURIComponent(memberId)}`
   );
 
 const putMe = async (
@@ -155,11 +149,10 @@ const putMe = async (
   resource: "status" | "dnd" | "presence" | "profile",
   body: unknown
 ) =>
-  decodeProfile(
-    await json(
-      `${workspacePath(workspaceId)}/me/${resource}`,
-      jsonBody("PUT", body)
-    )
+  requestJson(
+    MemberProfile,
+    `${workspacePath(workspaceId)}/me/${resource}`,
+    jsonBody("PUT", body)
   );
 
 export const setMyStatus = (
@@ -198,7 +191,7 @@ const searchParams = (input: SearchInput) => {
 };
 
 export const searchChat = async (input: SearchInput) =>
-  decodeSearch(await json(`/v1/chat/search?${searchParams(input)}`));
+  requestJson(SearchPage, `/v1/chat/search?${searchParams(input)}`);
 
 const decodeGroupWrite = Schema.decodeUnknownSync(UsergroupWriteResult);
 export const writeUsergroup = (

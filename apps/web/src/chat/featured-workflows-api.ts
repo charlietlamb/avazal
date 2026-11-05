@@ -4,14 +4,15 @@ import {
 } from "@avazal/schema/chat-featured-workflows";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import { json } from "@/chat/chat-http";
+import { conversationPath } from "@/chat/chat-http";
+import { requestJson } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
 const decode = Schema.decodeUnknownSync(FeaturedWorkflowList);
 const path = (id: ConversationId) =>
-  `/v1/chat/conversations/${id}/featured-workflows`;
+  `${conversationPath(id)}/featured-workflows`;
 export const fetchFeaturedWorkflows = async (id: ConversationId) =>
-  decode(await json(path(id)));
+  requestJson(FeaturedWorkflowList, path(id));
 export const writeFeaturedWorkflows = (
   id: ConversationId,
   command: FeaturedWorkflowCommand

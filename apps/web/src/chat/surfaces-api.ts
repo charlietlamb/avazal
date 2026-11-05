@@ -15,17 +15,9 @@ import {
   HuddlesPage,
   TabTitles,
 } from "@avazal/schema/chat-surfaces";
-import { Schema } from "effect";
-import { conversationPath, json, workspacePath } from "@/chat/chat-http";
+import { conversationPath, workspacePath } from "@/chat/chat-http";
 import { fileUrl } from "@/chat/file-urls";
-import { jsonBody, request } from "@/lib/api";
-
-const decodeFiles = Schema.decodeUnknownSync(FilesPage);
-const decodeHuddles = Schema.decodeUnknownSync(HuddlesPage);
-const decodeBookmarks = Schema.decodeUnknownSync(BookmarkList);
-const decodeBookmark = Schema.decodeUnknownSync(Bookmark);
-const decodeCanvas = Schema.decodeUnknownSync(CanvasDocument);
-const decodeTabTitles = Schema.decodeUnknownSync(TabTitles);
+import { jsonBody, request, requestJson } from "@/lib/api";
 
 export interface FilesInput {
   readonly kind: FileFilter;
@@ -52,49 +44,47 @@ export const fetchFiles = async (
   input: FilesInput,
   signal?: AbortSignal
 ) =>
-  decodeFiles(
-    await json(`${workspacePath(workspaceId)}/files?${filesParams(input)}`, {
+  requestJson(
+    FilesPage,
+    `${workspacePath(workspaceId)}/files?${filesParams(input)}`,
+    {
       signal,
-    })
+    }
   );
 
 export const fetchHuddles = async (
   workspaceId: ChatWorkspaceId,
   signal?: AbortSignal
 ) =>
-  decodeHuddles(
-    await json(`${workspacePath(workspaceId)}/huddles`, { signal })
-  );
+  requestJson(HuddlesPage, `${workspacePath(workspaceId)}/huddles`, { signal });
 
 export const fetchConversationFiles = async (
   conversationId: ConversationId,
   input: FilesInput,
   signal?: AbortSignal
 ) =>
-  decodeFiles(
-    await json(
-      `${conversationPath(conversationId)}/files?${filesParams(input)}`,
-      { signal }
-    )
+  requestJson(
+    FilesPage,
+    `${conversationPath(conversationId)}/files?${filesParams(input)}`,
+    { signal }
   );
 
 export const fetchBookmarks = async (
   conversationId: ConversationId,
   signal?: AbortSignal
 ) =>
-  decodeBookmarks(
-    await json(`${conversationPath(conversationId)}/bookmarks`, { signal })
-  );
+  requestJson(BookmarkList, `${conversationPath(conversationId)}/bookmarks`, {
+    signal,
+  });
 
 export const addBookmark = async (
   conversationId: ConversationId,
   body: BookmarkRequest
 ) =>
-  decodeBookmark(
-    await json(
-      `${conversationPath(conversationId)}/bookmarks`,
-      jsonBody("POST", body)
-    )
+  requestJson(
+    Bookmark,
+    `${conversationPath(conversationId)}/bookmarks`,
+    jsonBody("POST", body)
   );
 
 export const editBookmark = async (
@@ -102,11 +92,10 @@ export const editBookmark = async (
   bookmarkId: ExternalId,
   body: BookmarkPatch
 ) =>
-  decodeBookmark(
-    await json(
-      bookmarkPath(conversationId, bookmarkId),
-      jsonBody("PATCH", body)
-    )
+  requestJson(
+    Bookmark,
+    bookmarkPath(conversationId, bookmarkId),
+    jsonBody("PATCH", body)
   );
 
 export const removeBookmark = async (
@@ -123,20 +112,19 @@ export const fetchCanvas = async (
   fileId: ExternalId,
   signal?: AbortSignal
 ) =>
-  decodeCanvas(
-    await json(filePath(conversationId, "canvases", fileId), { signal })
-  );
+  requestJson(CanvasDocument, filePath(conversationId, "canvases", fileId), {
+    signal,
+  });
 
 export const fetchTabTitles = async (
   conversationId: ConversationId,
   fileIds: readonly ExternalId[],
   signal?: AbortSignal
 ) =>
-  decodeTabTitles(
-    await json(
-      `${conversationPath(conversationId)}/tab-titles?${new URLSearchParams({ fileIds: fileIds.join(",") })}`,
-      { signal }
-    )
+  requestJson(
+    TabTitles,
+    `${conversationPath(conversationId)}/tab-titles?${new URLSearchParams({ fileIds: fileIds.join(",") })}`,
+    { signal }
   );
 
 export const fileHref = (

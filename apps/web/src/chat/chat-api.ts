@@ -18,50 +18,33 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import {
-  conversationPath,
-  json,
-  messagePath,
-  workspacePath,
-} from "@/chat/chat-http";
-
-const decodeWorkspaces = Schema.decodeUnknownSync(
-  Schema.Array(WorkspaceConnection)
-);
-const decodeProviders = Schema.decodeUnknownSync(ChatProviders);
-const decodeDetail = Schema.decodeUnknownSync(ConversationDetail);
-const decodeSidebar = Schema.decodeUnknownSync(SidebarPage);
-const decodeMessages = Schema.decodeUnknownSync(MessagePage);
-const decodeThread = Schema.decodeUnknownSync(ThreadPage);
-const decodeActivity = Schema.decodeUnknownSync(ActivityPage);
-const decodeThreads = Schema.decodeUnknownSync(ThreadsPage);
-const decodeEmoji = Schema.decodeUnknownSync(Schema.Array(ChatEmoji));
-const decodeEvents = Schema.decodeUnknownSync(ChatEventPage);
-
-const getJson = (path: string, signal?: AbortSignal) => json(path, { signal });
+import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
+import { requestJson } from "@/lib/api";
 
 export const fetchWorkspaces = async (signal?: AbortSignal) =>
-  decodeWorkspaces(await getJson("/v1/chat/workspaces", signal));
+  requestJson(Schema.Array(WorkspaceConnection), "/v1/chat/workspaces", {
+    signal,
+  });
 
 export const fetchChatProviders = async (signal?: AbortSignal) =>
-  decodeProviders(await getJson("/v1/chat/providers", signal));
+  requestJson(ChatProviders, "/v1/chat/providers", { signal });
 
 export const fetchSidebar = async (
   workspaceId: ChatWorkspaceId,
   signal?: AbortSignal,
   scope: SidebarScope = "imported"
 ) =>
-  decodeSidebar(
-    await getJson(
-      `/v1/chat/sidebar?${new URLSearchParams({ workspaceId, scope })}`,
-      signal
-    )
+  requestJson(
+    SidebarPage,
+    `/v1/chat/sidebar?${new URLSearchParams({ workspaceId, scope })}`,
+    { signal }
   );
 
 export const fetchConversation = async (
   conversationId: ConversationId,
   signal?: AbortSignal
-) => decodeDetail(await getJson(conversationPath(conversationId), signal));
+) =>
+  requestJson(ConversationDetail, conversationPath(conversationId), { signal });
 
 interface OlderCursor {
   readonly before: ExternalId;
@@ -86,11 +69,10 @@ export const fetchMessages = async (
   older?: MessagesWindow,
   signal?: AbortSignal
 ) =>
-  decodeMessages(
-    await getJson(
-      `${conversationPath(conversationId)}/messages${messagesQueryString(older)}`,
-      signal
-    )
+  requestJson(
+    MessagePage,
+    `${conversationPath(conversationId)}/messages${messagesQueryString(older)}`,
+    { signal }
   );
 
 export const fetchReplies = async (
@@ -98,46 +80,46 @@ export const fetchReplies = async (
   rootId: ExternalId,
   signal?: AbortSignal
 ) =>
-  decodeThread(
-    await getJson(`${messagePath(conversationId, rootId)}/replies`, signal)
-  );
+  requestJson(ThreadPage, `${messagePath(conversationId, rootId)}/replies`, {
+    signal,
+  });
 
 export const fetchActivity = async (
   workspaceId: ChatWorkspaceId,
   tab: ActivityTab,
   signal?: AbortSignal
 ) =>
-  decodeActivity(
-    await getJson(
-      `/v1/chat/activity?${new URLSearchParams({ workspaceId, tab })}`,
-      signal
-    )
+  requestJson(
+    ActivityPage,
+    `/v1/chat/activity?${new URLSearchParams({ workspaceId, tab })}`,
+    { signal }
   );
 
 export const fetchThreads = async (
   workspaceId: ChatWorkspaceId,
   signal?: AbortSignal
 ) =>
-  decodeThreads(
-    await getJson(
-      `/v1/chat/threads?${new URLSearchParams({ workspaceId })}`,
-      signal
-    )
+  requestJson(
+    ThreadsPage,
+    `/v1/chat/threads?${new URLSearchParams({ workspaceId })}`,
+    { signal }
   );
 
 export const fetchEmoji = async (
   workspaceId: ChatWorkspaceId,
   signal?: AbortSignal
-) => decodeEmoji(await getJson(`${workspacePath(workspaceId)}/emoji`, signal));
+) =>
+  requestJson(Schema.Array(ChatEmoji), `${workspacePath(workspaceId)}/emoji`, {
+    signal,
+  });
 
 export const fetchChatEvents = async (
   workspaceId: ChatWorkspaceId,
   after: number,
   signal?: AbortSignal
 ) =>
-  decodeEvents(
-    await getJson(
-      `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: String(after) })}`,
-      signal
-    )
+  requestJson(
+    ChatEventPage,
+    `/v1/chat/events/list?${new URLSearchParams({ workspaceId, after: String(after) })}`,
+    { signal }
   );

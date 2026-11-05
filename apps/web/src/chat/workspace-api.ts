@@ -12,8 +12,8 @@ import {
   SidebarSection,
 } from "@avazal/schema/chat-sidebar-sections";
 import { Schema } from "effect";
-import { json, workspacePath } from "@/chat/chat-http";
-import { jsonBody, request } from "@/lib/api";
+import { workspacePath } from "@/chat/chat-http";
+import { jsonBody, request, requestJson } from "@/lib/api";
 
 export const disconnectChatAccount = async (accountId: ChatAccountId) => {
   const response = await request(`/v1/chat/accounts/${accountId}`, {
@@ -35,15 +35,13 @@ export const setChatHistory = async ({
   );
 };
 
-const decodeImportSettings = Schema.decodeUnknownSync(ImportSettings);
-
 export const fetchImportSettings = async (
   workspaceId: ChatWorkspaceId,
   signal?: AbortSignal
 ) =>
-  decodeImportSettings(
-    await json(`${workspacePath(workspaceId)}/import`, { signal })
-  );
+  requestJson(ImportSettings, `${workspacePath(workspaceId)}/import`, {
+    signal,
+  });
 
 export const setImportMode = async (
   workspaceId: ChatWorkspaceId,
@@ -66,24 +64,21 @@ export const setChannelImport = async (
   );
 };
 
-const decodeSidebarImported = Schema.decodeUnknownSync(SidebarImported);
-
 export const resetSidebarSections = async (workspaceId: ChatWorkspaceId) =>
-  decodeSidebarImported(
-    await json(`${workspacePath(workspaceId)}/sidebar-import/reset`, {
+  requestJson(
+    SidebarImported,
+    `${workspacePath(workspaceId)}/sidebar-import/reset`,
+    {
       method: "POST",
-    })
+    }
   );
-
-const decodeSections = Schema.decodeUnknownSync(Schema.Array(SidebarSection));
 
 export const editSidebarSections = async (
   workspaceId: ChatWorkspaceId,
   edit: SidebarEdit
 ) =>
-  decodeSections(
-    await json(
-      `${workspacePath(workspaceId)}/sidebar-sections`,
-      jsonBody("PATCH", Schema.encodeSync(SidebarEdit)(edit))
-    )
+  requestJson(
+    Schema.Array(SidebarSection),
+    `${workspacePath(workspaceId)}/sidebar-sections`,
+    jsonBody("PATCH", Schema.encodeSync(SidebarEdit)(edit))
   );

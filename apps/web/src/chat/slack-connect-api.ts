@@ -5,17 +5,16 @@ import {
 } from "@avazal/schema/chat-connect";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import { Schema } from "effect";
-import { json } from "@/chat/chat-http";
+import { workspacePath } from "@/chat/chat-http";
+import { requestJson } from "@/lib/api";
 import { linkAcrossOrigins } from "@/lib/auth-client";
 import { operationRequest } from "./operation-request";
 
-const path = (id: ChatWorkspaceId) =>
-  `/v1/chat/workspaces/${id}/connect-invites`;
+const path = (id: ChatWorkspaceId) => `${workspacePath(id)}/connect-invites`;
 const fetchConnectInvites = async (id: ChatWorkspaceId, cursor?: string) =>
-  Schema.decodeUnknownSync(ConnectInvites)(
-    await json(
-      `${path(id)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`
-    )
+  requestJson(
+    ConnectInvites,
+    `${path(id)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`
   );
 const writeConnectInvite = (id: ChatWorkspaceId, command: ConnectCommand) =>
   operationRequest(

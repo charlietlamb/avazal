@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   newOperationId,
   OPERATION_RETENTION_MS,
@@ -138,7 +139,10 @@ test("late rejected receipt clears the blocked intent and permits a corrected re
     ).rejects.toThrow();
     id = pendingIds()[0] ?? "";
     expect(pendingIds()).toEqual([id]);
-    const receipt = await fetchOperationReceipt("workspace", id);
+    const receipt = await fetchOperationReceipt(
+      ChatWorkspaceId.make("chws_workspace"),
+      id
+    );
     expect(receipt.outcome).toEqual({
       _tag: "Rejected",
       reason: "Name already exists",

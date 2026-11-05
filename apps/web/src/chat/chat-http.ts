@@ -3,10 +3,6 @@ import type {
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
-import { request } from "@/lib/api";
-
-export const json = async (path: string, init?: RequestInit) =>
-  (await request(path, init)).json();
 
 export const workspacePath = (workspaceId: ChatWorkspaceId) =>
   `/v1/chat/workspaces/${workspaceId}`;

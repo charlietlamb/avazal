@@ -16,20 +16,11 @@ import { ChatMessage } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import { Schema } from "effect";
-import {
-  conversationPath,
-  json,
-  messagePath,
-  workspacePath,
-} from "@/chat/chat-http";
-import { ApiError, jsonBody, request } from "@/lib/api";
+import { conversationPath, messagePath, workspacePath } from "@/chat/chat-http";
+import { ApiError, jsonBody, request, requestJson } from "@/lib/api";
 import { operationRequest } from "./operation-request";
 
-const decodeMessage = Schema.decodeUnknownSync(ChatMessage);
 const decodeScheduled = Schema.decodeUnknownSync(ScheduledMessage);
-const decodeScheduledList = Schema.decodeUnknownSync(
-  Schema.Array(ScheduledMessage)
-);
 const decodeUploaded = Schema.decodeUnknownSync(UploadedFile);
 
 export type SendBody = Partial<SendMessageRequest> & {
@@ -42,22 +33,20 @@ export const sendMessage = async (
   conversationId: ConversationId,
   body: SendBody
 ) =>
-  decodeMessage(
-    await json(
-      `${conversationPath(conversationId)}/messages`,
-      jsonBody("POST", body)
-    )
+  requestJson(
+    ChatMessage,
+    `${conversationPath(conversationId)}/messages`,
+    jsonBody("POST", body)
   );
 
 export const recordSentMessage = async (
   conversationId: ConversationId,
   body: RecordSentRequest
 ) =>
-  decodeMessage(
-    await json(
-      `${conversationPath(conversationId)}/messages/sent`,
-      jsonBody("POST", body)
-    )
+  requestJson(
+    ChatMessage,
+    `${conversationPath(conversationId)}/messages/sent`,
+    jsonBody("POST", body)
   );
 
 export type ScheduleBody = Omit<
@@ -78,7 +67,10 @@ export const scheduleMessage = (
   );
 
 export const fetchScheduled = async (workspaceId: ChatWorkspaceId) =>
-  decodeScheduledList(await json(`${workspacePath(workspaceId)}/scheduled`));
+  requestJson(
+    Schema.Array(ScheduledMessage),
+    `${workspacePath(workspaceId)}/scheduled`
+  );
 
 export const cancelScheduled = async (
   conversationId: ConversationId,
@@ -97,11 +89,10 @@ export const editMessage = async (
   messageId: ExternalId,
   content: RichText
 ) =>
-  decodeMessage(
-    await json(
-      messagePath(conversationId, messageId),
-      jsonBody("PATCH", { content })
-    )
+  requestJson(
+    ChatMessage,
+    messagePath(conversationId, messageId),
+    jsonBody("PATCH", { content })
   );
 
 export const deleteMessage = async (
@@ -139,11 +130,10 @@ export const forwardMessage = async (
   target: ConversationId,
   note: RichText | null
 ) =>
-  decodeMessage(
-    await json(
-      `${messagePath(conversationId, messageId)}/forward`,
-      jsonBody("POST", { conversationId: target, note })
-    )
+  requestJson(
+    ChatMessage,
+    `${messagePath(conversationId, messageId)}/forward`,
+    jsonBody("POST", { conversationId: target, note })
   );
 
 export const runMessageAction = async (

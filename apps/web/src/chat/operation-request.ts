@@ -1,3 +1,4 @@
+import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
   newOperationId,
   OPERATION_RETENTION_MS,
@@ -6,8 +7,9 @@ import {
   operationStartedAt,
 } from "@avazal/schema/chat-operation-result";
 import { Schema } from "effect";
+import { workspacePath } from "@/chat/chat-http";
 import { rejectionOf } from "@/chat/surface-errors";
-import { jsonBody, request } from "@/lib/api";
+import { jsonBody, request, requestJson } from "@/lib/api";
 import { storedSchema } from "@/lib/stored-schema";
 
 export const PENDING_OPERATIONS_KEY = "avazal:operations:v1";
@@ -32,14 +34,12 @@ const forgetIntent = (intent: string, id: string) =>
   forget((key, stored) => key === intent && stored === id);
 
 export const fetchOperationReceipt = async (
-  workspaceId: string,
+  workspaceId: ChatWorkspaceId,
   id: string
 ) => {
-  const response = await request(
-    `/v1/chat/workspaces/${workspaceId}/operations/${id}`
-  );
-  const receipt = Schema.decodeUnknownSync(OperationReceipt)(
-    await response.json()
+  const receipt = await requestJson(
+    OperationReceipt,
+    `${workspacePath(workspaceId)}/operations/${id}`
   );
   if (
     receipt.outcome._tag === "Succeeded" ||
