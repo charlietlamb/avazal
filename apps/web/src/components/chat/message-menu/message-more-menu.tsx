@@ -1,13 +1,19 @@
 import { DropdownMenuSeparator } from "@avazal/ui/components/dropdown-menu";
+import type { ReactNode } from "react";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useMessage } from "@/components/chat/message/message-context";
 import { MessageMenu } from "@/components/chat/message-menu";
 
-export function MessageMoreMenu() {
+export function MessageMoreMenu({
+  children,
+}: {
+  readonly children?: ReactNode;
+}) {
   const { meta } = useMessage();
   const linkOut = useChatDirectory().capabilities?.linkOut ?? null;
   return (
     <MessageMenu>
+      {children}
       <MessageMenu.MarkUnread />
       <MessageMenu.Remind />
       <MessageMenu.CopyLink />

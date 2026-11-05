@@ -267,24 +267,21 @@ export const CommentIcon = glyph(
   16
 );
 
-export const ForwardIcon = glyph(
+export const ReplyThreadIcon = glyph(
   <path
-    d="M9.5 4 13 7.5 9.5 11M13 7.5H6.5a4 4 0 0 0-4 4V13"
+    d="M8 2.75c-3 0-5.25 2.1-5.25 4.75 0 1.1.4 2.1 1.05 2.9L3.2 13l2.8-.95c.6.2 1.3.33 2 .33 3 0 5.25-2.1 5.25-4.88S11 2.75 8 2.75Z"
     strokeWidth="1.3"
     {...STROKE}
   />,
   16
 );
 
-export const ReactIcon = glyph(
-  <>
-    <circle cx="8" cy="8" r="5.75" strokeWidth="1.3" {...STROKE} />
-    <path
-      d="M5.8 9.5a2.8 2.8 0 0 0 4.4 0M6 6.5h.01M10 6.5h.01"
-      strokeWidth="1.3"
-      {...STROKE}
-    />
-  </>,
+export const ForwardIcon = glyph(
+  <path
+    d="M9.5 4 13 7.5 9.5 11M13 7.5H6.5a4 4 0 0 0-4 4V13"
+    strokeWidth="1.3"
+    {...STROKE}
+  />,
   16
 );
 

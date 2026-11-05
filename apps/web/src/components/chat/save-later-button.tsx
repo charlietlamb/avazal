@@ -1,14 +1,10 @@
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { messageKeyOf } from "@/chat/message-key";
 import { useLater } from "@/chat/use-later";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SaveForLaterIcon } from "@/components/chat/chat-icons";
+import { MessageBarTooltip } from "@/components/chat/message/message-bar-tooltip";
 
 export function SaveLaterButton({
   className,
@@ -22,21 +18,18 @@ export function SaveLaterButton({
   const saved = later.isSaved(message);
   const label = saved ? "Remove from Later" : "Save for later";
   return (
-    <Tooltip>
-      <TooltipTrigger
+    <MessageBarTooltip label={label} shortcut="A">
+      <button
         aria-label={label}
         aria-pressed={saved}
         className={cn(className, saved && "text-ink [&_path]:fill-current")}
         onClick={() =>
           saved ? later.remove(messageKeyOf(message)) : later.save(message)
         }
+        type="button"
       >
         <SaveForLaterIcon />
-      </TooltipTrigger>
-      <TooltipContent className="flex-col items-start gap-0.5 px-2 py-1.5">
-        <span className="font-medium">{label}</span>
-        <span className="text-2xs text-ink-faint">Only in Avazal</span>
-      </TooltipContent>
-    </Tooltip>
+      </button>
+    </MessageBarTooltip>
   );
 }

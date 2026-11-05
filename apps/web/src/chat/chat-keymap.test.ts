@@ -17,8 +17,10 @@ const press = (
 describe("chatCommand", () => {
   test("maps the chat keys, case-insensitively", () => {
     expect(
-      ["e", "R", "t", "Escape", "j"].map((key) => chatCommand(press(key)))
-    ).toEqual(["react", "thread", "thread", "escape", null]);
+      ["e", "R", "t", "f", "A", "Escape", "j"].map((key) =>
+        chatCommand(press(key))
+      )
+    ).toEqual(["react", "react", "thread", "forward", "save", "escape", null]);
   });
 
   test("leaves modified keys to the app (⌘T, Ctrl+R)", () => {
@@ -52,10 +54,14 @@ describe("commandTarget", () => {
   const newest = target("newest");
   const hovered = target("hovered");
 
-  test("reacts only to a message the pointer is on", () => {
-    expect(commandTarget("react", EMPTY_MESSAGE_UI, newest)).toBe(null);
+  test.each([
+    "react",
+    "forward",
+    "save",
+  ] as const)("runs %s only on a message the pointer is on", (command) => {
+    expect(commandTarget(command, EMPTY_MESSAGE_UI, newest)).toBe(null);
     expect(
-      commandTarget("react", { ...EMPTY_MESSAGE_UI, hovered }, newest)
+      commandTarget(command, { ...EMPTY_MESSAGE_UI, hovered }, newest)
     ).toBe(hovered);
   });
 

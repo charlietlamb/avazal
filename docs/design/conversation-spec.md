@@ -380,4 +380,4 @@ Still open, with the boards needed:
 
 Charlie chose Option B on Paper Charlie 2 → "Avazal chat · compact" (C0–C8), measured against Slack with the same `#team` content. The boards it replaced are on "Avazal run · superseded". Message text is 14 / 20 (`--text-message`), matching the composer. Rows are `px-6`, 6px top and bottom, 4px before a follow-up. Avatars are 32px, radius 8, with an 8px gap. Extras sit 4px below the text. Reactions and thread summaries are 22px, the add reaction button 28px wide, and quiet day dividers 32px. Thread root is `py-2`, replies `pt-1.5 pb-0.5`. The channel header, tabs and composer don't change. Sidebar rows are 26px with no gap, section labels 28px, sections 12px apart (`sidebar-spec.md`).
 
-Not decided, so not built: mentions-only sidebar counts and the shorter hover bar drawn on C3, C4, C7 and C8. Inline video stays native until boards 111–116 are built.
+Not decided, so not built: mentions-only sidebar counts. The hover bar on C3, C4, C7 and C8 is replaced by "Message hover toolbar" (`message-spec.md`). Inline video stays native until boards 111–116 are built.

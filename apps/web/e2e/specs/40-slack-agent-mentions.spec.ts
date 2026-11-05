@@ -153,7 +153,7 @@ test("a mention inside a thread reaches the bot in that thread", async ({
   const row = message(page, root);
   await expect(row).toBeVisible();
   await row.hover();
-  await row.getByRole("link", { name: "Reply in thread" }).click();
+  await row.getByRole("link", { name: "Reply to thread" }).click();
 
   await mentionAgent(page, composer(page, "Reply…"), `and staging ${RUN}`);
   await expect
@@ -187,7 +187,7 @@ test("the bot's name, avatar and mention open its app profile", async ({
   await expectAppProfile(page, AGENT.id, AGENT.name);
 
   await asked.hover();
-  await asked.getByRole("link", { name: "Reply in thread" }).click();
+  await asked.getByRole("link", { name: "Reply to thread" }).click();
   const answer = message(threadPane(page), AGENT.reply);
   await answer.getByRole("link", { name: AGENT.name, exact: true }).click();
   await expectAppProfile(page, AGENT.id, AGENT.name);

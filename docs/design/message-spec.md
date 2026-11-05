@@ -142,11 +142,19 @@ Owner decisions that override the boards:
 
 ## Hover bar + More menu (66, 67)
 
-`get_jsx 24K8-0` (the bar and menus sit at the end of the board).
+Paper Charlie 2 → "Message hover toolbar": H1 options, H2 states, H3 in the app, dark and light. Charlie picked Option A, "Slack's six", with the inline tooltip, on 5 November 2026. Slack's bar in `avazal.slack.com` measures 200 × 40: 4px padding, no gaps, 32px buttons with 8px corners, 18px glyphs, 12px bar corners, 16px above the row. Ours is the same shape scaled to 14 / 20 text.
 
 | Element | Value |
 |---|---|
-| Bar | `absolute -top-4 right-6`, `h-8.5 p-0.75 gap-0.5 rounded-[9px] bg-raised border-thin border-edge shadow-floating`. Order: three frequent emoji (15px), add reaction, 1px × 16px `border` divider `mx-0.75`, reply in thread, forward, save for later, Slack mark, More. Buttons 28px `rounded-sm`, 15px glyph `icon`, hover `chip`, open `alpha-8` + `ink`. |
+| Bar | `MESSAGE_BAR` (`packages/ui/src/lib/popup.ts`): `h-9 p-1 rounded-lg`, `menu` fill, `shadow-dropdown`, no gaps, no divider, 176px wide. `absolute -top-3.5`, so 60% of it sits on the hovered row. `right-6` in the stream, in line with the composer; `right-5` in the thread pane. |
+| Order | Add reaction, Reply to thread, Forward message, Save for later, Open in Slack, More. Icons only. No quick emoji: the picker's Frequently used row covers them. |
+| Slot | `MESSAGE_BAR_BUTTON`: 28px `rounded-control`, 16px glyph `icon`. Open in Slack's solid mark is 14px. |
+| States | Hover and focus `menu-selected` + `ink`; focus adds `FOCUS_RING_INSET`. Pressed and open (`aria-expanded`) `alpha-8` + `ink`. Saved is a solid `ink` bookmark with no tile. |
+| Tooltip | `MessageBarTooltip`: the shared `TooltipContent` on top, name, then `<Kbd>`. "Add reaction" R, "Reply to thread" T, "Forward message" F, "Save for later" / "Remove from Later" A, "Open in Slack", "More actions". "Only in Avazal" is gone from Save. |
+| Keys | `chat-keymap.ts`, on the hovered message: R or E opens the picker, T opens the thread (the newest thread when nothing is hovered), F forwards, A saves or unsaves. R used to open threads; it now matches Slack. |
+| Variants | Own and app messages show the same six; Edit and Delete stay in More. Thread pane drops Reply (148px). Archived drops Add reaction and Reply (120px). |
+| Narrow | Under 360px of row (`hover-bar-fit.ts`) the bar is Add reaction, Reply, More (92px); Forward and Save move to the top of More. |
+| First row | When the bar would clip against the scroller, it drops to 4px below the scroller's top (`use-hover-bar-fit.ts`). |
 | More menu | 260px `p-1`, existing menu rows (28px, 14px glyph, 13 / 16 medium `ink-secondary`, kbd chips U / L / P), Remind me without a hint, separator, Open thread in split view, Open in Slack ↗. Remind submenu 220px with right-aligned 11 / 14 `ink-subtle` times. |
 
 ## Emoji picker (68)
