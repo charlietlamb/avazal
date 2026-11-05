@@ -1,3 +1,4 @@
+import { type CdnFaults, type FakePacing, makeCdnFaults } from "./cdn-faults";
 import type { Envelope } from "./events";
 import type { Params } from "./params";
 
@@ -29,11 +30,13 @@ interface HistoryThrottle {
 }
 
 export interface Harness {
+  readonly cdn: CdnFaults;
   readonly emitted: Envelope[];
   readonly failures: Failure[];
   fileLatencyMs: number;
   latencyMs: number;
   readonly limits: Map<string, RateLimit>;
+  readonly pacing: Map<string, FakePacing>;
   readonly requests: FakeRequestLog[];
   throttle: HistoryThrottle | undefined;
 }
@@ -52,11 +55,13 @@ export const unlistedThrottle = (): HistoryThrottle => ({
 const ANY_METHOD = "*";
 
 export const makeHarness = (): Harness => ({
+  cdn: makeCdnFaults(),
   emitted: [],
   failures: [],
   fileLatencyMs: 0,
   latencyMs: 0,
   limits: new Map(),
+  pacing: new Map(),
   requests: [],
   throttle: undefined,
 });

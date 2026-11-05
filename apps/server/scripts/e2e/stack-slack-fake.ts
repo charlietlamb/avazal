@@ -1,4 +1,5 @@
 import {
+  type FakeCdnFaults,
   type FakeListInput,
   makeSlackFake,
   SlackFake,
@@ -121,6 +122,29 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     await run(fake.setLatency(Duration.millis(apiMs)));
     await run(fake.setFileLatency(Duration.millis(fileMs)));
     return { apiMs, fileMs };
+  },
+  "POST /cdn-faults": async ({ fake, request, run }) => {
+    const faults = (await request.json()) as FakeCdnFaults;
+    await run(fake.setCdnFaults(faults));
+    return faults;
+  },
+  "POST /pace": async ({ fake, request, run }) => {
+    const { method, intervalMs } = (await request.json()) as {
+      readonly intervalMs: number | null;
+      readonly method: string;
+    };
+    await run(
+      fake.pace(
+        method,
+        intervalMs === null ? null : Duration.millis(intervalMs)
+      )
+    );
+    return "ok";
+  },
+  "POST /expire-file": async ({ fake, request, run }) => {
+    const { fileId } = (await request.json()) as { readonly fileId: string };
+    await run(fake.expireFileUrls(fileId));
+    return "ok";
   },
   "POST /media": async ({ fake, request, run }) => {
     const input = (await request.json()) as MediaRequest;

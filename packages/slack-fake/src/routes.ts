@@ -1,4 +1,13 @@
 import type { Server } from "bun";
+import {
+  cdnDelay,
+  cdnFault,
+  expiredRequest,
+  faultResponse,
+  pacedOut,
+  signInHtml,
+  signInPage,
+} from "./cdn-faults";
 import { authorize } from "./consent";
 import type { FakeState } from "./fake-state";
 import { receiveUpload, serveFile } from "./files";
@@ -127,6 +136,12 @@ const callMethod = async (deps: RouteDeps, request: Request, url: URL) => {
       { status: 429, headers: { "Retry-After": String(retryAfter) } }
     );
   }
+  if (pacedOut(state.harness.pacing, name, now)) {
+    return Response.json(
+      { ok: false, error: "ratelimited" },
+      { status: 429, headers: { "Retry-After": "1" } }
+    );
+  }
   const verdict = throttleFor(state.harness, name, now);
   if (verdict._tag === "Wait") {
     return Response.json(
@@ -169,12 +184,22 @@ const downloadFile = async (
   url: URL,
   prefix: (typeof FILE_PATHS)[number]
 ) => {
-  if (state.harness.fileLatencyMs > 0) {
-    await Bun.sleep(state.harness.fileLatencyMs);
+  const { cdn } = state.harness;
+  const delay = cdnDelay(cdn, state.harness.fileLatencyMs);
+  if (delay > 0) {
+    await Bun.sleep(delay);
+  }
+  const id = url.pathname.slice(prefix.length);
+  if (expiredRequest(state.workspace.files.get(id), url)) {
+    return signInPage(url.origin);
+  }
+  const fault = cdnFault(cdn);
+  if (fault !== undefined) {
+    return faultResponse(fault);
   }
   return serveFile(
     state.workspace,
-    url.pathname.slice(prefix.length),
+    id,
     request.headers.get("range"),
     prefix === "/files-tmb/"
   );
@@ -198,6 +223,9 @@ export const handle = (
   const filePath = FILE_PATHS.find((prefix) => url.pathname.startsWith(prefix));
   if (filePath !== undefined) {
     return downloadFile(deps, request, url, filePath);
+  }
+  if (url.pathname === "/signin") {
+    return signInHtml();
   }
   if (url.pathname === "/socket") {
     return upgradeSocket(deps, request, url);

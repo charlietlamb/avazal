@@ -116,6 +116,7 @@ export interface FakeFile {
   readonly shares: Map<string, { ts: string; thread_ts?: string }[]>;
   readonly snippetType: string | undefined;
   title: string;
+  urlVersion?: number;
   readonly user: string;
 }
 

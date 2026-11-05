@@ -88,3 +88,22 @@ export const mediaFixtures = () => {
     video("long-clip.mp4", 1920, 1080, 120, "4M"),
   ];
 };
+
+const BUSY_SIZES = [
+  [1600, 1200],
+  [1200, 1600],
+  [2400, 1350],
+  [800, 600],
+] as const;
+
+export const busyImages = (count: number) => {
+  mkdirSync(DIR, { recursive: true });
+  return Array.from({ length: count }, (_, index) => {
+    const [width, height] = BUSY_SIZES[index % BUSY_SIZES.length] ?? [800, 600];
+    return image(
+      `busy-${String(index + 1).padStart(2, "0")}.jpg`,
+      width,
+      height
+    );
+  });
+};

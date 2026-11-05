@@ -1,5 +1,6 @@
 import { Clock, Duration, Effect } from "effect";
 import { answerMentions } from "./agents";
+import { configureCdn } from "./cdn-faults";
 import { buildEnvelope, emitEvent, sendEnvelope } from "./events";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
@@ -137,6 +138,26 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       }),
     scheduled: () => Effect.sync(() => [...workspace.scheduled.values()]),
     file: (id) => Effect.sync(() => workspace.files.get(id)),
+    expireFileUrls: (id) =>
+      configure(() => {
+        const file = workspace.files.get(id);
+        if (file !== undefined) {
+          file.urlVersion = (file.urlVersion ?? 0) + 1;
+        }
+      }),
+    pace: (method, interval) =>
+      configure(() => {
+        if (interval === null) {
+          state.harness.pacing.delete(method);
+        } else {
+          state.harness.pacing.set(method, {
+            intervalMs: Duration.toMillis(interval),
+            lastCallAt: [],
+          });
+        }
+      }),
+    setCdnFaults: (faults) =>
+      configure(() => configureCdn(state.harness.cdn, faults)),
     setFileLatency: (latency) =>
       configure(() => {
         state.harness.fileLatencyMs = Duration.toMillis(latency);

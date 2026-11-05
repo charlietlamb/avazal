@@ -8,53 +8,33 @@ import {
   type Page,
 } from "@playwright/test";
 import { type MediaFixture, mediaFixtures } from "./media-fixtures";
+import {
+  BASE,
+  clientConditions,
+  control,
+  log,
+  openChannel,
+  requireControl,
+  STEP_MS,
+  signIn,
+  slackCalls,
+  throttle,
+  within,
+} from "./media-session";
 
-const BASE = process.env.E2E_WEB_URL ?? "http://127.0.0.1:3075";
-const CONTROL = process.env.E2E_SLACK_CONTROL_URL;
 const RUNS = Number(process.env.PERF_RUNS ?? 5);
 const OUT = process.env.PERF_OUT;
 const SLACK_API_MS = Number(process.env.PERF_SLACK_API_MS ?? 150);
 const SLACK_FILE_MS = Number(process.env.PERF_SLACK_FILE_MS ?? 80);
-const CLIENT_RTT_MS = Number(process.env.PERF_CLIENT_RTT_MS ?? 40);
-const CLIENT_MBPS = Number(process.env.PERF_CLIENT_MBPS ?? 50);
 const CHANNEL = "C0GENERAL";
 const OTHER = "secret";
 const SENDER = "U0BOB";
-const STEP_MS = 120_000;
 const SMALL_IMAGE = "small-photo.jpg";
 const FILE_PATH = /\/v1\/chat\/workspaces\/[^/]+\/files\//;
 
 const RUN_LIMIT_MS = STEP_MS * 4;
 
-const log = (line: string) => console.log(`[media] ${line}`);
-
-const within = <A>(work: Promise<A>, ms: number) =>
-  Promise.race([
-    work.catch((error: unknown) => {
-      log(`gave up: ${String(error).split("\n")[0]}`);
-      return;
-    }),
-    new Promise<undefined>((resolve) =>
-      setTimeout(() => resolve(undefined), ms)
-    ),
-  ]);
-
-const control = async <A>(path: string, body: unknown): Promise<A> => {
-  const response = await fetch(`${CONTROL}${path}`, {
-    method: "POST",
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(STEP_MS),
-  });
-  return response.json() as Promise<A>;
-};
-
-const slackRequests = async () => {
-  const response = await fetch(`${CONTROL}/requests`, {
-    signal: AbortSignal.timeout(STEP_MS),
-  });
-  const calls = (await response.json()) as readonly { method: string }[];
-  return calls.filter((call) => call.method === "files.info").length;
-};
+const slackRequests = () => slackCalls("files.info");
 
 const median = (values: readonly number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -79,57 +59,6 @@ const seed = async (fixtures: readonly MediaFixture[]) => {
   return ids;
 };
 
-const signIn = async (context: BrowserContext) => {
-  const page = await context.newPage();
-  await page.goto("/", { timeout: STEP_MS });
-  const status = await page.evaluate(
-    async () => (await fetch("/api/dev/sign-in", { method: "POST" })).status
-  );
-  if (status !== 200) {
-    throw new Error(`dev sign-in failed: ${status}`);
-  }
-  await page.goto("/", { timeout: STEP_MS });
-  const started = await page.evaluate(async () => {
-    const response = await fetch("/api/auth/oauth2/link", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
-    });
-    return (await response.json()) as { readonly url: string };
-  });
-  const consent = await fetch(started.url, { redirect: "manual" });
-  await page.goto(consent.headers.get("location") ?? "");
-  let workspaceId = "";
-  const deadline = Date.now() + STEP_MS;
-  while (workspaceId === "" && Date.now() < deadline) {
-    const rows = await page.evaluate(
-      async () =>
-        (await (await fetch("/v1/chat/workspaces")).json()) as readonly {
-          workspace: { id: string; provider: string };
-        }[]
-    );
-    workspaceId =
-      rows.find((row) => row.workspace.provider === "slack")?.workspace.id ??
-      "";
-    await page.waitForTimeout(500);
-  }
-  await page.evaluate(
-    (path) =>
-      fetch(path, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode: "all" }),
-      }),
-    `/v1/chat/workspaces/${workspaceId}/import`
-  );
-  await page.goto(`/chat?workspace=${workspaceId}`);
-  await openChannel(page, workspaceId, "general");
-  await page.locator(`img[alt="${SMALL_IMAGE}"]`).waitFor({ timeout: STEP_MS });
-  await page.close();
-  return workspaceId;
-};
-
 interface Traffic {
   bytes: number;
   requests: number;
@@ -151,25 +80,6 @@ const watchTraffic = async (cdp: CDPSession) => {
     }
   });
   return traffic;
-};
-
-const throttle = (cdp: CDPSession) =>
-  cdp.send("Network.emulateNetworkConditions", {
-    offline: false,
-    latency: CLIENT_RTT_MS,
-    downloadThroughput: (CLIENT_MBPS * 1024 * 1024) / 8,
-    uploadThroughput: (10 * 1024 * 1024) / 8,
-  });
-
-const openChannel = async (page: Page, workspaceId: string, name: string) => {
-  const link = page
-    .locator("[data-design=chat-sidebar]")
-    .getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) });
-  if ((await link.count()) === 0) {
-    await page.goto(`/chat?workspace=${workspaceId}`);
-  }
-  await link.waitFor({ timeout: STEP_MS });
-  await link.click();
 };
 
 const paintTimes = (page: Page, names: readonly string[]) =>
@@ -388,22 +298,20 @@ const report = (runs: readonly (readonly Sample[])[]) => {
     );
   });
   console.log(
-    `\nSlack API +${SLACK_API_MS} ms, Slack file +${SLACK_FILE_MS} ms, client RTT ${CLIENT_RTT_MS} ms at ${CLIENT_MBPS} Mbps, ${runs.length} runs (medians, ms)\n`
+    `\nSlack API +${SLACK_API_MS} ms, Slack file +${SLACK_FILE_MS} ms, ${clientConditions}, ${runs.length} runs (medians, ms)\n`
   );
   console.log("| phase | measure | median |\n| - | - | - |");
   console.log(rows.join("\n"));
 };
 
 const main = async () => {
-  if (CONTROL === undefined) {
-    throw new Error("needs the Slack fake: run with E2E_SLACK_PORT set");
-  }
+  requireControl();
   const fixtures = mediaFixtures();
   const ids = await seed(fixtures);
   const largeId = ids.get("large-photo.jpg") ?? "";
   const browser = await chromium.launch();
   const setup = await browser.newContext({ baseURL: BASE });
-  const workspaceId = await signIn(setup);
+  const workspaceId = await signIn(setup, SMALL_IMAGE);
   const state = await setup.storageState();
   await setup.close();
   await control("/latency", { apiMs: SLACK_API_MS, fileMs: SLACK_FILE_MS });

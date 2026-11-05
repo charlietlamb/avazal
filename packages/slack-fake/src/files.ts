@@ -1,3 +1,4 @@
+import { versionedUrl } from "./cdn-faults";
 import { SlackError } from "./params";
 import { previewJson } from "./preview";
 import type { FakeFile, JsonObject, WorkspaceState } from "./workspace-state";
@@ -61,7 +62,7 @@ export const fileJson = (
   mode: file.snippetType === undefined ? "hosted" : "snippet",
   size: file.bytes?.byteLength ?? 0,
   user: file.user,
-  url_private: `${origin}/files-pri/${file.id}`,
+  url_private: versionedUrl(`${origin}/files-pri/${file.id}`, file),
   url_private_download: `${origin}/files-pri/${file.id}?download=1`,
   permalink: `https://${workspace.team.domain}.slack.com/files/${file.user}/${file.id}`,
   shares: sharesJson(workspace, file),

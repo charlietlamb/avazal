@@ -1,5 +1,6 @@
 import type { Duration, Effect } from "effect";
 import type { FakeAgentInput, FakeAppMention } from "./agents";
+import type { FakeCdnFaults } from "./cdn-faults";
 import type { ScopeRequest } from "./consent";
 import type { Envelope, FakeDelivery } from "./events";
 import type { FakeRequestLog } from "./harness";
@@ -61,6 +62,7 @@ export interface SlackFakeOperations {
     readonly ts: string;
   }) => Effect.Effect<Envelope>;
   readonly emitted: () => Effect.Effect<readonly Envelope[]>;
+  readonly expireFileUrls: (id: string) => Effect.Effect<void>;
   readonly failNext: (method: string, status: number) => Effect.Effect<void>;
   readonly file: (id: string) => Effect.Effect<FakeFile | undefined>;
   readonly grantBotToken: (
@@ -77,6 +79,10 @@ export interface SlackFakeOperations {
     channel: string,
     ts: string
   ) => Effect.Effect<SlackMessageJson | undefined>;
+  readonly pace: (
+    method: string,
+    interval: Duration.DurationInput | null
+  ) => Effect.Effect<void>;
   readonly post: (input: FakePostInput) => Effect.Effect<FakePosted>;
   readonly presence: (userId: string) => Effect.Effect<FakePresence>;
   readonly pushEvent: (
@@ -103,6 +109,7 @@ export interface SlackFakeOperations {
   readonly scheduled: () => Effect.Effect<readonly FakeScheduled[]>;
   readonly scopeRequests: () => Effect.Effect<readonly ScopeRequest[]>;
   readonly setAutoEvents: (on: boolean) => Effect.Effect<void>;
+  readonly setCdnFaults: (faults: FakeCdnFaults) => Effect.Effect<void>;
   readonly setFileLatency: (
     latency: Duration.DurationInput
   ) => Effect.Effect<void>;

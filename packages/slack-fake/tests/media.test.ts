@@ -87,4 +87,76 @@ describe("SlackFake media", () => {
         expect(performance.now() - started).toBeGreaterThanOrEqual(110);
       })
     ));
+
+  const shareNote = Effect.flatMap(SlackFake, (fake) =>
+    fake.shareMedia(fake.baseUrl, {
+      channel: "C0GENERAL",
+      user: "U0ALICE",
+      name: "note.txt",
+      mimeType: "text/plain",
+      bytes: bytes("hi"),
+    })
+  );
+
+  test("expired file URLs redirect to the sign-in page until looked up again", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* aliceToken;
+        const shared = yield* shareNote;
+        const before = yield* call(
+          "files.info",
+          { file: shared.fileId },
+          token
+        );
+        yield* fake.expireFileUrls(shared.fileId);
+        const stale = yield* download(before.body.file.url_private, token);
+        const after = yield* call("files.info", { file: shared.fileId }, token);
+        const fresh = yield* download(after.body.file.url_private, token);
+        expect([stale.status, stale.type, fresh.body]).toEqual([
+          200,
+          "text/html; charset=utf-8",
+          "hi",
+        ]);
+      })
+    ));
+
+  test("queued CDN faults answer in order, then files serve again", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* aliceToken;
+        const shared = yield* shareNote;
+        const info = yield* call("files.info", { file: shared.fileId }, token);
+        yield* fake.setCdnFaults({ next: [503, 429] });
+        const statuses: number[] = [];
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          statuses.push(
+            (yield* download(info.body.file.url_private, token)).status
+          );
+        }
+        expect(statuses).toEqual([503, 429, 200]);
+      })
+    ));
+
+  test("paced methods answer 429 inside the interval", () =>
+    run(
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const token = yield* aliceToken;
+        const shared = yield* shareNote;
+        yield* fake.pace("files.info", "600 millis");
+        const first = yield* call("files.info", { file: shared.fileId }, token);
+        const second = yield* call(
+          "files.info",
+          { file: shared.fileId },
+          token
+        );
+        expect([first.status, second.status, second.retryAfter]).toEqual([
+          200,
+          429,
+          "1",
+        ]);
+      })
+    ));
 });

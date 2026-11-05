@@ -10,6 +10,7 @@ import { handle } from "./routes";
 import { type SocketData, socketHandlers } from "./socket";
 import type { FakeTeam } from "./workspace-state";
 
+export type { FakeCdnFaults } from "./cdn-faults";
 export type { ScopeRequest } from "./consent";
 export type { Envelope, FakeDelivery } from "./events";
 export type { FakeRequestLog } from "./harness";

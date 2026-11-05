@@ -1,3 +1,4 @@
+import { versionedUrl } from "./cdn-faults";
 import type { FakeFile, JsonObject } from "./workspace-state";
 
 export const previewJson = (origin: string, file: FakeFile): JsonObject => {
@@ -6,7 +7,7 @@ export const previewJson = (origin: string, file: FakeFile): JsonObject => {
     return {};
   }
   const { thumb } = preview;
-  const url = `${origin}/files-tmb/${file.id}`;
+  const url = versionedUrl(`${origin}/files-tmb/${file.id}`, file);
   const thumbFields =
     thumb.kind === "video"
       ? {
