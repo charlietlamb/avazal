@@ -23,7 +23,7 @@ import {
   useChatDirectory,
   useServiceLabel,
 } from "@/components/chat/chat-context";
-import { SectionDialogs } from "@/components/chat/sidebar-section-dialogs";
+import { SidebarSectionDialogs } from "@/components/chat/sidebar-section-dialogs";
 
 function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
   const dialog = useChannelDialog();
@@ -34,7 +34,7 @@ function Dialogs({ workspaceId }: { readonly workspaceId: ChatWorkspaceId }) {
     return null;
   }
   if (isSectionDialog(dialog)) {
-    return <SectionDialogs dialog={dialog} />;
+    return <SidebarSectionDialogs dialog={dialog} />;
   }
   switch (dialog.kind) {
     case "create":

@@ -9,7 +9,7 @@ import {
 } from "@/chat/workspace-state";
 import { FullSyncProgress } from "@/components/chat/full-sync-progress";
 import { SidebarDisconnectedCard } from "@/components/chat/sidebar-disconnected-card";
-import { FullSyncCard } from "@/components/chat/sidebar-full-sync";
+import { SidebarFullSync } from "@/components/chat/sidebar-full-sync";
 import { SidebarSyncStrip } from "@/components/chat/sidebar-sync-strip";
 
 export function SidebarNotice({
@@ -34,7 +34,7 @@ export function SidebarNotice({
   }
   if (needsSignIn) {
     return (
-      <FullSyncCard
+      <SidebarFullSync
         reason={session}
         signIn={() => signInToSlack(connection, session === "account_mismatch")}
       />

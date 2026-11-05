@@ -3,7 +3,11 @@ import { useSidebarEdit } from "@/chat/use-sidebar-sections";
 import { ChannelConfirmDialog } from "@/components/chat/channels/channel-confirm-dialog";
 import { SectionNameDialog } from "@/components/chat/section-name-dialog";
 
-export function SectionDialogs({ dialog }: { readonly dialog: SectionDialog }) {
+export function SidebarSectionDialogs({
+  dialog,
+}: {
+  readonly dialog: SectionDialog;
+}) {
   const edit = useSidebarEdit();
   switch (dialog.kind) {
     case "section-new":

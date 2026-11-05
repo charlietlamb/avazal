@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 
-export function StatusDot({
+export function LegacyStatusDot({
   className,
   color,
 }: {

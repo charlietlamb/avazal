@@ -1,8 +1,8 @@
 import type { CardField } from "@avazal/schema/chat-message";
-import { StatusDot } from "@/components/chat/legacy-status-dot";
+import { LegacyStatusDot } from "@/components/chat/legacy-status-dot";
 import { RichTextView } from "@/components/chat/rich-text";
 
-export function Stats({
+export function LegacyCardStats({
   color,
   fields,
 }: {
@@ -11,7 +11,7 @@ export function Stats({
 }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1.5 text-label leading-4">
-      {color === null ? null : <StatusDot color={color} />}
+      {color === null ? null : <LegacyStatusDot color={color} />}
       {fields.map((field, index) => (
         <span className="flex items-center gap-2" key={`field:${index}`}>
           {index === 0 ? null : <span className="text-ink-subtle">·</span>}

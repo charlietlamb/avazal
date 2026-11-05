@@ -24,7 +24,7 @@ const COPY = {
   },
 } as const;
 
-export function FullSyncCard({
+export function SidebarFullSync({
   reason,
   signIn,
 }: {

@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
-export function EdgeLine({ children }: { readonly children: ReactNode }) {
+export function HistoryEdgeLine({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   return (
     <output
       aria-live="polite"

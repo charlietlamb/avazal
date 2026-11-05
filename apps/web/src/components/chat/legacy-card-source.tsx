@@ -3,7 +3,11 @@ import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { SourceIcon } from "@/components/chat/source-icon";
 
-export function Source({ card }: { readonly card: typeof Card.Type }) {
+export function LegacyCardSource({
+  card,
+}: {
+  readonly card: typeof Card.Type;
+}) {
   const { now } = useChatDirectory();
   const at = card.at ?? null;
   const stamp = at === null ? null : `${dayLabel(at, now)} at ${clock12(at)}`;

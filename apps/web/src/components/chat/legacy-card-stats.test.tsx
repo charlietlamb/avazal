@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Stats } from "@/components/chat/legacy-card-stats";
+import { LegacyCardStats } from "@/components/chat/legacy-card-stats";
 
 test("string fields render as text and rich fields through rich text", () => {
   const html = renderToStaticMarkup(
-    <Stats
+    <LegacyCardStats
       color={null}
       fields={[
         { title: "Status", value: "Open", short: true },

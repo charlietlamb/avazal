@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { HistoryCutLine } from "@/components/chat/history-cut-line";
-import { EdgeLine } from "@/components/chat/history-edge-line";
+import { HistoryEdgeLine } from "@/components/chat/history-edge-line";
 
 export function HistoryEdge({
   backfilling,
@@ -37,14 +37,14 @@ export function HistoryEdge({
   if (backfilling || older.loading) {
     return (
       <div data-history-edge="">
-        <EdgeLine>
+        <HistoryEdgeLine>
           <RingSpinner className="text-ink-muted" size={12} strokeWidth={2} />
           <span className="text-ink-muted">
             {backfilling
               ? `Importing older messages${provider === null ? "" : ` from ${provider}`}…`
               : "Loading earlier messages…"}
           </span>
-        </EdgeLine>
+        </HistoryEdgeLine>
       </div>
     );
   }

@@ -13,7 +13,7 @@ import {
 import { RailAvatar } from "@/components/shell/rail-avatar";
 import { UserMenuHeader } from "@/components/shell/user-menu-header";
 
-export function SignedInMenu({
+export function RailSignedInMenu({
   user,
 }: {
   readonly user: SidebarUserInfo | null;

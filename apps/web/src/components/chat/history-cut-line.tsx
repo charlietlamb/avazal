@@ -11,7 +11,7 @@ import { historyStart } from "@/chat/history-depth";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ReminderIcon } from "@/components/chat/chat-icons";
 import { HistoryDepthItems } from "@/components/chat/history-depth-items";
-import { EdgeLine } from "@/components/chat/history-edge-line";
+import { HistoryEdgeLine } from "@/components/chat/history-edge-line";
 
 const startFormat = new Intl.DateTimeFormat(undefined, {
   month: "short",
@@ -29,7 +29,7 @@ export function HistoryCutLine({
   const { now } = useChatDirectory();
   const start = historyStart(days, now.getTime());
   return (
-    <EdgeLine>
+    <HistoryEdgeLine>
       <ReminderIcon className="size-3 shrink-0 text-ink-subtle" />
       <span className="text-ink-faint">
         Messages before {startFormat.format(start)} weren't imported
@@ -47,6 +47,6 @@ export function HistoryCutLine({
           <HistoryDepthItems historyDays={days} workspaceId={workspaceId} />
         </DropdownMenuContent>
       </DropdownMenu>
-    </EdgeLine>
+    </HistoryEdgeLine>
   );
 }

@@ -6,9 +6,9 @@ import {
   CARD_TEXT,
   CARD_TITLE,
 } from "@/components/chat/attachment-source";
-import { Source } from "@/components/chat/legacy-card-source";
-import { Stats } from "@/components/chat/legacy-card-stats";
-import { StatusDot } from "@/components/chat/legacy-status-dot";
+import { LegacyCardSource } from "@/components/chat/legacy-card-source";
+import { LegacyCardStats } from "@/components/chat/legacy-card-stats";
+import { LegacyStatusDot } from "@/components/chat/legacy-status-dot";
 import { MediaPreview } from "@/components/chat/media-preview";
 import { RichTextView } from "@/components/chat/rich-text";
 import { ThumbImage } from "@/components/chat/thumb-image";
@@ -22,10 +22,12 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
       {card.pretext === null ? null : <RichTextView content={card.pretext} />}
       <div className={cn(ATTACHMENT_CARD, "flex-row gap-3")}>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Source card={card} />
+          <LegacyCardSource card={card} />
           {card.title === null ? null : (
             <span className="flex min-w-0 items-center gap-2">
-              {titleColor === null ? null : <StatusDot color={titleColor} />}
+              {titleColor === null ? null : (
+                <LegacyStatusDot color={titleColor} />
+              )}
               <a
                 className={cn(CARD_TITLE, "min-w-0 hover:underline")}
                 href={card.titleUrl ?? undefined}
@@ -40,7 +42,7 @@ export function LegacyCard({ card }: { readonly card: typeof Card.Type }) {
             <RichTextView className={CARD_TEXT} content={card.text} />
           )}
           {card.fields.length === 0 ? null : (
-            <Stats color={statsColor} fields={card.fields} />
+            <LegacyCardStats color={statsColor} fields={card.fields} />
           )}
           {card.imageUrl === null ? null : (
             <MediaPreview

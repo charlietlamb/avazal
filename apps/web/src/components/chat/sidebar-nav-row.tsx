@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ChatView } from "@/chat/chat-view";
 import { ChatLink } from "@/components/chat/chat-link";
 
-export function NavRow({
+export function SidebarNavRow({
   active,
   count,
   icon,

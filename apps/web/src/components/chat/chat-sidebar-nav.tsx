@@ -15,7 +15,7 @@ import {
   ThreadsIcon,
 } from "@/components/chat/chat-icons";
 import { NewMessageNavRow } from "@/components/chat/new-message/new-message-nav-row";
-import { NavRow } from "@/components/chat/sidebar-nav-row";
+import { SidebarNavRow } from "@/components/chat/sidebar-nav-row";
 
 export function ChatSidebarNav({
   rows,
@@ -33,7 +33,7 @@ export function ChatSidebarNav({
     <>
       <SidebarMenu className="gap-px px-2 pt-1.5 pb-2.5">
         <NewMessageNavRow />
-        <NavRow
+        <SidebarNavRow
           active={
             view.kind === "activity" &&
             !(preferences.dmsTab && view.tab === "dms")
@@ -43,21 +43,21 @@ export function ChatSidebarNav({
           label="Activity"
           to={{ kind: "activity", tab: "all" }}
         />
-        <NavRow
+        <SidebarNavRow
           active={view.kind === "threads"}
           count={0}
           icon={<ThreadsIcon />}
           label="Threads"
           to={{ kind: "threads" }}
         />
-        <NavRow
+        <SidebarNavRow
           active={view.kind === "drafts"}
           count={drafts.data?.drafts.length ?? 0}
           icon={<PaperPlaneIcon />}
           label="Drafts & sent"
           to={{ kind: "drafts", tab: "drafts" }}
         />
-        <NavRow
+        <SidebarNavRow
           active={view.kind === "later"}
           count={0}
           icon={<BookmarkIcon />}
@@ -66,7 +66,7 @@ export function ChatSidebarNav({
           to={{ kind: "later", state: "in_progress" }}
         />
         {preferences.dmsTab ? (
-          <NavRow
+          <SidebarNavRow
             active={view.kind === "activity" && view.tab === "dms"}
             count={0}
             icon={<CommentIcon />}

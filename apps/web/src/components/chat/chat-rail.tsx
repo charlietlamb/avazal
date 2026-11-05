@@ -4,7 +4,7 @@ import { presenceLook } from "@/chat/realtime-model";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { RailPlus } from "@/components/chat/rail-plus";
 import { RailPresence } from "@/components/chat/rail-presence";
-import { SignedInMenu } from "@/components/chat/rail-signed-in-menu";
+import { RailSignedInMenu } from "@/components/chat/rail-signed-in-menu";
 import { AccountMenu } from "@/components/chat/status/account-menu";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/mail-ui-provider";
@@ -33,7 +33,7 @@ export function ChatRail({
     <AppRail
       account={
         profile === null ? (
-          <SignedInMenu user={user} />
+          <RailSignedInMenu user={user} />
         ) : (
           <MailUiProvider>
             <AccountMenu
