@@ -6,8 +6,10 @@ interface TextFieldProps {
   autoComplete?: string;
   description?: string;
   label: string;
+  maxLength?: number;
   onValueChange?: (value: string) => void;
   placeholder?: string;
+  size?: "default" | "lg";
   type?: string;
 }
 
@@ -17,7 +19,9 @@ export function TextField({
   type = "text",
   placeholder,
   autoComplete,
+  maxLength,
   onValueChange,
+  size = "lg",
 }: TextFieldProps) {
   const field = useFieldContext<string>();
 
@@ -28,13 +32,14 @@ export function TextField({
           {...control}
           autoComplete={autoComplete}
           id={field.name}
+          maxLength={maxLength}
           onBlur={field.handleBlur}
           onChange={(event) => {
             field.handleChange(event.target.value);
             onValueChange?.(event.target.value);
           }}
           placeholder={placeholder}
-          size="lg"
+          size={size}
           type={type}
           value={field.state.value}
         />

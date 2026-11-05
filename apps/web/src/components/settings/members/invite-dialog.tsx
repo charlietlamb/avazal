@@ -1,5 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
-import { FormDialog } from "@avazal/ui/components/dialog/form-dialog";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { useStore } from "@tanstack/react-form";
 import {
   INVITE_ROLE_OPTIONS,
   inviteEmailValidator,
@@ -14,55 +15,73 @@ export function InviteDialog({
   readonly open: boolean;
 }) {
   const { failure, form } = useInviteForm({ onSent: onClose });
+  const submitting = useStore(form.store, (state) => state.isSubmitting);
+  const submit = () => {
+    form.handleSubmit().catch(() => undefined);
+  };
   return (
-    <FormDialog
-      description="They'll get an email with a link to join this workspace."
-      noValidate
+    <DialogFrame
+      initialFocus={() => document.getElementById("email")}
       onClose={onClose}
-      onSubmit={() => form.handleSubmit()}
       open={open}
-      title="Invite a teammate"
+      pending={submitting}
+      width="form"
     >
-      <form.AppField
-        name="email"
-        validators={{ onSubmit: inviteEmailValidator }}
+      <DialogFrame.Header>
+        <DialogFrame.Heading>
+          <DialogFrame.Title>Invite a teammate</DialogFrame.Title>
+          <DialogFrame.Description>
+            They'll get an email with a link to join this workspace.
+          </DialogFrame.Description>
+        </DialogFrame.Heading>
+        <DialogFrame.Close disabled={submitting} />
+      </DialogFrame.Header>
+      <form
+        className="contents"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
       >
-        {(field) => (
-          <field.TextField
-            autoComplete="off"
-            label="Email"
-            placeholder="name@company.com"
-            type="email"
+        <form.AppField
+          name="email"
+          validators={{ onSubmit: inviteEmailValidator }}
+        >
+          {(field) => (
+            <field.TextField
+              autoComplete="off"
+              label="Email"
+              placeholder="name@company.com"
+              size="default"
+              type="email"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="role">
+          {(field) => (
+            <field.SelectField
+              label="Role"
+              options={[...INVITE_ROLE_OPTIONS]}
+              size="default"
+            />
+          )}
+        </form.AppField>
+        {failure === null ? null : (
+          <DialogFrame.Failure
+            reason={failure}
+            title="Couldn't send the invite"
           />
         )}
-      </form.AppField>
-      <form.AppField name="role">
-        {(field) => (
-          <field.SelectField label="Role" options={[...INVITE_ROLE_OPTIONS]} />
-        )}
-      </form.AppField>
-      {failure ? (
-        <p className="text-destructive text-xs" role="alert">
-          {failure}
-        </p>
-      ) : null}
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(submitting) => (
-          <div className="flex justify-end gap-2">
-            <Button onClick={onClose} size="mail" type="button" variant="quiet">
-              Cancel
-            </Button>
-            <Button
-              disabled={submitting}
-              size="mail"
-              type="submit"
-              variant="brand"
-            >
-              {submitting ? "Sending…" : "Send invite"}
-            </Button>
-          </div>
-        )}
-      </form.Subscribe>
-    </FormDialog>
+        <button className="hidden" type="submit" />
+        <DialogFooter
+          label="Send invite"
+          onCancel={onClose}
+          onConfirm={submit}
+          pending={submitting}
+          pendingLabel="Sending…"
+        />
+      </form>
+    </DialogFrame>
   );
 }

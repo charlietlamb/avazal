@@ -1,12 +1,14 @@
 import type { FileNode } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
-import { FormDialog } from "@avazal/ui/components/dialog/form-dialog";
-import { Input } from "@avazal/ui/components/input";
-import { fileAncestors } from "@/documents/file-tree";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import {
   type FileDialog,
   useFileProperties,
 } from "@/documents/use-file-properties";
+
+const NAME_MAX = 255;
+
 export function FilePropertiesDialog({
   dialog,
   nodes,
@@ -22,7 +24,7 @@ export function FilePropertiesDialog({
     archive,
     canArchive,
     close,
-    folders,
+    folderOptions,
     form,
     kind,
     node,
@@ -30,94 +32,97 @@ export function FilePropertiesDialog({
     save,
     sourceManaged,
   } = useFileProperties({ dialog, nodes, onClose, onSaved });
+  const submit = () => {
+    form.handleSubmit().catch(() => undefined);
+  };
   return (
-    <FormDialog
+    <DialogFrame
+      initialFocus={() => document.getElementById("name")}
       onClose={close}
-      onSubmit={() => {
-        form.handleSubmit();
-      }}
       open
-      title={
-        node === null
-          ? `New ${kind === "file" ? "document" : "folder"}`
-          : "Document properties"
-      }
+      pending={pending}
+      width="form"
     >
-      <form.Field
-        name="name"
-        validators={{
-          onChange: ({ value }) =>
-            value.trim().length === 0 ? "Enter a name" : undefined,
+      <DialogFrame.Header>
+        <DialogFrame.Heading>
+          <DialogFrame.Title>
+            {node === null
+              ? `New ${kind === "file" ? "document" : "folder"}`
+              : "Document properties"}
+          </DialogFrame.Title>
+        </DialogFrame.Heading>
+        <DialogFrame.Close disabled={pending} />
+      </DialogFrame.Header>
+      <form
+        className="contents"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
         }}
       >
-        {(field) => (
-          <label className="grid gap-1.5 text-label" htmlFor="document-name">
-            Name
-            <Input
-              autoFocus
-              id="document-name"
-              maxLength={255}
-              onChange={(event) => field.handleChange(event.target.value)}
-              value={field.state.value}
+        <form.AppField
+          name="name"
+          validators={{
+            onChange: ({ value }) =>
+              value.trim().length === 0 ? "Enter a name" : undefined,
+          }}
+        >
+          {(field) => (
+            <field.TextField
+              autoComplete="off"
+              label="Name"
+              maxLength={NAME_MAX}
+              size="default"
             />
-          </label>
-        )}
-      </form.Field>
-      <form.Field name="parentId">
-        {(field) => (
-          <label className="grid gap-1.5 text-label">
-            Folder
-            <select
-              className="h-8 rounded-control border border-border bg-panel px-2 text-ink"
-              onChange={(event) => field.handleChange(event.target.value)}
-              value={field.state.value}
-            >
-              <option value="">Workspace</option>
-              {folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
-                  {fileAncestors(nodes, folder.id)
-                    .map((ancestor) => ancestor.name)
-                    .join(" / ")}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </form.Field>
-      {save.isError || archive.isError ? (
-        <p className="text-destructive text-xs" role="alert">
-          Couldn't save this change. The file may have changed; close and try
-          again.
-        </p>
-      ) : null}
-      {sourceManaged ? (
-        <p className="text-ink-muted text-xs">
-          Connected documents remain managed by their source.
-        </p>
-      ) : null}
-      <div className="flex items-center gap-2">
-        {node === null ? null : (
-          <Button
-            disabled={pending || !canArchive}
-            onClick={() => archive.mutate()}
-            size="sm"
-            variant="quiet"
-          >
-            Archive
-          </Button>
-        )}
-        <span className="flex-1" />
-        <Button disabled={pending} onClick={close} size="sm" variant="quiet">
-          Cancel
-        </Button>
+          )}
+        </form.AppField>
+        <form.AppField name="parentId">
+          {(field) => (
+            <field.SelectField
+              label="Folder"
+              options={folderOptions}
+              size="default"
+            />
+          )}
+        </form.AppField>
+        {sourceManaged ? (
+          <DialogFrame.Note>
+            Connected documents remain managed by their source.
+          </DialogFrame.Note>
+        ) : null}
+        {save.isError || archive.isError ? (
+          <DialogFrame.Failure
+            reason="The file may have changed; close and try again."
+            title="Couldn't save this change"
+          />
+        ) : null}
+        <button className="hidden" type="submit" />
         <form.Subscribe selector={(state) => state.canSubmit}>
           {(canSubmit) => (
-            <Button disabled={pending || !canSubmit} size="sm" type="submit">
-              {pending ? "Saving…" : "Save"}
-            </Button>
+            <DialogFooter
+              disabled={!canSubmit}
+              label="Save"
+              onCancel={close}
+              onConfirm={submit}
+              pending={pending}
+              pendingLabel="Saving…"
+            >
+              {node === null ? null : (
+                <Button
+                  disabled={pending || !canArchive}
+                  onClick={() => archive.mutate()}
+                  size="mail"
+                  type="button"
+                  variant="quiet"
+                >
+                  Archive
+                </Button>
+              )}
+            </DialogFooter>
           )}
         </form.Subscribe>
-      </div>
-    </FormDialog>
+      </form>
+    </DialogFrame>
   );
 }

@@ -1,7 +1,7 @@
 import { localDateTime } from "@avazal/schema/zoned-time";
-import { Button } from "@avazal/ui/components/button";
 import { Calendar } from "@avazal/ui/components/calendar";
-import { FormDialog } from "@avazal/ui/components/dialog/form-dialog";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { calendarDay, useSendTimeForm } from "@/mail/use-send-time-form";
 
 export function SendTimeDialog({
@@ -16,52 +16,72 @@ export function SendTimeDialog({
   readonly timeZone: string;
 }) {
   const { firstDay, form, lastDay } = useSendTimeForm({ onPick, timeZone });
+  const submit = () => {
+    form.handleSubmit().catch(() => undefined);
+  };
   return (
-    <FormDialog
+    <DialogFrame
       className="sm:max-w-76"
-      description={`Times are in ${timeZone.replaceAll("_", " ")}.`}
-      noValidate
+      initialFocus={() => document.getElementById("time")}
       onClose={onClose}
-      onSubmit={() => form.handleSubmit()}
       open={open}
-      title="Pick a time"
+      width="confirm"
     >
-      <form.Field name="date">
-        {(field) => (
-          <Calendar
-            disabled={{ before: firstDay, after: lastDay }}
-            endMonth={lastDay}
-            mode="single"
-            onSelect={(day) =>
-              day && field.handleChange(localDateTime(day, timeZone))
-            }
-            required
-            selected={calendarDay(field.state.value, timeZone)}
-            startMonth={firstDay}
-            timeZone={timeZone}
-          />
-        )}
-      </form.Field>
-      <form.AppField name="time">
-        {(field) => <field.TextField label="Time" type="time" />}
-      </form.AppField>
-      <form.Subscribe selector={(state) => state.errors}>
-        {(errors) =>
-          errors.length > 0 ? (
-            <p className="text-destructive text-xs" role="alert">
-              {errors.join(" ")}
-            </p>
-          ) : null
-        }
-      </form.Subscribe>
-      <div className="flex justify-end gap-2">
-        <Button onClick={onClose} size="mail" type="button" variant="quiet">
-          Cancel
-        </Button>
-        <Button size="mail" type="submit" variant="brand">
-          Schedule send
-        </Button>
-      </div>
-    </FormDialog>
+      <DialogFrame.Header>
+        <DialogFrame.Heading>
+          <DialogFrame.Title>Pick a time</DialogFrame.Title>
+          <DialogFrame.Description>
+            Times are in {timeZone.replaceAll("_", " ")}.
+          </DialogFrame.Description>
+        </DialogFrame.Heading>
+        <DialogFrame.Close />
+      </DialogFrame.Header>
+      <form
+        className="contents"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <form.Field name="date">
+          {(field) => (
+            <Calendar
+              disabled={{ before: firstDay, after: lastDay }}
+              endMonth={lastDay}
+              mode="single"
+              onSelect={(day) =>
+                day && field.handleChange(localDateTime(day, timeZone))
+              }
+              required
+              selected={calendarDay(field.state.value, timeZone)}
+              startMonth={firstDay}
+              timeZone={timeZone}
+            />
+          )}
+        </form.Field>
+        <form.AppField name="time">
+          {(field) => (
+            <field.TextField label="Time" size="default" type="time" />
+          )}
+        </form.AppField>
+        <form.Subscribe selector={(state) => state.errors}>
+          {(errors) =>
+            errors.length > 0 ? (
+              <DialogFrame.Failure
+                reason={errors.join(" ")}
+                title="That time doesn't work"
+              />
+            ) : null
+          }
+        </form.Subscribe>
+        <button className="hidden" type="submit" />
+        <DialogFooter
+          label="Schedule send"
+          onCancel={onClose}
+          onConfirm={submit}
+        />
+      </form>
+    </DialogFrame>
   );
 }

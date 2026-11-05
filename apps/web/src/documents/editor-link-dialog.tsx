@@ -1,6 +1,6 @@
-import { Button } from "@avazal/ui/components/button";
-import { FormDialog } from "@avazal/ui/components/dialog/form-dialog";
-import { useForm } from "@tanstack/react-form";
+import { DialogFrame } from "@avazal/ui/components/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
 
@@ -11,48 +11,56 @@ export function EditorLinkDialog({
   readonly onClose: () => void;
   readonly onLink: (href: string) => void;
 }) {
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { href: "https://" },
     onSubmit: ({ value }) => {
       onLink(value.href);
       onClose();
     },
   });
+  const submit = () => {
+    form.handleSubmit().catch(() => undefined);
+  };
   return (
-    <FormDialog
+    <DialogFrame
+      initialFocus={() => document.getElementById("href")}
       onClose={onClose}
-      onSubmit={() => form.handleSubmit()}
       open
-      title="Add link"
+      width="form"
     >
-      <form.Field
-        name="href"
-        validators={{
-          onChange: ({ value }) =>
-            SAFE_LINK.test(value)
-              ? undefined
-              : "Use an https, http, or email link.",
+      <DialogFrame.Header>
+        <DialogFrame.Heading>
+          <DialogFrame.Title>Add link</DialogFrame.Title>
+        </DialogFrame.Heading>
+        <DialogFrame.Close />
+      </DialogFrame.Header>
+      <form
+        className="contents"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
         }}
       >
-        {(field) => (
-          <label className="grid gap-2 text-sm">
-            Link address
-            <input
-              className="rounded-control border border-border bg-panel px-3 py-2"
-              onChange={(event) => field.handleChange(event.target.value)}
-              value={field.state.value}
+        <form.AppField
+          name="href"
+          validators={{
+            onChange: ({ value }) =>
+              SAFE_LINK.test(value)
+                ? undefined
+                : "Use an https, http, or email link.",
+          }}
+        >
+          {(field) => (
+            <field.TextField
+              autoComplete="off"
+              label="Link address"
+              size="default"
             />
-            {field.state.meta.errors.map((error) => (
-              <span key={error} role="alert">
-                {error}
-              </span>
-            ))}
-          </label>
-        )}
-      </form.Field>
-      <Button size="sm" type="submit">
-        Add link
-      </Button>
-    </FormDialog>
+          )}
+        </form.AppField>
+        <DialogFooter label="Add link" onCancel={onClose} onConfirm={submit} />
+      </form>
+    </DialogFrame>
   );
 }

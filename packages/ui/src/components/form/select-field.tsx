@@ -15,9 +15,15 @@ interface SelectFieldProps {
   label: string;
   options: SelectOption[];
   placeholder?: string;
+  size?: "default" | "lg";
 }
 
-export function SelectField({ label, options, placeholder }: SelectFieldProps) {
+export function SelectField({
+  label,
+  options,
+  placeholder,
+  size = "lg",
+}: SelectFieldProps) {
   const field = useFieldContext<string>();
   const invalid = showsFieldError(field);
 
@@ -31,7 +37,7 @@ export function SelectField({ label, options, placeholder }: SelectFieldProps) {
         onChange={(value) => field.handleChange(value)}
         options={options}
         placeholder={placeholder}
-        size="lg"
+        size={size}
         value={field.state.value}
       />
       <FieldInfo field={field} />

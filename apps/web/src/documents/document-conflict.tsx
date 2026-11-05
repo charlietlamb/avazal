@@ -1,5 +1,6 @@
 import type { Document } from "@avazal/schema/documents";
 import { Button } from "@avazal/ui/components/button";
+import { DialogFailure } from "@avazal/ui/components/dialog-frame/dialog-failure";
 import {
   Popover,
   PopoverContent,
@@ -111,10 +112,11 @@ export function DocumentConflict({
           </Button>
         </div>
         {resolve.isError ? (
-          <p className="mt-2 text-destructive text-xs" role="alert">
-            The document changed again. Your edits are safe. Close and try
-            again.
-          </p>
+          <DialogFailure
+            className="mt-3"
+            reason="The document changed again. Your edits are safe. Close and try again."
+            title="Couldn't choose a version"
+          />
         ) : null}
       </PopoverContent>
     </Popover>

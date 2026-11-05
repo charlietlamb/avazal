@@ -8,9 +8,7 @@ import type { InviteRole } from "@/settings/member-access";
 import { fullOrganizationQuery } from "@/settings/settings-queries";
 
 const failureMessage = (error: unknown) =>
-  error instanceof AuthRequestError
-    ? error.message
-    : "Couldn't send the invite. Try again.";
+  error instanceof AuthRequestError ? error.message : "Try again in a moment.";
 
 export function useInviteForm({ onSent }: { readonly onSent: () => void }) {
   const queryClient = useQueryClient();

@@ -1,5 +1,5 @@
 import { DocumentId, type FileNode } from "@avazal/schema/documents";
-import { useForm } from "@tanstack/react-form";
+import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import {
   skipToken,
   useMutation,
@@ -51,13 +51,23 @@ export function useFileProperties({
   const canArchive =
     node?.kind === "folder" ||
     (document.isSuccess && document.data.source === null);
-  const folders = nodes.filter(
-    (item) =>
-      item.kind === "folder" &&
-      !fileAncestors(nodes, item.id).some(
-        (ancestor) => ancestor.id === node?.id
+  const folderOptions = [
+    { value: "", label: "Workspace" },
+    ...nodes
+      .filter(
+        (item) =>
+          item.kind === "folder" &&
+          !fileAncestors(nodes, item.id).some(
+            (ancestor) => ancestor.id === node?.id
+          )
       )
-  );
+      .map((folder) => ({
+        value: folder.id,
+        label: fileAncestors(nodes, folder.id)
+          .map((ancestor) => ancestor.name)
+          .join(" / "),
+      })),
+  ];
   const done = (result: FileNode | null) => {
     if (result !== null) {
       queryClient.setQueryData<readonly FileNode[]>(
@@ -101,7 +111,7 @@ export function useFileProperties({
     },
     onSuccess: () => done(null),
   });
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       name: node?.name ?? "",
       parentId:
@@ -122,7 +132,7 @@ export function useFileProperties({
     archive,
     canArchive,
     close,
-    folders,
+    folderOptions,
     form,
     kind,
     node,
