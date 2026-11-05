@@ -98,7 +98,7 @@ test("a reply sent while the thread is still loading lands in that thread", asyn
   const pane = threadPane(page);
   await expect(message(pane, reply)).toBeVisible();
   await threadLoaded;
-  await page.unroute(REPLIES_URL);
+  await page.unrouteAll({ behavior: "wait" });
   await page.reload();
   await expect(message(threadPane(page), reply)).toBeVisible();
 });
