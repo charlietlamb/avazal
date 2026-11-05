@@ -1,4 +1,4 @@
-import { decodeEntities } from "@avazal/mail/html-entities";
+import { decodeEntities } from "@avazal/schema/html-entities";
 
 const WHITESPACE = /\s+/g;
 

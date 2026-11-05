@@ -19,6 +19,7 @@
     "./organization": "./src/organization.ts",
     "./mail-ai": "./src/mail-ai.ts",
     "./oauth-scope": "./src/oauth-scope.ts",
+    "./html-entities": "./src/html-entities.ts",
     "./html-escape": "./src/html-escape.ts",
     "./draft-summary": "./src/draft-summary.ts",
     "./deliverability": "./src/deliverability.ts",

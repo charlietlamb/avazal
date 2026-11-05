@@ -1,5 +1,5 @@
+import { decodeEntities } from "@avazal/schema/html-entities";
 import { metaContent } from "./html-attributes";
-import { decodeEntities } from "./html-entities";
 
 const MAX_TITLE = 200;
 const TITLE_META = new Set(["og:title", "twitter:title"]);

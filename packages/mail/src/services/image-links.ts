@@ -6,8 +6,8 @@ import {
   IMAGE_URL_ATTRIBUTES,
   mapSrcsetUrls,
 } from "@avazal/schema/email-images";
+import { decodeEntities } from "@avazal/schema/html-entities";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
-import { decodeEntities } from "../domain/html-entities";
 
 const SIGNATURE_LENGTH = 22;
 const SINGLE_URL_ATTRIBUTES = IMAGE_URL_ATTRIBUTES.filter(

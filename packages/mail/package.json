@@ -62,8 +62,7 @@
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
     "./sealed-drafts": "./src/repositories/sealed-drafts.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts",
-    "./mail-object-kind": "./src/repositories/mail-object-kind.ts",
-    "./html-entities": "./src/domain/html-entities.ts"
+    "./mail-object-kind": "./src/repositories/mail-object-kind.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",

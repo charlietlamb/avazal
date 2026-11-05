@@ -48,6 +48,11 @@ describe("event details", () => {
         guest("c@x.co", "needsAction"),
       ])
     ).toEqual({ title: "3 guests", detail: "2 yes, 1 awaiting" });
+    expect(
+      [[], [guest("a@x.co", "declined")]].map(
+        (attendees) => guestSummary(attendees).title
+      )
+    ).toEqual(["0 guests", "1 guest"]);
   });
 
   test("labels responses", () => {
@@ -61,6 +66,30 @@ describe("event details", () => {
         "Bring the doc<br>Agenda: <b>scope</b> &amp; dates<br><br><br>"
       )
     ).toBe("Bring the doc\nAgenda: scope & dates");
+  });
+
+  test("plain notes decode the six common entities exactly as before", () => {
+    expect(
+      [
+        "a &amp; b &lt;c&gt; &quot;d&quot; &#39;e&#39;",
+        "x&nbsp;y",
+        "&amp;nbsp; &amp;amp;",
+        "&AMP; &unknown; & alone",
+        "<p>One</p><div>Two</div><ul><li>Three</li></ul>",
+      ].map(plainNotes)
+    ).toEqual([
+      "a & b <c> \"d\" 'e'",
+      "x y",
+      "&nbsp; &amp;",
+      "& &unknown; & alone",
+      "One\nTwo\nThree",
+    ]);
+  });
+
+  test("plain notes decode typographic and numeric entities", () => {
+    expect(plainNotes("It&rsquo;s here&hellip; &#8212; &#x2019;")).toBe(
+      "It\u2019s here\u2026 \u2014 \u2019"
+    );
   });
 
   test("finds a video link in the notes when Google has none", () => {

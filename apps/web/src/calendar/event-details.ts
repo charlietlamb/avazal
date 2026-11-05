@@ -3,6 +3,8 @@ import type {
   CalendarEventDetail,
   EventResponse,
 } from "@avazal/schema/calendar-api";
+import { decodeEntities } from "@avazal/schema/html-entities";
+import { plural } from "@avazal/ui/lib/plural";
 import { clock24, weekdayDate } from "@avazal/ui/lib/time-label";
 
 const MINUTE = 60_000;
@@ -61,13 +63,12 @@ export const guestSummary = (attendees: readonly Attendee[]) => {
   const waiting = attendees.filter(
     ({ responseStatus }) => responseStatus === "needsAction"
   ).length;
-  const noun = attendees.length === 1 ? "guest" : "guests";
   const counts = [
     ...(yes > 0 ? [`${yes} yes`] : []),
     ...(waiting > 0 ? [`${waiting} awaiting`] : []),
   ];
   return {
-    title: `${attendees.length} ${noun}`,
+    title: plural(attendees.length, "guest"),
     detail: counts.join(", "),
   };
 };
@@ -75,21 +76,12 @@ export const guestSummary = (attendees: readonly Attendee[]) => {
 const BREAK = /<br\s*\/?>|<\/p>|<\/div>|<\/li>/gi;
 const TAG = /<[^>]+>/g;
 const BLANK_LINES = /\n{3,}/g;
-const ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-  "&nbsp;": " ",
-};
-const ENTITY = /&(amp|lt|gt|quot|#39|nbsp);/g;
+const NBSP = /&nbsp;/g;
 
 export const plainNotes = (description: string) =>
-  description
-    .replace(BREAK, "\n")
-    .replace(TAG, "")
-    .replace(ENTITY, (entity) => ENTITIES[entity] ?? entity)
+  decodeEntities(
+    description.replace(BREAK, "\n").replace(TAG, "").replace(NBSP, " ")
+  )
     .replace(BLANK_LINES, "\n\n")
     .trim();
 
