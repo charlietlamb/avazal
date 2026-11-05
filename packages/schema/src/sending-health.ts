@@ -1,5 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { NoMailbox } from "./compose-api";
 import { Capability, DomainHealth, SendVerdict } from "./deliverability";
 import {
   PermissionRequired,
@@ -7,7 +8,7 @@ import {
   ReconnectRequired,
   ServerUnreachable,
 } from "./errors";
-import { InvalidRecipients, NoMailbox } from "./mail";
+import { InvalidRecipients } from "./mail";
 import { ComposeDraftId, ReplyRequest } from "./mail-ai";
 import { Authentication } from "./principal";
 import { InvalidSender } from "./send-as";

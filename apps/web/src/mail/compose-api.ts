@@ -3,7 +3,8 @@ import {
   formatSize,
   InvalidAttachment,
 } from "@avazal/schema/attachment";
-import { InvalidRecipients, NoMailbox } from "@avazal/schema/mail";
+import { NoMailbox } from "@avazal/schema/compose-api";
+import { InvalidRecipients } from "@avazal/schema/mail";
 import {
   ComposeCreate,
   ComposeDraft,

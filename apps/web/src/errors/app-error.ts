@@ -2,6 +2,7 @@ import {
   AttachmentsTooLarge,
   InvalidAttachment,
 } from "@avazal/schema/attachment";
+import { NoMailbox } from "@avazal/schema/compose-api";
 import { SendBlock } from "@avazal/schema/deliverability";
 import {
   AccessPending,
@@ -16,7 +17,6 @@ import {
   InvalidRecipients,
   LabelLimitReached,
   LabelNameTaken,
-  NoMailbox,
 } from "@avazal/schema/mail";
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { InvalidSendTime } from "@avazal/schema/outbox";

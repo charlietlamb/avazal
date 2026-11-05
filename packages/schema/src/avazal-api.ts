@@ -13,17 +13,12 @@ import { ChatSavedApi, ChatSurfacesApi } from "./chat-surfaces-api";
 import { ChatWebhooksApi } from "./chat-webhooks-api";
 import { ChatWorkspacesApi } from "./chat-workspaces-api";
 import { ChatWriteApi } from "./chat-write-api";
+import { ComposeApi } from "./compose-api";
 import { ContactsApi } from "./contacts-api";
 import { DocumentsApi } from "./documents-api";
 import { ImagesApi } from "./images-api";
 import { LinkTitlesApi } from "./link-titles-api";
-import {
-  ComposeApi,
-  DraftsApi,
-  InboxApi,
-  LabelsApi,
-  MailEventsApi,
-} from "./mail";
+import { DraftsApi, InboxApi, LabelsApi, MailEventsApi } from "./mail";
 import { MailSettingsApi } from "./mail-settings";
 import { WebhooksApi } from "./mail-webhooks-api";
 import { NoticesApi } from "./notice";
