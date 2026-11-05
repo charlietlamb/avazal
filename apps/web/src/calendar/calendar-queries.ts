@@ -7,6 +7,7 @@ import {
   type QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
+import { Schema } from "effect";
 import {
   fetchCalendarEvents,
   fetchCalendars,
@@ -24,13 +25,23 @@ import { STREAMED } from "@/data/policy";
 const CALENDAR_KEY = ["calendar"] as const;
 export const EVENTS_KEY = [...CALENDAR_KEY, "events"] as const;
 
+const isEventsSpan = Schema.is(
+  Schema.Struct({
+    from: Schema.String,
+    to: Schema.String,
+    timeZone: Schema.String,
+  })
+);
+
 export const calendarEventsQuery = (window: CalendarWindow) =>
   queryOptions({
     queryKey: [
       ...EVENTS_KEY,
-      window.from.toISOString(),
-      window.to.toISOString(),
-      window.timeZone,
+      {
+        from: window.from.toISOString(),
+        to: window.to.toISOString(),
+        timeZone: window.timeZone,
+      },
     ],
     queryFn: ({ signal }) => fetchCalendarEvents(window, signal),
     ...STREAMED,
@@ -47,13 +58,16 @@ export const coveringEvents = (
   const to = window.to.toISOString();
   return queryClient
     .getQueriesData<Events>({ queryKey: EVENTS_KEY })
-    .find(
-      ([key, events]) =>
+    .find(([key, events]) => {
+      const span = key[EVENTS_KEY.length];
+      return (
         events !== undefined &&
-        key[4] === window.timeZone &&
-        String(key[2]) <= from &&
-        String(key[3]) >= to
-    )?.[1];
+        isEventsSpan(span) &&
+        span.timeZone === window.timeZone &&
+        span.from <= from &&
+        span.to >= to
+      );
+    })?.[1];
 };
 
 export const eventDetailQuery = (eventId: string) =>
