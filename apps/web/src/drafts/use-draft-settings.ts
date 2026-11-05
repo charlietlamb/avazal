@@ -1,15 +1,10 @@
 import type { AiSettings } from "@avazal/schema/mail-ai";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DraftSettingsActions } from "@/drafts/draft-settings-state";
-import { INLINE_ERRORS } from "@/errors/error-policy";
-import { fetchAiSettings, putAiSettings } from "@/mail/drafts-api";
+import { updateAiSettings } from "@/drafts/update-ai-settings";
+import { putAiSettings } from "@/mail/drafts-api";
+import { aiSettingsQuery } from "@/settings/settings-queries";
 import type { SettingsQuery } from "@/settings/settings-query";
-
-const aiSettingsQuery = queryOptions({
-  queryKey: ["settings", "ai"],
-  queryFn: fetchAiSettings,
-  meta: INLINE_ERRORS,
-});
 
 export function useDraftSettings(): {
   readonly actions: DraftSettingsActions;
@@ -19,12 +14,6 @@ export function useDraftSettings(): {
   const query = useQuery(aiSettingsQuery);
   return {
     state: query,
-    actions: {
-      update: async (settings) => {
-        const saved = await putAiSettings(settings);
-        queryClient.setQueryData(aiSettingsQuery.queryKey, saved);
-        return saved;
-      },
-    },
+    actions: { update: updateAiSettings(queryClient, putAiSettings) },
   };
 }

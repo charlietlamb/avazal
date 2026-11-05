@@ -2,6 +2,10 @@ import type { AiSettings } from "@avazal/schema/mail-ai";
 import { useAppForm } from "@avazal/ui/hooks/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
+import {
+  AI_SETTINGS_SCOPE,
+  type DraftSettingsActions,
+} from "@/drafts/draft-settings-state";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export function useInstructionsForm({
@@ -9,15 +13,17 @@ export function useInstructionsForm({
   update,
 }: {
   readonly settings: AiSettings;
-  readonly update: (settings: AiSettings) => Promise<AiSettings>;
+  readonly update: DraftSettingsActions["update"];
 }) {
-  const save = useMutation({ mutationFn: update, meta: INLINE_ERRORS });
+  const save = useMutation({
+    mutationFn: (instructions: string) => update({ instructions }),
+    meta: INLINE_ERRORS,
+    scope: AI_SETTINGS_SCOPE,
+  });
   const form = useAppForm({
     defaultValues: { instructions: settings.instructions },
     onSubmit: ({ value }) =>
-      save
-        .mutateAsync({ ...settings, instructions: value.instructions })
-        .catch(() => undefined),
+      save.mutateAsync(value.instructions).catch(() => undefined),
   });
   const instructions = useStore(
     form.store,

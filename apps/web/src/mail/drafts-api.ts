@@ -1,12 +1,11 @@
 import { AiSettings, type DraftId, ReplyRequest } from "@avazal/schema/mail-ai";
 import { SendAccepted } from "@avazal/schema/outbox";
 import { Schema } from "effect";
-import { jsonBody, request } from "@/lib/api";
+import { jsonBody, request, requestJson } from "@/lib/api";
 import type { DraftEdit } from "@/mail/mail-state";
 
 const SETTINGS_PATH = "/v1/mail/settings/ai";
 
-const decodeSettings = Schema.decodeUnknownSync(AiSettings);
 const decodeAccepted = Schema.decodeUnknownSync(SendAccepted);
 const encodeReply = Schema.encodeSync(ReplyRequest);
 
@@ -40,12 +39,8 @@ export const sendReply = async (threadId: string, reply: ReplyRequest) => {
   return decodeAccepted(await response.json());
 };
 
-export const fetchAiSettings = async () => {
-  const response = await request(SETTINGS_PATH);
-  return decodeSettings(await response.json());
-};
+export const fetchAiSettings = (signal?: AbortSignal) =>
+  requestJson(AiSettings, SETTINGS_PATH, { signal });
 
-export const putAiSettings = async (settings: AiSettings) => {
-  const response = await request(SETTINGS_PATH, jsonBody("PUT", settings));
-  return decodeSettings(await response.json());
-};
+export const putAiSettings = (settings: AiSettings) =>
+  requestJson(AiSettings, SETTINGS_PATH, jsonBody("PUT", settings));

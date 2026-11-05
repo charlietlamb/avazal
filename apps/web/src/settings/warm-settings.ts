@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { workspacesQuery } from "@/chat/chat-queries";
 import { labelsQuery } from "@/mail/mail-queries";
 import {
+  aiSettingsQuery,
   billingQuery,
   fullOrganizationQuery,
   mailboxesQuery,
@@ -28,6 +29,7 @@ export const warmSettings = (queryClient: QueryClient) =>
       ...schedulingPreferencesQuery,
       staleTime: WARM_MS,
     }),
+    queryClient.prefetchQuery({ ...aiSettingsQuery, staleTime: WARM_MS }),
     queryClient.prefetchQuery(labelsQuery()),
     queryClient.prefetchQuery(workspacesQuery),
   ]);

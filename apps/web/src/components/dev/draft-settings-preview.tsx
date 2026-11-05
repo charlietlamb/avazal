@@ -23,7 +23,7 @@ export function DraftSettingsPreview({
     <>
       <SettingsPreviewFrame>
         <DraftSettings
-          actions={fixtureDraftSettingsActions(state, setSettings)}
+          actions={fixtureDraftSettingsActions(state, settings, setSettings)}
           state={fixtureQuery(state, settings)}
         />
       </SettingsPreviewFrame>
