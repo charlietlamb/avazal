@@ -41,7 +41,6 @@
     },
     ".": {
       "entry": [
-        "infra/slack/*.ts",
         "scripts/codemods/*.ts",
         "scripts/e2e/*.ts",
         "scripts/cloud/*.ts"

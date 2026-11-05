@@ -2,6 +2,11 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  APP_BLOCKS,
+  FIXTURE_FILE,
+} from "@avazal/chat-fixtures/chat-board-blocks";
+import { BOARD_ME, chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import {
   ChatEmoji,
   ChatOrg,
   ConversationFields,
@@ -9,8 +14,6 @@ import {
 } from "@avazal/schema/chat";
 import { ChatFile, MessageFields } from "@avazal/schema/chat-message";
 import { Schema } from "effect";
-import { APP_BLOCKS, FIXTURE_FILE } from "../src/chat-board-blocks";
-import { BOARD_ME, chatBoard } from "../src/chat-boards";
 
 const NOW = new Date("2026-10-24T11:00:00.000Z");
 const board = chatBoard(NOW);
@@ -52,10 +55,7 @@ const SlackHistory = Schema.parseJson(
 );
 
 const fixture = Schema.decodeUnknownSync(SlackHistory)(
-  readFileSync(
-    resolve(import.meta.dir, "../../../infra/slack/fixtures", FIXTURE_FILE),
-    "utf8"
-  )
+  readFileSync(resolve(import.meta.dir, "fixtures", FIXTURE_FILE), "utf8")
 );
 
 const byTs = new Map(

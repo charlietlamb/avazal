@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { ChatChange } from "@avazal/chat/changes";
 import { ExternalId } from "@avazal/schema/chat-ids";
-import capture from "../../../infra/slack/fixtures/search-messages-wildcard.json";
 import { recentQuery } from "../src/mapping/search";
 import { olderThan, searchGlimpse } from "../src/mapping/search-glimpse";
+import capture from "./fixtures/search-messages-wildcard.json";
 
 const x = (value: string) => ExternalId.make(value);
 

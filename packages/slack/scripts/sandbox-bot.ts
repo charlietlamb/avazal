@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
-import { assertSandboxTeam } from "../../packages/slack/scripts/sandbox-team";
 import { catalogue, type Json } from "./block-catalogue";
+import { assertSandboxTeam } from "./sandbox-team";
 
 interface Block {
   [key: string]: Json;
@@ -68,7 +68,7 @@ function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
     throw new Error(
-      `${name} is not set. Run through: infisical run --env=dev --path=/slack -- bun infra/slack/sandbox-bot.ts`
+      `${name} is not set. Run through: infisical run --env=dev --path=/slack -- bun packages/slack/scripts/sandbox-bot.ts`
     );
   }
   return value;
@@ -474,6 +474,11 @@ async function handleViewSubmission(
     undefined,
     "form"
   );
+  if (!history.ok) {
+    throw new Error(
+      `conversations.history failed, leaving ${meta.ts} unchanged: ${history.error}`
+    );
+  }
   const original = history.messages?.[0]?.blocks ?? [];
 
   if (payload.view.callback_id === "deny_modal") {
@@ -630,7 +635,7 @@ async function dump(channel: string): Promise<void> {
         )
       )
   );
-  const directory = new URL("./fixtures/", import.meta.url);
+  const directory = new URL("../tests/fixtures/", import.meta.url);
   await mkdir(directory, { recursive: true });
   const file = new URL(`${channel}-${Date.now()}.json`, directory);
   await Bun.write(file, JSON.stringify({ history, threads }, null, 2));
@@ -660,6 +665,6 @@ if (command === "seed" && channel) {
   await listen();
 } else {
   console.log(
-    "usage: bun infra/slack/sandbox-bot.ts seed|catalogue|dump <channelId> | listen"
+    "usage: bun packages/slack/scripts/sandbox-bot.ts seed|catalogue|dump <channelId> | listen"
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { Option } from "effect";
-import { catalogue } from "../../../infra/slack/block-catalogue";
+import { catalogue } from "../scripts/block-catalogue";
 import { fromRichTextBlocks } from "../src/mapping/rich-text";
 import { toRichTextBlock } from "../src/mapping/to-rich-text-block";
 import human from "./fixtures/human-messages.json";

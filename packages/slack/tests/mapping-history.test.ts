@@ -4,10 +4,10 @@ import { APP_BLOCKS } from "@avazal/chat-fixtures/chat-board-blocks";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import { Schema } from "effect";
-import capture from "../../../infra/slack/fixtures/C0CBZASTGE8-1792885350506.json";
 import { historyChanges, messageChanges } from "../src/mapping/from-history";
 import { SlackMessage } from "../src/schemas/message";
 import { MessagePage } from "../src/schemas/responses";
+import capture from "./fixtures/C0CBZASTGE8-1792885350506.json";
 import human from "./fixtures/human-messages.json";
 import system from "./fixtures/system-messages.json";
 

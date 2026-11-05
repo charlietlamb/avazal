@@ -277,7 +277,6 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
-        "effect": "catalog:",
         "typescript": "catalog:",
       },
     },
