@@ -4,13 +4,15 @@ import { createMemberResolver } from "@/chat/member-resolver";
 
 const workspace = ChatWorkspaceId.make("chws_a");
 
-const harness = (fail = false) => {
+const harness = (fails: (call: number) => boolean = () => false) => {
   const sent: (readonly string[])[] = [];
   const queued: (() => void)[] = [];
   const request = createMemberResolver(
     (_workspaceId, ids) => {
       sent.push(ids);
-      return fail ? Promise.reject(new Error("offline")) : Promise.resolve();
+      return fails(sent.length)
+        ? Promise.reject(new Error("offline"))
+        : Promise.resolve();
     },
     { schedule: (run) => queued.push(run) }
   );
@@ -44,7 +46,7 @@ describe("createMemberResolver", () => {
   });
 
   test("asks again after a failed request", async () => {
-    const { request, sent, flush } = harness(true);
+    const { request, sent, flush } = harness(() => true);
     request(workspace, "U0A");
     flush();
     await Promise.resolve();
@@ -52,5 +54,19 @@ describe("createMemberResolver", () => {
     request(workspace, "U0A");
     flush();
     expect(sent).toEqual([["U0A"], ["U0A"]]);
+  });
+
+  test("a failed chunk asks again only for its own ids", async () => {
+    const { request, sent, flush } = harness((call) => call === 2);
+    for (let index = 0; index < 150; index++) {
+      request(workspace, `U${index}`);
+    }
+    flush();
+    await Promise.resolve();
+    await Promise.resolve();
+    request(workspace, "U0");
+    request(workspace, "U120");
+    flush();
+    expect(sent.at(-1)).toEqual(["U120"]);
   });
 });

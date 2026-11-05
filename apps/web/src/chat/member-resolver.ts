@@ -26,8 +26,9 @@ export const createMemberResolver = (
     for (const [workspaceId, ids] of pending) {
       const all = [...ids];
       for (let at = 0; at < all.length; at += BATCH) {
-        send(workspaceId, all.slice(at, at + BATCH)).catch(() => {
-          for (const id of all) {
+        const chunk = all.slice(at, at + BATCH);
+        send(workspaceId, chunk).catch(() => {
+          for (const id of chunk) {
             requested.delete(`${workspaceId}:${id}`);
           }
         });
