@@ -10,6 +10,8 @@ export interface TodoPlace {
 export interface TodoReturn {
   readonly conversationId: ConversationId;
   readonly fileId: ExternalId;
+  readonly label: string;
+  readonly target: ConversationId;
 }
 
 export const todoPlaces = createStore<ReadonlyMap<string, TodoPlace>>(

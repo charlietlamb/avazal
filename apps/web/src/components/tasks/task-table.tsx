@@ -22,6 +22,7 @@ import { TitleCell } from "@/components/tasks/title-cell";
 import { TODO_SCROLLER } from "@/components/tasks/use-message-jump";
 import { useSheetKeys } from "@/components/tasks/use-sheet-keys";
 import type { TasksContent } from "@/components/tasks/use-tasks-tab";
+import { useTodoRestore } from "@/components/tasks/use-todo-restore";
 import type { AppliedView } from "@/tasks/apply-view";
 import { laneKey } from "@/tasks/lane-key";
 import type { SheetLanes } from "@/tasks/sheet-lanes";
@@ -54,6 +55,11 @@ export function TaskTable({
 }) {
   const { adding, doneField, edit, selected, source, tab, view } = useTasks();
   const keys = useSheetKeys();
+  const restore = useTodoRestore(
+    source.ref.fileId,
+    applied.fields.find((field) => field.role === "title")?.id,
+    !loading
+  );
   const titleField = applied.fields.find((field) => field.role === "title");
   const lanes = fit.lanes.map((lane) => lane.field);
   const hidden = applied.hiddenFields;
@@ -193,6 +199,7 @@ export function TaskTable({
         "data-done": doneOf(task) ? "" : undefined,
         "data-row": task.id,
       })}
+      tableRef={restore}
       variant="contained"
     />
   );

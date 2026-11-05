@@ -1,7 +1,7 @@
 import { ListActions } from "@avazal/ui/components/list/list-actions";
 import { ListRow } from "@avazal/ui/components/list/list-row";
 import { cn } from "@avazal/ui/lib/utils";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 export interface DataColumn<Row> {
   readonly align?: "start" | "end";
@@ -92,6 +92,7 @@ export function DataTable<Row>({
   rowOverlay,
   rowProps,
   rows,
+  tableRef,
   variant = "list",
 }: {
   readonly actions?: (row: Row) => ReactNode;
@@ -112,6 +113,7 @@ export function DataTable<Row>({
   readonly rowOverlay?: (row: Row) => ReactNode;
   readonly rowProps?: (row: Row) => DataAttributes;
   readonly rows?: readonly Row[];
+  readonly tableRef?: Ref<HTMLTableElement>;
   readonly variant?: DataTableVariant;
 }) {
   const look = VARIANTS[variant];
@@ -158,6 +160,7 @@ export function DataTable<Row>({
       aria-label={label}
       className={cn("flex flex-col", className)}
       onKeyDown={onKeyDown}
+      ref={tableRef}
       role={onKeyDown === undefined ? undefined : "grid"}
     >
       <thead className="contents">

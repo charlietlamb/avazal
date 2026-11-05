@@ -16,6 +16,7 @@ import { streamItems } from "@/chat/stream-items";
 import { sidePaneItem, taskItemOf, taskItemParam } from "@/chat/task-item";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useTypingClearsOnMessage } from "@/chat/use-realtime";
+import { BackToTodo } from "@/components/chat/back-to-todo";
 import {
   useChatDirectory,
   useServiceLabel,
@@ -191,6 +192,7 @@ export function ConversationScreen({
         <ConversationNotice conversation={conversation} />
         {panel.kind === "messages" ? (
           <>
+            <BackToTodo conversationId={conversation.id} />
             {content.failure && content.messages.length === 0 ? (
               <div className="flex min-h-0 flex-1 items-start p-6">
                 <InlineError

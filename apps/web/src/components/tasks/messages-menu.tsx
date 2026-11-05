@@ -1,4 +1,4 @@
-import type { TaskRef } from "@avazal/schema/tasks";
+import type { Task, TaskRef } from "@avazal/schema/tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,12 +10,18 @@ import { useRefName } from "@/components/tasks/message-refs";
 import { ArrowGlyph } from "@/components/tasks/sheet-icons";
 import { useMessageJump } from "@/components/tasks/use-message-jump";
 
-function MessageItem({ refValue }: { readonly refValue: TaskRef }) {
+function MessageItem({
+  refValue,
+  task,
+}: {
+  readonly refValue: TaskRef;
+  readonly task: Task;
+}) {
   const { glyph, name } = useRefName(refValue);
   const jump = useMessageJump();
   return (
     <DropdownMenuItem
-      onClick={(event) => jump(refValue, event.metaKey || event.ctrlKey)}
+      onClick={(event) => jump(task, refValue, event.metaKey || event.ctrlKey)}
     >
       <ArrowGlyph className="text-icon" />
       {glyph === "hash" ? `#${name}` : name}
@@ -26,9 +32,11 @@ function MessageItem({ refValue }: { readonly refValue: TaskRef }) {
 export function MessagesMenu({
   children,
   refs,
+  task,
 }: {
   readonly children: ReactNode;
   readonly refs: readonly TaskRef[];
+  readonly task: Task;
 }) {
   return (
     <DropdownMenu modal={false}>
@@ -40,7 +48,7 @@ export function MessagesMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-62.5">
         {refs.map((ref) => (
-          <MessageItem key={ref.url} refValue={ref} />
+          <MessageItem key={ref.url} refValue={ref} task={task} />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

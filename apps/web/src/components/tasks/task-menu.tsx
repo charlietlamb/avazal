@@ -87,7 +87,7 @@ export function TaskMenu({
           <Item
             icon={<ArrowGlyph />}
             keys="G"
-            onClick={() => jump(message, false)}
+            onClick={() => jump(task, message, false)}
           >
             Go to message
           </Item>

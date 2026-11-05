@@ -61,6 +61,7 @@ export function MessageCell({
       >
         <CellInput
           initial=""
+          invalid={bad}
           label={field.name}
           onExit={(exit, raw) => {
             setBad(false);
@@ -106,14 +107,14 @@ export function MessageCell({
         <button
           className="group/pill flex min-w-0 outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted"
           data-cell={cell}
-          onClick={(event) => jump(first, event.metaKey || event.ctrlKey)}
+          onClick={(event) => jump(task, first, event.metaKey || event.ctrlKey)}
           type="button"
         >
           <MessagePill done={isTaskDone(task, doneField)} refValue={first} />
         </button>
       </MessagePreview>
       {rest.length === 0 ? null : (
-        <MessagesMenu refs={refs}>
+        <MessagesMenu refs={refs} task={task}>
           <span className={MORE}>+{rest.length}</span>
         </MessagesMenu>
       )}

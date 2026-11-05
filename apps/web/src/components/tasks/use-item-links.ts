@@ -7,6 +7,11 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { avazalItemLink, slackItemLink } from "@/tasks/item-links";
 
+const CLIENT_TEAM = /\/client\/(T[A-Z0-9]+)/;
+
+const teamOf = (url: string | undefined) =>
+  url === undefined ? undefined : CLIENT_TEAM.exec(url)?.[1];
+
 const copied = (text: string, title: string) =>
   navigator.clipboard
     .writeText(text)
@@ -40,7 +45,7 @@ export function useItemLinks() {
       copied(
         slackItemLink(
           workspace?.domain ?? null,
-          workspace?.externalId ?? "",
+          workspace?.externalId ?? teamOf(source.link?.webUrl) ?? "",
           fileId,
           task.id
         ),

@@ -1,5 +1,5 @@
 import { parseSlackLink } from "@avazal/schema/slack-link";
-import type { TaskRef } from "@avazal/schema/tasks";
+import type { Task, TaskRef } from "@avazal/schema/tasks";
 import { useNavigate } from "@tanstack/react-router";
 import { type ChatSearchInput, validateChatSearch } from "@/chat/chat-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -15,7 +15,7 @@ const scrollTopOf = () =>
 
 export function useMessageJump() {
   const { conversations } = useChatDirectory();
-  const { conversation, selected, source, tab } = useTasks();
+  const { conversation, source, tab } = useTasks();
   const navigate = useNavigate();
   const targetOf = (ref: TaskRef) => {
     const link = parseSlackLink(ref.url);
@@ -36,7 +36,7 @@ export function useMessageJump() {
       id: "todo:message",
       title: "That message isn't available",
     });
-  return (ref: TaskRef, newTab: boolean) => {
+  return (task: Task, ref: TaskRef, newTab: boolean) => {
     const target = targetOf(ref);
     if (target === null) {
       unavailable(ref);
@@ -50,13 +50,17 @@ export function useMessageJump() {
       return;
     }
     rememberTodoPlace(source.ref.fileId, {
-      itemId: selected,
+      itemId: task.id,
       scrollTop: scrollTopOf(),
       tabId: tab.id,
     });
     todoReturn.set({
       conversationId: conversation.id,
       fileId: source.ref.fileId,
+      label:
+        conversation.tabs.find((entry) => entry.fileId === source.ref.fileId)
+          ?.label ?? source.title,
+      target: target.conversation,
     });
     navigate({ to: ".", search }).catch(() => undefined);
   };
