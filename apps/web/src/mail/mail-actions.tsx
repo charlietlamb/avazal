@@ -10,11 +10,7 @@ export function MailActionsProvider({
   readonly actions: MailActions;
   readonly children: ReactNode;
 }) {
-  return (
-    <MailActionsContext.Provider value={actions}>
-      {children}
-    </MailActionsContext.Provider>
-  );
+  return <MailActionsContext value={actions}>{children}</MailActionsContext>;
 }
 
 export function useMailActions() {
