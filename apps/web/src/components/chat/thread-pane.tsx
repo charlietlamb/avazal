@@ -75,7 +75,7 @@ export function ThreadPane({
   const stick = useStickToBottom({
     content,
     loading,
-    resetKey: `${conversation.id}:${thread.root.id}`,
+    resetKey: `${conversation.id}:thread:${thread.root.id}`,
     scroller,
     sent: pending.messages.at(-1)?.id,
     target,

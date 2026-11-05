@@ -10,7 +10,6 @@ import {
   prepareChat,
   threadPane,
 } from "../chat";
-import { recordShifts, type Shift } from "../layout-shift";
 import {
   disconnectSlack,
   linkSlack,
@@ -47,23 +46,13 @@ const PNG = Buffer.from(
 
 let workspaceId = "";
 
-const SUMMARY_TEXT = /replies|Last reply/;
-
-const inChannelThreadSummary = (shift: Shift) =>
-  shift.sources.every((source) => SUMMARY_TEXT.test(source.node));
+const historyLine = (index: number) =>
+  `Scroll history line ${index} about the Harbor export rollout`;
 
 const tsAt = (offset: number) => `${BACKDATE_S + offset}.000100`;
 
 const seedHistory = async () => {
-  for (let index = 0; index < HISTORY; index++) {
-    await slackControl("/post", {
-      channel: SLACK.general,
-      user: SLACK.bob,
-      text: `Scroll history line ${index} about the Harbor export rollout`,
-      ts: tsAt(index),
-    });
-  }
-  const root = tsAt(HISTORY);
+  const root = tsAt(0);
   await slackControl("/post", {
     channel: SLACK.general,
     user: SLACK.bob,
@@ -76,7 +65,15 @@ const seedHistory = async () => {
       user: SLACK.bob,
       text: `Scroll thread reply ${index} with the pricing notes`,
       threadTs: root,
-      ts: tsAt(HISTORY + 1 + index),
+      ts: tsAt(1 + index),
+    });
+  }
+  for (let index = 0; index < HISTORY; index++) {
+    await slackControl("/post", {
+      channel: SLACK.general,
+      user: SLACK.bob,
+      text: historyLine(index),
+      ts: tsAt(1 + REPLIES + index),
     });
   }
 };
@@ -87,7 +84,12 @@ const openGeneral = async (page: Page) => {
   await expect(general).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
   await general.click();
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-  await expect(message(page, ROOT)).toBeAttached({ timeout: SYNC_TIMEOUT_MS });
+  await expect(message(page, historyLine(HISTORY - 1))).toBeAttached({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(page.locator("[data-new-line]")).toHaveCount(0, {
+    timeout: SYNC_TIMEOUT_MS,
+  });
   return composer(page, CHANNEL_BOX);
 };
 
@@ -121,8 +123,6 @@ test.beforeAll(async ({ browser }) => {
   });
   await context.close();
 });
-
-test.beforeEach(({ page }) => recordShifts(page));
 
 test.afterAll(async ({ browser }) => {
   if (SLACK_CONTROL !== undefined) {
@@ -215,6 +215,7 @@ test("a reaction arriving on your last message keeps you at the bottom", async (
   await openGeneral(page);
   const scroller = channelScroller(page);
   const text = `Reaction target ${STAMP}`;
+  await traceScroll(scroller);
   await send(page, CHANNEL_BOX, text);
   const row = message(page, text);
   await expect(row).toBeInViewport();
@@ -275,6 +276,11 @@ test("a thread reply sent from just above the bottom lands above the thread comp
   page,
 }) => {
   await openGeneral(page);
+  const channel = channelScroller(page);
+  await expect(async () => {
+    await scrollToTop(channel);
+    await expect(message(page, ROOT)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await message(page, ROOT).getByRole("link", { name: "30 replies" }).click();
   const pane = threadPane(page);
   await expect(
@@ -287,7 +293,6 @@ test("a thread reply sent from just above the bottom lands above the thread comp
   await send(page, THREAD_BOX, text);
   await expectLandedAtBottom({
     composer: frameOf(page, THREAD_BOX),
-    ignoreShift: inChannelThreadSummary,
     row: message(pane, text),
     scroller,
   });

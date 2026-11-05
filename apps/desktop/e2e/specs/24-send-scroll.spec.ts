@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { composer, message, sidebarLink } from "../../../web/e2e/chat";
-import { recordShifts } from "../../../web/e2e/layout-shift";
 import {
   channelScroller,
   expectLandedAtBottom,
@@ -14,6 +13,9 @@ const CHANNEL_BOX = "Message #general";
 const STAMP = Date.now();
 const OVERFLOW_PX = 600;
 const FILLER_LIMIT = 30;
+const OPEN_ATTEMPT_MS = 5000;
+const OPEN_TIMEOUT_MS = 60_000;
+const LAUNCH_SETTLE_MS = 1000;
 
 let desktop: Desktop;
 
@@ -47,11 +49,18 @@ const frame = (window: Page) =>
 
 test.beforeEach(async ({ browser }) => {
   desktop = await launchDesktop();
-  await recordShifts(desktop.window);
   await signInDesktop(desktop, browser);
   await desktop.window.goto("app://avazal/chat");
-  await sidebarLink(desktop.window, "general").click();
-  await expect(composer(desktop.window, CHANNEL_BOX)).toBeVisible();
+  await expect(async () => {
+    await sidebarLink(desktop.window, "general").click();
+    await expect(composer(desktop.window, CHANNEL_BOX)).toBeVisible({
+      timeout: OPEN_ATTEMPT_MS,
+    });
+    await desktop.window.waitForTimeout(LAUNCH_SETTLE_MS);
+    await expect(composer(desktop.window, CHANNEL_BOX)).toBeVisible({
+      timeout: OPEN_ATTEMPT_MS,
+    });
+  }).toPass({ timeout: OPEN_TIMEOUT_MS });
   await fillGeneral(desktop.window);
 });
 

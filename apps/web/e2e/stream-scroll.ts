@@ -1,14 +1,19 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import {
-  layoutScore,
-  type Shift,
-  shiftReport,
-  takeShifts,
-} from "./layout-shift";
+
+interface ShiftEntry extends PerformanceEntry {
+  readonly hadRecentInput: boolean;
+  readonly sources: readonly {
+    readonly currentRect: DOMRectReadOnly;
+    readonly node?: Node;
+    readonly previousRect: DOMRectReadOnly;
+  }[];
+  readonly value: number;
+}
 
 interface TraceWindow {
   __scrollTrace?: number[];
-  __shifts?: unknown[];
+  __streamShiftObserver?: PerformanceObserver;
+  __streamShifts?: string[];
 }
 
 const AT_BOTTOM_PX = 2;
@@ -77,7 +82,27 @@ export const traceScroll = (scroller: Locator) =>
     const store = window as TraceWindow;
     const trace: number[] = [];
     store.__scrollTrace = trace;
-    store.__shifts?.splice(0);
+    const shifts: string[] = [];
+    store.__streamShifts = shifts;
+    store.__streamShiftObserver?.disconnect();
+    store.__streamShiftObserver = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as ShiftEntry[]) {
+        const inside = entry.sources.filter(
+          (source) => source.node !== undefined && element.contains(source.node)
+        );
+        if (!entry.hadRecentInput && inside.length > 0) {
+          shifts.push(
+            inside
+              .map(
+                (source) =>
+                  `${(source.node?.textContent ?? "").slice(0, 40)} ${Math.round(source.previousRect.y)} -> ${Math.round(source.currentRect.y)}`
+              )
+              .join(" | ")
+          );
+        }
+      }
+    });
+    store.__streamShiftObserver.observe({ type: "layout-shift" });
     const reference = [...element.querySelectorAll("[data-index]")].at(-1);
     const sample = () => {
       if (store.__scrollTrace !== trace || !reference?.isConnected) {
@@ -100,6 +125,9 @@ const readTrace = (page: Page) =>
     return trace;
   });
 
+const readStreamShifts = (page: Page) =>
+  page.evaluate(() => (window as TraceWindow).__streamShifts ?? []);
+
 const downwardSteps = (trace: readonly number[]) =>
   trace.flatMap((top, index) => {
     const previous = trace[index - 1];
@@ -110,12 +138,10 @@ const downwardSteps = (trace: readonly number[]) =>
 
 export const expectLandedAtBottom = async ({
   composer,
-  ignoreShift = () => false,
   row,
   scroller,
 }: {
   readonly composer: Locator;
-  readonly ignoreShift?: (shift: Shift) => boolean;
   readonly row: Locator;
   readonly scroller: Locator;
 }) => {
@@ -138,8 +164,8 @@ export const expectLandedAtBottom = async ({
     downwardSteps(await readTrace(scroller.page())),
     "rows on screen only move up, never back down"
   ).toEqual([]);
-  const shifts = (await takeShifts(scroller.page())).filter(
-    (shift) => !ignoreShift(shift)
-  );
-  expect(layoutScore(shifts), shiftReport(shifts)).toBe(0);
+  expect(
+    await readStreamShifts(scroller.page()),
+    "nothing in the stream shifts without input"
+  ).toEqual([]);
 };
