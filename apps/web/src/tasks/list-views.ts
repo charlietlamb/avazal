@@ -4,8 +4,9 @@ import {
   type ListView,
   type ListViewPreset,
   type TaskSource,
-  type TaskView,
+  TaskView,
 } from "@avazal/schema/tasks";
+import { Schema } from "effect";
 
 export interface ViewTab {
   readonly id: string;
@@ -83,7 +84,14 @@ const slackBaseView = (tab: ViewTab): TaskView => {
   };
 };
 
+const sameView = Schema.equivalence(TaskView);
+
+/* An API without the edited flag drops it, so a saved view that isn't the default also counts as edited. */
+const isEdited = (saved: TaskView) =>
+  saved.edited || !sameView(saved, DEFAULT_TASK_VIEW);
+
 export const effectiveView = (
   tab: ViewTab,
   saved: TaskView | undefined
-): TaskView => (saved?.edited === true ? saved : slackBaseView(tab));
+): TaskView =>
+  saved !== undefined && isEdited(saved) ? saved : slackBaseView(tab);

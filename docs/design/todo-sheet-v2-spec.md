@@ -125,7 +125,7 @@ Preview every board on `/dev/todo-sheet?board=<board name>` (the names in `todo-
 Decisions the boards settled where the spec was silent:
 
 - Title minimum is 400px, not 360: board 01 keeps every lane with 416px of title and board 05 drops Priority beside the pane with 366.
-- A Slack view's own filters define the view and aren't chips (board 04 shows none); sort, group and hidden fields start from the Slack view and are editable. A saved view is used only once someone changes it (`TaskView.edited`), so untouched views keep following Slack. Saved views are keyed per Slack view (`PUT /lists/:fileId/view?view=`), and every tab's view is read when the list opens, so switching tabs doesn't reflow.
+- A Slack view's own filters define the view and aren't chips (board 04 shows none); sort, group and hidden fields start from the Slack view and are editable. A saved view is used only once someone changes it (`TaskView.edited`, or any saved view that isn't the default, for an API that predates the flag), so untouched views keep following Slack. Saved views are keyed per Slack view (`PUT /lists/:fileId/view?view=`), and every tab's view is read when the list opens, so switching tabs doesn't reflow.
 - An active sort shows as a chip after the filters ("Due date, soonest first", board 17) and the header shows the arrow; removing the chip returns to Slack order.
 - Search keeps its icon button beside the open field (board 14).
 - Completed has no New item row (board 03).
@@ -145,7 +145,7 @@ Decisions the boards settled where the spec was silent:
 - **Message preview** (board 40) reads the message through the thread endpoint; a message that is itself a thread reply, or one Avazal hasn't imported, shows no card.
 - **Toasts** use the shared panel toaster, so their position and width follow `DESIGN.md`, not the board's centred toast.
 - **Slack link** uses the workspace's domain when Avazal knows it and `app.slack.com` otherwise; the `app` form is unverified.
-- **Saved views from v1** were stored per list without a view id and aren't read any more; v1 had one view per list and a Completed section that v2 replaces, so the old filters and sorts start over.
+- **Saved views from v1** were stored per list without a view id. Until the API with `?view=` is deployed every tab reads and writes that one saved view; after it, each tab has its own and the v1 view isn't read.
 - **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
 - **Back to Todo** sits above the message stream as a `line` button; no board draws it.
 - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.
