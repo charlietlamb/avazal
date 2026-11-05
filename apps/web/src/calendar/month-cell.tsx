@@ -25,7 +25,10 @@ export function MonthCell({
   const hidden = events.length - SHOWN;
   return (
     <button
-      className={`flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-border border-t border-l p-1 text-left outline-none hover:bg-selected/40 ${FOCUS_RING_INSET}`}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-border border-t border-l p-1 text-left outline-none hover:bg-selected/40",
+        FOCUS_RING_INSET
+      )}
       onClick={onOpen}
       type="button"
     >

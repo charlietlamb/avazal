@@ -21,7 +21,8 @@ export function DayStrip({
           <button
             aria-pressed={selected}
             className={cn(
-              `flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-sm tabular-nums outline-none hover:bg-selected/60 ${FOCUS_RING}`,
+              "flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-sm tabular-nums outline-none hover:bg-selected/60",
+              FOCUS_RING,
               selected && "bg-selected hover:bg-selected"
             )}
             key={localDateKey(candidate)}
