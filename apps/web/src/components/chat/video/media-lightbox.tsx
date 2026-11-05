@@ -3,7 +3,6 @@ import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
 import { Button } from "@avazal/ui/components/button";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { Lightbox } from "@avazal/ui/components/lightbox";
-import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { ArrowSquareOutIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { speakerOf } from "@/chat/chat-directory";
@@ -18,16 +17,7 @@ import { DownloadIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 import { useMessageActions } from "@/components/chat/message-actions-context";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
-import { handledElsewhere } from "@/lib/owns-its-keys";
-
-const STEP_KEYS: Readonly<Record<string, -1 | 1>> = {
-  ArrowLeft: -1,
-  ArrowRight: 1,
-};
-
-const insidePlayer = (event: KeyboardEvent) =>
-  event.target instanceof Element &&
-  event.target.closest("[data-video-player]") !== null;
+import { useLightboxSteps } from "@/components/chat/video/use-lightbox-steps";
 
 export function MediaLightbox({
   children,
@@ -50,23 +40,12 @@ export function MediaLightbox({
   const messageActions = useMessageActions();
   const fileHref = useFileHref();
   const file = files[index];
-  const stepTo = (delta: -1 | 1) => {
-    const next = index + delta;
-    return next >= 0 && next < files.length ? () => onIndex(next) : null;
-  };
-  useKeymap(
-    (event) => {
-      const delta = STEP_KEYS[event.key];
-      const step = delta === undefined ? null : stepTo(delta);
-      step?.();
-      return step !== null;
-    },
-    {
-      capture: true,
-      enabled: open && files.length > 1,
-      ignore: (event) => handledElsewhere(event) || insidePlayer(event),
-    }
-  );
+  const stepTo = useLightboxSteps({
+    index,
+    onIndex,
+    open,
+    total: files.length,
+  });
   if (file === undefined) {
     return null;
   }
