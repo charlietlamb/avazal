@@ -15,9 +15,14 @@ import type { RichText } from "@avazal/schema/chat-rich-text";
 import { type HttpClient, HttpClientRequest } from "@effect/platform";
 import { Clock, Effect, Option, Ref, Schedule, Schema, Stream } from "effect";
 import { cursorPages } from "./cursor-pages";
+import { fallbackText } from "./mapping/fallback-text";
 import { messageChanges } from "./mapping/from-history";
 import { mrkdwnToRichText } from "./mapping/mrkdwn";
-import { messageParams, threadParams } from "./mapping/post-params";
+import {
+  messageBlocks,
+  messageParams,
+  threadParams,
+} from "./mapping/post-params";
 import type { SlackFile } from "./schemas/file";
 import { SlackMessage } from "./schemas/message";
 import {
@@ -32,7 +37,6 @@ import {
 } from "./schemas/responses";
 import { REQUEST_TIMEOUT, type SessionCall, type WireError } from "./wire";
 
-const decodeMessage = Schema.decodeUnknownSync(SlackMessage);
 const decodeSent = Schema.decodeUnknownOption(SlackMessage);
 
 const SHARE_LOOKUPS = 6;
@@ -107,6 +111,21 @@ export const mapWriteError = (error: WireError): ChatWriteError =>
     ? new Rejected({ reason: REASONS[error.error] ?? error.error })
     : error;
 
+type LocalMessage = Pick<SlackMessage, "ts" | "user"> &
+  Partial<Pick<SlackMessage, "files" | "upload" | "thread_ts">> & {
+    readonly content: RichText;
+  };
+
+const localMessage = ({ content, ...fields }: LocalMessage): SlackMessage => ({
+  type: "message",
+  text: fallbackText(content),
+  blocks: messageBlocks(content),
+  attachments: [],
+  files: [],
+  reactions: [],
+  ...fields,
+});
+
 const nowTs = Effect.map(Clock.currentTimeMillis, (millis) =>
   (millis / 1000).toFixed(6)
 );
@@ -175,13 +194,10 @@ export const makeWrites = (
       );
       const files = [located.file, ...(yield* Effect.forEach(rest, info))];
       const { ts } = located;
-      const params = messageParams(request.content);
-      const message = decodeMessage({
-        type: "message",
+      const message = localMessage({
         ts,
         user: self,
-        text: params.text,
-        blocks: params.blocks === undefined ? [] : JSON.parse(params.blocks),
+        content: request.content,
         files,
         upload: true,
         ...(request.threadRootId === undefined
@@ -284,14 +300,7 @@ export const makeWrites = (
         UpdatedMessage
       );
       const returned =
-        result.message ??
-        decodeMessage({
-          type: "message",
-          ts: messageId,
-          user: self,
-          text: params.text,
-          blocks: params.blocks === undefined ? [] : JSON.parse(params.blocks),
-        });
+        result.message ?? localMessage({ ts: messageId, user: self, content });
       const message =
         returned.edited === undefined
           ? { ...returned, edited: { user: self, ts: yield* nowTs } }

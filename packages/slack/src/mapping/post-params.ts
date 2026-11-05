@@ -8,13 +8,16 @@ export interface PostTarget {
   readonly threadRootId?: string | undefined;
 }
 
-export const messageParams = (content: RichText) => ({
-  text: fallbackText(content),
-  blocks:
-    content.blocks.length === 0
-      ? undefined
-      : JSON.stringify([toRichTextBlock(content)]),
-});
+export const messageBlocks = (content: RichText): readonly unknown[] =>
+  content.blocks.length === 0 ? [] : [toRichTextBlock(content)];
+
+export const messageParams = (content: RichText) => {
+  const blocks = messageBlocks(content);
+  return {
+    text: fallbackText(content),
+    blocks: blocks.length === 0 ? undefined : JSON.stringify(blocks),
+  };
+};
 
 export const threadParams = (target: Omit<PostTarget, "content">) => ({
   thread_ts: target.threadRootId,
