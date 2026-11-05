@@ -56,9 +56,22 @@ export const isPendingId = (id: string) => id.startsWith(PENDING_PREFIX);
 const settledRows = new Map<ExternalId, ExternalId>();
 const settledEntries = new Set<ExternalId>();
 
+const SETTLED_LIMIT = 500;
+
+const keepNewest = <K>(collection: Map<K, unknown> | Set<K>) => {
+  for (const key of collection.keys()) {
+    if (collection.size <= SETTLED_LIMIT) {
+      return;
+    }
+    collection.delete(key);
+  }
+};
+
 export const settle = (entryId: ExternalId, messageId: ExternalId) => {
   settledRows.set(messageId, entryId);
   settledEntries.add(entryId);
+  keepNewest(settledRows);
+  keepNewest(settledEntries);
 };
 
 const isSettled = (entryId: ExternalId) => settledEntries.has(entryId);

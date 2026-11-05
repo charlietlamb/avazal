@@ -9,6 +9,8 @@ import {
   type OutboxEntry,
   pendingId,
   pendingMessage,
+  rowKey,
+  settle,
   streamEntries,
   threadEntries,
   unlanded,
@@ -211,4 +213,13 @@ test("confirmation compares attachment identities and reply destinations", () =>
 test("pending ids are recognised and landed ids are not", () => {
   expect(isPendingId(pendingId("abc"))).toBe(true);
   expect(isPendingId("1800000000.000100")).toBe(false);
+});
+
+test("settled bookkeeping keeps only the newest five hundred rows", () => {
+  for (let index = 0; index <= 500; index++) {
+    settle(pendingId(`cap${index}`), ExternalId.make(`CAP${index}`));
+  }
+  expect(rowKey(ExternalId.make("CAP0"))).toBe("CAP0");
+  expect(rowKey(ExternalId.make("CAP1"))).toBe(pendingId("cap1"));
+  expect(rowKey(ExternalId.make("CAP500"))).toBe(pendingId("cap500"));
 });
