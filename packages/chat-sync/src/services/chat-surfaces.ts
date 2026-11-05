@@ -1,5 +1,9 @@
 import type { ChatChange, FileSource } from "@avazal/chat/changes";
-import type { FileBody, FileVariant } from "@avazal/chat/chat-provider";
+import type {
+  ChangePage,
+  FileBody,
+  FileVariant,
+} from "@avazal/chat/chat-provider";
 import { ChatStore } from "@avazal/chat/chat-store";
 import {
   ChatSurfaceReads,
@@ -168,6 +172,12 @@ const providerLink = (
         ...(huddle === undefined ? {} : { huddle }),
       });
 
+const pinsSkipped = (reason: string) =>
+  Effect.logWarning("chat pins refresh skipped").pipe(
+    Effect.annotateLogs({ reason }),
+    Effect.as(Option.none<ChangePage>())
+  );
+
 const newlyPinned = (
   stored: MessageList,
   changes: readonly ChatChange[]
@@ -233,8 +243,8 @@ export const ChatSurfacesLive = Layer.effect(
           chat.pins(writer.conversationExternalId).pipe(
             Effect.map(Option.some),
             Effect.catchTags({
-              RateLimited: () => Effect.succeedNone,
-              Transient: () => Effect.succeedNone,
+              RateLimited: (error) => pinsSkipped(error._tag),
+              Transient: (error) => pinsSkipped(error.reason),
             })
           )
         );

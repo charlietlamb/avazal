@@ -143,7 +143,16 @@ export const ChatTabTitlesLive = Layer.effect(
           );
           const fetched = cache
             .get(key)
-            .pipe(Effect.tapError(() => cache.invalidate(key)));
+            .pipe(
+              Effect.tapError((error) =>
+                Effect.zipRight(
+                  cache.invalidate(key),
+                  Effect.logWarning("chat tab title fetch failed").pipe(
+                    Effect.annotateLogs({ fileId, reason: error.reason })
+                  )
+                )
+              )
+            );
           const known = stored.get(fileId);
           if (known !== undefined) {
             return Effect.as(Effect.forkDaemon(Effect.ignore(fetched)), [
