@@ -1,4 +1,5 @@
 import type { ChatEmoji } from "@avazal/schema/chat";
+import type { ChatProviderId } from "@avazal/schema/chat-ids";
 import type {
   ActivityCounts,
   ActivityPage,
@@ -7,8 +8,7 @@ import type {
   SidebarPage,
   ThreadPage,
   ThreadsPage,
-} from "@avazal/schema/chat-api";
-import type { ChatProviderId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat-read-api";
 import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import type { OlderMessages } from "@/chat/use-older-messages";
 

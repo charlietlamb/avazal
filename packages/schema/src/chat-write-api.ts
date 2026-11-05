@@ -7,7 +7,6 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import {
-  ChatLink,
   ChatRejected,
   ConversationPath,
   MessagePath,
@@ -30,6 +29,7 @@ import {
   MessageImported,
 } from "./chat-message-import";
 import { OperationHeaders } from "./chat-operation-result";
+import { ChatLink } from "./chat-read-api";
 import { RichText } from "./chat-rich-text";
 import { SidebarEdit } from "./chat-sidebar-edits";
 import {

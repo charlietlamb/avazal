@@ -1,9 +1,9 @@
-import type { MessagePage } from "@avazal/schema/chat-api";
 import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { fetchMessages } from "@/chat/chat-api";
 import { chatKeys } from "@/chat/chat-keys";

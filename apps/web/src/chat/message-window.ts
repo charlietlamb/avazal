@@ -1,7 +1,7 @@
 import type { Member } from "@avazal/schema/chat";
-import type { MessagePage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
 
 export const OLDER_PAGE = 100;
 

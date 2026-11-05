@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ThreadPage } from "@avazal/schema/chat-api";
+import type { ThreadPage } from "@avazal/schema/chat-read-api";
 import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";

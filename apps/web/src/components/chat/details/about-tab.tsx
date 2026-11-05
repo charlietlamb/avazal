@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-api";
+import type { ConversationDetail } from "@avazal/schema/chat-read-api";
 import { Button } from "@avazal/ui/components/button";
 import { List } from "@avazal/ui/components/list";
 import { createdLine } from "@/chat/channel-admin";

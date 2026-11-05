@@ -1,9 +1,9 @@
-import { ActivityTab } from "@avazal/schema/chat-api";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import { ActivityTab } from "@avazal/schema/chat-read-api";
 import { LaterState } from "@avazal/schema/chat-saved";
 import { SearchType } from "@avazal/schema/chat-search-api";
 import { Option, Schema } from "effect";

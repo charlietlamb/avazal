@@ -1,4 +1,4 @@
-import type { MemberProfile } from "@avazal/schema/chat-api";
+import type { MemberProfile } from "@avazal/schema/chat-read-api";
 import { shortcodeText } from "@avazal/schema/emoji-text";
 import { Avatar } from "@avazal/ui/components/avatar";
 import { clock12 } from "@avazal/ui/lib/time-label";

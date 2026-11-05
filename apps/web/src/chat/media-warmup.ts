@@ -1,6 +1,6 @@
-import type { MessagePage } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import type { ChatFile } from "@avazal/schema/chat-message";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
 import { isImageFile, isVideoFile } from "@/chat/file-kinds";
 import { fileUrl } from "@/chat/file-urls";
 

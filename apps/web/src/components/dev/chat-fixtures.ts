@@ -3,14 +3,14 @@ import type {
   BoardMessage,
   ChatBoard,
 } from "@avazal/chat-fixtures/chat-board-builders";
+import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
+import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import type {
   ActivityItem,
   ActivityPage,
   ConversationDetail,
   MessagePage,
-} from "@avazal/schema/chat-api";
-import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
+} from "@avazal/schema/chat-read-api";
 import { mentionTargets } from "@avazal/schema/chat-rich-text";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
 import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";

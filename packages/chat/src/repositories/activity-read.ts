@@ -1,8 +1,8 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import type { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
-import type { ActivityPage, ActivityTab } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ActivityPage, ActivityTab } from "@avazal/schema/chat-read-api";
 import type { Session } from "@avazal/schema/principal";
 import { inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";

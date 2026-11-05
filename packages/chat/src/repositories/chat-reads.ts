@@ -3,6 +3,15 @@ import { Database } from "@avazal/db/client";
 import { chatAccount, chatEmoji, chatWorkspace } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { ChatEmoji, Member } from "@avazal/schema/chat";
+import {
+  type ChatAccountId,
+  type ChatWorkspaceId,
+  type ConversationId,
+  type ExternalId,
+  toAccountId,
+  toExternalId,
+  toWorkspaceId,
+} from "@avazal/schema/chat-ids";
 import type {
   ActivityPage,
   ActivityTab,
@@ -13,16 +22,7 @@ import type {
   SidebarScope,
   ThreadPage,
   ThreadsPage,
-} from "@avazal/schema/chat-api";
-import {
-  type ChatAccountId,
-  type ChatWorkspaceId,
-  type ConversationId,
-  type ExternalId,
-  toAccountId,
-  toExternalId,
-  toWorkspaceId,
-} from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat-read-api";
 import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import type { Session } from "@avazal/schema/principal";
 import { and, asc, eq } from "drizzle-orm";

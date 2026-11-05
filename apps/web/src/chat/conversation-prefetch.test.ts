@@ -3,7 +3,7 @@ import type {
   MessagePage,
   SidebarPage,
   SidebarRow,
-} from "@avazal/schema/chat-api";
+} from "@avazal/schema/chat-read-api";
 import {
   conversationsWorthWarming,
   threadsWorthWarming,

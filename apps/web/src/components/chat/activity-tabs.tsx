@@ -1,4 +1,4 @@
-import type { ActivityCounts } from "@avazal/schema/chat-api";
+import type { ActivityCounts } from "@avazal/schema/chat-read-api";
 import {
   AtIcon,
   BellIcon,

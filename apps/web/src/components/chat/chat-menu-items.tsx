@@ -1,6 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
 import type { ComponentType } from "react";
 import { type ChatCommandId, chatCommandLabel } from "@/chat/chat-commands";

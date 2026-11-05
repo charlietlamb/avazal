@@ -53,6 +53,7 @@
     "./chat-operations": "./src/chat-operations.ts",
     "./chat-operation-result": "./src/chat-operation-result.ts",
     "./chat-api": "./src/chat-api.ts",
+    "./chat-read-api": "./src/chat-read-api.ts",
     "./chat-webhooks-api": "./src/chat-webhooks-api.ts",
     "./chat-realtime-api": "./src/chat-realtime-api.ts",
     "./chat-people-api": "./src/chat-people-api.ts",

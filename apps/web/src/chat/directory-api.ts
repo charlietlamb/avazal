@@ -1,5 +1,4 @@
 import { Conversation, Member, MemberStatus } from "@avazal/schema/chat";
-import { ConversationDetail, MemberProfile } from "@avazal/schema/chat-api";
 import {
   ChannelDirectory,
   type ConversationAction,
@@ -19,6 +18,10 @@ import {
   UsergroupPage,
 } from "@avazal/schema/chat-people-api";
 import { ProfilePhotoRequest } from "@avazal/schema/chat-profile-photo";
+import {
+  ConversationDetail,
+  MemberProfile,
+} from "@avazal/schema/chat-read-api";
 import { SearchPage, SearchParams } from "@avazal/schema/chat-search-api";
 import {
   type UsergroupCommand,

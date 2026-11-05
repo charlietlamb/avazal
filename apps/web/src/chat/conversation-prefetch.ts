@@ -1,10 +1,10 @@
 import type { Workspace } from "@avazal/schema/chat";
+import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
 import type {
   MessagePage,
   SidebarPage,
   SidebarRow,
-} from "@avazal/schema/chat-api";
-import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+} from "@avazal/schema/chat-read-api";
 import { loadHighlighter } from "@avazal/ui/lib/code-highlight";
 import type { QueryClient } from "@tanstack/react-query";
 import {

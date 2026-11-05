@@ -1,7 +1,7 @@
 import type { Conversation, ReadCursor } from "@avazal/schema/chat";
-import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ThreadPage } from "@avazal/schema/chat-read-api";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { useSearch } from "@tanstack/react-router";
 import { useState } from "react";

@@ -1,11 +1,11 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ActivityPage, ThreadPage } from "@avazal/schema/chat-api";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { ActivityPage, ThreadPage } from "@avazal/schema/chat-read-api";
 import { textSection } from "@avazal/schema/chat-rich-text";
 import { blankMessage } from "@/chat/blank-message";
 

@@ -1,10 +1,10 @@
-import type { MessagePage, ThreadPage } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import type { MessagePage, ThreadPage } from "@avazal/schema/chat-read-api";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import type { UploadedFile } from "@avazal/schema/chat-write-api";
 import { blankMessage, hostedFile } from "@/chat/blank-message";

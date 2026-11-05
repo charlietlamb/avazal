@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ActivityItem, SidebarRow } from "@avazal/schema/chat-api";
+import type { ActivityItem, SidebarRow } from "@avazal/schema/chat-read-api";
 import { plainText } from "@avazal/schema/chat-rich-text";
 import { shortcodeText } from "@avazal/schema/emoji-text";
 import { type DayGroup, groupByDay } from "@/chat/chat-time";

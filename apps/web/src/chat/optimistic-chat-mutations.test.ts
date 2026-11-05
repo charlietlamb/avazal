@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { SidebarPage } from "@avazal/schema/chat-api";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { SidebarPage } from "@avazal/schema/chat-read-api";
 import {
   type ChatPreferences,
   DEFAULT_CHAT_PREFERENCES,

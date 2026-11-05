@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ThreadPage } from "@avazal/schema/chat-api";
+import type { ThreadPage } from "@avazal/schema/chat-read-api";
 import type { TaskRef } from "@avazal/schema/tasks";
 import { clock12, dayLabel } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";

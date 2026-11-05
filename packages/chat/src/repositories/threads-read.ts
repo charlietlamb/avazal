@@ -6,8 +6,8 @@ import {
   chatMessage,
   chatThreadState,
 } from "@avazal/db/schema";
-import type { ThreadsPage } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
+import type { ThreadsPage } from "@avazal/schema/chat-read-api";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { Effect, Option } from "effect";

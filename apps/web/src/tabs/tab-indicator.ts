@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import { isDirect } from "@/chat/chat-directory";
 
 export type TabIndicator =

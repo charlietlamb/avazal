@@ -1,5 +1,5 @@
-import type { SidebarPage } from "@avazal/schema/chat-api";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { SidebarPage } from "@avazal/schema/chat-read-api";
 import {
   type QueryClient,
   useMutation,

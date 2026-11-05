@@ -1,4 +1,4 @@
-import type { ActivityItem } from "@avazal/schema/chat-api";
+import type { ActivityItem } from "@avazal/schema/chat-read-api";
 import { Button } from "@avazal/ui/components/button";
 import { isThreadReply } from "@/chat/activity-rows";
 import { useMessageActions } from "@/components/chat/message-actions-context";

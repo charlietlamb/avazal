@@ -5,7 +5,6 @@ import { ChatReads } from "@avazal/chat/chat-reads";
 import { ChatStore } from "@avazal/chat/chat-store";
 import { Rejected } from "@avazal/chat/errors";
 import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-api";
 import type {
   ChannelDirectory,
   ConversationAction,
@@ -20,6 +19,7 @@ import {
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
+import type { ConversationDetail } from "@avazal/schema/chat-read-api";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, Option, Stream } from "effect";
 import { changePages } from "../domain/change-pages";

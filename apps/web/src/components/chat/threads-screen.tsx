@@ -1,4 +1,4 @@
-import type { ThreadsPage } from "@avazal/schema/chat-api";
+import type { ThreadsPage } from "@avazal/schema/chat-read-api";
 import { List } from "@avazal/ui/components/list";
 import { ArrowElbowDownRightIcon, ChatsIcon } from "@phosphor-icons/react";
 import type { LoadFailure } from "@/chat/chat-data";

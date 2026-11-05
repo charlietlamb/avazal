@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import type { SidebarFilter } from "@avazal/schema/chat-saved";
 import {
   missingDefaults,

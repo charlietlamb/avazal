@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarPage, SidebarRow } from "@avazal/schema/chat-read-api";
 import type { InboxPage } from "@avazal/schema/mail";
 import { QueryClient } from "@tanstack/react-query";
 import { isDirect } from "@/chat/chat-directory";

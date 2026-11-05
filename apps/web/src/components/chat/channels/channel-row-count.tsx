@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import { RingSpinner } from "@avazal/ui/components/ring-spinner";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 

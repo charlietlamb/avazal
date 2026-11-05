@@ -1,5 +1,5 @@
-import type { ThreadPage } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { ThreadPage } from "@avazal/schema/chat-read-api";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
 import type { SlackImporter } from "@/chat/slack-importer";

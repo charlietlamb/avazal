@@ -6,9 +6,10 @@ import {
 } from "@effect/platform";
 import { Schema } from "effect";
 import { Conversation, Member } from "./chat";
-import { ChatRejected, ConversationDetail } from "./chat-api";
+import { ChatRejected } from "./chat-api";
 import { ChatWorkspaceId, ConversationId, ExternalId } from "./chat-ids";
 import { OperationHeaders } from "./chat-operation-result";
+import { ConversationDetail } from "./chat-read-api";
 import { Authentication } from "./principal";
 
 export const DirectoryChannel = Schema.Struct({

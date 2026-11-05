@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import type { ChatData } from "@/chat/chat-data";
 import type { ShownActivityTab } from "@/chat/chat-view";
 import { placeholderActivity } from "@/chat/placeholders";

@@ -1,6 +1,9 @@
 import type { ChatOrg, Conversation, Member } from "@avazal/schema/chat";
-import type { ConversationDetail, SidebarRow } from "@avazal/schema/chat-api";
 import { ChannelName } from "@avazal/schema/chat-channels-api";
+import type {
+  ConversationDetail,
+  SidebarRow,
+} from "@avazal/schema/chat-read-api";
 import { matchesWords } from "@avazal/schema/match";
 import { fullDate } from "@avazal/ui/lib/time-label";
 import { Schema } from "effect";

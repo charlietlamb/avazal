@@ -7,8 +7,8 @@ import {
   chatReaction,
   chatThreadState,
 } from "@avazal/db/schema";
-import type { ActivityKind, ActivityTab } from "@avazal/schema/chat-api";
 import { type ExternalId, toExternalId } from "@avazal/schema/chat-ids";
+import type { ActivityKind, ActivityTab } from "@avazal/schema/chat-read-api";
 import {
   activityDoneId,
   type DoneIndex,

@@ -1,4 +1,4 @@
-import type { MessagePage } from "@avazal/schema/chat-api";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
 import { Clock, Context, Effect, Layer, Ref } from "effect";
 import { ChatJobs } from "./chat-jobs";
 

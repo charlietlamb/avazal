@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
-import type { MemberProfile } from "@avazal/schema/chat-api";
 import { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat-ids";
+import type { MemberProfile } from "@avazal/schema/chat-read-api";
 import { panelToasts } from "@avazal/ui/lib/panel-toasts";
 import {
   MutationCache,

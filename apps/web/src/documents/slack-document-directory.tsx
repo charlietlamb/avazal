@@ -1,5 +1,5 @@
-import type { MemberProfile } from "@avazal/schema/chat-api";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat-ids";
+import type { MemberProfile } from "@avazal/schema/chat-read-api";
 import { useQueries } from "@tanstack/react-query";
 import { type ReactNode, useMemo } from "react";
 import { useDirectoryBackend } from "@/chat/directory-backend";

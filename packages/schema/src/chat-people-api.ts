@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { Member, MemberStatus, Usergroup } from "./chat";
-import { ChatRejected, MemberProfile, WorkspacePath } from "./chat-api";
+import { ChatRejected, WorkspacePath } from "./chat-api";
 import { ConnectCommand, ConnectInvites, ConnectResult } from "./chat-connect";
 import { ExternalId } from "./chat-ids";
 import {
@@ -10,6 +10,7 @@ import {
   OperationReceipt,
 } from "./chat-operation-result";
 import { ProfilePhotoRequest } from "./chat-profile-photo";
+import { MemberProfile } from "./chat-read-api";
 import { UsergroupCommand, UsergroupWriteResult } from "./chat-usergroups";
 import { Authentication } from "./principal";
 

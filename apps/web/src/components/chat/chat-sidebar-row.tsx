@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item";
 import { weekStamp } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";

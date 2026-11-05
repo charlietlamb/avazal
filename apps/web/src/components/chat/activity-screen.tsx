@@ -2,7 +2,7 @@ import type {
   ActivityCounts,
   ActivityPage,
   SidebarRow,
-} from "@avazal/schema/chat-api";
+} from "@avazal/schema/chat-read-api";
 import { isActivityDone } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { BellIcon } from "@phosphor-icons/react";

@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 
 export type RowSync = "ready" | "waiting" | "active";

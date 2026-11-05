@@ -1,5 +1,5 @@
-import type { MessagePage } from "@avazal/schema/chat-api";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
 import { previewText } from "@avazal/schema/chat-rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 import { PREVIEW } from "@/components/new-tab/recent-card";

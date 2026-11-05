@@ -1,5 +1,5 @@
 import { ChatReads } from "@avazal/chat/chat-reads";
-import type { SidebarPage } from "@avazal/schema/chat-api";
+import type { SidebarPage } from "@avazal/schema/chat-read-api";
 import type { Session } from "@avazal/schema/principal";
 import {
   Clock,

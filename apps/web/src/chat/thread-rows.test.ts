@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-api";
 import { ExternalId } from "@avazal/schema/chat-ids";
+import type { FollowedThread, ThreadsPage } from "@avazal/schema/chat-read-api";
 import { placeholderActivity } from "@/chat/placeholders";
 import { threadDays, withNewReplies } from "@/chat/thread-rows";
 

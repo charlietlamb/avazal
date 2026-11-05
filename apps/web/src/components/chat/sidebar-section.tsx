@@ -1,4 +1,4 @@
-import type { SidebarRow } from "@avazal/schema/chat-api";
+import type { SidebarRow } from "@avazal/schema/chat-read-api";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar-menu";
 import type { ReactNode } from "react";
 import type { SidebarGroup } from "@/chat/sidebar-groups";

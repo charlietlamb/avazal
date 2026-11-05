@@ -1,7 +1,7 @@
 import type { ChatBoard } from "@avazal/chat-fixtures/chat-board-builders";
 import type { Conversation, Member, Presence } from "@avazal/schema/chat";
-import type { MemberProfile } from "@avazal/schema/chat-api";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { MemberProfile } from "@avazal/schema/chat-read-api";
 import type { DirectoryBackend } from "@/chat/directory-backend";
 import {
   fixtureConversation,

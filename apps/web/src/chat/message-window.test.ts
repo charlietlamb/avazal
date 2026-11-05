@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { Member } from "@avazal/schema/chat";
-import type { MessagePage } from "@avazal/schema/chat-api";
 import {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
 import { withLatest, withOlder } from "@/chat/message-window";
 
 const conversationId = ConversationId.make("chcv_load");

@@ -1,12 +1,12 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatOrg } from "@avazal/db/schema";
 import type { ChatOrg } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   toExternalId,
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
+import type { ConversationDetail } from "@avazal/schema/chat-read-api";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { findMember, memberCount } from "./directory";

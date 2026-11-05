@@ -1,10 +1,13 @@
 import { Database } from "@avazal/db/client";
-import type { ChatLink, ConversationLinkQuery } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ConversationId,
   toExternalId,
 } from "@avazal/schema/chat-ids";
+import type {
+  ChatLink,
+  ConversationLinkQuery,
+} from "@avazal/schema/chat-read-api";
 import type { Session } from "@avazal/schema/principal";
 import type {
   ProviderLink,

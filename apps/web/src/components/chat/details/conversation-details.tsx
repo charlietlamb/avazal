@@ -1,5 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat";
-import type { ConversationDetail } from "@avazal/schema/chat-api";
+import type { ConversationDetail } from "@avazal/schema/chat-read-api";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";

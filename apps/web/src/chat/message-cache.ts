@@ -1,17 +1,17 @@
 import type { ReadCursor } from "@avazal/schema/chat";
 import type {
-  ActivityPage,
-  MessagePage,
-  SidebarPage,
-  ThreadPage,
-  ThreadsPage,
-} from "@avazal/schema/chat-api";
-import type {
   ChatWorkspaceId,
   ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage, Reaction } from "@avazal/schema/chat-message";
+import type {
+  ActivityPage,
+  MessagePage,
+  SidebarPage,
+  ThreadPage,
+  ThreadsPage,
+} from "@avazal/schema/chat-read-api";
 import { EMPTY_RICH_TEXT, type RichText } from "@avazal/schema/chat-rich-text";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";

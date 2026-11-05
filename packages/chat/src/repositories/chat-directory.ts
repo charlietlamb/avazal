@@ -11,7 +11,6 @@ import {
 } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db/traced-query";
 import type { Conversation, Member, Usergroup } from "@avazal/schema/chat";
-import type { MemberProfile } from "@avazal/schema/chat-api";
 import {
   type ChatWorkspaceId,
   type ConversationId,
@@ -22,6 +21,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import type { UsergroupPage } from "@avazal/schema/chat-people-api";
+import type { MemberProfile } from "@avazal/schema/chat-read-api";
 import type { FileHit, SearchCounts } from "@avazal/schema/chat-search-api";
 import type { Session as AuthSession } from "@avazal/schema/principal";
 import { and, eq, inArray } from "drizzle-orm";
