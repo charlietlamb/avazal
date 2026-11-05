@@ -4,6 +4,7 @@ import {
 } from "@avazal/schema/attachment";
 import { Schema } from "effect";
 import { jsonBody, request } from "@/lib/api";
+import { saveBlob } from "@/lib/save-blob";
 
 const ATTACHMENTS_PATH = "/v1/mail/attachments";
 
@@ -75,15 +76,6 @@ export const removeAttachment = async (key: string) => {
   await request(`${ATTACHMENTS_PATH}/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
-};
-
-const saveBlob = (blob: Blob, filename: string) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 
 export const downloadReceived = async ({
