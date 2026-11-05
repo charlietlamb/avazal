@@ -1,3 +1,5 @@
+import { plural } from "./plural";
+
 const pad = (value: number) => String(value).padStart(2, "0");
 
 const parts = (seconds: number) => {
@@ -16,16 +18,13 @@ export const mediaClock = (seconds: number) => {
     : `${time.minutes}:${pad(time.seconds)}`;
 };
 
-const unit = (count: number, name: string) =>
-  `${count} ${name}${count === 1 ? "" : "s"}`;
-
 export const spokenDuration = (seconds: number) => {
   const time = parts(seconds);
   const words = [
-    time.hours > 0 ? unit(time.hours, "hour") : null,
-    time.minutes > 0 ? unit(time.minutes, "minute") : null,
+    time.hours > 0 ? plural(time.hours, "hour") : null,
+    time.minutes > 0 ? plural(time.minutes, "minute") : null,
     time.seconds > 0 || (time.hours === 0 && time.minutes === 0)
-      ? unit(time.seconds, "second")
+      ? plural(time.seconds, "second")
       : null,
   ];
   return words.filter((word) => word !== null).join(", ");

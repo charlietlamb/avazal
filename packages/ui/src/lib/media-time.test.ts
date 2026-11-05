@@ -38,4 +38,13 @@ describe("media time", () => {
       "1 hour, 2 minutes, 5 seconds",
     ]);
   });
+
+  test("single units stay singular and the rest plural", () => {
+    expect([61, 3661, 7322, 119].map(spokenDuration)).toEqual([
+      "1 minute, 1 second",
+      "1 hour, 1 minute, 1 second",
+      "2 hours, 2 minutes, 2 seconds",
+      "1 minute, 59 seconds",
+    ]);
+  });
 });

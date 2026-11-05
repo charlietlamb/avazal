@@ -1,4 +1,5 @@
 import type { Task } from "@avazal/schema/tasks";
+import { plural } from "@avazal/ui/lib/plural";
 import type { ReactNode } from "react";
 import { useServiceLabel } from "@/components/chat/chat-context";
 import { ProviderLinkOut } from "@/components/chat/surfaces/provider-link";
@@ -50,7 +51,7 @@ function CommentsElsewhere({ count }: { readonly count: number | null }) {
       <span className="flex-1 truncate text-ink-muted text-label leading-4.5">
         {count === null || count === 0
           ? `Comments live in ${where}`
-          : `${count} ${count === 1 ? "comment" : "comments"} in ${where}`}
+          : `${plural(count, "comment")} in ${where}`}
       </span>
       <ProviderLinkOut
         className="flex items-center gap-0.5 font-medium text-ink-secondary text-xs leading-4"
