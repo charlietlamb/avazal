@@ -17,7 +17,7 @@ export class ChatTokens extends Context.Tag("@avazal/chat-sync/ChatTokens")<
   ChatTokensShape
 >() {}
 
-export const makeChatTokens = Effect.gen(function* () {
+const makeChatTokens = Effect.gen(function* () {
   const db = yield* Database;
   const connections = yield* Connections;
   const accessToken = (accountId: ChatAccountId) =>

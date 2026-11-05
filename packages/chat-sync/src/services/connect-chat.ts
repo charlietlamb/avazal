@@ -8,7 +8,7 @@ import { type ChatAccountId, ChatProviderId } from "@avazal/schema/chat-ids";
 import { Context, Data, Effect, Layer, Option, Schema } from "effect";
 import { ChatDisconnect, ChatDisconnectLive } from "./chat-disconnect";
 import { ChatJobs } from "./chat-jobs";
-import { ChatTokens, makeChatTokens } from "./chat-tokens";
+import { ChatTokensLive } from "./chat-tokens";
 
 export interface LinkedChatAccount {
   readonly accountId: string;
@@ -159,7 +159,7 @@ export const ConnectChatLive = Layer.effect(
 
 export const ChatConnectLive = ConnectChatLive.pipe(
   Layer.provideMerge(ChatDisconnectLive),
-  Layer.provide(Layer.effect(ChatTokens, makeChatTokens)),
+  Layer.provide(ChatTokensLive),
   Layer.provideMerge(
     Layer.mergeAll(ChatAccountsLive, ChatDeletionLive, ChatBotGrantsLive)
   )
