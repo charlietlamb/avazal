@@ -8,7 +8,7 @@ import { scheduledQuery } from "@/chat/chat-queries";
 import { patchChatSearch } from "@/chat/chat-search-patches";
 import { useChatWrite } from "@/chat/composer/chat-write";
 import { withDraft, withoutDraft } from "@/chat/composer/draft-sync";
-import { queryFailure } from "@/chat/query-failure";
+import { useSettledFailure } from "@/chat/query-failure";
 import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved-queries";
 import { showChatNotice } from "@/components/chat/chat-toasts";
@@ -105,12 +105,14 @@ export function useSavedLists(
     onError: failed("Couldn't send the scheduled message"),
   });
 
+  const failures = {
+    drafts: useSettledFailure(drafts, `${workspaceId}:drafts`),
+    scheduled: useSettledFailure(scheduled, `${workspaceId}:scheduled`),
+    sent: useSettledFailure(sent, `${workspaceId}:sent`),
+  };
+
   return {
-    failures: {
-      drafts: queryFailure(drafts),
-      scheduled: queryFailure(scheduled),
-      sent: queryFailure(sent),
-    },
+    failures,
     drafts: drafts.data?.drafts ?? null,
     scheduled: scheduled.data ?? null,
     sent: sent.data ?? null,

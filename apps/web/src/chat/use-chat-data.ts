@@ -17,7 +17,7 @@ import {
 } from "@/chat/chat-queries";
 import { activityTabOf, type ChatView, messageAnchor } from "@/chat/chat-view";
 import { useConnectPending } from "@/chat/connect-pending";
-import { queryFailure } from "@/chat/query-failure";
+import { useSettledFailure } from "@/chat/query-failure";
 import { slackImporter } from "@/chat/slack-importer";
 import { useOlderMessages } from "@/chat/use-older-messages";
 import { useThreadImport } from "@/chat/use-thread-import";
@@ -80,6 +80,16 @@ export function useChatData(
   const activity = useQuery(activityQuery(workspaceId, tab));
   const threads = useQuery(threadsQuery(workspaceId));
   const emoji = useQuery(emojiQuery(workspaceId));
+  const messagesFailure = useSettledFailure(
+    messages,
+    `${workspaceId}:${conversationId}:${messageId ?? ""}`
+  );
+  const threadFailure = useSettledFailure(
+    thread,
+    `${workspaceId}:${conversationId}:${threadId}`
+  );
+  const activityFailure = useSettledFailure(activity, `${workspaceId}:${tab}`);
+  const threadsFailure = useSettledFailure(threads, `${workspaceId}`);
   return {
     connection: slot(connection, workspaces.isPending),
     connectable: providers.isPending
@@ -90,7 +100,7 @@ export function useChatData(
       messages.isPlaceholderData ? null : messages.data,
       messages.isPending,
       isNotFound(messages.error),
-      queryFailure(messages)
+      messagesFailure
     ),
     older,
     detail: detail.data ?? null,
@@ -99,22 +109,12 @@ export function useChatData(
       thread.data,
       thread.isPending,
       isNotFound(thread.error),
-      queryFailure(thread)
+      threadFailure
     ),
     threadImporting,
-    activity: slot(
-      activity.data,
-      activity.isPending,
-      false,
-      queryFailure(activity)
-    ),
+    activity: slot(activity.data, activity.isPending, false, activityFailure),
     activityCounts: activity.data?.counts ?? null,
-    threads: slot(
-      threads.data,
-      threads.isPending,
-      false,
-      queryFailure(threads)
-    ),
+    threads: slot(threads.data, threads.isPending, false, threadsFailure),
     emoji: emoji.data ?? [],
     workspaces: connections,
     workspacesFailure:

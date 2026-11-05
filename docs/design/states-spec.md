@@ -32,6 +32,8 @@ R17 1–4 (row 2) are the source of truth for these moments in the full app: the
 
 `InlineError` ("Couldn't load {subject}. {title}.") moves onto the failure row.
 
+Gaps (5 November 2026, built without a board): a conversation, thread, activity, threads, drafts, scheduled or sent load that keeps failing shows its failure row from the first failed attempt and keeps it while background retries, reconnects and reopenings refetch, until data arrives (`useSettledFailure`, `apps/web/src/chat/query-failure.ts`). Before, each refetch put the view back on "Loading messages…", so a failing endpoint never showed the row. No new look or copy; board 107 needs no redraw.
+
 ## Empty states (108)
 
 `EmptyState variant="list"`, centred under the list (`pt-16 pb-10`): optional 18px `ink-faint` glyph, title 15 / 20 medium `ink`, body 13 / 18 `ink-faint`. Copy (from code where it exists): You're all caught up; No threads yet; No drafts ("Start typing in any conversation and Avazal keeps the draft here."); Nothing scheduled ("Messages you schedule in Avazal wait here until they send."); Nothing sent yet ("Messages you send show up here, newest first."); No pinned messages ("Pin a message from its More menu to keep it here."); No one matches / No channels match ("Try another name or clear a filter."); No results ("Try different words, or remove a filter."); Search your workspace ("Find messages, files, people and channels. Esc closes search."). Surface-off states use the surface variant (section 4, board 42).
