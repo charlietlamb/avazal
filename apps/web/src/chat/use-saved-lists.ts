@@ -68,6 +68,7 @@ export function useSavedLists(
         conversationId: item.conversationId,
         threadRootId: item.threadRootId,
         content: item.content,
+        files: [],
       });
     },
     onSuccess: (draft, item) => {

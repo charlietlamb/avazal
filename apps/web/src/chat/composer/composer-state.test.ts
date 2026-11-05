@@ -3,12 +3,16 @@ import { ExternalId } from "@avazal/schema/chat-ids";
 import { Window } from "happy-dom";
 import {
   type ComposerAction,
+  type ComposerAttachment,
   type ComposerState,
   canSend,
   composerReducer,
   initialComposer,
+  type UploadState,
+  uploadedAttachment,
   uploadedFiles,
   uploadsInFlight,
+  withUpload,
 } from "@/chat/composer/composer-state";
 
 const node = new Window().document.createTextNode("hey @ma") as unknown as Text;
@@ -28,25 +32,36 @@ const mention = (query: string): ComposerAction => ({
   match: { trigger: "@", query, range: { node, start: 4, end: 7 } },
 });
 
-const attach = (id: string): ComposerAction => ({
-  type: "attached",
-  attachments: [
-    {
-      id,
-      file: new Blob(["x"]),
-      name: `${id}.pdf`,
-      size: 1,
-      state: { _tag: "Uploading", progress: 0 },
-    },
-  ],
+const uploading = (id: string): ComposerAttachment => ({
+  id,
+  name: `${id}.pdf`,
+  size: 1,
+  state: { _tag: "Uploading", progress: 0 },
 });
+
+const failure = {
+  _tag: "Failed",
+  reason: "Too large",
+  source: new Blob(["x"]),
+} as const;
+
+const settle = (
+  attachments: readonly ComposerAttachment[],
+  ...uploads: readonly (readonly [string, UploadState])[]
+) =>
+  uploads.reduce(
+    (current, [id, upload]) => withUpload(current, id, upload),
+    attachments
+  );
 
 describe("composerReducer", () => {
   test("a new composer is empty and cannot send", () => {
     const state = initialComposer({ kind: "new" });
     expect(state.empty).toBe(true);
-    expect(canSend(state)).toBe(false);
-    expect(canSend(run(state, { type: "edited", empty: false }))).toBe(true);
+    expect(canSend(state, [])).toBe(false);
+    expect(canSend(run(state, { type: "edited", empty: false }), [])).toBe(
+      true
+    );
   });
 
   test("the highlight wraps and survives a query refinement", () => {
@@ -79,70 +94,63 @@ describe("composerReducer", () => {
   });
 
   test("send waits for every upload still in flight, not for failed ones", () => {
-    const uploading = run(
-      initialComposer({ kind: "new" }),
-      attach("a"),
-      attach("b"),
-      attach("c"),
-      { type: "upload", id: "a", upload: { _tag: "Uploaded", file } },
-      {
-        type: "upload",
-        id: "b",
-        upload: { _tag: "Failed", reason: "Too large" },
-      }
+    const state = initialComposer({ kind: "new" });
+    const pending = settle(
+      [uploading("a"), uploading("b"), uploading("c")],
+      ["a", { _tag: "Uploaded", file }],
+      ["b", failure]
     );
-    expect([uploadsInFlight(uploading), canSend(uploading)]).toEqual([
+    expect([uploadsInFlight(pending), canSend(state, pending)]).toEqual([
       1,
       false,
     ]);
-    const settled = run(
-      uploading,
-      { type: "upload", id: "c", upload: { _tag: "Uploaded", file } },
-      { type: "detached", id: "b" }
+    const settled = settle(pending, ["c", { _tag: "Uploaded", file }]).filter(
+      (attachment) => attachment.id !== "b"
     );
-    expect([uploadsInFlight(settled), canSend(settled)]).toEqual([0, true]);
+    expect([uploadsInFlight(settled), canSend(state, settled)]).toEqual([
+      0,
+      true,
+    ]);
   });
 
   test("attachments must all upload before sending", () => {
-    const state = run(
-      initialComposer({ kind: "new" }),
-      attach("a"),
-      attach("b")
+    const state = initialComposer({ kind: "new" });
+    expect(canSend(state, [uploading("a"), uploading("b")])).toBe(false);
+    const failed = settle(
+      [uploading("a"), uploading("b")],
+      ["a", { _tag: "Uploaded", file }],
+      ["b", failure]
     );
-    expect(canSend(state)).toBe(false);
-    const failed = run(
-      state,
-      { type: "upload", id: "a", upload: { _tag: "Uploaded", file } },
-      {
-        type: "upload",
-        id: "b",
-        upload: { _tag: "Failed", reason: "Too large" },
-      }
-    );
-    expect(failed.attachments.map((attachment) => attachment.state)).toEqual([
+    expect(failed.map((attachment) => attachment.state)).toEqual([
       { _tag: "Uploaded", file },
-      { _tag: "Failed", reason: "Too large" },
+      failure,
     ]);
-    expect(canSend(failed)).toBe(false);
-    expect(
-      run(failed, {
-        type: "upload",
-        id: "b",
-        upload: { _tag: "Uploading", progress: 0 },
-      }).attachments[1]?.state
-    ).toEqual({ _tag: "Uploading", progress: 0 });
-    const ready = run(failed, { type: "detached", id: "b" });
-    expect(canSend(ready)).toBe(true);
+    expect(canSend(state, failed)).toBe(false);
+    const ready = failed.filter((attachment) => attachment.id !== "b");
+    expect(canSend(state, ready)).toBe(true);
     expect(uploadedFiles(ready)).toEqual([file]);
   });
 
-  test("sending clears content and attachments but keeps focus and mode", () => {
+  test("a restored draft file is ready to send without its original blob", () => {
+    const restored = [uploadedAttachment(file)];
+    expect(restored).toEqual([
+      {
+        id: "F1",
+        name: "plan.pdf",
+        size: 10,
+        state: { _tag: "Uploaded", file },
+      },
+    ]);
+    expect(canSend(initialComposer({ kind: "new" }), restored)).toBe(true);
+    expect(uploadedFiles(restored)).toEqual([file]);
+  });
+
+  test("sending clears content but keeps focus and mode", () => {
     const state = run(
       initialComposer({ kind: "thread", rootId, alsoSend: false }),
       { type: "focused", focused: true },
       { type: "alsoSendToggled" },
       { type: "edited", empty: false },
-      attach("a"),
       { type: "sent" }
     );
     expect(state).toEqual(

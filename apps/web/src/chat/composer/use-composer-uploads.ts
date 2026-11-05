@@ -1,9 +1,10 @@
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type { Dispatch } from "react";
+import type { AttachmentStore } from "@/chat/composer/attachment-store";
 import { useChatWrite } from "@/chat/composer/chat-write";
-import type {
-  ComposerAction,
-  ComposerAttachment,
+import {
+  type ComposerAttachment,
+  type UploadState,
+  withUpload,
 } from "@/chat/composer/composer-state";
 import { rejectionOf } from "@/chat/surface-errors";
 
@@ -14,32 +15,21 @@ const uploadReason = (error: unknown) =>
 
 export function useComposerUploads(
   workspaceId: ChatWorkspaceId,
-  dispatch: Dispatch<ComposerAction>
+  store: AttachmentStore
 ) {
   const { backend } = useChatWrite();
-  const start = (attachment: ComposerAttachment) => {
+  const update = (id: string, upload: UploadState) =>
+    store.set((attachments) => withUpload(attachments, id, upload));
+  const start = (id: string, name: string, source: Blob) => {
+    update(id, { _tag: "Uploading", progress: 0 });
     backend
-      .upload(workspaceId, attachment.file, attachment.name, {
-        onProgress: (progress) =>
-          dispatch({
-            type: "upload",
-            id: attachment.id,
-            upload: { _tag: "Uploading", progress },
-          }),
+      .upload(workspaceId, source, name, {
+        onProgress: (progress) => update(id, { _tag: "Uploading", progress }),
       })
       .then(
-        (file) =>
-          dispatch({
-            type: "upload",
-            id: attachment.id,
-            upload: { _tag: "Uploaded", file },
-          }),
+        (file) => update(id, { _tag: "Uploaded", file }),
         (error: unknown) =>
-          dispatch({
-            type: "upload",
-            id: attachment.id,
-            upload: { _tag: "Failed", reason: uploadReason(error) },
-          })
+          update(id, { _tag: "Failed", reason: uploadReason(error), source })
       );
   };
   return {
@@ -47,26 +37,30 @@ export function useComposerUploads(
       if (files.length === 0) {
         return;
       }
-      const attachments: readonly ComposerAttachment[] = files.map((file) => ({
-        id: crypto.randomUUID(),
-        file,
-        name: file.name || PASTED_NAME,
-        size: file.size,
-        state: { _tag: "Uploading", progress: 0 },
-      }));
-      dispatch({ type: "attached", attachments });
-      for (const attachment of attachments) {
-        start(attachment);
-      }
+      const attachments = files.map(
+        (file): ComposerAttachment => ({
+          id: crypto.randomUUID(),
+          name: file.name || PASTED_NAME,
+          size: file.size,
+          state: { _tag: "Uploading", progress: 0 },
+        })
+      );
+      store.set((current) => [...current, ...attachments]);
+      attachments.forEach((attachment, index) => {
+        const file = files[index];
+        if (file !== undefined) {
+          start(attachment.id, attachment.name, file);
+        }
+      });
     },
     retry: (attachment: ComposerAttachment) => {
-      dispatch({
-        type: "upload",
-        id: attachment.id,
-        upload: { _tag: "Uploading", progress: 0 },
-      });
-      start(attachment);
+      if (attachment.state._tag === "Failed") {
+        start(attachment.id, attachment.name, attachment.state.source);
+      }
     },
-    remove: (id: string) => dispatch({ type: "detached", id }),
+    remove: (id: string) =>
+      store.set((current) =>
+        current.filter((attachment) => attachment.id !== id)
+      ),
   };
 }

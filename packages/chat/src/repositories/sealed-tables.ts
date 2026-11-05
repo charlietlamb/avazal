@@ -22,7 +22,7 @@ import {
   MemberStatus,
   ProfileField,
 } from "@avazal/schema/chat";
-import { ScheduleMessageRequest } from "@avazal/schema/chat-api";
+import { ScheduleMessageRequest, UploadedFile } from "@avazal/schema/chat-api";
 import {
   AppAuthor,
   Attachment,
@@ -138,7 +138,10 @@ export const ChatSidebarImports = sealedTable(chatSidebarImport, {
 export const Drafts = sealedTable(chatDraft, {
   scope: ["workspaceId", chatScope],
   rowId: ["accountId", "conversationId", "threadRootId"],
-  cells: { content: RichText },
+  cells: {
+    content: RichText,
+    files: Schema.NullOr(Schema.Array(UploadedFile)),
+  },
 });
 
 export const Preferences = sealedTable(memberSettings, {

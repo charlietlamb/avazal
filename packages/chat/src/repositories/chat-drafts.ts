@@ -89,6 +89,7 @@ export const ChatDraftsLive = Layer.effect(
               conversationId: toConversationId(row.conversationId),
               threadRootId: toRootId(row.threadRootId),
               content: row.content,
+              files: row.files ?? [],
               updatedAt: row.updatedAt,
             })
           ),
@@ -108,7 +109,7 @@ export const ChatDraftsLive = Layer.effect(
           return Option.none<ChatDraft>();
         }
         const draft: ChatDraft = { ...request, updatedAt };
-        if (isBlankRichText(request.content)) {
+        if (isBlankRichText(request.content) && request.files.length === 0) {
           yield* Effect.promise(() =>
             db.delete(chatDraft).where(keyOf(viewer.accountId, request))
           );
@@ -122,13 +123,14 @@ export const ChatDraftsLive = Layer.effect(
             threadRootId: request.threadRootId,
             organizationId: session.organizationId,
             content: request.content,
+            files: request.files.length === 0 ? null : request.files,
             updatedAt,
           },
         ]);
         if (row === undefined) {
           return Option.none<ChatDraft>();
         }
-        const { content } = row;
+        const { content, files } = row;
         return yield* Effect.promise(async () => {
           await db
             .insert(chatDraft)
@@ -139,7 +141,7 @@ export const ChatDraftsLive = Layer.effect(
                 chatDraft.conversationId,
                 chatDraft.threadRootId,
               ],
-              set: { content, updatedAt },
+              set: { content, files, updatedAt },
             });
           return Option.some(draft);
         });

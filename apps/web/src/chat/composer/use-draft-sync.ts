@@ -1,13 +1,28 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import type { DraftKey, DraftsPage } from "@avazal/schema/chat-saved";
+import type {
+  ChatDraft,
+  DraftKey,
+  DraftsPage,
+} from "@avazal/schema/chat-saved";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import {
+  type AttachmentStore,
+  draftAttachments,
+} from "@/chat/composer/attachment-store";
+import {
+  uploadedAttachment,
+  uploadedFiles,
+  uploadsInFlight,
+} from "@/chat/composer/composer-state";
+import {
   DRAFT_SAVE_DELAY_MS,
+  type DraftBody,
   decideDraft,
   draftFor,
+  isBlankDraft,
   withDraft,
   withoutDraft,
 } from "@/chat/composer/draft-sync";
@@ -15,6 +30,35 @@ import { useSavedBackend } from "@/chat/saved-backend";
 import { draftsQuery } from "@/chat/saved-queries";
 
 const IGNORE = () => undefined;
+const BLANK: RichText = { blocks: [] };
+const composers = new WeakMap<AttachmentStore, number>();
+
+const held = (store: AttachmentStore, by: number) =>
+  composers.set(store, (composers.get(store) ?? 0) + by);
+
+const bodyOf = (draft: ChatDraft): DraftBody => ({
+  content: draft.content,
+  files: draft.files,
+});
+
+const restoreFiles = (store: AttachmentStore, draft: ChatDraft) =>
+  store.set((current) =>
+    current.length === 0 && draft.files.length > 0
+      ? draft.files.map(uploadedAttachment)
+      : current
+  );
+
+const whenSettled = (store: AttachmentStore, settled: () => void) => {
+  if (uploadsInFlight(store.get()) === 0) {
+    return;
+  }
+  const stop = store.subscribe(() => {
+    if (uploadsInFlight(store.get()) === 0) {
+      stop();
+      settled();
+    }
+  });
+};
 
 export function useDraftSync(
   conversation: Conversation,
@@ -26,32 +70,63 @@ export function useDraftSync(
   const options = draftsQuery(conversation.workspaceId, backend);
   const drafts = useQuery(options);
   const key: DraftKey = { conversationId: conversation.id, threadRootId };
-  const [initial] = useState(
-    () => draftFor(queryClient.getQueryData(options.queryKey), key)?.content
+  const attachments = draftAttachments(key);
+  const [initial] = useState(() => {
+    const draft = draftFor(queryClient.getQueryData(options.queryKey), key);
+    if (draft !== undefined) {
+      restoreFiles(attachments, draft);
+    }
+    return draft;
+  });
+  const saved = useRef<DraftBody | null>(
+    initial === undefined ? null : bodyOf(initial)
   );
-  const saved = useRef<RichText | null>(initial ?? null);
   const latest = useRef<RichText | null>(null);
+  const edited = useRef(false);
   const touched = useRef(initial !== undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flushRef = useRef<(keepalive: boolean) => void>(IGNORE);
+
+  const current = (): DraftBody => ({
+    content: latest.current ?? saved.current?.content ?? BLANK,
+    files: uploadedFiles(attachments.get()),
+  });
+
+  const later = () => {
+    edited.current = true;
+    touched.current = true;
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+    }
+    if (attachments.get().length === 0 && isBlankDraft(current())) {
+      flushRef.current(false);
+      return;
+    }
+    timer.current = setTimeout(
+      () => flushRef.current(false),
+      DRAFT_SAVE_DELAY_MS
+    );
+  };
 
   const flush = (keepalive: boolean) => {
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
     }
-    const current = latest.current;
-    if (current === null) {
+    if (!edited.current) {
       return;
     }
-    const decision = decideDraft(saved.current, current);
+    const decision = decideDraft(saved.current, current());
     const patch = (
       update: (page: DraftsPage | undefined) => DraftsPage | undefined
-    ) => queryClient.setQueryData(options.queryKey, update);
+    ) => {
+      queryClient.cancelQueries({ queryKey: options.queryKey }).catch(IGNORE);
+      queryClient.setQueryData(options.queryKey, update);
+    };
     if (decision.kind === "save") {
-      saved.current = decision.content;
+      saved.current = decision.body;
       backend
-        .saveDraft({ ...key, content: decision.content }, { keepalive })
+        .saveDraft({ ...key, ...decision.body }, { keepalive })
         .then(
           (draft) => patch((page) => withDraft(page ?? { drafts: [] }, draft)),
           IGNORE
@@ -64,35 +139,44 @@ export function useDraftSync(
     }
   };
   flushRef.current = flush;
+  const laterRef = useRef(later);
+  laterRef.current = later;
 
-  const remote = draftFor(drafts.data, key)?.content;
+  const remote = draftFor(drafts.data, key);
   useEffect(() => {
     if (remote === undefined || touched.current) {
       return;
     }
     touched.current = true;
-    saved.current = remote;
-    restore.current(remote);
-  }, [remote, restore]);
+    saved.current = bodyOf(remote);
+    restore.current(remote.content);
+    restoreFiles(attachments, remote);
+  }, [attachments, remote, restore]);
 
   useEffect(() => {
+    held(attachments, 1);
+    const stop = attachments.subscribe(() => laterRef.current());
     const onHide = () => flushRef.current(true);
     window.addEventListener("pagehide", onHide);
     return () => {
+      held(attachments, -1);
+      stop();
       window.removeEventListener("pagehide", onHide);
       flushRef.current(true);
+      whenSettled(attachments, () => {
+        if ((composers.get(attachments) ?? 0) === 0) {
+          flushRef.current(false);
+        }
+      });
     };
-  }, []);
+  }, [attachments]);
 
   return {
-    initial: initial ?? null,
+    attachments,
+    initial: initial?.content ?? null,
     changed: (content: RichText) => {
-      touched.current = true;
       latest.current = content;
-      if (timer.current !== null) {
-        clearTimeout(timer.current);
-      }
-      timer.current = setTimeout(() => flush(false), DRAFT_SAVE_DELAY_MS);
+      later();
     },
     flush: () => flush(false),
   };

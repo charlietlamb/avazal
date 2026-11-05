@@ -22,10 +22,13 @@ export type ComposerDialog = "none" | "snippet" | "link";
 export type UploadState =
   | { readonly _tag: "Uploading"; readonly progress: number }
   | { readonly _tag: "Uploaded"; readonly file: UploadedFile }
-  | { readonly _tag: "Failed"; readonly reason: string };
+  | {
+      readonly _tag: "Failed";
+      readonly reason: string;
+      readonly source: Blob;
+    };
 
 export interface ComposerAttachment {
-  readonly file: Blob;
   readonly id: string;
   readonly name: string;
   readonly size: number;
@@ -47,7 +50,6 @@ export type ComposerMode =
   | { readonly kind: "note" };
 
 export interface ComposerState {
-  readonly attachments: readonly ComposerAttachment[];
   readonly autocomplete: Autocomplete | null;
   readonly dialog: ComposerDialog;
   readonly empty: boolean;
@@ -70,16 +72,6 @@ export type ComposerAction =
       readonly count: number;
     }
   | { readonly type: "highlighted"; readonly index: number }
-  | {
-      readonly type: "attached";
-      readonly attachments: readonly ComposerAttachment[];
-    }
-  | {
-      readonly type: "upload";
-      readonly id: string;
-      readonly upload: UploadState;
-    }
-  | { readonly type: "detached"; readonly id: string }
   | { readonly type: "edited"; readonly empty: boolean }
   | { readonly type: "alsoSendToggled" }
   | { readonly type: "escaped" }
@@ -89,7 +81,6 @@ export const initialComposer = (
   mode: ComposerMode,
   seed: Partial<Omit<ComposerState, "mode">> = {}
 ): ComposerState => ({
-  attachments: [],
   autocomplete: null,
   dialog: "none",
   empty: mode.kind !== "edit",
@@ -97,17 +88,6 @@ export const initialComposer = (
   menu: "none",
   ...seed,
   mode,
-});
-
-const withUpload = (
-  state: ComposerState,
-  id: string,
-  upload: UploadState
-): ComposerState => ({
-  ...state,
-  attachments: state.attachments.map((attachment) =>
-    attachment.id === id ? { ...attachment, state: upload } : attachment
-  ),
 });
 
 const wrap = (index: number, count: number) =>
@@ -183,21 +163,6 @@ export const composerReducer = (
       );
     case "highlighted":
       return withHighlight(state, () => action.index);
-    case "attached":
-      return {
-        ...state,
-        attachments: [...state.attachments, ...action.attachments],
-        menu: "none",
-      };
-    case "upload":
-      return withUpload(state, action.id, action.upload);
-    case "detached":
-      return {
-        ...state,
-        attachments: state.attachments.filter(
-          (attachment) => attachment.id !== action.id
-        ),
-      };
     case "edited":
       return state.empty === action.empty
         ? state
@@ -220,18 +185,35 @@ export const composerReducer = (
   }
 };
 
-export const uploadedFiles = (state: ComposerState): readonly UploadedFile[] =>
-  state.attachments.flatMap((attachment) =>
+type Attachments = readonly ComposerAttachment[];
+
+export const withUpload = (
+  attachments: Attachments,
+  id: string,
+  upload: UploadState
+): Attachments =>
+  attachments.map((attachment) =>
+    attachment.id === id ? { ...attachment, state: upload } : attachment
+  );
+
+export const uploadedAttachment = (file: UploadedFile): ComposerAttachment => ({
+  id: file.fileId,
+  name: file.name,
+  size: file.size,
+  state: { _tag: "Uploaded", file },
+});
+
+export const uploadedFiles = (
+  attachments: Attachments
+): readonly UploadedFile[] =>
+  attachments.flatMap((attachment) =>
     attachment.state._tag === "Uploaded" ? [attachment.state.file] : []
   );
 
-export const canSend = (state: ComposerState) =>
-  state.attachments.every(
-    (attachment) => attachment.state._tag === "Uploaded"
-  ) &&
-  (!state.empty || state.attachments.length > 0);
+export const canSend = (state: ComposerState, attachments: Attachments) =>
+  attachments.every((attachment) => attachment.state._tag === "Uploaded") &&
+  (!state.empty || attachments.length > 0);
 
-export const uploadsInFlight = (state: ComposerState) =>
-  state.attachments.filter(
-    (attachment) => attachment.state._tag === "Uploading"
-  ).length;
+export const uploadsInFlight = (attachments: Attachments) =>
+  attachments.filter((attachment) => attachment.state._tag === "Uploading")
+    .length;

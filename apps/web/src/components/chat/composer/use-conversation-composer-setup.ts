@@ -69,6 +69,7 @@ export function useConversationComposerSetup({
   };
   const composer = useComposerEngine({
     attach: true,
+    attachments: ownSeed === null ? draft.attachments : undefined,
     conversation,
     initial: draft.initial,
     label: placeholder,
