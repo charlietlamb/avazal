@@ -10,7 +10,7 @@ export type CodeTone =
   | "number"
   | "comment";
 
-export interface CodeRun {
+interface CodeRun {
   readonly text: string;
   readonly tone: CodeTone;
 }

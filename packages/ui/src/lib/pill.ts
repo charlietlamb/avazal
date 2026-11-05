@@ -10,16 +10,16 @@ export const PILL_VARIANT = {
   inline: `mx-px inline-flex h-5.5 max-w-full items-center gap-1.25 rounded-sm pr-1.5 pl-1 align-middle font-medium text-sm leading-4.5 outline-none ring-1 ring-inset transition-colors ${FOCUS_RING} [&_svg]:size-3.25 [&_svg]:shrink-0`,
 } as const;
 
-export type PillVariant = keyof typeof PILL_VARIANT;
+type PillVariant = keyof typeof PILL_VARIANT;
 
-export const PILL_TONE = {
+const PILL_TONE = {
   plain:
     "bg-alpha-4 text-ink ring-border-subtle hover:bg-alpha-8 hover:ring-line-strong data-popup-open:bg-alpha-8 data-popup-open:ring-line-strong",
   attention:
     "bg-attention-surface text-attention ring-attention/25 hover:ring-attention/40 data-popup-open:ring-attention/40",
 } as const;
 
-export type PillTone = keyof typeof PILL_TONE;
+type PillTone = keyof typeof PILL_TONE;
 
 const PILL_ON = "bg-chip hover:bg-chip";
 

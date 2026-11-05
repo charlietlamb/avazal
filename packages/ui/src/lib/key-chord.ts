@@ -52,7 +52,7 @@ export type KeyHandler<Event extends KeyEvent = KeyboardEvent> = (
   event: Event
 ) => boolean;
 
-export type ChordMap = Readonly<Record<string, () => boolean>>;
+type ChordMap = Readonly<Record<string, () => boolean>>;
 
 export type Keymap<Event extends KeyEvent = KeyboardEvent> =
   | KeyHandler<Event>

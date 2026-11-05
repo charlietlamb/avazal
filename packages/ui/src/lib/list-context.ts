@@ -2,7 +2,7 @@ import { NEVER_CHANGES } from "@avazal/ui/lib/external-store";
 import type { ListDensity } from "@avazal/ui/lib/list-styles";
 import { createContext, type Ref } from "react";
 
-export interface CursorStore {
+interface CursorStore {
   readonly get: () => string | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
@@ -12,17 +12,17 @@ const STATIC_CURSOR: CursorStore = {
   subscribe: NEVER_CHANGES,
 };
 
-export interface ListState {
+interface ListState {
   readonly cursor: CursorStore;
   readonly density: ListDensity;
 }
 
-export interface ListActions {
+interface ListActions {
   readonly activate: (id: string) => void;
   readonly setCursor: (id: string | null) => void;
 }
 
-export interface ListMeta {
+interface ListMeta {
   readonly listRef?: Ref<HTMLUListElement>;
 }
 

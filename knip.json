@@ -37,11 +37,7 @@
       "ignoreDependencies": ["electron-builder"]
     },
     "packages/ui": {
-      "ignore": [
-        "src/components/ui/**",
-        "src/components/blocks/**",
-        "src/hooks/**"
-      ]
+      "includeEntryExports": true
     },
     ".": {
       "entry": [

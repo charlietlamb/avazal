@@ -29,7 +29,7 @@ const BADGE_SIZED = {
   },
 } as const;
 
-export const BADGE_TONE = {
+const BADGE_TONE = {
   state: {
     ai: "bg-chip-ai text-chip-ai-ink",
     waiting: "bg-chip-waiting text-chip-waiting-ink",
@@ -54,7 +54,7 @@ type Toned = keyof typeof BADGE_TONED;
 export type BadgeTone<Variant extends Toned> =
   keyof (typeof BADGE_TONE)[Variant];
 
-export type BadgeSize = "sm" | "md";
+type BadgeSize = "sm" | "md";
 
 export type BadgeLook =
   | {

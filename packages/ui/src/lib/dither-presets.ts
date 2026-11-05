@@ -23,7 +23,7 @@ export interface DitherLayer {
   readonly type?: DitheringType;
 }
 
-export interface DitherTint {
+interface DitherTint {
   readonly color: string;
   readonly opacity: number;
 }

@@ -13,7 +13,7 @@ export const FLOATING_BAR_LABEL_BUTTON =
 export const FLOATING_BAR_DIVIDER =
   "mx-0.75 h-3.5 w-px shrink-0 bg-border-subtle";
 
-export const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
+const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 
 export const POPUP_MOTION =
   "origin-(--transform-origin) duration-100 data-open:fade-in-0 data-open:zoom-in-98 data-open:animate-in data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:animate-out motion-reduce:animate-none";
