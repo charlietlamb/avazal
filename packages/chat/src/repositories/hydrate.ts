@@ -54,7 +54,6 @@ const keyed = (
   )})`;
 
 const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
-  const reactions = new Map<string, Reaction[]>();
   const found = await db
     .select({
       conversationId: chatReaction.conversationId,
@@ -73,14 +72,21 @@ const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
       chatReaction.emoji
     )
     .orderBy(sql`min(${chatReaction.createdAt})`, chatReaction.emoji);
-  for (const row of found) {
-    const key = messageKey(row.conversationId, row.messageId);
-    const list = reactions.get(key) ?? [];
-    const memberIds = toExternalIds(row.memberIds);
-    list.push({ emoji: row.emoji, count: memberIds.length, memberIds });
-    reactions.set(key, list);
-  }
-  return reactions;
+  return new Map(
+    Array.from(
+      Map.groupBy(found, (row) =>
+        messageKey(row.conversationId, row.messageId)
+      ),
+      ([key, group]) =>
+        [
+          key,
+          group.map((row): Reaction => {
+            const memberIds = toExternalIds(row.memberIds);
+            return { emoji: row.emoji, count: memberIds.length, memberIds };
+          }),
+        ] as const
+    )
+  );
 };
 
 const loadFiles = (

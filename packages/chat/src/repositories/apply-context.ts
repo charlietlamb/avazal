@@ -69,13 +69,13 @@ export const loadAccountsByMember = async (
         eq(chatAccount.status, "active")
       )
     );
-  const byMember = new Map<string, ChatAccountId[]>();
-  for (const row of rows) {
-    const accounts = byMember.get(row.memberExternalId) ?? [];
-    accounts.push(toAccountId(row.id));
-    byMember.set(row.memberExternalId, accounts);
-  }
-  return byMember;
+  return new Map(
+    Array.from(
+      Map.groupBy(rows, (row) => row.memberExternalId),
+      ([memberId, accounts]) =>
+        [memberId, accounts.map((account) => toAccountId(account.id))] as const
+    )
+  );
 };
 
 export const accountsOf = (context: ApplyContext, memberId: ExternalId) =>

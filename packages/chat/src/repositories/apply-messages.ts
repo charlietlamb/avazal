@@ -9,7 +9,7 @@ import {
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { EMPTY_RICH_TEXT, mentionTargets } from "@avazal/schema/chat-rich-text";
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Array as Arr, Schema } from "effect";
 import type { ChatChangeOf, IncomingMessage } from "../domain/changes";
 import { messageKey } from "../domain/message-key";
 import {
@@ -29,22 +29,9 @@ interface Located {
   readonly message: IncomingMessage;
 }
 
-const chunks = <A>(items: readonly A[], size: number) =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size)
-  );
-
 const groupByConversation = <A extends { readonly conversationId: string }>(
   items: readonly A[]
-) => {
-  const groups = new Map<string, A[]>();
-  for (const item of items) {
-    const group = groups.get(item.conversationId) ?? [];
-    group.push(item);
-    groups.set(item.conversationId, group);
-  }
-  return groups;
-};
+) => Map.groupBy(items, (item) => item.conversationId);
 
 const authorColumns = (message: IncomingMessage) => {
   switch (message.author._tag) {
@@ -238,7 +225,7 @@ const writeBatch = async (
   rows: readonly Located[],
   pin: { readonly isPinned?: SQL }
 ) => {
-  for (const chunk of chunks(rows, CHUNK)) {
+  for (const chunk of Arr.chunksOf(rows, CHUNK)) {
     const sealed = await context.run(
       context.sealed.seal(
         ChatMessages,
@@ -306,7 +293,7 @@ const replaceDerived = async (
       sentAt: row.message.sentAt,
     }))
   );
-  for (const chunk of chunks(mentions, CHUNK)) {
+  for (const chunk of Arr.chunksOf(mentions, CHUNK)) {
     await context.tx.insert(chatMention).values(chunk);
   }
   const files = rows.flatMap((row) =>
@@ -319,7 +306,7 @@ const replaceDerived = async (
       position,
     }))
   );
-  for (const chunk of chunks(files, CHUNK)) {
+  for (const chunk of Arr.chunksOf(files, CHUNK)) {
     await context.tx
       .insert(chatMessageFile)
       .values(chunk)
@@ -452,7 +439,7 @@ const insertMissing = async (
   rows: readonly Located[]
 ) => {
   const inserted: Located[] = [];
-  for (const chunk of chunks(rows, CHUNK)) {
+  for (const chunk of Arr.chunksOf(rows, CHUNK)) {
     const sealed = await context.run(
       context.sealed.seal(
         ChatMessages,

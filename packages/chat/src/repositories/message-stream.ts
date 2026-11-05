@@ -197,9 +197,8 @@ export const threadRepliesOf = async (
     readonly externalId: string;
   }[]
 ) => {
-  const byRoot = new Map<string, MessageRow[]>();
   if (roots.length === 0) {
-    return byRoot;
+    return new Map<string, MessageRow[]>();
   }
   const rows = await db
     .select()
@@ -216,11 +215,7 @@ export const threadRepliesOf = async (
       )
     )
     .orderBy(asc(chatMessage.sentAt), asc(chatMessage.externalId));
-  for (const row of rows) {
-    if (row.threadRootId !== null) {
-      const key = messageKey(row.conversationId, row.threadRootId);
-      byRoot.set(key, [...(byRoot.get(key) ?? []), row]);
-    }
-  }
-  return byRoot;
+  return Map.groupBy(rows, (row) =>
+    messageKey(row.conversationId, row.threadRootId ?? "")
+  );
 };
