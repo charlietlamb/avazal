@@ -1,10 +1,12 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import type { TaskPreview } from "@avazal/schema/chat-message";
 import { fieldWithRole } from "@avazal/schema/tasks";
+import { localDateKey } from "@avazal/schema/zoned-time";
 import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import { localToday } from "@/calendar/calendar-layout";
 import { taskPreviewSearch, taskPreviewTitle } from "@/chat/task-preview";
 import {
   LINK_CARD,
@@ -13,8 +15,8 @@ import {
 } from "@/components/chat/attachment-source";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FieldView } from "@/components/tasks/field-view";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { isTaskDone } from "@/tasks/task-done";
-import { isoDay } from "@/tasks/value-input";
 
 const MAX_ROWS = 5;
 
@@ -42,7 +44,7 @@ export function TaskPreviewCard({
     done,
     faint: done,
     place: "sheet" as const,
-    today: isoDay(now),
+    today: localDateKey(localToday(now, browserTimeZone())),
   };
   return (
     <div className={cn(LINK_CARD, "relative gap-0 p-0 hover:bg-alpha-2")}>

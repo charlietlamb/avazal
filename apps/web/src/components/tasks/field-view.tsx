@@ -13,7 +13,7 @@ import { MessageRefs } from "@/components/tasks/message-refs";
 import { PeopleView } from "@/components/tasks/people-view";
 import { RichLine } from "@/components/tasks/rich-line";
 import { TaskCheckbox } from "@/components/tasks/task-checkbox";
-import { formatTaskDate } from "@/tasks/value-input";
+import { formatTaskDate } from "@/tasks/task-date";
 
 export interface FieldViewContext {
   readonly done: boolean;

@@ -5,9 +5,11 @@ import {
   type FieldValue,
   fieldWithRole,
 } from "@avazal/schema/tasks";
+import { localDateKey } from "@avazal/schema/zoned-time";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { localToday } from "@/calendar/calendar-layout";
 import { memberName } from "@/chat/chat-directory";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -20,12 +22,12 @@ import type {
   TasksContextValue,
 } from "@/components/tasks/tasks-context";
 import { useDoneToggle } from "@/components/tasks/use-done-toggle";
+import { browserTimeZone } from "@/lib/browser-time-zone";
 import { type AppliedView, applyView } from "@/tasks/apply-view";
 import { isTaskDone } from "@/tasks/task-done";
 import { useSaveTaskView } from "@/tasks/task-view-mutations";
 import { useTaskMutations } from "@/tasks/tasks-mutations";
 import { tasksQuery, taskViewQuery } from "@/tasks/tasks-queries";
-import { isoDay } from "@/tasks/value-input";
 import { clearFilters } from "@/tasks/view-edits";
 
 const NO_AUTHORS: readonly ExternalId[] = [];
@@ -113,7 +115,7 @@ export function useTasksTab(conversation: Conversation, fileId: ExternalId) {
     setAdding: (adding) => patchUi({ adding }),
     setEditing: (editing) => patchUi({ editing }),
     source,
-    today: isoDay(now),
+    today: localDateKey(localToday(now, browserTimeZone())),
     toggleDone: done.toggle,
     view,
   };
