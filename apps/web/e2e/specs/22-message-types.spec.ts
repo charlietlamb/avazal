@@ -2,22 +2,59 @@ import { expect, type Page, test } from "@playwright/test";
 
 const SCENE = "/dev/chat?state=types&conversation=chcv_c0types";
 const HYDRATED_MS = 1000;
-const ROWS_SHOWN = 6;
 const ALL_ROWS = 10;
 const FALLBACK = "can't show yet";
 const MAYA_PROFILE = /profile=U0MAYA/;
 const ANY_HREF = /./;
+const LONG_PLAN = "does that mean they got refunded?";
 
-const openScene = async (page: Page) => {
-  await page.goto(SCENE);
-  await expect(
-    page.locator("[data-message]", { hasText: "Refund request · Northwind" })
-  ).toBeVisible();
-  await page.waitForTimeout(HYDRATED_MS);
-};
+const STREAM_STEP_PX = 400;
+const SCENE_LOAD_MS = 30_000;
 
 const message = (page: Page, text: string) =>
   page.locator("[data-message]", { hasText: text }).first();
+
+const reveal = async (page: Page, text: string) => {
+  const found = await page
+    .locator("[data-message]")
+    .first()
+    .evaluate(
+      async (element, { step, wanted }) => {
+        const stream = element.closest(".overflow-y-auto");
+        if (stream === null) {
+          return false;
+        }
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+        const rendered = () =>
+          [...document.querySelectorAll("[data-message]")].some((row) =>
+            row.textContent?.includes(wanted)
+          );
+        stream.scrollTo({ top: stream.scrollHeight });
+        await frame();
+        while (!rendered() && stream.scrollTop > 0) {
+          stream.scrollBy({ top: -step });
+          await frame();
+          await frame();
+        }
+        return rendered();
+      },
+      { step: STREAM_STEP_PX, wanted: text }
+    );
+  expect(found, `message "${text}" in the stream`).toBe(true);
+  const row = message(page, text);
+  await row.scrollIntoViewIfNeeded();
+  return row;
+};
+
+const openScene = async (page: Page, anchor = "Refund request · Northwind") => {
+  await page.goto(SCENE);
+  await expect(page.locator("[data-message]").first()).toBeVisible({
+    timeout: SCENE_LOAD_MS,
+  });
+  await expect(await reveal(page, anchor)).toBeVisible();
+  await page.waitForTimeout(HYDRATED_MS);
+};
 
 test("known message types never fall back to the unknown block row", async ({
   page,
@@ -38,48 +75,40 @@ test("known message types never fall back to the unknown block row", async ({
     "#418 Hide proration for annual plans",
     "BIL-221 Invoice PDF shows the wrong tax rate",
   ]) {
-    const row = message(page, text);
+    const row = await reveal(page, text);
     await expect(row).toBeVisible();
     await expect(row).not.toContainText(FALLBACK);
   }
-  await expect(page.getByText(FALLBACK)).toHaveCount(1);
-  await expect(message(page, "Task card")).toContainText(
+  await expect(await reveal(page, "Task card")).toContainText(
     `A task card block Avazal ${FALLBACK}`
   );
+  await expect(page.getByText(FALLBACK)).toHaveCount(1);
 });
 
 test("a rich_text block mixed with other blocks keeps its own text in order", async ({
   page,
 }) => {
   await openScene(page);
-  const row = message(page, "Heads up:");
+  const row = await reveal(page, "Heads up:");
   await expect(row).toContainText(
     "Heads up: the October close starts Monday.Finance needs every open refund approved by Friday"
   );
   await expect(row.getByRole("button", { name: "Acknowledge" })).toBeVisible();
 });
 
-test("tables show six rows and expand inline", async ({ page }) => {
-  await openScene(page);
-  const table = page.locator("[data-block-table]");
-  await expect(table.locator("tbody tr")).toHaveCount(ROWS_SHOWN);
-  await expect(table).toContainText(`${ALL_ROWS} rows`);
-  await expect(async () => {
-    await table
-      .getByRole("button", { name: `Show ${ALL_ROWS - ROWS_SHOWN} more` })
-      .click();
-    await expect(table.locator("tbody tr")).toHaveCount(ALL_ROWS, {
-      timeout: HYDRATED_MS,
-    });
-  }).toPass();
+test("a table under a page of rows shows them all without a pager", async ({
+  page,
+}) => {
+  await openScene(page, "Top accounts by usage this week:");
+  const table = page.locator("[data-rich-table]");
+  await expect(table.locator("tbody tr")).toHaveCount(ALL_ROWS);
   await expect(table).toContainText("Granite AI");
-  await table.getByRole("button", { name: "Show less" }).click();
-  await expect(table.locator("tbody tr")).toHaveCount(ROWS_SHOWN);
+  await expect(table.getByRole("button", { name: "Next" })).toHaveCount(0);
 });
 
 test("code blocks are highlighted and copyable", async ({ page }) => {
   await openScene(page);
-  const block = message(page, "The retry was swallowing").locator(
+  const block = (await reveal(page, "The retry was swallowing")).locator(
     "[data-code-block]"
   );
   await expect(block).toContainText("ts");
@@ -94,7 +123,7 @@ test("code blocks are highlighted and copyable", async ({ page }) => {
 
 test("the overflow menu opens with its options", async ({ page }) => {
   await openScene(page);
-  const row = message(page, "Refund request · Northwind");
+  const row = await reveal(page, "Refund request · Northwind");
   await expect(async () => {
     await row.getByRole("button", { name: "More actions" }).first().click();
     await expect(
@@ -113,7 +142,7 @@ test("a confirm object asks before the action runs", async ({ page }) => {
   await openScene(page);
   const dialog = page.getByRole("dialog");
   await expect(async () => {
-    await message(page, "Refund request · Northwind")
+    await (await reveal(page, "Refund request · Northwind"))
       .getByRole("button", { name: "Deny" })
       .click();
     await expect(dialog).toBeVisible({ timeout: HYDRATED_MS });
@@ -130,7 +159,7 @@ test("a running action dims its buttons and a failed one says so", async ({
   page,
 }) => {
   await openScene(page);
-  const deploy = message(page, "Deploy approval");
+  const deploy = await reveal(page, "Deploy approval");
   await expect(async () => {
     await deploy.getByRole("button", { name: "Approve deploy" }).click();
     await expect(deploy.locator("[aria-busy=true]")).toHaveCount(1, {
@@ -138,7 +167,7 @@ test("a running action dims its buttons and a failed one says so", async ({
     });
   }).toPass();
   await expect(deploy.getByRole("button", { name: "Reject" })).toBeDisabled();
-  const overage = message(page, "Overage on Acme Corp");
+  const overage = await reveal(page, "Overage on Acme Corp");
   await overage.getByRole("button", { name: "Raise limit" }).click();
   await expect(overage).toContainText(
     "Autumn Billing didn't respond. Try again."
@@ -149,7 +178,7 @@ test("mentions, author names and avatars link to profiles", async ({
   page,
 }) => {
   await openScene(page);
-  const row = message(page, "can you sanity check the refund flow");
+  const row = await reveal(page, "can you sanity check the refund flow");
   await expect(row.getByRole("link", { name: "@Maya Chen" })).toHaveAttribute(
     "href",
     MAYA_PROFILE
@@ -222,4 +251,30 @@ test("a failed image keeps its reserved box and says it is unavailable", async (
   const retry = page.getByRole("button", { name: "Try again" }).first();
   await retry.click();
   await expect(page.getByText("Image unavailable").first()).toBeVisible();
+});
+
+test("a long plan title wraps inside its disclosure, clear of the header", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 800 });
+  await openScene(page, LONG_PLAN);
+  const row = await reveal(page, LONG_PLAN);
+  const trigger = row.locator("[data-plan]").getByRole("button").first();
+  await trigger.scrollIntoViewIfNeeded();
+  const box = async (locator: typeof trigger) => {
+    const found = await locator.boundingBox();
+    expect(found).not.toBeNull();
+    return found ?? { x: 0, y: 0, width: 0, height: 0 };
+  };
+  await row.screenshot({ path: test.info().outputPath("long-plan.png") });
+  const header = await box(row.locator("[data-message-header]"));
+  const button = await box(trigger);
+  const title = await box(trigger.getByText(LONG_PLAN, { exact: false }));
+  expect(title.height).toBeGreaterThan(20);
+  expect(title.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(button.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(button.y).toBeLessThanOrEqual(title.y);
+  expect(button.y + button.height).toBeGreaterThanOrEqual(
+    title.y + title.height
+  );
 });

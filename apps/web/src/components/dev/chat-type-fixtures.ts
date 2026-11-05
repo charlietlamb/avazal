@@ -27,7 +27,11 @@ import type {
   TaskPreview,
 } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
-import { AGENT_PLAN_FIXTURE } from "@/components/dev/chat-plan-fixture";
+import {
+  AGENT_PLAN_FIXTURE,
+  LONG_PLAN_TITLE,
+  LONG_TITLE_PLAN_FIXTURE,
+} from "@/components/dev/chat-plan-fixture";
 import { RICH_FIXTURES } from "@/components/dev/chat-rich-fixtures";
 import {
   APP_UNFURL_BLOCKS,
@@ -575,6 +579,10 @@ export const messageTypesConversation = (
     ),
     say(at(5), app("A0DEVIN", "Devin"), plain("Rich component review"), {
       attachments: blocks(RICH_FIXTURES),
+    }),
+    say(at(4), app("A0DEVIN", "Devin"), plain(LONG_PLAN_TITLE), {
+      attachments: blocks([LONG_TITLE_PLAN_FIXTURE]),
+      editedAt: at(3),
     }),
     say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
       files: ROUND_FILES,
