@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import { DEFAULT_HISTORY_DAYS } from "@avazal/schema/chat";
+import type { SidebarRow } from "@avazal/schema/chat-api";
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { DEFAULT_SECTIONS } from "@avazal/schema/chat-sidebar-sections";
 import { PanelToaster } from "@avazal/ui/components/sonner";
@@ -26,7 +27,6 @@ import { useChatTabs } from "@/chat/use-chat-tabs";
 import { useRunChatCommand } from "@/chat/use-run-chat-command";
 import { workspaceState } from "@/chat/workspace-state";
 import { ChannelDialogsHost } from "@/components/chat/channels/channel-dialogs-host";
-import { ChatAlerts } from "@/components/chat/chat-alerts";
 import { ChatCommandSource } from "@/components/chat/chat-command-source";
 import {
   type ChatDirectory,
@@ -50,7 +50,6 @@ const WITH_SIDEBAR = { "--sidebar-width": "300px" } as CSSProperties;
 
 export interface ChatScreenProps {
   readonly actions: MessageActions;
-  readonly alerts?: boolean;
   readonly children?: ReactNode;
   readonly data: ChatData;
   readonly mailUnread?: number;
@@ -65,11 +64,11 @@ export interface ChatScreenProps {
 
 const directoryOf = (
   data: ChatData,
+  rows: readonly SidebarRow[],
   now: Date,
   withFiles: boolean
 ): ChatDirectory => {
   const connection = data.connection.data;
-  const rows = data.sidebar.data?.rows ?? [];
   return {
     capabilities: connection?.workspace.capabilities ?? null,
     ...(connection?.account.operations
@@ -106,7 +105,6 @@ const directoryOf = (
 export function ChatScreen({
   actions,
   children,
-  alerts = false,
   data,
   mailUnread = 0,
   messageUi = EMPTY_MESSAGE_UI,
@@ -123,7 +121,7 @@ export function ChatScreen({
     rows.map((row) => [row.conversation.id, row.conversation] as const)
   );
   const current = view.kind === "conversation" ? view.conversationId : null;
-  const directory = directoryOf(data, now, withFiles);
+  const directory = directoryOf(data, rows, now, withFiles);
   const stripTab = (target: Conversation) =>
     chatStripTab(
       target,
@@ -140,13 +138,13 @@ export function ChatScreen({
           return target === undefined ? [] : [stripTab(target)];
         })
   );
-  const shownConversation =
+  const conversation =
     current === null
       ? null
       : (byId.get(current) ?? data.messages.data?.conversation ?? null);
   const tabActions = useChatTabs({
     activeId: current,
-    current: shownConversation === null ? null : stripTab(shownConversation),
+    current: conversation === null ? null : stripTab(conversation),
     preview,
   });
   const chatCommands = useRunChatCommand({
@@ -154,7 +152,6 @@ export function ChatScreen({
     closeTab: tabActions.close,
   });
   useChatDesktopCommands(chatCommands.run);
-  const conversation = shownConversation;
   const { preferences } = useChatPreferences();
   return (
     <ChatDirectoryContext value={directory}>
@@ -207,7 +204,6 @@ export function ChatScreen({
             />
           )}
           {panes.prefs === null ? null : <NotificationsDialog />}
-          {alerts ? <ChatAlerts rows={rows} view={view} /> : null}
           {children}
         </MessageActionsProvider>
       </ChatDisplayContext>
