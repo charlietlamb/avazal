@@ -207,7 +207,7 @@ const mediaBoxes = async (page: Page, state: "types" | "image-error") => {
     );
 };
 
-test("a failed image retries quietly, keeps its reserved box and then says it is unavailable", async ({
+test("a failed image keeps its reserved box and says it is unavailable", async ({
   page,
 }) => {
   const loaded = await mediaBoxes(page, "types");

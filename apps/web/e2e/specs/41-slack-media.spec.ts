@@ -22,6 +22,8 @@ const GENERAL = /^general\b/;
 
 let workspaceId = "";
 let pixelPath = "";
+const NAMES = ["brief-outage.png", "long-outage.png", "expired-url.png"];
+const fileIds = new Map<string, string>();
 
 const share = (name: string) =>
   slackControl<{ readonly fileId: string }>("/media", {
@@ -57,7 +59,7 @@ const openGeneral = async (page: Page) => {
 };
 
 test.use({ storageState: CHAT_STATE });
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 150_000 });
 
 test.beforeAll(async ({ browser }) => {
   test.skip(
@@ -66,6 +68,9 @@ test.beforeAll(async ({ browser }) => {
   );
   pixelPath = join(mkdtempSync(join(tmpdir(), "slack-media-")), "pixel.png");
   writeFileSync(pixelPath, PIXEL);
+  for (const name of NAMES) {
+    fileIds.set(name, (await share(name)).fileId);
+  }
   await disconnectSlack(browser);
   await prepareChat(browser);
   const context = await browser.newContext({ storageState: CHAT_STATE });
@@ -94,7 +99,6 @@ test("an image whose Slack CDN fails briefly loads without ever showing the unav
   page,
 }) => {
   const name = "brief-outage.png";
-  await share(name);
   await cdn({ failRate: 1 });
   await openGeneral(page);
   await expect(page.locator(`img[alt="${name}"]`)).toBeAttached({
@@ -111,7 +115,6 @@ test("a long Slack outage shows the card, then the image returns by itself once 
   page,
 }) => {
   const name = "long-outage.png";
-  await share(name);
   await cdn({ failRate: 1 });
   await openGeneral(page);
   await expect(cardsFor(page, name)).toBeVisible({ timeout: RECOVERY_MS });
@@ -126,8 +129,7 @@ test("an image whose stored Slack URL expired loads from a fresh lookup", async 
   page,
 }) => {
   const name = "expired-url.png";
-  const { fileId } = await share(name);
-  await slackControl("/expire-file", { fileId });
+  await slackControl("/expire-file", { fileId: fileIds.get(name) });
   await openGeneral(page);
   await expect
     .poll(() => painted(page, name), { timeout: RECOVERY_MS })
