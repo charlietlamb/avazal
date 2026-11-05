@@ -7,10 +7,10 @@ import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";
 import { avazalItemLink, slackItemLink } from "@/tasks/item-links";
 
-const CLIENT_TEAM = /\/client\/(T[A-Z0-9]+)/;
+const URL_TEAM = /\/(?:client|docs|lists)\/(T[A-Z0-9]+)/;
 
 const teamOf = (url: string | undefined) =>
-  url === undefined ? undefined : CLIENT_TEAM.exec(url)?.[1];
+  url === undefined ? undefined : URL_TEAM.exec(url)?.[1];
 
 const copied = (text: string, title: string) =>
   navigator.clipboard

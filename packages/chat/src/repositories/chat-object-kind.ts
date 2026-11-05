@@ -10,11 +10,7 @@ import {
 import { tracedQuery } from "@avazal/db/traced-query";
 import { objectKind } from "@avazal/refs/object-kinds";
 import { ConversationKind } from "@avazal/schema/chat";
-import {
-  toConversationId,
-  toExternalId,
-  toWorkspaceId,
-} from "@avazal/schema/chat-ids";
+import { toConversationId, toWorkspaceId } from "@avazal/schema/chat-ids";
 import type { Session } from "@avazal/schema/principal";
 import { type RefKey, refKey } from "@avazal/schema/refs/object-ref";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
@@ -129,7 +125,7 @@ export const makeChatObjectKind = Effect.gen(function* () {
     webLink(
       providers,
       { provider: row.provider, externalId: row.workspaceExternalId },
-      { conversationId: toExternalId(row.externalId) }
+      { _tag: "Conversation", conversationId: row.externalId }
     ).pipe(
       Effect.map(
         (url): ObjectSummary => ({

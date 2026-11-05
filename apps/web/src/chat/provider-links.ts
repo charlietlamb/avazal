@@ -1,4 +1,5 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
+import type { ProviderLink } from "@avazal/schema/provider-link";
 import { showChatFailure } from "@/chat/chat-toasts";
 import { failureReason } from "@/chat/composer/send-failure";
 import {
@@ -9,31 +10,55 @@ import {
   useChatDirectory,
   useServiceName,
 } from "@/components/chat/chat-context";
+import { desktop } from "@/lib/desktop";
+import { openOutside } from "@/lib/open-outside";
 
 export type LinkTarget = ConversationId | "workspace";
 
+export const urlLink = (url: string): ProviderLink => ({
+  appUrl: url,
+  webUrl: url,
+});
+
+const failed = (error: unknown) => console.error("Open link failed", error);
+
+export const openProviderLink = (link: ProviderLink) => {
+  if (desktop === null) {
+    openOutside(link.webUrl);
+  } else {
+    desktop.invoke("openSlack", link.appUrl).catch(failed);
+  }
+};
+
 export const openExternal = (
-  resolve: () => Promise<string>,
+  resolve: () => Promise<ProviderLink>,
   service: string
 ) => {
+  const retry = () => openExternal(resolve, service);
+  const report = (error: unknown) =>
+    showChatFailure(
+      "open-link",
+      "Couldn't open the link",
+      failureReason(error, service),
+      retry
+    );
+  if (desktop !== null) {
+    resolve().then(openProviderLink, report);
+    return;
+  }
   const tab = window.open("", "_blank");
   resolve().then(
-    (url) => {
+    ({ webUrl }) => {
       if (tab === null) {
-        window.open(url, "_blank", "noopener");
+        window.open(webUrl, "_blank", "noopener");
         return;
       }
       tab.opener = null;
-      tab.location.href = url;
+      tab.location.href = webUrl;
     },
     (error: unknown) => {
       tab?.close();
-      showChatFailure(
-        "open-link",
-        "Couldn't open the link",
-        failureReason(error, service),
-        () => openExternal(resolve, service)
-      );
+      report(error);
     }
   );
 };

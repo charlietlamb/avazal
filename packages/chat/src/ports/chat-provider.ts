@@ -21,6 +21,10 @@ import type {
   UsergroupCommand,
   UsergroupWriteResult,
 } from "@avazal/schema/chat-usergroups";
+import type {
+  ProviderLink,
+  ProviderTarget,
+} from "@avazal/schema/provider-link";
 import type { TaskCommentThread } from "@avazal/schema/task-comments";
 import type {
   ListView,
@@ -245,18 +249,6 @@ export type ChatFollowUp =
     }
   | { readonly _tag: "Uninstalled" };
 
-export interface ChatLinkTarget {
-  readonly conversationId?: ExternalId;
-  readonly huddle?: true;
-  readonly messageId?: ExternalId;
-  readonly workspaceExternalId: ExternalId;
-}
-
-export interface ChatLink {
-  readonly appUrl: string;
-  readonly webUrl: string;
-}
-
 export interface CanvasContent {
   readonly editedAt: Date | null;
   readonly editedBy: ExternalId | null;
@@ -478,7 +470,10 @@ export interface ChatProviderShape {
     token: Redacted.Redacted
   ) => Read<WorkspaceDescription>;
   readonly historyThrottled: boolean;
-  readonly linkOut: (target: ChatLinkTarget) => ChatLink;
+  readonly linkOut: (
+    workspaceExternalId: ExternalId,
+    target: ProviderTarget
+  ) => ProviderLink;
   readonly provider: ChatProviderId;
   readonly revoke: (token: Redacted.Redacted) => Read<void>;
   readonly session: (

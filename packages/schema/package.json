@@ -23,6 +23,7 @@
     "./html-escape": "./src/html-escape.ts",
     "./draft-summary": "./src/draft-summary.ts",
     "./deliverability": "./src/deliverability.ts",
+    "./slack-deep-link": "./src/slack-deep-link.ts",
     "./slack-link": "./src/slack-link.ts",
     "./desktop": "./src/desktop.ts",
     "./desktop-bridge": "./src/desktop-bridge.ts",
