@@ -1,5 +1,7 @@
+import { authorProfileId } from "@/chat/app-profile";
 import { useChatDisplay } from "@/chat/chat-display";
 import { shownName } from "@/chat/preference-view";
+import { AppTag } from "@/components/chat/app-tag";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { MemberLink } from "@/components/chat/member-link";
 import { MemberName } from "@/components/chat/member-name";
@@ -12,26 +14,26 @@ export function MessageAuthor() {
   const { members } = useChatDirectory();
   const { names } = useChatDisplay();
   const { author } = state.message;
-  const member =
-    author._tag === "Member" ? members.get(author.memberId) : undefined;
-  const name =
-    author._tag === "Member"
-      ? shownName(member, meta.speaker.name, names)
-      : meta.speaker.name;
+  const profileId = authorProfileId(author, members);
+  const label =
+    author._tag === "Member" ? (
+      <MemberName
+        memberId={author.memberId}
+        name={shownName(members.get(author.memberId), meta.speaker.name, names)}
+      />
+    ) : (
+      meta.speaker.name
+    );
   return (
     <>
-      {author._tag === "Member" ? (
-        <MemberLink className={NAME} memberId={author.memberId}>
-          <MemberName memberId={author.memberId} name={name} />
-        </MemberLink>
+      {profileId === null ? (
+        <span className={NAME}>{label}</span>
       ) : (
-        <span className={NAME}>{name}</span>
+        <MemberLink className={NAME} memberId={profileId}>
+          {label}
+        </MemberLink>
       )}
-      {meta.speaker.isApp ? (
-        <span className="shrink-0 font-semibold text-2xs text-ink-muted tracking-[0.04em]">
-          APP
-        </span>
-      ) : null}
+      {meta.speaker.isApp ? <AppTag /> : null}
     </>
   );
 }

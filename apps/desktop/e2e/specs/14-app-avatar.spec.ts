@@ -39,3 +39,39 @@ test("billing app avatars stay inside the message gutter", async ({
     await desktop.app.close();
   }
 });
+
+test("app avatars and names open the app's profile", async ({ browser }) => {
+  const desktop = await launchDesktop();
+  try {
+    await signInDesktop(desktop, browser);
+    const { window } = desktop;
+    const sidebar = window.locator('[data-design="chat-sidebar"]');
+    const profile = window.getByRole("complementary", { name: "Profile" });
+    const expectApp = async (name: string) => {
+      await expect(profile.getByText(name, { exact: true })).toBeVisible();
+      await expect(profile.getByText("APP", { exact: true })).toBeVisible();
+      await expect(
+        profile.getByRole("button", { name: "Message" })
+      ).toHaveCount(0);
+    };
+    await window.goto("app://avazal/chat");
+    await sidebar.getByText("billing-approvals", { exact: true }).click();
+    await window
+      .locator("[data-message]", { hasText: "Refund request" })
+      .first()
+      .getByRole("link", { name: "Open Autumn Billing's profile" })
+      .click();
+    await expectApp("Autumn Billing");
+    await sidebar.getByText("eng", { exact: true }).click();
+    await window
+      .locator("[data-message]", {
+        hasText: "Resolved: server RevenueCat sync",
+      })
+      .first()
+      .getByRole("link", { name: "Sazabi", exact: true })
+      .click();
+    await expectApp("Sazabi");
+  } finally {
+    await desktop.app.close();
+  }
+});

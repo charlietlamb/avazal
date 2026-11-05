@@ -59,6 +59,20 @@ Decisions the boards carry:
 | More | Copy member ID, Copy display name (toasts "Member ID copied", "Display name copied"). |
 | Contact | `ProfileContact`: top `border` rule, "Contact information" 12 / 16 medium `ink-faint`, 32px rows: glyph, value, "Copy". |
 
+### App profiles (no board yet)
+
+Built without a Paper board; it reuses the profile pane layout. One `?profile=` param and one `ProfilePane` serve people and apps.
+
+| Author | Click opens | Data |
+| --- | --- | --- |
+| App with a synced bot user (`kind` `bot` or `app`) | `?profile=<bot user id>` | `GET …/members/:id`, as for people |
+| App posting through `bot_profile` only, webhooks with a custom username and icon, Slack Connect apps whose bot user we never synced | `?profile=<appId>` | The latest `App` author for that app in the cached messages and replies; no request |
+| Unknown author | Not clickable | None |
+
+The pane shows the icon, name, `APP` (same tag as the message header), the org badge for Slack Connect apps and "Removed app" for deleted bot users. Apps get no Message button, and the More menu says "Copy app ID". Mentions of bots and the hover card follow the same rules.
+
+Gaps: app description and "Added by" (Slack exposes neither through `users.info` or `bots.info`); Message, since sending to an app only works when its Messages tab is on, which no public API reports; Add to channel (no invite flow to reuse); deleted state for `bot_profile`-only apps (we don't store `bot_profile.deleted`); the app's own name for webhooks that post under a custom username (the pane shows the latest username); a profile reloaded on an `appId` shows the member error until that conversation's messages load.
+
 Profile metadata reserves three rows (status, presence, local time), each 20px with 4px gaps. The loading fallback uses the known directory member, preserving photo, name and contact geometry.
 
 ## File preview pane (75)

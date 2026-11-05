@@ -1,11 +1,12 @@
 import type { Member } from "@avazal/schema/chat";
+import { isAppMember } from "@/chat/app-profile";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { OrgBadge } from "@/components/chat/org-badge";
 
 const accountNote = (member: Member) => {
   if (member.deleted) {
-    return "Deactivated account";
+    return isAppMember(member) ? "Removed app" : "Deactivated account";
   }
   if (member.guest) {
     return "Guest";

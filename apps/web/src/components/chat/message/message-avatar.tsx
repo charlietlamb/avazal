@@ -1,4 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { authorProfileId } from "@/chat/app-profile";
 import { externalOrg, orgsById } from "@/chat/channel-admin";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
@@ -15,16 +16,16 @@ export function MessageAvatar({
 }) {
   const { meta, state } = useMessage();
   const { members, orgs } = useChatDirectory();
-  const { author } = state.message;
-  if (author._tag !== "Member") {
+  const profileId = authorProfileId(state.message.author, members);
+  if (profileId === null) {
     return <ChatAvatar className={AVATAR} size={size} speaker={meta.speaker} />;
   }
-  const org = externalOrg(members.get(author.memberId), orgsById(orgs));
+  const org = externalOrg(members.get(profileId), orgsById(orgs));
   return (
     <MemberLink
       className={cn("relative h-fit shrink-0", AVATAR)}
       label={`Open ${meta.speaker.name}'s profile`}
-      memberId={author.memberId}
+      memberId={profileId}
     >
       <ChatAvatar size={size} speaker={meta.speaker} />
       {org === null ? null : (

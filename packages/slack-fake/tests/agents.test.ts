@@ -67,6 +67,9 @@ describe("SlackFake agents", () => {
           },
         ]);
         expect(yield* agentReplies(posted.body.ts)).toEqual(["pong"]);
+        const conversation = yield* fake.conversation(GENERAL);
+        const [reply] = conversation?.replies.get(posted.body.ts) ?? [];
+        expect(reply?.bot_profile).toMatchObject({ name: "agent" });
       })
     ));
 

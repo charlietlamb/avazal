@@ -8,6 +8,7 @@ import { clock12 } from "@avazal/ui/lib/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { isAppMember } from "@/chat/app-profile";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { useDirectoryBackend } from "@/chat/directory-backend";
 import { profileQuery } from "@/chat/directory-queries";
@@ -85,15 +86,17 @@ export function MentionCard({ memberId }: { readonly memberId: ExternalId }) {
           />
         ) : null}
         <div className="flex gap-2">
-          <Button
-            className="flex-1 px-3"
-            disabled={openDm.isPending}
-            onClick={() => openDm.mutate([memberId])}
-            size="compact-md"
-            variant="soft"
-          >
-            Message
-          </Button>
+          {isAppMember(member) ? null : (
+            <Button
+              className="flex-1 px-3"
+              disabled={openDm.isPending}
+              onClick={() => openDm.mutate([memberId])}
+              size="compact-md"
+              variant="soft"
+            >
+              Message
+            </Button>
+          )}
           <MentionCardMenu
             className={cn(
               buttonVariants({ size: "compact-md", variant: "soft" }),

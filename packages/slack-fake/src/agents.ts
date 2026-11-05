@@ -44,12 +44,12 @@ const mentioned = (input: FakePostInput, message: SlackMessageJson) =>
       : userElements(message.blocks)
   );
 
-const agentAuthor = (agentId: string) => {
+const agentAuthor = (agentId: string, name: string) => {
   const botId = `B${agentId.slice(1)}`;
   return {
     bot_id: botId,
     app_id: `A${agentId.slice(1)}`,
-    bot_profile: { id: botId, name: agentId, icons: {}, deleted: false },
+    bot_profile: { id: botId, name, icons: {}, deleted: false },
   };
 };
 
@@ -87,7 +87,7 @@ export const answerMentions = (
         user: agentId,
         text: agent.reply,
         threadTs,
-        extra: agentAuthor(agentId),
+        extra: agentAuthor(agentId, agent.name),
       }),
     ];
   });

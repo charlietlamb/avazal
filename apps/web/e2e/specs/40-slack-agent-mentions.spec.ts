@@ -5,6 +5,7 @@ import {
   message,
   prepareChat,
   sidebarLink,
+  threadPane,
 } from "../chat";
 import {
   disconnectSlack,
@@ -164,4 +165,57 @@ test("a mention inside a thread reaches the bot in that thread", async ({
   expect(mention?.threadTs).not.toBe(mention?.ts);
   await agentAnswered(mention?.threadTs ?? "");
   await expect(page.getByText("Devin isn't in #general")).toHaveCount(0);
+});
+
+const profilePane = (page: Page) =>
+  page.getByRole("complementary", { name: "Profile" });
+
+const expectAppProfile = async (page: Page, id: string, name: string) => {
+  await expect(page).toHaveURL(new RegExp(`profile=${id}`));
+  const pane = profilePane(page);
+  await expect(pane.getByText(name, { exact: true })).toBeVisible();
+  await expect(pane.getByText("APP", { exact: true })).toBeVisible();
+  await expect(pane.getByRole("button", { name: "Message" })).toHaveCount(0);
+};
+
+test("the bot's name, avatar and mention open its app profile", async ({
+  page,
+}) => {
+  await openGeneral(page);
+  const asked = message(page, `please check the deploy ${RUN}`);
+  await asked.getByRole("link", { name: "@Devin" }).click();
+  await expectAppProfile(page, AGENT.id, AGENT.name);
+
+  await asked.hover();
+  await asked.getByRole("link", { name: "Reply in thread" }).click();
+  const answer = message(threadPane(page), AGENT.reply);
+  await answer.getByRole("link", { name: AGENT.name, exact: true }).click();
+  await expectAppProfile(page, AGENT.id, AGENT.name);
+});
+
+test("a webhook post with its own username opens an app profile", async ({
+  page,
+}) => {
+  const text = `nightly build passed ${RUN}`;
+  await slackControl("/post", {
+    channel: SLACK.general,
+    text,
+    user: "U0HOOKBOT",
+    extra: {
+      subtype: "bot_message",
+      bot_id: "B0HOOK",
+      app_id: "A0HOOK",
+      username: "Nightly Builds",
+      bot_profile: { id: "B0HOOK", app_id: "A0HOOK", name: "CI", icons: {} },
+    },
+  });
+  await openGeneral(page);
+  const post = message(page, text);
+  await expect(post).toBeVisible({ timeout: AGENT_TIMEOUT_MS });
+  await post.getByRole("link", { name: "Nightly Builds", exact: true }).click();
+  await expectAppProfile(page, "A0HOOK", "Nightly Builds");
+  await post
+    .getByRole("link", { name: "Open Nightly Builds's profile" })
+    .click();
+  await expectAppProfile(page, "A0HOOK", "Nightly Builds");
 });

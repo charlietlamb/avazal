@@ -8,10 +8,12 @@ import {
 import { buttonVariants } from "@avazal/ui/lib/button-variants";
 import { MENU_ICON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
+import { isAppMember } from "@/chat/app-profile";
 import { CopyIcon, DotsIcon } from "@/components/chat/chat-icons";
 import { copyWithNotice } from "@/components/chat/chat-toasts";
 
 export function ProfileMoreMenu({ member }: { readonly member: Member }) {
+  const subject = isAppMember(member) ? "App" : "Member";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -28,13 +30,13 @@ export function ProfileMoreMenu({ member }: { readonly member: Member }) {
           onClick={() =>
             copyWithNotice(
               `copy-id:${member.externalId}`,
-              "Member ID copied",
+              `${subject} ID copied`,
               member.externalId
             )
           }
         >
           <CopyIcon className={MENU_ICON} />
-          Copy member ID
+          Copy {subject.toLowerCase()} ID
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() =>

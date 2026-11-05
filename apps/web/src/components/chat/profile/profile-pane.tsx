@@ -3,14 +3,12 @@ import { HeaderBar } from "@avazal/ui/components/header-bar";
 import { IconButton } from "@avazal/ui/components/icon-button";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { isAppMember } from "@/chat/app-profile";
 import { profileSearch } from "@/chat/chat-search-patches";
-import { useDirectoryBackend } from "@/chat/directory-backend";
-import { profileQuery } from "@/chat/directory-queries";
+import { AppTag } from "@/components/chat/app-tag";
 import { useChatDirectory } from "@/components/chat/chat-context";
-import { placeholderProfile } from "@/components/chat/directory/directory-placeholders";
 import { MemberPhoto } from "@/components/chat/profile/member-photo";
 import { ProfileActions } from "@/components/chat/profile/profile-actions";
 import { ProfileBadges } from "@/components/chat/profile/profile-badges";
@@ -20,19 +18,14 @@ import {
   type SelfDialog,
   SelfDialogs,
 } from "@/components/chat/profile/self-dialogs";
+import { useProfileSubject } from "@/components/chat/profile/use-profile-subject";
 import { InlineError } from "@/components/errors/inline-error";
 import { CloseIcon } from "@/components/icons/app-icons";
 
 export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
-  const backend = useDirectoryBackend();
-  const { me, members, workspaceId } = useChatDirectory();
+  const { me } = useChatDirectory();
   const [dialog, setDialog] = useState<SelfDialog>(null);
-  const query = useQuery(profileQuery(backend, workspaceId, memberId));
-  const placeholder = placeholderProfile(memberId);
-  const profile = query.data ?? {
-    ...placeholder,
-    member: members.get(memberId) ?? placeholder.member,
-  };
+  const { failure, loading, profile } = useProfileSubject(memberId);
   const { member } = profile;
   const self = memberId === me;
   return (
@@ -50,7 +43,7 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
           <CloseIcon />
         </IconButton>
       </SidePane.Header>
-      <SkeletonScope loading={query.isPending}>
+      <SkeletonScope loading={loading}>
         <SidePane.Body className="gap-3.5 p-5">
           <MemberPhoto
             className="aspect-square h-auto w-full max-w-85 self-center rounded-md"
@@ -62,6 +55,7 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
               <span className="truncate font-semibold text-ink text-lead leading-6">
                 {member.name}
               </span>
+              {isAppMember(member) ? <AppTag /> : null}
               {member.pronouns === null ? null : (
                 <span className="shrink-0 text-ink-faint text-label">
                   {member.pronouns}
@@ -75,14 +69,14 @@ export function ProfilePane({ memberId }: { readonly memberId: ExternalId }) {
             )}
             <ProfileBadges member={member} />
           </div>
-          {query.isError ? (
+          {failure === null ? (
+            <ProfileMeta profile={profile} self={self} />
+          ) : (
             <InlineError
-              error={query.error}
-              onRetry={() => query.refetch().catch(() => undefined)}
+              error={failure.error}
+              onRetry={failure.retry}
               subject="this profile"
             />
-          ) : (
-            <ProfileMeta profile={profile} self={self} />
           )}
           <ProfileActions
             member={member}
