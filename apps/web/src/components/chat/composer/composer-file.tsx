@@ -20,8 +20,10 @@ const CHIP_STATE: Readonly<Record<UploadState["_tag"], FileChipState>> = {
 
 export function ComposerFile({
   attachment,
+  className,
 }: {
   readonly attachment: ComposerAttachment;
+  readonly className?: string;
 }) {
   const { actions } = useComposer();
   const upload = attachment.state;
@@ -29,7 +31,11 @@ export function ComposerFile({
   const { icon, tone } = fileKindOf(extension);
   const Glyph = COMPOSER_FILE_ICONS[extension.toUpperCase()] ?? icon;
   return (
-    <FileChip state={CHIP_STATE[upload._tag]} title={attachment.name}>
+    <FileChip
+      className={className}
+      state={CHIP_STATE[upload._tag]}
+      title={attachment.name}
+    >
       <FileChip.Body className="pr-1.5">
         <FileChip.Icon
           render={
