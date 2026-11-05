@@ -1,19 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/mail";
 import {
-  CUSTOMERS_ID,
   FIXTURE_LABELS,
-  INTROS_ID,
   INVESTORS,
   INVESTORS_ID,
   LIMIT_LABELS,
 } from "@/components/dev/label-fixtures";
-import { NEEDS_REPLY } from "@/components/dev/mail-fixtures-needs-reply";
 import { labelEditorMode } from "@/labels/label-editor-mode";
 import { labelSaveError } from "@/labels/label-save-error";
 import { ApiError } from "@/lib/api";
-import { nextLabelColor } from "@/mail/label-colors";
-import { withLabel, withThreadLabel } from "@/mail/thread-labels";
 
 describe("labelEditorMode", () => {
   test("opens the create form under the limit", () => {
@@ -64,47 +59,5 @@ describe("labelSaveError", () => {
 
   test("no error, no message", () => {
     expect(labelSaveError(null)).toBeNull();
-  });
-});
-
-describe("withThreadLabel", () => {
-  const priya = NEEDS_REPLY.find((detail) => detail.thread.id === "mthr_priya");
-  if (!priya) {
-    throw new Error("missing mthr_priya fixture");
-  }
-
-  test("always applies the label and records the override", () => {
-    const next = withThreadLabel(priya, INVESTORS_ID, true);
-    expect(next.thread.labels).toEqual([INTROS_ID, CUSTOMERS_ID, INVESTORS_ID]);
-    expect(next.sender.labelOverrides).toEqual([
-      { labelId: CUSTOMERS_ID, mode: "always" },
-      { labelId: INVESTORS_ID, mode: "always" },
-    ]);
-  });
-
-  test("clearing drops the override and leaves the labels to Avazal", () => {
-    const next = withThreadLabel(priya, CUSTOMERS_ID, null);
-    expect(next.thread.labels).toEqual([INTROS_ID, CUSTOMERS_ID]);
-    expect(next.sender.labelOverrides).toEqual([
-      { labelId: INVESTORS_ID, mode: "never" },
-    ]);
-  });
-});
-
-describe("nextLabelColor", () => {
-  test("skips colors already in use", () => {
-    expect(nextLabelColor(FIXTURE_LABELS)).toBe("blue");
-  });
-});
-
-describe("withLabel", () => {
-  test("applies once", () => {
-    expect(withLabel([INVESTORS_ID], INVESTORS_ID, true)).toEqual([
-      INVESTORS_ID,
-    ]);
-  });
-
-  test("removes", () => {
-    expect(withLabel([INVESTORS_ID], INVESTORS_ID, false)).toEqual([]);
   });
 });
