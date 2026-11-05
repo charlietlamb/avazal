@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { Schema } from "effect";
 import { MailAccountId } from "./account";
 import { MailMessageId } from "./events";
@@ -76,6 +76,4 @@ const windowKey: Record<DedupWindow, (nowMillis: number) => string> = {
 };
 
 export const deduplicationId = (job: MailJob, nowMillis: number) =>
-  createHash("sha256")
-    .update(`${encodeMailJob(job)}${windowKey[windowOf(job)](nowMillis)}`)
-    .digest("hex");
+  dedupHash(`${encodeMailJob(job)}${windowKey[windowOf(job)](nowMillis)}`);

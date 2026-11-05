@@ -1,4 +1,5 @@
 import { JobQueue, type JobQueueError } from "@avazal/jobs";
+import { makeEnqueuer } from "@avazal/jobs/enqueuer";
 import { Context, Effect, Layer } from "effect";
 import {
   type ContactJob,
@@ -19,19 +20,16 @@ export class ContactJobs extends Context.Tag("@avazal/contacts/ContactJobs")<
 export const ContactJobsLive = Layer.effect(
   ContactJobs,
   Effect.gen(function* () {
-    const queue = yield* JobQueue;
-    return ContactJobs.of({
-      enqueue: (job) =>
-        queue
-          .send({
-            groupId: contactGroupOf(job),
-            deduplicationId: contactDeduplicationId(job),
-            body: encodeContactJob(job),
-          })
-          .pipe(
-            Effect.withSpan("ContactJobs.enqueue"),
-            Effect.annotateLogs({ accountId: job.accountId, job: job._tag })
-          ),
+    const enqueue = makeEnqueuer(yield* JobQueue, {
+      span: "ContactJobs.enqueue",
+      encode: encodeContactJob,
+      groupOf: contactGroupOf,
+      deduplicationId: contactDeduplicationId,
+      annotations: (job: ContactJob) => ({
+        accountId: job.accountId,
+        job: job._tag,
+      }),
     });
+    return ContactJobs.of({ enqueue });
   })
 );

@@ -36,6 +36,12 @@ describe("CalendarJob", () => {
     ]);
   });
 
+  test("the deduplication id for a fixed job and minute is unchanged", () => {
+    expect(deduplicationId(sync, 60_000)).toBe(
+      "37b2fbc429de05e8dde199c6cbc118cce842ac5bf5b7caeb393dbb8f21483cf4"
+    );
+  });
+
   test("the same job collapses within a minute and not across minutes", () => {
     expect(deduplicationId(sync, 60_000)).toBe(deduplicationId(sync, 119_999));
     expect(deduplicationId(sync, 60_000)).not.toBe(

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { Schema } from "effect";
 
 export const CalendarJob = Schema.Union(
@@ -31,6 +31,4 @@ export const decodeCalendarJob = Schema.decodeUnknown(
 const MINUTE_MS = 60_000;
 
 export const deduplicationId = (job: CalendarJob, nowMillis: number) =>
-  createHash("sha256")
-    .update(`${encodeCalendarJob(job)}${Math.floor(nowMillis / MINUTE_MS)}`)
-    .digest("hex");
+  dedupHash(`${encodeCalendarJob(job)}${Math.floor(nowMillis / MINUTE_MS)}`);

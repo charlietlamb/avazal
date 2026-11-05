@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { MailAccountId } from "@avazal/mail/account";
 import { MailMessageId } from "@avazal/mail/events";
 import { Schema } from "effect";
@@ -28,4 +28,4 @@ export const encodeContactJob = Schema.encodeSync(Schema.parseJson(ContactJob));
 export const contactGroupOf = (job: ContactJob) => `${job.accountId}:contacts`;
 
 export const contactDeduplicationId = (job: ContactJob) =>
-  createHash("sha256").update(encodeContactJob(job)).digest("hex");
+  dedupHash(encodeContactJob(job));

@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { type ChatJob, chatGroupOf, encodeChatJob } from "@avazal/chat/jobs";
 import { Transient } from "@avazal/google-sync/errors";
 import { JobQueue } from "@avazal/jobs";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 
 export interface ChatJobsShape {
@@ -17,9 +17,6 @@ export class ChatJobs extends Context.Tag("@avazal/chat-sync/ChatJobs")<
 >() {}
 
 export const REPLIES_DEDUPE_WINDOW = Duration.minutes(10);
-
-const hash = (value: string) =>
-  createHash("sha256").update(value).digest("hex");
 
 export const deduplicationKey = (job: ChatJob, nowMillis: number) => {
   switch (job._tag) {
@@ -51,7 +48,7 @@ export const ChatJobsLive = Layer.effect(
           const body = encodeChatJob(stamped(job, now));
           yield* queue.send({
             groupId: chatGroupOf(job),
-            deduplicationId: hash(deduplicationKey(job, now)),
+            deduplicationId: dedupHash(deduplicationKey(job, now)),
             body,
             delaySeconds: Duration.toSeconds(delay),
           });

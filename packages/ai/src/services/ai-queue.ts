@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { Transient } from "@avazal/google-sync/errors";
 import { type JobQueueShape, makeJobQueue } from "@avazal/jobs";
+import { dedupHash } from "@avazal/jobs/dedup-hash";
 import {
   type JobQueueConfigShape,
   jobQueueConfig,
@@ -58,7 +58,7 @@ const envelopeOf = (job: AiJob) => {
   const body = encodeAiJob(job);
   return {
     groupId: job.accountId,
-    deduplicationId: createHash("sha256").update(body).digest("hex"),
+    deduplicationId: dedupHash(body),
     body,
   };
 };

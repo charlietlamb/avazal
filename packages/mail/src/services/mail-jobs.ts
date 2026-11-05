@@ -1,6 +1,7 @@
 import { Transient } from "@avazal/google-sync/errors";
 import { JobQueue } from "@avazal/jobs";
-import { Clock, Context, Effect, Layer } from "effect";
+import { makeEnqueuer } from "@avazal/jobs/enqueuer";
+import { Context, Effect, Layer } from "effect";
 import {
   deduplicationId,
   encodeMailJob,
@@ -35,20 +36,17 @@ export const enqueueBestEffort = (
 export const MailJobsLive = Layer.effect(
   MailJobs,
   Effect.gen(function* () {
-    const queue = yield* JobQueue;
+    const enqueue = makeEnqueuer(yield* JobQueue, {
+      span: "MailJobs.enqueue",
+      encode: encodeMailJob,
+      groupOf,
+      deduplicationId,
+      annotations: (job: MailJob) => ({ group: groupOf(job), job: job._tag }),
+    });
     return MailJobs.of({
       enqueue: (job) =>
-        Effect.gen(function* () {
-          const now = yield* Clock.currentTimeMillis;
-          yield* queue.send({
-            groupId: groupOf(job),
-            deduplicationId: deduplicationId(job, now),
-            body: encodeMailJob(job),
-          });
-        }).pipe(
-          Effect.mapError((error) => new Transient({ reason: error.reason })),
-          Effect.withSpan("MailJobs.enqueue"),
-          Effect.annotateLogs({ group: groupOf(job), job: job._tag })
+        enqueue(job).pipe(
+          Effect.mapError((error) => new Transient({ reason: error.reason }))
         ),
     });
   })

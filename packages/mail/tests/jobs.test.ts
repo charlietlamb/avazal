@@ -36,3 +36,18 @@ test("backfill pages queue apart from real-time jobs for the same mailbox", () =
     groupOf({ _tag: "BackfillPage", accountId, phase: "headers" }),
   ]).toEqual(["macc_a", "macc_a", "macc_a:backfill"]);
 });
+
+test("deduplication ids for fixed jobs are unchanged", () => {
+  expect([
+    deduplicationId({ _tag: "SweepStale" }, 60_000),
+    deduplicationId({ _tag: "RenewWatch", accountId: "macc_a" } as never, 1),
+    deduplicationId(
+      { _tag: "Sync", accountId: "macc_a", historyId: "7" } as never,
+      1
+    ),
+  ]).toEqual([
+    "30f8c8cad8433d919c070fb7f5b0015819a78681327d83c321933ae47b7efdc6",
+    "0f1e1e01050e6e810cd24ba9905b6a8fc86bec62d1de1c9ec6602b263f69e7bd",
+    "c2e756fc8b6c61e910cd0041ae00255be6006732d51b341d192edbe52ac9f164",
+  ]);
+});
