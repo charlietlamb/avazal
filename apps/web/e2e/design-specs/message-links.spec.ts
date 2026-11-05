@@ -59,3 +59,53 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator("[data-linked-message]")).toHaveCount(0);
   });
 }
+
+const LIST_PANEL = /panel=list%3AF0LAUNCHLIST/;
+const LIST_ITEM = /item=F0LAUNCHLIST%3ARec/;
+const CANVAS_PANEL = /panel=canvas%3AF0PILOTPLAN/;
+const PROFILE = /profile=U0MAYA/;
+
+for (const theme of ["light", "dark"] as const) {
+  test(`internal Slack links render as Avazal pills · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
+    const row = page.getByRole("article").filter({ hasText: "Tracking it in" });
+    await expect(page.getByRole("article").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByRole("article").last().hover();
+    await expect(async () => {
+      if ((await row.count()) === 0) {
+        await page.mouse.wheel(0, -600);
+      }
+      await expect(row).toBeVisible({ timeout: 250 });
+    }).toPass({ timeout: 20_000 });
+    await row.scrollIntoViewIfNeeded();
+    await expect(row).not.toContainText("slack.com");
+    const lists = row.locator('a[data-object="List"]');
+    await expect(lists).toHaveCount(2);
+    await expect(lists.first()).toHaveText("Q4 launch tracker");
+    await expect(lists.first()).toHaveAttribute("href", LIST_PANEL);
+    await expect(lists.nth(1)).toContainText("Item");
+    await expect(lists.nth(1)).toHaveAttribute("href", LIST_ITEM);
+    const canvas = row.locator('a[data-object="File"]');
+    await expect(canvas).toHaveText("Northwind pilot plan");
+    await expect(canvas).toHaveAttribute("href", CANVAS_PANEL);
+    const profile = row.locator('a[data-object="Person"]');
+    await expect(profile).toHaveText("Maya Chen");
+    await expect(profile).toHaveAttribute("href", PROFILE);
+    const unknown = row.locator('a[data-object="external"]');
+    await expect(unknown).toHaveText("Slack list item", { timeout: 20_000 });
+    await expect(unknown).toHaveAttribute(
+      "href",
+      "https://autumn.slack.com/lists/T0AUTUMN/F0ARCHIVED?record_id=Rec0GONE"
+    );
+    await page.screenshot({
+      path: info.outputPath(`slack-links-${theme}.png`),
+    });
+    await lists.first().click();
+    await expect(page).toHaveURL(LIST_PANEL);
+  });
+}

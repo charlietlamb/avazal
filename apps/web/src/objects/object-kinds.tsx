@@ -13,7 +13,11 @@ import {
   FileTextIcon,
   HashIcon,
   type Icon,
+  ListChecksIcon,
   LockSimpleIcon,
+  NoteIcon,
+  PaperclipIcon,
+  UserIcon,
 } from "@phosphor-icons/react";
 import { localDateFromKey } from "@/calendar/calendar-layout";
 import { displaySubject } from "@/mail/thread-row-text";
@@ -74,6 +78,24 @@ const OBJECT_KINDS: { readonly [T in Tag]: ObjectKind<T> } = {
     label: ({ title }) => title,
     detail: ({ message }) => (message === null ? null : "Message"),
   },
+  List: {
+    noun: "List",
+    icon: () => ListChecksIcon,
+    label: ({ title }) => title,
+    detail: ({ item }) => (item === null ? null : "Item"),
+  },
+  File: {
+    noun: "File",
+    icon: ({ kind }) => (kind === "canvas" ? NoteIcon : PaperclipIcon),
+    label: ({ title }) => title,
+    detail: () => null,
+  },
+  Person: {
+    noun: "Person",
+    icon: () => UserIcon,
+    label: ({ title }) => title,
+    detail: () => null,
+  },
 };
 
 export const objectKind = <T extends Tag>(summary: SummaryOf<T>) =>
@@ -84,6 +106,8 @@ const PROVIDER_NOUNS: { readonly [T in ObjectRef["_tag"]]: string } = {
   MailThread: "Gmail thread",
   CalendarEvent: "Google Calendar event",
   ChatRef: "Slack conversation",
+  ChatList: "Slack list",
+  ChatMember: "Slack profile",
   RemoteFile: "Google Drive file",
   Avazal: "Avazal link",
 };
@@ -91,6 +115,9 @@ const PROVIDER_NOUNS: { readonly [T in ObjectRef["_tag"]]: string } = {
 export const providerNoun = (ref: ObjectRef) => {
   if (ref._tag === "ChatRef" && ref.message !== null) {
     return "Slack message";
+  }
+  if (ref._tag === "ChatList" && ref.item !== null) {
+    return "Slack list item";
   }
   if (ref._tag === "RemoteFile") {
     return ref.provider === "slack" ? "Slack canvas" : "Google Drive file";

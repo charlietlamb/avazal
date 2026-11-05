@@ -14,7 +14,10 @@ import {
   say,
   t,
 } from "@avazal/chat-fixtures/chat-board-builders";
-import { launchTracker } from "@avazal/chat-fixtures/chat-board-surfaces";
+import {
+  launchTracker,
+  PILOT_PLAN_FILE,
+} from "@avazal/chat-fixtures/chat-board-surfaces";
 import {
   AUTUMN_BILLING,
   CALL_NOTES_FILE,
@@ -190,6 +193,26 @@ const crossLinks: RichText = paragraph(
     _tag: "Link",
     url: FIXTURE_LINKED_EVENT,
   }
+);
+
+export const FIXTURE_SLACK_LIST = `https://autumn.slack.com/lists/T0AUTUMN/${launchTracker.fileId}`;
+export const FIXTURE_SLACK_LIST_ITEM = `${FIXTURE_SLACK_LIST}?record_id=${launchTracker.tasks[1]?.id ?? "Rec0"}`;
+export const FIXTURE_SLACK_CANVAS = `https://app.slack.com/docs/T0AUTUMN/${PILOT_PLAN_FILE.id}`;
+export const FIXTURE_SLACK_PROFILE = "https://autumn.slack.com/team/U0MAYA";
+const FIXTURE_SLACK_UNKNOWN_LIST =
+  "https://autumn.slack.com/lists/T0AUTUMN/F0ARCHIVED?record_id=Rec0GONE";
+
+const slackSurfaces: RichText = paragraph(
+  t("Tracking it in "),
+  { _tag: "Link", url: FIXTURE_SLACK_LIST },
+  t(", this one is "),
+  { _tag: "Link", url: FIXTURE_SLACK_LIST_ITEM },
+  t(", plan in "),
+  { _tag: "Link", url: FIXTURE_SLACK_CANVAS },
+  t(", ask "),
+  { _tag: "Link", url: FIXTURE_SLACK_PROFILE },
+  t(", old board "),
+  { _tag: "Link", url: FIXTURE_SLACK_UNKNOWN_LIST }
 );
 
 const SNIPPET = [
@@ -415,6 +438,7 @@ export const messageTypesConversation = (
     say(at(96), by("U0MAYA"), quoteAndLists),
     say(at(90), by("U0CHARLIE"), dateAndColour(clock.daysAgo(-1, -45))),
     say(at(88), by("U0CHARLIE"), crossLinks),
+    say(at(87), by("U0PRIYA"), slackSurfaces),
     inThread(
       say(
         at(86),

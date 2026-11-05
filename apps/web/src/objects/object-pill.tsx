@@ -1,5 +1,8 @@
 import type { ObjectRef } from "@avazal/schema/refs/object-ref";
-import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import {
+  isPaneSummary,
+  type ObjectSummary,
+} from "@avazal/schema/refs/object-summary";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { Pill } from "@avazal/ui/components/pill";
 import {
@@ -17,7 +20,7 @@ import { browserTimeZone } from "@/lib/browser-time-zone";
 import { objectKind, providerNoun } from "@/objects/object-kinds";
 import { withPane } from "@/objects/object-pane-search";
 import { refQuery } from "@/objects/ref-queries";
-import { conversationSearchOf } from "@/objects/use-open-object-link";
+import { chatSearchOf } from "@/objects/use-open-object-link";
 
 const PILL = pillClass({ variant: "inline" }, "max-w-[min(100%,20rem)]");
 
@@ -53,17 +56,32 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
       label={kind.label(summary)}
     />
   );
-  if (summary._tag === "Conversation") {
+  const search = chatSearchOf(summary);
+  if (search !== null) {
     return (
       <Link
         className={PILL}
         data-object={summary._tag}
-        search={conversationSearchOf(summary)}
+        search={search}
         title={kind.label(summary)}
         to="/chat"
       >
         {body}
       </Link>
+    );
+  }
+  if (!isPaneSummary(summary)) {
+    return (
+      <a
+        className={cn(PILL, "group/source")}
+        data-object={summary._tag}
+        href={summary.url}
+        rel="noreferrer"
+        target="_blank"
+        title={kind.label(summary)}
+      >
+        {body}
+      </a>
     );
   }
   return (
@@ -90,6 +108,8 @@ function ResolvedPill({ summary }: { readonly summary: ObjectSummary }) {
 
 const providerIcon = (ref: ObjectRef) =>
   ref._tag === "ChatRef" ||
+  ref._tag === "ChatList" ||
+  ref._tag === "ChatMember" ||
   (ref._tag === "RemoteFile" && ref.provider === "slack") ? (
     <Pill.Icon render={<ProviderMark provider="slack" />} />
   ) : null;

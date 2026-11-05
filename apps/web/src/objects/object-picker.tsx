@@ -1,4 +1,7 @@
-import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import {
+  isPaneSummary,
+  type PaneSummary,
+} from "@avazal/schema/refs/object-summary";
 import { SuggestionMenu } from "@avazal/ui/components/suggestion-menu";
 import {
   type ComponentProps,
@@ -19,7 +22,7 @@ type Anchor = ComponentProps<typeof SuggestionMenu.Positioner>["anchor"];
 export interface PickedObject {
   readonly label: string;
   readonly match: TriggerMatch;
-  readonly summary: ObjectSummary;
+  readonly summary: PaneSummary;
 }
 
 export const plainObjectText = ({ label, summary }: PickedObject) =>
@@ -38,7 +41,7 @@ export function useObjectPicker({
     match?.query ?? null,
     PICKER_LIMIT,
     match !== null
-  ).filter((summary) => summary._tag !== "Conversation");
+  ).filter(isPaneSummary);
 
   const track = useCallback((textBeforeCaret: string | null) => {
     const next = textBeforeCaret === null ? null : findTrigger(textBeforeCaret);
@@ -59,7 +62,7 @@ export function useObjectPicker({
     return () => document.removeEventListener("focusin", closeOutside);
   }, [container, match]);
 
-  const choose = (summary: ObjectSummary) => {
+  const choose = (summary: PaneSummary) => {
     if (match !== null) {
       onPick({ label: objectKind(summary).label(summary), match, summary });
     }

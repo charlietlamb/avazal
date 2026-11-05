@@ -3,6 +3,7 @@ import { slackConversationUrl, slackFileUrl } from "./refs/parsers/slack";
 import { parseSlackLink } from "./slack-link";
 
 const FILE = /^\/(docs|lists)\/(T[A-Z0-9]+)\/(F[A-Z0-9]+)/;
+const SLACK_HOST = /^(?:[a-z0-9-]+\.)?(?:enterprise\.)?slack\.com$/;
 
 const app = (route: string, params: Record<string, string | null>) => {
   const query = new URLSearchParams();
@@ -73,7 +74,7 @@ export const slackLinkOut = (
 
 const fileTarget = (url: URL) => {
   const [, kind, team, fileId] = FILE.exec(url.pathname) ?? [];
-  if (url.hostname !== "app.slack.com" || !(team && fileId)) {
+  if (!(SLACK_HOST.test(url.hostname) && team && fileId)) {
     return null;
   }
   return slackLinkOut(team, {

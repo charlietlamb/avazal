@@ -1,3 +1,4 @@
+import { isPaneSummary } from "@avazal/schema/refs/object-summary";
 import { useNavigate } from "@tanstack/react-router";
 import {
   useCommandMenuQuery,
@@ -33,7 +34,7 @@ export function useObjectPlacesSource() {
         shown: "searching",
         items: found.flatMap((summary) => {
           if (
-            summary._tag === "Conversation" ||
+            !isPaneSummary(summary) ||
             summary._tag === "Document" ||
             listed.has(summary.id)
           ) {

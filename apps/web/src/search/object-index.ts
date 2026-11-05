@@ -5,7 +5,7 @@ import type { ThreadRow } from "@avazal/schema/mail-ai";
 import {
   CalendarEventId,
   MailThreadId,
-  type ObjectSummary,
+  type SearchSummary,
 } from "@avazal/schema/refs/object-summary";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import {
@@ -20,12 +20,12 @@ import { documentsQuery } from "@/documents/documents-queries";
 import { createListeners } from "@/lib/external-store";
 import { INBOX_KEY } from "@/mail/mail-queries";
 
-type Summarize = (data: unknown) => readonly ObjectSummary[];
+type Summarize = (data: unknown) => readonly SearchSummary[];
 
 const isThreadId = Schema.is(MailThreadId);
 const isEventId = Schema.is(CalendarEventId);
 
-const threadSummary = (row: ThreadRow): readonly ObjectSummary[] =>
+const threadSummary = (row: ThreadRow): readonly SearchSummary[] =>
   isThreadId(row.id)
     ? [
         {
@@ -38,7 +38,7 @@ const threadSummary = (row: ThreadRow): readonly ObjectSummary[] =>
       ]
     : [];
 
-const eventSummary = (event: CalendarEventView): readonly ObjectSummary[] =>
+const eventSummary = (event: CalendarEventView): readonly SearchSummary[] =>
   isEventId(event.id)
     ? [
         {
@@ -52,7 +52,7 @@ const eventSummary = (event: CalendarEventView): readonly ObjectSummary[] =>
       ]
     : [];
 
-const fileSummary = (node: FileNode): readonly ObjectSummary[] =>
+const fileSummary = (node: FileNode): readonly SearchSummary[] =>
   node.kind === "file"
     ? [
         {
@@ -81,18 +81,18 @@ const summarizerFor = (key: QueryKey) =>
   SOURCES.find(([prefix]) => partialMatchKey(key, prefix))?.[1];
 
 export interface ObjectIndex {
-  readonly objects: () => readonly ObjectSummary[];
+  readonly objects: () => readonly SearchSummary[];
   readonly subscribe: (listener: () => void) => () => void;
 }
 
 export const makeObjectIndex = (cache: QueryCache): ObjectIndex => {
   const seen = new Map<string, unknown>();
-  const byQuery = new Map<string, readonly ObjectSummary[]>();
+  const byQuery = new Map<string, readonly SearchSummary[]>();
   const { notify, subscribe } = createListeners();
-  let objects: readonly ObjectSummary[] = [];
+  let objects: readonly SearchSummary[] = [];
 
   const rebuild = () => {
-    const byId = new Map<string, ObjectSummary>();
+    const byId = new Map<string, SearchSummary>();
     for (const summaries of byQuery.values()) {
       for (const summary of summaries) {
         byId.set(summary.id, summary);

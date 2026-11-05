@@ -4,7 +4,12 @@ import { parseRef } from "./parse-ref";
 import { objectUrl } from "./parsers/avazal";
 import { gmailMessageUrl } from "./parsers/gmail";
 import { googleEventUrl } from "./parsers/google-calendar";
-import { slackConversationUrl, slackFileUrl } from "./parsers/slack";
+import {
+  slackConversationUrl,
+  slackFileUrl,
+  slackListUrl,
+  slackMemberUrl,
+} from "./parsers/slack";
 
 describe("Gmail", () => {
   test("reads the Message-ID from an rfc822 search link and restores its brackets", () => {
@@ -101,6 +106,82 @@ describe("Slack", () => {
     expect(
       parseRef("https://acme.slack.com/files/U1/F0CD34/notes.pdf")
     ).toMatchObject({ fileId: "F0CD34" });
+  });
+  test("reads lists and list items from app and workspace hosts", () => {
+    expect(
+      parseRef(
+        "https://autumnpricing.slack.com/lists/T07NPTDCQ/F09ABCDEF12?view=V1"
+      )
+    ).toEqual({ _tag: "ChatList", fileId: "F09ABCDEF12", item: null });
+    expect(parseRef(slackListUrl("T1", "F0LIST", "Rec0ITEM"))).toEqual({
+      _tag: "ChatList",
+      fileId: "F0LIST",
+      item: "Rec0ITEM",
+    });
+    expect(
+      parseRef(
+        "https://acme.enterprise.slack.com/lists/T1/F0LIST?record_id=Rec1"
+      )
+    ).toMatchObject({ item: "Rec1" });
+    expect(
+      parseRef("https://app.slack.com/lists/T1/F0LIST?record_id=bogus")
+    ).toMatchObject({ item: null });
+  });
+  test("reads profiles, huddles, client threads and app deep links", () => {
+    expect(parseRef("https://acme.slack.com/team/U0ALICE")).toEqual({
+      _tag: "ChatMember",
+      member: "U0ALICE",
+    });
+    expect(parseRef("https://app.slack.com/team/T1/W0BOB/")).toEqual({
+      _tag: "ChatMember",
+      member: "W0BOB",
+    });
+    expect(parseRef(slackMemberUrl("T1", "U0ALICE"))).toEqual({
+      _tag: "ChatMember",
+      member: "U0ALICE",
+    });
+    expect(parseRef("https://app.slack.com/huddle/T1/C0ROOM")).toMatchObject({
+      _tag: "ChatRef",
+      conversation: "C0ROOM",
+      message: null,
+    });
+    expect(
+      parseRef(
+        "https://app.slack.com/client/T1/C0ROOM/thread/C0ROOM-1720000000.123456"
+      )
+    ).toEqual({
+      _tag: "ChatRef",
+      conversation: "C0ROOM",
+      message: "1720000000.123456",
+      thread: "1720000000.123456",
+    });
+    expect(
+      parseRef("slack://channel?team=T1&id=C0ROOM&message=1720000000.123456")
+    ).toMatchObject({ conversation: "C0ROOM", message: "1720000000.123456" });
+    expect(parseRef("slack://file?team=T1&id=F0DOC")).toEqual({
+      _tag: "RemoteFile",
+      provider: "slack",
+      fileId: "F0DOC",
+    });
+    expect(parseRef("slack://list?team=T1&id=F0LIST")).toEqual({
+      _tag: "ChatList",
+      fileId: "F0LIST",
+      item: null,
+    });
+  });
+  test("ignores unsupported Slack pages and lookalikes", () => {
+    for (const url of [
+      "https://app.slack.com/lists/T1/notafile",
+      "https://acme.slack.com/team/T1",
+      "https://slack.com.evil.test/lists/T1/F0LIST",
+      "http://acme.slack.com/lists/T1/F0LIST",
+      "https://user@acme.slack.com/lists/T1/F0LIST",
+      "https://api.slack.com/methods",
+      "slack://open?team=T1",
+      "slack://user?team=T1",
+    ]) {
+      expect(parseRef(url)).toBeNull();
+    }
   });
 });
 

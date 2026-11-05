@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { InboxPage } from "@avazal/schema/mail";
-import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
+import type {
+  ObjectSummary,
+  SearchSummary,
+} from "@avazal/schema/refs/object-summary";
 import { QueryClient } from "@tanstack/react-query";
 import { calendarEventsQuery } from "@/calendar/calendar-queries";
 import { documentsQuery } from "@/documents/documents-queries";
@@ -76,7 +79,7 @@ describe("object index", () => {
 });
 
 describe("mergeFound", () => {
-  const summary = (id: string, title: string): ObjectSummary => ({
+  const summary = (id: string, title: string): SearchSummary => ({
     _tag: "MailThread",
     id: `mthr_${id}`,
     title,
