@@ -1,7 +1,8 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
 import { Button } from "@avazal/ui/components/button";
 import { useNavigate } from "@tanstack/react-router";
-import { type ChatSearchInput, validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
+import type { ChatSearchInput } from "@/chat/chat-view";
 import { useStore } from "@/lib/external-store";
 import { todoReturn } from "@/tasks/todo-places";
 

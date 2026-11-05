@@ -1,6 +1,7 @@
 import type { Task, TaskRef } from "@avazal/schema/tasks";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type ChatSearchInput, validateChatSearch } from "@/chat/chat-view";
+import { validateChatSearch } from "@/chat/chat-search";
+import type { ChatSearchInput } from "@/chat/chat-view";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { showTodoToast } from "@/components/tasks/todo-toast";

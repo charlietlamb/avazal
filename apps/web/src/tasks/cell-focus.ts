@@ -6,6 +6,13 @@ export const cellKey = (itemId: ExternalId | string, fieldId: string) =>
 const cellAt = (key: string) =>
   document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key)}"]`);
 
+/* Cells already on screen take focus at once so fast key presses chain; new ones wait a frame to render. */
 export const focusCell = (itemId: ExternalId | string, fieldId: string) => {
-  requestAnimationFrame(() => cellAt(cellKey(itemId, fieldId))?.focus());
+  const key = cellKey(itemId, fieldId);
+  const cell = cellAt(key);
+  if (cell === null) {
+    requestAnimationFrame(() => cellAt(key)?.focus());
+  } else {
+    cell.focus();
+  }
 };
