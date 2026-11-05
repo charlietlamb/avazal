@@ -39,25 +39,36 @@ const DAY = /^\d{4}-\d{2}-\d{2}/;
 const PRIORITY = /priority/i;
 const RATING_MAX = 5;
 
-const strings = (value: unknown): readonly string[] => {
-  if (typeof value === "string") {
-    return value === "" ? [] : [value];
-  }
-  return Array.isArray(value)
-    ? value.filter((entry): entry is string => typeof entry === "string")
-    : [];
-};
+const StringOrList = Schema.Union(Schema.String, Schema.Array(Schema.Unknown));
+const NumberOrList = Schema.Union(Schema.Number, Schema.Array(Schema.Unknown));
+const ListRecordValue = Schema.Record({
+  key: Schema.String,
+  value: Schema.Unknown,
+});
+
+const decodeStringOrList = Schema.decodeUnknownOption(StringOrList);
+const decodeNumberOrList = Schema.decodeUnknownOption(NumberOrList);
+const isString = Schema.is(Schema.String);
+const isFiniteNumber = Schema.is(Schema.Finite);
+
+const strings = (value: unknown): readonly string[] =>
+  Option.match(decodeStringOrList(value), {
+    onNone: () => [],
+    onSome: (decoded) =>
+      isString(decoded)
+        ? [decoded].filter((entry) => entry !== "")
+        : decoded.filter(isString),
+  });
 
 const numbers = (value: unknown): readonly number[] =>
-  (Array.isArray(value) ? value : [value]).filter(
-    (entry): entry is number =>
-      typeof entry === "number" && Number.isFinite(entry)
-  );
+  Option.match(decodeNumberOrList(value), {
+    onNone: () => [],
+    onSome: (decoded) =>
+      (isFiniteNumber(decoded) ? [decoded] : decoded).filter(isFiniteNumber),
+  });
 
 const record = (value: unknown): Readonly<Record<string, unknown>> | null =>
-  typeof value === "object" && value !== null
-    ? (value as Readonly<Record<string, unknown>>)
-    : null;
+  Option.getOrNull(Schema.decodeUnknownOption(ListRecordValue)(value));
 
 const orEmpty = <A>(
   values: readonly A[],
