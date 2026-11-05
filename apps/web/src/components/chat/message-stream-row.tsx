@@ -31,6 +31,9 @@ const sameItem = (before: StreamItem, after: StreamItem) => {
       )
     );
   }
+  if (before.kind === "new" && after.kind === "new") {
+    return before.read === after.read;
+  }
   if (before.kind === "day" && after.kind === "day") {
     return before.label === after.label;
   }
@@ -60,8 +63,23 @@ export const MessageStreamRow = memo(function MessageStreamRow({
         </Divider>
       );
     case "new":
-      return (
-        <Divider data-new-line="" variant="strong">
+      return item.read ? (
+        <Divider
+          aria-hidden
+          className="opacity-0 transition-opacity duration-300"
+          data-read-line=""
+          variant="strong"
+        >
+          <Divider.Rule />
+          <Divider.Label>New</Divider.Label>
+          <Divider.Rule />
+        </Divider>
+      ) : (
+        <Divider
+          className="transition-opacity duration-300"
+          data-new-line=""
+          variant="strong"
+        >
           <Divider.Rule />
           <Divider.Label>New</Divider.Label>
           <Divider.Rule />

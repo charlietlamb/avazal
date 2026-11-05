@@ -164,6 +164,6 @@ test("unread actions stay separate from message actions with a profile open", as
   ).toBe(0);
   await page.screenshot({ path: test.info().outputPath("unread-profile.png") });
   await unread.click();
-  await expect(unread).toHaveCount(0);
+  await expect(unread).toBeHidden();
   await expect(page.locator("[data-new-line]")).toBeInViewport();
 });

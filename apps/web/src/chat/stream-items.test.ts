@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { dropNewLine, streamItems } from "@/chat/stream-items";
+import {
+  dropNewLine,
+  keepReadLine,
+  newLineKey,
+  streamItems,
+} from "@/chat/stream-items";
 
 const conversationId = ConversationId.make("chcv_design");
 const me = ExternalId.make("U0ME");
@@ -108,5 +113,40 @@ describe("streamItems", () => {
     expect(dropNewLine(unread)).toEqual(
       streamItems(messages, null, me, now, "UTC")
     );
+  });
+});
+
+describe("keepReadLine", () => {
+  const messages = [
+    message("1", "2026-10-25T09:00:00Z", "U0MAYA"),
+    message("2", "2026-10-25T09:01:00Z", "U0MAYA"),
+  ];
+  const now = new Date("2026-10-25T12:00:00Z");
+  const unread = streamItems(
+    messages,
+    {
+      conversationId,
+      messageId: ExternalId.make("1"),
+      at: new Date("2026-10-25T09:00:00Z"),
+    },
+    me,
+    now,
+    "UTC"
+  );
+  const read = streamItems(messages, null, me, now, "UTC");
+
+  test("puts a read line back where the New line was, with the message under it ungrouped", () => {
+    const before = newLineKey(unread);
+    expect(before).not.toBeNull();
+    expect(keepReadLine(read, before ?? "")).toEqual(
+      unread.map((item) =>
+        item.kind === "new" ? { ...item, read: true } : item
+      )
+    );
+  });
+
+  test("leaves the items alone when a New line is already there or the message is gone", () => {
+    expect(keepReadLine(unread, "2")).toBe(unread);
+    expect(keepReadLine(read, "missing")).toBe(read);
   });
 });

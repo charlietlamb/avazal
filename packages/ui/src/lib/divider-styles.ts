@@ -8,8 +8,8 @@ export const DIVIDER_VARIANT = {
   },
   strong: {
     row: "h-6",
-    label: "font-semibold text-brand-text",
-    rule: "bg-brand-text",
+    label: "font-semibold text-primary",
+    rule: "bg-primary",
   },
 } as const;
 

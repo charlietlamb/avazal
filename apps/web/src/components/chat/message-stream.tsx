@@ -16,6 +16,8 @@ import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { MessageLoading } from "@/components/chat/message-loading";
 import { MessageStreamRow } from "@/components/chat/message-stream-row";
 import { useAutoRead } from "@/components/chat/use-auto-read";
+import { useKeptJump } from "@/components/chat/use-kept-jump";
+import { useReadLine } from "@/components/chat/use-read-line";
 import { useStickToBottom } from "@/components/chat/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 import { useUnreadLine } from "@/components/chat/use-unread-line";
@@ -84,11 +86,14 @@ export function MessageStream({
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
-  const items = useWatchedArrivals({
-    atBottom,
+  const items = useReadLine({
     conversationId: conversation.id,
-    items: arrived,
-    loading,
+    items: useWatchedArrivals({
+      atBottom,
+      conversationId: conversation.id,
+      items: arrived,
+      loading,
+    }),
   });
   const stream = useStreamVirtualizer({
     anchorTo: "end",
@@ -113,6 +118,7 @@ export function MessageStream({
     items,
     virtualizer: stream.virtualizer,
   });
+  const jump = useKeptJump(conversation.id, line.jumpable);
   useAutoRead({
     conversationId: conversation.id,
     cursor: autoRead.cursor,
@@ -150,12 +156,13 @@ export function MessageStream({
   }, [backfilling]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {line.jumpable === null ? null : (
+      {jump === null ? null : (
         <JumpToUnread
-          count={line.jumpable.count}
+          count={jump.count}
+          hidden={line.jumpable === null}
           onJump={line.jump}
           onMarkRead={line.markRead}
-          since={line.jumpable.since}
+          since={jump.since}
         />
       )}
       <div

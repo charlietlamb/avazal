@@ -9,18 +9,26 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand-key";
 
 export function JumpToUnread({
   count,
+  hidden,
   onJump,
   onMarkRead,
   since,
 }: {
   readonly count: number;
+  readonly hidden: boolean;
   readonly onJump: () => void;
   readonly onMarkRead: () => void;
   readonly since: Date;
 }) {
   const { now } = useChatDirectory();
   return (
-    <div className="@container/unread flex shrink-0 justify-center px-3 py-2">
+    <div
+      className={cn(
+        "@container/unread flex shrink-0 justify-center px-3 py-2 transition-[opacity,visibility] duration-300",
+        hidden && "invisible opacity-0"
+      )}
+      inert={hidden}
+    >
       <div className="pointer-events-auto flex h-8 items-center gap-0.5 rounded-full bg-brand pr-1 pl-3 text-primary-foreground shadow-floating ring-1 ring-brand-key ring-inset">
         <button
           className={cn(
