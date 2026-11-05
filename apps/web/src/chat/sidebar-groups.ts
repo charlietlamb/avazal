@@ -1,18 +1,24 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-api";
-import type { SidebarShow } from "@avazal/schema/chat-saved";
+import type { SidebarFilter } from "@avazal/schema/chat-saved";
 import {
   missingDefaults,
   SHOWN_SECTION_TYPES,
   type SidebarSection,
   type SidebarSectionType,
 } from "@avazal/schema/chat-sidebar-sections";
+import {
+  SLACK_ACTIVE_WINDOW_MS,
+  type SlackSidebarFilter,
+  type SlackSidebarPrefs,
+} from "@avazal/schema/chat-slack-sidebar";
 import { isDirect } from "@/chat/chat-directory";
 
 export interface SidebarOptions {
   readonly hideMuted: boolean;
   readonly now: number;
-  readonly show: SidebarShow;
+  readonly show: SidebarFilter;
+  readonly slack: SlackSidebarPrefs | null;
   readonly sort: "alphabetical" | "recent";
   readonly title: (conversation: Conversation) => string;
 }
@@ -28,6 +34,7 @@ const DEFAULT_OPTIONS: SidebarOptions = {
   hideMuted: false,
   now: 0,
   show: "all",
+  slack: null,
   sort: "alphabetical",
   title: (conversation) => conversation.name ?? "",
 };
@@ -57,8 +64,6 @@ const sorter =
       ? latestOf(right) - latestOf(left)
       : title(left.conversation).localeCompare(title(right.conversation));
 
-const ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-
 const visible = (
   row: SidebarRow,
   activeId: string | null,
@@ -72,18 +77,38 @@ const visible = (
 const hasUnread = (row: SidebarRow) =>
   row.mentions > 0 || (row.unread > 0 && !row.muted);
 
-const recentlyActive = (row: SidebarRow, now: number) =>
-  latestOf(row) > now - ACTIVE_WINDOW_MS;
+const activityOf = (row: SidebarRow) =>
+  row.activeAt === undefined ? latestOf(row) : (row.activeAt?.getTime() ?? 0);
 
-const passesShow = (
-  row: SidebarRow,
-  { now, show }: SidebarOptions,
-  pinned: ReadonlySet<string>
-) =>
-  show === "all" ||
-  pinned.has(row.conversation.id) ||
-  hasUnread(row) ||
-  (show === "active" && recentlyActive(row, now));
+const nothingStored = (row: SidebarRow) =>
+  row.conversation.latestMessageAt === null && !row.activeAt;
+
+const recentlyActive = (row: SidebarRow, now: number) =>
+  nothingStored(row) || activityOf(row) > now - SLACK_ACTIVE_WINDOW_MS;
+
+const SLACK_DEFAULT: SlackSidebarPrefs = { filter: "active", hideMuted: false };
+
+const effectiveFilter = ({
+  hideMuted,
+  show,
+  slack,
+}: SidebarOptions): SlackSidebarPrefs => {
+  if (show !== "slack") {
+    return { filter: show, hideMuted };
+  }
+  const prefs = slack ?? SLACK_DEFAULT;
+  return { filter: prefs.filter, hideMuted: hideMuted || prefs.hideMuted };
+};
+
+const KEEPS: Record<
+  SlackSidebarFilter,
+  (row: SidebarRow, now: number) => boolean
+> = {
+  all: () => true,
+  active: (row, now) => hasUnread(row) || recentlyActive(row, now),
+  unreads: hasUnread,
+  mentions: hasUnread,
+};
 
 const starredIn = (sections: readonly SidebarSection[]) =>
   new Set<string>(
@@ -154,12 +179,14 @@ export const sidebarGroups = (
   if (activeId !== null) {
     pinned.add(activeId);
   }
+  const { filter, hideMuted } = effectiveFilter(options);
+  const keeps = KEEPS[filter];
   const placed = placeRows(
     shown,
     rows.filter(
       (row) =>
-        visible(row, activeId, options.hideMuted) &&
-        passesShow(row, options, pinned)
+        visible(row, activeId, hideMuted) &&
+        (pinned.has(row.conversation.id) || keeps(row, options.now))
     )
   );
   const order = sorter(options);

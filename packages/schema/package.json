@@ -50,6 +50,7 @@
     "./chat-saved": "./src/chat-saved.ts",
     "./chat-sidebar-edits": "./src/chat-sidebar-edits.ts",
     "./chat-sidebar-sections": "./src/chat-sidebar-sections.ts",
+    "./chat-slack-sidebar": "./src/chat-slack-sidebar.ts",
     "./chat-surfaces": "./src/chat-surfaces.ts",
     "./provider-link": "./src/provider-link.ts",
     "./chat-surfaces-api": "./src/chat-surfaces-api.ts",

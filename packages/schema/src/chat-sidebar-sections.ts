@@ -1,5 +1,9 @@
 import { Schema } from "effect";
 import { ConversationId, ExternalId } from "./chat-ids";
+import {
+  SlackConversationActivity,
+  SlackSidebarPrefs,
+} from "./chat-slack-sidebar";
 
 export const SidebarSectionType = Schema.Literal(
   "stars",
@@ -86,6 +90,12 @@ export const SlackSidebarSnapshot = Schema.Struct({
           0
         ) <= SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS ||
         `Expected at most ${SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS} conversations across all sections`
+    )
+  ),
+  prefs: Schema.optional(SlackSidebarPrefs),
+  activity: Schema.optional(
+    Schema.Array(SlackConversationActivity).pipe(
+      Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)
     )
   ),
 });

@@ -78,7 +78,8 @@ import {
 } from "./rows";
 import { ChatConversations, ChatWorkspaces } from "./sealed-tables";
 import { sidebarSectionsOf } from "./sidebar-sections";
-import { mentionedIn, unreadOf } from "./sidebar-unread";
+import { laterOf, slackSidebarOf } from "./sidebar-slack";
+import { activeAtOf, mentionedIn, unreadOf } from "./sidebar-unread";
 import { syncProgress } from "./sync-progress";
 import { tracedQuery } from "./traced-query";
 import {
@@ -275,6 +276,7 @@ export const ChatReadsLive = Layer.effect(
                   closed: chatMembership.closed,
                   unread: unreadOf(viewer),
                   mentioned: unreadOf(viewer, mentionedIn(targets)),
+                  activeAt: activeAtOf(viewer),
                 })
                 .from(chatMembership)
                 .innerJoin(
@@ -317,8 +319,10 @@ export const ChatReadsLive = Layer.effect(
               ),
               ...[...groupMembers.values()].flat(),
             ]);
+            const slack = yield* slackSidebarOf(db, sealed, viewer.accountId);
             return Option.some<SidebarPage>({
               workspace: workspaceFromRow(workspace),
+              slackSidebar: slack.prefs,
               rows: opened.flatMap(({ membership }, index) => {
                 const conversation = conversations[index];
                 if (conversation === undefined) {
@@ -334,6 +338,10 @@ export const ChatReadsLive = Layer.effect(
                     muted: membership.muted,
                     closed: membership.closed,
                     groupMemberIds: groupMembers.get(conversation.id),
+                    activeAt: laterOf(
+                      membership.activeAt,
+                      slack.latestAt(conversation.externalId)
+                    ),
                   },
                 ];
               }),

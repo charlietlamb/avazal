@@ -3,13 +3,13 @@ import { ChatSidebarStore } from "@avazal/chat/chat-sidebar-store";
 import { Rejected } from "@avazal/chat/errors";
 import { type SidebarSeedPlan, seedPlan } from "@avazal/chat/sidebar-seed";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
-import type {
-  SidebarImported,
-  SlackSidebarSection,
+import {
+  type SidebarImported,
+  type SlackSidebarSection,
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat-sidebar-sections";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { knownIn, snapshotScopeIn } from "./snapshot-scope";
 import { WriteContext, type WriteError } from "./write-context";
 
@@ -29,6 +29,8 @@ export class ChatSidebarImport extends Context.Tag(
     ) => Effect.Effect<SidebarImported, WriteError>;
   }
 >() {}
+
+const sameSnapshot = Schema.equivalence(SlackSidebarSnapshot);
 
 const idsOf = (sections: readonly SlackSidebarSection[]) =>
   sections.flatMap((section) => section.conversationIds);
@@ -67,7 +69,7 @@ export const ChatSidebarImportLive = Layer.effect(
       const stored = yield* store.snapshot(owner.accountId);
       const changed = Option.match(stored, {
         onNone: () => true,
-        onSome: (previous) => previous.lastUpdated !== snapshot.lastUpdated,
+        onSome: (previous) => !sameSnapshot(previous, snapshot),
       });
       if (changed) {
         yield* store.storeSnapshot(owner, snapshot);

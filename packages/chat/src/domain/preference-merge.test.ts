@@ -18,6 +18,7 @@ const DEFAULTS: ChatPreferences = {
   dmAvatars: true,
   hideMuted: false,
   sidebarShow: "all",
+  sidebarFilter: "slack",
 };
 
 describe("resolvePreferences", () => {
@@ -42,5 +43,15 @@ describe("resolvePreferences", () => {
     expect(
       resolvePreferences({ density: "huge", dmsTab: true }, { hideMuted: true })
     ).toEqual({ ...DEFAULTS, hideMuted: true });
+  });
+
+  test("the sidebar follows Slack unless an earlier explicit filter was saved", () => {
+    expect(
+      [
+        { sidebarShow: "all" },
+        { sidebarShow: "unreads" },
+        { sidebarShow: "active", sidebarFilter: "all" },
+      ].map((stored) => resolvePreferences(stored).sidebarFilter)
+    ).toEqual(["slack", "unreads", "all"]);
   });
 });

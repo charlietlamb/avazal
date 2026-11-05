@@ -5,6 +5,7 @@ import {
 import { Duration, Effect, Option, Schema } from "effect";
 import { ImportApi } from "./import-api";
 import { collectPages } from "./slack-pages";
+import { sidebarFilter } from "./slack-sidebar-filter";
 import { snapshotTask } from "./snapshot-sync";
 import { SlackWeb } from "./web-api";
 
@@ -123,6 +124,7 @@ const channelSections = (teamId: string) =>
     return {
       lastUpdated: Math.max(0, Math.floor(list.last_updated ?? 0)),
       sections,
+      ...(yield* sidebarFilter(teamId)),
     };
   }).pipe(Effect.withSpan("SlackChannelSections.read"));
 

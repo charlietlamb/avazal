@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { type Desktop, launchDesktop, signInDesktop } from "../desktop";
+import {
+  connectSlack,
+  importEveryChannel,
+  refreshImport,
+  SLACK_TIMEOUT_MS,
+} from "../real-slack/connect-workspace";
 import { openSlackLive } from "../real-slack/slack-live-client";
 import {
   loadSlackStateIntoElectron,
@@ -7,23 +13,13 @@ import {
   type SlackState,
 } from "../real-slack/slack-state";
 
-const TEAM_ID = process.env.SLACK_TEST_TEAM ?? "T0CB9435L4X";
 const CHANNEL_ID = process.env.SLACK_PARITY_CHANNEL ?? "C0CBU6N0XKK";
 const CHANNEL_NAME = "parity";
-const SLACK_TIMEOUT_MS = 120_000;
 const OPEN_ATTEMPT_MS = 10_000;
 const RUN = `e2e-${Date.now().toString(36)}`;
 const TYPING = /is typing…$/;
 const TYPING_EVERY_MS = 3000;
 const TYPING_TIMEOUT_MS = 60_000;
-
-interface WorkspaceConnection {
-  readonly workspace: {
-    readonly id: string;
-    readonly provider: string;
-    readonly externalId: string;
-  };
-}
 
 interface SidebarRow {
   readonly conversation: { readonly id: string; readonly externalId: string };
@@ -65,17 +61,6 @@ const jimBob = async (method: string, params: Record<string, string>) => {
   return body as unknown as Record<string, unknown>;
 };
 
-const refreshImport = (desktop: Desktop) =>
-  desktop.window.evaluate(() =>
-    (
-      globalThis as unknown as {
-        avazalDesktop: {
-          invoke: (name: string, payload: null) => Promise<unknown>;
-        };
-      }
-    ).avazalDesktop.invoke("refreshSlackImport", null)
-  );
-
 const parityDelete = (state: SlackState, ts: string) =>
   fetch("https://slack.com/api/chat.delete", {
     method: "POST",
@@ -90,17 +75,6 @@ const parityDelete = (state: SlackState, ts: string) =>
     }),
   });
 
-const slackWorkspace = async (desktop: Desktop) =>
-  (
-    (await desktop.window.evaluate(async () =>
-      (await fetch("/v1/chat/workspaces")).json()
-    )) as WorkspaceConnection[]
-  ).find(
-    (connection) =>
-      connection.workspace.provider === "slack" &&
-      connection.workspace.externalId === TEAM_ID
-  )?.workspace.id;
-
 const parityConversation = async (desktop: Desktop, workspaceId: string) =>
   (
     (await desktop.window.evaluate(
@@ -109,60 +83,6 @@ const parityConversation = async (desktop: Desktop, workspaceId: string) =>
     )) as { rows: SidebarRow[] }
   ).rows.find((row) => row.conversation.externalId === CHANNEL_ID)?.conversation
     .id;
-
-const connectSlack = async (
-  desktop: Desktop,
-  browser: import("@playwright/test").Browser,
-  parity: SlackState
-) => {
-  const { window } = desktop;
-  await window.goto("app://avazal/chat");
-  await window
-    .locator("[data-design=chat-sidebar]")
-    .locator("[data-design=workspace-menu-trigger]")
-    .click();
-  await window
-    .getByRole("menuitem", { name: "Connect another workspace" })
-    .click();
-  const linkUrl = await desktop.nextExternalUrl();
-  const context = await browser.newContext({
-    storageState: { cookies: [...parity.cookies], origins: [] },
-    userAgent: parity.userAgent,
-  });
-  try {
-    const page = await context.newPage();
-    try {
-      await page.goto(linkUrl);
-      await page
-        .getByRole("button", { name: "Allow" })
-        .click({ timeout: SLACK_TIMEOUT_MS });
-      await page.waitForURL((url) => !url.hostname.endsWith("slack.com"), {
-        timeout: SLACK_TIMEOUT_MS,
-        waitUntil: "commit",
-      });
-    } catch (error) {
-      await test.info().attach("consent-page", {
-        body: await page.screenshot({ fullPage: true }),
-        contentType: "image/png",
-      });
-      await test.info().attach("consent-url", { body: page.url() });
-      throw error;
-    }
-  } finally {
-    await context.close();
-  }
-  let workspaceId: string | undefined;
-  await expect
-    .poll(
-      async () => {
-        workspaceId = await slackWorkspace(desktop);
-        return workspaceId;
-      },
-      { timeout: SLACK_TIMEOUT_MS }
-    )
-    .toBeDefined();
-  return workspaceId ?? "";
-};
 
 test("@real-slack Avazal and Slack exchange messages in the test workspace", async ({
   browser,
@@ -179,22 +99,8 @@ test("@real-slack Avazal and Slack exchange messages in the test workspace", asy
     const workspaceId = await test.step("connect the workspace", () =>
       connectSlack(desktop, browser, parity));
 
-    await test.step("import every channel", async () => {
-      const status = await window.evaluate(
-        async (id) =>
-          (
-            await fetch(`/v1/chat/workspaces/${id}/import`, {
-              method: "PUT",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ mode: "all" }),
-            })
-          ).status,
-        workspaceId
-      );
-      expect(status).toBe(204);
-    });
-    await test.step("start the desktop Slack import", () =>
-      refreshImport(desktop));
+    await test.step("import every channel", () =>
+      importEveryChannel(desktop, workspaceId));
 
     let conversationId: string | undefined;
     await test.step("sync #parity", () =>

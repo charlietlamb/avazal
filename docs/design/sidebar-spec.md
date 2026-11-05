@@ -124,13 +124,15 @@ Sync percent: `sync.backfilled / sync.conversations` (what `SyncCard` already us
 
 | Board | Reads | Writes |
 |---|---|---|
-| R11–13 rows | `GET /v1/chat/sidebar` → `SidebarPage { workspace, rows[], members[], orgs[] }`; `SidebarRow { conversation, unread, mentions, muted, closed }`; `conversation.kind` (channel, private, dm, group, self), `name`, `shared`, `latestMessageAt`. Nav counts: Activity unread total from the same rows, drafts from `GET /v1/chat/drafts`. Preferences (DMs tab, avatars) from `GET /v1/chat/preferences`. | None. |
+| R11–13 rows | `GET /v1/chat/sidebar` → `SidebarPage { workspace, rows[], members[], orgs[], slackSidebar }`; `SidebarRow { conversation, unread, mentions, muted, closed, activeAt }`; `conversation.kind` (channel, private, dm, group, self), `name`, `shared`, `latestMessageAt`. `unread` and `mentions` skip system messages (joins, leaves) as Slack does. `activeAt` is the latest real message, your own join, or Slack's `client.counts` latest, whichever is newest. `slackSidebar { filter: all \| active \| unreads \| mentions, hideMuted }` comes from the desktop app's `users.prefs.get` snapshot (`PUT …/sidebar-import`). Nav counts: Activity unread total from the same rows, drafts from `GET /v1/chat/drafts`. Preferences (DMs tab, avatars, `sidebarFilter`) from `GET /v1/chat/preferences`. | None. |
 | R14 right-click | Row state above; link from `GET /v1/chat/conversations/:id/link`. | Mark as read `POST /v1/realtime/read`; Leave `POST /v1/chat/conversations/:id/leave` (`chat-channels-api.ts`, action `leave`). Mute is a Slack link-out. |
 | R15 Channels +, Browse, Create | Browse: `GET /v1/chat/workspaces/:ws/conversations` (directory). | Join `POST /v1/chat/conversations/:id/join`; Create `POST /v1/chat/workspaces/:ws/conversations`. |
 | DM company marker (122) | `SidebarPage.orgs[]`: `ChatOrg { name, domain, iconUrl, isHome }`; `Member.orgExternalId`; `conversation.dmMemberId`, `SidebarRow.groupMemberIds`. | None. |
 | R17 connection | `GET /v1/chat/workspaces` (status, `sync.backfilled / sync.conversations`), account status. | Reimport `POST …/workspaces/:ws/reimport`; Disconnect `DEL /v1/chat/accounts/:accountId`; connect starts the Slack OAuth link. |
 
 Gaps: mute (no write API, link-out), which conversation is syncing now (spinner goes on the first unsynced row). `ChatOrg.iconUrl` can be null, so the corner tile falls back to a colour with no letter at 8px. Tooltip domain needs `ChatOrg.domain`, which can be null.
+
+Show in sidebar defaults to "Same as Slack": rows Slack's sidebar filter would hide are left out (Active only: no message in 30 days; Unread messages: read), but unread, starred and open conversations always show, and Slack's "hide muted" adds to Avazal's. Slack's Mentions filter hides plain unreads; Avazal keeps them. Without Slack's preference (older desktop app, web only) the sidebar assumes Slack's default, Active only; a conversation with nothing stored stays. Earlier explicit choices of Active or Unreads carry over. No board yet for the new option.
 
 ## Verification
 

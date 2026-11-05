@@ -48,6 +48,7 @@ export interface FakeSlackOptions {
   }[];
   readonly memberId?: string;
   readonly postOutcomes?: readonly PostOutcome[];
+  readonly prefs?: Readonly<Record<string, unknown>>;
   readonly rateLimitFirst?: number;
   readonly sections?: readonly Readonly<Record<string, unknown>>[];
   readonly signedOut?: boolean;
@@ -172,7 +173,7 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return ok({
           channels: [...channels.values()].map((channel) => ({
             id: channel.id,
-            latest: channel.messages[0],
+            latest: channel.messages[0] ?? "0000000000.000000",
             has_unreads: channel.unread === true,
           })),
         });
@@ -182,6 +183,10 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return history(params);
       case "conversations.replies":
         return replies(params);
+      case "users.prefs.get":
+        return options.prefs === undefined
+          ? slackError("unknown_method")
+          : ok({ prefs: options.prefs });
       case "users.channelSections.list":
         return ok({
           channel_sections: options.sections ?? [],
