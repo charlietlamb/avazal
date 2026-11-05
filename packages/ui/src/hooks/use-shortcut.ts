@@ -1,19 +1,10 @@
 import { useKeymap } from "@avazal/ui/hooks/use-keymap";
-
-const isTyping = (target: EventTarget | null) => {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-};
+import { isTypingIn } from "@avazal/ui/lib/key-chord";
 
 const OVERLAY = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]';
+
+const typingIn = (target: EventTarget | null) =>
+  target instanceof HTMLElement && isTypingIn(target);
 
 const insideOverlay = (target: EventTarget | null) =>
   target instanceof Element && target.closest(OVERLAY) !== null;
@@ -28,30 +19,21 @@ export function useShortcut(
   key: string,
   { meta = false, disabled = false, onTrigger }: UseShortcutOptions
 ) {
+  const token = key.toLowerCase();
   useKeymap(
-    (event) => {
-      const metaPressed = event.metaKey || event.ctrlKey;
-      if (meta !== metaPressed) {
-        return false;
-      }
-      if (!meta && isTyping(event.target)) {
-        return false;
-      }
-      if (!meta && key.length === 1 && insideOverlay(event.target)) {
-        return false;
-      }
-      if (event.key.toLowerCase() !== key.toLowerCase()) {
-        return false;
-      }
-      onTrigger();
-      return true;
+    {
+      [meta ? `mod+${token}` : token]: () => {
+        onTrigger();
+        return true;
+      },
     },
-    { capture: true, enabled: !disabled, stop: true }
-  );
-}
-
-export function isMac() {
-  return (
-    typeof navigator !== "undefined" && navigator.userAgent.includes("Mac")
+    {
+      capture: true,
+      enabled: !disabled,
+      ignore: ({ target }) =>
+        !meta &&
+        (typingIn(target) || (key.length === 1 && insideOverlay(target))),
+      stop: true,
+    }
   );
 }

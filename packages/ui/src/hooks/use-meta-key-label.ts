@@ -1,4 +1,4 @@
-import { isMac } from "@avazal/ui/hooks/use-shortcut";
+import { isMac } from "@avazal/ui/lib/platform";
 import { NEVER_CHANGES } from "@avazal/ui/lib/external-store";
 import type { ModKey } from "@avazal/ui/lib/key-glyphs";
 import { useSyncExternalStore } from "react";
