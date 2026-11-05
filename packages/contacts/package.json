@@ -16,7 +16,6 @@
     "./jobs": "./src/domain/jobs.ts",
     "./people-cleanup": "./src/services/people-cleanup.ts",
     "./sealed-tables": "./src/repositories/sealed-tables.ts",
-    "./sealed-calendar": "./src/repositories/sealed-calendar.ts",
     "./sealed-seed": "./tests/sealed-seed.ts",
     "./sealed-registry": "./src/repositories/sealed-registry.ts"
   },
@@ -25,6 +24,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/calendar": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/ids": "workspace:*",

@@ -1,3 +1,4 @@
+import { CalendarEventsTable } from "@avazal/calendar/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -14,7 +15,6 @@ import { Effect, Option } from "effect";
 import { interactionIsWithOneOf } from "./addresses";
 import { ownedBy, summaries, summaryColumns } from "./contact-summaries";
 import { meetingSourceId } from "./meetings";
-import { CalendarEventsTable } from "./sealed-calendar";
 import type { Db, Sealed } from "./types";
 
 const RECENT = 5;

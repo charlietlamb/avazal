@@ -1,4 +1,3 @@
-import { CalendarCalendars } from "@avazal/contacts/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarCalendar, mailAccount } from "@avazal/db/schema";
@@ -28,6 +27,7 @@ import {
 } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import type { CalendarListEntry } from "../ports/calendar-provider";
+import { CalendarCalendars } from "./sealed-calendar";
 
 const compareText = (a: string, b: string) => a.localeCompare(b);
 

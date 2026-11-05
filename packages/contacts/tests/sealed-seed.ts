@@ -1,3 +1,7 @@
+import {
+  CalendarCalendars,
+  CalendarEventsTable,
+} from "@avazal/calendar/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -11,10 +15,6 @@ import {
 import type { Attendee } from "@avazal/schema/calendar";
 import { eq, type SQL } from "drizzle-orm";
 import { Effect } from "effect";
-import {
-  CalendarCalendars,
-  CalendarEventsTable,
-} from "../src/repositories/sealed-calendar";
 import {
   ContactEmails,
   ContactInteractions,

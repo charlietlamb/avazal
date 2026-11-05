@@ -2,7 +2,7 @@ import {
   storedEventTime,
   storedEventTimeFields,
 } from "@avazal/calendar/event-time-columns";
-import { CalendarEventsTable } from "@avazal/contacts/sealed-calendar";
+import { CalendarEventsTable } from "@avazal/calendar/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {

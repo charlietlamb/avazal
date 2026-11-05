@@ -1,6 +1,4 @@
 import { makeConnectionsMemory } from "@avazal/auth/connections";
-import { ContactJobs } from "@avazal/contacts/contact-jobs";
-import type { ContactJob } from "@avazal/contacts/jobs";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { GmailFake, GmailFakeLive } from "@avazal/gmail-fake";
 import { MailAccountsLive } from "@avazal/mail/mail-accounts";
@@ -10,6 +8,7 @@ import { TestDatabase } from "@avazal/testing/test-database";
 import { FetchHttpClient } from "@effect/platform";
 import { Clock, Duration, Effect, Layer, Option } from "effect";
 import type { CalendarJob } from "../src/domain/jobs";
+import { CalendarContacts } from "../src/ports/calendar-contacts";
 import { CalendarsLive } from "../src/repositories/calendars";
 import { CalendarEventsLive } from "../src/repositories/events";
 import { CalendarConfig } from "../src/services/calendar-config";
@@ -44,15 +43,19 @@ const CalendarJobsRecorded = Layer.succeed(
   })
 );
 
-export const contactJobs: ContactJob[] = [];
+export const meetingProjections: {
+  readonly accountId: string;
+  readonly syncedAt: Date;
+}[] = [];
 
-const ContactJobsRecorded = Layer.succeed(
-  ContactJobs,
-  ContactJobs.of({
-    enqueue: (job) =>
+const CalendarContactsRecorded = Layer.succeed(
+  CalendarContacts,
+  CalendarContacts.of({
+    projectMeetings: (accountId, syncedAt) =>
       Effect.sync(() => {
-        contactJobs.push(job);
+        meetingProjections.push({ accountId, syncedAt });
       }),
+    latestThread: () => Effect.succeed(Option.none()),
   })
 );
 
@@ -64,7 +67,7 @@ export const calendarHarness = (provider: typeof GoogleCalendarLive) =>
         CalendarsLive,
         CalendarEventsLive,
         CalendarJobsRecorded,
-        ContactJobsRecorded
+        CalendarContactsRecorded
       )
     ),
     Layer.provideMerge(Layer.mergeAll(MailTokensLive, CalendarConfigFromFake)),

@@ -1,5 +1,4 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { ContactJobs } from "@avazal/contacts/contact-jobs";
 import {
   type SyncResource,
   SyncSignal,
@@ -18,6 +17,7 @@ import {
   Stream,
 } from "effect";
 import { type CalendarEventChange, changeOf } from "../domain/calendar-event";
+import { CalendarContacts } from "../ports/calendar-contacts";
 import {
   type CalendarError,
   CalendarProvider,
@@ -87,16 +87,12 @@ export const makeCalendarResources = Effect.gen(function* () {
   const events = yield* CalendarEvents;
   const config = yield* CalendarConfig;
   const mailboxes = yield* MailAccounts;
-  const contactJobs = yield* ContactJobs;
+  const contacts = yield* CalendarContacts;
   const { stopChannel, releaseChannel } = yield* makeCalendarChannels;
 
   const projectMeetings = (accountId: MailAccountId, syncedAt: Date) =>
-    contactJobs
-      .enqueue({
-        _tag: "ProjectMeetings",
-        accountId,
-        syncedAt,
-      })
+    contacts
+      .projectMeetings(accountId, syncedAt)
       .pipe(
         Effect.catchAll((error) =>
           Effect.logWarning("meeting projection not queued").pipe(

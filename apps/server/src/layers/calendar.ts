@@ -6,6 +6,7 @@ import { CalendarsLive } from "@avazal/calendar/calendars";
 import { EventDetailsLive } from "@avazal/calendar/event-details";
 import { GoogleCalendarLive } from "@avazal/calendar/google-calendar";
 import { Layer } from "effect";
+import { CalendarContactsLive } from "../adapters/calendar-contacts";
 
 export const CalendarLive = Layer.mergeAll(
   CalendarSyncLive,
@@ -16,7 +17,8 @@ export const CalendarLive = Layer.mergeAll(
       GoogleCalendarLive,
       CalendarsLive,
       CalendarEventsLive,
-      CalendarJobsLive
+      CalendarJobsLive,
+      CalendarContactsLive
     )
   )
 );

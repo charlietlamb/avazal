@@ -1,5 +1,4 @@
 import type { AnySealedTable } from "@avazal/crypto/sealed-table";
-import { CalendarCalendars, CalendarEventsTable } from "./sealed-calendar";
 import {
   ContactEmails,
   ContactInteractions,
@@ -12,6 +11,4 @@ export const ContactsSealedTables: readonly AnySealedTable[] = [
   ContactEmails,
   ContactInteractions,
   PeopleProfiles,
-  CalendarCalendars,
-  CalendarEventsTable,
 ];

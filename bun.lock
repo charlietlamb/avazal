@@ -224,7 +224,6 @@
       "name": "@avazal/calendar",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/google-sync": "workspace:*",
@@ -303,6 +302,7 @@
       "name": "@avazal/contacts",
       "version": "0.0.0",
       "dependencies": {
+        "@avazal/calendar": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db": "workspace:*",
         "@avazal/ids": "workspace:*",
@@ -527,6 +527,7 @@
       "dependencies": {
         "@avazal/ai": "workspace:*",
         "@avazal/auth": "workspace:*",
+        "@avazal/calendar": "workspace:*",
         "@avazal/chat": "workspace:*",
         "@avazal/contacts": "workspace:*",
         "@avazal/crypto": "workspace:*",

@@ -1,7 +1,3 @@
-import {
-  CalendarCalendars,
-  CalendarEventsTable,
-} from "@avazal/contacts/sealed-calendar";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
 import {
@@ -30,6 +26,7 @@ import {
   type StoredCalendar,
 } from "./calendars";
 import { storedEventTime, storedEventTimeColumns } from "./event-time-columns";
+import { CalendarCalendars, CalendarEventsTable } from "./sealed-calendar";
 
 export type EventBatch = SyncBatch<
   CalendarCursor,
