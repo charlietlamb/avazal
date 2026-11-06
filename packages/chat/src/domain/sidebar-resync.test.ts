@@ -115,4 +115,41 @@ describe("resyncDrafts", () => {
       )
     ).toBe(true);
   });
+
+  test("still follows when conversations Slack listed were imported after the seed", () => {
+    const listed = seedPlan(
+      [
+        slack("standard", ["C1", "C2", "C3"], { name: "Projects" }),
+        slack("channels"),
+      ],
+      known
+    );
+    const seededEarlier = stored(listed, (section) =>
+      section.type === "standard"
+        ? { ...section, conversationIds: [ConversationId.make("chcv_C2")] }
+        : section
+    );
+    expect(Option.isSome(resyncDrafts(seededEarlier, listed, after))).toBe(
+      true
+    );
+    expect(
+      Option.isNone(
+        resyncDrafts(
+          stored(listed, (section) =>
+            section.type === "standard"
+              ? {
+                  ...section,
+                  conversationIds: [
+                    ConversationId.make("chcv_C3"),
+                    ConversationId.make("chcv_C1"),
+                  ],
+                }
+              : section
+          ),
+          listed,
+          after
+        )
+      )
+    ).toBe(true);
+  });
 });
