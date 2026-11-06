@@ -4,14 +4,12 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useChatDisplay } from "@/chat/chat-display";
 import type { OutboxEntry } from "@/chat/composer/outbox";
 import { useChatSend } from "@/chat/composer/use-chat-send";
-import { FileChips } from "@/components/chat/file-chips";
 import { Message } from "@/components/chat/message";
 import {
   streamInset,
   THREAD_REPLY_INSET,
 } from "@/components/chat/message/message-inset";
 import { OutboxStatusLine } from "@/components/chat/outbox-status-line";
-import { RichTextView } from "@/components/chat/rich-text";
 
 const BUSY: ReadonlySet<OutboxEntry["status"]["_tag"]> = new Set([
   "Sending",
@@ -42,33 +40,30 @@ export function OutboxMessage({
       <article
         aria-busy={busy}
         className={cn(
-          "relative flex gap-3",
+          "group/message relative flex gap-2",
           inset === "stream"
             ? streamInset({ compact, continued, grouped })
             : THREAD_REPLY_INSET
         )}
         data-outbox={entry.status._tag}
       >
-        {grouped ? <span className="w-9 shrink-0" /> : <Message.Avatar />}
-        <div className="flex min-w-0 flex-1 flex-col">
+        {grouped ? <Message.Gutter /> : <Message.Avatar />}
+        <Message.Content>
           {grouped ? null : (
             <Message.Header>
               <Message.Author />
               <Message.Time />
             </Message.Header>
           )}
-          <div className="flex flex-col gap-0.5 opacity-55">
-            {message.content.blocks.length === 0 ? null : (
-              <RichTextView content={message.content} />
-            )}
-            <FileChips files={message.files} />
+          <div className="flex flex-col opacity-55 [&>*+*]:mt-1">
+            <Message.Body tone={inset === "reply" ? "quiet" : "default"} />
           </div>
           <OutboxStatusLine
             entry={entry}
             onDiscard={() => chat.discard(entry)}
             onRetry={() => chat.retry(entry)}
           />
-        </div>
+        </Message.Content>
       </article>
     </Message>
   );

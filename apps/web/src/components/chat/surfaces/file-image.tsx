@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { sentPreview } from "@/chat/composer/sent-previews";
 import { fileTitle } from "@/chat/file-kinds";
 import type { FileVariant } from "@/chat/surfaces-api";
 import { useSurfacesBackend } from "@/chat/surfaces-backend";
@@ -14,9 +15,10 @@ export function useFileHref() {
   const backend = useSurfacesBackend();
   const { workspaceId } = useChatDirectory();
   return (file: ChatFile, variant: FileVariant) =>
-    workspaceId === null
+    sentPreview(file.id)?.url ??
+    (workspaceId === null
       ? null
-      : backend.fileHref(workspaceId, file.id, variant);
+      : backend.fileHref(workspaceId, file.id, variant));
 }
 
 export function FileImage({

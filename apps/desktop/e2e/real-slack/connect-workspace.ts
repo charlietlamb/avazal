@@ -58,13 +58,15 @@ export const connectSlack = async (
     const page = await context.newPage();
     try {
       await page.goto(linkUrl);
-      await page
-        .getByRole("button", { name: "Allow" })
-        .click({ timeout: SLACK_TIMEOUT_MS });
-      await page.waitForURL((url) => !url.hostname.endsWith("slack.com"), {
-        timeout: SLACK_TIMEOUT_MS,
-        waitUntil: "commit",
-      });
+      await expect(async () => {
+        await page
+          .getByRole("button", { name: "Allow" })
+          .click({ timeout: 15_000 });
+        await page.waitForURL((url) => !url.hostname.endsWith("slack.com"), {
+          timeout: 15_000,
+          waitUntil: "commit",
+        });
+      }).toPass({ timeout: SLACK_TIMEOUT_MS });
     } catch (error) {
       await test.info().attach("consent-page", {
         body: await page.screenshot({ fullPage: true }),

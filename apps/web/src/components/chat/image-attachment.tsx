@@ -1,4 +1,5 @@
 import type { ChatFile } from "@avazal/schema/chat-message";
+import { sentPreview } from "@/chat/composer/sent-previews";
 import { fitBox } from "@/chat/file-kinds";
 import { ImageFrame } from "@/components/chat/image-frame";
 
@@ -11,13 +12,13 @@ export function ImageAttachment({
   readonly file: ChatFile;
   readonly onOpen: () => void;
 }) {
-  const box =
-    file.imageSize === null ? MAX_BOX : fitBox(file.imageSize, MAX_BOX);
+  const size = file.imageSize ?? sentPreview(file.id)?.imageSize ?? null;
+  const box = size === null ? MAX_BOX : fitBox(size, MAX_BOX);
   return (
     <ImageFrame
       className="mt-0.5 max-w-full rounded-md"
       file={file}
-      fit={file.imageSize === null ? "contain" : "cover"}
+      fit={size === null ? "contain" : "cover"}
       onOpen={onOpen}
       style={{ width: box.width, height: box.height }}
     />

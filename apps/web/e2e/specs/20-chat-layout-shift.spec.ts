@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
@@ -19,6 +20,9 @@ import {
 } from "../layout-shift";
 
 const OPENS_TAB = { opensTab: true } as const;
+const PENDING_PNG = readFileSync(
+  new URL("../fixtures/remote.png", import.meta.url)
+);
 const PRIYA_DM = /^P Priya Raman/;
 const CLOCK_TIME = /\d{1,2}:\d{2} [AP]M$/;
 const VIEWS: readonly string[] = [
@@ -116,6 +120,81 @@ test("sending in a DM moves nothing and shows its time unclipped", async ({
         .map((label) => label.textContent)
     );
   expect(clipped, "sidebar labels cut off").toEqual([]);
+});
+
+interface PendingFrame {
+  readonly geometry: string;
+  readonly loaded: boolean;
+  readonly pending: boolean;
+}
+
+const watchSentRow = (page: Page, text: string) =>
+  page.evaluate((text) => {
+    const frames: PendingFrame[] = [];
+    (window as { __frames?: PendingFrame[] }).__frames = frames;
+    const tick = () => {
+      const row = [...document.querySelectorAll("article")].find((article) =>
+        article.textContent?.includes(text)
+      );
+      const image = row?.querySelector("img");
+      if (row !== undefined) {
+        const rect = row.getBoundingClientRect();
+        const media = image?.parentElement?.getBoundingClientRect();
+        frames.push({
+          pending: row.hasAttribute("data-outbox"),
+          loaded: image?.complete === true && image.naturalWidth > 0,
+          geometry: [rect.height, media?.width, media?.height, media?.top]
+            .map((value) => Math.round(value ?? -1))
+            .join("x"),
+        });
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, text);
+
+test("a pending image shows at once and lands without moving", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "eng").click();
+  const box = composer(page, "Message #eng");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "pending.png",
+    mimeType: "image/png",
+    buffer: PENDING_PNG,
+  });
+  await expect(page.locator("[data-ready]")).toBeVisible({ timeout: 20_000 });
+  const text = `Pending image ${Date.now()}`;
+  await box.click();
+  await page.keyboard.insertText(text);
+  await settle(page);
+  await takeShifts(page);
+  await watchSentRow(page, text);
+  await box.press("Enter");
+  await expect(message(page, text).locator("img")).toBeVisible();
+  await expect(page.locator("[data-outbox]")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await settle(page);
+  const frames = await page.evaluate(
+    () => (window as { __frames?: PendingFrame[] }).__frames ?? []
+  );
+  const pending = frames.filter((frame) => frame.pending);
+  expect(pending.length, "the message showed while pending").toBeGreaterThan(0);
+  expect(
+    pending.some((frame) => frame.loaded),
+    "the image shows before Slack confirms it"
+  ).toBe(true);
+  expect(
+    [...new Set(frames.map((frame) => frame.geometry))],
+    "pending and landed rows share one geometry"
+  ).toHaveLength(1);
+  const shifts = await takeShifts(page);
+  expect(
+    layoutScore(shifts),
+    `sending an image shifted layout:\n${shiftReport(shifts)}`
+  ).toBe(0);
 });
 
 test("first load of a channel does not shift", async ({ page }) => {
