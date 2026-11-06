@@ -6,7 +6,7 @@ import type {
 } from "@avazal/schema/chat";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { BroadcastRange } from "@avazal/schema/chat-rich-text";
-import { rankBy } from "@avazal/schema/match";
+import { labelRank, rankBy } from "@avazal/schema/match";
 import {
   isPaneSummary,
   type ObjectSummary,
@@ -95,25 +95,76 @@ export const mentionPriority =
     orgs: readonly ChatOrg[]
   ): MemberPriority =>
   (member) => {
+    const person = member.kind === "person";
     if (inConversation.has(member.externalId)) {
-      return 0;
+      return person ? 0 : 1;
     }
-    return isExternal(member, orgs) ? 2 : 1;
+    if (!person) {
+      return 3;
+    }
+    return isExternal(member, orgs) ? 4 : 2;
   };
+
+interface MemberMatch {
+  readonly label: string;
+  readonly member: Member;
+  readonly rank: number;
+  readonly strength: number;
+}
+
+const memberLabels = (member: Member) =>
+  [...new Set([member.name, member.displayName])].filter(
+    (label): label is string => Boolean(label)
+  );
+
+const matchStrength = (label: string, needle: string, rank: number) => {
+  if (label.toLowerCase() === needle) {
+    return 2;
+  }
+  return rank > 1 ? 1 : 0;
+};
+
+const memberMatch = (member: Member, query: string): MemberMatch | null => {
+  const needle = query.trim().toLowerCase();
+  const matches = memberLabels(member)
+    .map((label) => {
+      const rank = labelRank(label, query);
+      return {
+        label,
+        member,
+        rank,
+        strength: matchStrength(label, needle, rank),
+      };
+    })
+    .filter(({ rank }) => rank > 0)
+    .toSorted(
+      (left, right) => right.strength - left.strength || right.rank - left.rank
+    );
+  return matches.at(0) ?? null;
+};
 
 export const memberSuggestions = (
   members: readonly Member[],
   query: string,
   priority: MemberPriority = () => 0
 ): readonly Suggestion[] =>
-  rankBy(
-    members.filter((member) => !member.deleted),
-    (member) => member.displayName || member.name,
-    query
-  )
-    .toSorted((left, right) => priority(left) - priority(right))
+  members
+    .filter((member) => !member.deleted)
+    .flatMap((member) => {
+      if (query.trim() === "") {
+        return [{ label: "", member, rank: 0, strength: 0 }];
+      }
+      return memberMatch(member, query) ?? [];
+    })
+    .toSorted(
+      (left, right) =>
+        right.strength - left.strength ||
+        priority(left.member) - priority(right.member) ||
+        right.rank - left.rank ||
+        left.label.length - right.label.length
+    )
     .slice(0, LIMIT)
-    .map((member) => ({ kind: "member", member }));
+    .map(({ member }) => ({ kind: "member", member }));
 
 export const groupSuggestions = (
   groups: readonly Usergroup[],
