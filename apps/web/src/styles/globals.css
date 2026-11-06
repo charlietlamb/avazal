@@ -107,7 +107,7 @@
   @apply skeleton-paint;
 }
 
-/* Rows the virtualizer has not rendered yet: a 32px avatar, a name bar and a text bar per 56px row, at the message row's offsets. Background layers, not a mask: a mask rasters separately, so a fast scrollbar drag could paint the bare fill. */
+/* Rows the virtualizer has not rendered yet: a 32px avatar, a name bar and a text bar per 56px row, at the message row's offsets. A held scrollbar also paints them behind the opaque rows, so tiles Chrome has not rastered yet during a fast drag show placeholders instead of the panel. */
 @utility skeleton-rows {
   background-image:
     linear-gradient(
@@ -287,6 +287,6 @@
 }
 
 [data-linked-message] {
-  background: var(--color-alpha-4);
+  background-image: linear-gradient(var(--color-alpha-4), var(--color-alpha-4));
   box-shadow: inset 2px 0 var(--color-ink-muted);
 }
