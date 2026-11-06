@@ -1,6 +1,17 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { Inline } from "@avazal/schema/chat-rich-text";
 import { parseSlackLink } from "@avazal/schema/slack-link";
+
+const bareUrl = (inline: Inline) => {
+  if (inline._tag === "Text") {
+    return inline.text.trim();
+  }
+  if (inline._tag !== "Link") {
+    return null;
+  }
+  return inline.text && inline.text !== inline.url ? null : inline.url;
+};
 
 export const sharedMessageContent = (
   message: Pick<ChatMessage, "content" | "attachments">
@@ -15,13 +26,8 @@ export const sharedMessageContent = (
     return !(
       meaningful.length &&
       meaningful.every((inline) => {
-        if (
-          inline._tag !== "Link" ||
-          (inline.text && inline.text !== inline.url)
-        ) {
-          return false;
-        }
-        const link = parseSlackLink(inline.url);
+        const url = bareUrl(inline);
+        const link = url === null ? null : parseSlackLink(url);
         return (
           link !== null &&
           message.attachments.some(

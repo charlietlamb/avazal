@@ -57,6 +57,21 @@ test("only a standalone permalink with an available matching preview is suppress
   ).toEqual(sentence);
 });
 
+test("a permalink stored as plain text is suppressed like a link", () => {
+  const content = {
+    blocks: [
+      {
+        _tag: "Section" as const,
+        inlines: [{ _tag: "Text" as const, text: ` ${url}\n` }],
+      },
+    ],
+  };
+  expect(
+    sharedMessageContent({ content, attachments: [share] }).blocks
+  ).toEqual([]);
+  expect(sharedMessageContent({ content, attachments: [] })).toEqual(content);
+});
+
 test("a descriptive link label remains part of the message", () => {
   const content = {
     blocks: [
