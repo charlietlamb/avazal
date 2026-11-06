@@ -6,7 +6,7 @@ import {
   tokenElement,
 } from "@/chat/composer/composer-tokens";
 import type { LinkShortcut } from "@/chat/composer/links";
-import type { InlineShortcut } from "@/chat/composer/shortcuts";
+import type { MarkupSpan } from "@/chat/composer/markup-inline";
 import {
   STYLE_TAG,
   type StyleKey,
@@ -95,7 +95,7 @@ export const insertToken = (
 export const applyInlineShortcut = (
   selection: Selection,
   caret: Caret,
-  shortcut: InlineShortcut
+  shortcut: MarkupSpan
 ) => {
   const doc = caret.node.ownerDocument;
   const tail = caret.node.splitText(caret.offset);

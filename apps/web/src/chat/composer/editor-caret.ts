@@ -17,8 +17,9 @@ import {
   textBefore,
 } from "@/chat/composer/editor-dom";
 import { markdownLink, typedLink } from "@/chat/composer/links";
+import { blockShortcut } from "@/chat/composer/markup";
+import { closingSpan } from "@/chat/composer/markup-inline";
 import { readRichText } from "@/chat/composer/rich-text-read";
-import { blockShortcut, inlineShortcut } from "@/chat/composer/shortcuts";
 
 const INLINE_MARKERS = new Set(["*", "_", "~", "`"]);
 const PLAIN_TAGS = ["A", "CODE", "PRE"];
@@ -95,9 +96,9 @@ export const applyShortcuts = (root: HTMLElement, data: string) => {
       ? blockShortcut(textBefore(caret))
       : null;
   if (block !== null) {
-    removeLeading(caret.node, block.prefix);
+    removeLeading(caret.node, caret.offset);
     selection.collapse(caret.node, 0);
-    convertLine(root, block.kind);
+    convertLine(root, block);
     return;
   }
   const link = linkShortcut(root, caret, data);
@@ -106,7 +107,7 @@ export const applyShortcuts = (root: HTMLElement, data: string) => {
     return;
   }
   const inline = INLINE_MARKERS.has(data)
-    ? inlineShortcut(textBefore(caret))
+    ? closingSpan(textBefore(caret))
     : null;
   if (inline !== null) {
     applyInlineShortcut(selection, caret, inline);

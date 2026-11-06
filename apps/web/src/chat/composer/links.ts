@@ -16,6 +16,7 @@ const SCHEME = /^https?:\/\//i;
 const TRAILING_PUNCTUATION = /[.,;:!?'")\]]+$/;
 const TYPED_TOKEN = /(?:^|[\s​])([^\s​]+) $/;
 const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^\s()]+)\)$/;
+const MARKDOWN_LINKS = /\[([^\]\n]+)\]\(([^\s()]+)\)/g;
 
 export const linkTarget = (text: string): string | null => {
   const trimmed = text.trim();
@@ -74,3 +75,24 @@ export const splitLinks = (text: string): readonly LinkPart[] =>
       ? { _tag: "Link", text: segment.text, url: segment.href }
       : { _tag: "Text", text: segment.text }
   );
+
+export const splitMarkdownLinks = (text: string): readonly LinkPart[] => {
+  const parts: LinkPart[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(MARKDOWN_LINKS)) {
+    const [whole, label = "", target = ""] = match;
+    const url = linkUrl(target);
+    if (url === null) {
+      continue;
+    }
+    if (match.index > cursor) {
+      parts.push({ _tag: "Text", text: text.slice(cursor, match.index) });
+    }
+    parts.push({ _tag: "Link", text: label, url });
+    cursor = match.index + whole.length;
+  }
+  if (cursor < text.length) {
+    parts.push({ _tag: "Text", text: text.slice(cursor) });
+  }
+  return parts;
+};

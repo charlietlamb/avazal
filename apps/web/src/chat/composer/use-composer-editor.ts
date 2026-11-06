@@ -30,6 +30,7 @@ import {
 import {
   type FormatCommand,
   insertElement,
+  insertFragment,
   insertLink,
   insertPlainText,
   runFormat,
@@ -41,7 +42,11 @@ import {
   NO_FORMATS,
   textBefore,
 } from "@/chat/composer/editor-dom";
-import type { PastePiece } from "@/chat/composer/paste-mentions";
+import { hasFormatting, parseMarkup } from "@/chat/composer/markup";
+import {
+  markupMentions,
+  type PastePiece,
+} from "@/chat/composer/paste-mentions";
 import { readRichText } from "@/chat/composer/rich-text-read";
 import { writeRichText } from "@/chat/composer/rich-text-write";
 import { splitSkinTone } from "@/chat/emoji";
@@ -147,6 +152,27 @@ export function useComposerEditor({
         );
       }
     }
+  };
+
+  const pasteText = (root: HTMLElement, text: string) => {
+    const markup = parseMarkup(text);
+    const inCode = formatsAt(
+      root,
+      document.getSelection()?.anchorNode ?? null
+    ).active;
+    if (
+      inCode.has("codeBlock") ||
+      inCode.has("code") ||
+      !hasFormatting(markup)
+    ) {
+      pastePieces(pasteMentions(text));
+      return;
+    }
+    const { content, labelled } = markupMentions(markup, pasteMentions);
+    insertFragment(
+      document,
+      writeRichText(document, content, labelled(labels))
+    );
   };
 
   const withRoot = (run: (root: HTMLDivElement) => void) => {
@@ -336,7 +362,7 @@ export function useComposerEditor({
         const url = linkUrl(text);
         const selection = document.getSelection();
         if (url === null) {
-          pastePieces(pasteMentions(text));
+          pasteText(event.currentTarget, text);
         } else if (selection !== null && !selection.isCollapsed) {
           runFormat(event.currentTarget, "link", NO_FORMATS, url);
         } else {
