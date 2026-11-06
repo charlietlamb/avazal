@@ -131,6 +131,13 @@ export const streamItems = (
   return foldMembership(items);
 };
 
+/* Older pages can continue the oldest loaded day, so its divider waits for that day's start; a divider that slides up as pages arrive would anchor the scroll position to the top of the list. */
+export const withoutOpenDay = (
+  items: readonly StreamItem[],
+  hasOlder: boolean
+): readonly StreamItem[] =>
+  hasOlder && items[0]?.kind === "day" ? items.slice(1) : items;
+
 const regroup = (
   previous: StreamItem | undefined,
   item: StreamItem

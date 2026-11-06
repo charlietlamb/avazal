@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { dropNewLine, streamItems } from "@/chat/stream-items";
+import { dropNewLine, streamItems, withoutOpenDay } from "@/chat/stream-items";
 
 const conversationId = ConversationId.make("chcv_design");
 const me = ExternalId.make("U0ME");
@@ -108,5 +108,22 @@ describe("streamItems", () => {
     expect(dropNewLine(unread)).toEqual(
       streamItems(messages, null, me, now, "UTC")
     );
+  });
+  test("the oldest day's divider waits until that day's first message has loaded", () => {
+    const items = streamItems(
+      [
+        message("1", "2026-10-24T09:00:00Z", "U0MAYA"),
+        message("2", "2026-10-25T09:00:00Z", "U0MAYA"),
+      ],
+      null,
+      me,
+      new Date("2026-10-25T12:00:00Z")
+    );
+    expect(withoutOpenDay(items, true).map((item) => item.kind)).toEqual([
+      "message",
+      "day",
+      "message",
+    ]);
+    expect(withoutOpenDay(items, false)).toBe(items);
   });
 });

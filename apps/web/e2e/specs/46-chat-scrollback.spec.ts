@@ -177,3 +177,84 @@ test("scrolling up through history keeps every row steady and older pages arrive
   ).toBe(0);
   expect(oldest, "older pages loaded").toBeLessThan(FIRST_PAGE_OLDEST);
 });
+
+/* Headless Chromium ignores thumb drags, so the test presses in the scrollbar gutter and moves the scroll position itself, the way a held thumb does. */
+const holdThumbAt = (stream: Locator, top: number) =>
+  stream.evaluate((scroller: HTMLElement, target: number) => {
+    Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop")?.set?.call(
+      scroller,
+      target
+    );
+  }, top);
+
+const countAppScrollWrites = (stream: Locator) =>
+  stream.evaluate((scroller: HTMLElement) => {
+    const store = window as { __scrollWrites?: number };
+    store.__scrollWrites = 0;
+    const top = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+    Object.defineProperty(scroller, "scrollTop", {
+      configurable: true,
+      get: () => top?.get?.call(scroller),
+      set: (value: number) => {
+        store.__scrollWrites = (store.__scrollWrites ?? 0) + 1;
+        top?.set?.call(scroller, value);
+      },
+    });
+    const scrollTo = scroller.scrollTo.bind(scroller);
+    scroller.scrollTo = ((options: ScrollToOptions) => {
+      store.__scrollWrites = (store.__scrollWrites ?? 0) + 1;
+      scrollTo(options);
+    }) as typeof scroller.scrollTo;
+  });
+
+const appScrollWrites = (stream: Locator) =>
+  stream.evaluate(
+    () => (window as { __scrollWrites?: number }).__scrollWrites ?? 0
+  );
+
+test("a held scrollbar thumb is never scrolled by the stream, and older pages load above the reader on release", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openChat(page);
+  await sidebarLink(page, "scroll-history").click();
+  await expect(message(page, NEWEST)).toBeInViewport();
+  const stream = page.locator("section .overflow-y-auto").first();
+  const box = await stream.boundingBox();
+  if (box === null) {
+    throw new Error("message stream is not visible");
+  }
+  const from = await stream.evaluate((scroller) => scroller.scrollTop);
+  const gutter = await stream.evaluate(
+    (scroller: HTMLElement) => scroller.offsetWidth - scroller.clientWidth
+  );
+  await countAppScrollWrites(stream);
+  await page.mouse.move(box.x + box.width - gutter / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let step = 1; step <= 30; step += 1) {
+    await holdThumbAt(stream, Math.round(from * (1 - step / 30)));
+    await page.waitForTimeout(STEP_MS);
+  }
+  await page.waitForTimeout(1000);
+  expect(
+    await appScrollWrites(stream),
+    "scroll writes fighting the thumb"
+  ).toBe(0);
+  const top = await stream.evaluate((scroller: HTMLElement, pattern) => {
+    const edge = scroller.getBoundingClientRect().top;
+    const row = [...scroller.querySelectorAll("article")].find(
+      (article) =>
+        article.getBoundingClientRect().top >= edge &&
+        new RegExp(pattern).test(article.textContent ?? "")
+    );
+    return new RegExp(pattern).exec(row?.textContent ?? "")?.[1] ?? null;
+  }, SCROLL_INDEX.source);
+  expect(top, "rows painted under the held thumb").not.toBeNull();
+  const reading = message(page, `Scroll message ${top} about`);
+  await expect(reading).toBeInViewport();
+  await page.mouse.up();
+  await expect
+    .poll(() => stream.evaluate((scroller) => scroller.scrollTop))
+    .toBeGreaterThan(0);
+  await expect(reading).toBeInViewport();
+});

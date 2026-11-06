@@ -12,7 +12,7 @@ import { conversationPanel } from "@/chat/chat-search-patches";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useConversationMembers } from "@/chat/conversation-members";
 import { isOwnMessage } from "@/chat/own-message";
-import { streamItems } from "@/chat/stream-items";
+import { streamItems, withoutOpenDay } from "@/chat/stream-items";
 import { sidePaneItem, taskItemOf, taskItemParam } from "@/chat/task-item";
 import type { OlderMessages } from "@/chat/use-older-messages";
 import { useTypingClearsOnMessage } from "@/chat/use-realtime";
@@ -214,11 +214,14 @@ export function ConversationScreen({
                     />
                   </>
                 }
-                items={streamItems(
-                  [...content.messages, ...pending.messages],
-                  content.readCursor,
-                  me,
-                  now
+                items={withoutOpenDay(
+                  streamItems(
+                    [...content.messages, ...pending.messages],
+                    content.readCursor,
+                    me,
+                    now
+                  ),
+                  content.hasOlder
                 )}
                 loading={content.loading}
                 older={content.older}

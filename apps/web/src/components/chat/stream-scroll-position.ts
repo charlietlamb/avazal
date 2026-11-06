@@ -27,6 +27,27 @@ export const reachTop = (scroller: HTMLElement, onNearTop?: () => void) => {
   }
 };
 
+/* Any scroll write while the scrollbar thumb is held desyncs the browser's drag from the rendered rows and paints a blank viewport. */
+export const watchThumbDrag = (
+  scroller: HTMLElement,
+  onChange: (held: boolean) => void
+) => {
+  const release = () => onChange(false);
+  const press = (event: PointerEvent) => {
+    if (event.target === scroller && event.offsetX >= scroller.clientWidth) {
+      onChange(true);
+      scroller.ownerDocument.addEventListener("pointerup", release, {
+        once: true,
+      });
+    }
+  };
+  scroller.addEventListener("pointerdown", press);
+  return () => {
+    scroller.removeEventListener("pointerdown", press);
+    scroller.ownerDocument.removeEventListener("pointerup", release);
+  };
+};
+
 /* The virtualizer corrects row resizes from its cached offset, which only refreshes on the next scroll event; a stale one would scroll a pinned stream back up. */
 export const pin = (scroller: HTMLElement, virtualizer: StreamVirtualizer) => {
   scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
