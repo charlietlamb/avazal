@@ -178,7 +178,7 @@ export const threadReply = async (fuzz: Fuzz) => {
   const row = rows.nth(rng.int(Math.max(0, count - 6), count - 1));
   await row.scrollIntoViewIfNeeded();
   await row.hover();
-  const open = row.getByRole("link", { name: "Reply in thread" });
+  const open = row.getByRole("link", { name: "Reply to thread" });
   if (!(await open.isVisible())) {
     return "skip: no thread button";
   }

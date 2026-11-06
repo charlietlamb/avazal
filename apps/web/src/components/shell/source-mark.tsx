@@ -14,11 +14,13 @@ export function SourceMark({
   className,
   label,
   onOpen,
+  side = "bottom",
 }: {
   readonly children: ReactNode;
   readonly className?: string;
   readonly label: string;
   readonly onOpen: () => void;
+  readonly side?: "bottom" | "top";
 }) {
   return (
     <Tooltip>
@@ -30,7 +32,7 @@ export function SourceMark({
       >
         {children}
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent side={side}>{label}</TooltipContent>
     </Tooltip>
   );
 }

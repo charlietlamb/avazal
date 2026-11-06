@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import { SidePane } from "@avazal/ui/components/side-pane";
 import { Sidebar } from "@avazal/ui/components/ui/sidebar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

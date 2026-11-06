@@ -3,118 +3,111 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/popover";
-import {
-  FLOATING_BAR,
-  FLOATING_BAR_BUTTON,
-  FLOATING_BAR_DIVIDER,
-  FLOATING_BAR_LABEL_BUTTON,
-} from "@avazal/ui/lib/popup";
+import { MESSAGE_BAR, MESSAGE_BAR_BUTTON } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
-import { recordEmoji, useFrequentEmoji } from "@/chat/frequent-emoji";
-import { reactedWith } from "@/chat/who-reacted";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import {
-  CommentIcon,
+  AddReactionIcon,
   ForwardIcon,
-  ReactIcon,
+  ReplyThreadIcon,
 } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
-import { EmojiGlyph } from "@/components/chat/emoji-glyph";
 import { EmojiPicker, PICKER_SURFACE } from "@/components/chat/emoji-picker";
 import { addReaction } from "@/components/chat/message/add-reaction";
+import { MessageBarTooltip } from "@/components/chat/message/message-bar-tooltip";
 import { useMessage } from "@/components/chat/message/message-context";
+import { useHoverBarFit } from "@/components/chat/message/use-hover-bar-fit";
+import { MessageMenu } from "@/components/chat/message-menu";
 import { MessageMoreMenu } from "@/components/chat/message-menu/message-more-menu";
 import { ProviderSourceMark } from "@/components/chat/provider-source-mark";
 import { SaveLaterButton } from "@/components/chat/save-later-button";
 
-const QUICK = 3;
-
 export function MessageHoverBar() {
-  const { actions, state } = useMessage();
+  const { actions, meta, state } = useMessage();
   const { me } = useChatDirectory();
-  const frequent = useFrequentEmoji();
+  const { measure, narrow } = useHoverBarFit();
   if (state.bar === "hidden" || actions === null) {
     return null;
   }
   const { message, target } = state;
-  const toggle = (name: string) => {
-    recordEmoji(name);
-    actions.api.react(message, name, !reactedWith(message.reactions, name, me));
-    actions.closeOverlay();
-  };
   const add = (name: string) => {
     addReaction(actions.api, message, name, me);
     actions.closeOverlay();
   };
-  const canReplyHere = target.place === "stream" && message.deletedAt === null;
+  const present = message.deletedAt === null;
+  const writable = meta.conversation?.archived !== true;
+  const canReply = target.place === "stream" && present && writable;
   return (
     <div
-      className={cn(FLOATING_BAR, "absolute -top-4 right-6 z-10")}
+      className={cn(
+        MESSAGE_BAR,
+        "absolute -top-3.5 z-10",
+        target.place === "stream" ? "right-6" : "right-5"
+      )}
       data-hover-bar
+      ref={measure}
     >
-      {frequent.slice(0, QUICK).map((name) => (
-        <button
-          aria-label={`React with :${name}:`}
-          className={cn(
-            FLOATING_BAR_BUTTON,
-            "text-sm leading-4 [&_img]:size-3.5"
-          )}
-          key={name}
-          onClick={() => toggle(name)}
-          type="button"
+      {writable ? (
+        <Popover
+          onOpenChange={(open) => actions.setOverlay("picker", open)}
+          open={state.overlay === "picker"}
         >
-          <EmojiGlyph name={name} />
-        </button>
-      ))}
-      <Popover
-        onOpenChange={(open) => actions.setOverlay("picker", open)}
-        open={state.overlay === "picker"}
-      >
-        <PopoverTrigger
-          aria-label="Add reaction"
-          className={FLOATING_BAR_BUTTON}
-        >
-          <ReactIcon />
-        </PopoverTrigger>
-        <PopoverContent align="end" className={PICKER_SURFACE}>
-          <EmojiPicker onPick={add} />
-        </PopoverContent>
-      </Popover>
-      <span className={FLOATING_BAR_DIVIDER} />
-      {canReplyHere ? (
-        <ChatLink
-          aria-label="Reply in thread"
-          className={FLOATING_BAR_LABEL_BUTTON}
-          to={{
-            kind: "conversation",
-            conversationId: message.conversationId,
-            threadId: message.thread?.rootId ?? message.id,
-          }}
-        >
-          <CommentIcon />
-          Reply
-        </ChatLink>
+          <MessageBarTooltip label="Add reaction" shortcut="R">
+            <PopoverTrigger
+              aria-label="Add reaction"
+              className={MESSAGE_BAR_BUTTON}
+            >
+              <AddReactionIcon />
+            </PopoverTrigger>
+          </MessageBarTooltip>
+          <PopoverContent align="end" className={PICKER_SURFACE}>
+            <EmojiPicker onPick={add} />
+          </PopoverContent>
+        </Popover>
       ) : null}
-      <button
-        aria-label="Forward message"
-        className={FLOATING_BAR_BUTTON}
-        onClick={() => actions.setOverlay("forward", true)}
-        type="button"
-      >
-        <ForwardIcon />
-      </button>
-      {message.deletedAt === null ? (
-        <SaveLaterButton className={FLOATING_BAR_BUTTON} message={message} />
+      {canReply ? (
+        <MessageBarTooltip label="Reply to thread" shortcut="T">
+          <ChatLink
+            aria-label="Reply to thread"
+            className={MESSAGE_BAR_BUTTON}
+            to={{
+              kind: "conversation",
+              conversationId: message.conversationId,
+              threadId: message.thread?.rootId ?? message.id,
+            }}
+          >
+            <ReplyThreadIcon />
+          </ChatLink>
+        </MessageBarTooltip>
       ) : null}
-      {message.deletedAt === null ? (
+      {narrow ? null : (
+        <MessageBarTooltip label="Forward message" shortcut="F">
+          <button
+            aria-label="Forward message"
+            className={MESSAGE_BAR_BUTTON}
+            onClick={() => actions.setOverlay("forward", true)}
+            type="button"
+          >
+            <ForwardIcon />
+          </button>
+        </MessageBarTooltip>
+      )}
+      {present && !narrow ? (
+        <SaveLaterButton className={MESSAGE_BAR_BUTTON} message={message} />
+      ) : null}
+      {present && !narrow ? (
         <ProviderSourceMark
-          className={FLOATING_BAR_BUTTON}
-          label={(service) => `Open message in ${service}`}
+          className={cn(MESSAGE_BAR_BUTTON, "[&>svg]:size-3.5")}
+          label={(service) => `Open in ${service}`}
           markClassName="size-3.5"
           onOpen={() => actions.api.openInProvider(message)}
+          side="top"
         />
       ) : null}
-      <MessageMoreMenu />
+      <MessageMoreMenu>
+        {narrow ? <MessageMenu.Forward /> : null}
+        {narrow && present ? <MessageMenu.Save /> : null}
+      </MessageMoreMenu>
     </div>
   );
 }

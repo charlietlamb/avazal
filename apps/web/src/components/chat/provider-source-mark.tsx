@@ -10,11 +10,13 @@ export function ProviderSourceMark({
   label,
   markClassName,
   onOpen,
+  side,
 }: {
   readonly className?: string;
   readonly label: (service: string) => string;
   readonly markClassName: string;
   readonly onOpen: () => void;
+  readonly side?: "bottom" | "top";
 }) {
   const { provider } = useChatDirectory();
   const service = useServiceLabel();
@@ -22,7 +24,12 @@ export function ProviderSourceMark({
     return null;
   }
   return (
-    <SourceMark className={className} label={label(service)} onOpen={onOpen}>
+    <SourceMark
+      className={className}
+      label={label(service)}
+      onOpen={onOpen}
+      side={side}
+    >
       <ProviderMark className={markClassName} provider={provider} />
     </SourceMark>
   );

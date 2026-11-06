@@ -1,4 +1,4 @@
-import type { InboxMailbox } from "@avazal/schema/mail";
+import type { InboxMailbox } from "@avazal/schema/inbox-api";
 import type { SmartLabel, ThreadDetail } from "@avazal/schema/mail-ai";
 import type { FixtureState } from "@/components/dev/dev-states";
 import { FIXTURE_LABELS } from "@/components/dev/label-fixtures";

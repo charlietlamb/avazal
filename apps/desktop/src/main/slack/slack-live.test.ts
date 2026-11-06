@@ -131,6 +131,81 @@ describe("slack live connection", () => {
     expect(server.typingSeen).toEqual([]);
   });
 
+  test("an agent's status reaches Avazal, and its clear does too", async () => {
+    const { gateway, server, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* gateway.push({
+          type: "ai_assistant_status",
+          channel_id: "C1",
+          status: "is thinking...",
+          bot_user_id: "UBOT",
+          thread_ts: thread,
+          status_type: "banner",
+          loading_messages: ["Reading the thread"],
+          event_ts: "1.000100",
+          ts: "1.000100",
+        });
+        yield* gateway.push({
+          type: "ai_assistant_status",
+          channel_id: "C1",
+          status: "",
+          bot_user_id: "UBOT",
+          thread_ts: thread,
+          status_type: "typing",
+          is_using_sessions: true,
+          username: "Probe",
+          event_ts: "2.000100",
+        });
+        yield* settle;
+      })
+    );
+    expect(server.agentStatusSeen).toEqual([
+      {
+        workspaceId: "chws_1",
+        channelId: "C1",
+        threadRootId: thread,
+        memberId: "UBOT",
+        status: "is thinking...",
+        loadingMessages: ["Reading the thread"],
+        session: false,
+        eventAt: 1000,
+      },
+      {
+        workspaceId: "chws_1",
+        channelId: "C1",
+        threadRootId: thread,
+        memberId: "UBOT",
+        status: "",
+        loadingMessages: [],
+        displayName: "Probe",
+        session: true,
+        eventAt: 2000,
+      },
+    ]);
+  });
+
+  test("an old status replayed when you join a channel is not relayed", async () => {
+    const { gateway, server, run } = setup();
+    await run(
+      Effect.gen(function* () {
+        yield* connected;
+        yield* TestClock.adjust(Duration.minutes(3));
+        yield* gateway.push({
+          type: "ai_assistant_status",
+          channel_id: "C1",
+          status: "is thinking...",
+          bot_user_id: "UBOT",
+          thread_ts: thread,
+          event_ts: "1.000100",
+        });
+        yield* settle;
+      })
+    );
+    expect(server.agentStatusSeen).toEqual([]);
+  });
+
   test("typing in Avazal reaches Slack at most once every three seconds", async () => {
     const { gateway, run } = setup();
     await run(

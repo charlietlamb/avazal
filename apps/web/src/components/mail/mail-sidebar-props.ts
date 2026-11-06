@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type { SidebarUserInfo } from "@/components/shell/account-menu-items";
 import { inboxUnread } from "@/mail/inbox-unread";
 import {

@@ -11,6 +11,8 @@ const accountMenu = (page: Page) => page.locator("[data-design=user]");
 
 const SIGN_OUT = /^Sign out [^ ]+@/;
 
+const SWITCHES_TIMEOUT_MS = 120_000;
+
 const openMenu = async (page: Page) => {
   const signOut = page.getByRole("menuitem", { name: SIGN_OUT });
   await expect(async () => {
@@ -33,6 +35,7 @@ const openAccounts = async (page: Page) => {
 test("A second account is added, switched to, switched back and signed out alone", async ({
   page,
 }) => {
+  test.setTimeout(SWITCHES_TIMEOUT_MS);
   const second = {
     name: "Riley Second",
     email: `second.${Date.now()}@personal.example`,

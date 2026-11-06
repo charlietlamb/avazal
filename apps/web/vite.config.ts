@@ -15,6 +15,21 @@ const WORKSPACE_PACKAGE = /^@avazal\//;
 const compiles = (command: string, id: string, ssr = false) =>
   command === "build" && !ssr && id.endsWith(".tsx");
 
+/* On Vercel, absolute proxy rules compile to CDN rewrites, so API traffic and
+   long-lived event streams skip the function. Local http stacks keep the
+   in-app proxy (`src/lib/server/proxy.ts`). */
+const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
+const API_PREFIXES = ["/v1", "/api"];
+const apiRewrites =
+  !desktop && apiOrigin.startsWith("https://")
+    ? Object.fromEntries(
+        API_PREFIXES.map((prefix) => [
+          `${prefix}/**`,
+          { proxy: { to: `${new URL(prefix, apiOrigin).href}/**` } },
+        ])
+      )
+    : {};
+
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
   "./src/routes/desktop/*.tsx",
@@ -39,6 +54,7 @@ export default defineConfig(({ command }) => ({
     tanstackStart(desktop ? { spa: { enabled: true } } : {}),
     nitro({
       compressPublicAssets: !desktop,
+      routeRules: apiRewrites,
       ...(desktop ? { output: { dir: ".output-desktop" } } : {}),
       handlers: [
         { route: "/v1/mail/image/**", handler: "./src/server/image-proxy.ts" },

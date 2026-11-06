@@ -1,3 +1,5 @@
+import { FOCUS_RING_INSET } from "./focus";
+
 const SURFACE = "outline-none";
 
 export const FLOATING_SURFACE = "bg-menu text-ink-menu shadow-dropdown";
@@ -12,6 +14,10 @@ export const FLOATING_BAR_LABEL_BUTTON =
 
 export const FLOATING_BAR_DIVIDER =
   "mx-0.75 h-3.5 w-px shrink-0 bg-border-subtle";
+
+export const MESSAGE_BAR = `${FLOATING_SURFACE} flex h-9 items-center rounded-lg p-1`;
+
+export const MESSAGE_BAR_BUTTON = `flex size-7 shrink-0 items-center justify-center rounded-control text-icon outline-none hover:bg-menu-selected hover:text-ink focus-visible:bg-menu-selected focus-visible:text-ink active:bg-alpha-8 active:text-ink aria-expanded:bg-alpha-8 aria-expanded:text-ink [&>svg]:size-4 ${FOCUS_RING_INSET}`;
 
 const POPUP = `${SURFACE} rounded-lg border border-border bg-popover text-popover-foreground shadow-popup`;
 

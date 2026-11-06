@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import { NO_EDITS } from "@/components/dev/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail-fixtures";
 import { alreadyApplied, PAGE_EDITS, withoutThread } from "@/mail/inbox-edits";

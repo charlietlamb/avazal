@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { reveal } from "../stream";
 
 const DESIGN = /^design$/;
 const BILLING = /BIL-212/;
@@ -79,7 +80,7 @@ for (const theme of ["light", "dark"] as const) {
       const row = page
         .locator("[data-message]")
         .filter({ hasText: "The retry was swallowing the error:" });
-      await row.scrollIntoViewIfNeeded();
+      await reveal(row);
       const copy = row.getByRole("button", { name: "Copy code", exact: true });
       const column = await row.evaluate((e) => e.getBoundingClientRect().right);
       const button = await copy.evaluate(
@@ -95,7 +96,7 @@ for (const theme of ["light", "dark"] as const) {
       const row = page
         .locator("[data-message]")
         .filter({ hasText: "BIL-212 Hide proration" });
-      await row.scrollIntoViewIfNeeded();
+      await reveal(row);
       const link = row.getByRole("link", { name: BILLING });
       const action = row.getByText("Start work", { exact: true });
       const a = await link.evaluate((e) => e.getBoundingClientRect().toJSON());

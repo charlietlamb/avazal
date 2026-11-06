@@ -122,6 +122,13 @@ export const changeEmoji = async (
   context.emit({ _tag: "emoji.changed" });
 };
 
+/* Slack's check_file_info stub names the file by id and nothing else; it must not erase what files.info or an upload already stored. */
+const isStub = (file: ChatChangeOf<"FileUpserted">["file"]) =>
+  file.access === "check" &&
+  file.mimeType === null &&
+  file.title === null &&
+  file.size === null;
+
 export const upsertFile = async (
   context: ApplyContext,
   change: ChatChangeOf<"FileUpserted">
@@ -151,18 +158,20 @@ export const upsertFile = async (
   if (columns === undefined) {
     return;
   }
-  await context.tx
-    .insert(chatFile)
-    .values({
-      organizationId: context.organizationId,
-      deletedAt: file.deletedAt,
-      ...columns,
-    })
-    .onConflictDoUpdate({
-      target: [chatFile.workspaceId, chatFile.externalId],
-      set: columns,
-      setWhere: isNull(chatFile.deletedAt),
-    });
+  const insert = context.tx.insert(chatFile).values({
+    organizationId: context.organizationId,
+    deletedAt: file.deletedAt,
+    ...columns,
+  });
+  await (isStub(file)
+    ? insert.onConflictDoNothing({
+        target: [chatFile.workspaceId, chatFile.externalId],
+      })
+    : insert.onConflictDoUpdate({
+        target: [chatFile.workspaceId, chatFile.externalId],
+        set: columns,
+        setWhere: isNull(chatFile.deletedAt),
+      }));
   context.emit({ _tag: "file.changed", fileId: file.id });
 };
 

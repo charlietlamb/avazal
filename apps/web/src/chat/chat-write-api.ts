@@ -29,6 +29,15 @@ export type SendBody = Partial<SendMessageRequest> & {
 
 const encodeSchedule = Schema.encodeSync(ScheduleMessageRequest);
 
+/* Browsers cap in-flight keepalive bodies at 64 KB; larger sends stay ordinary. */
+const KEEPALIVE_LIMIT_BYTES = 60_000;
+
+const surviveUnload = (init: RequestInit): RequestInit =>
+  typeof init.body === "string" &&
+  new Blob([init.body]).size <= KEEPALIVE_LIMIT_BYTES
+    ? { ...init, keepalive: true }
+    : init;
+
 export const sendMessage = async (
   conversationId: ConversationId,
   body: SendBody
@@ -36,7 +45,7 @@ export const sendMessage = async (
   requestJson(
     ChatMessage,
     `${conversationPath(conversationId)}/messages`,
-    jsonBody("POST", body)
+    surviveUnload(jsonBody("POST", body))
   );
 
 export const recordSentMessage = async (

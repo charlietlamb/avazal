@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { LabelNameTaken } from "@avazal/schema/mail";
+import { LabelNameTaken } from "@avazal/schema/labels-api";
 import { toAppError } from "@/errors/app-error";
 import { ApiError } from "@/lib/api";
 import { AuthRequestError } from "@/lib/auth-result";

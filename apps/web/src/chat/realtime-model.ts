@@ -5,6 +5,7 @@ import type {
   ExternalId,
 } from "@avazal/schema/chat-ids";
 
+import type { AgentStatusEntry } from "@/chat/agent-status-model";
 import type { TypingSignal } from "@/chat/chat-feed";
 
 const TYPING_TTL_MS = 6000;
@@ -19,11 +20,13 @@ interface TypingEntry extends TypingSignal {
 }
 
 export interface RealtimeState {
+  readonly agents: readonly AgentStatusEntry[];
   readonly presences: ReadonlyMap<string, Presence>;
   readonly typing: readonly TypingEntry[];
 }
 
 export const EMPTY_REALTIME: RealtimeState = {
+  agents: [],
   presences: new Map(),
   typing: [],
 };

@@ -14,6 +14,11 @@ const APP_STEP: Readonly<Record<string, 1 | -1>> = {
   ArrowRight: 1,
 };
 
+const isMenuToggle = (event: KeyboardEvent<HTMLDivElement>) =>
+  event.key.toLowerCase() === "k" &&
+  isModKey(event) &&
+  !(event.shiftKey || event.altKey);
+
 const appStep = (event: KeyboardEvent<HTMLDivElement>, query: string) => {
   if (event.key === "Tab") {
     return event.shiftKey ? -1 : 1;
@@ -67,6 +72,11 @@ export function useCommandMenu({
     contents.search(searchText);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (isMenuToggle(event)) {
+      event.preventDefault();
+      onClose();
+      return;
+    }
     const step = appStep(event, query);
     if (step !== undefined) {
       event.preventDefault();

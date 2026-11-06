@@ -20,6 +20,19 @@ export const ChatTypingFrame = Schema.Struct({
 });
 export type ChatTypingFrame = typeof ChatTypingFrame.Type;
 
+export const ChatAgentStatusFrame = Schema.Struct({
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId,
+  threadRootId: ExternalId,
+  memberId: ExternalId,
+  status: Schema.String,
+  loadingMessages: Schema.Array(Schema.String),
+  displayName: Schema.NullOr(Schema.String),
+  session: Schema.Boolean,
+  eventAt: Schema.Number,
+});
+export type ChatAgentStatusFrame = typeof ChatAgentStatusFrame.Type;
+
 export const ChatCanvasFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
   fileId: Schema.String,

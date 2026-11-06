@@ -1,6 +1,10 @@
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { UploadedFile } from "@avazal/schema/chat-write-api";
+import {
+  type AttachmentPreview,
+  NO_PREVIEW,
+} from "@/chat/composer/attachment-preview";
 import type { Trigger } from "@/chat/composer/autocomplete";
 
 export interface TextRange {
@@ -22,16 +26,15 @@ export type ComposerDialog = "none" | "snippet" | "link";
 export type UploadState =
   | { readonly _tag: "Uploading"; readonly progress: number }
   | { readonly _tag: "Uploaded"; readonly file: UploadedFile }
-  | {
-      readonly _tag: "Failed";
-      readonly reason: string;
-      readonly source: Blob;
-    };
+  | { readonly _tag: "Failed"; readonly reason: string };
 
 export interface ComposerAttachment {
   readonly id: string;
+  readonly mimeType: string;
   readonly name: string;
+  readonly preview: AttachmentPreview;
   readonly size: number;
+  readonly source: Blob | null;
   readonly state: UploadState;
 }
 
@@ -196,10 +199,22 @@ export const withUpload = (
     attachment.id === id ? { ...attachment, state: upload } : attachment
   );
 
+export const withPreview = (
+  attachments: Attachments,
+  id: string,
+  preview: AttachmentPreview
+): Attachments =>
+  attachments.map((attachment) =>
+    attachment.id === id ? { ...attachment, preview } : attachment
+  );
+
 export const uploadedAttachment = (file: UploadedFile): ComposerAttachment => ({
   id: file.fileId,
+  mimeType: file.mimeType,
   name: file.name,
+  preview: NO_PREVIEW,
   size: file.size,
+  source: null,
   state: { _tag: "Uploaded", file },
 });
 
@@ -214,6 +229,11 @@ export const canSend = (state: ComposerState, attachments: Attachments) =>
   attachments.every((attachment) => attachment.state._tag === "Uploaded") &&
   (!state.empty || attachments.length > 0);
 
+const countOf = (attachments: Attachments, tag: UploadState["_tag"]) =>
+  attachments.filter((attachment) => attachment.state._tag === tag).length;
+
 export const uploadsInFlight = (attachments: Attachments) =>
-  attachments.filter((attachment) => attachment.state._tag === "Uploading")
-    .length;
+  countOf(attachments, "Uploading");
+
+export const uploadsFailed = (attachments: Attachments) =>
+  countOf(attachments, "Failed");

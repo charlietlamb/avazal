@@ -102,6 +102,34 @@ describe("fromRichTextBlocks", () => {
     );
   });
 
+  test("a Slack Connect custom emoji keeps the image url Slack resolved for it", () => {
+    const url = "https://emoji.slack-edge.com/T0PARTNER/bufo-wave/4f2a9c.png";
+    expect(
+      fromRichTextBlocks([
+        {
+          type: "rich_text",
+          elements: [
+            {
+              type: "rich_text_section",
+              elements: [
+                { type: "emoji", name: "bufo-wave", display_url: url },
+              ],
+            },
+          ],
+        },
+      ])
+    ).toEqual(
+      Option.some({
+        blocks: [
+          {
+            _tag: "Section",
+            inlines: [{ _tag: "Emoji", name: "bufo-wave", url }],
+          },
+        ],
+      })
+    );
+  });
+
   test("an emoji name carrying the skin tone suffix", () => {
     expect(
       fromRichTextBlocks([

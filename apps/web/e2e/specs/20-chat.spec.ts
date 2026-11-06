@@ -98,7 +98,7 @@ test("a reply sent while the thread is still loading lands in that thread", asyn
   const pane = threadPane(page);
   await expect(message(pane, reply)).toBeVisible();
   await threadLoaded;
-  await page.unroute(REPLIES_URL);
+  await page.unrouteAll({ behavior: "wait" });
   await page.reload();
   await expect(message(threadPane(page), reply)).toBeVisible();
 });
@@ -178,6 +178,57 @@ test("a reaction can be added and removed", async ({ page }) => {
   await expect(notes.getByRole("button", { name: "🙌 2" })).toBeVisible();
   await notes.getByRole("button", { name: "🙌 2" }).click();
   await expect(hands).toBeVisible();
+});
+
+test("the emoji picker heading hides emoji scrolling under it", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  const notes = message(page, "Call notes attached");
+  await notes.getByRole("button", { name: "Add reaction" }).click();
+  const results = page.getByRole("group", { name: "Emoji results" });
+  await expect(results.getByRole("button").first()).toBeVisible();
+  await results.evaluate((element) => {
+    element.scrollTop = 1013;
+  });
+  await expect
+    .poll(() =>
+      results.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const overlay = element.querySelector<HTMLElement>(
+          ":scope > [aria-hidden]"
+        );
+        const band = overlay?.firstElementChild;
+        if (!(overlay && band)) {
+          return { covered: false, opaque: false };
+        }
+        overlay.style.pointerEvents = "auto";
+        const covered = [1, 14, 27].every((dy) =>
+          [8, box.width / 2, box.width - 24].every((dx) =>
+            band.contains(
+              document.elementFromPoint(box.left + dx, box.top + dy)
+            )
+          )
+        );
+        overlay.style.pointerEvents = "";
+        let surface = element.parentElement;
+        while (
+          surface &&
+          getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)"
+        ) {
+          surface = surface.parentElement;
+        }
+        return {
+          covered,
+          opaque:
+            surface !== null &&
+            getComputedStyle(band).backgroundColor ===
+              getComputedStyle(surface).backgroundColor,
+        };
+      })
+    )
+    .toEqual({ covered: true, opaque: true });
 });
 
 test("each Activity tab lists its rows", async ({ page }) => {

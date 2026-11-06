@@ -7,12 +7,12 @@ import {
   shiftReport,
   takeShifts,
 } from "../layout-shift";
+import { reveal } from "../stream";
 import {
   boxOf,
   frameIn,
   openVideoScene,
   play,
-  reveal,
   scrollPast,
   videoMessage,
   videoState,

@@ -3,6 +3,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { Option } from "effect";
 import { fetchChatEvents } from "@/chat/chat-api";
 import {
+  parseAgentStatusEvent,
   parseCanvasEvent,
   parseHint,
   parsePresenceEvent,
@@ -51,6 +52,8 @@ export const connectChatEvents = ({
         ),
       typing: (data) =>
         Option.map(parseTypingEvent(data), realtimeStore.typing),
+      "agent-status": (data) =>
+        Option.map(parseAgentStatusEvent(data), realtimeStore.agentStatus),
       canvas: (data) =>
         Option.map(parseCanvasEvent(data), (event) => {
           canvasActivity.seen(event.fileId, event.memberId);
@@ -58,6 +61,7 @@ export const connectChatEvents = ({
         }),
       resync: () => {
         cursor = null;
+        realtimeStore.agentsLost();
         refreshChat(queryClient).catch(() => undefined);
       },
     },
@@ -71,6 +75,7 @@ export const connectChatEvents = ({
       ),
     onOpen: () => {
       if (connected) {
+        realtimeStore.agentsLost();
         refreshWorkspace(queryClient, workspaceId).catch(() => undefined);
       }
       connected = true;

@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { freshestRow } from "@/mail/cached-thread-row";
 import { useMailActions } from "@/mail/mail-actions";

@@ -10,7 +10,7 @@ const Panel = lazy(() =>
 
 export function EmojiPicker(props: ComponentProps<typeof Panel>) {
   return (
-    <Suspense fallback={<div className="h-[408px] w-[361px] max-w-full" />}>
+    <Suspense fallback={<div className="h-[468px] w-[361px] max-w-full" />}>
       <Panel {...props} />
     </Suspense>
   );

@@ -1,4 +1,4 @@
-import type { InboxMailbox, InboxPage } from "@avazal/schema/mail";
+import type { InboxMailbox, InboxPage } from "@avazal/schema/inbox-api";
 import type {
   SmartLabel,
   Tab,

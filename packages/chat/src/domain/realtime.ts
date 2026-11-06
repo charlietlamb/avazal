@@ -20,6 +20,18 @@ const TypingSignal = Schema.TaggedStruct("Typing", {
   memberId: ExternalId,
 });
 
+const AgentStatusSignal = Schema.TaggedStruct("AgentStatus", {
+  workspaceId: ChatWorkspaceId,
+  conversationId: ConversationId,
+  threadRootId: ExternalId,
+  memberId: ExternalId,
+  status: Schema.String,
+  loadingMessages: Schema.Array(Schema.String),
+  displayName: Schema.optional(Schema.String),
+  session: Schema.Boolean,
+  eventAt: Schema.Number,
+});
+
 const CanvasActivitySignal = Schema.TaggedStruct("CanvasActivity", {
   workspaceId: ChatWorkspaceId,
   fileId: ExternalId,
@@ -29,6 +41,7 @@ const CanvasActivitySignal = Schema.TaggedStruct("CanvasActivity", {
 export const RealtimeSignal = Schema.Union(
   PresenceSignal,
   TypingSignal,
+  AgentStatusSignal,
   CanvasActivitySignal
 );
 export type RealtimeSignal = typeof RealtimeSignal.Type;

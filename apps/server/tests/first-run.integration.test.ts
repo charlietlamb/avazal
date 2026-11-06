@@ -11,7 +11,7 @@ import {
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/gmail-fake";
 import { MailJobs } from "@avazal/mail/mail-jobs";
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type { MailAccountId } from "@avazal/schema/mail-events";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";

@@ -159,7 +159,7 @@ Custom workspace emoji already enter through Slack `emoji.list` (`emoji:read`) a
 
 ### Full emoji picker (2026-10-28)
 
-Paper Charlie 2 / avazal chat: `2LAU-0`. Emoji toolbar opens the full picker; colon typing retains autocomplete. Slack measured reference: 361px surface, 42px category strip, 366px category viewport (306px below 60px search), nine columns of 36×32px tiles with 22px glyphs, 60px footer. Category switches reset scroll and hide search; search spans Unicode and workspace emoji. Use Avazal native typography/colors. Preserve composer selection and focus on insertion. Custom images and alias resolution use current workspace data. GIFs remain parked: no GIF API is connected.
+Paper Charlie 2 / avazal chat: `2LAU-0`. Emoji toolbar opens the full picker; colon typing retains autocomplete. Slack measured reference (re-measured 2026-11-05): 361×468px surface, 42px category strip, 57px search row, 309px virtualized list, nine columns of 36×32px tiles with 22px glyphs, 60px footer. Like Slack, browsing is one continuous list (Frequently used, every category, then workspace emoji) with 13px bold section headings that stick while scrolling; tabs jump to their section and follow the scroll position. Hover or keyboard selection tints the tile in a rotating label colour and the footer previews the 32px glyph, name and `:shortcode:`; otherwise it shows Add emoji. Empty search reads No results with Add custom emoji. Skin tone is a bordered six-swatch popover. Search spans Unicode and workspace emoji. Use Avazal native typography/colors. Preserve composer selection and focus on insertion. Custom images and alias resolution use current workspace data. GIFs remain parked: no GIF API is connected.
 
 ### Full-chat file drag-over
 

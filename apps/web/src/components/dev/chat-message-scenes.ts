@@ -18,6 +18,8 @@ const CHAT_MESSAGE_SCENES = [
   "delete",
   "forward",
   "reminder",
+  "agent",
+  "agents",
 ] as const;
 export type ChatMessageScene = (typeof CHAT_MESSAGE_SCENES)[number];
 
@@ -28,6 +30,15 @@ const OWN_SCENES: ReadonlySet<ChatMessageScene> = new Set([
   "menu",
   "edit",
   "delete",
+]);
+
+const SCENES_WITH_A_MESSAGE: ReadonlySet<ChatMessageScene> = new Set([
+  "hover",
+  "menu",
+  "picker",
+  "edit",
+  "delete",
+  "forward",
 ]);
 
 const OVERLAY: Partial<Record<ChatMessageScene, MessageOverlay>> = {
@@ -56,7 +67,7 @@ export const sceneUi = (
   scene: ChatMessageScene | null
 ): MessageUi => {
   const message =
-    scene === null || scene === "reminder"
+    scene === null || !SCENES_WITH_A_MESSAGE.has(scene)
       ? undefined
       : sceneMessage(data, OWN_SCENES.has(scene));
   if (scene === null || message === undefined) {

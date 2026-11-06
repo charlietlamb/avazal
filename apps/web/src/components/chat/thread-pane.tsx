@@ -10,6 +10,7 @@ import { conversationTitle } from "@/chat/chat-directory";
 import { rowKey } from "@/chat/composer/outbox";
 import { usePendingMessages } from "@/chat/composer/use-pending-messages";
 import { useTypingClearsOnMessage } from "@/chat/use-realtime";
+import { ThreadAgentStatus } from "@/components/chat/agent-status/thread-agent-status";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChatLink } from "@/components/chat/chat-link";
 import { ThreadComposer } from "@/components/chat/composer/thread-composer";
@@ -75,7 +76,7 @@ export function ThreadPane({
   const stick = useStickToBottom({
     content,
     loading,
-    resetKey: `${conversation.id}:${thread.root.id}`,
+    resetKey: `${conversation.id}:thread:${thread.root.id}`,
     scroller,
     sent: pending.messages.at(-1)?.id,
     target,
@@ -178,6 +179,15 @@ export function ThreadPane({
               }}
               stream={stream}
             />
+            {loading ? null : (
+              <ThreadAgentStatus
+                conversationId={conversation.id}
+                latestReplyAt={
+                  thread.replies.at(-1)?.sentAt ?? thread.root.sentAt
+                }
+                rootId={thread.root.id}
+              />
+            )}
           </div>
         </SidePane.Body>
       )}

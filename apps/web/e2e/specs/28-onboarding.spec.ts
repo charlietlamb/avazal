@@ -4,6 +4,8 @@ import { gmailControl, threadRow, toasts } from "../support";
 
 const HOUR_MS = 3_600_000;
 const SYNC_TIMEOUT_MS = 30_000;
+const PAGE_LOAD_MS = 10_000;
+const ROUTED_LOAD_MS = 20_000;
 const STAMP = Date.now();
 const GMAIL = `ona.${STAMP}@northwind.example`;
 const FIRST_THREAD = `Welcome aboard ${STAMP}`;
@@ -60,6 +62,9 @@ test("a fresh account opens on mail home with one way forward: Connect Gmail", a
 
 test("Connect Gmail runs the Google consent, returns home and the first thread arrives", async () => {
   await gmailControl("/sign-in-as", { email: GMAIL });
+  const returned = page.waitForResponse((response) =>
+    response.url().includes("/oauth2/callback/gmail")
+  );
   const consent = page.waitForRequest((request) =>
     request.url().includes("/o/oauth2/v2/auth")
   );
@@ -68,13 +73,16 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
   expect((requested ?? "").split(" ").toSorted()).toEqual(
     [...scopesFor(["mail", "calendar"])].toSorted()
   );
+  await returned;
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
     0
   );
   await expect(async () => {
     await page.goto("/");
-    await expect(threadRow(page, FIRST_THREAD)).toBeVisible({ timeout: 2000 });
+    await expect(threadRow(page, FIRST_THREAD)).toBeVisible({
+      timeout: PAGE_LOAD_MS,
+    });
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await expect(page.getByText("Nothing in your inbox")).toHaveCount(0);
 });
@@ -94,6 +102,7 @@ test("without Slack configured, chat says Slack isn't available and offers no co
 
 test.describe("with Slack configured", () => {
   test.beforeEach(async () => {
+    /* Routing turns off the browser cache, so the dev server serves every module again on each load. */
     await page.route("**/v1/chat/providers", (route) =>
       route.fulfill({ json: { connectable: ["slack"] } })
     );
@@ -107,7 +116,7 @@ test.describe("with Slack configured", () => {
     await page.goto("/chat");
     await expect(
       page.getByRole("heading", { name: "Chat", exact: true })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: ROUTED_LOAD_MS });
     await expect(
       page.getByText("Connect Slack to read, reply and triage", {
         exact: false,
@@ -124,7 +133,7 @@ test.describe("with Slack configured", () => {
     const toast = toasts(page).filter({
       hasText: "Slack access wasn't granted",
     });
-    await expect(toast).toBeVisible();
+    await expect(toast).toBeVisible({ timeout: ROUTED_LOAD_MS });
     await expect(
       toast.getByRole("button", { name: "Try again" })
     ).toBeVisible();

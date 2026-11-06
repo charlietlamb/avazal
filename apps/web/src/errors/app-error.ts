@@ -2,7 +2,9 @@ import {
   AttachmentsTooLarge,
   InvalidAttachment,
 } from "@avazal/schema/attachment";
+import { NoMailbox } from "@avazal/schema/compose-api";
 import { SendBlock } from "@avazal/schema/deliverability";
+import { InvalidRecipients } from "@avazal/schema/drafts-api";
 import {
   AccessPending,
   NoOrganization,
@@ -12,12 +14,7 @@ import {
   ServerError,
   ServerUnreachable,
 } from "@avazal/schema/errors";
-import {
-  InvalidRecipients,
-  LabelLimitReached,
-  LabelNameTaken,
-  NoMailbox,
-} from "@avazal/schema/mail";
+import { LabelLimitReached, LabelNameTaken } from "@avazal/schema/labels-api";
 import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { InvalidSendTime } from "@avazal/schema/outbox";
 import { AlreadySent } from "@avazal/schema/outbox-api";

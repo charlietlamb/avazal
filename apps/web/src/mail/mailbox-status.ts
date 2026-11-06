@@ -1,4 +1,4 @@
-import type { InboxMailbox } from "@avazal/schema/mail";
+import type { InboxMailbox } from "@avazal/schema/inbox-api";
 import { MailAccountStatusTag } from "@avazal/schema/mail-events";
 import { Schema } from "effect";
 

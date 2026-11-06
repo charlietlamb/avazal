@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import type { ScheduledSend } from "@avazal/schema/outbox-api";
 import { plural } from "@avazal/ui/lib/plural";
 import { type MailView, matchView } from "@/mail/mail-view";

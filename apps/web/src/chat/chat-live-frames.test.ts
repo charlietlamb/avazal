@@ -6,6 +6,7 @@ import {
 } from "@avazal/schema/chat-ids";
 import { Option } from "effect";
 import {
+  parseAgentStatusEvent,
   parseCanvasEvent,
   parseHint,
   parsePresenceEvent,
@@ -20,6 +21,8 @@ const CAPTURED = {
     '{"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":"1700000000.000100","memberId":"U0MAYA"}',
   presence:
     '{"workspaceId":"chws_mine","presences":[{"memberId":"U0MAYA","state":"active","source":"avazal","inCall":false,"dndUntil":null,"checkedAt":"2026-10-25T12:00:00.000Z"}]}',
+  agentStatus:
+    '{"workspaceId":"chws_mine","conversationId":"chcv_design","threadRootId":"1700000000.000100","memberId":"UBOT","status":"is thinking...","loadingMessages":["Reading the thread"],"displayName":null,"session":false,"eventAt":1700000001000}',
   canvas: '{"workspaceId":"chws_mine","fileId":"F0SPEC","memberId":"U0MAYA"}',
   anonymousCanvas:
     '{"workspaceId":"chws_mine","fileId":"F0PLAN","memberId":null}',
@@ -43,6 +46,19 @@ describe("chat live frames captured from the server", () => {
     expect(
       Option.getOrThrow(parseTypingEvent(CAPTURED.threadTyping)).threadRootId
     ).toBe(ExternalId.make("1700000000.000100"));
+    expect(
+      Option.getOrThrow(parseAgentStatusEvent(CAPTURED.agentStatus))
+    ).toEqual({
+      workspaceId,
+      conversationId,
+      threadRootId: ExternalId.make("1700000000.000100"),
+      memberId: ExternalId.make("UBOT"),
+      status: "is thinking...",
+      loadingMessages: ["Reading the thread"],
+      displayName: null,
+      session: false,
+      eventAt: 1_700_000_001_000,
+    });
     expect(Option.getOrThrow(parsePresenceEvent(CAPTURED.presence))).toEqual({
       workspaceId,
       presences: [

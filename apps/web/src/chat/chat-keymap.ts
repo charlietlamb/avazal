@@ -1,11 +1,13 @@
 import type { MessageTarget, MessageUi } from "@/chat/message-ui-store";
 import { hasCommandModifier, type KeyPress } from "@/lib/modifier-keys";
 
-export type ChatKeyCommand = "react" | "thread" | "escape";
+export type ChatKeyCommand = "react" | "thread" | "forward" | "save" | "escape";
 
 const KEYMAP: Readonly<Record<string, ChatKeyCommand>> = {
+  a: "save",
   e: "react",
-  r: "thread",
+  f: "forward",
+  r: "react",
   t: "thread",
   escape: "escape",
 };
@@ -21,5 +23,5 @@ export const commandTarget = (
   newest: MessageTarget | null
 ): MessageTarget | null => {
   const pointed = ui.hovered ?? ui.active;
-  return command === "react" ? pointed : (pointed ?? newest);
+  return command === "thread" ? (pointed ?? newest) : pointed;
 };

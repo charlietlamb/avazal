@@ -1,5 +1,5 @@
-import { MailEventPage, MailHint } from "@avazal/schema/mail";
 import { ThreadActionFailed } from "@avazal/schema/mail-events";
+import { MailEventPage, MailHint } from "@avazal/schema/mail-events-api";
 import { OutboxUpdate } from "@avazal/schema/outbox";
 import { Option, Schema } from "effect";
 import { CHANGE_REJECTED_TOAST } from "@/errors/error-copy";

@@ -1,4 +1,4 @@
-const EMOJI_COLUMNS = 9;
+export const EMOJI_COLUMNS = 9;
 
 interface GridRow {
   readonly length: number;

@@ -1,4 +1,4 @@
-import type { InboxPage } from "@avazal/schema/mail";
+import type { InboxPage } from "@avazal/schema/inbox-api";
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { inboxQuery } from "@/mail/mail-queries";

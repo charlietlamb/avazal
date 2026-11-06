@@ -11,7 +11,9 @@ import {
   type UploadState,
   uploadedAttachment,
   uploadedFiles,
+  uploadsFailed,
   uploadsInFlight,
+  withPreview,
   withUpload,
 } from "@/chat/composer/composer-state";
 
@@ -34,16 +36,15 @@ const mention = (query: string): ComposerAction => ({
 
 const uploading = (id: string): ComposerAttachment => ({
   id,
+  mimeType: "application/pdf",
   name: `${id}.pdf`,
+  preview: { _tag: "None" },
   size: 1,
+  source: new Blob(["x"]),
   state: { _tag: "Uploading", progress: 0 },
 });
 
-const failure = {
-  _tag: "Failed",
-  reason: "Too large",
-  source: new Blob(["x"]),
-} as const;
+const failure = { _tag: "Failed", reason: "Too large" } as const;
 
 const settle = (
   attachments: readonly ComposerAttachment[],
@@ -100,10 +101,11 @@ describe("composerReducer", () => {
       ["a", { _tag: "Uploaded", file }],
       ["b", failure]
     );
-    expect([uploadsInFlight(pending), canSend(state, pending)]).toEqual([
-      1,
-      false,
-    ]);
+    expect([
+      uploadsInFlight(pending),
+      uploadsFailed(pending),
+      canSend(state, pending),
+    ]).toEqual([1, 1, false]);
     const settled = settle(pending, ["c", { _tag: "Uploaded", file }]).filter(
       (attachment) => attachment.id !== "b"
     );
@@ -131,13 +133,30 @@ describe("composerReducer", () => {
     expect(uploadedFiles(ready)).toEqual([file]);
   });
 
+  test("a decoded preview lands on its own attachment only", () => {
+    const image = {
+      _tag: "Image",
+      url: "blob:a",
+      width: 4,
+      height: 3,
+    } as const;
+    expect(
+      withPreview([uploading("a"), uploading("b")], "a", image).map(
+        (attachment) => attachment.preview
+      )
+    ).toEqual([image, { _tag: "None" }]);
+  });
+
   test("a restored draft file is ready to send without its original blob", () => {
     const restored = [uploadedAttachment(file)];
     expect(restored).toEqual([
       {
         id: "F1",
+        mimeType: file.mimeType,
         name: "plan.pdf",
+        preview: { _tag: "None" },
         size: 10,
+        source: null,
         state: { _tag: "Uploaded", file },
       },
     ]);

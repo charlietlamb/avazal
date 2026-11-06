@@ -114,6 +114,7 @@ test("only a reopened stream refreshes the workspace; resync refreshes all chat"
   first.listeners.get("resync")?.(message("{}"));
   expect(invalidated.at(-1)).toEqual(chatKeys.all);
   expect([...first.listeners.keys()].sort()).toEqual([
+    "agent-status",
     "canvas",
     "presence",
     "resync",

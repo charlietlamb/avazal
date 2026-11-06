@@ -1,10 +1,10 @@
-import type { StoredMailEvent } from "@avazal/schema/mail";
 import type { ThreadAction } from "@avazal/schema/mail-ai";
 import type {
   MailAccountId,
   MailAccountStatus,
   MailMessageId,
 } from "@avazal/schema/mail-events";
+import type { StoredMailEvent } from "@avazal/schema/mail-events-api";
 import type { Session } from "@avazal/schema/principal";
 import { Context, Effect, Layer, type Option } from "effect";
 import type { SyncCursor } from "../domain/cursor";

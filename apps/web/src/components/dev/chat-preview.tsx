@@ -29,6 +29,7 @@ import { DESIGN_USER } from "@/components/dev/preview-user";
 import { SavedPreview } from "@/components/dev/saved-preview";
 import { SurfacesPreview } from "@/components/dev/surfaces-preview";
 import { useComposerPreview } from "@/components/dev/use-composer-preview";
+import { useFixtureAgents } from "@/components/dev/use-fixture-agents";
 import { useFixtureCrossLinks } from "@/components/dev/use-fixture-cross-links";
 
 const FIXTURE_MAIL_UNREAD = 4;
@@ -60,6 +61,7 @@ export function ChatPreview({
     CHAT_FIXTURE_NOW
   );
   const data = preview.data;
+  useFixtureAgents(scene, data);
   const showToolbar = composer !== null || !BARE_STATES.has(state);
   return (
     <SavedPreview scene={scene} state={state}>
