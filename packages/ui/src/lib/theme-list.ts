@@ -100,6 +100,13 @@ export const CUSTOM_THEMES = [
     swatch: { accent: "#7aa2f7", ground: "#16161e" },
   },
   {
+    credit: "Original colours, built on Avazal blue.",
+    id: "ultramarine-flood",
+    label: "Ultramarine Flood",
+    mode: "dark",
+    swatch: { accent: "#ffffff", ground: "#1200ff" },
+  },
+  {
     credit: "Based on Ayu, MIT licence.",
     id: "ayu-light",
     label: "Ayu Light",
@@ -140,5 +147,12 @@ export const CUSTOM_THEMES = [
     label: "Solarized Light",
     mode: "light",
     swatch: { accent: "#2073af", ground: "#eee8d5" },
+  },
+  {
+    credit: "Original colours, built on Avazal blue.",
+    id: "ultramarine",
+    label: "Ultramarine",
+    mode: "light",
+    swatch: { accent: "#1200ff", ground: "#e4e9ff" },
   },
 ] as const satisfies readonly ThemeEntry[];

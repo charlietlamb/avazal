@@ -42,14 +42,14 @@ Decisions the board carries:
 
 Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. `showTabs` (default `true`) is the Show tabs switch under Theme. Off, with the sidebar open, removes the whole top bar (tabs, draft tabs and the bar's actions) so the sidebar and panel start at the top of the window; on desktop only back/forward stay, above the sidebar under the traffic lights. With the sidebar collapsed the bar comes back without tabs, so the sidebar can be reopened. Theme uses the shared theme provider and applies to every app; see Themes below.
 
-## Themes (130 to 133)
+## Themes (130 to 134)
 
-Paper "Charlie 2", page "Avazal themes": T0 and C0 read me, T1 to T6 and C1 to C10 one board each for chat, mail and settings, T7 the picker.
+Paper "Charlie 2", page "Avazal themes": T0 and C0 read me, T1 to T6 and C1 to C12 one board each for chat, mail and settings, T7 the picker.
 
 | Element | Value |
 |---|---|
 | Control | Settings, Appearance, Theme row: `ThemeSelect` on the shared `Select`, 208px popup, end aligned. |
-| Groups | System, Light, Dark, then "Dark themes" and "Light themes", each alphabetical. 19 rows fit a 900px window; shorter windows scroll with the shared `Select`. No search. |
+| Groups | System, Light, Dark, then "Dark themes" and "Light themes", each alphabetical. 21 rows fit a 900px window; shorter windows scroll with the shared `Select`. No search. |
 | Swatch | `ThemeSwatch`: 14px `rounded-xs`, `shadow-hairline`, left half the theme's ground, right half its brand. System is half light ground, half dark ground. Shown on each row and on the trigger. |
 | Preview | Hover or keyboard highlight paints the whole app. Nothing saves until a row is picked. Escape or clicking away restores the saved theme. |
 | Description | The Theme row shows the selected theme's credit, or "Applies everywhere in Avazal." for System, Light and Dark. |
@@ -76,6 +76,7 @@ Credits. Colours are adjusted from the source palettes to reach AA.
 | Solarized Light | Copyright (c) 2011 Ethan Schoonover | MIT |
 | Catppuccin Latte | Copyright (c) 2021 Catppuccin | MIT |
 | Aubergine | Original values, Slack-style. No Slack logo or brand assets. | Not applicable |
+| Ultramarine, Ultramarine Flood | Original values on the Avazal brand blue, inspired by the all-blue look of djdave.xyz | Not applicable |
 | Gruvbox Dark | Pavel Pertsev | MIT, stated in the README |
 | Monokai | Copy in VS Code, Copyright (c) Microsoft Corporation. Original by Wimer Hazenberg has no clear open licence | MIT for the VS Code copy |
 | GitHub Dark, GitHub Light | Copyright (c) 2020 Primer. GitHub name is a trademark | MIT |
@@ -84,6 +85,8 @@ Credits. Colours are adjusted from the source palettes to reach AA.
 | Kanagawa | Copyright (c) 2021 Tommaso Laurenzi | MIT |
 | Ayu Light | Copyright (c) 2016 Ike Kurghinyan | MIT |
 | Everforest Light | Copyright (c) 2019 sainnhe | MIT |
+
+Ultramarine sets body text in the brand blue on purpose, an exception to "no coloured text" for this theme only. Ultramarine Flood inverts the brand button: white fill, blue text.
 
 Palette limits: Ayu Light, Everforest Light and Rosé Pine Dawn needed most accents darkened to reach AA, so they look less like the source. Rosé Pine and Rosé Pine Dawn have no true green, so success uses foam. Everforest Light has no true violet.
 
