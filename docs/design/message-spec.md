@@ -52,7 +52,7 @@ Owner decisions that override the boards:
 | Column gaps | header→body none; with extras (files, reactions, thread, blocks) `mt-1`; rich blocks inside the body `gap-1.5`. |
 | Gutter time | follow-up rows: 32px slot, 10 / 12 `ink-muted` right-aligned, `h-5` centred, visible on hover only. |
 | `Badge variant="app"` | `h-4 px-1 rounded-tile bg-chip`, 10 / 12 semibold `ink-muted` `tracking-[0.04em]` "APP". |
-| Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-5.5 px-2 rounded-full` 12 semibold), add button `w-7 h-5.5` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
+| Reactions | `reactionPill` unchanged (own `ink/10` + `ink/25`, other `alpha-4` + `border` + `ink-muted`, `h-5.5 px-2 rounded-sm` 12 semibold), add button `w-7 h-5.5` 14px glyph `icon`. Tooltip content: `:tada:` 12 / 16 medium `ink`, then names 12 / 16 semibold `ink-muted` ("You, Maya Chen, Daniel Ortiz and Priya Raman"), `py-1.5 px-2.5`, 2px gap. |
 | Thread summary | `h-5.5 -ml-1 pl-1 pr-2 rounded-md gap-2 w-fit`: `Avatar.Stack` 20, "3 replies" 13 / 16 semibold `ink-menu`, "Last reply today at 10:02 AM" 12 / 16 `ink-subtle`. Hover / focus: `bg-alpha-4 ring-1 ring-border ring-inset`, the last-reply text swaps for "View thread" 12 / 16 `ink-muted` + 12px chevron `ink-muted` in the same slot (no width jump below the row). |
 | Broadcast reply | `h-4.5 gap-1` above the body: 12px reply glyph `ink-faint`, "replied to a thread:" 12 / 16 `ink-faint`, root text 12 / 16 medium `ink-muted` truncating (`thread.rootPreview` from the API; hidden when null). |
 
