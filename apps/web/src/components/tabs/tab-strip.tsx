@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { recordRecentPlace } from "@/command-menu/recent-places";
 import { NewTabButton } from "@/components/tabs/new-tab-button";
 import { StripTab } from "@/components/tabs/strip-tab";
 import { TabContextMenu } from "@/components/tabs/tab-context-menu";
@@ -20,15 +19,10 @@ import {
   TAB_MIN_WIDTH,
   tabCapacity,
 } from "@/tabs/tab-layout";
-import { isBlankTab, type Section } from "@/tabs/tab-schema";
-import {
-  hideBlankTab,
-  openBlankTab,
-  setCurrentTab,
-  useOpenTabs,
-  useShownBlankTab,
-} from "@/tabs/tab-store";
+import type { Section } from "@/tabs/tab-schema";
+import { hideBlankTab, openBlankTab } from "@/tabs/tab-store";
 import { keepTabWindow, useTabWindowAnchor } from "@/tabs/tab-window";
+import { useActiveTab } from "@/tabs/use-active-tab";
 import type { TabActions } from "@/tabs/use-tab-actions";
 
 const UNMEASURED = Number.POSITIVE_INFINITY;
@@ -69,16 +63,7 @@ export function TabStrip({
   readonly extra?: ReactNode;
   readonly section?: Section | null;
 }) {
-  const tabs = useOpenTabs(section);
-  const blank = useShownBlankTab();
-  const activeId = blank ?? pageId;
-  const activeTab = tabs.find((tab) => tab.id === activeId) ?? null;
-  useLayoutEffect(() => {
-    if (activeTab !== null && !isBlankTab(activeTab)) {
-      setCurrentTab(activeTab.id);
-      recordRecentPlace(activeTab);
-    }
-  }, [activeTab]);
+  const { activeId, blank, tabs } = useActiveTab(section, pageId);
   const viewOf = useTabView();
   const strip = useRef<HTMLElement>(null);
   const [frozen, setFrozen] = useState<number | null>(null);

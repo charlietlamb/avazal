@@ -40,7 +40,7 @@ Decisions the board carries:
 |---|---|
 | `GET /v1/chat/preferences` → `ChatPreferences`; browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications` or `reminderTime` |
 
-Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. Theme uses the shared theme provider and applies to every app; see Themes below.
+Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. `showTabs` (default `true`) is the Show tabs switch under Theme: off hides the tab strip in every `TabBar` but keeps the bar, its nav and actions, and any mail draft tabs. Theme uses the shared theme provider and applies to every app; see Themes below.
 
 ## Themes (130, 131, 132)
 

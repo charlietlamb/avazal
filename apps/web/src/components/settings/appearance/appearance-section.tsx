@@ -1,4 +1,5 @@
 import { List } from "@avazal/ui/components/list";
+import { Switch } from "@avazal/ui/components/switch";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { themeById } from "@avazal/ui/lib/themes";
 import { useChatPreferences } from "@/chat/use-chat-preferences";
@@ -27,6 +28,22 @@ export function AppearanceSection() {
           </List.Content>
           <SettingsLane kind="control">
             <ThemeSelect />
+          </SettingsLane>
+        </List.Row>
+        <List.Row>
+          <List.Content>
+            <List.Title>Show tabs</List.Title>
+            <List.Description>
+              Open tabs appear in the bar at the top of the window.
+            </List.Description>
+          </List.Content>
+          <SettingsLane kind="control">
+            <Switch
+              aria-label="Show tabs"
+              checked={preferences.showTabs}
+              disabled={!loaded}
+              onCheckedChange={(showTabs) => set({ showTabs })}
+            />
           </SettingsLane>
         </List.Row>
       </SettingsCard>
