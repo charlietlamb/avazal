@@ -77,6 +77,25 @@ Credits. Colours are adjusted from the source palettes to reach AA.
 | Catppuccin Latte | Copyright (c) 2021 Catppuccin | MIT |
 | Aubergine | Original values, Slack-style. No Slack logo or brand assets. | Not applicable |
 
+### Candidates (133)
+
+Not in code. Paper page "Avazal themes", C0 read me and C1 to C10, one board each for chat, mail and settings. Each board is the running app with the theme's tokens injected. All ten define every token and pass the checks in `themes.test.ts`.
+
+| Theme | Mode | Source | Licence | Contrast |
+|---|---|---|---|---|
+| Gruvbox Dark | Dark | Pavel Pertsev | MIT, stated in the README | Error, keyword and comment lifted |
+| Monokai | Dark | Wimer Hazenberg | Unclear: VS Code ships a copy in its MIT repo, Monokai Pro is commercial. Confirm before shipping | Pink error lifted a lot and reads pale, comment lifted |
+| GitHub Dark | Dark | Primer | MIT, GitHub name is a trademark | Muted text and error lifted |
+| Rosé Pine | Dark | Rosé Pine | MIT | No true green, success uses foam. Comment and keyword lifted |
+| Night Owl | Dark | Sarah Drasner | MIT | Error and comment lifted |
+| Kanagawa | Dark | Tommaso Laurenzi | MIT | Comment, error and brand text lifted, event fills capped at 36% |
+| GitHub Light | Light | Primer | MIT, GitHub name is a trademark | Close to source |
+| Ayu Light | Light | Ike Kurghinyan | MIT | Every syntax accent failed AA and was darkened |
+| Everforest Light | Light | sainnhe | MIT | Accents darkened, no true violet |
+| Rosé Pine Dawn | Light | Rosé Pine | MIT | Accents darkened, no true green |
+
+Solarized Light is not repeated; it already ships. Once picked, each theme is built as one block in `styles/themes/` plus a registry entry.
+
 ## Implementation
 
 Built: the Notifications dialog and both entry points; two settings with optimistic saving; `threadReplies` and `showPreview` always enabled, including previously saved false values; root Settings → Appearance with theme, density, names, sort and the three sidebar switches. `/dev/appearance` previews the Settings page with a fixture backend. Theme selection preserves the server-rendered value during hydration.
