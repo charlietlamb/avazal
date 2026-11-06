@@ -4,24 +4,11 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/dropdown-menu";
 import { MESSAGE_BAR_BUTTON } from "@avazal/ui/lib/popup";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { MoreIcon } from "@/components/chat/chat-icons";
 import { MessageBarTooltip } from "@/components/chat/message/message-bar-tooltip";
 import { useMessage } from "@/components/chat/message/message-context";
-
-const runShortcut = (event: KeyboardEvent<HTMLElement>) => {
-  if (event.metaKey || event.ctrlKey) {
-    return;
-  }
-  const item = event.currentTarget.querySelector<HTMLElement>(
-    `[data-shortcut="${CSS.escape(event.key.toLowerCase())}"]`
-  );
-  if (item !== null) {
-    event.preventDefault();
-    event.stopPropagation();
-    item.click();
-  }
-};
+import { runMenuShortcut } from "@/components/chat/run-menu-shortcut";
 
 export function MessageMenuRoot({
   children,
@@ -46,7 +33,7 @@ export function MessageMenuRoot({
       <DropdownMenuContent
         align="end"
         className="w-65 p-1"
-        onKeyDown={runShortcut}
+        onKeyDown={runMenuShortcut}
       >
         {children}
       </DropdownMenuContent>

@@ -7,6 +7,7 @@ import {
   LINK_TEXT,
   LINK_TITLE,
 } from "@/components/chat/attachment-source";
+import { LinkContextMenu } from "@/components/chat/link-context-menu";
 import { MediaPreview } from "@/components/chat/media-preview";
 import { ThumbImage } from "@/components/chat/thumb-image";
 
@@ -17,40 +18,42 @@ export function UnfurlCard({
 }) {
   const thumb = unfurl.imageUrl === null ? (unfurl.thumbUrl ?? null) : null;
   return (
-    <a
-      className={cn(
-        LINK_CARD,
-        "hover:bg-alpha-4",
-        thumb !== null && "flex-row gap-3"
-      )}
-      href={unfurl.url}
-      rel="noreferrer"
-      target="_blank"
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        {unfurl.service === null ? null : (
-          <AttachmentSource
-            iconUrl={unfurl.serviceIconUrl}
-            label={unfurl.service}
-            linkUrl={unfurl.url}
-          />
+    <LinkContextMenu url={unfurl.url}>
+      <a
+        className={cn(
+          LINK_CARD,
+          "hover:bg-alpha-4",
+          thumb !== null && "flex-row gap-3"
         )}
-        {unfurl.title === null ? null : (
-          <span className={LINK_TITLE}>{unfurl.title}</span>
-        )}
-        {unfurl.text === null ? null : (
-          <span className={LINK_TEXT}>{unfurl.text}</span>
-        )}
-        {unfurl.imageUrl === null ? null : (
-          <MediaPreview
-            alt={unfurl.title ?? ""}
-            className={CARD_MEDIA}
-            play={unfurl.video === true}
-            url={unfurl.imageUrl}
-          />
-        )}
-      </span>
-      {thumb === null ? null : <ThumbImage src={thumb} />}
-    </a>
+        href={unfurl.url}
+        rel="noreferrer"
+        target="_blank"
+      >
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          {unfurl.service === null ? null : (
+            <AttachmentSource
+              iconUrl={unfurl.serviceIconUrl}
+              label={unfurl.service}
+              linkUrl={unfurl.url}
+            />
+          )}
+          {unfurl.title === null ? null : (
+            <span className={LINK_TITLE}>{unfurl.title}</span>
+          )}
+          {unfurl.text === null ? null : (
+            <span className={LINK_TEXT}>{unfurl.text}</span>
+          )}
+          {unfurl.imageUrl === null ? null : (
+            <MediaPreview
+              alt={unfurl.title ?? ""}
+              className={CARD_MEDIA}
+              play={unfurl.video === true}
+              url={unfurl.imageUrl}
+            />
+          )}
+        </span>
+        {thumb === null ? null : <ThumbImage src={thumb} />}
+      </a>
+    </LinkContextMenu>
   );
 }
