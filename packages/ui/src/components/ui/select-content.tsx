@@ -35,7 +35,7 @@ function SelectContent({
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none",
+            "no-scrollbar relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none",
             MENU_SURFACE,
             POPUP_MOTION,
             className

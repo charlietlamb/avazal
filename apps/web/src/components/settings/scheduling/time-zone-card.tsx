@@ -17,7 +17,6 @@ export function TimeZoneCard({ form }: { readonly form: SchedulingForm }) {
             </List.Content>
             <SettingsLane kind="control">
               <OptionSelect
-                className="w-50"
                 label={timeZoneLabel}
                 name="Time zone"
                 onChange={field.handleChange}
