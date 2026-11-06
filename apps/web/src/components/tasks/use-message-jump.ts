@@ -79,8 +79,11 @@ export function useMessageJump() {
       conversationId: conversation.id,
       fileId: source.ref.fileId,
       label:
-        conversation.tabs.find((entry) => entry.fileId === source.ref.fileId)
-          ?.label ?? source.title,
+        conversation.tabs
+          .find((entry) => entry.fileId === source.ref.fileId)
+          ?.label.trim() ||
+        source.title.trim() ||
+        "list",
       target: target.conversation,
     });
     navigate({ to: ".", search }).catch(() => undefined);
