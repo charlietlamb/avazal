@@ -11,6 +11,8 @@ const VIEWPORT_PX = 400;
 const HISTORY_PX = 2000;
 
 const virtualizer = {
+  elementsCache: new Map(),
+  getTotalSize: () => 0,
   getVirtualItemForOffset: () => undefined,
   measurementsCache: [],
   scrollDirection: null,

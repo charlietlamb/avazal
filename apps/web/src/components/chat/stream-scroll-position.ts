@@ -3,6 +3,7 @@ import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer
 const NEAR_BOTTOM_PX = 48;
 const NEAR_TOP_PX = 1200;
 const PRELOAD_SCREENS = 4;
+const KEEP_READING_MS = 2 * 60_000;
 
 export interface Anchor {
   readonly key: string;
@@ -12,7 +13,24 @@ export interface Anchor {
 export interface ReadingPosition {
   readonly anchor: Anchor | null;
   readonly bottom: boolean;
+  readonly leftAt: number | null;
 }
+
+/* A stream opens at the bottom unless the reader left it moments ago or kept it open in another tab. */
+export const keptAnchor = (
+  saved: ReadingPosition | undefined,
+  tabbed: boolean,
+  now: number
+): Anchor | null => {
+  const recent = saved?.leftAt != null && now - saved.leftAt < KEEP_READING_MS;
+  return tabbed || recent ? (saved?.anchor ?? null) : null;
+};
+
+export const left = (
+  saved: ReadingPosition | undefined,
+  now: number
+): ReadingPosition | undefined =>
+  saved === undefined ? undefined : { ...saved, leftAt: now };
 
 export const isNearBottom = (scroller: HTMLElement) =>
   scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <=
@@ -48,20 +66,42 @@ export const watchThumbDrag = (
   };
 };
 
-/* The virtualizer corrects row resizes from its cached offset, which only refreshes on the next scroll event; a stale one would scroll a pinned stream back up. */
+/* The virtualizer corrects row resizes from its cached offset, which only refreshes on the next scroll event; a stale one, still from the last conversation, would scroll the stream off the reader's place. */
 export const pin = (scroller: HTMLElement, virtualizer: StreamVirtualizer) => {
   scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
   virtualizer.scrollOffset = scroller.scrollTop;
+};
+
+/* Row starts count from the virtual list, which sits below the history edge, and the edge changes height as older pages load. */
+const listTop = (virtualizer: StreamVirtualizer, scroller: HTMLElement) => {
+  for (const element of virtualizer.elementsCache.values()) {
+    const list = element.isConnected ? element.parentElement : null;
+    if (list !== null) {
+      return (
+        list.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop
+      );
+    }
+  }
+  return 0;
 };
 
 export const anchorOf = (
   virtualizer: StreamVirtualizer,
   scroller: HTMLElement
 ): Anchor | null => {
-  const row = virtualizer.getVirtualItemForOffset(scroller.scrollTop);
+  const offset = scroller.scrollTop - listTop(virtualizer, scroller);
+  const row = virtualizer.getVirtualItemForOffset(offset);
   return row === undefined
     ? null
-    : { key: String(row.key), offset: scroller.scrollTop - row.start };
+    : { key: String(row.key), offset: offset - row.start };
+};
+
+/* measurementsCache only catches up with rows resized since the last render when the virtualizer next measures, which getTotalSize forces. */
+const measured = (virtualizer: StreamVirtualizer) => {
+  virtualizer.getTotalSize();
+  return virtualizer.measurementsCache;
 };
 
 export const restore = (
@@ -69,12 +109,13 @@ export const restore = (
   scroller: HTMLElement,
   anchor: Anchor
 ) => {
-  const row = virtualizer.measurementsCache.find(
-    (item) => item.key === anchor.key
-  );
+  const row = measured(virtualizer).find((item) => item.key === anchor.key);
   if (row !== undefined) {
-    scroller.scrollTop = row.start + anchor.offset;
+    scroller.scrollTop =
+      listTop(virtualizer, scroller) + row.start + anchor.offset;
+    virtualizer.scrollOffset = scroller.scrollTop;
   }
+  return row !== undefined;
 };
 
 /* While pinned, useStickToBottom owns the scroll position; the virtualizer's own resize correction would read as the user scrolling up. */

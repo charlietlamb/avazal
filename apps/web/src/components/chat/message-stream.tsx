@@ -109,6 +109,7 @@ export function MessageStream({
     resetKey: `${conversation.id}:${targetMessage ?? "latest"}`,
     scroller,
     sent: [...pending.keys()].at(-1),
+    tab: conversation.id,
     target,
     virtualizer: stream.virtualizer,
   });
