@@ -1,9 +1,10 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
+export const TAB_FOCUS_RING =
+  "focus-visible:ring-2 focus-visible:ring-ink-muted focus-visible:ring-inset";
 
 const LINK_FOCUS_RING =
-  "has-[[data-tab-link]:focus-visible]:ring-2 has-[[data-tab-link]:focus-visible]:ring-ring/30 has-[[data-tab-link]:focus-visible]:ring-inset";
+  "has-[[data-tab-link]:focus-visible]:ring-2 has-[[data-tab-link]:focus-visible]:ring-ink-muted has-[[data-tab-link]:focus-visible]:ring-inset";
 
-export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${FOCUS_RING} ${LINK_FOCUS_RING}`;
+export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} ${LINK_FOCUS_RING}`;
 
 export const ACTIVE_TAB =
   "bg-tab-active text-ink shadow-panel ring-1 ring-tab-edge ring-inset hover:bg-tab-active";
@@ -19,7 +20,7 @@ export const TAB_MARK =
 
 export const ACTIVE_TAB_MARK = "text-ink";
 
-export const TAB_OVERFLOW = `flex h-7 min-w-12 shrink-0 items-center justify-center gap-1.25 rounded-md bg-tab px-2.5 font-medium text-ink-muted text-xs tabular-nums leading-4 outline-none transition-surface hover:bg-tab-hover ${FOCUS_RING} data-popup-open:bg-tab-hover`;
+export const TAB_OVERFLOW = `flex h-7 min-w-12 shrink-0 items-center justify-center gap-1.25 rounded-md bg-tab px-2.5 font-medium text-ink-muted text-xs tabular-nums leading-4 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} data-popup-open:bg-tab-hover`;
 
 export const INDICATOR_TONE = {
   count: "font-medium text-ink",

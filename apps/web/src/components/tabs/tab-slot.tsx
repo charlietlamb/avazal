@@ -1,8 +1,8 @@
-import { FOCUS_RING } from "@avazal/ui/lib/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { MouseEvent } from "react";
 import { CloseIcon } from "@/components/icons/app-icons";
 import { TabIndicatorMark } from "@/components/tabs/tab-indicator-mark";
+import { TAB_FOCUS_RING } from "@/components/tabs/tab-styles";
 import type { TabIndicator } from "@/tabs/tab-indicator";
 
 interface TabClose {
@@ -39,7 +39,7 @@ export function TabSlot({
           aria-label={close.label}
           className={cn(
             "absolute inset-0 items-center justify-center rounded-tile text-ink-muted outline-none hover:bg-alpha-8 hover:text-ink",
-            FOCUS_RING,
+            TAB_FOCUS_RING,
             active
               ? "flex"
               : "hidden group-focus-within/tab:flex group-hover/tab:flex"
