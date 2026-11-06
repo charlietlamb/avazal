@@ -8,6 +8,7 @@
       "!packages/ui/src/components/ui",
       "!packages/ui/src/components/blocks",
       "!packages/ui/src/hooks",
+      "!packages/db/drizzle/meta",
       "!.agents",
       "!context"
     ]
