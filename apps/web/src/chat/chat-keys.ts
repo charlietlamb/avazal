@@ -84,6 +84,7 @@ export const chatKeys = {
   conversationFiles: within("conversation-files"),
   bookmarks: within("bookmarks"),
   canvas: within("canvas"),
+  canvases: within("canvases"),
   canvasDocument: within("canvas-document"),
   importSettings: within("import-settings"),
   importUnjoined: within("import-unjoined"),

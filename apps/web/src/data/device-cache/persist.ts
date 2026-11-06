@@ -60,6 +60,19 @@ export const hydrateText = (queryClient: QueryClient, text: string) => {
   const queries = decodeData(text) as DehydratedState["queries"];
   hydrate(queryClient, { queries, mutations: [] });
   const restored = new Set(queries.map((query) => query.queryHash));
+  /* A fetch already in flight reverts to its pre-restore state when its last
+     observer leaves; a manual write makes the restored data its revert point. */
+  for (const query of queryClient.getQueryCache().getAll()) {
+    if (
+      restored.has(query.queryHash) &&
+      query.state.fetchStatus === "fetching" &&
+      query.state.data !== undefined
+    ) {
+      queryClient.setQueryData(query.queryKey, query.state.data, {
+        updatedAt: query.state.dataUpdatedAt,
+      });
+    }
+  }
   return queryClient.invalidateQueries({
     predicate: (query) => restored.has(query.queryHash),
     refetchType: "none",

@@ -22,6 +22,7 @@ import type {
   BookmarkList,
   BookmarkPatch,
   BookmarkRequest,
+  CanvasDirectory,
   CanvasDocument,
   FilesPage,
   HuddlesPage,
@@ -71,6 +72,10 @@ export interface ChatSurfacesShape {
     conversationId: ConversationId,
     fileId: ExternalId
   ) => Surface<CanvasDocument>;
+  readonly canvases: (
+    session: Session,
+    workspaceId: ChatWorkspaceId
+  ) => Stored<CanvasDirectory>;
   readonly conversationFiles: (
     session: Session,
     conversationId: ConversationId,
@@ -327,7 +332,8 @@ export const ChatSurfacesLive = Layer.effect(
         Effect.annotateLogs({ conversationId, fileId, itemId })
       );
 
-    const { conversationFiles, fileBody, files } = yield* surfaceFiles;
+    const { canvases, conversationFiles, fileBody, files } =
+      yield* surfaceFiles;
 
     const huddles: ChatSurfacesShape["huddles"] = (session, workspaceId) =>
       Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
@@ -350,6 +356,7 @@ export const ChatSurfacesLive = Layer.effect(
       addBookmark,
       bookmarks,
       canvas,
+      canvases,
       conversationFiles,
       editBookmark,
       fileBody,

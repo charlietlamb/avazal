@@ -5,13 +5,15 @@ import type {
 } from "@avazal/schema/chat-ids";
 import { queryOptions, skipToken } from "@tanstack/react-query";
 import { chatKeys } from "@/chat/chat-keys";
-import type { FilesInput } from "@/chat/surfaces-api";
+import { type FilesInput, fetchCanvases } from "@/chat/surfaces-api";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
+import { polled } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 const SURFACES_STALE_MS = 30_000;
 const HUDDLES_POLL_MS = 60_000;
 const TAB_TITLES_STALE_MS = 30 * 60_000;
+const CANVASES_STALE_MS = 60_000;
 const CONVERSATION_FILES: FilesInput = { kind: "all", sort: "recent" };
 
 export const huddlesQuery = (
@@ -75,6 +77,15 @@ export const canvasQuery = (
     meta: INLINE_ERRORS,
   });
 
+export const canvasDirectoryQuery = (workspaceId: ChatWorkspaceId) =>
+  queryOptions({
+    queryKey: chatKeys.canvases(workspaceId),
+    queryFn: ({ signal }) => fetchCanvases(workspaceId, signal),
+    ...polled(CANVASES_STALE_MS),
+    retry: false,
+    meta: INLINE_ERRORS,
+  });
+
 export const tabTitlesQuery = (
   backend: SurfacesBackend,
   workspaceId: ChatWorkspaceId | null,
@@ -89,7 +100,7 @@ export const tabTitlesQuery = (
         : ({ signal }) =>
             backend.fetchTabTitles(conversationId, fileIds, signal),
     placeholderData: (previous) => previous,
-    staleTime: TAB_TITLES_STALE_MS,
+    ...polled(TAB_TITLES_STALE_MS),
     retry: false,
     meta: INLINE_ERRORS,
   });

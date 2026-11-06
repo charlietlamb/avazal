@@ -1,0 +1,314 @@
+import type { CanvasDirectory } from "@avazal/schema/chat-surfaces";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import type * as DeviceKey from "../../src/data/device-cache/device-key";
+import type * as DeviceSeal from "../../src/data/device-cache/seal";
+import type * as DeviceStore from "../../src/data/device-cache/store";
+import { CHAT_STATE, prepareChat } from "../chat";
+import {
+  disconnectSlack,
+  linkSlack,
+  SLACK,
+  SLACK_CONTROL,
+  SYNC_TIMEOUT_MS,
+  slackControl,
+  slackWorkspaceId,
+} from "../slack";
+import { openTab } from "../support";
+
+interface SidebarPage {
+  readonly rows: readonly {
+    readonly conversation: {
+      readonly externalId: string;
+      readonly id: string;
+    };
+  }[];
+}
+
+const PLAN_TEXT = "Six weeks to a paid pilot.";
+const MEMO_TEXT = "Seats start at forty a month.";
+const TASK = "Draft the launch email";
+const CACHED_MS = 1500;
+const SLOW_NETWORK_MS = 8000;
+const PANEL_URL = /panel=canvas%3A|panel=canvas:/;
+const DEVICE_CACHE = {
+  store: "/src/data/device-cache/store.ts",
+  seal: "/src/data/device-cache/seal.ts",
+  device: "/src/data/device-cache/device-key.ts",
+  user: "avazal:device-user",
+};
+const ESCAPED = /[.*+?^${}()|[\]\\]/g;
+
+let workspaceId = "";
+let generalId = "";
+let randomId = "";
+let planId = "";
+let memoId = "";
+let listId = "";
+
+const canvas = (title: string, text: string) =>
+  slackControl<{ readonly id: string }>("/canvas", {
+    title,
+    html: `<h1>${title}</h1><p>${text}</p>`,
+    markdown: text,
+    user: SLACK.alice,
+  }).then(({ id }) => id);
+
+const commandMenu = (page: Page) =>
+  page.getByRole("dialog", { name: "Command menu" });
+
+const openMenu = async (page: Page) => {
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(commandMenu(page)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  return commandMenu(page);
+};
+
+const option = (menu: Locator, label: string) =>
+  menu.getByRole("option", {
+    name: new RegExp(`^${label.replace(ESCAPED, "\\$&")}( |$)`),
+  });
+
+const tab = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Conversation tabs" })
+    .getByRole("link", { name, exact: true });
+
+const loading = (page: Page) => page.getByLabel("Opening canvas");
+
+const channelUrl = (conversationId: string) =>
+  `/chat?workspace=${workspaceId}&conversation=${conversationId}`;
+
+/* The device cache saves on a debounce; read the sealed snapshot through the
+   app's own modules so the reload starts from what is really on disk. */
+const persisted = (page: Page, needles: readonly string[]) =>
+  expect
+    .poll(
+      () =>
+        page.evaluate(
+          async ({ modules, wanted }) => {
+            const [store, seal, device]: [
+              typeof DeviceStore,
+              typeof DeviceSeal,
+              typeof DeviceKey,
+            ] = await Promise.all([
+              import(modules.store),
+              import(modules.seal),
+              import(modules.device),
+            ]);
+            const key = await device.deviceKey();
+            const snapshot = await store.readEntry<{
+              readonly sealed: Parameters<typeof seal.openText>[1];
+            }>(`cache:${localStorage.getItem(modules.user)}`);
+            if (key === null || snapshot === undefined) {
+              return false;
+            }
+            const text = await seal.openText(key, snapshot.sealed);
+            return wanted.every((needle) => text.includes(needle));
+          },
+          { modules: DEVICE_CACHE, wanted: needles }
+        ),
+      { timeout: SYNC_TIMEOUT_MS }
+    )
+    .toBe(true);
+
+const warmed = (page: Page) => {
+  const seen: string[] = [];
+  page.on("response", (response) => {
+    if (response.ok()) {
+      seen.push(new URL(response.url()).pathname);
+    }
+  });
+  return () =>
+    expect
+      .poll(
+        () =>
+          [
+            seen.some((path) => path.endsWith("/slack/connect")),
+            seen.some((path) => path.endsWith(`/lists/${listId}`)),
+          ].join(),
+        { timeout: SYNC_TIMEOUT_MS }
+      )
+      .toBe("true,true");
+};
+
+test.use({ storageState: CHAT_STATE });
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  test.skip(
+    SLACK_CONTROL === undefined,
+    "needs the Slack fake: run with E2E_SLACK_PORT set"
+  );
+  await disconnectSlack(browser);
+  await prepareChat(browser);
+  await slackControl("/join", {
+    channel: SLACK.random,
+    user: SLACK.alice,
+    silent: true,
+  });
+  planId = await canvas("Launch plan", PLAN_TEXT);
+  memoId = await canvas("Pricing memo", MEMO_TEXT);
+  const list = await slackControl<{ readonly id: string }>("/list", {
+    title: "Launch tracker",
+    user: SLACK.bob,
+    schema: [
+      { id: "Col0", name: "Todo", type: "text", is_primary_column: true },
+    ],
+    items: [{ fields: { Col0: { text: TASK } } }],
+  });
+  listId = list.id;
+  await slackControl("/tab", {
+    channel: SLACK.general,
+    type: "canvas",
+    fileId: planId,
+    label: "",
+  });
+  await slackControl("/tab", {
+    channel: SLACK.general,
+    type: "list",
+    fileId: listId,
+    label: "Launch tracker",
+  });
+  await slackControl("/share", {
+    channel: SLACK.random,
+    fileId: memoId,
+    user: SLACK.bob,
+  });
+  await slackControl("/share", {
+    channel: SLACK.general,
+    fileId: planId,
+    user: SLACK.bob,
+  });
+  const context = await browser.newContext({ storageState: CHAT_STATE });
+  const page = await context.newPage();
+  await linkSlack(page);
+  workspaceId = await slackWorkspaceId(page);
+  const mode = await page.evaluate(
+    async (id) =>
+      (
+        await fetch(`/v1/chat/workspaces/${id}/import`, {
+          method: "PUT",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ mode: "all" }),
+        })
+      ).status,
+    workspaceId
+  );
+  expect(mode).toBeLessThan(300);
+  await expect(async () => {
+    const response = await page.request.get(
+      `/v1/chat/sidebar?workspaceId=${workspaceId}&scope=imported`
+    );
+    const sidebar: SidebarPage = await response.json();
+    const idOf = (externalId: string) =>
+      sidebar.rows.find((row) => row.conversation.externalId === externalId)
+        ?.conversation.id ?? "";
+    generalId = idOf(SLACK.general);
+    randomId = idOf(SLACK.random);
+    expect([generalId, randomId]).not.toContain("");
+    const canvases = await page.request.get(
+      `/v1/chat/workspaces/${workspaceId}/canvases`
+    );
+    const directory: CanvasDirectory = await canvases.json();
+    expect(
+      directory.canvases.map(({ documentId: _, ...canvas }) => canvas)
+    ).toEqual([
+      { fileId: planId, title: "Launch plan", conversationId: generalId },
+      { fileId: memoId, title: "Pricing memo", conversationId: randomId },
+    ]);
+  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  await context.close();
+});
+
+test.afterAll(async ({ browser }) => {
+  if (SLACK_CONTROL !== undefined) {
+    await disconnectSlack(browser);
+    await slackControl("/leave", {
+      channel: SLACK.random,
+      user: SLACK.alice,
+      silent: true,
+    });
+  }
+});
+
+test("canvas and list tabs open without a loading state once in the channel", async ({
+  page,
+}) => {
+  const ready = warmed(page);
+  await page.goto(channelUrl(generalId));
+  await expect(tab(page, "Launch plan")).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await ready();
+  await tab(page, "Launch plan").click();
+  await expect(page.getByText(PLAN_TEXT)).toBeVisible({ timeout: CACHED_MS });
+  await expect(loading(page)).toHaveCount(0);
+  await tab(page, "Launch tracker").click();
+  await expect(page.getByText(TASK)).toBeVisible({ timeout: CACHED_MS });
+});
+
+test("after a reload tabs, canvases and lists paint from the device cache while Slack is slow", async ({
+  page,
+}) => {
+  const ready = warmed(page);
+  await page.goto(channelUrl(generalId));
+  await ready();
+  await persisted(page, ["tab-titles", "canvas-document", listId]);
+  await page.route(
+    new RegExp(
+      `/v1/(chat/conversations/[^/]+/(tab-titles|lists/${listId})|documents/slack/connect)`
+    ),
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_NETWORK_MS));
+      await route.continue().catch(() => undefined);
+    }
+  );
+  await page.reload();
+  await expect(tab(page, "Messages")).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
+  await expect(tab(page, "Launch plan")).toBeVisible({ timeout: CACHED_MS });
+  await tab(page, "Launch plan").click();
+  await expect(page.getByText(PLAN_TEXT)).toBeVisible({ timeout: CACHED_MS });
+  await expect(loading(page)).toHaveCount(0);
+  await tab(page, "Launch tracker").click();
+  await expect(page.getByText(TASK)).toBeVisible({ timeout: CACHED_MS });
+});
+
+test("⌘K finds every canvas from mail once, including ones only shared in messages and connected as documents", async ({
+  page,
+}) => {
+  const connected = await page.request.post("/v1/documents/slack/connect", {
+    data: { conversationId: randomId, fileId: memoId },
+  });
+  expect(connected.ok()).toBe(true);
+  await openTab(page, "updates");
+  const menu = await openMenu(page);
+  await menu.getByRole("combobox").fill("Pricing memo");
+  const memo = option(menu, "Pricing memo");
+  await expect(memo).toHaveCount(1, { timeout: SYNC_TIMEOUT_MS });
+  await expect(memo).toContainText("Canvas in random");
+  await memo.click();
+  await expect(page).toHaveURL(PANEL_URL);
+  await expect(page).toHaveURL(new RegExp(`conversation=${randomId}`));
+  await expect(page.getByText(MEMO_TEXT)).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+});
+
+test("⌘K lists a canvas once even when it is both a tab and shared", async ({
+  page,
+}) => {
+  await page.goto(channelUrl(randomId));
+  const menu = await openMenu(page);
+  await menu.getByRole("combobox").fill("canvas launch");
+  await expect(option(menu, "Launch plan")).toHaveCount(1, {
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(option(menu, "Launch plan")).toContainText("Canvas in general");
+  await option(menu, "Launch plan").click();
+  await expect(page).toHaveURL(new RegExp(`conversation=${generalId}`));
+  await expect(page.getByText(PLAN_TEXT)).toBeVisible({
+    timeout: SYNC_TIMEOUT_MS,
+  });
+});

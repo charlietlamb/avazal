@@ -4,7 +4,7 @@ import type { FakeCdnFaults } from "./cdn-faults";
 import type { ScopeRequest } from "./consent";
 import type { Envelope, FakeDelivery } from "./events";
 import type { FakeRequestLog } from "./harness";
-import type { FakeMediaInput } from "./media";
+import type { FakeMediaInput, FakeShareInput } from "./media";
 import type { FakeEvent, FakePostInput } from "./messages";
 import type { FakeReactionInput } from "./reactions";
 import type { FakeUserInput } from "./render";
@@ -118,6 +118,10 @@ export interface SlackFakeOperations {
     ts: string
   ) => Effect.Effect<void>;
   readonly setLatency: (latency: Duration.DurationInput) => Effect.Effect<void>;
+  readonly shareFile: (
+    origin: string,
+    input: FakeShareInput
+  ) => Effect.Effect<FakePosted>;
   readonly shareMedia: (
     origin: string,
     input: FakeMediaInput

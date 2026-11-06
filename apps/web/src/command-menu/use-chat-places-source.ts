@@ -1,14 +1,64 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { membersById } from "@/chat/chat-directory";
+import {
+  type QueryClient,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { conversationTitle, membersById } from "@/chat/chat-directory";
 import { sidebarQuery, workspacesQuery } from "@/chat/chat-queries";
+import { canvasDirectoryQuery } from "@/chat/surfaces-queries";
 import { useCommandMenuWanted } from "@/command-menu/command-menu-state";
 import { useCommandSource } from "@/command-menu/command-sources";
+import { canvasGroup } from "@/components/chat/canvas-menu-items";
 import { conversationGroup } from "@/components/chat/chat-menu-items";
+import { whenIdle } from "@/lib/when-idle";
 import { useOpenTab } from "@/tabs/use-open-tab";
 
+/* Waits for the first load's own requests so the directory never competes with them. */
+const whenQuiet = (queryClient: QueryClient, run: () => void) => {
+  let cancel = whenIdle(function check() {
+    if (queryClient.isFetching() === 0) {
+      run();
+      return;
+    }
+    cancel = whenIdle(check);
+  });
+  return () => cancel();
+};
+
+const useWarmCanvasDirectories = () => {
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      whenQuiet(queryClient, () => {
+        queryClient
+          .fetchQuery(workspacesQuery)
+          .then((connections) =>
+            Promise.all(
+              connections.flatMap((connection) =>
+                connection.workspace.capabilities.canvases
+                  ? [
+                      queryClient.prefetchQuery(
+                        canvasDirectoryQuery(connection.workspace.id)
+                      ),
+                    ]
+                  : []
+              )
+            )
+          )
+          .catch(() => undefined);
+      }),
+    [queryClient]
+  );
+};
+
 export function useChatPlacesSource() {
+  useWarmCanvasDirectories();
   const wanted = useCommandMenuWanted();
   const open = useOpenTab();
+  const navigate = useNavigate();
   const connections =
     useQuery({ ...workspacesQuery, enabled: wanted }).data ?? [];
   const sidebars = useQueries({
@@ -17,22 +67,51 @@ export function useChatPlacesSource() {
       enabled: wanted,
     })),
   });
+  const directories = useQueries({
+    queries: connections.map((connection) => ({
+      ...canvasDirectoryQuery(connection.workspace.id),
+      enabled: wanted && connection.workspace.capabilities.canvases,
+    })),
+  });
   useCommandSource({
     app: "chat",
     scope: "global",
     build: () =>
       connections.flatMap((connection, index) => {
         const sidebar = sidebars[index]?.data;
-        return sidebar === undefined
-          ? []
-          : [
-              conversationGroup({
-                me: connection.account.memberId,
-                members: membersById(sidebar.members),
-                open,
-                rows: sidebar.rows,
-              }),
-            ];
+        const directory = connection.workspace.capabilities.canvases
+          ? directories[index]?.data
+          : undefined;
+        const members = membersById(sidebar?.members ?? []);
+        return [
+          ...(sidebar === undefined
+            ? []
+            : [
+                conversationGroup({
+                  me: connection.account.memberId,
+                  members,
+                  open,
+                  rows: sidebar.rows,
+                }),
+              ]),
+          ...(directory === undefined
+            ? []
+            : [
+                canvasGroup({
+                  conversations: new Map(
+                    (sidebar?.rows ?? []).map((row) => [
+                      row.conversation.id,
+                      row.conversation,
+                    ])
+                  ),
+                  directory,
+                  open: (search) => navigate({ to: "/chat", search }),
+                  titleOf: (conversation) =>
+                    conversationTitle(conversation, members),
+                  workspaceId: connection.workspace.id,
+                }),
+              ]),
+        ];
       }),
   });
 }

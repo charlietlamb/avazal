@@ -1,5 +1,6 @@
 import type {
   FakeConversation,
+  FakeTab,
   FakeTeam,
   JsonObject,
   SlackUserJson,
@@ -116,6 +117,12 @@ const textField = (value: string, creator: string) => ({
   last_set: 0,
 });
 
+const tabJson = (tab: FakeTab) => ({
+  type: tab.type,
+  ...(tab.label === undefined ? {} : { label: tab.label }),
+  data: { file_id: tab.fileId },
+});
+
 const channelJson = (conversation: FakeConversation, teamId: string) => ({
   name: conversation.name,
   name_normalized: conversation.name,
@@ -136,6 +143,9 @@ const channelJson = (conversation: FakeConversation, teamId: string) => ({
   unlinked: 0,
   topic: textField(conversation.topic, conversation.creator),
   purpose: textField(conversation.purpose, conversation.creator),
+  ...(conversation.tabs.length === 0
+    ? {}
+    : { properties: { tabs: conversation.tabs.map(tabJson) } }),
 });
 
 const imJson = (conversation: FakeConversation, callerId: string) => ({

@@ -6,6 +6,7 @@ import {
   chatMembership,
   chatMessage,
   chatMessageFile,
+  documentBinding,
 } from "@avazal/db/schema";
 import type { Member } from "@avazal/schema/chat";
 import {
@@ -18,6 +19,8 @@ import {
 } from "@avazal/schema/chat-ids";
 import type { SystemEvent } from "@avazal/schema/chat-message";
 import type {
+  CanvasDirectory,
+  CanvasEntry,
   FileEntry,
   FileFilter,
   FileSort,
@@ -26,6 +29,7 @@ import type {
   HuddlesPage,
   MessageList,
 } from "@avazal/schema/chat-surfaces";
+import { DocumentId } from "@avazal/schema/documents";
 import type { ProviderLink } from "@avazal/schema/provider-link";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
@@ -34,8 +38,8 @@ import { messageKey } from "../domain/message-key";
 import { hydrateMessages, loadMembers, membersOf } from "./hydrate";
 import { keyed } from "./keyed";
 import { heldBy } from "./membership";
-import type { MessageRow, OpenedMessage } from "./rows";
-import { ChatFiles, ChatMessages } from "./sealed-tables";
+import type { MessageRow, OpenedConversation, OpenedMessage } from "./rows";
+import { ChatConversations, ChatFiles, ChatMessages } from "./sealed-tables";
 import type { Db } from "./tx";
 import type { ConversationViewer, Viewer } from "./viewer";
 import { visibleFiles } from "./visible-files";
@@ -60,6 +64,7 @@ export type HuddleLink = (
 ) => ProviderLink | null;
 
 export interface ChatSurfaceReadsShape {
+  readonly canvases: (viewer: Viewer) => Effect.Effect<CanvasDirectory>;
   readonly files: (
     viewer: Viewer,
     query: FileQuery
@@ -98,6 +103,69 @@ const SORTS: Readonly<
   name: byName,
   size: (left, right) =>
     (right.file.size ?? 0) - (left.file.size ?? 0) || byName(left, right),
+};
+
+const byTitle = (left: CanvasEntry, right: CanvasEntry) =>
+  (left.title ?? "").localeCompare(right.title ?? "", undefined, {
+    sensitivity: "base",
+  }) || left.fileId.localeCompare(right.fileId);
+
+const titled = (title: string | null | undefined) => title?.trim() || null;
+
+const isDocumentId = Schema.is(DocumentId);
+
+const tabCanvases = (
+  conversations: readonly OpenedConversation[]
+): readonly CanvasEntry[] =>
+  conversations.flatMap((row) =>
+    row.properties.tabs.flatMap((tab) =>
+      tab.kind === "canvas" && tab.fileId !== null
+        ? [
+            {
+              fileId: tab.fileId,
+              title: titled(tab.label),
+              conversationId: toConversationId(row.id),
+              documentId: null,
+            },
+          ]
+        : []
+    )
+  );
+
+const sharedCanvases = (
+  shared: readonly Omit<FileEntry, "kind">[],
+  held: ReadonlySet<string>
+): readonly CanvasEntry[] =>
+  shared.flatMap(({ conversationId, file }) =>
+    conversationId !== null &&
+    held.has(conversationId) &&
+    fileKind(file) === "canvases"
+      ? [
+          {
+            fileId: file.id,
+            title: titled(file.title) ?? titled(file.name),
+            conversationId,
+            documentId: null,
+          },
+        ]
+      : []
+  );
+
+const canvasEntries = (
+  conversations: readonly OpenedConversation[],
+  shared: readonly Omit<FileEntry, "kind">[]
+) => {
+  const found = new Map<ExternalId, CanvasEntry>();
+  const held = new Set(conversations.map((row) => row.id));
+  for (const entry of [
+    ...tabCanvases(conversations),
+    ...sharedCanvases(shared, held),
+  ]) {
+    if (!found.has(entry.fileId)) {
+      found.set(entry.fileId, entry);
+    }
+  }
+  return found;
 };
 
 type Huddle = Extract<SystemEvent, { readonly _tag: "huddle" }>;
@@ -231,6 +299,97 @@ export const ChatSurfaceReadsLive = Layer.effect(
           ),
         };
       }).pipe(Effect.withSpan("ChatSurfaceReads.files"));
+
+    const heldConversations = (viewer: Viewer) =>
+      Effect.flatMap(
+        Effect.promise(() =>
+          db
+            .select({ conversation: chatConversation })
+            .from(chatConversation)
+            .innerJoin(
+              chatMembership,
+              eq(chatMembership.conversationId, chatConversation.id)
+            )
+            .where(
+              and(
+                eq(chatConversation.workspaceId, viewer.workspace.id),
+                eq(chatConversation.isArchived, false),
+                memberOf(viewer)
+              )
+            )
+        ),
+        (rows) =>
+          sealed.open(
+            ChatConversations,
+            rows.map((row) => row.conversation)
+          )
+      );
+
+    const canvasDocuments = (viewer: Viewer, fileIds: readonly ExternalId[]) =>
+      fileIds.length === 0
+        ? Effect.succeed(new Map<ExternalId, DocumentId>())
+        : Effect.map(
+            Effect.promise(() =>
+              db
+                .select({
+                  documentId: documentBinding.documentId,
+                  fileId: documentBinding.remoteObjectId,
+                })
+                .from(documentBinding)
+                .where(
+                  and(
+                    eq(
+                      documentBinding.organizationId,
+                      viewer.workspace.organizationId
+                    ),
+                    eq(documentBinding.workspaceId, viewer.workspace.id),
+                    eq(documentBinding.provider, "slack"),
+                    inArray(documentBinding.remoteObjectId, [...fileIds])
+                  )
+                )
+            ),
+            (rows) =>
+              new Map(
+                rows.flatMap(({ documentId, fileId }) =>
+                  isDocumentId(documentId)
+                    ? [[toExternalId(fileId), documentId] as const]
+                    : []
+                )
+              )
+          );
+
+    const canvases: ChatSurfaceReadsShape["canvases"] = (viewer) =>
+      Effect.gen(function* () {
+        const [conversations, shared] = yield* Effect.all(
+          [
+            heldConversations(viewer),
+            visibleFiles(db, sealed, viewer, { text: "" }),
+          ],
+          { concurrency: 2 }
+        );
+        const found = canvasEntries(conversations, shared);
+        const [titles, documents] = yield* Effect.all(
+          [
+            fileTitles(
+              workspaceOf(viewer),
+              [...found.values()].flatMap((entry) =>
+                entry.title === null ? [entry.fileId] : []
+              )
+            ),
+            canvasDocuments(viewer, [...found.keys()]),
+          ],
+          { concurrency: 2 }
+        );
+        return {
+          canvases: [...found.values()]
+            .map((entry) => ({
+              ...entry,
+              title: entry.title ?? titles.get(entry.fileId) ?? null,
+              documentId: documents.get(entry.fileId) ?? null,
+            }))
+            .toSorted(byTitle),
+        };
+      }).pipe(Effect.withSpan("ChatSurfaceReads.canvases"));
 
     const huddles: ChatSurfaceReadsShape["huddles"] = (viewer, join) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) =>
@@ -371,6 +530,7 @@ export const ChatSurfaceReadsLive = Layer.effect(
       }).pipe(Effect.withSpan("ChatSurfaceReads.fileTitles"));
 
     return ChatSurfaceReads.of({
+      canvases,
       fileTitles,
       files,
       huddles,

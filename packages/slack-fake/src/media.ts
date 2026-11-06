@@ -1,4 +1,4 @@
-import { createFile, fileJson } from "./files";
+import { createFile, fileJson, fileOf } from "./files";
 import { type FakePostInput, postMessage } from "./messages";
 import type { FakePreview, WorkspaceState } from "./workspace-state";
 
@@ -11,6 +11,31 @@ export interface FakeMediaInput {
   readonly text?: string;
   readonly user: string;
 }
+
+export interface FakeShareInput {
+  readonly channel: string;
+  readonly fileId: string;
+  readonly text?: string;
+  readonly user: string;
+}
+
+export const shareFile = (
+  workspace: WorkspaceState,
+  now: number,
+  origin: string,
+  input: FakeShareInput
+) => {
+  const file = fileOf(workspace, input.fileId);
+  const mode = workspace.surfaces.lists.has(file.id) ? "list" : "canvas";
+  const posted = postMessage(workspace, now, {
+    channel: input.channel,
+    user: input.user,
+    text: input.text ?? "",
+    extra: { files: [{ ...fileJson(workspace, origin, file), mode }] },
+  });
+  file.shares.set(input.channel, [{ ts: posted.ts }]);
+  return posted;
+};
 
 export const shareMedia = (
   workspace: WorkspaceState,

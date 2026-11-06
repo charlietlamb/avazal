@@ -8,6 +8,7 @@ import {
   BookmarkList,
   type BookmarkPatch,
   type BookmarkRequest,
+  CanvasDirectory,
   CanvasDocument,
   type FileFilter,
   type FileSort,
@@ -51,6 +52,14 @@ export const fetchFiles = async (
       signal,
     }
   );
+
+export const fetchCanvases = async (
+  workspaceId: ChatWorkspaceId,
+  signal?: AbortSignal
+) =>
+  requestJson(CanvasDirectory, `${workspacePath(workspaceId)}/canvases`, {
+    signal,
+  });
 
 export const fetchHuddles = async (
   workspaceId: ChatWorkspaceId,

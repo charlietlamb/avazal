@@ -5,7 +5,7 @@ import { buildEnvelope, emitEvent, sendEnvelope } from "./events";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
 import { changeMembership, revokeUser } from "./lifecycle";
-import { shareMedia } from "./media";
+import { shareFile, shareMedia } from "./media";
 import {
   editMessage,
   type FakeEvent,
@@ -161,6 +161,19 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
     setFileLatency: (latency) =>
       configure(() => {
         state.harness.fileLatencyMs = Duration.toMillis(latency);
+      }),
+    shareFile: (origin, input) =>
+      Effect.flatMap(Clock.currentTimeMillis, (now) => {
+        const posted = shareFile(workspace, now, origin, input);
+        return Effect.map(
+          Effect.promise(() => emitEvent(state, now, posted.emitted)),
+          (envelope) => ({
+            channel: posted.channel,
+            ts: posted.ts,
+            message: posted.message,
+            envelope,
+          })
+        );
       }),
     shareMedia: (origin, input) =>
       Effect.flatMap(Clock.currentTimeMillis, (now) => {

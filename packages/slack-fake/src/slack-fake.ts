@@ -15,6 +15,7 @@ export type { FakeCdnFaults } from "./cdn-faults";
 export type { ScopeRequest } from "./consent";
 export type { Envelope, FakeDelivery } from "./events";
 export type { FakeRequestLog } from "./harness";
+export type { FakeShareInput } from "./media";
 export type { FakePostInput } from "./messages";
 export type { FakePosted, SlackFakeOperations } from "./operations-shape";
 export type { FakeReactionInput } from "./reactions";
@@ -30,6 +31,7 @@ export type {
   FakeConversationKind,
   FakeFile,
   FakeScheduled,
+  FakeTab,
   FakeTeam,
   SlackMessageJson,
   SlackUserJson,

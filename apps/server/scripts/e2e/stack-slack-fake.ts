@@ -1,8 +1,11 @@
 import {
+  type FakeCanvasInput,
   type FakeCdnFaults,
   type FakeListInput,
   type FakePostInput,
   type FakeReactionInput,
+  type FakeShareInput,
+  type FakeTab,
   makeSlackFake,
   SlackFake,
   type SlackFakeShape,
@@ -178,6 +181,23 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
       })
     );
     return { channel: shared.channel, fileId: shared.fileId, ts: shared.ts };
+  },
+  "POST /canvas": async ({ fake, request, run }) => {
+    const input = (await request.json()) as FakeCanvasInput;
+    return { id: await run(fake.surfaces.addCanvas(input)) };
+  },
+  "POST /share": async ({ fake, request, run }) => {
+    const input = (await request.json()) as FakeShareInput;
+    const shared = await run(fake.shareFile(fake.baseUrl, input));
+    return { channel: shared.channel, ts: shared.ts };
+  },
+  "POST /tab": async ({ fake, request, run }) => {
+    const input = (await request.json()) as FakeTab & {
+      readonly channel: string;
+    };
+    const { channel, ...tab } = input;
+    await run(fake.surfaces.addTab(channel, tab));
+    return "ok";
   },
   "POST /list": async ({ fake, request, run }) => {
     const input = (await request.json()) as FakeListInput;

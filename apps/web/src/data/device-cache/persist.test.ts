@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { hydrateText, snapshotText } from "@/data/device-cache/persist";
 import { polled, STREAMED } from "@/data/policy";
 
@@ -32,5 +32,25 @@ describe("device cache snapshot", () => {
     expect(after.getQueryData(["volatile"])).toBeUndefined();
     expect(after.getQueryData(["chat", "label"])).toBeUndefined();
     expect(after.getQueryState(["chat", "sidebar"])?.isInvalidated).toBe(true);
+  });
+
+  test("keeps restored data when a fetch that started before the restore is abandoned", async () => {
+    const before = new QueryClient();
+    before.setQueryDefaults(["chat"], STREAMED);
+    before.setQueryData(["chat", "canvas"], { text: "cached" });
+    const after = new QueryClient();
+    const observer = new QueryObserver(after, {
+      queryKey: ["chat", "canvas"],
+      queryFn: ({ signal }) =>
+        new Promise<{ text: string }>((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason));
+        }),
+      ...STREAMED,
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await hydrateText(after, snapshotText(before));
+    unsubscribe();
+    await Promise.resolve();
+    expect(after.getQueryData(["chat", "canvas"])).toEqual({ text: "cached" });
   });
 });

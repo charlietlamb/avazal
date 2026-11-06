@@ -1,6 +1,7 @@
 import { type FakeUserInput, userJson } from "./render";
 import type {
   FakeConversationKind,
+  FakeTab,
   SlackUserJson,
   WorkspaceState,
 } from "./workspace-state";
@@ -15,6 +16,7 @@ export interface FakeConversationInput {
   readonly members: readonly string[];
   readonly name?: string;
   readonly purpose?: string;
+  readonly tabs?: readonly FakeTab[];
   readonly topic?: string;
 }
 
@@ -46,6 +48,7 @@ export const addConversation = (
     name: input.name,
     purpose: input.purpose ?? "",
     replies: new Map(),
+    tabs: [...(input.tabs ?? [])],
     topic: input.topic ?? "",
   });
   return input.id;

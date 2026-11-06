@@ -43,6 +43,12 @@ export type FakeConversationKind =
   | "im"
   | "mpim";
 
+export interface FakeTab {
+  readonly fileId: string;
+  readonly label?: string;
+  readonly type: "canvas" | "list";
+}
+
 export interface FakeConversation {
   archived: boolean;
   readonly created: number;
@@ -57,6 +63,7 @@ export interface FakeConversation {
   name: string | undefined;
   purpose: string;
   readonly replies: Map<string, SlackMessageJson[]>;
+  readonly tabs: FakeTab[];
   topic: string;
 }
 

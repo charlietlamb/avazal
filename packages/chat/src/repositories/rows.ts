@@ -30,7 +30,7 @@ export type MessageRow = Omit<typeof chatMessage.$inferSelect, "searchTerms">;
 type FileRow = typeof chatFile.$inferSelect;
 export type WorkspaceRow = typeof chatWorkspace.$inferSelect;
 
-type OpenedConversation = Opened<
+export type OpenedConversation = Opened<
   typeof ChatConversations.cells,
   ConversationRow
 >;

@@ -2,10 +2,11 @@ import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { chatEvent, chatMessage } from "@avazal/db/schema";
 import type { RichText } from "@avazal/schema/chat-rich-text";
+import { Document } from "@avazal/schema/documents";
 import { SlackFake } from "@avazal/slack-fake";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Clock, Effect } from "effect";
+import { Clock, Effect, Schema } from "effect";
 import { makeFetch } from "../src/app";
 import {
   ChatApiHarness,
@@ -196,6 +197,102 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           busy.status,
           busy.body.messages.map((message: { id: string }) => message.id),
         ]).toEqual([200, [second.ts]]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "canvases lists every canvas in held channels once, tabs and shares alike",
+    () =>
+      Effect.gen(function* () {
+        const fake = yield* SlackFake;
+        const me = `U0${idOf("surf-canvases")}`;
+        const canvas = (title: string, user: string = SLACK.bob) =>
+          fake.surfaces.addCanvas({
+            title,
+            html: `<h1>${title}</h1>`,
+            markdown: title,
+            user,
+          });
+        const roadmap = yield* canvas("Roadmap draft", me);
+        const pilot = yield* canvas("Northwind pilot plan");
+        const hidden = yield* canvas("Board pack");
+        const archived = yield* canvas("Old launch");
+        const list = yield* fake.surfaces.addList({
+          title: "Launch tracker",
+          user: SLACK.bob,
+          schema: [],
+          items: [],
+        });
+        yield* fake.addConversation({
+          id: "C0CANVTABS",
+          kind: "public_channel",
+          name: "canvas-tabs",
+          members: [me, SLACK.bob],
+          tabs: [
+            { type: "canvas", fileId: roadmap, label: "Roadmap" },
+            { type: "canvas", fileId: pilot, label: "" },
+            { type: "list", fileId: list.id, label: "Tracker" },
+          ],
+        });
+        yield* fake.addConversation({
+          id: "C0CANVOUT",
+          kind: "public_channel",
+          name: "canvas-outside",
+          members: [SLACK.bob],
+          tabs: [{ type: "canvas", fileId: hidden, label: "Board pack" }],
+        });
+        yield* fake.addConversation({
+          id: "C0CANVOLD",
+          kind: "public_channel",
+          name: "canvas-archived",
+          members: [me, SLACK.bob],
+          archived: true,
+          tabs: [{ type: "canvas", fileId: archived, label: "Old launch" }],
+        });
+        yield* fake.shareFile(fake.baseUrl, {
+          channel: "C0CANVTABS",
+          fileId: pilot,
+          user: SLACK.bob,
+        });
+        yield* fake.shareFile(fake.baseUrl, {
+          channel: "C0CANVOUT",
+          fileId: hidden,
+          user: SLACK.bob,
+        });
+        const { call, conversationOf, workspaceId } =
+          yield* connectSlack("surf-canvases");
+        const connected = yield* call(
+          "/v1/documents/slack/connect",
+          json("POST", {
+            conversationId: conversationOf("C0CANVTABS"),
+            fileId: roadmap,
+          })
+        );
+        expect(connected.status).toBe(200);
+        const { node } = yield* Schema.decodeUnknown(Document)(connected.body);
+        const found = yield* call(
+          `/v1/chat/workspaces/${workspaceId}/canvases`,
+          json("GET")
+        );
+        expect([found.status, found.body]).toEqual([
+          200,
+          {
+            canvases: [
+              {
+                fileId: pilot,
+                title: "Northwind pilot plan",
+                conversationId: conversationOf("C0CANVTABS"),
+                documentId: null,
+              },
+              {
+                fileId: roadmap,
+                title: "Roadmap",
+                conversationId: conversationOf("C0CANVTABS"),
+                documentId: node.id,
+              },
+            ],
+          },
+        ]);
       }).pipe(Effect.scoped)
   );
 

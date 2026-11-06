@@ -53,6 +53,11 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
             surfaces.files(member, path.workspaceId, fileQuery(urlParams))
           ).pipe(stored("ChatSurfacesApi.files"), Effect.annotateLogs(path))
         )
+        .handle("canvases", ({ path }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            surfaces.canvases(member, path.workspaceId)
+          ).pipe(stored("ChatSurfacesApi.canvases"), Effect.annotateLogs(path))
+        )
         .handle("huddles", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
             surfaces.huddles(member, path.workspaceId)

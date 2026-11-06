@@ -18,14 +18,16 @@ import {
   workspacesQuery,
 } from "@/chat/chat-queries";
 import type { ShownActivityTab } from "@/chat/chat-view";
-import { fileTabIds } from "@/chat/conversation-tabs";
+import { fileTabIds, untitledFileIds } from "@/chat/conversation-tabs";
 import { API_DIRECTORY_BACKEND } from "@/chat/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory-queries";
 import { MEDIA_WARM_LIMIT, warmMedia } from "@/chat/media-warmup";
 import { API_SURFACES_BACKEND } from "@/chat/surfaces-backend";
 import {
   bookmarksQuery,
+  canvasDirectoryQuery,
   conversationFilesQuery,
+  tabTitlesQuery,
 } from "@/chat/surfaces-queries";
 import { prefetchCanvasTab, prefetchListTab } from "@/chat/tab-prefetch";
 import { selectConnection } from "@/chat/workspace-state";
@@ -35,6 +37,7 @@ import { whenIdle } from "@/lib/when-idle";
 const WARM_LIMIT = 8;
 const THREAD_WARM_LIMIT = 5;
 const IDLE_MEDIA_LIMIT = 4;
+const CANVAS_WARM_LIMIT = 40;
 const LANGUAGE_WARMUP = "const ready = true;";
 
 const warmTabs = async (
@@ -49,7 +52,15 @@ const warmTabs = async (
     ? fileTabIds(conversation.tabs, "canvas")
     : [];
   const lists = capabilities.lists ? fileTabIds(conversation.tabs, "list") : [];
+  const untitled = untitledFileIds(conversation.tabs);
   await Promise.all([
+    ...(untitled.length === 0
+      ? []
+      : [
+          queryClient.prefetchQuery(
+            tabTitlesQuery(API_SURFACES_BACKEND, id, conversationId, untitled)
+          ),
+        ]),
     ...canvases.map((fileId) =>
       prefetchCanvasTab(
         queryClient,
@@ -228,6 +239,22 @@ const warmConversations = async (
   }
 };
 
+const warmCanvases = async (queryClient: QueryClient, { id }: Workspace) => {
+  const { canvases } = await queryClient.fetchQuery(canvasDirectoryQuery(id));
+  for (const { conversationId, fileId } of canvases.slice(
+    0,
+    CANVAS_WARM_LIMIT
+  )) {
+    await prefetchCanvasTab(
+      queryClient,
+      API_SURFACES_BACKEND,
+      id,
+      conversationId,
+      fileId
+    );
+  }
+};
+
 const warmed = new Set<string>();
 
 export const warmWorkspaceOnce = (
@@ -250,6 +277,11 @@ export const warmWorkspaceOnce = (
     queryClient
       .fetchQuery(sidebarQuery(workspace.id))
       .then((sidebar) => warmConversations(queryClient, workspace, sidebar))
+      .then(() =>
+        workspace.capabilities.canvases
+          ? warmCanvases(queryClient, workspace)
+          : undefined
+      )
       .catch(() => undefined);
   });
 };

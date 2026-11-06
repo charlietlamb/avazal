@@ -29,6 +29,7 @@ import {
   BookmarkList,
   BookmarkPatch,
   BookmarkRequest,
+  CanvasDirectory,
   CanvasDocument,
   FilesPage,
   FilesQuery,
@@ -142,6 +143,12 @@ export class ChatSurfacesApi extends HttpApiGroup.make("chatSurfaces")
       .setPath(WorkspacePath)
       .setUrlParams(FilesQuery)
       .addSuccess(FilesPage)
+      .addError(HttpApiError.NotFound)
+  )
+  .add(
+    HttpApiEndpoint.get("canvases", "/v1/chat/workspaces/:workspaceId/canvases")
+      .setPath(WorkspacePath)
+      .addSuccess(CanvasDirectory)
       .addError(HttpApiError.NotFound)
   )
   .add(

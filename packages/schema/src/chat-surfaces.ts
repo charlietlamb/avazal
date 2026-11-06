@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Member } from "./chat";
 import { ConversationId, ExternalId } from "./chat-ids";
 import { ChatFile, ChatMessage } from "./chat-message";
+import { DocumentId } from "./documents";
 import { ProviderLink } from "./provider-link";
 
 export const Bookmark = Schema.Struct({
@@ -63,6 +64,19 @@ export const FilesPage = Schema.Struct({
   members: Schema.Array(Member),
 });
 export type FilesPage = typeof FilesPage.Type;
+
+export const CanvasEntry = Schema.Struct({
+  fileId: ExternalId,
+  title: Schema.NullOr(Schema.String),
+  conversationId: ConversationId,
+  documentId: Schema.NullOr(DocumentId),
+});
+export type CanvasEntry = typeof CanvasEntry.Type;
+
+export const CanvasDirectory = Schema.Struct({
+  canvases: Schema.Array(CanvasEntry),
+});
+export type CanvasDirectory = typeof CanvasDirectory.Type;
 
 export const FilesQuery = Schema.Struct({
   kind: Schema.optionalWith(FileFilter, { default: () => "all" }),

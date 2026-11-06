@@ -4,6 +4,7 @@ import { createFile } from "./files";
 import { seedListItems } from "./list-items";
 import { SlackError } from "./params";
 import {
+  type FakeTab,
   type JsonObject,
   nextSequence,
   type SlackMessageJson,
@@ -123,6 +124,7 @@ export interface FakeSurfaceOperations {
   readonly addList: (
     input: FakeListInput
   ) => Effect.Effect<{ readonly id: string; readonly itemIds: string[] }>;
+  readonly addTab: (channel: string, tab: FakeTab) => Effect.Effect<void>;
   readonly bookmarks: (
     channel: string
   ) => Effect.Effect<readonly FakeBookmark[]>;
@@ -190,6 +192,10 @@ export const makeSurfaceOperations = (
           viewEdits: new Map(),
         });
         return { id, itemIds: [...items.keys()] };
+      }),
+    addTab: (channel, tab) =>
+      Effect.sync(() => {
+        workspace.conversations.get(channel)?.tabs.push(tab);
       }),
     bookmarks: (channel) =>
       Effect.sync(() => [...bookmarksIn(workspace, channel)]),

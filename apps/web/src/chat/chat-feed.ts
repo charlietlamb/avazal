@@ -27,6 +27,7 @@ const keysFor = (workspaceId: ChatWorkspaceId) => {
   const sidebar = chatKeys.sidebar(workspaceId);
   const activity = chatKeys.activity(workspaceId);
   const workspace = chatKeys.workspace(workspaceId);
+  const canvases = chatKeys.canvases(workspaceId);
   const messages = (conversationId: ConversationId) => [
     chatKeys.messages(workspaceId, conversationId),
   ];
@@ -51,9 +52,10 @@ const keysFor = (workspaceId: ChatWorkspaceId) => {
     "conversation.changed": ({ conversationId }) => [
       ...messages(conversationId),
       sidebar,
+      canvases,
     ],
-    "conversation.removed": () => [sidebar],
-    "membership.changed": () => [sidebar],
+    "conversation.removed": () => [sidebar, canvases],
+    "membership.changed": () => [sidebar, canvases],
     "read.changed": ({ conversationId }) => [
       sidebar,
       ...messages(conversationId),
