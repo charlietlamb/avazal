@@ -23,6 +23,7 @@ import {
   composerReducer,
   initialComposer,
   uploadedFiles,
+  uploadsFailed,
   uploadsInFlight,
 } from "@/chat/composer/composer-state";
 import { useComposerEditor } from "@/chat/composer/use-composer-editor";
@@ -129,7 +130,7 @@ export function useComposerEngine({
 
   const reset = () => {
     editor.clear();
-    store.set(() => []);
+    uploads.clear();
     dispatch({ type: "sent" });
   };
 
@@ -228,6 +229,7 @@ export function useComposerEngine({
       autocomplete,
       dialog: state.dialog,
       empty: state.empty,
+      failed: uploadsFailed(attachments),
       focused: state.focused,
       linkText,
       menu: state.menu,

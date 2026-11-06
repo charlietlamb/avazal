@@ -20,6 +20,7 @@ interface ComposerState {
   readonly autocomplete: Autocomplete | null;
   readonly dialog: ComposerDialog;
   readonly empty: boolean;
+  readonly failed: number;
   readonly focused: boolean;
   readonly linkText: string;
   readonly menu: ComposerMenu;
