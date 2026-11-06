@@ -94,6 +94,7 @@ export const messageChanges = (
       reactions: message.reactions.map((reaction) => ({
         emoji: reaction.name,
         memberIds: toIds(reaction.users),
+        ...(reaction.url === undefined ? {} : { url: reaction.url }),
       })),
     },
   ];

@@ -123,6 +123,7 @@ export const Reaction = Schema.Struct({
   emoji: Schema.String,
   count: Schema.NonNegativeInt,
   memberIds: Schema.Array(ExternalId),
+  url: Schema.optional(Schema.String),
 });
 export type Reaction = typeof Reaction.Type;
 

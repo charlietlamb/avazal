@@ -318,6 +318,21 @@ describe("reaction and pin events", () => {
     });
   });
 
+  test("a custom emoji reaction refetches the message for its image", () => {
+    const custom = { ...events.reactionAdded, reaction: "autumn" };
+    expect(eventChanges(custom, context).followUps).toEqual([
+      {
+        _tag: "FetchReplies",
+        conversationId: PARITY,
+        rootId: id("1792910000.000100"),
+      },
+    ]);
+    const toned = { ...events.reactionAdded, reaction: "+1::skin-tone-3" };
+    expect(eventChanges(toned, context).followUps).toEqual([]);
+    const removed = { ...events.reactionRemoved, reaction: "autumn" };
+    expect(eventChanges(removed, context).followUps).toEqual([]);
+  });
+
   test("reactions on files map to nothing; a message reaction maps", () => {
     expect(mapped("reactionOnFile")).toEqual(NONE);
     expect(mapped("reactionAdded").changes).toHaveLength(1);

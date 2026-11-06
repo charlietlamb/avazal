@@ -7,6 +7,7 @@ import type { ApplyContext } from "./apply-context";
 interface ReactionRow {
   readonly emoji: string;
   readonly memberId: ExternalId;
+  readonly url?: string;
 }
 
 const liveAuthor = async (
@@ -45,6 +46,7 @@ const insertReactions = async (
         messageId,
         emoji: reaction.emoji,
         memberExternalId: reaction.memberId,
+        url: reaction.url ?? null,
         organizationId: context.organizationId,
         workspaceId: context.workspaceId,
         messageAuthorExternalId: message.authorExternalId,
@@ -117,6 +119,7 @@ export const replaceReactions = async (
       reaction.memberIds.map((memberId) => ({
         emoji: reaction.emoji,
         memberId,
+        ...(reaction.url === undefined ? {} : { url: reaction.url }),
       }))
     )
   );

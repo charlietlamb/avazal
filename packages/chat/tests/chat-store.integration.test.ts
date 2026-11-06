@@ -2,12 +2,13 @@ import { expect } from "bun:test";
 import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
 import { SealedTables } from "@avazal/crypto/sealed-tables";
 import { Database } from "@avazal/db/client";
+import { chatMessage } from "@avazal/db/schema";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import { plainText, type RichText } from "@avazal/schema/chat-rich-text";
 import { it } from "@avazal/testing/effect-test";
 import { seedOrganization } from "@avazal/testing/fixtures";
 import { TestDatabase } from "@avazal/testing/test-database";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Option } from "effect";
 import type { ChatChange, IncomingMessage } from "../src/domain/changes";
 import {
@@ -16,6 +17,7 @@ import {
 } from "../src/repositories/chat-accounts";
 import { ChatEvents, ChatEventsLive } from "../src/repositories/chat-events";
 import { ChatStore, ChatStoreLive } from "../src/repositories/chat-store";
+import { loadReactions } from "../src/repositories/hydrate-loaders";
 import { ChatMessages } from "../src/repositories/sealed-tables";
 
 const Live = Layer.mergeAll(
@@ -459,6 +461,49 @@ it.layer(Live)("chat store", (it) => {
         },
       ]);
       expect((yield* snapshot(workspaceId)).reactions).toEqual([]);
+    })
+  );
+
+  it.effect("a Slack Connect reaction keeps its image as others join it", () =>
+    Effect.gen(function* () {
+      const { workspaceId, apply } = yield* setUp("partner-emoji");
+      const url = "https://emoji.slack-edge.com/T0PARTNER/autumn/b75a8fb6.png";
+      yield* apply([
+        upsert(message("450", "hello")),
+        {
+          _tag: "ReactionsReplaced",
+          conversationId: CHANNEL,
+          messageId: x("450"),
+          reactions: [{ emoji: "autumn", memberIds: [x("U0MAYA")], url }],
+        },
+        {
+          _tag: "ReactionAdded",
+          conversationId: CHANNEL,
+          messageId: x("450"),
+          emoji: "autumn",
+          memberId: ME,
+        },
+      ]);
+      const db = yield* Database;
+      const reactions = yield* Effect.promise(async () =>
+        loadReactions(
+          db,
+          await db
+            .select()
+            .from(chatMessage)
+            .where(eq(chatMessage.workspaceId, workspaceId))
+        )
+      );
+      expect([...reactions.values()]).toEqual([
+        [
+          {
+            emoji: "autumn",
+            count: 2,
+            memberIds: [x("U0MAYA"), ME],
+            url,
+          },
+        ],
+      ]);
     })
   );
 

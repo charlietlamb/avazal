@@ -57,7 +57,7 @@ export function ReactionPills({
             onClick={() => toggle(reaction)}
             render={<button type="button" />}
           >
-            <EmojiGlyph name={reaction.emoji} />
+            <EmojiGlyph name={reaction.emoji} url={reaction.url} />
             <span className="tabular-nums">{reaction.count}</span>
           </TooltipTrigger>
           <TooltipContent className="max-w-60 flex-col items-start gap-0.5 px-2.5 py-1.5">

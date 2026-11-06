@@ -248,6 +248,20 @@ describe("messageChanges on hand-made messages", () => {
     });
   });
 
+  test("a Slack Connect reaction keeps the image Slack attaches to it", () => {
+    const url = "https://emoji.slack-edge.com/T0PARTNER/autumn/b75a8fb6.png";
+    const all = mapOne({
+      ...human.root,
+      reactions: [{ name: "autumn", users: ["U0CBQ8M13UN"], count: 1, url }],
+    });
+    expect(all.find((change) => change._tag === "ReactionsReplaced")).toEqual({
+      _tag: "ReactionsReplaced",
+      conversationId: channel,
+      messageId: id("1792900000.000100"),
+      reactions: [{ emoji: "autumn", memberIds: [id("U0CBQ8M13UN")], url }],
+    });
+  });
+
   test("a human reply keeps its edit and points at the root", () => {
     const message = upserted(mapOne(human.editedReply), "1792900100.000200");
     expect(message.editedAt).toEqual(new Date(1_792_900_150_000));
