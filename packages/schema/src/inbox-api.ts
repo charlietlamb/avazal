@@ -51,6 +51,11 @@ export const InboxPage = Schema.Struct({
 });
 export type InboxPage = typeof InboxPage.Type;
 
+export const THREAD_DETAILS_LIMIT = 25;
+
+export const ThreadDetails = Schema.Array(ThreadDetail);
+export type ThreadDetails = typeof ThreadDetails.Type;
+
 export class InboxApi extends HttpApiGroup.make("inbox")
   .add(
     HttpApiEndpoint.get("threads", "/v1/mail/threads")
@@ -66,6 +71,22 @@ export class InboxApi extends HttpApiGroup.make("inbox")
         })
       )
       .addSuccess(InboxPage)
+  )
+  .add(
+    HttpApiEndpoint.get("threadDetails", "/v1/mail/thread-details")
+      .setUrlParams(
+        Schema.Struct({
+          ids: Schema.split(",").pipe(
+            Schema.compose(
+              Schema.Array(Schema.NonEmptyString).pipe(
+                Schema.minItems(1),
+                Schema.maxItems(THREAD_DETAILS_LIMIT)
+              )
+            )
+          ),
+        })
+      )
+      .addSuccess(ThreadDetails)
   )
   .add(
     HttpApiEndpoint.get("thread", "/v1/mail/threads/:threadId")

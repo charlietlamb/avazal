@@ -1,4 +1,4 @@
-import { InboxPage } from "@avazal/schema/inbox-api";
+import { InboxPage, ThreadDetails } from "@avazal/schema/inbox-api";
 import {
   type SenderOverrideRequest,
   type ThreadAction,
@@ -42,6 +42,19 @@ export const fetchThreadDetail = async (
     { signal }
   );
   return decodeThreadDetail(await response.json());
+};
+
+const decodeThreadDetails = Schema.decodeUnknownSync(ThreadDetails);
+
+export const fetchThreadDetails = async (
+  threadIds: readonly string[],
+  signal?: AbortSignal
+) => {
+  const params = new URLSearchParams({ ids: threadIds.join(",") });
+  const response = await request(`/v1/mail/thread-details?${params}`, {
+    signal,
+  });
+  return decodeThreadDetails(await response.json());
 };
 
 export const actOnThread = async ({

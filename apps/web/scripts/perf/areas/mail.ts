@@ -18,6 +18,11 @@ const SUBJECT = "article h1";
 const COMPOSER = "[data-design=composer]";
 const NEEDS_REPLY = "/?tab=needs_reply";
 const SUGGESTION = "[role=listbox] [role=option]";
+const BODY =
+  "article [data-newest]:not(:has([aria-busy], [data-measuring], [data-skeleton]))";
+const ALL = "/";
+const FIRST_FRESH_ROW = 5;
+const NEWSLETTER = "Linear weekly digest";
 const SEED_CONTACTS = fileURLToPath(
   new URL("../../../../server/scripts/perf/seed-contacts.ts", import.meta.url)
 );
@@ -50,6 +55,29 @@ const openSecondThread = async (page: Page) => {
     .filter({ hasNotText: first ?? "" })
     .first()
     .waitFor({ timeout: STEP_MS });
+  await settle(page);
+};
+
+let freshRow = FIRST_FRESH_ROW;
+let picked = FIRST_FRESH_ROW;
+
+const pickFreshRow = () => {
+  picked = freshRow;
+  freshRow += 2;
+  return picked;
+};
+
+const openAll = (page: Page) => open(page, ALL, THREAD);
+
+const pointFresh = async (page: Page) => {
+  pickFreshRow();
+  await openAll(page);
+};
+
+const openFresh = async (page: Page) => {
+  await openAll(page);
+  await page.locator(THREAD).nth(pickFreshRow()).click({ timeout: STEP_MS });
+  await page.locator(BODY).first().waitFor({ timeout: STEP_MS });
   await settle(page);
 };
 
@@ -146,6 +174,29 @@ export const MAIL: readonly Interaction[] = [
     setup: openSecondThread,
     act: key("k"),
     target: { selector: SUBJECT },
+  },
+  {
+    name: "mail open unopened thread body (click)",
+    setup: pointFresh,
+    act: (page) => page.locator(THREAD).nth(picked).click({ timeout: STEP_MS }),
+    target: { selector: BODY },
+  },
+  {
+    name: "mail next unopened thread body (j)",
+    setup: openFresh,
+    act: key("j"),
+    target: { selector: BODY },
+  },
+  {
+    name: "mail open HTML newsletter body (click)",
+    setup: (page) => open(page, "/?tab=updates", THREAD),
+    act: (page) =>
+      page
+        .locator(THREAD)
+        .filter({ hasText: NEWSLETTER })
+        .first()
+        .click({ timeout: STEP_MS }),
+    target: { selector: BODY },
   },
   {
     name: "mail close thread (Escape)",

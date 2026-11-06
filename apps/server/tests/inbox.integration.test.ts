@@ -79,6 +79,15 @@ it.live(ApiHarness, 60_000)("inbox threads", (it) => {
       const newerId = inbox.body.threads[0].id as string;
       const detail = yield* call(`/v1/mail/threads/${newerId}`);
       const missing = yield* call("/v1/mail/threads/mthr_missing");
+      const details = yield* call(
+        `/v1/mail/thread-details?ids=${newerId},mthr_missing,${newerId}`
+      );
+      const tooMany = yield* call(
+        `/v1/mail/thread-details?ids=${Array.from({ length: 26 }, (_, index) => `mthr_${index}`).join(",")}`
+      );
+      expect(details.status).toBe(200);
+      expect(details.body).toEqual([detail.body]);
+      expect(tooMany.status).toBe(400);
       const foreignAccount = yield* call(
         "/v1/mail/senders/grace@example.com/override",
         {

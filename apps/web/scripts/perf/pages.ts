@@ -20,6 +20,7 @@ import { stubSlackCanvas } from "./slack-canvas-stub";
 const BASE = process.env.PERF_BASE_URL ?? "http://127.0.0.1:3075";
 const RUNS = Number(process.env.PERF_RUNS ?? 5);
 const OUT = process.env.PERF_OUT;
+const CLIENT_RTT_MS = Number(process.env.PERF_CLIENT_RTT_MS ?? 0);
 const DEVICE_CACHE_SAVE_MS = 3000;
 const PROFILE = process.env.PERF_PROFILE === "1";
 const PROFILE_TOP = 20;
@@ -114,7 +115,17 @@ const newPage = async (browser: Browser, state: State) => {
   });
   await context.addInitScript(observe);
   await stubSlackCanvas(context);
-  return context.newPage();
+  const page = await context.newPage();
+  if (CLIENT_RTT_MS > 0) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: CLIENT_RTT_MS,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  }
+  return page;
 };
 
 const measureLoad = async (

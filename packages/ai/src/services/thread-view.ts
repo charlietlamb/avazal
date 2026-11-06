@@ -4,14 +4,20 @@ import { ImageLinks } from "@avazal/mail/image-links";
 import { ThreadBodies } from "@avazal/mail/thread-bodies";
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer } from "effect";
+import { Array as Arr, Context, Effect, Layer } from "effect";
 import { Inbox } from "./inbox";
+
+const OPEN_MANY_CONCURRENCY = 4;
 
 export interface ThreadViewShape {
   readonly open: (
     viewer: Session,
     threadId: string
   ) => Effect.Effect<ThreadDetail | undefined>;
+  readonly openMany: (
+    viewer: Session,
+    threadIds: readonly string[]
+  ) => Effect.Effect<readonly ThreadDetail[]>;
 }
 
 export class ThreadView extends Context.Tag("@avazal/ai/ThreadView")<
@@ -52,6 +58,15 @@ export const ThreadViewLive = Layer.effect(
         Effect.annotateLogs({ threadId })
       );
 
-    return ThreadView.of({ open });
+    const openMany = (viewer: Session, threadIds: readonly string[]) =>
+      Effect.forEach(Arr.dedupe(threadIds), (id) => open(viewer, id), {
+        concurrency: OPEN_MANY_CONCURRENCY,
+      }).pipe(
+        Effect.map(Arr.filter((detail) => detail !== undefined)),
+        Effect.withSpan("ThreadView.openMany"),
+        Effect.annotateLogs({ threads: threadIds.length })
+      );
+
+    return ThreadView.of({ open, openMany });
   })
 );

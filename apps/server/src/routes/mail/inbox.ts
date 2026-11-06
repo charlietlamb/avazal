@@ -28,6 +28,11 @@ export const InboxApiLive = HttpApiBuilder.group(
             })
           ).pipe(Effect.withSpan("InboxApi.threads"))
         )
+        .handle("threadDetails", ({ urlParams }) =>
+          Effect.flatMap(CurrentMember, (member) =>
+            threadView.openMany(member, urlParams.ids)
+          ).pipe(Effect.withSpan("InboxApi.threadDetails"))
+        )
         .handle("thread", ({ path }) =>
           Effect.gen(function* () {
             const detail = yield* threadView.open(

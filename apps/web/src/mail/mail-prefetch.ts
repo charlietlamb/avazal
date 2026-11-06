@@ -15,8 +15,10 @@ import {
   LISTED_VIEWS,
   type MailView,
 } from "@/mail/mail-view";
+import { warmThreads } from "@/mail/thread-warmup";
 
-const WARM_THREADS = 3;
+const NEIGHBOURS_BEHIND = 2;
+const NEIGHBOURS_AHEAD = 6;
 
 const isView = (target: MailTarget): target is MailView =>
   ["tab", "label", "folder", "scheduled"].some((key) => key in target);
@@ -50,15 +52,35 @@ export const prefetchTarget = (
   }
 };
 
+const listedThreads = (queryClient: QueryClient, view: MailView) =>
+  queryClient.getQueryData(inboxQuery(view).queryKey)?.threads ?? [];
+
+const neighbours = (
+  queryClient: QueryClient,
+  view: MailView,
+  threadId: string
+) => {
+  const threads = listedThreads(queryClient, view);
+  const at = threads.findIndex((thread) => thread.id === threadId);
+  return at === -1
+    ? []
+    : threads.slice(Math.max(0, at - NEIGHBOURS_BEHIND), at + NEIGHBOURS_AHEAD);
+};
+
+const warmList = (queryClient: QueryClient, view: MailView) =>
+  warmThreads(
+    queryClient,
+    listedThreads(queryClient, view).map((thread) => thread.id)
+  );
+
 const warmAround = (queryClient: QueryClient, view: MailView) => {
   for (const other of LISTED_VIEWS) {
     prefetchView(queryClient, other);
   }
-  const page = queryClient.getQueryData(inboxQuery(view).queryKey);
-  for (const thread of page?.threads.slice(0, WARM_THREADS) ?? []) {
-    prefetchTarget(queryClient, { thread: thread.id });
-  }
+  return warmList(queryClient, view);
 };
+
+const ignore = () => undefined;
 
 export const preloadMail = (
   queryClient: QueryClient,
@@ -69,7 +91,20 @@ export const preloadMail = (
   prefetchTarget(queryClient, { thread: search.thread });
   prefetchTarget(queryClient, { compose: search.compose });
   const shown = prefetchView(queryClient, view);
+  const { thread } = search;
+  if (thread !== undefined) {
+    shown
+      .then(() =>
+        warmThreads(
+          queryClient,
+          neighbours(queryClient, view, thread).map((row) => row.id)
+        )
+      )
+      .catch(ignore);
+  }
   if (warm) {
-    shown.then(() => whenIdle(() => warmAround(queryClient, view)));
+    shown
+      .then(() => whenIdle(() => warmAround(queryClient, view).catch(ignore)))
+      .catch(ignore);
   }
 };
