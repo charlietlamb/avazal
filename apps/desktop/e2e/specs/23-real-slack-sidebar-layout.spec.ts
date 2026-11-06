@@ -158,6 +158,7 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
             collapsed: false,
             starred: false,
           },
+          { type: "recent_apps", name: null, collapsed: false, starred: false },
         ]));
 
     const slack = await slackSidebarLayout(browser, parity, STARRED_CHANNEL);
@@ -205,6 +206,7 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
         )
         .toBe(true)
         .catch(() => undefined);
+      console.log(JSON.stringify({ avazal, expected }));
       expect(avazal).toEqual(expected);
       const avazalShot = test.info().outputPath("avazal-sidebar.png");
       await desktop.window.screenshot({ path: avazalShot });

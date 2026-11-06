@@ -53,11 +53,13 @@ export function useSidebarGroups({
   const groups = sidebarGroups(sections, rows, activeId, {
     hideMuted: preferences.hideMuted,
     isApp: (conversation) => {
-      const kind = members.get(conversation.dmMemberId ?? "")?.kind;
+      const memberId = conversation.dmMemberId ?? "";
+      const kind = members.get(memberId)?.kind;
       return (
         kind !== undefined &&
-        (APP_KINDS.has(kind) ||
-          (kind === "agent" && slackSidebar?.agentsInApps === true))
+        APP_KINDS.has(kind) &&
+        (slackSidebar?.agentsInApps === true ||
+          !(slackSidebar?.agents ?? []).includes(memberId))
       );
     },
     now: now.getTime(),

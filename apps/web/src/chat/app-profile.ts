@@ -11,7 +11,7 @@ import type { Members } from "@/chat/chat-directory";
 import { chatKeys } from "@/chat/chat-keys";
 
 export const isAppMember = (member: Member) =>
-  member.kind === "bot" || member.kind === "agent" || member.kind === "app";
+  member.kind === "bot" || member.kind === "app";
 
 export const authorProfileId = (
   author: MessageAuthor,

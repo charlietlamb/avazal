@@ -1,2 +1,0 @@
-ALTER TABLE "chat_members" DROP CONSTRAINT "chat_members_kind_check";--> statement-breakpoint
-ALTER TABLE "chat_members" ADD CONSTRAINT "chat_members_kind_check" CHECK ("chat_members"."kind" in ('person', 'bot', 'agent', 'app', 'system'));

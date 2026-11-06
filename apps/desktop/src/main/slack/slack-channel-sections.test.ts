@@ -136,6 +136,25 @@ describe("slack channel sections", () => {
     ]);
   });
 
+  test("lists the bots Slack treats as agents and Slack's agents-in-Apps choice", async () => {
+    const { pushed } = await run([], {
+      prefs: { sidebar_behavior: "", hide_agents_in_dm_list: true },
+      users: [
+        { id: "U1", is_bot: true, agent_status: "consistently_an_agent" },
+        { id: "U2", is_bot: true, agent_status: "not_an_agent" },
+        { id: "U3", agent_status: "consistently_an_agent" },
+        { id: "U4" },
+      ],
+    });
+    expect(pushed[0]?.prefs).toEqual({
+      filter: "all",
+      hideMuted: false,
+      boostMentions: true,
+      agentsInApps: true,
+      agents: ["U1"],
+    });
+  });
+
   test("maps every Slack filter and leaves unknown or unreadable ones out", async () => {
     const filterOf = async (prefs?: Record<string, unknown>) =>
       (await run([], prefs === undefined ? {} : { prefs })).pushed[0]?.prefs;

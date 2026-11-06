@@ -29,7 +29,7 @@ import type { Viewer } from "./viewer";
 
 const MEMBER_SEARCH_LIMIT = 20;
 
-const NOT_PEOPLE = ["bot", "agent", "app", "system"] as const;
+const NOT_PEOPLE = ["bot", "app", "system"] as const;
 
 const isNonPersonMember = (db: Db) =>
   db
