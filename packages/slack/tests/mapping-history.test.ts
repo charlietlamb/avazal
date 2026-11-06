@@ -413,6 +413,30 @@ describe("messageChanges on hand-made messages", () => {
     ]);
   });
 
+  test("a shared message keeps its files inside the share and upserts them first", () => {
+    const all = mapOne(human.privateShare);
+    const file = all[0];
+    expect(file?._tag).toBe("FileUpserted");
+    expect(file?._tag === "FileUpserted" ? file.file.id : null).toBe(
+      id("F0CBSHARE01")
+    );
+    const message = upserted(all, "1792900550.000650");
+    expect(message.fileIds).toEqual([id("F0CBSHARE01")]);
+    expect(message.attachments).toEqual([
+      {
+        _tag: "MessageShare",
+        conversationExternalId: id("C0CBQDNEGDU"),
+        messageId: id("1792800100.000200"),
+        fileIds: [id("F0CBSHARE01")],
+        preview: {
+          authorName: "Parity Tester",
+          authorIconUrl: null,
+          text: "Messing around with this endpoint, seeing a 500",
+        },
+      },
+    ]);
+  });
+
   test("a rich_text block next to other blocks keeps its own text as content and every block in order", () => {
     const message = upserted(mapOne(human.mixedBlocks), "1792900600.000700");
     expect(message.content).toEqual({

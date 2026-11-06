@@ -611,6 +611,23 @@ export const messageTypesConversation = (
     say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
       files: ROUND_FILES,
     }),
+    say(at(2), by("U0PRIYA"), plain("Can you take a look at this one?"), {
+      files: [imageFile("F0ENDPOINT500", "endpoint-500.png")],
+      attachments: [
+        {
+          _tag: "MessageShare",
+          conversationExternalId: id("D0HYDEN"),
+          messageId: id("1793900000.000100"),
+          fileIds: [id("F0ENDPOINT500")],
+          preview: {
+            authorName: "Hyden Polikoff",
+            authorIconUrl: null,
+            text: "Messing around with this endpoint, but seeing a 500! Let me know if I am doing something wrong here",
+            replyCount: 2,
+          },
+        },
+      ],
+    }),
   ];
   return conversation(
     {

@@ -6,6 +6,7 @@ import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
 import { shownAttachments } from "@/chat/link-unfurls";
 import {
+  sharedFileIds,
   sharedMessageContent,
   sharedMessageUrl,
 } from "@/chat/shared-message-content";
@@ -87,6 +88,11 @@ export function MessagePayload({
   const me = message.kind === "me";
   const actor = speakerOf(message.author, members).name;
   const attachments = shownAttachments(message.attachments);
+  const shared = sharedFileIds(attachments);
+  const own = {
+    ...message,
+    files: message.files.filter((file) => !shared.has(file.id)),
+  };
   return (
     <>
       {showContent ? (
@@ -115,16 +121,16 @@ export function MessagePayload({
       {showContent ? (
         <LinkScreenshots attachments={attachments} content={content} />
       ) : null}
-      <MessageMedia message={message} />
-      {message.files.filter(isSnippetFile).map((file) => (
+      <MessageMedia message={own} />
+      {own.files.filter(isSnippetFile).map((file) => (
         <SnippetFile file={file} key={file.id} />
       ))}
-      <FileChips files={message.files.filter(isChipFile)} />
+      <FileChips files={own.files.filter(isChipFile)} />
       {attachments.map((attachment, index) => (
         <ChatAttachment
           attachment={attachment}
-          conversation={message.conversationId}
           key={`${attachment._tag}:${index}`}
+          message={message}
           sourceUrl={sharedMessageUrl(message, attachment)}
         />
       ))}

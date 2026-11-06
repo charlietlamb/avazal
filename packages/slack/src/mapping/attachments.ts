@@ -1,6 +1,7 @@
 import type { Attachment } from "@avazal/schema/chat-message";
 import type { RichText } from "@avazal/schema/chat-rich-text";
 import type { SlackAttachment } from "../schemas/attachments";
+import type { SlackFile } from "../schemas/file";
 import { toId } from "./ids";
 import { mrkdwnToRichText, plainToRichText } from "./mrkdwn";
 import { decodeEntities } from "./mrkdwn-angle";
@@ -112,10 +113,15 @@ const share = (attachment: SlackAttachment): Attachment | null => {
     return null;
   }
   const preview = attachment.text ?? attachment.fallback;
+  const fileIds = (attachment.files ?? []).flatMap((file) => {
+    const fileId = toId(file.id);
+    return fileId === null ? [] : [fileId];
+  });
   return {
     _tag: "MessageShare",
     conversationExternalId,
     messageId,
+    ...(fileIds.length === 0 ? {} : { fileIds }),
     preview:
       preview === undefined
         ? null
@@ -142,14 +148,27 @@ const taskPreview = (attachment: SlackAttachment): Attachment | null => {
       };
 };
 
+const isShare = (attachment: SlackAttachment) =>
+  attachment.is_msg_unfurl === true || attachment.is_share === true;
+
+const isSharedMessage = (attachment: SlackAttachment) =>
+  isShare(attachment) &&
+  taskPreview(attachment) === null &&
+  share(attachment) !== null;
+
+export const sharedFiles = (
+  attachments: readonly SlackAttachment[]
+): readonly SlackFile[] =>
+  attachments.flatMap((attachment) =>
+    isSharedMessage(attachment) ? (attachment.files ?? []) : []
+  );
+
 const fromAttachment = (attachment: SlackAttachment): Attachment => {
   const preview = taskPreview(attachment);
   if (preview !== null) {
     return preview;
   }
-  const isShare =
-    attachment.is_msg_unfurl === true || attachment.is_share === true;
-  const shared = isShare ? share(attachment) : null;
+  const shared = isShare(attachment) ? share(attachment) : null;
   if (shared !== null) {
     return shared;
   }

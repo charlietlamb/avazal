@@ -1,20 +1,29 @@
-import type { MessageShare as MessageShareAttachment } from "@avazal/schema/chat-message";
+import type {
+  ChatMessage,
+  MessageShare as MessageShareAttachment,
+} from "@avazal/schema/chat-message";
 import { mrkdwnToRichText } from "@avazal/slack/mrkdwn";
 import { optionalTsDate } from "@avazal/slack/ts";
 import { Dot } from "@avazal/ui/components/dot";
 import { plural } from "@avazal/ui/lib/plural";
 import { dayLabel } from "@avazal/ui/lib/time-label";
+import { cn } from "@avazal/ui/lib/utils";
+import { sharedMessagePlace } from "@/chat/shared-message-content";
 import { ATTACHMENT_SURFACE } from "@/components/chat/attachment-source";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
+import { ChatLink } from "@/components/chat/chat-link";
 import { LinkScreenshots } from "@/components/chat/link-screenshots";
 import { RichTextView } from "@/components/chat/rich-text";
+import { SharedMessageFiles } from "@/components/chat/shared-message-files";
 import { SharedMessageLink } from "@/components/chat/shared-message-link";
 
 export function MessageShare({
+  message,
   share,
   sourceUrl,
 }: {
+  readonly message: ChatMessage;
   readonly sourceUrl?: string;
   readonly share: typeof MessageShareAttachment.Type;
 }) {
@@ -24,19 +33,36 @@ export function MessageShare({
   const author = share.preview?.authorName ?? null;
   const replyCount = share.preview?.replyCount ?? 0;
   const content = mrkdwnToRichText(share.preview?.text ?? "Shared message");
-  const place = [
-    conversation?.name ? `in #${conversation.name}` : null,
-    sentAt === null ? null : dayLabel(sentAt, now),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const place = sharedMessagePlace(conversation);
+  const fileIds = new Set(share.fileIds ?? []);
+  const files = message.files.filter((file) => fileIds.has(file.id));
   return (
-    <div className={ATTACHMENT_SURFACE}>
-      <span className="flex min-w-0 flex-col gap-1">
+    <div
+      className={cn(
+        ATTACHMENT_SURFACE,
+        "relative",
+        conversation === undefined ? "cursor-default" : "cursor-pointer"
+      )}
+      data-message-share=""
+    >
+      {conversation === undefined ? null : (
+        <ChatLink
+          aria-hidden
+          className="absolute inset-0 rounded-lg"
+          tabIndex={-1}
+          to={{
+            kind: "conversation",
+            conversationId: conversation.id,
+            threadId: null,
+            messageId: share.messageId,
+          }}
+        />
+      )}
+      <span className="pointer-events-none relative flex min-w-0 flex-col gap-1 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
         {author === null ? null : (
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span className="flex min-w-0 items-center gap-2 pb-0.5">
             <ChatAvatar
-              size="xs"
+              size="md"
               speaker={{
                 id: author,
                 name: author,
@@ -45,18 +71,28 @@ export function MessageShare({
                 isApp: false,
               }}
             />
-            <span className="truncate font-medium text-ink-menu text-label leading-5">
-              {author}
-            </span>
-            {place === "" ? null : (
-              <span className="shrink-0 text-ink-faint text-label leading-5">
-                {place}
+            <span className="flex min-w-0 flex-col">
+              <span className="flex min-w-0 items-baseline gap-1.5">
+                <span className="truncate font-medium text-ink-menu text-label leading-5">
+                  {author}
+                </span>
+                {sentAt === null ? null : (
+                  <span className="shrink-0 text-ink-faint text-label leading-5">
+                    {dayLabel(sentAt, now)}
+                  </span>
+                )}
               </span>
-            )}
+              {place === null ? null : (
+                <span className="truncate text-ink-faint text-label leading-5">
+                  {place}
+                </span>
+              )}
+            </span>
           </span>
         )}
         <RichTextView className="leading-5.5" content={content} />
         <LinkScreenshots content={content} />
+        <SharedMessageFiles files={files} message={message} />
         {conversation === undefined &&
         sourceUrl === undefined &&
         replyCount === 0 ? null : (

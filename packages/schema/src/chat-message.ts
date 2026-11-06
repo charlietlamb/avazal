@@ -28,6 +28,7 @@ export const Unfurl = Schema.TaggedStruct("Unfurl", {
 export const MessageShare = Schema.TaggedStruct("MessageShare", {
   conversationExternalId: ExternalId,
   messageId: ExternalId,
+  fileIds: Schema.optional(Schema.Array(ExternalId)),
   preview: Schema.NullOr(
     Schema.Struct({
       authorName: Schema.NullOr(Schema.String),

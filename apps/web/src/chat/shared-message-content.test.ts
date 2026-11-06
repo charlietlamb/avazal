@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import type { ChatMessage } from "@avazal/schema/chat-message";
-import { sharedMessageContent } from "./shared-message-content";
+import {
+  sharedFileIds,
+  sharedMessageContent,
+  sharedMessagePlace,
+} from "./shared-message-content";
 
 const share: ChatMessage["attachments"][number] = {
   _tag: "MessageShare",
@@ -67,4 +71,25 @@ test("a descriptive link label remains part of the message", () => {
   expect(sharedMessageContent({ content, attachments: [share] })).toEqual(
     content
   );
+});
+
+test("a share says where it came from the way Slack does", () => {
+  expect(sharedMessagePlace(undefined)).toBe("From a private conversation");
+  expect(sharedMessagePlace({ kind: "dm", name: null })).toBe("Direct message");
+  expect(sharedMessagePlace({ kind: "group", name: "mpdm" })).toBe(
+    "Direct message"
+  );
+  expect(sharedMessagePlace({ kind: "private", name: "launch" })).toBe(
+    "Posted in #launch"
+  );
+  expect(sharedMessagePlace({ kind: "channel", name: "social" })).toBe(
+    "Posted in #social"
+  );
+});
+
+test("files carried by a share are collected so they render inside it", () => {
+  expect([
+    ...sharedFileIds([{ ...share, fileIds: [ExternalId.make("F1")] }]),
+  ]).toEqual(["F1"]);
+  expect(sharedFileIds([share]).size).toBe(0);
 });

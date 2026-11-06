@@ -1,3 +1,4 @@
+import type { Conversation } from "@avazal/schema/chat";
 import type { ChatMessage } from "@avazal/schema/chat-message";
 import { parseSlackLink } from "@avazal/schema/slack-link";
 
@@ -60,4 +61,25 @@ export const sharedMessageUrl = (
       }
     }
   }
+};
+
+export const sharedFileIds = (
+  attachments: readonly ChatMessage["attachments"][number][]
+): ReadonlySet<string> =>
+  new Set(
+    attachments.flatMap((attachment) =>
+      attachment._tag === "MessageShare" ? (attachment.fileIds ?? []) : []
+    )
+  );
+
+export const sharedMessagePlace = (
+  conversation: Pick<Conversation, "kind" | "name"> | undefined
+) => {
+  if (conversation === undefined) {
+    return "From a private conversation";
+  }
+  if (conversation.kind === "channel" || conversation.kind === "private") {
+    return conversation.name ? `Posted in #${conversation.name}` : null;
+  }
+  return "Direct message";
 };
