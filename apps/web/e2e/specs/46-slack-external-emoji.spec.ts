@@ -97,6 +97,15 @@ test("Slack Connect custom emoji render as their image, inline and jumbo", async
   );
   await expect(images.first()).toHaveJSProperty("naturalWidth", 32);
   await expect(page.getByText(SHORTCODE, { exact: true })).toHaveCount(0);
+  await inline.locator(`img[alt="${SHORTCODE}"]`).hover();
+  const name = page.getByText(SHORTCODE, { exact: true });
+  await expect(name).toBeVisible();
+  const preview = name.locator("..").locator(`img[alt="${SHORTCODE}"]`);
+  await expect(preview).toHaveAttribute("src", DISPLAY_URL);
+  await expect.poll(async () => (await preview.boundingBox())?.width).toBe(64);
+  await page.screenshot({
+    path: test.info().outputPath("external-emoji-hover.png"),
+  });
 });
 
 test("Slack Connect custom emoji reactions render as their image", async ({

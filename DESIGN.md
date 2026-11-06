@@ -523,7 +523,7 @@ The command menu is app-wide. ⌘K (Ctrl+K off the Mac, also while typing) opens
 
 ### Tooltips
 
-`packages/ui/src/components/tooltip.tsx` (Paper "Charlie 2", page "Avazal run", R01 and R02–03). A 28px minimum `raised` tile, `rounded-md`, `shadow-tooltip` (0.5px `edge` and a soft drop), 10px sides and a 5px right side when it ends in a keycap, 8px gaps. The name is 12 / 16 medium `ink`; a detail such as "4 unread" is a `font-normal text-ink-muted` span; the shortcut is a `<Kbd>`. Multi-line tooltips (`save-later-button.tsx`, `reaction-pills.tsx`) pass `flex-col items-start`.
+`packages/ui/src/components/tooltip.tsx` (Paper "Charlie 2", page "Avazal run", R01 and R02–03). A 28px minimum `raised` tile, `rounded-md`, `shadow-tooltip` (0.5px `edge` and a soft drop), 10px sides and a 5px right side when it ends in a keycap, 8px gaps. The name is 12 / 16 medium `ink`; a detail such as "4 unread" is a `font-normal text-ink-muted` span; the shortcut is a `<Kbd>`. Multi-line tooltips (`save-later-button.tsx`, `reaction-pills.tsx`) pass `flex-col items-start`. Emoji in message text (`rich/emoji-inline.tsx`) open after 300ms a Slack-style card: the glyph at 64px over its bold 13px `:name:`, centered, 12px padding; the glyphs themselves carry no native `title`.
 
 ### Video player
 

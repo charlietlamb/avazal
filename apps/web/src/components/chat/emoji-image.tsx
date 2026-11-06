@@ -18,7 +18,6 @@ export function EmojiImage({
         aria-label={`:${name}: (image unavailable)`}
         className="inline-flex size-[1em] items-center justify-center text-[0.7em] text-ink-subtle"
         role="img"
-        title={`:${name}: (image unavailable)`}
       >
         ◇
       </span>
@@ -35,7 +34,6 @@ export function EmojiImage({
       height={size}
       onError={() => setFailed(true)}
       src={url}
-      title={`:${name}:`}
       width={size}
     />
   );
