@@ -1,73 +1,99 @@
-import type { WorkObject } from "@avazal/schema/chat-message";
+import type { MessageAuthor, WorkObject } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  AttachmentSource,
-  LINK_CARD,
-  LINK_TEXT,
-  LINK_TITLE,
-} from "@/components/chat/attachment-source";
+import { slackDate } from "@/chat/slack-date";
+import { LINK_TEXT, LINK_TITLE } from "@/components/chat/attachment-source";
 import { ActionScopeProvider } from "@/components/chat/block-actions";
 import { BlockButton } from "@/components/chat/block-button";
+import { useChatDirectory } from "@/components/chat/chat-context";
 import { WorkObjectFieldValue } from "@/components/chat/work-object-field-value";
+import { WorkObjectIcon } from "@/components/chat/work-object-icon";
 
 export function WorkObjectCard({
+  author,
   workObject,
 }: {
+  readonly author: MessageAuthor;
   readonly workObject: WorkObject;
 }) {
+  const { now } = useChatDirectory();
+  const { updatedAt } = workObject;
   return (
-    <div
-      className={cn(LINK_CARD, "w-150 gap-2.5")}
-      data-testid="work-object-card"
-    >
-      <span className="flex min-w-0 flex-col gap-1">
-        {workObject.source === null ? null : (
-          <AttachmentSource
-            iconUrl={null}
-            label={workObject.source}
-            linkUrl={workObject.url ?? undefined}
-          />
-        )}
-        <a
-          className={cn(LINK_TITLE, "min-w-0 hover:underline")}
-          href={workObject.url ?? undefined}
-          rel="noreferrer"
-          target="_blank"
-        >
-          {workObject.title}
-        </a>
-        {workObject.subtitle === null ? null : (
-          <span className={LINK_TEXT}>{workObject.subtitle}</span>
-        )}
-      </span>
-      {workObject.fields.length === 0 ? null : (
-        <dl className="flex flex-wrap gap-x-6 gap-y-2.5">
-          {workObject.fields.map((field) => (
-            <div
-              className="flex min-w-0 max-w-full flex-col gap-1"
-              key={field.label}
-            >
-              <dt className={LINK_TEXT}>{field.label}</dt>
-              <dd className="min-w-0">
-                <WorkObjectFieldValue field={field} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+    <div className="flex w-150 max-w-full flex-col gap-1.5">
+      {workObject.source === null ? null : (
+        <span className="text-ink-faint text-label leading-4.5">
+          {workObject.source}
+        </span>
       )}
-      {workObject.actions.length === 0 ? null : (
-        <ActionScopeProvider>
-          <span className="flex flex-wrap items-center gap-2">
-            {workObject.actions.map((action, index) => (
-              <BlockButton
-                button={{ ...action, action: null, confirm: null }}
-                id={`work-object:${index}`}
-                key={`${action.label}:${index}`}
-              />
-            ))}
-          </span>
-        </ActionScopeProvider>
-      )}
+      <div
+        className="flex flex-col rounded-lg ring-1 ring-border ring-inset"
+        data-testid="work-object-card"
+      >
+        <div className="flex gap-3 p-3">
+          <WorkObjectIcon author={author} workObject={workObject} />
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <a
+                className={cn(LINK_TITLE, "truncate hover:underline")}
+                href={workObject.url ?? undefined}
+                rel="noreferrer"
+                target="_blank"
+                title={workObject.title}
+              >
+                {workObject.title}
+              </a>
+              {workObject.subtitle === null ? null : (
+                <span className={cn(LINK_TEXT, "font-medium")}>
+                  {workObject.subtitle}
+                </span>
+              )}
+            </span>
+            {workObject.fields.length === 0 ? null : (
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+                {workObject.fields.map((field) => (
+                  <div
+                    className="flex min-w-0 flex-col items-start gap-1"
+                    key={field.label}
+                  >
+                    <dt className={LINK_TEXT}>{field.label}</dt>
+                    <dd className="min-w-0 max-w-full">
+                      <WorkObjectFieldValue value={field.value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        </div>
+        {updatedAt === null && workObject.actions.length === 0 ? null : (
+          <div className="flex items-center gap-3 border-border border-t px-3 py-2">
+            {updatedAt === null ? null : (
+              <time
+                className={cn(LINK_TEXT, "min-w-0 flex-1 truncate")}
+                dateTime={updatedAt.toISOString()}
+              >
+                As of{" "}
+                {slackDate(
+                  "{date_short_pretty} at {time}",
+                  updatedAt,
+                  now,
+                  updatedAt.toISOString()
+                )}
+              </time>
+            )}
+            <ActionScopeProvider>
+              <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                {workObject.actions.map((action, index) => (
+                  <BlockButton
+                    button={{ ...action, action: null, confirm: null }}
+                    id={`work-object:${index}`}
+                    key={`${action.label}:${index}`}
+                  />
+                ))}
+              </span>
+            </ActionScopeProvider>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

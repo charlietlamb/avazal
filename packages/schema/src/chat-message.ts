@@ -87,10 +87,17 @@ export const WorkObjectTag = Schema.Struct({
   color: Schema.NullOr(Schema.String),
 });
 
+export const WorkObjectValue = Schema.Union(
+  Schema.TaggedStruct("Tags", { tags: Schema.Array(WorkObjectTag) }),
+  Schema.TaggedStruct("Members", { memberIds: Schema.Array(ExternalId) }),
+  Schema.TaggedStruct("Timestamp", { at: Schema.Date }),
+  Schema.TaggedStruct("Text", { text: RichText })
+);
+export type WorkObjectValue = typeof WorkObjectValue.Type;
+
 export const WorkObjectField = Schema.Struct({
   label: Schema.String,
-  value: Schema.NullOr(RichText),
-  tags: Schema.Array(WorkObjectTag),
+  value: WorkObjectValue,
 });
 export type WorkObjectField = typeof WorkObjectField.Type;
 
@@ -102,12 +109,14 @@ export const WorkObjectAction = Schema.Struct({
 export type WorkObjectAction = typeof WorkObjectAction.Type;
 
 export const WorkObject = Schema.TaggedStruct("WorkObject", {
+  appId: Schema.NullOr(ExternalId),
   url: Schema.NullOr(Schema.String),
   source: Schema.NullOr(Schema.String),
   title: Schema.String,
   subtitle: Schema.NullOr(Schema.String),
   fields: Schema.Array(WorkObjectField),
   actions: Schema.Array(WorkObjectAction),
+  updatedAt: Schema.NullOr(Schema.Date),
 });
 export type WorkObject = typeof WorkObject.Type;
 

@@ -4,6 +4,7 @@ const SlackWorkObjectText = Schema.Struct({ text: Schema.String });
 
 export const SlackWorkObjectField = Schema.Struct({
   label: Schema.String,
+  field_name: Schema.optional(Schema.String),
   field_type: Schema.optional(Schema.String),
   text: Schema.optional(Schema.Union(Schema.String, Schema.Number)),
   tag: Schema.optional(
@@ -45,6 +46,7 @@ const SlackWorkObjectLayout = Schema.Struct({
 export type SlackWorkObjectLayout = typeof SlackWorkObjectLayout.Type;
 
 export const SlackWorkObject = Schema.Struct({
+  app_id: Schema.optional(Schema.String),
   external_url: Schema.optional(Schema.String),
   product_name: Schema.optional(Schema.String),
   app_name: Schema.optional(Schema.String),

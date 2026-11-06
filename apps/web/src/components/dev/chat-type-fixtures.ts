@@ -244,7 +244,7 @@ export const SNIPPET_FILE: ChatFile = {
 export const SNIPPET_HREF = `data:text/plain;charset=utf-8,${encodeURIComponent(SNIPPET)}`;
 
 const DATADOG = app("A0DATADOG", "Datadog");
-const CAPY = app("A0CAPY", "Capy");
+const CAPY = app("A0CAPY", "Capy", { iconUrl: "/dev/logos/capy.png" });
 
 const TRACKER_ITEMS: readonly TaskPreview[] = launchTracker.tasks
   .slice(0, 1)
@@ -260,6 +260,7 @@ const TRACKER_ITEMS: readonly TaskPreview[] = launchTracker.tasks
 const workObject = (updated: Date): readonly Attachment[] => [
   {
     _tag: "WorkObject",
+    appId: id("A0CAPY"),
     url: "https://github.com/useautumn/autumn/pull/5864",
     source: "Capy",
     title: "#5864 · chore(deps): bump decode-uri-component to 0.5.1",
@@ -267,35 +268,24 @@ const workObject = (updated: Date): readonly Attachment[] => [
     fields: [
       {
         label: "Status",
-        value: null,
-        tags: [{ label: "Ready", color: "grass" }],
+        value: { _tag: "Tags", tags: [{ label: "Ready", color: "grass" }] },
       },
       {
         label: "Created by",
-        value: paragraph(mention("U0CHARLIE")),
-        tags: [],
+        value: { _tag: "Members", memberIds: [id("U0CHARLIE")] },
       },
-      {
-        label: "Updated",
-        value: paragraph({
-          _tag: "Date",
-          at: updated,
-          format: "{ago}",
-          fallback: updated.toISOString(),
-        }),
-        tags: [],
-      },
+      { label: "Updated", value: { _tag: "Timestamp", at: updated } },
       {
         label: "Checks",
-        value: null,
-        tags: [{ label: "Passed", color: "grass" }],
+        value: { _tag: "Tags", tags: [{ label: "Passed", color: "grass" }] },
       },
-      { label: "Changes", value: plain("+11 −6"), tags: [] },
+      { label: "Changes", value: { _tag: "Text", text: plain("+11 −6") } },
     ],
     actions: [
       { label: "Open in Capy", url: "https://capy.ai", tone: "default" },
       { label: "Merge", url: null, tone: "primary" },
     ],
+    updatedAt: updated,
   },
 ];
 

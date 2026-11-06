@@ -28,7 +28,7 @@ export function ChatAttachment({
     case "Card":
       return <LegacyCard card={attachment} />;
     case "WorkObject":
-      return <WorkObjectCard workObject={attachment} />;
+      return <WorkObjectCard author={message.author} workObject={attachment} />;
     case "MessageShare":
       return (
         <MessageShare

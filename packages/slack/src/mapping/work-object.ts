@@ -2,8 +2,8 @@ import type {
   WorkObject,
   WorkObjectAction,
   WorkObjectField,
+  WorkObjectValue,
 } from "@avazal/schema/chat-message";
-import type { Inline, RichText } from "@avazal/schema/chat-rich-text";
 import { Option, Schema } from "effect";
 import {
   SlackWorkObject,
@@ -11,7 +11,7 @@ import {
   SlackWorkObjectField,
   type SlackWorkObjectLayout,
 } from "../schemas/work-object";
-import { toId } from "./ids";
+import { toId, toIds } from "./ids";
 import { plainToRichText } from "./mrkdwn";
 import { fromRichTextBlocks } from "./rich-text";
 import { epochSecondsToDate } from "./ts";
@@ -20,59 +20,57 @@ const decodeEntity = Schema.decodeUnknownOption(SlackWorkObject);
 const decodeField = Schema.decodeUnknownOption(SlackWorkObjectField);
 const decodeButton = Schema.decodeUnknownOption(SlackWorkObjectButton);
 
-const section = (inlines: readonly Inline[]): RichText | null =>
-  inlines.length === 0 ? null : { blocks: [{ _tag: "Section", inlines }] };
+const memberIds = (field: SlackWorkObjectField) =>
+  toIds((field.user ?? []).flatMap((user) => user.user_id ?? []));
 
-const people = (field: SlackWorkObjectField): readonly Inline[] =>
-  (field.user ?? []).flatMap((user) => {
-    const memberId = toId(user.user_id);
-    return memberId === null ? [] : [{ _tag: "MemberMention", memberId }];
-  });
-
-const dates = (field: SlackWorkObjectField): readonly Inline[] =>
-  (field.timestamp ?? []).map((seconds) => {
-    const at = epochSecondsToDate(seconds);
-    return {
-      _tag: "Date",
-      at,
-      format: "{ago}",
-      fallback: at.toISOString(),
-    };
-  });
-
-const fieldValue = (field: SlackWorkObjectField): RichText | null => {
-  if (field.field_type === "timestamp" && (field.timestamp ?? []).length > 0) {
-    return section(dates(field));
-  }
+const textValue = (field: SlackWorkObjectField): WorkObjectValue | null => {
   const rich =
     field.rich_text === undefined
       ? null
       : fromRichTextBlocks([field.rich_text]).pipe(Option.getOrNull);
   if (rich !== null) {
-    return rich;
+    return { _tag: "Text", text: rich };
   }
-  if (field.text !== undefined) {
-    return plainToRichText(String(field.text));
-  }
-  return section([...people(field), ...dates(field)]);
+  return field.text === undefined
+    ? null
+    : { _tag: "Text", text: plainToRichText(String(field.text)) };
 };
 
-const toField = (raw: unknown): readonly WorkObjectField[] =>
-  decodeField(raw).pipe(
-    Option.match({
-      onNone: () => [],
-      onSome: (field) => {
-        const tags = (field.tag ?? []).map((tag) => ({
-          label: tag.text,
-          color: tag.color ?? null,
-        }));
-        const value = tags.length === 0 ? fieldValue(field) : null;
-        return tags.length === 0 && value === null
-          ? []
-          : [{ label: field.label, value, tags }];
-      },
-    })
+const fieldValue = (field: SlackWorkObjectField): WorkObjectValue | null => {
+  const tags = (field.tag ?? []).map((tag) => ({
+    label: tag.text,
+    color: tag.color ?? null,
+  }));
+  if (tags.length > 0) {
+    return { _tag: "Tags", tags };
+  }
+  const members = memberIds(field);
+  if (members.length > 0) {
+    return { _tag: "Members", memberIds: members };
+  }
+  const [seconds] = field.timestamp ?? [];
+  if (seconds !== undefined) {
+    return { _tag: "Timestamp", at: epochSecondsToDate(seconds) };
+  }
+  return textValue(field);
+};
+
+const fieldsOf = (layout: SlackWorkObjectLayout) =>
+  (layout.fields?.elements ?? []).flatMap((raw) =>
+    decodeField(raw).pipe(Option.toArray)
   );
+
+const toField = (field: SlackWorkObjectField): readonly WorkObjectField[] => {
+  const value = fieldValue(field);
+  return value === null ? [] : [{ label: field.label, value }];
+};
+
+const updatedAt = (fields: readonly SlackWorkObjectField[]): Date | null => {
+  const [seconds] =
+    fields.find((field) => field.field_name === "date_updated")?.timestamp ??
+    [];
+  return seconds === undefined ? null : epochSecondsToDate(seconds);
+};
 
 const tone = (style: string | undefined): WorkObjectAction["tone"] => {
   if (style === "primary" || style === "danger") {
@@ -117,8 +115,10 @@ export const workObject = (
     const entity = yield* decodeEntity(raw);
     const layout = yield* Option.fromNullable(layoutOf(entity.layouts));
     const title = yield* Option.fromNullable(layout.title?.text);
+    const fields = fieldsOf(layout);
     return {
       _tag: "WorkObject" as const,
+      appId: toId(entity.app_id),
       url: entity.external_url ?? fallbackUrl ?? null,
       source:
         layout.header_title?.text ??
@@ -127,7 +127,8 @@ export const workObject = (
         null,
       title,
       subtitle: subtitleOf(entity, layout),
-      fields: (layout.fields?.elements ?? []).flatMap(toField),
+      fields: fields.flatMap(toField),
       actions: (layout.actions?.primary_actions ?? []).flatMap(toAction),
+      updatedAt: updatedAt(fields),
     };
   }).pipe(Option.getOrNull);

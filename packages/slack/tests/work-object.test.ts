@@ -9,6 +9,7 @@ import capture from "./fixtures/work-object-pull-request.json";
 const decode = Schema.decodeUnknownSync(Schema.Array(SlackAttachment));
 const [webClient] = capture.web_client.attachments;
 const url = "https://github.com/useautumn/autumn/pull/5864";
+const updated = new Date(1_762_440_840_000);
 const section = (inlines: readonly Inline[]): RichText => ({
   blocks: [{ _tag: "Section", inlines }],
 });
@@ -18,6 +19,7 @@ describe("Slack work object attachments", () => {
     expect(legacyAttachments(decode(capture.web_client.attachments))).toEqual([
       {
         _tag: "WorkObject",
+        appId: ExternalId.make("A0CAPYAPP"),
         url,
         source: "Capy",
         title: "#5864 · chore(deps): bump decode-uri-component to 0.5.1",
@@ -25,48 +27,44 @@ describe("Slack work object attachments", () => {
         fields: [
           {
             label: "Status",
-            value: null,
-            tags: [{ label: "Ready", color: "grass" }],
+            value: { _tag: "Tags", tags: [{ label: "Ready", color: "grass" }] },
           },
           {
             label: "Created by",
-            value: section([
-              { _tag: "MemberMention", memberId: ExternalId.make("U0CHARLIE") },
-            ]),
-            tags: [],
+            value: {
+              _tag: "Members",
+              memberIds: [ExternalId.make("U0CHARLIE")],
+            },
           },
           {
             label: "Updated",
-            value: section([
-              {
-                _tag: "Date",
-                at: new Date(1_762_440_840_000),
-                format: "{ago}",
-                fallback: "2025-11-06T14:54:00.000Z",
-              },
-            ]),
-            tags: [],
+            value: { _tag: "Timestamp", at: updated },
           },
           {
             label: "Checks",
-            value: null,
-            tags: [{ label: "Passed", color: "grass" }],
+            value: {
+              _tag: "Tags",
+              tags: [{ label: "Passed", color: "grass" }],
+            },
           },
           {
             label: "Changes",
-            value: section([{ _tag: "Text", text: "+11 −6" }]),
-            tags: [],
+            value: {
+              _tag: "Text",
+              text: section([{ _tag: "Text", text: "+11 −6" }]),
+            },
           },
         ],
         actions: [
           { label: "Open in Capy", url: "https://capy.ai", tone: "default" },
           { label: "Merge", url: null, tone: "primary" },
         ],
+        updatedAt: updated,
       },
     ]);
   });
 
-  test("falls back to field users and timestamps without rich text", () => {
+  test("user fields keep every member without rich text", () => {
     const entity = webClient?.work_object_entity;
     const [field] = legacyAttachments(
       decode([
@@ -95,11 +93,10 @@ describe("Slack work object attachments", () => {
     expect(field?._tag === "WorkObject" ? field.fields : null).toEqual([
       {
         label: "Reviewers",
-        value: section([
-          { _tag: "MemberMention", memberId: ExternalId.make("U0MAYA") },
-          { _tag: "MemberMention", memberId: ExternalId.make("U0PRIYA") },
-        ]),
-        tags: [],
+        value: {
+          _tag: "Members",
+          memberIds: [ExternalId.make("U0MAYA"), ExternalId.make("U0PRIYA")],
+        },
       },
     ]);
   });
