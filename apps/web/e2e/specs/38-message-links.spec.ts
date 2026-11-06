@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { CHAT_STATE, prepareChat, sidebarLink } from "../chat";
+import {
+  CHAT_STATE,
+  message,
+  openChat,
+  prepareChat,
+  sidebarLink,
+} from "../chat";
 
 const MESSAGE_PARAM = /message=/;
+const AUTUMN_PREVIEW = /Billing Infrastructure for AI Startups/;
 
 test.use({ storageState: CHAT_STATE });
 test.beforeAll(async ({ browser }) => prepareChat(browser));
@@ -37,4 +44,34 @@ test("message permalink loads surrounding history without a navigation banner", 
   await expect(page).not.toHaveURL(MESSAGE_PARAM);
   await expect(page.locator("[data-linked-message]")).toHaveCount(0);
   await expect(page.getByText("This message is unavailable.")).toHaveCount(0);
+});
+
+test("right-clicking a link pill or preview copies or opens its URL", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openChat(page);
+  await sidebarLink(page, "eng").click();
+  const checklist = message(page, "Release checklist");
+  const menu = page.locator("[data-link-menu]");
+  await checklist.getByRole("link", { name: "runbook" }).click({
+    button: "right",
+  });
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Copy link",
+    "Open link",
+  ]);
+  await menu.getByRole("menuitem", { name: "Copy link" }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByText("Link copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "https://useautumn.com"
+  );
+  await checklist
+    .getByRole("link", { name: AUTUMN_PREVIEW })
+    .click({ button: "right" });
+  const opened = context.waitForEvent("page");
+  await menu.getByRole("menuitem", { name: "Open link" }).click();
+  expect((await opened).url()).toContain("useautumn.com");
 });

@@ -10,6 +10,8 @@ import {
 import { setSurfacesUi } from "@/chat/surfaces-ui";
 import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { PencilIcon, TrashIcon } from "@/components/chat/chat-icons";
+import { CopyLinkMenuItem } from "@/components/chat/copy-link-menu-item";
+import { LinkContextMenu } from "@/components/chat/link-context-menu";
 import { BookmarkLinkIcon } from "@/components/chat/surfaces/surface-icons";
 import { BOOKMARK_CHIP } from "@/components/chat/tabs/bookmark-chip";
 
@@ -34,13 +36,19 @@ export function BookmarkLink({
       <span className="truncate">{bookmark.title}</span>
     </a>
   );
+  const { url } = bookmark;
   if (!editable) {
-    return link;
+    return url === null ? (
+      link
+    ) : (
+      <LinkContextMenu url={url}>{link}</LinkContextMenu>
+    );
   }
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{link}</ContextMenuTrigger>
       <DropdownMenuContent className="w-48">
+        {url === null ? null : <CopyLinkMenuItem url={url} />}
         <ChannelMenuItem
           icon={<PencilIcon />}
           label="Edit bookmark"
