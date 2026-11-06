@@ -12,6 +12,7 @@ import { ChannelMenuItem } from "@/components/chat/channels/channel-menu-item";
 import { PencilIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { CopyLinkMenuItem } from "@/components/chat/copy-link-menu-item";
 import { LinkContextMenu } from "@/components/chat/link-context-menu";
+import { runMenuShortcut } from "@/components/chat/run-menu-shortcut";
 import { BookmarkLinkIcon } from "@/components/chat/surfaces/surface-icons";
 import { BOOKMARK_CHIP } from "@/components/chat/tabs/bookmark-chip";
 
@@ -47,21 +48,25 @@ export function BookmarkLink({
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{link}</ContextMenuTrigger>
-      <DropdownMenuContent className="w-48">
+      <DropdownMenuContent className="w-48" onKeyDown={runMenuShortcut}>
         {url === null ? null : <CopyLinkMenuItem url={url} />}
         <ChannelMenuItem
+          hotkey="e"
           icon={<PencilIcon />}
           label="Edit bookmark"
           onClick={() =>
             setSurfacesUi({ bookmarkDialog: { kind: "edit", bookmark } })
           }
+          shortcut="E"
         />
         <DropdownMenuSeparator />
         <ChannelMenuItem
           danger
+          hotkey="backspace"
           icon={<TrashIcon />}
           label="Remove"
           onClick={onRemove}
+          shortcut="⌫"
         />
       </DropdownMenuContent>
     </ContextMenu>

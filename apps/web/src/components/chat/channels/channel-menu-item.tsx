@@ -8,12 +8,14 @@ import type { ReactNode } from "react";
 
 export function ChannelMenuItem({
   danger = false,
+  hotkey,
   icon,
   label,
   onClick,
   shortcut,
 }: {
   readonly danger?: boolean;
+  readonly hotkey?: string;
   readonly icon: ReactNode;
   readonly label: string;
   readonly onClick: () => void;
@@ -24,6 +26,7 @@ export function ChannelMenuItem({
       className={cn(
         danger && "text-destructive data-highlighted:text-destructive"
       )}
+      data-shortcut={hotkey}
       onClick={onClick}
     >
       <span

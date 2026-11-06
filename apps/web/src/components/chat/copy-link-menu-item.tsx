@@ -5,9 +5,11 @@ import { copyWithNotice } from "@/components/chat/chat-toasts";
 export function CopyLinkMenuItem({ url }: { readonly url: string }) {
   return (
     <ChannelMenuItem
+      hotkey="l"
       icon={<LinkIcon />}
       label="Copy link"
       onClick={() => copyWithNotice(`link:${url}`, "Link copied", url)}
+      shortcut="L"
     />
   );
 }
