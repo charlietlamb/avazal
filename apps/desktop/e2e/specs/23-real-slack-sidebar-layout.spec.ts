@@ -206,12 +206,21 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
         )
         .toBe(true)
         .catch(() => undefined);
-      console.log(JSON.stringify({ avazal, expected }));
       expect(avazal).toEqual(expected);
       const avazalShot = test.info().outputPath("avazal-sidebar.png");
       await desktop.window.screenshot({ path: avazalShot });
       await test.info().attach("avazal-sidebar", {
         path: avazalShot,
+        contentType: "image/png",
+      });
+      await desktop.window
+        .locator("[data-design=chat-sidebar] .overflow-y-auto")
+        .first()
+        .evaluate((node) => node.scrollTo({ top: node.scrollHeight }));
+      const appsShot = test.info().outputPath("avazal-sidebar-apps.png");
+      await desktop.window.screenshot({ path: appsShot });
+      await test.info().attach("avazal-sidebar-apps", {
+        path: appsShot,
         contentType: "image/png",
       });
       test
