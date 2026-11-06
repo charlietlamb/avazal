@@ -9,9 +9,17 @@ export const SlackSidebarFilter = Schema.Literal(
 );
 export type SlackSidebarFilter = typeof SlackSidebarFilter.Type;
 
+export const SlackSectionSort = Schema.Literal(
+  "alphabetical",
+  "recent",
+  "priority"
+);
+export type SlackSectionSort = typeof SlackSectionSort.Type;
+
 export const SlackSidebarPrefs = Schema.Struct({
   filter: SlackSidebarFilter,
   hideMuted: Schema.Boolean,
+  boostMentions: Schema.optional(Schema.Boolean),
 });
 export type SlackSidebarPrefs = typeof SlackSidebarPrefs.Type;
 

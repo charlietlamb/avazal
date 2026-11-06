@@ -5,13 +5,27 @@ import {
 import { Duration, Effect, Option, Schema } from "effect";
 import { ImportApi } from "./import-api";
 import { collectPages } from "./slack-pages";
-import { sidebarFilter } from "./slack-sidebar-filter";
+import {
+  type SlackSectionSettings,
+  sidebarFilter,
+} from "./slack-sidebar-filter";
 import { snapshotTask } from "./snapshot-sync";
 import { SlackWeb } from "./web-api";
 
 const LIST = "users.channelSections.list";
 const GET = "users.channelSections.get";
 const MAX_SECTION_PAGES = 20;
+const MAX_STAR_PAGES = 10;
+
+const StarsPage = Schema.Struct({
+  items: Schema.optionalWith(
+    Schema.Array(Schema.Struct({ channel: Schema.optional(Schema.String) })),
+    { default: () => [] }
+  ),
+  response_metadata: Schema.optional(
+    Schema.Struct({ next_cursor: Schema.optional(Schema.String) })
+  ),
+});
 
 const IdsPage = Schema.Struct({
   channel_ids: Schema.optionalWith(Schema.Array(Schema.String), {
@@ -99,32 +113,69 @@ const remainingIds = (teamId: string, section: WireSection) =>
     return [...new Set([...first, ...rest.items])];
   });
 
+const starredIds = (teamId: string) =>
+  Effect.gen(function* () {
+    const web = yield* SlackWeb;
+    const pages = yield* collectPages(
+      Option.none(),
+      (cursor) =>
+        Effect.map(
+          web.call(
+            teamId,
+            "stars.list",
+            { limit: "1000", cursor: Option.getOrElse(cursor, () => "") },
+            StarsPage
+          ),
+          (page) => ({
+            items: page.items.flatMap((item) => item.channel ?? []),
+            next: Option.fromNullable(page.response_metadata?.next_cursor).pipe(
+              Option.filter((next) => next !== "")
+            ),
+          })
+        ),
+      MAX_STAR_PAGES
+    );
+    return [...new Set(pages.items)];
+  }).pipe(
+    Effect.tapError(() => Effect.logWarning("slack stars skipped")),
+    Effect.orElseSucceed((): readonly string[] => [])
+  );
+
 const toSection = (
   section: WireSection,
-  conversationIds: readonly string[]
+  conversationIds: readonly string[],
+  settings: SlackSectionSettings | undefined
 ): typeof SlackSidebarSection.Encoded => ({
   externalId: section.channel_section_id,
   type: Option.getOrElse(toType(section.type), () => "unknown" as const),
   name: blankToNull(section.name),
   emoji: blankToNull(section.emoji),
   conversationIds,
+  ...settings,
 });
 
 const channelSections = (teamId: string) =>
   Effect.gen(function* () {
     const web = yield* SlackWeb;
     const list = yield* web.call(teamId, LIST, {}, SectionsList);
-    const sections = yield* Effect.forEach(
-      orderSections(list.channel_sections),
-      (section) =>
-        Effect.map(remainingIds(teamId, section), (ids) =>
-          toSection(section, ids)
+    const ordered = orderSections(list.channel_sections);
+    const stars = ordered.some((section) => section.type === "stars")
+      ? yield* starredIds(teamId)
+      : [];
+    const { settings, ...filter } = yield* sidebarFilter(teamId);
+    const sections = yield* Effect.forEach(ordered, (section) =>
+      Effect.map(remainingIds(teamId, section), (ids) =>
+        toSection(
+          section,
+          section.type === "stars" ? [...new Set([...ids, ...stars])] : ids,
+          settings.get(section.channel_section_id)
         )
+      )
     );
     return {
       lastUpdated: Math.max(0, Math.floor(list.last_updated ?? 0)),
       sections,
-      ...(yield* sidebarFilter(teamId)),
+      ...filter,
     };
   }).pipe(Effect.withSpan("SlackChannelSections.read"));
 

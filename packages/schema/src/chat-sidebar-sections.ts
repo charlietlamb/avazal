@@ -2,6 +2,8 @@ import { Schema } from "effect";
 import { ConversationId, ExternalId } from "./chat-ids";
 import {
   SlackConversationActivity,
+  SlackSectionSort,
+  SlackSidebarFilter,
   SlackSidebarPrefs,
 } from "./chat-slack-sidebar";
 
@@ -29,6 +31,8 @@ export const SidebarSection = Schema.Struct({
   emoji: Schema.NullOr(Schema.String),
   collapsed: Schema.Boolean,
   conversationIds: Schema.Array(ConversationId),
+  sort: Schema.optional(SlackSectionSort),
+  filter: Schema.optional(SlackSidebarFilter),
 });
 export type SidebarSection = typeof SidebarSection.Type;
 
@@ -75,6 +79,9 @@ export const SlackSidebarSection = Schema.Struct({
   conversationIds: Schema.Array(ExternalId).pipe(
     Schema.maxItems(SIDEBAR_SNAPSHOT_MAX_CONVERSATIONS)
   ),
+  collapsed: Schema.optional(Schema.Boolean),
+  sort: Schema.optional(SlackSectionSort),
+  filter: Schema.optional(SlackSidebarFilter),
 });
 export type SlackSidebarSection = typeof SlackSidebarSection.Type;
 

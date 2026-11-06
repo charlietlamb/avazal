@@ -70,4 +70,19 @@ describe("seedPlan", () => {
     ]);
     expect(plan.skipped).toBe(1);
   });
+
+  test("carries Slack's collapsed sections", () => {
+    const plan = seedPlan(
+      [
+        { ...slack("standard", ["C1"], "Later"), collapsed: true },
+        slack("channels"),
+      ],
+      known
+    );
+    expect(plan.sections.map((section) => section.collapsed)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
 });

@@ -2,6 +2,7 @@ import type {
   ChatPreferences,
   ChatPreferencesPatch,
   SidebarFilter,
+  SidebarSort,
 } from "@avazal/schema/chat-saved";
 import { List } from "@avazal/ui/components/list";
 import { Switch } from "@avazal/ui/components/switch";
@@ -22,6 +23,12 @@ const SIDEBAR = [
   },
   { key: "hideMuted", title: "Hide muted channels", description: "" },
 ] as const;
+
+const SORT_LABELS: Record<SidebarSort, string> = {
+  slack: "Same as Slack",
+  alphabetical: "Alphabetical",
+  recent: "Most recent",
+};
 
 const SHOW_LABELS: Record<SidebarFilter, string> = {
   slack: "Same as Slack",
@@ -75,13 +82,11 @@ export function ChatAppearanceCard({
         </List.Content>
         <SettingsLane kind="control">
           <OptionSelect
-            label={(value) =>
-              value === "recent" ? "Most recent" : "Alphabetical"
-            }
+            label={(value) => SORT_LABELS[value]}
             name="Sort conversations"
-            onChange={(sort) => onChange({ sort })}
-            options={["alphabetical", "recent"]}
-            value={preferences.sort}
+            onChange={(sidebarSort) => onChange({ sidebarSort })}
+            options={["slack", "alphabetical", "recent"]}
+            value={preferences.sidebarSort}
           />
         </SettingsLane>
       </List.Row>

@@ -19,6 +19,7 @@ const DEFAULTS: ChatPreferences = {
   hideMuted: false,
   sidebarShow: "all",
   sidebarFilter: "slack",
+  sidebarSort: "slack",
 };
 
 describe("resolvePreferences", () => {
@@ -36,6 +37,7 @@ describe("resolvePreferences", () => {
       ...DEFAULTS,
       density: "compact",
       keywords: ["harbor"],
+      sidebarSort: "recent",
     });
   });
 
@@ -53,5 +55,15 @@ describe("resolvePreferences", () => {
         { sidebarShow: "active", sidebarFilter: "all" },
       ].map((stored) => resolvePreferences(stored).sidebarFilter)
     ).toEqual(["slack", "unreads", "all"]);
+  });
+
+  test("the sidebar sorts like Slack unless most recent was saved before", () => {
+    expect(
+      [
+        { sort: "alphabetical" },
+        { sort: "recent" },
+        { sort: "recent", sidebarSort: "alphabetical" },
+      ].map((stored) => resolvePreferences(stored).sidebarSort)
+    ).toEqual(["slack", "recent", "alphabetical"]);
   });
 });

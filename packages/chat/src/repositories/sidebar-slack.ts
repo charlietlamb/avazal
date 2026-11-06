@@ -1,15 +1,19 @@
 import type { SealedTables } from "@avazal/crypto/sealed-tables";
 import { chatSidebarImport } from "@avazal/db/schema";
 import type { ChatAccountId } from "@avazal/schema/chat-ids";
+import type { SidebarSection } from "@avazal/schema/chat-sidebar-sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat-slack-sidebar";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatSidebarImports } from "./sealed-tables";
 import type { Db, Tx } from "./tx";
 
+type SectionSettings = Pick<SidebarSection, "filter" | "sort">;
+
 export interface SlackSidebarView {
   readonly latestAt: (externalId: string) => Date | null;
   readonly prefs: SlackSidebarPrefs | null;
+  readonly settingsOf: (externalId: string | null) => SectionSettings;
 }
 
 export const slackSidebarOf = (
@@ -31,9 +35,22 @@ export const slackSidebarOf = (
         entry.latestAt,
       ])
     );
+    const settings = new Map(
+      (row?.snapshot.sections ?? []).map(
+        (section): [string, SectionSettings] => [
+          section.externalId,
+          {
+            ...(section.sort === undefined ? {} : { sort: section.sort }),
+            ...(section.filter === undefined ? {} : { filter: section.filter }),
+          },
+        ]
+      )
+    );
     return {
       prefs: row?.snapshot.prefs ?? null,
       latestAt: (externalId) => latest.get(externalId) ?? null,
+      settingsOf: (externalId) =>
+        (externalId === null ? undefined : settings.get(externalId)) ?? {},
     };
   });
 

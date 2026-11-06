@@ -1,6 +1,8 @@
+import type { AccountScope } from "@avazal/chat/chat-events";
 import { ChatLookups } from "@avazal/chat/chat-lookups";
 import { ChatSidebarStore } from "@avazal/chat/chat-sidebar-store";
 import { Rejected } from "@avazal/chat/errors";
+import { resyncDrafts } from "@avazal/chat/sidebar-resync";
 import { type SidebarSeedPlan, seedPlan } from "@avazal/chat/sidebar-seed";
 import type { ChatWorkspaceId } from "@avazal/schema/chat-ids";
 import {
@@ -9,7 +11,7 @@ import {
   SlackSidebarSnapshot,
 } from "@avazal/schema/chat-sidebar-sections";
 import type { Session } from "@avazal/schema/principal";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Either, Layer, Option, Schema } from "effect";
 import { knownIn, snapshotScopeIn } from "./snapshot-scope";
 import { WriteContext, type WriteError } from "./write-context";
 
@@ -36,7 +38,7 @@ const idsOf = (sections: readonly SlackSidebarSection[]) =>
   sections.flatMap((section) => section.conversationIds);
 
 const draftsOf = (plan: SidebarSeedPlan) =>
-  plan.sections.map((section) => ({ ...section, id: null, collapsed: false }));
+  plan.sections.map((section) => ({ ...section, id: null }));
 
 const result = (plan: SidebarSeedPlan, seeded: boolean): SidebarImported => ({
   seeded,
@@ -53,6 +55,31 @@ export const ChatSidebarImportLive = Layer.effect(
     const store = yield* ChatSidebarStore;
     const snapshotScope = snapshotScopeIn(context, lookups);
     const knownFor = knownIn(lookups);
+
+    const follow = (
+      owner: AccountScope,
+      previous: SlackSidebarSnapshot,
+      latest: SlackSidebarSnapshot
+    ) =>
+      Effect.gen(function* () {
+        const known = yield* knownFor(owner.accountId, [
+          ...idsOf(previous.sections),
+          ...idsOf(latest.sections),
+        ]);
+        const before = seedPlan(previous.sections, known);
+        const after = seedPlan(latest.sections, known);
+        return yield* store
+          .updateSections(owner, (current) =>
+            Either.fromOption(
+              resyncDrafts(current, before, after),
+              () => "diverged" as const
+            )
+          )
+          .pipe(
+            Effect.as(true),
+            Effect.catchAll(() => Effect.succeed(false))
+          );
+      });
 
     const receive = Effect.fn("ChatSidebarImport.receive")(function* (
       session: Session,
@@ -75,7 +102,14 @@ export const ChatSidebarImportLive = Layer.effect(
         yield* store.storeSnapshot(owner, snapshot);
       }
       const plan = seedPlan(snapshot.sections, known);
-      return result(plan, yield* store.seedSections(owner, draftsOf(plan)));
+      const followed =
+        changed && Option.isSome(stored)
+          ? yield* follow(owner, stored.value, snapshot)
+          : false;
+      return result(
+        plan,
+        followed || (yield* store.seedSections(owner, draftsOf(plan)))
+      );
     });
 
     const reset = Effect.fn("ChatSidebarImport.reset")(function* (

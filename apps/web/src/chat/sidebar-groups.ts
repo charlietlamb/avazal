@@ -1,6 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat";
 import type { SidebarRow } from "@avazal/schema/chat-read-api";
-import type { SidebarFilter } from "@avazal/schema/chat-saved";
+import type { SidebarFilter, SidebarSort } from "@avazal/schema/chat-saved";
 import {
   missingDefaults,
   SHOWN_SECTION_TYPES,
@@ -9,6 +9,7 @@ import {
 } from "@avazal/schema/chat-sidebar-sections";
 import {
   SLACK_ACTIVE_WINDOW_MS,
+  type SlackSectionSort,
   type SlackSidebarFilter,
   type SlackSidebarPrefs,
 } from "@avazal/schema/chat-slack-sidebar";
@@ -19,7 +20,7 @@ export interface SidebarOptions {
   readonly now: number;
   readonly show: SidebarFilter;
   readonly slack: SlackSidebarPrefs | null;
-  readonly sort: "alphabetical" | "recent";
+  readonly sort: SidebarSort;
   readonly title: (conversation: Conversation) => string;
 }
 
@@ -57,12 +58,7 @@ const HIDDEN_WHEN_EMPTY: ReadonlySet<SidebarSectionType> = new Set([
 const latestOf = (row: SidebarRow) =>
   row.conversation.latestMessageAt?.getTime() ?? 0;
 
-const sorter =
-  ({ sort, title }: SidebarOptions) =>
-  (left: SidebarRow, right: SidebarRow) =>
-    sort === "recent"
-      ? latestOf(right) - latestOf(left)
-      : title(left.conversation).localeCompare(title(right.conversation));
+type Compare = (left: SidebarRow, right: SidebarRow) => number;
 
 const visible = (
   row: SidebarRow,
@@ -86,6 +82,46 @@ const nothingStored = (row: SidebarRow) =>
 const recentlyActive = (row: SidebarRow, now: number) =>
   nothingStored(row) || activityOf(row) > now - SLACK_ACTIVE_WINDOW_MS;
 
+const byTitle =
+  (title: SidebarOptions["title"]): Compare =>
+  (left, right) =>
+    title(left.conversation).localeCompare(title(right.conversation));
+
+const byRecent: Compare = (left, right) => activityOf(right) - activityOf(left);
+
+const byPriority: Compare = (left, right) =>
+  right.mentions - left.mentions ||
+  Number(hasUnread(right)) - Number(hasUnread(left)) ||
+  byRecent(left, right);
+
+const SLACK_SORTS: Record<
+  SlackSectionSort,
+  (title: SidebarOptions["title"]) => Compare
+> = {
+  alphabetical: byTitle,
+  recent: () => byRecent,
+  priority: () => byPriority,
+};
+
+const mentionsFirst: Compare = (left, right) =>
+  Number(right.mentions > 0) - Number(left.mentions > 0);
+
+const sorterFor = (
+  section: SidebarSection,
+  options: SidebarOptions
+): Compare => {
+  if (options.sort === "recent") {
+    return (left, right) => latestOf(right) - latestOf(left);
+  }
+  if (options.sort === "alphabetical") {
+    return byTitle(options.title);
+  }
+  const order = SLACK_SORTS[section.sort ?? "alphabetical"](options.title);
+  return options.slack?.boostMentions === false
+    ? order
+    : (left, right) => mentionsFirst(left, right) || order(left, right);
+};
+
 const SLACK_DEFAULT: SlackSidebarPrefs = { filter: "active", hideMuted: false };
 
 const effectiveFilter = ({
@@ -99,6 +135,15 @@ const effectiveFilter = ({
   const prefs = slack ?? SLACK_DEFAULT;
   return { filter: prefs.filter, hideMuted: hideMuted || prefs.hideMuted };
 };
+
+const sectionFilter = (
+  section: SidebarSection,
+  options: SidebarOptions,
+  fallback: SlackSidebarFilter
+) =>
+  options.show === "slack" && section.filter !== undefined
+    ? section.filter
+    : fallback;
 
 const KEEPS: Record<
   SlackSidebarFilter,
@@ -180,18 +225,15 @@ export const sidebarGroups = (
     pinned.add(activeId);
   }
   const { filter, hideMuted } = effectiveFilter(options);
-  const keeps = KEEPS[filter];
   const placed = placeRows(
     shown,
-    rows.filter(
-      (row) =>
-        visible(row, activeId, hideMuted) &&
-        (pinned.has(row.conversation.id) || keeps(row, options.now))
-    )
+    rows.filter((row) => visible(row, activeId, hideMuted))
   );
-  const order = sorter(options);
   return shown.flatMap((section) => {
-    const all = placed.get(section.id) ?? [];
+    const keeps = KEEPS[sectionFilter(section, options, filter)];
+    const all = (placed.get(section.id) ?? []).filter(
+      (row) => pinned.has(row.conversation.id) || keeps(row, options.now)
+    );
     if (hidden(section, all)) {
       return [];
     }
@@ -203,7 +245,7 @@ export const sidebarGroups = (
         section,
         collapsed: section.collapsed,
         label: sectionLabel(section),
-        rows: sectionRows.toSorted(order),
+        rows: sectionRows.toSorted(sorterFor(section, options)),
       },
     ];
   });

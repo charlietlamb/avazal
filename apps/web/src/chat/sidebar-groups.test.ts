@@ -424,3 +424,95 @@ describe("sidebarGroups same as Slack", () => {
     ]);
   });
 });
+
+describe("sidebarGroups with Slack section settings", () => {
+  const at = (iso: string) => new Date(iso);
+  const rows = [
+    row("alpha", { latestMessageAt: at("2026-10-01T09:00:00Z") }),
+    row("beta", { latestMessageAt: at("2026-10-03T09:00:00Z") }, { unread: 2 }),
+    row(
+      "gamma",
+      { latestMessageAt: at("2026-10-02T09:00:00Z") },
+      { unread: 1, mentions: 1 }
+    ),
+    row("delta", { latestMessageAt: at("2026-10-04T09:00:00Z") }),
+    row("eps", { latestMessageAt: at("2026-10-05T09:00:00Z") }),
+  ];
+  const grouped = (
+    sections: readonly SidebarSection[],
+    slack: SlackSidebarPrefs = { filter: "all", hideMuted: false },
+    sort: "slack" | "alphabetical" = "slack"
+  ) =>
+    layout(
+      sidebarGroups(sections, rows, null, {
+        hideMuted: false,
+        now: at("2026-10-06T09:00:00Z").getTime(),
+        show: "slack",
+        slack,
+        sort,
+        title: (conversation) => conversation.name ?? "",
+      })
+    );
+
+  test("each section uses its own Slack sort with mentions on top", () => {
+    expect(
+      grouped([
+        section("standard", ["alpha", "beta", "gamma"], {
+          name: "Recent",
+          sort: "recent",
+        }),
+        section("channels", [], { sort: "alphabetical" }),
+      ])
+    ).toEqual([
+      ["Recent", ["gamma", "beta", "alpha"]],
+      ["Channels", ["delta", "eps"]],
+      ["Direct messages", []],
+    ]);
+  });
+
+  test("priority puts mentions, then unreads, then recent activity", () => {
+    expect(
+      grouped([section("channels", [], { sort: "priority" })], {
+        filter: "all",
+        hideMuted: false,
+        boostMentions: false,
+      })[0]
+    ).toEqual(["Channels", ["gamma", "beta", "eps", "delta", "alpha"]]);
+  });
+
+  test("Slack's mention boost can be off", () => {
+    expect(
+      grouped([section("channels")], {
+        filter: "all",
+        hideMuted: false,
+        boostMentions: false,
+      })[0]
+    ).toEqual(["Channels", ["alpha", "beta", "delta", "eps", "gamma"]]);
+  });
+
+  test("a section's own filter overrides Slack's global one", () => {
+    expect(
+      grouped([
+        section("standard", ["alpha", "beta"], {
+          name: "Everything",
+          filter: "all",
+        }),
+        section("channels", [], { filter: "unreads" }),
+      ])
+    ).toEqual([
+      ["Everything", ["alpha", "beta"]],
+      ["Channels", ["gamma"]],
+      ["Direct messages", []],
+    ]);
+  });
+
+  test("a chosen Avazal sort ignores Slack's per-section sort", () => {
+    expect(
+      grouped(
+        [section("channels", [], { sort: "recent" })],
+        { filter: "all", hideMuted: false },
+        "alphabetical"
+      )[0]
+    ).toEqual(["Channels", ["alpha", "beta", "delta", "eps", "gamma"]]);
+  });
+});
