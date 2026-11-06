@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import { parseMarkup } from "@/chat/composer/markup";
 import {
   type Mentionable,
+  markupMentions,
   pasteMentions,
 } from "@/chat/composer/paste-mentions";
 
@@ -64,5 +66,36 @@ describe("pasteMentions", () => {
     expect(shape("@Ayushi hi")).toEqual(["@Ayushi hi"]);
     expect(shape("mail ayush@ayush.dev")).toEqual(["mail ayush@ayush.dev"]);
     expect(shape("no mentions")).toEqual(["no mentions"]);
+  });
+});
+
+describe("markupMentions", () => {
+  test("links names inside formatted markup but not inside code", () => {
+    const split = (text: string) => pasteMentions(text, directory);
+    const { content } = markupMentions(
+      parseMarkup("*@Ayush* ships `@Ayush`\n- ask @Maya Chen"),
+      split
+    );
+    expect(content.blocks).toEqual([
+      {
+        _tag: "Section",
+        inlines: [
+          { _tag: "MemberMention", memberId: "U0AYUSH" as ExternalId },
+          { _tag: "Text", text: " ships " },
+          { _tag: "Text", text: "@Ayush", style: { code: true } },
+        ],
+      },
+      {
+        _tag: "List",
+        style: "bullet",
+        indent: 0,
+        items: [
+          [
+            { _tag: "Text", text: "ask " },
+            { _tag: "MemberMention", memberId: "U0MAYA" as ExternalId },
+          ],
+        ],
+      },
+    ]);
   });
 });

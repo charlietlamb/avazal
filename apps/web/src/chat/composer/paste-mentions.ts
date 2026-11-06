@@ -1,4 +1,12 @@
-import type { ComposerToken } from "@/chat/composer/composer-tokens";
+import type {
+  Inline,
+  RichText,
+  RichTextBlock,
+} from "@avazal/schema/chat-rich-text";
+import type {
+  ComposerToken,
+  TokenLabels,
+} from "@/chat/composer/composer-tokens";
 
 export interface Mentionable {
   readonly label: string;
@@ -76,4 +84,64 @@ export const pasteMentions = (
     pieces.push({ _tag: "Text", text: text.slice(plainFrom) });
   }
   return pieces;
+};
+
+const mentionId = (token: ComposerToken) => {
+  switch (token._tag) {
+    case "MemberMention":
+      return `member:${token.memberId}`;
+    case "GroupMention":
+      return `group:${token.groupId}`;
+    default:
+      return tokenKey(token);
+  }
+};
+
+const mentionInlines = (
+  inlines: readonly Inline[],
+  split: (text: string) => readonly PastePiece[],
+  labels: Map<string, string>
+): readonly Inline[] =>
+  inlines.flatMap((inline): readonly Inline[] => {
+    if (inline._tag !== "Text" || inline.style?.code === true) {
+      return [inline];
+    }
+    return split(inline.text).map((piece) => {
+      if (piece._tag === "Text") {
+        return { ...inline, text: piece.text };
+      }
+      labels.set(mentionId(piece.token), piece.label);
+      return piece.token;
+    });
+  });
+
+export const markupMentions = (
+  content: RichText,
+  split: (text: string) => readonly PastePiece[]
+) => {
+  const labels = new Map<string, string>();
+  const blocks = content.blocks.map((block): RichTextBlock => {
+    switch (block._tag) {
+      case "Code":
+        return block;
+      case "List":
+        return {
+          ...block,
+          items: block.items.map((item) => mentionInlines(item, split, labels)),
+        };
+      default:
+        return {
+          ...block,
+          inlines: mentionInlines(block.inlines, split, labels),
+        };
+    }
+  });
+  return {
+    content: { blocks },
+    labelled: (base: TokenLabels): TokenLabels => ({
+      ...base,
+      member: (id) => labels.get(`member:${id}`) ?? base.member(id),
+      group: (id) => labels.get(`group:${id}`) ?? base.group(id),
+    }),
+  };
 };

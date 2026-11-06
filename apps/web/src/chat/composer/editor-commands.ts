@@ -1,5 +1,6 @@
 import { ZERO_WIDTH_SPACE } from "@/chat/composer/chars";
 import { enclosing, type Formats } from "@/chat/composer/editor-dom";
+import type { BlockKind } from "@/chat/composer/markup";
 
 export type FormatCommand =
   | "bold"
@@ -149,10 +150,7 @@ export const insertLink = (doc: Document, url: string, text: string) => {
   exec(doc, "insertHTML", `${link.outerHTML}${ZERO_WIDTH_SPACE}`);
 };
 
-export const convertLine = (
-  root: Element,
-  kind: "bullet" | "ordered" | "quote" | "code"
-) => {
+export const convertLine = (root: Element, kind: BlockKind) => {
   const doc = root.ownerDocument;
   switch (kind) {
     case "bullet":
@@ -174,6 +172,23 @@ export const insertPlainText = (doc: Document, text: string) =>
 
 export const insertElement = (doc: Document, element: Element) =>
   exec(doc, "insertHTML", `${element.outerHTML}${ZERO_WIDTH_SPACE}`);
+
+const resumeIn = (last: ChildNode | null, holder: Element): Element => {
+  if (last === null || last.nodeName === "PRE" || !(last instanceof Element)) {
+    return holder;
+  }
+  return last.nodeName === "UL" || last.nodeName === "OL"
+    ? (last.lastElementChild ?? last)
+    : last;
+};
+
+export const insertFragment = (doc: Document, fragment: DocumentFragment) => {
+  const holder = doc.createElement("div");
+  const last = fragment.lastChild;
+  holder.append(fragment);
+  resumeIn(last, holder).append(doc.createTextNode(ZERO_WIDTH_SPACE));
+  exec(doc, "insertHTML", holder.innerHTML);
+};
 
 export const CODE_LANGUAGES = [
   { label: "Plain text", value: null },

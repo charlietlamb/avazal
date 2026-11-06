@@ -91,6 +91,7 @@ describe("editor DOM", () => {
     applyInlineShortcut(selection, caret, {
       inner: "hi",
       start: 4,
+      end: 8,
       style: "bold",
     });
     expect(root.innerHTML).toBe("say <b>hi</b>​");
