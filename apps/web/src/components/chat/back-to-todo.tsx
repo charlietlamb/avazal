@@ -1,5 +1,7 @@
 import type { ConversationId } from "@avazal/schema/chat-ids";
-import { Button } from "@avazal/ui/components/button";
+import { FLOATING_SURFACE } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { validateChatSearch } from "@/chat/chat-search";
 import type { ChatSearchInput } from "@/chat/chat-view";
@@ -23,17 +25,20 @@ export function BackToTodo({
       panel: `list:${back.fileId}`,
     });
   return (
-    <div className="flex shrink-0 px-6 pt-2" data-design="back-to-todo">
-      <Button
-        onClick={() => {
-          todoReturn.set(null);
-          navigate({ to: ".", search }).catch(() => undefined);
-        }}
-        size="mail"
-        variant="line"
-      >
-        {`Back to ${back.label}`}
-      </Button>
-    </div>
+    <button
+      className={cn(
+        FLOATING_SURFACE,
+        "pointer-events-auto relative flex h-7 min-w-0 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-2.5 font-medium text-label leading-4 outline-none hover:bg-menu-selected focus-visible:ring-2 focus-visible:ring-ring/40"
+      )}
+      data-design="back-to-todo"
+      onClick={() => {
+        todoReturn.set(null);
+        navigate({ to: ".", search }).catch(() => undefined);
+      }}
+      type="button"
+    >
+      <ArrowLeftIcon className="size-3.5 shrink-0 text-icon" />
+      <span className="truncate">{`Back to ${back.label}`}</span>
+    </button>
   );
 }

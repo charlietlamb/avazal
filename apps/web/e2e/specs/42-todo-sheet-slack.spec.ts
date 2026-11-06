@@ -256,7 +256,10 @@ test("Go to message opens the message and Back to Todo returns to the row", asyn
     )
   );
   await expect(page.getByRole("tab", { name: OPEN_2 })).toHaveCount(0);
-  await page.getByRole("button", { name: "Back to Todo" }).click();
+  const back = page.getByRole("button", { name: "Back to Todo" });
+  await expect(back).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("back-to-todo.png") });
+  await back.click();
   await expect(page).toHaveURL(new RegExp(`panel=list(%3A|:)${list.id}`));
   await expect(
     row(page, "Ship the sheet").locator("button[data-cell]").first()

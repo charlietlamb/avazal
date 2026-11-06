@@ -175,5 +175,5 @@ Decisions the boards settled where the spec was silent:
 - **Slack link** uses the workspace's domain when Avazal knows it and `app.slack.com` otherwise; the `app` form is unverified.
 - **Saved views from v1** were stored per list without a view id. Until the API with `?view=` is deployed every tab reads and writes that one saved view; after it, each tab has its own and the v1 view isn't read.
 - **Avazal link** is the `/chat?conversation=…&panel=list:…&item=…` form, which `validateChatSearch` round-trips; there is no short link.
-- **Back to Todo** sits above the message stream as a `line` button; no board draws it.
+- **Back to Todo** floats at the top left of the message stream (the stream's sticky `h-0` overlay row, shared with the jump-to-unread pill) as a 28px `FLOATING_SURFACE` chip: left arrow + "Back to {tab label}", falling back to the list title. It takes no layout row; no board draws it.
 - **Go to message** in the fake stack lands on the message's conversation with the anchor set, but the fake's anchored history doesn't render a message posted after import, so the e2e spec checks the URL and the return rather than the highlight.
