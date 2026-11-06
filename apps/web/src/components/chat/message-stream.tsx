@@ -62,7 +62,6 @@ export function MessageStream({
   historyCut,
   intro,
   items: arrived,
-  lead,
   loading = false,
   older,
   pending = NO_PENDING,
@@ -78,7 +77,6 @@ export function MessageStream({
   readonly historyCut: boolean;
   readonly intro: ReactNode;
   readonly items: readonly StreamItem[];
-  readonly lead?: ReactNode;
   readonly loading?: boolean;
   readonly older: OlderMessages;
   readonly pending?: PendingEntries;
@@ -166,21 +164,14 @@ export function MessageStream({
         }}
         ref={scroller}
       >
-        {jump === null && lead === undefined ? null : (
-          <div className="sticky top-0 z-20 h-0 shrink-0">
-            <div className="pointer-events-none relative flex min-h-12 items-center gap-3 px-6 py-2">
-              {lead}
-              {jump === null ? null : (
-                <JumpToUnread
-                  count={jump.count}
-                  hidden={line.jumpable === null}
-                  onJump={line.jump}
-                  onMarkRead={line.markRead}
-                  since={jump.since}
-                />
-              )}
-            </div>
-          </div>
+        {jump === null ? null : (
+          <JumpToUnread
+            count={jump.count}
+            hidden={line.jumpable === null}
+            onJump={line.jump}
+            onMarkRead={line.markRead}
+            since={jump.since}
+          />
         )}
         <div
           className={cn(

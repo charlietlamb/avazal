@@ -180,9 +180,11 @@ export function ConversationScreen({
         />
         {panel.kind === "messages" ? (
           <>
+            <TabActionsSlot value={tabActions}>
+              <BackToTodo conversationId={conversation.id} />
+            </TabActionsSlot>
             {content.failure && content.messages.length === 0 ? (
-              <div className="flex min-h-0 flex-1 flex-col items-start gap-3 p-6">
-                <BackToTodo conversationId={conversation.id} />
+              <div className="flex min-h-0 flex-1 items-start p-6">
                 <InlineError
                   error={content.failure.error}
                   onRetry={content.failure.retry}
@@ -221,7 +223,6 @@ export function ConversationScreen({
                   ),
                   content.hasOlder
                 )}
-                lead={<BackToTodo conversationId={conversation.id} />}
                 loading={content.loading}
                 older={content.older}
                 pending={pending.entries}
