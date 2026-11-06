@@ -7,7 +7,7 @@ interface HeldLine {
   readonly conversationId: ConversationId;
 }
 
-/* Once read, the New line fades but keeps its row until you leave the conversation, so the stream never jumps. */
+/* Once read, the New line stays until you leave the conversation, so the stream never jumps. */
 export function useReadLine({
   conversationId,
   items,

@@ -109,7 +109,7 @@ test("the unread divider sits above the first unread and the jump pill takes you
       await expect(newLine(page)).toHaveCount(0);
       await expect.poll(() => sidebarUnread(link)).toBe(0);
     });
-    await expect(readLine(page)).toHaveCSS("opacity", "0");
+    await expect(readLine(page)).toBeVisible();
     await expect(jumpPill(page)).toBeHidden();
   });
 
