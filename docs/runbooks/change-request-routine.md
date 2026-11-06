@@ -9,7 +9,7 @@ The pull-request icon in the tab bar sends a teammate's request to `POST /v1/cha
 3. Store the values in Infisical `prod` under `/change-requests`, and in AWS Secrets Manager as `avazal/server/core/<NAME>` attached to the App Runner service:
    - `CLAUDE_ROUTINE_TOKEN`: the token.
    - `CLAUDE_ROUTINE_ID`: the `trig_…` id from the trigger URL.
-4. Branch protection on `main`: required CI and one review. Claude never merges.
+4. Branch protection on `main`: one required review. Claude never merges.
 
 Dev leaves `CLAUDE_ROUTINE_TOKEN` unset so local runs never open PRs.
 

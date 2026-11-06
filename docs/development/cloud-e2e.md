@@ -1,6 +1,6 @@
 # Cloud end-to-end validation
 
-End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor cloud agents, Codex cloud, Devin) and GitHub Actions, with nothing on a developer's Mac and no Claude in Chrome. This page is the runbook and the record of what was built and verified.
+End-to-end checks run from cloud agent sessions (Claude Code on the web, Cursor cloud agents, Codex cloud, Devin) or locally, with nothing on a developer's Mac and no Claude in Chrome. This page is the runbook and the record of what was built and verified.
 
 ## Tiers
 
@@ -23,7 +23,6 @@ Provider wiring:
 - Cursor: `.cursor/environment.json`; secrets in the Cursor dashboard.
 - Codex: setup script only. Secrets disappear before the agent phase, so Codex runs T0 and T1.
 - Devin: blueprint runs `scripts/cloud/setup.sh`; the three Infisical variables as Devin secrets.
-- GitHub Actions: `.github/workflows/e2e.yml` runs T1 on pull requests, T2 nightly, T4 on `workflow_dispatch`. The account is currently blocked by billing, so it has not run.
 - Agent browsing: `.mcp.json` provides Playwright MCP and chrome-devtools-mcp on a local headless, isolated Chrome. `bun run stack` starts the hermetic stack and prints its URLs.
 
 ## Hermetic stack
@@ -37,7 +36,7 @@ Provider wiring:
 - `scripts/e2e/offline-guard.mjs` is preloaded into the server, fakes and web when `E2E_OFFLINE` is not `0`. It rejects `fetch` and sockets to anything but loopback and logs `offline guard blocked …`.
 - Electron on Linux runs under `xvfb-run`; `E2E_DESKTOP_VISIBLE` is allowed there because the display is private. `@macos` specs are skipped off macOS.
 - `bun run test:integration` runs each package's integration tests in its own process against the same services. Files listed in `scripts/e2e/quarantine.txt` are excluded; `bun run test:quarantine` runs only them.
-- Playwright tags: `@quarantine` and `@real-slack` are excluded by default (`E2E_QUARANTINE=only`, `E2E_REAL_SLACK=1`); in CI, specs get one retry and flaky ones fail.
+- Playwright tags: `@quarantine` and `@real-slack` are excluded by default (`E2E_QUARANTINE=only`, `E2E_REAL_SLACK=1`); with `CI` set, specs get one retry and flaky ones fail.
 
 ## Secrets
 
@@ -91,11 +90,10 @@ Built 3 November 2026. A person signs in once per test user with `bun apps/deskt
 ## Blockers
 
 1. Cursor is not set up.
-2. GitHub Actions is blocked by billing.
 
 ## Risks
 
-- Slack may challenge or revoke sessions used from data-center IPs. Keep T3 nightly and small, and never retry through a challenge.
+- Slack may challenge or revoke sessions used from data-center IPs. Keep T3 runs rare and small, and never retry through a challenge.
 - xoxc tokens are not a supported Slack API token type; T3 only repeats what the product does, on test accounts.
 - moto differs from AWS in corners. LocalStack stays usable through `LOCALSTACK_URL`. LocalStack images after 2026.03 need an auth token; 4.9 does not.
 - The service account key is long-lived. Rotate it with `gcloud iam service-accounts keys create` and delete the old key. A cloud OIDC issuer can replace it where one exists.

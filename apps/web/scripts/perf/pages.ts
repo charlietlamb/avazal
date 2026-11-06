@@ -71,7 +71,7 @@ const sha = () => {
   try {
     return execFileSync("git", ["rev-parse", "HEAD"]).toString().trim();
   } catch {
-    return process.env.GITHUB_SHA ?? "unknown";
+    return "unknown";
   }
 };
 
