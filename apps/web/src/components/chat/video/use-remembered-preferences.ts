@@ -8,7 +8,7 @@ import {
 export function useRememberedPreferences() {
   const { store } = useVideoPlayer().meta;
   useEffect(() => {
-    const video = store.video();
+    const video = store.element();
     if (video === null) {
       return;
     }

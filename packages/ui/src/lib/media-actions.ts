@@ -14,49 +14,50 @@ export interface MediaActions {
 const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 
 export const mediaActions = (store: MediaStore): MediaActions => {
-  const run = (act: (video: HTMLVideoElement) => void) => {
-    const video = store.video();
-    if (video !== null) {
-      act(video);
+  const run = (act: (element: HTMLMediaElement) => void) => {
+    const element = store.element();
+    if (element !== null) {
+      act(element);
     }
   };
   const play = () =>
-    run((video) => {
-      video.play().catch(() => undefined);
+    run((element) => {
+      element.play().catch(() => undefined);
     });
   const seekTo = (seconds: number) =>
-    run((video) => {
-      if (Number.isFinite(video.duration)) {
-        video.currentTime = clamp(seconds, video.duration);
+    run((element) => {
+      if (Number.isFinite(element.duration)) {
+        element.currentTime = clamp(seconds, element.duration);
       }
     });
   return {
-    pause: () => run((video) => video.pause()),
+    pause: () => run((element) => element.pause()),
     play,
-    seekBy: (seconds) => run((video) => seekTo(video.currentTime + seconds)),
+    seekBy: (seconds) =>
+      run((element) => seekTo(element.currentTime + seconds)),
     seekTo,
     setRate: (rate) =>
-      run((video) => {
-        video.playbackRate = rate;
+      run((element) => {
+        element.playbackRate = rate;
       }),
     setVolume: (volume) =>
-      run((video) => {
-        video.volume = clamp(volume, 1);
-        video.muted = video.volume === 0;
+      run((element) => {
+        element.volume = clamp(volume, 1);
+        element.muted = element.volume === 0;
       }),
     toggle: () =>
-      run((video) => {
-        if (video.paused || video.ended) {
+      run((element) => {
+        if (element.paused || element.ended) {
           play();
         } else {
-          video.pause();
+          element.pause();
         }
       }),
     toggleMuted: () =>
-      run((video) => {
-        video.muted = !video.muted;
-        if (!video.muted && video.volume === 0) {
-          video.volume = 0.25;
+      run((element) => {
+        element.muted = !element.muted;
+        if (!element.muted && element.volume === 0) {
+          element.volume = 0.25;
         }
       }),
   };

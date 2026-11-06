@@ -12,6 +12,7 @@ import {
 import { draftBookmark } from "@/chat/bookmark-cache";
 import type { SurfacesBackend } from "@/chat/surfaces-backend";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { audioFixtureHref } from "@/components/dev/chat-audio-fixtures";
 import { FIXTURE_MEMBERS } from "@/components/dev/chat-fixture-store";
 import { FIXTURE_TAB_TITLES } from "@/components/dev/chat-surface-tabs";
 import {
@@ -260,6 +261,10 @@ export const fixtureSurfacesBackend = (
       const video = videoFixtureHref(fileId, variant);
       if (video !== undefined) {
         return video;
+      }
+      const audio = audioFixtureHref(fileId);
+      if (audio !== undefined) {
+        return audio;
       }
       if (fileId === SNIPPET_FILE.id) {
         return SNIPPET_HREF;

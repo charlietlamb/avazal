@@ -13,14 +13,14 @@ export function useMediaFill(
     let frame = 0;
     const paint = () => {
       const element = target.current;
-      const video = store.video();
-      if (element === null || video === null) {
+      const source = store.element();
+      if (element === null || source === null) {
         return;
       }
       const media = store.get();
       element.style.setProperty(
         "--fill",
-        fraction(video.currentTime, media.duration)
+        fraction(source.currentTime, media.duration)
       );
       element.style.setProperty(
         "--buffer",

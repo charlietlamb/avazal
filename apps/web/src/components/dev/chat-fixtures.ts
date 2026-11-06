@@ -17,6 +17,7 @@ import type { WorkspaceConnection } from "@avazal/schema/chat-workspaces-api";
 import { type ChatData, slot } from "@/chat/chat-data";
 import type { ChatView, ShownActivityTab } from "@/chat/chat-view";
 import { BROKEN_IMAGE_HREF } from "@/components/dev/broken-image";
+import { audioConversation } from "@/components/dev/chat-audio-fixtures";
 import {
   boardEntry,
   conversationIdOf,
@@ -79,6 +80,7 @@ const withTypes = (logo: LogoUrl): ChatBoard => ({
     ...designBoard.conversations,
     messageTypesConversation(CHAT_FIXTURE_NOW, logo),
     videoConversation(CHAT_FIXTURE_NOW),
+    audioConversation(CHAT_FIXTURE_NOW),
   ],
 });
 

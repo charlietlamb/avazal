@@ -1,11 +1,7 @@
+import { useMediaSelect } from "@avazal/ui/hooks/use-media-select";
 import type { MediaActions } from "@avazal/ui/lib/media-actions";
 import type { MediaSnapshot, MediaStore } from "@avazal/ui/lib/media-store";
-import {
-  createContext,
-  type RefObject,
-  use,
-  useSyncExternalStore,
-} from "react";
+import { createContext, type RefObject, use } from "react";
 
 export interface VideoPlayerValue {
   readonly actions: MediaActions & {
@@ -30,10 +26,5 @@ export function useVideoPlayer(): VideoPlayerValue {
 }
 
 export function useMedia<T>(select: (media: MediaSnapshot) => T): T {
-  const { store } = useVideoPlayer().meta;
-  return useSyncExternalStore(
-    store.subscribe,
-    () => select(store.get()),
-    () => select(store.get())
-  );
+  return useMediaSelect(useVideoPlayer().meta.store, select);
 }

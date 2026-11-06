@@ -22,7 +22,7 @@ const setup = () => {
   store.subscribe(() => {
     updates += 1;
   });
-  store.attach(video as unknown as HTMLVideoElement);
+  store.attach(video as unknown as HTMLMediaElement);
   return { store, video, updates: () => updates };
 };
 
