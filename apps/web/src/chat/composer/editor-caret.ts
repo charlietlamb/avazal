@@ -1,5 +1,6 @@
 import type { Dispatch } from "react";
 import { findTrigger } from "@/chat/composer/autocomplete";
+import { ZERO_WIDTH_SPACE } from "@/chat/composer/chars";
 import type {
   Autocomplete,
   ComposerAction,
@@ -97,6 +98,9 @@ export const applyShortcuts = (root: HTMLElement, data: string) => {
       : null;
   if (block !== null) {
     removeLeading(caret.node, caret.offset);
+    if (caret.node.data === "") {
+      caret.node.data = ZERO_WIDTH_SPACE;
+    }
     selection.collapse(caret.node, 0);
     convertLine(root, block);
     return;

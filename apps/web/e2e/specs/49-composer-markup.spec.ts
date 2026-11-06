@@ -48,6 +48,19 @@ test("typed Slack markup formats as you type", async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath("typed-markup.png") });
 });
 
+test("typed fences and quotes start a block in an empty composer", async ({
+  page,
+}) => {
+  const input = await openChannel(page, "customers");
+  await input.click();
+  await page.keyboard.type("```npm run dev");
+  await expect(input.locator("pre")).toHaveText("npm run dev");
+  await input.press("ControlOrMeta+A");
+  await input.press("Backspace");
+  await page.keyboard.type("> worth a look");
+  await expect(input.locator("blockquote")).toHaveText("worth a look");
+});
+
 test("pasted markdown lands formatted and sends formatted", async ({
   page,
 }, testInfo) => {
