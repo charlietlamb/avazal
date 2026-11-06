@@ -12,6 +12,8 @@ import {
   adjustsWhileReading,
   anchorOf,
   isNearBottom,
+  keptAnchor,
+  left,
   pin,
   type ReadingPosition,
   reachTop,
@@ -19,6 +21,7 @@ import {
   watchThumbDrag,
 } from "@/components/chat/stream-scroll-position";
 import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
+import { openTabs } from "@/tabs/tab-store";
 
 export function useStickToBottom({
   content,
@@ -28,6 +31,7 @@ export function useStickToBottom({
   resetKey,
   scroller,
   sent,
+  tab,
   target,
   virtualizer,
 }: {
@@ -38,6 +42,7 @@ export function useStickToBottom({
   readonly resetKey: string;
   readonly scroller: RefObject<HTMLElement | null>;
   readonly sent: string | undefined;
+  readonly tab?: string;
   readonly target: number | undefined;
   readonly virtualizer: StreamVirtualizer;
 }) {
@@ -46,6 +51,7 @@ export function useStickToBottom({
   const dragging = useRef(false);
   const lastTop = useRef(0);
   const followed = useRef(sent);
+  const tabbed = useRef(false);
   const nearTop = useRef(onNearTop);
   useLayoutEffect(() => {
     nearTop.current = onNearTop;
@@ -56,18 +62,24 @@ export function useStickToBottom({
   }, [virtualizer]);
 
   const open = useEffectEvent((element: HTMLElement) => {
-    const saved = queryClient.getQueryData<ReadingPosition>(
-      chatKeys.readingPosition(resetKey)
+    const anchor = keptAnchor(
+      queryClient.getQueryData<ReadingPosition>(
+        chatKeys.readingPosition(resetKey)
+      ),
+      tabbed.current,
+      Date.now()
     );
     followed.current = sent ?? followed.current;
-    stuck.current = target === undefined ? (saved?.bottom ?? true) : false;
-    if (target !== undefined) {
+    if (target === undefined) {
+      stuck.current = !(anchor && restore(virtualizer, element, anchor));
+      if (stuck.current) {
+        pin(element, virtualizer);
+      }
+    } else {
+      stuck.current = false;
       virtualizer.scrollToIndex(target, { align: "center" });
-    } else if (stuck.current) {
-      pin(element, virtualizer);
-    } else if (saved?.anchor) {
-      restore(virtualizer, element, saved.anchor);
     }
+    lastTop.current = element.scrollTop;
     onBottomChange?.(stuck.current);
   });
 
@@ -78,10 +90,22 @@ export function useStickToBottom({
     lastTop.current = element.scrollTop;
     queryClient.setQueryData<ReadingPosition>(
       chatKeys.readingPosition(resetKey),
-      { anchor: null, bottom: true }
+      { anchor: null, bottom: true, leftAt: null }
     );
     onBottomChange?.(true);
   });
+
+  /* Runs before the tab strip adopts this stream, so it sees whether the reader already had it open in a tab. */
+  useLayoutEffect(() => {
+    tabbed.current =
+      tab !== undefined && openTabs().some((open) => open.id === tab);
+    return () => {
+      queryClient.setQueryData<ReadingPosition>(
+        chatKeys.readingPosition(resetKey),
+        (saved) => left(saved, Date.now())
+      );
+    };
+  }, [queryClient, resetKey, tab]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -154,6 +178,7 @@ export function useStickToBottom({
       {
         anchor: atBottom ? null : anchorOf(virtualizer, element),
         bottom: atBottom,
+        leftAt: null,
       }
     );
     if (!dragging.current) {
