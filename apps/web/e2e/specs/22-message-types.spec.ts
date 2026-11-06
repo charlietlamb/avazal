@@ -73,6 +73,7 @@ test("known message types never fall back to the unknown block row", async ({
     "Month-end checklist",
     "Expense request",
     "#418 Hide proration for annual plans",
+    "#5864 · chore(deps): bump decode-uri-component to 0.5.1",
     "BIL-221 Invoice PDF shows the wrong tax rate",
   ]) {
     const row = await reveal(page, text);
@@ -83,6 +84,31 @@ test("known message types never fall back to the unknown block row", async ({
     `A task card block Avazal ${FALLBACK}`
   );
   await expect(page.getByText(FALLBACK)).toHaveCount(1);
+});
+
+test("a Slack work object shows its fields and actions instead of an empty card", async ({
+  page,
+}) => {
+  await openScene(page);
+  const row = await reveal(page, "#5864 · chore(deps)");
+  const card = row.getByTestId("work-object-card");
+  await expect(card).toContainText("Pull request in Capy");
+  for (const text of [
+    "Status",
+    "Ready",
+    "Created by",
+    "Updated",
+    "Checks",
+    "Passed",
+    "Changes",
+    "+11 −6",
+  ]) {
+    await expect(card).toContainText(text);
+  }
+  await expect(
+    card.getByRole("link", { name: "Open in Capy" })
+  ).toHaveAttribute("href", "https://capy.ai");
+  await expect(card.getByText("Merge", { exact: true })).toBeVisible();
 });
 
 test("a rich_text block mixed with other blocks keeps its own text in order", async ({

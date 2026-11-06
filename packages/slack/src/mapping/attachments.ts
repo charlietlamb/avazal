@@ -7,6 +7,7 @@ import { mrkdwnToRichText, plainToRichText } from "./mrkdwn";
 import { decodeEntities } from "./mrkdwn-angle";
 import { listRecordTask } from "./tasks";
 import { epochSecondsToDate, optionalTsDate } from "./ts";
+import { workObject } from "./work-object";
 
 const NAMED_COLORS: Readonly<Record<string, string>> = {
   good: "#2EB67D",
@@ -164,6 +165,13 @@ export const sharedFiles = (
   );
 
 const fromAttachment = (attachment: SlackAttachment): Attachment => {
+  const entity = workObject(
+    attachment.work_object_entity,
+    attachment.original_url ?? attachment.from_url
+  );
+  if (entity !== null) {
+    return entity;
+  }
   const preview = taskPreview(attachment);
   if (preview !== null) {
     return preview;

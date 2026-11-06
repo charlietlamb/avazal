@@ -4,6 +4,7 @@ import { LegacyCard } from "@/components/chat/legacy-card";
 import { MessageShare } from "@/components/chat/message-share";
 import { TaskPreviewCard } from "@/components/chat/task-preview-card";
 import { UnfurlCard } from "@/components/chat/unfurl-card";
+import { WorkObjectCard } from "@/components/chat/work-object-card";
 
 export function ChatAttachment({
   attachment,
@@ -26,6 +27,8 @@ export function ChatAttachment({
       return <UnfurlCard unfurl={attachment} />;
     case "Card":
       return <LegacyCard card={attachment} />;
+    case "WorkObject":
+      return <WorkObjectCard workObject={attachment} />;
     case "MessageShare":
       return (
         <MessageShare

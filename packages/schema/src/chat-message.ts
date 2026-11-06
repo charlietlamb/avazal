@@ -82,12 +82,42 @@ export const TaskPreview = Schema.TaggedStruct("TaskPreview", {
 });
 export type TaskPreview = typeof TaskPreview.Type;
 
+export const WorkObjectTag = Schema.Struct({
+  label: Schema.String,
+  color: Schema.NullOr(Schema.String),
+});
+
+export const WorkObjectField = Schema.Struct({
+  label: Schema.String,
+  value: Schema.NullOr(RichText),
+  tags: Schema.Array(WorkObjectTag),
+});
+export type WorkObjectField = typeof WorkObjectField.Type;
+
+export const WorkObjectAction = Schema.Struct({
+  label: Schema.String,
+  url: Schema.NullOr(Schema.String),
+  tone: Schema.Literal("primary", "default", "danger"),
+});
+export type WorkObjectAction = typeof WorkObjectAction.Type;
+
+export const WorkObject = Schema.TaggedStruct("WorkObject", {
+  url: Schema.NullOr(Schema.String),
+  source: Schema.NullOr(Schema.String),
+  title: Schema.String,
+  subtitle: Schema.NullOr(Schema.String),
+  fields: Schema.Array(WorkObjectField),
+  actions: Schema.Array(WorkObjectAction),
+});
+export type WorkObject = typeof WorkObject.Type;
+
 export const Attachment = Schema.Union(
   Unfurl,
   MessageShare,
   Card,
   ProviderBlocks,
-  TaskPreview
+  TaskPreview,
+  WorkObject
 );
 export type Attachment = typeof Attachment.Type;
 

@@ -1,0 +1,196 @@
+{
+  "oauth_api": {
+    "attachments": [
+      {
+        "from_url": "https://github.com/useautumn/autumn/pull/5864",
+        "id": 1
+      }
+    ]
+  },
+  "web_client": {
+    "attachments": [
+      {
+        "from_url": "https://github.com/useautumn/autumn/pull/5864",
+        "work_object_entity": {
+          "work_object_type": "external",
+          "external_url": "https://github.com/useautumn/autumn/pull/5864",
+          "entity_id": "W:A0CAPYAPP:5864~pull_request",
+          "app_id": "A0CAPYAPP",
+          "app_name": "Capy",
+          "product_name": "Capy",
+          "display_type": "Pull request",
+          "layouts": {
+            "expanded": {
+              "title": {
+                "text": "#5864 · chore(deps): bump decode-uri-component to 0.5.1"
+              },
+              "subtitle": {
+                "text": "Pull request in Capy"
+              },
+              "header_title": {
+                "text": "Capy"
+              },
+              "hover_subtitle": {
+                "text": "View latest details"
+              },
+              "layout_type": "expanded",
+              "fields": {
+                "type": "fields",
+                "elements": [
+                  {
+                    "type": "field",
+                    "label": "Status",
+                    "field_type": "tag",
+                    "tag": [
+                      {
+                        "text": "Ready",
+                        "color": "grass"
+                      }
+                    ],
+                    "field_name": "status"
+                  },
+                  {
+                    "type": "field",
+                    "label": "Created by",
+                    "field_type": "user",
+                    "rich_text": {
+                      "type": "rich_text",
+                      "block_id": "jEiO6F",
+                      "elements": [
+                        {
+                          "type": "rich_text_section",
+                          "elements": [
+                            {
+                              "type": "user",
+                              "user_id": "U0CHARLIE"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "user": [
+                      {
+                        "user_id": "U0CHARLIE",
+                        "user_type": "slack"
+                      }
+                    ],
+                    "field_name": "created_by"
+                  },
+                  {
+                    "type": "field",
+                    "label": "Updated",
+                    "field_type": "timestamp",
+                    "rich_text": {
+                      "type": "rich_text",
+                      "block_id": "RmCER6",
+                      "elements": [
+                        {
+                          "type": "rich_text_section",
+                          "elements": [
+                            {
+                              "type": "date",
+                              "timestamp": 1762440840,
+                              "format": "{date_long_full} at {time}"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "timestamp": [1762440840],
+                    "field_name": "date_updated"
+                  },
+                  {
+                    "type": "field",
+                    "label": "Checks",
+                    "field_type": "tag",
+                    "tag": [
+                      {
+                        "text": "Passed",
+                        "color": "grass"
+                      }
+                    ],
+                    "field_name": "checks"
+                  },
+                  {
+                    "type": "field",
+                    "label": "Changes",
+                    "field_type": "text",
+                    "text": "+11 −6",
+                    "field_name": "changes"
+                  }
+                ]
+              },
+              "actions": {
+                "primary_actions": [
+                  {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Open in Capy",
+                      "emoji": true
+                    },
+                    "action_id": "open",
+                    "block_id": "EjD7O",
+                    "url": "https://capy.ai"
+                  },
+                  {
+                    "type": "button",
+                    "text": {
+                      "type": "plain_text",
+                      "text": "Merge",
+                      "emoji": true
+                    },
+                    "action_id": "merge",
+                    "block_id": "tR7y6",
+                    "style": "primary",
+                    "value": "merge"
+                  }
+                ],
+                "overflow_actions": {
+                  "app_actions": [],
+                  "slack_actions": [
+                    {
+                      "type": "share-link"
+                    },
+                    {
+                      "type": "copy-link"
+                    },
+                    {
+                      "type": "add-to-todo"
+                    },
+                    {
+                      "type": "add-to-list"
+                    },
+                    {
+                      "type": "save-for-later"
+                    },
+                    {
+                      "type": "remind-me"
+                    },
+                    {
+                      "type": "open-in-app",
+                      "style": "primary"
+                    },
+                    {
+                      "type": "add-to-folder"
+                    }
+                  ]
+                },
+                "block_payload": {
+                  "service_id": "B0CAPYBOT",
+                  "service_team_id": "T0AUTUMN",
+                  "container": {
+                    "type": "message_attachment"
+                  }
+                }
+              }
+            }
+          },
+          "work_object_entity_type": "slack#/entities/item",
+          "status": "published"
+        },
+        "id": 1
+      }
+    ]
+  }
+}

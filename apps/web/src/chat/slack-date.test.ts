@@ -11,6 +11,7 @@ describe("slackDate", () => {
     ["{date}", "26 October 2026"],
     ["{date_short}", "Mon 26 Oct"],
     ["{date_long}", "Monday, 26 October 2026"],
+    ["{date_long_full} at {time}", "Monday, 26 October 2026 at 10:00"],
     ["{date_short_pretty} at {time}", "Tomorrow at 10:00"],
     ["{time_secs}", "10:00:00"],
     ["{ago}", "in 1 day"],

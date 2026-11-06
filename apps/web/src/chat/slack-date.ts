@@ -3,12 +3,13 @@ import { TZDate } from "@date-fns/tz";
 import { format, formatDistance, isSameYear, isValid } from "date-fns";
 
 const TOKEN =
-  /\{(date_num|date|date_short|date_long|date_pretty|date_short_pretty|date_long_pretty|time|time_secs|ago)\}/g;
+  /\{(date_num|date|date_short|date_long|date_long_full|date_pretty|date_short_pretty|date_long_pretty|time|time_secs|ago)\}/g;
 
 const PATTERN: Readonly<Record<string, string>> = {
   date_num: "yyyy-MM-dd",
   date: "d MMMM yyyy",
   date_long: "EEEE, d MMMM yyyy",
+  date_long_full: "EEEE, d MMMM yyyy",
   time: "HH:mm",
   time_secs: "HH:mm:ss",
 };

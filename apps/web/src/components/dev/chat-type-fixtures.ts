@@ -244,6 +244,7 @@ export const SNIPPET_FILE: ChatFile = {
 export const SNIPPET_HREF = `data:text/plain;charset=utf-8,${encodeURIComponent(SNIPPET)}`;
 
 const DATADOG = app("A0DATADOG", "Datadog");
+const CAPY = app("A0CAPY", "Capy");
 
 const TRACKER_ITEMS: readonly TaskPreview[] = launchTracker.tasks
   .slice(0, 1)
@@ -255,6 +256,48 @@ const TRACKER_ITEMS: readonly TaskPreview[] = launchTracker.tasks
     fields: launchTracker.fields,
     task,
   }));
+
+const workObject = (updated: Date): readonly Attachment[] => [
+  {
+    _tag: "WorkObject",
+    url: "https://github.com/useautumn/autumn/pull/5864",
+    source: "Capy",
+    title: "#5864 · chore(deps): bump decode-uri-component to 0.5.1",
+    subtitle: "Pull request in Capy",
+    fields: [
+      {
+        label: "Status",
+        value: null,
+        tags: [{ label: "Ready", color: "grass" }],
+      },
+      {
+        label: "Created by",
+        value: paragraph(mention("U0CHARLIE")),
+        tags: [],
+      },
+      {
+        label: "Updated",
+        value: paragraph({
+          _tag: "Date",
+          at: updated,
+          format: "{ago}",
+          fallback: updated.toISOString(),
+        }),
+        tags: [],
+      },
+      {
+        label: "Checks",
+        value: null,
+        tags: [{ label: "Passed", color: "grass" }],
+      },
+      { label: "Changes", value: plain("+11 −6"), tags: [] },
+    ],
+    actions: [
+      { label: "Open in Capy", url: "https://capy.ai", tone: "default" },
+      { label: "Merge", url: null, tone: "primary" },
+    ],
+  },
+];
 
 const ATTACHMENTS = {
   pullRequest: [
@@ -497,6 +540,12 @@ export const messageTypesConversation = (
       { attachments: ATTACHMENTS.pullRequest }
     ),
     say(at(49), DATADOG, { blocks: [] }, { attachments: ATTACHMENTS.alert }),
+    say(
+      at(48),
+      CAPY,
+      { blocks: [] },
+      { attachments: workObject(clock.daysAgo(2)) }
+    ),
     say(
       at(47),
       by("U0PRIYA"),

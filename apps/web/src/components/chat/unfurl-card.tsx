@@ -17,6 +17,11 @@ export function UnfurlCard({
   readonly unfurl: typeof Unfurl.Type;
 }) {
   const thumb = unfurl.imageUrl === null ? (unfurl.thumbUrl ?? null) : null;
+  const bare =
+    unfurl.title === null &&
+    unfurl.text === null &&
+    unfurl.imageUrl === null &&
+    thumb === null;
   return (
     <LinkContextMenu url={unfurl.url}>
       <a
@@ -40,6 +45,9 @@ export function UnfurlCard({
           {unfurl.title === null ? null : (
             <span className={LINK_TITLE}>{unfurl.title}</span>
           )}
+          {bare ? (
+            <span className={cn(LINK_TITLE, "truncate")}>{unfurl.url}</span>
+          ) : null}
           {unfurl.text === null ? null : (
             <span className={LINK_TEXT}>{unfurl.text}</span>
           )}

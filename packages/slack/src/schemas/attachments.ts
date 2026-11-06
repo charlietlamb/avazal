@@ -44,6 +44,7 @@ export const SlackAttachment = Schema.Struct({
   file_id: Schema.optional(Schema.String),
   files: Schema.optional(Schema.Array(SlackFile)),
   list_record: Schema.optional(Schema.Unknown),
+  work_object_entity: Schema.optional(Schema.Unknown),
   actions: Schema.optional(Schema.Array(Schema.Unknown)),
 });
 export type SlackAttachment = typeof SlackAttachment.Type;
