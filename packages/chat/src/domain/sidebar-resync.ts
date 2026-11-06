@@ -1,0 +1,57 @@
+import type {
+  SidebarSection,
+  SidebarSectionId,
+} from "@avazal/schema/chat-sidebar-sections";
+import { Option } from "effect";
+import type { SeedSection, SidebarSeedPlan } from "./sidebar-seed";
+
+export interface ResyncDraft extends SeedSection {
+  readonly id: SidebarSectionId | null;
+}
+
+const sameIds = (left: readonly string[], right: readonly string[]) =>
+  left.length === right.length &&
+  left.every((id, index) => id === right[index]);
+
+const untouched = (current: SidebarSection, seeded: SeedSection) =>
+  current.type === seeded.type &&
+  current.name === seeded.name &&
+  current.emoji === seeded.emoji &&
+  sameIds(current.conversationIds, seeded.conversationIds);
+
+export const resyncDrafts = (
+  current: readonly SidebarSection[],
+  previous: SidebarSeedPlan,
+  next: SidebarSeedPlan
+): Option.Option<readonly ResyncDraft[]> => {
+  if (
+    current.length !== previous.sections.length ||
+    current.some((section, index) => {
+      const seeded = previous.sections[index];
+      return seeded === undefined || !untouched(section, seeded);
+    })
+  ) {
+    return Option.none();
+  }
+  const keyOf = (section: SeedSection) => section.externalId ?? section.type;
+  const before = new Map(
+    previous.sections.map((section, index) => [
+      keyOf(section),
+      { seeded: section, stored: current[index] },
+    ])
+  );
+  return Option.some(
+    next.sections.map((section) => {
+      const match = before.get(keyOf(section));
+      const slackMoved = match?.seeded.collapsed !== section.collapsed;
+      return {
+        ...section,
+        id: match?.stored?.id ?? null,
+        collapsed:
+          match?.stored === undefined || slackMoved
+            ? section.collapsed
+            : match.stored.collapsed,
+      };
+    })
+  );
+};

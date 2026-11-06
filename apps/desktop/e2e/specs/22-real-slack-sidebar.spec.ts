@@ -77,7 +77,7 @@ test("@real-slack the sidebar shows the conversations Slack's sidebar shows", as
           },
           { timeout: SLACK_TIMEOUT_MS, intervals: [5000] }
         )
-        .toEqual({ filter: "unreads", hideMuted: false }));
+        .toMatchObject({ filter: "unreads", hideMuted: false }));
 
     const slack = await slackSidebarIds(browser, parity, OPEN_CHANNEL);
     await test.info().attach("slack-sidebar", {

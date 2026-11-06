@@ -6,6 +6,7 @@ import {
   keepReadLine,
   newLineKey,
   streamItems,
+  withoutOpenDay,
 } from "@/chat/stream-items";
 
 const conversationId = ConversationId.make("chcv_design");
@@ -113,6 +114,23 @@ describe("streamItems", () => {
     expect(dropNewLine(unread)).toEqual(
       streamItems(messages, null, me, now, "UTC")
     );
+  });
+  test("the oldest day's divider waits until that day's first message has loaded", () => {
+    const items = streamItems(
+      [
+        message("1", "2026-10-24T09:00:00Z", "U0MAYA"),
+        message("2", "2026-10-25T09:00:00Z", "U0MAYA"),
+      ],
+      null,
+      me,
+      new Date("2026-10-25T12:00:00Z")
+    );
+    expect(withoutOpenDay(items, true).map((item) => item.kind)).toEqual([
+      "message",
+      "day",
+      "message",
+    ]);
+    expect(withoutOpenDay(items, false)).toBe(items);
   });
 });
 

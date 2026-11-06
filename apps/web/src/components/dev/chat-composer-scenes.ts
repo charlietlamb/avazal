@@ -20,6 +20,9 @@ export const COMPOSER_SCENES = [
   "emoji",
   "plus",
   "attachments",
+  "attachments-failed",
+  "attachments-overflow",
+  "thread-attachments",
   "files-ready",
   "schedule",
   "time",
@@ -62,34 +65,83 @@ const WITH_MENTIONS: RichText = {
   ],
 };
 
-const uploaded = (name: string, size: number): ComposerAttachment => ({
+const LANDSCAPE = "/dev/video/landscape-thumb.jpg";
+const PORTRAIT = "/dev/video/portrait-thumb.jpg";
+
+const attachment = (
+  name: string,
+  size: number,
+  mimeType: string,
+  extra: Partial<ComposerAttachment> = {}
+): ComposerAttachment => ({
   id: name,
+  mimeType,
   name,
+  preview: { _tag: "None" },
   size,
+  source: new Blob(["x"], { type: mimeType }),
   state: {
     _tag: "Uploaded",
-    file: { fileId: ExternalId.make(`F_${name}`), name, mimeType: "", size },
+    file: { fileId: ExternalId.make(`F_${name}`), name, mimeType, size },
   },
+  ...extra,
 });
 
+const uploaded = (name: string, size: number) =>
+  attachment(name, size, "application/octet-stream");
+
+const image = (
+  name: string,
+  url: string,
+  extra: Partial<ComposerAttachment> = {}
+) =>
+  attachment(name, 1_240_000, "image/jpeg", {
+    preview: { _tag: "Image", url, width: 640, height: 360 },
+    ...extra,
+  });
+
+const video = (name: string, extra: Partial<ComposerAttachment> = {}) =>
+  attachment(name, 8_400_000, "video/mp4", {
+    preview: { _tag: "Video", url: LANDSCAPE, durationMs: 14_547 },
+    ...extra,
+  });
+
+const uploadingAt = (progress: number): Partial<ComposerAttachment> => ({
+  state: { _tag: "Uploading", progress },
+});
+
+const FAILED: Partial<ComposerAttachment> = {
+  state: { _tag: "Failed", reason: "Upload failed" },
+};
+
 const ATTACHMENTS: readonly ComposerAttachment[] = [
-  uploaded("launch-plan.pdf", 482_000),
-  {
-    id: "board.png",
-    name: "board.png",
-    size: 1_240_000,
-    state: { _tag: "Uploading", progress: 0.62 },
-  },
-  {
-    id: "pricing.xlsx",
-    name: "pricing.xlsx",
-    size: 96_000,
-    state: {
-      _tag: "Failed",
-      reason: "Upload failed",
-      source: new Blob(["x"]),
-    },
-  },
+  image("board.jpg", LANDSCAPE),
+  video("standup.mp4"),
+  uploaded("launch-plan.pdf", 4990),
+  image("whiteboard.jpg", PORTRAIT, uploadingAt(0.62)),
+  video("demo.mp4", uploadingAt(0.3)),
+  attachment(
+    "pricing.xlsx",
+    96_000,
+    "application/vnd.ms-excel",
+    uploadingAt(0.4)
+  ),
+];
+
+const FAILED_ATTACHMENTS: readonly ComposerAttachment[] = [
+  image("board.jpg", LANDSCAPE, FAILED),
+  video("standup.mp4"),
+  attachment("pricing.xlsx", 96_000, "application/vnd.ms-excel", FAILED),
+  uploaded("launch-plan.pdf", 4990),
+];
+
+const OVERFLOW: readonly ComposerAttachment[] = [
+  ...ATTACHMENTS.slice(0, 3),
+  image("site-walk.jpg", PORTRAIT),
+  uploaded("contract-v4-final-signed.pdf", 1_480_000),
+  image("floorplan.jpg", LANDSCAPE),
+  uploaded("notes.txt", 2100),
+  video("walkthrough.mp4"),
 ];
 
 const seed = (
@@ -115,6 +167,15 @@ const SEEDS: Readonly<Record<ComposerScene, ComposerSeed | null>> = {
   attachments: seed(plain("Q4 launch files attached"), {
     attachments: ATTACHMENTS,
   }),
+  "attachments-failed": seed(null, { attachments: FAILED_ATTACHMENTS }),
+  "attachments-overflow": seed(plain("Everything from the site visit"), {
+    attachments: OVERFLOW,
+  }),
+  "thread-attachments": seed(
+    plain("Photos from the walkthrough"),
+    { attachments: ATTACHMENTS },
+    { target: "thread" }
+  ),
   "files-ready": seed(null, {
     attachments: [
       uploaded("pilot-brief.pdf", 412 * 1024),

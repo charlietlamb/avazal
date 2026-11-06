@@ -55,6 +55,7 @@ export interface FakeSlackOptions {
   readonly rateLimitFirst?: number;
   readonly sections?: readonly Readonly<Record<string, unknown>>[];
   readonly signedOut?: boolean;
+  readonly stars?: readonly string[];
   readonly teamId?: string;
 }
 
@@ -196,6 +197,13 @@ export const makeFakeSlack = (options: FakeSlackOptions) => {
         return options.prefs === undefined
           ? slackError("unknown_method")
           : ok({ prefs: options.prefs });
+      case "stars.list":
+        return ok({
+          items: (options.stars ?? []).map((channel) => ({
+            type: "channel",
+            channel,
+          })),
+        });
       case "users.channelSections.list":
         return ok({
           channel_sections: options.sections ?? [],

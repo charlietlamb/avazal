@@ -58,7 +58,8 @@ export function ChatPreviewToolbar({
             search={(prev) => ({
               ...prev,
               composer: option,
-              ...(option === "thread" && threadRoot !== null
+              ...((option === "thread" || option === "thread-attachments") &&
+              threadRoot !== null
                 ? { thread: threadRoot }
                 : {}),
             })}

@@ -114,7 +114,12 @@ export const sidebarRead = (
                 },
               ];
             }),
-            sections: yield* sidebarSectionsOf(db, sealed, viewer.accountId),
+            sections: yield* sidebarSectionsOf(
+              db,
+              sealed,
+              viewer.accountId,
+              slack.settingsOf
+            ),
             members,
             orgs: yield* workspaceOrgs(db, sealed, workspaceId),
           });

@@ -52,7 +52,7 @@ export function useSidebarGroups({
     now: now.getTime(),
     show: preferences.sidebarFilter,
     slack: slackSidebar,
-    sort: preferences.sort,
+    sort: preferences.sidebarSort,
     title: (conversation) => conversationTitle(conversation, members),
   }).filter(
     (group) => !(preferences.dmsTab && group.section.type === "direct_messages")

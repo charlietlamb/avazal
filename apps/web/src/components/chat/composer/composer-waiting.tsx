@@ -1,14 +1,25 @@
 import { plural } from "@avazal/ui/lib/plural";
 import { useComposer } from "@/components/chat/composer/composer-context";
 
+const waitingCopy = (failed: number, waiting: number) => {
+  if (failed > 0) {
+    return `Retry or remove ${plural(failed, "file")}`;
+  }
+  return waiting > 0 ? `Waiting for ${plural(waiting, "upload")}` : null;
+};
+
 export function ComposerWaiting() {
   const { state } = useComposer();
-  if (state.waiting === 0) {
+  const copy = waitingCopy(state.failed, state.waiting);
+  if (copy === null) {
     return null;
   }
   return (
-    <span aria-live="polite" className="mr-2 text-ink-subtle text-xs">
-      Waiting for {plural(state.waiting, "upload")}
+    <span
+      aria-live="polite"
+      className="mr-2 min-w-0 truncate text-ink-muted text-xs"
+    >
+      {copy}
     </span>
   );
 }

@@ -48,7 +48,7 @@ const TINTS = [
 ] as const;
 
 const HEADING =
-  "mx-1.5 h-[26px] truncate bg-menu/95 px-3.5 font-bold text-[13px] leading-[26px]";
+  "mx-1.5 h-[26px] truncate bg-menu px-3.5 font-bold text-[13px] leading-[26px]";
 
 export function EmojiPickerPanel({
   onPick,
@@ -135,6 +135,16 @@ export function EmojiPickerPanel({
           )}
           ref={grid}
         >
+          {heading && !empty ? (
+            <div
+              aria-hidden
+              className="pointer-events-none sticky top-0 z-10 h-0"
+            >
+              <div className="h-7 bg-menu pt-px">
+                <div className={HEADING}>{heading}</div>
+              </div>
+            </div>
+          ) : null}
           {empty ? (
             <div className="pt-px">
               <h3 className={HEADING}>No results</h3>
@@ -200,17 +210,6 @@ export function EmojiPickerPanel({
             </div>
           )}
         </fieldset>
-        {heading && !empty ? (
-          <div
-            aria-hidden
-            className={cn(
-              HEADING,
-              "pointer-events-none absolute inset-x-0 top-px w-[337px]"
-            )}
-          >
-            {heading}
-          </div>
-        ) : null}
       </div>
       <EmojiPickerFooter
         onAdd={empty ? null : addEmoji}

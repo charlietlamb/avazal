@@ -1,9 +1,10 @@
 import {
+  measureElement,
   useVirtualizer,
   type VirtualItem,
   type Virtualizer,
 } from "@tanstack/react-virtual";
-import type { RefObject } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 const ESTIMATED_ROW_PX = 56;
 const OVERSCAN = 8;
@@ -42,4 +43,23 @@ export function useStreamVirtualizer({
     size: virtualizer.getTotalSize(),
     virtualizer,
   };
+}
+
+/* Mid-scroll the virtualizer leaves new rows to its ResizeObserver, which corrects their size a frame late, so a row taller than its estimate shoves the reader's view before the correction lands. */
+export function useMeasureMountedRows(
+  virtualizer: StreamVirtualizer,
+  list: RefObject<HTMLElement | null>
+) {
+  const measured = useRef(new WeakSet<Element>());
+  useLayoutEffect(() => {
+    for (const row of list.current?.children ?? []) {
+      if (!measured.current.has(row)) {
+        measured.current.add(row);
+        virtualizer.resizeItem(
+          virtualizer.indexFromElement(row),
+          measureElement(row, undefined, virtualizer)
+        );
+      }
+    }
+  });
 }

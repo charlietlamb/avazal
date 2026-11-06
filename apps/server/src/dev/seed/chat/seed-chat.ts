@@ -14,9 +14,20 @@ import {
 } from "../sandbox-connections";
 import { upsertIdentity } from "../test-org";
 import { boardChanges } from "./board-changes";
-import { BULK_CONVERSATIONS, bulkConversation, loadConversation } from "./bulk";
+import {
+  BULK_CONVERSATIONS,
+  bulkConversation,
+  loadConversation,
+  scrollConversation,
+} from "./bulk";
 
-export const CHAT_SEED_MODES = ["canonical", "empty", "bulk", "load"] as const;
+export const CHAT_SEED_MODES = [
+  "canonical",
+  "empty",
+  "bulk",
+  "load",
+  "scroll",
+] as const;
 export type ChatSeedMode = (typeof CHAT_SEED_MODES)[number];
 
 const APPLY_CHUNK = 4000;
@@ -77,6 +88,12 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
       .map((member) => member.externalId);
     if (mode === "load") {
       yield* applyAll(workspaceId, loadConversation(BOARD_ME, members, now));
+    }
+    if (mode === "scroll") {
+      yield* applyAll(
+        workspaceId,
+        scrollConversation([BOARD_ME, ...members], now)
+      );
     }
     if (mode === "bulk") {
       for (let number = 1; number <= BULK_CONVERSATIONS; number += 1) {

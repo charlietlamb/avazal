@@ -404,6 +404,7 @@ it.live(ChatApiHarness, 90_000)("chat saved api", (it) => {
           hideMuted: false,
           sidebarShow: "all",
           sidebarFilter: "slack",
+          sidebarSort: "slack",
         },
       ]);
 
