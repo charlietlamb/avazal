@@ -4,7 +4,7 @@ Source: Paper file "Charlie 2", page "Avazal run", section 15 (y=23000): Agent s
 
 Decisions the boards carry:
 
-- Two looks, as in Slack. The thread gets a pill, the channel gets a quiet line.
+- Two looks, as in Slack. The thread gets a pill, the channel gets a quiet status in the root's reply bar.
 - Neutral colours only. No brand, no tinted banner, no error colour.
 - The pill sits in the message list, not a reserved slot, so a reply can take its place.
 - The status is separate from typing. A person typing stays in the row under the composer, and both can show at once.
@@ -22,17 +22,19 @@ Last row of the replies in the thread pane, and in a DM thread. It sits in the a
 | Text | 13 / 18 `ink-secondary`, truncating, 320px at most or the pane width |
 | Spinner | `RingSpinner`, 12px, `ink-muted` arc |
 
-## Channel line (125)
+## Channel status (125)
 
-Under the root message and its reply count, in the message text column. Clicking it opens the thread.
+In the root's reply bar, beside the reply count, in the slot that shows "Last reply…". The status takes that slot while the agent works and "Last reply…" comes back when it stops. Hovering the bar shows "View thread" in the same slot, as before. Clicking the bar opens the thread.
 
 | Part | Value |
 |---|---|
-| Row | 24px, 6px gap |
-| Mark | 16px avatar (`ChatAvatar size="xs"`) |
-| Text | 13 / 18 `ink-muted`, with a slow `ink-faint` shimmer across it, 2s |
+| Row | The reply bar, 22px |
+| Mark | 16px avatar (`ChatAvatar size="xs"`), 6px before the text |
+| Text | 12 / 16 `ink-muted`, with a slow `ink-faint` shimmer across it, 2s |
 
-No spinner here: the shimmer does that job, and a channel can hold several lines.
+A root with no replies yet shows the bar with just the mark and the text. The first reply adds the faces and "1 reply" to the same bar.
+
+No spinner here: the shimmer does that job, and a channel can hold several statuses.
 
 ## Text (126)
 
@@ -52,14 +54,14 @@ Reduced motion: no shimmer, no crossfade, and the spinner holds still.
 |---|---|
 | Two in one thread | A pill each, 6px apart, wrapping when the pane is narrow. Each clears on its own |
 | Three or more in one thread | One pill: marks 2px apart, "3 agents working", no rotating text |
-| Two or more on a channel line | The same rule: marks, then "2 agents working" |
-| Different threads in one channel | Each root keeps its own line |
+| Two or more on a reply bar | The same rule: marks, then "2 agents working" |
+| Different threads in one channel | Each root's bar shows its own |
 
 ## Clearing (126)
 
 | Trigger | Result |
 |---|---|
-| Reply lands in the thread | Pill and line go in the same render as the reply, for non-session agents |
+| Reply lands in the thread | The pill goes and the bar shows "Last reply" in the same render as the reply, for non-session agents |
 | Agent clears its status | Goes at once |
 | No update for 2 minutes, or 1 hour for a session agent | Fades out over 200ms. Nothing replaces it |
 | Event stream resyncs | All statuses drop with no fade |
@@ -68,7 +70,7 @@ A failure arrives as the agent's own message and clears like any reply. Avazal n
 
 ## No layout shift
 
-The pill is a list row, so it adds 40px to the thread when it appears and the list sticks to the bottom as it does for a reply. When a reply replaces it the list changes once. The channel line follows the same rule. The composer never moves. See the `no-layout-shift` skill.
+The pill is a list row, so it adds 40px to the thread when it appears and the list sticks to the bottom as it does for a reply. When a reply replaces it the list changes once. The channel status never adds a row: it swaps text inside the reply bar, so when it changes, clears or fades, nothing below the root moves. On a root with no replies the bar appears once, the height the first reply would add anyway, and stays when the reply lands. If the status clears with no reply, the bar goes. The composer never moves. See the `no-layout-shift` skill.
 
 ## Data
 
@@ -94,7 +96,7 @@ Frame: `workspaceId`, `conversationId`, `threadRootId`, `memberId`, `status`, `l
 | Block | Built from | Where |
 |---|---|---|
 | Thread pills | `ThreadAgentStatus`, `AgentStatusPill`, `AgentStatusMarks`, `AgentStatusText` | `components/chat/agent-status/` |
-| Channel line | `MessageAgentLine`, shown by `MessageThread` | same |
+| Channel status | `ThreadSummaryAgents` in `ThreadSummaryBar`, via `WorkingThreadSummary` | same, and `components/chat/thread-summary*.tsx` |
 | State | `useAgentStatuses`, `useAgentsWorking` | `chat/use-realtime.ts` |
 | Rules | Pure functions | `chat/agent-status-model.ts` |
 

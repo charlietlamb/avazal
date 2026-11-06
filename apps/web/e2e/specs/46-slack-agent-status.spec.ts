@@ -121,7 +121,7 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
-test("an agent's status shows under the root and goes when it clears, without moving the composer", async ({
+test("an agent's status shows in the root's reply bar and goes when it clears, without moving the composer", async ({
   page,
 }) => {
   await openGeneral(page);
@@ -152,13 +152,22 @@ test("a channel you are not in is refused", async ({ page }) => {
   ).toBe(404);
 });
 
-test("the line opens the thread, and a reply takes the pill's place", async ({
+test("the reply bar opens the thread, and a reply takes the status's place in the same bar", async ({
   page,
 }) => {
   await openGeneral(page);
-  const threadRootId = await sendRoot(page, `Agent reply root ${Date.now()}`);
+  const rootText = `Agent reply root ${Date.now()}`;
+  const threadRootId = await sendRoot(page, rootText);
   expect(await statusSeen(page, { threadRootId })).toBe(204);
-  await page.locator(STATUS).click({ timeout: SHOWS_WITHIN_MS });
+  const bar = page
+    .locator("[data-message]")
+    .filter({ hasText: rootText })
+    .locator("a", { has: page.getByText("View thread") });
+  await expect(bar.locator(STATUS)).toContainText(WORKING, {
+    timeout: SHOWS_WITHIN_MS,
+  });
+  const working = await bar.boundingBox();
+  await bar.click();
 
   const pane = threadPane(page);
   await expect(pane.locator(STATUS)).toContainText(WORKING);
@@ -169,4 +178,8 @@ test("the line opens the thread, and a reply takes the pill's place", async ({
   await expect(page.locator(STATUS)).toHaveCount(0, {
     timeout: SYNC_TIMEOUT_MS,
   });
+  await expect(bar).toContainText("1 reply");
+  const replied = await bar.boundingBox();
+  expect(replied?.y).toBe(working?.y);
+  expect(replied?.height).toBe(working?.height);
 });

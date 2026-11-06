@@ -2,6 +2,7 @@ import type { ChatMessage } from "@avazal/schema/chat-message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { usePendingThread } from "@/chat/composer/use-pending-thread";
+import { useAgentsWorking } from "@/chat/use-realtime";
 import { useMessage } from "@/components/chat/message/message-context";
 
 const hasExtras = (message: ChatMessage, thread: ChatMessage["thread"]) =>
@@ -13,11 +14,16 @@ const hasExtras = (message: ChatMessage, thread: ChatMessage["thread"]) =>
 export function MessageContent({ children }: { readonly children: ReactNode }) {
   const { state } = useMessage();
   const thread = usePendingThread(state.message);
+  const working = useAgentsWorking(
+    state.message.conversationId,
+    state.message.id
+  );
   return (
     <div
       className={cn(
         "flex min-w-0 flex-1 flex-col [&>[data-message-header]+*]:mt-0",
-        (hasExtras(state.message, thread) || state.editing) && "[&>*+*]:mt-1"
+        (hasExtras(state.message, thread) || working || state.editing) &&
+          "[&>*+*]:mt-1"
       )}
     >
       {children}
