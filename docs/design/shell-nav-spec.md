@@ -257,7 +257,9 @@ Source: Paper file "Charlie 2", page "Command menu" (Compare, F1 to F3, Tile sta
 | Glass | `menu` at 42% with 40px backdrop blur, 16px radius, 0.5px `edge`, top highlight, large drop. `hairline` rules. | `alpha-8`, 10px radius, name stays regular. | Flat `alpha-8` keycaps and active tab. |
 | Ink | Opaque `panel`, 10px radius, 1px `line-strong` ring and rules, tight drop. | `ink` fill with `panel` text and icon, 4px radius. | Outline keycaps; active tab outlined in `ink`. |
 
-Tile footer: `<Kbd>` plus a short 12 / 16 `ink-muted` label, 6px apart and 16px between hints: ↑↓ Move, ←→ Switch app, ↵ Open, ⌘↵ New tab. The list max height is 436px (`max-h-109`), so the empty list ends on a whole row with its 6px padding instead of sitting on the footer.
+Tile is compact: 44px input (`h-11`, 14 / 20 text), 26px tabs (12 / 16), 32px rows (`h-8`, 13 / 20 name, 8px gap), 32px footer. Group labels `pb-1`, first `pt-1.5`, later `pt-2.5`.
+
+Tile footer: `<Kbd>` plus a short 12 / 16 `ink-muted` label, 6px apart and 16px between hints: ↑↓ Move, ←→ Switch app, ↵ Open, ⌘↵ New tab. The list max height is 388px (`max-h-97`), so the empty list ends on a whole row with its 6px padding instead of sitting on the footer.
 
 All finishes move group labels, row details and footer hints from `ink-subtle` to `ink-muted`. On `menu`, `ink-subtle` is 3.1:1 in dark and 2.1:1 in light, under AA; `ink-muted` is 6.5:1 and 4.8:1. On a selected row the detail uses `ink-secondary`, because `ink-muted` on `menu-selected` is 4.3:1 in light.
 

@@ -77,13 +77,13 @@ export function CommandMenu({
       >
         <CommandInput
           aria-label="Search commands"
-          className="placeholder:text-ink-muted"
+          className="text-sm placeholder:text-ink-muted"
           icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
           onValueChange={onQueryChange}
           placeholder={COMMAND_MENU_PLACEHOLDER}
           trailing={<Kbd className="text-ink-secondary">esc</Kbd>}
           value={query}
-          wrapperClassName={PALETTE_BAND}
+          wrapperClassName={cn("h-11", PALETTE_BAND)}
         />
         <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
         <CommandMenuResults {...menu.results} />

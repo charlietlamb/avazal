@@ -25,7 +25,7 @@ export function CommandMenuFooter({
   return (
     <footer
       className={cn(
-        "flex h-9 shrink-0 items-center gap-4 border-t px-4 text-ink-muted text-xs leading-4",
+        "flex h-8 shrink-0 items-center gap-4 border-t px-4 text-ink-muted text-xs leading-4",
         PALETTE_BAND,
         action !== undefined && "h-10 pr-2"
       )}
