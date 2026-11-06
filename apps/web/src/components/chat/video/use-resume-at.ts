@@ -4,7 +4,7 @@ import { useEffect } from "react";
 export function useResumeAt(seconds: number) {
   const { store } = useVideoPlayer().meta;
   useEffect(() => {
-    const video = store.video();
+    const video = store.element();
     if (video === null || seconds <= 0) {
       return;
     }

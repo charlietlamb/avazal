@@ -96,6 +96,9 @@ export const isImageFile = (file: ChatFile) =>
 export const isVideoFile = (file: ChatFile) =>
   file.mimeType?.startsWith("video/") === true;
 
+export const isAudioFile = (file: ChatFile) =>
+  file.mimeType?.startsWith("audio/") === true && file.deletedAt === null;
+
 export const isPdfFile = (file: ChatFile) =>
   file.mimeType === "application/pdf" || fileBadge(file) === "PDF";
 

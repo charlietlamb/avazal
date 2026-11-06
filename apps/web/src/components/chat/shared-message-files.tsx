@@ -1,4 +1,6 @@
 import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import { isAudioFile } from "@/chat/file-kinds";
+import { AudioFiles } from "@/components/chat/audio/audio-files";
 import { FileChips } from "@/components/chat/file-chips";
 import { MediaGallery } from "@/components/chat/message/media-gallery";
 import { isMediaFile } from "@/components/chat/message/message-media";
@@ -22,7 +24,12 @@ export function SharedMessageFiles({
       {media.length === 0 ? null : (
         <MediaGallery files={media} message={message} />
       )}
-      <FileChips files={files.filter((file) => !isMediaFile(file))} />
+      <AudioFiles files={files.filter(isAudioFile)} message={message} />
+      <FileChips
+        files={files.filter(
+          (file) => !(isMediaFile(file) || isAudioFile(file))
+        )}
+      />
     </>
   );
 }
