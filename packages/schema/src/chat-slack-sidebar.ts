@@ -20,6 +20,7 @@ export const SlackSidebarPrefs = Schema.Struct({
   filter: SlackSidebarFilter,
   hideMuted: Schema.Boolean,
   boostMentions: Schema.optional(Schema.Boolean),
+  agentsInApps: Schema.optional(Schema.Boolean),
 });
 export type SlackSidebarPrefs = typeof SlackSidebarPrefs.Type;
 

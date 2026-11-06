@@ -80,26 +80,6 @@ const avazalLayout = async (desktop: Desktop, body: SidebarBody) => {
   return sections;
 };
 
-const shownUnder = (
-  sections: readonly SidebarLayoutSection[],
-  labels: ReadonlySet<string>
-) =>
-  new Set(
-    sections
-      .filter((section) => labels.has(section.label))
-      .flatMap((section) => section.ids)
-  );
-
-/* Slack files some app and Slackbot DMs under its own Apps section, which Avazal doesn't draw. */
-const withoutAppDms = (
-  sections: readonly SidebarLayoutSection[],
-  shown: ReadonlySet<string>
-) =>
-  sections.map((section) => ({
-    label: section.label,
-    ids: section.ids.filter((id) => !id.startsWith("D") || shown.has(id)),
-  }));
-
 const without = (
   sections: readonly SidebarLayoutSection[],
   skip: ReadonlySet<string>
@@ -217,10 +197,7 @@ test("@real-slack the sidebar keeps Slack's sections, stars, sorting and collaps
               (id) => slack.badged.has(id) !== badged.has(id)
             );
             const gap = new Set(badgeGap);
-            avazal = without(
-              withoutAppDms(drawn, shownUnder(slack.sections, labels)),
-              gap
-            );
+            avazal = without(drawn, gap);
             expected = without(comparable(slack.sections, labels, known), gap);
             return JSON.stringify(avazal) === JSON.stringify(expected);
           },

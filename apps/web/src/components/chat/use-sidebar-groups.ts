@@ -52,10 +52,14 @@ export function useSidebarGroups({
   const state = connection === null ? null : workspaceState(connection);
   const groups = sidebarGroups(sections, rows, activeId, {
     hideMuted: preferences.hideMuted,
-    isApp: (conversation) =>
-      APP_KINDS.has(
-        members.get(conversation.dmMemberId ?? "")?.kind ?? "person"
-      ),
+    isApp: (conversation) => {
+      const kind = members.get(conversation.dmMemberId ?? "")?.kind;
+      return (
+        kind !== undefined &&
+        (APP_KINDS.has(kind) ||
+          (kind === "agent" && slackSidebar?.agentsInApps === true))
+      );
+    },
     now: now.getTime(),
     show: preferences.sidebarFilter,
     slack: slackSidebar,

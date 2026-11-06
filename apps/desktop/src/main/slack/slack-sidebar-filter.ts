@@ -15,6 +15,7 @@ const Prefs = Schema.Struct({
     sidebar_behavior: Schema.optional(Schema.String),
     hide_muted_channels_from_sidebar: Schema.optional(Schema.Boolean),
     boost_mentions: Schema.optional(Schema.Boolean),
+    hide_agents_in_dm_list: Schema.optional(Schema.Boolean),
     channel_sections: Schema.optional(Schema.String),
   }),
 });
@@ -92,6 +93,9 @@ const prefsOf = (teamId: string) =>
           filter,
           hideMuted: prefs.hide_muted_channels_from_sidebar === true,
           boostMentions: prefs.boost_mentions !== false,
+          ...(prefs.hide_agents_in_dm_list === true
+            ? { agentsInApps: true }
+            : {}),
         })
       ),
       sections: settingsOf(
