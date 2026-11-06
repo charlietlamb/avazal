@@ -15,6 +15,7 @@ import { HistoryEdge } from "@/components/chat/history-edge";
 import { JumpToUnread } from "@/components/chat/jump-to-unread";
 import { MessageLoading } from "@/components/chat/message-loading";
 import { MessageStreamRow } from "@/components/chat/message-stream-row";
+import { StreamFooter } from "@/components/chat/stream-footer";
 import { useAutoRead } from "@/components/chat/use-auto-read";
 import { useKeptJump } from "@/components/chat/use-kept-jump";
 import { useReadLine } from "@/components/chat/use-read-line";
@@ -204,9 +205,7 @@ export function MessageStream({
             stream={stream}
           />
           {footer ? (
-            <div className="sticky bottom-0 z-10 mt-1 bg-[linear-gradient(to_top,var(--color-panel)_34px,transparent_34px)]">
-              {footer}
-            </div>
+            <StreamFooter className="mt-1">{footer}</StreamFooter>
           ) : null}
         </div>
       </div>
