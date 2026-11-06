@@ -247,15 +247,17 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 
 The esc and ↵ keys are `<Kbd>`, as drawn.
 
-## R08 finish · proposed, not picked
+## R08 finish · Tile picked
 
-Source: Paper file "Charlie 2", page "Command menu" (Compare, F1 to F3, Tile states). Dark only so far. The R08 layout, behaviour and data sources stay as they are; only surface, borders, shadow, selection and keycaps change. Nothing here is in code until a finish is picked.
+Source: Paper file "Charlie 2", page "Command menu" (Compare, F1 to F3, Tile states). Dark only so far. The R08 layout, behaviour and data sources stay as they are; only surface, borders, shadow, selection and keycaps change. Charlie picked Tile on 6 November 2026; it is not in code yet.
 
 | Finish | Surface and edge | Selected row | Keycaps and tabs |
 |---|---|---|---|
-| Tile (recommended) | `menu`, 14px radius, 1px `line-strong` ring with a top highlight, 1px black outer edge, layered drop. Input and footer sit on a 22% black band, no `border-subtle` rules. | `alpha-8` tile, 1px `line-strong` ring, top highlight, 1px drop: the app's active tile. Name medium `ink`. | `<Kbd>` as today; active tab uses the same tile. |
+| Tile (picked) | `menu`, 14px radius, 1px `line-strong` ring with a top highlight, 1px black outer edge, layered drop. Input and footer sit on a 22% black band, no `border-subtle` rules. | `alpha-8` tile, 1px `line-strong` ring, top highlight, 1px drop: the app's active tile. Name medium `ink`. | `<Kbd>` as today; active tab uses the same tile. |
 | Glass | `menu` at 42% with 40px backdrop blur, 16px radius, 0.5px `edge`, top highlight, large drop. `hairline` rules. | `alpha-8`, 10px radius, name stays regular. | Flat `alpha-8` keycaps and active tab. |
 | Ink | Opaque `panel`, 10px radius, 1px `line-strong` ring and rules, tight drop. | `ink` fill with `panel` text and icon, 4px radius. | Outline keycaps; active tab outlined in `ink`. |
+
+Tile footer: `<Kbd>` plus a short 12 / 16 `ink-muted` label, 6px apart and 16px between hints: ↑↓ Move, ←→ Switch app, ↵ Open, ⌘↵ New tab. The list max height is 436px (`max-h-109`), so the empty list ends on a whole row with its 6px padding instead of sitting on the footer.
 
 All finishes move group labels, row details and footer hints from `ink-subtle` to `ink-muted`. On `menu`, `ink-subtle` is 3.1:1 in dark and 2.1:1 in light, under AA; `ink-muted` is 6.5:1 and 4.8:1. On a selected row the detail uses `ink-secondary`, because `ink-muted` on `menu-selected` is 4.3:1 in light.
 
@@ -269,7 +271,7 @@ All finishes move group labels, row details and footer hints from `ink-subtle` t
 
 ### Gaps
 
-- Light and the themes are not drawn for any finish; the request narrowed to dark. Draw them for the picked finish. Contrast above was measured from `theme.css` and `styles/themes/*`; `ink-muted` passes on `menu` in every theme.
+- Light and the themes are not drawn for any finish; the request narrowed to dark. Draw them for Tile. Contrast above was measured from `theme.css` and `styles/themes/*`; `ink-muted` passes on `menu` in every theme.
 - Glass needs a new translucent menu token and a check on each theme; over the dark scrim it reads close to Today.
 - The Tile band and ring use black and white alphas that have no token yet; add them, with theme values, when it is built.
 - Parked: nested actions (⌘J). Motion is unchanged: the panel still opens with no animation.
