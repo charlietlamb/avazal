@@ -17,6 +17,7 @@ import { isDirect } from "@/chat/chat-directory";
 
 export interface SidebarOptions {
   readonly hideMuted: boolean;
+  readonly isApp?: (conversation: Conversation) => boolean;
   readonly now: number;
   readonly show: SidebarFilter;
   readonly slack: SlackSidebarPrefs | null;
@@ -45,6 +46,7 @@ const LABELS: Partial<Record<SidebarSectionType, string>> = {
   channels: "Channels",
   direct_messages: "Direct messages",
   slack_connect: "External",
+  recent_apps: "Apps",
 };
 
 export const sectionLabel = (section: Pick<SidebarSection, "name" | "type">) =>
@@ -53,6 +55,7 @@ export const sectionLabel = (section: Pick<SidebarSection, "name" | "type">) =>
 const HIDDEN_WHEN_EMPTY: ReadonlySet<SidebarSectionType> = new Set([
   "stars",
   "slack_connect",
+  "recent_apps",
 ]);
 
 const latestOf = (row: SidebarRow) =>
@@ -169,17 +172,24 @@ const withBuiltIns = (sections: readonly SidebarSection[]) => [
 
 const homeOf = (
   row: SidebarRow,
-  types: ReadonlySet<SidebarSectionType>
+  types: ReadonlySet<SidebarSectionType>,
+  isApp: (conversation: Conversation) => boolean
 ): SidebarSectionType => {
   if (row.conversation.shared !== "none" && types.has("slack_connect")) {
     return "slack_connect";
   }
-  return isDirect(row.conversation) ? "direct_messages" : "channels";
+  if (!isDirect(row.conversation)) {
+    return "channels";
+  }
+  return types.has("recent_apps") && isApp(row.conversation)
+    ? "recent_apps"
+    : "direct_messages";
 };
 
 const placeRows = (
   sections: readonly SidebarSection[],
-  rows: readonly SidebarRow[]
+  rows: readonly SidebarRow[],
+  isApp: (conversation: Conversation) => boolean
 ) => {
   const placed = new Map<string, SidebarRow[]>(
     sections.map((section) => [section.id, []])
@@ -197,7 +207,7 @@ const placeRows = (
   const types = new Set(sections.map((section) => section.type));
   for (const row of unplaced.values()) {
     const home = sections.find(
-      (section) => section.type === homeOf(row, types)
+      (section) => section.type === homeOf(row, types, isApp)
     );
     if (home !== undefined) {
       placed.get(home.id)?.push(row);
@@ -227,7 +237,8 @@ export const sidebarGroups = (
   const { filter, hideMuted } = effectiveFilter(options);
   const placed = placeRows(
     shown,
-    rows.filter((row) => visible(row, activeId, hideMuted))
+    rows.filter((row) => visible(row, activeId, hideMuted)),
+    options.isApp ?? (() => false)
   );
   return shown.flatMap((section) => {
     const keeps = KEEPS[sectionFilter(section, options, filter)];

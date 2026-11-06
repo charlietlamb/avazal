@@ -155,7 +155,13 @@ export const Conversation = Schema.Struct({
 });
 export type Conversation = typeof Conversation.Type;
 
-export const MemberKind = Schema.Literal("person", "bot", "app", "system");
+export const MemberKind = Schema.Literal(
+  "person",
+  "bot",
+  "agent",
+  "app",
+  "system"
+);
 export type MemberKind = typeof MemberKind.Type;
 
 export const MemberStatus = Schema.Struct({

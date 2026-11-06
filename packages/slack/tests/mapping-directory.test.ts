@@ -244,6 +244,11 @@ describe("memberChanges", () => {
   test.each([
     [{ id: "USLACKBOT", is_bot: false }, "system"],
     [{ id: "U0CBBOT", is_bot: true }, "bot"],
+    [
+      { id: "U0CBAGENT", is_bot: true, agent_status: "consistently_an_agent" },
+      "agent",
+    ],
+    [{ id: "U0CBAPP", is_bot: true, agent_status: "not_an_agent" }, "bot"],
     [{ id: "U0CBAPP", is_app_user: true }, "app"],
     [{ id: "U0CBPERSON" }, "person"],
   ] as const)("kind %#", (raw, kind) => {

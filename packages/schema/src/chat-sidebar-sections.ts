@@ -42,6 +42,7 @@ export const SHOWN_SECTION_TYPES: ReadonlySet<SidebarSectionType> = new Set([
   "slack_connect",
   "channels",
   "direct_messages",
+  "recent_apps",
 ]);
 
 export const isBuiltInSection = (type: SidebarSectionType) =>

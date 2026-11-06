@@ -533,6 +533,13 @@
       "when": 1793962252517,
       "tag": "0075_invitation_status_check",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1793989821612,
+      "tag": "0076_member_kind_agent",
+      "breakpoints": true
     }
   ]
 }

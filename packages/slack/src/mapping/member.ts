@@ -14,6 +14,11 @@ const SYSTEM_MEMBERS: ReadonlySet<string> = new Set(["USLACKBOT", "USLACK"]);
 
 const KIND_RULES: readonly [(user: SlackUser) => boolean, MemberKind][] = [
   [(user) => SYSTEM_MEMBERS.has(user.id), "system"],
+  [
+    (user) =>
+      user.is_bot === true && user.agent_status === "consistently_an_agent",
+    "agent",
+  ],
   [(user) => user.is_bot === true, "bot"],
   [(user) => user.is_app_user === true, "app"],
 ];

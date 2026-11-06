@@ -41,6 +41,7 @@ export const SlackUser = Schema.Struct({
   tz: Schema.optional(Schema.String),
   is_bot: Schema.optional(Schema.Boolean),
   is_app_user: Schema.optional(Schema.Boolean),
+  agent_status: Schema.optional(Schema.String),
   is_admin: Schema.optional(Schema.Boolean),
   is_owner: Schema.optional(Schema.Boolean),
   is_restricted: Schema.optional(Schema.Boolean),

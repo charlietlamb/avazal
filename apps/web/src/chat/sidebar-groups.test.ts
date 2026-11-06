@@ -243,7 +243,7 @@ describe("sidebarGroups with imported sections", () => {
     expect(
       layout(
         sidebarGroups(
-          [section("recent_apps", ["bot"]), section("stars")],
+          [section("unknown", ["bot"]), section("stars")],
           [row("bot", { kind: "dm" }), row("general")]
         )
       )
@@ -514,5 +514,60 @@ describe("sidebarGroups with Slack section settings", () => {
         "alphabetical"
       )[0]
     ).toEqual(["Channels", ["alpha", "beta", "delta", "eps", "gamma"]]);
+  });
+});
+
+describe("sidebarGroups with Slack's Apps section", () => {
+  const rows = [
+    row("maya", { kind: "dm" }),
+    row("helper", { kind: "dm" }),
+    row("general"),
+  ];
+  const isApp = (conversation: Conversation) => conversation.name === "helper";
+
+  test("app DMs land in Apps when Slack has that section", () => {
+    expect(
+      layout(
+        sidebarGroups(
+          [
+            section("channels"),
+            section("direct_messages"),
+            section("recent_apps"),
+          ],
+          rows,
+          null,
+          {
+            hideMuted: false,
+            isApp,
+            now: 0,
+            show: "all",
+            slack: null,
+            sort: "alphabetical",
+            title: (conversation) => conversation.name ?? "",
+          }
+        )
+      )
+    ).toEqual([
+      ["Channels", ["general"]],
+      ["Direct messages", ["maya"]],
+      ["Apps", ["helper"]],
+    ]);
+  });
+
+  test("without an Apps section app DMs stay in Direct messages", () => {
+    expect(
+      byLabel(
+        sidebarGroups(DEFAULT_SECTIONS, rows, null, {
+          hideMuted: false,
+          isApp,
+          now: 0,
+          show: "all",
+          slack: null,
+          sort: "alphabetical",
+          title: (conversation) => conversation.name ?? "",
+        }),
+        "Direct messages"
+      )
+    ).toEqual(["helper", "maya"]);
   });
 });

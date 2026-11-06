@@ -8,7 +8,8 @@ export const listNames = (names: readonly string[]) =>
     : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 const isAgent = (member: Member) =>
-  (member.kind === "bot" || member.kind === "app") && !member.deleted;
+  (member.kind === "bot" || member.kind === "agent" || member.kind === "app") &&
+  !member.deleted;
 
 const takesMembers = (conversation: Conversation) =>
   conversation.kind === "channel" || conversation.kind === "private";
