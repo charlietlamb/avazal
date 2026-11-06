@@ -52,6 +52,7 @@ export interface ComposerSubmission {
 export interface ComposerEngineOptions {
   readonly attach: boolean;
   readonly attachments?: AttachmentStore;
+  readonly autoFocus?: boolean;
   readonly conversation: Conversation;
   readonly initial?: RichText | null;
   readonly label: string;
@@ -75,6 +76,7 @@ export interface ComposerEngine extends ComposerContextValue {
 export function useComposerEngine({
   attach,
   attachments: shared,
+  autoFocus = false,
   conversation,
   initial = null,
   label,
@@ -116,7 +118,7 @@ export function useComposerEngine({
 
   const editor = useComposerEditor({
     autocomplete: state.autocomplete,
-    autoFocus: seed?.state.focused ?? false,
+    autoFocus: autoFocus || (seed?.state.focused ?? false),
     dispatch,
     initial: mode.kind === "edit" ? mode.initial : (seed?.content ?? initial),
     labels,
