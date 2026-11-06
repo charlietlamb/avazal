@@ -20,5 +20,5 @@ export function EmojiGlyph({
       <EmojiImage jumbo={jumbo} key={glyph.url} name={name} url={glyph.url} />
     );
   }
-  return <span title={`:${name}:`}>{glyph.text}</span>;
+  return <span>{glyph.text}</span>;
 }
