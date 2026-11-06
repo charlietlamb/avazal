@@ -215,8 +215,24 @@ test.beforeAll(async ({ browser }) => {
     expect(
       directory.canvases.map(({ documentId: _, ...canvas }) => canvas)
     ).toEqual([
-      { fileId: planId, title: "Launch plan", conversationId: generalId },
-      { fileId: memoId, title: "Pricing memo", conversationId: randomId },
+      {
+        kind: "canvas",
+        fileId: planId,
+        title: "Launch plan",
+        conversationId: generalId,
+      },
+      {
+        kind: "list",
+        fileId: listId,
+        title: "Launch tracker",
+        conversationId: generalId,
+      },
+      {
+        kind: "canvas",
+        fileId: memoId,
+        title: "Pricing memo",
+        conversationId: randomId,
+      },
     ]);
   }).toPass({ timeout: SYNC_TIMEOUT_MS });
   await context.close();
@@ -311,4 +327,17 @@ test("⌘K lists a canvas once even when it is both a tab and shared", async ({
   await expect(page.getByText(PLAN_TEXT)).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
+});
+
+test("⌘K finds a Slack list tab by name", async ({ page }) => {
+  await page.goto(channelUrl(randomId));
+  const menu = await openMenu(page);
+  await menu.getByRole("combobox").fill("launch tracker");
+  await expect(option(menu, "Launch tracker")).toHaveCount(1, {
+    timeout: SYNC_TIMEOUT_MS,
+  });
+  await expect(option(menu, "Launch tracker")).toContainText("List in general");
+  await option(menu, "Launch tracker").click();
+  await expect(page).toHaveURL(new RegExp(`conversation=${generalId}`));
+  await expect(page.getByText(TASK)).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
 });

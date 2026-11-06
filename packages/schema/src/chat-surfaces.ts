@@ -65,7 +65,11 @@ export const FilesPage = Schema.Struct({
 });
 export type FilesPage = typeof FilesPage.Type;
 
+export const DirectoryKind = Schema.Literal("canvas", "list");
+export type DirectoryKind = typeof DirectoryKind.Type;
+
 export const CanvasEntry = Schema.Struct({
+  kind: Schema.optionalWith(DirectoryKind, { default: () => "canvas" }),
   fileId: ExternalId,
   title: Schema.NullOr(Schema.String),
   conversationId: ConversationId,

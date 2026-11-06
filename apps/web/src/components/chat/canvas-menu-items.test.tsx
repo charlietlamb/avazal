@@ -8,7 +8,7 @@ import {
 import { DocumentId } from "@avazal/schema/documents";
 import type { ChatSearch } from "@/chat/chat-view";
 import {
-  canvasGroup,
+  canvasGroups,
   UNTITLED_CANVAS,
 } from "@/components/chat/canvas-menu-items";
 
@@ -20,17 +20,26 @@ const general = { id: GENERAL, name: "general" } as Conversation;
 
 const group = () => {
   const opened: ChatSearch[] = [];
-  const built = canvasGroup({
+  const [built, lists] = canvasGroups({
     conversations: new Map([[GENERAL, general]]),
     directory: {
       canvases: [
         {
+          kind: "list",
+          fileId: ExternalId.make("F0TODO"),
+          title: "Todo",
+          conversationId: GENERAL,
+          documentId: null,
+        },
+        {
+          kind: "canvas",
           fileId: ExternalId.make("F0PLAN"),
           title: "Launch plan",
           conversationId: GENERAL,
           documentId: null,
         },
         {
+          kind: "canvas",
           fileId: ExternalId.make("F0BLANK"),
           title: null,
           conversationId: GONE,
@@ -42,10 +51,13 @@ const group = () => {
     titleOf: (conversation) => `#${conversation.name}`,
     workspaceId: WORKSPACE,
   });
-  return { built, opened };
+  if (built === undefined || lists === undefined) {
+    throw new Error("expected a canvas group and a list group");
+  }
+  return { built, lists, opened };
 };
 
-describe("canvasGroup", () => {
+describe("canvasGroups", () => {
   test("lists every canvas for typed queries with its channel, keyed like its connected document", () => {
     const { built } = group();
     expect([
@@ -75,6 +87,25 @@ describe("canvasGroup", () => {
     built.items[0]?.onSelect();
     expect(opened.map((search) => [search.conversation, search.panel])).toEqual(
       [[GENERAL, "canvas:F0PLAN"]]
+    );
+  });
+
+  test("lists Slack lists in their own group that opens the list panel", () => {
+    const { lists, opened } = group();
+    expect([
+      lists.heading,
+      lists.shown,
+      lists.items.map((item) => [item.key, item.label, item.hint]),
+      lists.items[0]?.keywords,
+    ]).toEqual([
+      "Lists",
+      "searching",
+      [["list:chws_one:F0TODO", "Todo", "List in #general"]],
+      ["Todo", "#general", "list"],
+    ]);
+    lists.items[0]?.onSelect();
+    expect(opened.map((search) => [search.conversation, search.panel])).toEqual(
+      [[GENERAL, "list:F0TODO"]]
     );
   });
 });

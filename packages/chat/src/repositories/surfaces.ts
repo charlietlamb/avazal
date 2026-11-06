@@ -114,42 +114,56 @@ const titled = (title: string | null | undefined) => title?.trim() || null;
 
 const isDocumentId = Schema.is(DocumentId);
 
-const tabCanvases = (
+const TAB_ENTRIES: Partial<Record<string, CanvasEntry["kind"]>> = {
+  canvas: "canvas",
+  list: "list",
+};
+
+const SHARED_ENTRIES: Partial<Record<string, CanvasEntry["kind"]>> = {
+  canvases: "canvas",
+  lists: "list",
+};
+
+const tabEntries = (
   conversations: readonly OpenedConversation[]
 ): readonly CanvasEntry[] =>
   conversations.flatMap((row) =>
-    row.properties.tabs.flatMap((tab) =>
-      tab.kind === "canvas" && tab.fileId !== null
-        ? [
+    row.properties.tabs.flatMap((tab) => {
+      const kind = TAB_ENTRIES[tab.kind];
+      return kind === undefined || tab.fileId === null
+        ? []
+        : [
             {
+              kind,
               fileId: tab.fileId,
               title: titled(tab.label),
               conversationId: toConversationId(row.id),
               documentId: null,
             },
-          ]
-        : []
-    )
+          ];
+    })
   );
 
-const sharedCanvases = (
+const sharedEntries = (
   shared: readonly Omit<FileEntry, "kind">[],
   held: ReadonlySet<string>
 ): readonly CanvasEntry[] =>
-  shared.flatMap(({ conversationId, file }) =>
-    conversationId !== null &&
-    held.has(conversationId) &&
-    fileKind(file) === "canvases"
-      ? [
+  shared.flatMap(({ conversationId, file }) => {
+    const kind = SHARED_ENTRIES[fileKind(file)];
+    return conversationId === null ||
+      !held.has(conversationId) ||
+      kind === undefined
+      ? []
+      : [
           {
+            kind,
             fileId: file.id,
             title: titled(file.title) ?? titled(file.name),
             conversationId,
             documentId: null,
           },
-        ]
-      : []
-  );
+        ];
+  });
 
 const canvasEntries = (
   conversations: readonly OpenedConversation[],
@@ -158,8 +172,8 @@ const canvasEntries = (
   const found = new Map<ExternalId, CanvasEntry>();
   const held = new Set(conversations.map((row) => row.id));
   for (const entry of [
-    ...tabCanvases(conversations),
-    ...sharedCanvases(shared, held),
+    ...tabEntries(conversations),
+    ...sharedEntries(shared, held),
   ]) {
     if (!found.has(entry.fileId)) {
       found.set(entry.fileId, entry);

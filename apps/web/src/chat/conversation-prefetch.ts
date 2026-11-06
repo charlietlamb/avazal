@@ -239,19 +239,31 @@ const warmConversations = async (
   }
 };
 
-const warmCanvases = async (queryClient: QueryClient, { id }: Workspace) => {
+const warmCanvases = async (
+  queryClient: QueryClient,
+  { id, capabilities }: Workspace
+) => {
   const { canvases } = await queryClient.fetchQuery(canvasDirectoryQuery(id));
-  for (const { conversationId, fileId } of canvases.slice(
+  const wanted = canvases.filter((entry) =>
+    entry.kind === "canvas" ? capabilities.canvases : capabilities.lists
+  );
+  for (const { conversationId, fileId, kind } of wanted.slice(
     0,
     CANVAS_WARM_LIMIT
   )) {
-    await prefetchCanvasTab(
-      queryClient,
-      API_SURFACES_BACKEND,
-      id,
-      conversationId,
-      fileId
-    );
+    await (kind === "canvas"
+      ? prefetchCanvasTab(
+          queryClient,
+          API_SURFACES_BACKEND,
+          id,
+          conversationId,
+          fileId
+        )
+      : prefetchListTab(queryClient, API_SURFACES_BACKEND, {
+          workspaceId: id,
+          conversationId,
+          fileId,
+        }));
   }
 };
 
@@ -278,7 +290,7 @@ export const warmWorkspaceOnce = (
       .fetchQuery(sidebarQuery(workspace.id))
       .then((sidebar) => warmConversations(queryClient, workspace, sidebar))
       .then(() =>
-        workspace.capabilities.canvases
+        workspace.capabilities.canvases || workspace.capabilities.lists
           ? warmCanvases(queryClient, workspace)
           : undefined
       )
