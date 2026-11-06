@@ -5,7 +5,7 @@ Source: Paper file "Charlie 2", page "Avazal run", section 1 "Shell and navigati
 Decisions the boards carry:
 
 - Brand is logo blue `#1200FF` (`brand`), never purple. Count badges and unread dots are `brand`, never `unread`.
-- "Restart to update" and the notification text are `ink`.
+- The notification text is `ink`. The titlebar Update button is `brand`.
 - One keycap everywhere: `<Kbd>`, including the command menu's `esc` and `↵`.
 - Every menu (All tabs, tab right-click, account, pause) looks like ⌘K: sentence-case group labels, 32px rows, keycaps, no caps.
 - Tabs: one 28px tile, 192px on the main strip. Every full-app board draws this 40px strip.
@@ -179,7 +179,7 @@ Strip:
 | Element | Value |
 |---|---|
 | Bar | 40px tall (`h-10`), 8px side padding, 6px gap (`gap-1.5`), items centred, on `background`, no separators anywhere. Desktop `titlebar-strip` and `--titlebar-height` are both 40px. |
-| Order | back, forward, home tab, tabs, `+N`, new tab, spacer, Restart to update, sidebar/pane toggle. |
+| Order | back, forward, home tab, tabs, `+N`, new tab, spacer, sidebar/pane toggle, Update. |
 | Back / forward | 28px (`size-7`), 7px radius (`rounded-control`, `Button size="mail-icon" variant="ghost"`), 14px chevron, stroke 1.4. Enabled `icon`; disabled (nothing to go to) `ink-ghost`. Replace the Phosphor carets with the Paper chevron paths. |
 | Tab | `TAB`: 28px, 192px (`w-48`) shrinking to 104px (`min-w-26`), 8px radius, `pl-2.5 pr-2`, 8px gap. |
 | Idle | `tab` fill, title 13 / 20 medium `ink-secondary`, mark `icon`. |
@@ -192,7 +192,7 @@ Strip:
 | Close | 10px X, stroke 2.5, `ink-muted`, inside the 18px slot; hover `alpha-8` and `ink`. Middle click closes. |
 | `+N` | `TAB_OVERFLOW`: 32px, min 48px, `px-2.5`, 5px gap, `tab` fill, "+3" 12 / 16 `ink-muted`, `Badge variant="dot"` when any hidden tab has an indicator. Opens All tabs. Wired. |
 | New tab | 28px ghost button, 7px radius, 14px plus, stroke 2, `icon`. Label "New message" (chat) or "New email" (mail). |
-| Restart to update | only when an update is downloaded (`useDesktopUpdate` status `ready`). 28px tall, `px-2`, 7px radius, 6px gap: 14px download glyph (stroke 1.4) in `ink`, then "Restart to update" 13 / 20 medium `ink`. No fill, no pill, no badge; hover `alpha-4`. Not `brand`. |
+| Update | only when an update is downloaded (`useDesktopUpdate` status `ready`); nothing renders otherwise. `Button size="mail" variant="brand"`: 28px tall, 7px radius, 14px bold `DownloadSimple` glyph, then "Update". Labelled "Restart to update Avazal"; the title names the version. Click restarts into the update. |
 | Sidebar toggle | 28px ghost, 15px glyph (`SidebarIcon` / `PaneIcon`), stroke 1.3, `icon`. |
 
 All tabs menu (`tab-overflow-menu.tsx`): `DropdownMenuContent className="w-80"` (320px), `align="end"`.
@@ -287,7 +287,7 @@ Gaps: R08 does not draw the app filters with recent places; Files home and setti
 
 Desktop content panels, settings panels and sidebar positioning share `--titlebar-height` (40px). Panel top padding must reference that variable rather than a fixed spacing class. Tab labels use medium (500) weight in every state.
 
-The far-right titlebar action is a 28px icon button with a 16px Phosphor ArrowClockwise icon, labelled “Reload Avazal”. It reloads the UI at the current URL from the installed renderer. When a downloaded desktop update is ready, the same slot shows DownloadSimple in the success colour and offers “Restart to update Avazal”.
+The far-right titlebar slot is empty until a desktop update has downloaded. Then it shows the brand Update button, labelled “Restart to update Avazal”, which restarts into the new version. There is no reload button.
 
 Home tabs (Paper `2MGZ-0`) use the shared tab controls and persisted open-tab list. Activity, Threads, Drafts & sent and Later close by button, middle-click, keyboard or context menu, selecting the adjacent tab. Sidebar navigation opens the home tab again.
 
