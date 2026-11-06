@@ -201,7 +201,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
   );
 
   it.effect(
-    "canvases lists every canvas in held channels once, tabs and shares alike",
+    "canvases lists every canvas and list in held channels once, titled from Slack when the tab has no label",
     () =>
       Effect.gen(function* () {
         const fake = yield* SlackFake;
@@ -216,6 +216,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
         const roadmap = yield* canvas("Roadmap draft", me);
         const pilot = yield* canvas("Northwind pilot plan");
         const hidden = yield* canvas("Board pack");
+        const hiring = yield* canvas("Hiring plan");
         const archived = yield* canvas("Old launch");
         const list = yield* fake.surfaces.addList({
           title: "Launch tracker",
@@ -231,6 +232,7 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           tabs: [
             { type: "canvas", fileId: roadmap, label: "Roadmap" },
             { type: "canvas", fileId: pilot, label: "" },
+            { type: "canvas", fileId: hiring, label: "" },
             { type: "list", fileId: list.id, label: "Tracker" },
           ],
         });
@@ -279,16 +281,32 @@ it.live(ChatApiHarness, 180_000)("chat surfaces api", (it) => {
           {
             canvases: [
               {
+                kind: "canvas",
+                fileId: hiring,
+                title: "Hiring plan",
+                conversationId: conversationOf("C0CANVTABS"),
+                documentId: null,
+              },
+              {
+                kind: "canvas",
                 fileId: pilot,
                 title: "Northwind pilot plan",
                 conversationId: conversationOf("C0CANVTABS"),
                 documentId: null,
               },
               {
+                kind: "canvas",
                 fileId: roadmap,
                 title: "Roadmap",
                 conversationId: conversationOf("C0CANVTABS"),
                 documentId: node.id,
+              },
+              {
+                kind: "list",
+                fileId: list.id,
+                title: "Tracker",
+                conversationId: conversationOf("C0CANVTABS"),
+                documentId: null,
               },
             ],
           },

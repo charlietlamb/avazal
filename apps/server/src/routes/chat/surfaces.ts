@@ -4,8 +4,12 @@ import { ChatTabTitles } from "@avazal/chat-sync/chat-tab-titles";
 import { TaskCommentsService } from "@avazal/chat-sync/task-comments";
 import { AvazalApi } from "@avazal/schema/avazal-api";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat-ids";
-import type { FileFilter, FileSort } from "@avazal/schema/chat-surfaces";
-import { CurrentMember } from "@avazal/schema/principal";
+import type {
+  CanvasDirectory,
+  FileFilter,
+  FileSort,
+} from "@avazal/schema/chat-surfaces";
+import { CurrentMember, type Session } from "@avazal/schema/principal";
 import { taskViewKey } from "@avazal/schema/tasks";
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
@@ -37,6 +41,21 @@ const viewKey = (
     urlParams.view
   );
 
+const TITLE_CONVERSATIONS = 4;
+
+const untitledByConversation = (directory: CanvasDirectory) => {
+  const groups = new Map<ConversationId, ExternalId[]>();
+  for (const entry of directory.canvases) {
+    if (entry.title === null) {
+      groups.set(entry.conversationId, [
+        ...(groups.get(entry.conversationId) ?? []),
+        entry.fileId,
+      ]);
+    }
+  }
+  return [...groups];
+};
+
 export const ChatSurfacesApiLive = HttpApiBuilder.group(
   AvazalApi,
   "chatSurfaces",
@@ -47,6 +66,30 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
       const comments = yield* TaskCommentsService;
       const views = yield* TaskViewStore;
 
+      const titled = (member: Session, directory: CanvasDirectory) =>
+        Effect.map(
+          Effect.forEach(
+            untitledByConversation(directory),
+            ([conversationId, fileIds]) =>
+              tabTitles
+                .titles(member, conversationId, fileIds)
+                .pipe(Effect.orElseSucceed(() => ({}))),
+            { concurrency: TITLE_CONVERSATIONS }
+          ),
+          (found): CanvasDirectory => {
+            const titles = new Map(
+              found.flatMap((record) => Object.entries(record))
+            );
+            return {
+              canvases: directory.canvases.map((entry) =>
+                entry.title === null
+                  ? { ...entry, title: titles.get(entry.fileId) ?? null }
+                  : entry
+              ),
+            };
+          }
+        );
+
       return handlers
         .handle("files", ({ path, urlParams }) =>
           Effect.flatMap(CurrentMember, (member) =>
@@ -55,7 +98,10 @@ export const ChatSurfacesApiLive = HttpApiBuilder.group(
         )
         .handle("canvases", ({ path }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            surfaces.canvases(member, path.workspaceId)
+            Effect.flatMap(
+              surfaces.canvases(member, path.workspaceId),
+              (directory) => titled(member, directory)
+            )
           ).pipe(stored("ChatSurfacesApi.canvases"), Effect.annotateLogs(path))
         )
         .handle("huddles", ({ path }) =>

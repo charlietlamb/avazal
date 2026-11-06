@@ -55,7 +55,7 @@ export const surfaceFiles = Effect.gen(function* () {
 
   const canvases: ChatSurfacesShape["canvases"] = (session, workspaceId) =>
     Effect.flatMap(context.inWorkspace(session, workspaceId), (writer) =>
-      writer.capabilities.canvases
+      writer.capabilities.canvases || writer.capabilities.lists
         ? reads.canvases(writer.viewer)
         : Effect.succeed({ canvases: [] })
     ).pipe(Effect.withSpan("ChatSurfaces.canvases"));
