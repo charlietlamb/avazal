@@ -45,6 +45,16 @@ const LANGUAGES = {
 
 const MIN_RELEVANCE = 5;
 
+const CODE_SYMBOL = /[{}()[\];=<>:"'`$#*/\\|&]/g;
+
+const MIN_SYMBOL_SHARE = 0.035;
+
+const looksLikeCode = (code: string) => {
+  const characters = code.replace(/\s/g, "").length;
+  const symbols = code.match(CODE_SYMBOL)?.length ?? 0;
+  return characters > 0 && symbols / characters >= MIN_SYMBOL_SHARE;
+};
+
 const HIGHLIGHTS_NAME: Readonly<Record<string, string>> = { xml: "html" };
 
 for (const [name, language] of Object.entries(LANGUAGES)) {
@@ -52,6 +62,9 @@ for (const [name, language] of Object.entries(LANGUAGES)) {
 }
 
 export const detectLanguage = (code: string): string | null => {
+  if (!looksLikeCode(code)) {
+    return null;
+  }
   const { language, relevance } = hljs.highlightAuto(code);
   if (language === undefined || relevance < MIN_RELEVANCE) {
     return null;
