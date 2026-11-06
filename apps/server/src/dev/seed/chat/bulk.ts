@@ -8,10 +8,13 @@ import {
   tsOf,
 } from "@avazal/chat-fixtures/chat-board-builders";
 import type { ExternalId } from "@avazal/schema/chat-ids";
+import type { Attachment } from "@avazal/schema/chat-message";
 
 export const BULK_CONVERSATIONS = 50;
 const BULK_MESSAGES = 2000;
 const LOAD_MESSAGES = 10_000;
+const SCROLL_MESSAGES = 1200;
+const SCROLL_GROUP = 3;
 const SPACING_MS = 45_000;
 const AUTHORS = ["U0MAYA", "U0DANIEL", "U0PRIYA", "U0SARAH", "U0TOM"].map(id);
 
@@ -158,3 +161,118 @@ export const loadConversation = (
     now,
     number: 0,
   });
+
+const SCROLL_LONG =
+  "Rolling the Harbor export to the remaining orgs today. The replica lag alert fired twice overnight, both times during the nightly invoice batch, so I paused the backfill, raised the consumer count and reran the failed partitions. Nothing was lost, but the dashboard still shows the gap until the next compaction.";
+
+const scrollAttachments = (index: number): readonly Attachment[] => {
+  if (index % 7 === 3) {
+    return [
+      {
+        _tag: "Unfurl",
+        url: `https://example.com/harbor/${index}`,
+        title: `Harbor export rollout notes ${index}`,
+        text: "Owners, dates and the metrics we agreed on the kickoff call.",
+        imageUrl: "/dev/video/landscape-thumb.jpg",
+        imageSize: { width: 1280, height: 720 },
+        service: "Notion",
+        serviceIconUrl: null,
+      },
+    ];
+  }
+  if (index % 7 === 5) {
+    return [
+      {
+        _tag: "Unfurl",
+        url: `https://example.com/pricing/${index}`,
+        title: `Pricing review ${index}`,
+        text: "Usage limits, credit systems and subscription logic for the new plans.",
+        imageUrl: null,
+        imageSize: null,
+        service: "Linear",
+        serviceIconUrl: null,
+      },
+    ];
+  }
+  return [];
+};
+
+const scrollContent = (index: number) => {
+  if (index % 5 === 2) {
+    return plain(SCROLL_LONG);
+  }
+  if (index % 11 === 6) {
+    return {
+      blocks: [
+        {
+          _tag: "Code" as const,
+          inlines: [
+            t(
+              `select org_id, count(*)\nfrom entities\nwhere customer_id = $${index}\ngroup by 1\norder by 2 desc\nlimit 20;`
+            ),
+          ],
+        },
+      ],
+    };
+  }
+  return plain(`Scroll message ${index} about the Harbor export`);
+};
+
+export const scrollConversation = (
+  members: readonly ExternalId[],
+  now: Date
+): readonly ChatChange[] => {
+  const conversationId = id("C0SCROLL");
+  const start = now.getTime() - SCROLL_MESSAGES * SPACING_MS;
+  return [
+    {
+      _tag: "ConversationUpserted",
+      conversation: {
+        externalId: conversationId,
+        kind: "channel",
+        name: "scroll-history",
+        topic: null,
+        purpose: "Scrollback fixture with rows of varied height",
+        dmMemberId: null,
+        shared: "none",
+        archived: false,
+        readOnly: false,
+        postingRestricted: false,
+        threadsRestricted: false,
+        tabs: [],
+        huddle: null,
+      },
+    },
+    { _tag: "ConversationMembersSet", conversationId, memberIds: members },
+    {
+      _tag: "MembershipSet",
+      conversationId,
+      memberId: members[0] ?? id("U0MAYA"),
+      state: "joined",
+      at: new Date(start),
+    },
+    ...Array.from({ length: SCROLL_MESSAGES }, (_, index): ChatChange => {
+      const sentAt = new Date(start + index * SPACING_MS);
+      return {
+        _tag: "MessageUpserted",
+        conversationId,
+        message: {
+          id: tsOf(sentAt),
+          sentAt,
+          author: {
+            _tag: "Member",
+            memberId: authorAt(Math.floor(index / SCROLL_GROUP)),
+          },
+          kind: "message",
+          system: null,
+          content: scrollContent(index),
+          attachments: scrollAttachments(index),
+          thread: null,
+          editedAt: null,
+          restricted: null,
+          fileIds: [],
+        },
+      };
+    }),
+  ];
+};

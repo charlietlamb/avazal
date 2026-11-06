@@ -16,6 +16,7 @@ import {
   type ReadingPosition,
   reachTop,
   restore,
+  watchThumbDrag,
 } from "@/components/chat/stream-scroll-position";
 import type { StreamVirtualizer } from "@/components/chat/use-stream-virtualizer";
 
@@ -42,6 +43,7 @@ export function useStickToBottom({
 }) {
   const queryClient = useQueryClient();
   const stuck = useRef(true);
+  const dragging = useRef(false);
   const lastTop = useRef(0);
   const followed = useRef(sent);
   const nearTop = useRef(onNearTop);
@@ -50,7 +52,7 @@ export function useStickToBottom({
   });
   useLayoutEffect(() => {
     virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
-      adjustsWhileReading(() => stuck.current);
+      adjustsWhileReading(() => stuck.current || dragging.current);
   }, [virtualizer]);
 
   const open = useEffectEvent((element: HTMLElement) => {
@@ -110,9 +112,25 @@ export function useStickToBottom({
       if (stuck.current) {
         pin(element, virtualizer);
       }
-      reachTop(element, nearTop.current);
+      if (!dragging.current) {
+        reachTop(element, nearTop.current);
+      }
     });
   }, [content, loading, scroller]);
+
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (loading || element === null) {
+      return;
+    }
+    return watchThumbDrag(element, (held) => {
+      dragging.current = held;
+      if (!held) {
+        virtualizer.scrollOffset = element.scrollTop;
+        reachTop(element, nearTop.current);
+      }
+    });
+  }, [loading, scroller, virtualizer]);
 
   const onScroll = useCallback(() => {
     const element = scroller.current;
@@ -137,7 +155,10 @@ export function useStickToBottom({
         bottom: atBottom,
       }
     );
-    reachTop(element, nearTop.current);
+    if (!dragging.current) {
+      virtualizer.scrollOffset = element.scrollTop;
+      reachTop(element, nearTop.current);
+    }
   }, [loading, onBottomChange, queryClient, resetKey, scroller, virtualizer]);
 
   return { onScroll };

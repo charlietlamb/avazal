@@ -34,19 +34,20 @@ export function HistoryEdge({
       </div>
     );
   }
-  if (backfilling || older.loading) {
+  if (backfilling) {
     return (
       <div data-history-edge="">
         <HistoryEdgeLine>
           <RingSpinner className="text-ink-muted" size={12} strokeWidth={2} />
           <span className="text-ink-muted">
-            {backfilling
-              ? `Importing older messages${provider === null ? "" : ` from ${provider}`}…`
-              : "Loading earlier messages…"}
+            {`Importing older messages${provider === null ? "" : ` from ${provider}`}…`}
           </span>
         </HistoryEdgeLine>
       </div>
     );
+  }
+  if (older.loading) {
+    return <div aria-busy="true" className="h-8" data-history-edge="" />;
   }
   return (
     <div className="flex flex-col" data-history-edge="">
