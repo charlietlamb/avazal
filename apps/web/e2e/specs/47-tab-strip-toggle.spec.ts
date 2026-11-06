@@ -18,6 +18,14 @@ test("the Show tabs switch hides and restores the tab strip", async ({
     .locator('[data-design="settings-sidebar"]')
     .evaluate((element) => element.getBoundingClientRect().top);
   expect(panelTop).toBeLessThanOrEqual(8);
+  await page.getByRole("button", { name: "Toggle sidebar" }).first().click();
+  await expect(page.locator('[data-design="tab-bar"]')).toBeVisible();
+  await expect(tabs).toHaveCount(0);
+  await page
+    .locator('[data-design="tab-bar"]')
+    .getByRole("button", { name: "Toggle sidebar" })
+    .click();
+  await expect(page.locator('[data-design="tab-bar"]')).toBeHidden();
 
   await page.goto("/chat");
   await expect(page.locator('[data-design="chat-sidebar"]')).toBeVisible();

@@ -1,5 +1,6 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar-provider";
 import type { ReactNode } from "react";
+import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { ChangeRequestMenu } from "@/components/change-requests/change-request-menu";
 import { SidebarToggle } from "@/components/shell/sidebar-toggle";
 import { TitlebarNav } from "@/components/shell/titlebar-nav";
@@ -9,6 +10,17 @@ import type { Section } from "@/tabs/tab-schema";
 import { useActiveTab } from "@/tabs/use-active-tab";
 import type { TabActions } from "@/tabs/use-tab-actions";
 import { useTabBarHidden } from "@/tabs/use-tab-bar-hidden";
+
+function UntabbedStrip({
+  activeId,
+  section,
+}: {
+  readonly activeId: string | null;
+  readonly section: Section | null;
+}) {
+  useActiveTab(section, activeId);
+  return null;
+}
 
 function HiddenTabBar({
   activeId,
@@ -47,6 +59,7 @@ export function TabBar({
 }) {
   const { open, isMobile } = useSidebar();
   const sidebarShown = open && !isMobile;
+  const { showTabs } = useChatPreferences().preferences;
   const hidden = useTabBarHidden();
   if (hidden) {
     return <HiddenTabBar activeId={activeId} section={section} />;
@@ -59,12 +72,16 @@ export function TabBar({
     >
       <TitlebarNav />
       {sidebarShown ? null : <SidebarToggle />}
-      <TabStrip
-        actions={actions}
-        activeId={activeId}
-        extra={extra}
-        section={section}
-      />
+      {showTabs ? (
+        <TabStrip
+          actions={actions}
+          activeId={activeId}
+          extra={extra}
+          section={section}
+        />
+      ) : (
+        <UntabbedStrip activeId={activeId} section={section} />
+      )}
       <div className="flex flex-1 items-center justify-end gap-1.5 whitespace-nowrap *:shrink-0">
         {end}
         <ChangeRequestMenu />
