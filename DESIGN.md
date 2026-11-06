@@ -16,7 +16,7 @@ Reference designs live in Paper: file "Charlie", page "Avazal · Screens". Scree
 
 ## Tokens
 
-`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. App components use these tokens only. They never use raw hex, arbitrary color values (`text-[#…]`, `bg-white/8`), `bg-white` or Tailwind palette colors. The dark values come from the Paper v1 screens (D-18). The one exception is the paper surface behind designed HTML email (`email-frame.tsx`), which stays white in both themes and is dimmed to 92% brightness in dark. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
+`packages/ui/src/styles/theme.css` is the source of truth. `:root` holds light values, `.dark` holds dark values, and `@theme inline` exposes them to Tailwind as `bg-*`, `text-*` and `border-*`. Extra themes live in `packages/ui/src/styles/themes/`, one block per theme that sets every token, listed in `packages/ui/src/lib/themes.ts` (`docs/design/preferences-spec.md`). App components use these tokens only. They never use raw hex, arbitrary color values (`text-[#…]`, `bg-white/8`), `bg-white` or Tailwind palette colors. The dark values come from the Paper v1 screens (D-18). The one exception is the paper surface behind designed HTML email (`email-frame.tsx`), which stays white in both themes and is dimmed to 92% brightness in dark. The shadcn names (`foreground`, `muted-foreground` and so on) map onto the same values for the primitives in `packages/ui/src/components/ui`.
 
 ### Ink (text and icons)
 

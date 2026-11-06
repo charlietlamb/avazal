@@ -2,12 +2,12 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESKTOP_ORIGIN } from "@avazal/schema/desktop-bridge";
 import { Either } from "effect";
-import { app, BrowserWindow, dialog, nativeTheme } from "electron";
+import { app, BrowserWindow, dialog } from "electron";
 import { config } from "./config";
 import { mark } from "./marks";
 import { readWindowState, type WindowState } from "./window-state";
+import { windowBackground } from "./window-theme";
 
-const BACKGROUND = { dark: "#0a0a0b", light: "#f8fafc" };
 const DEFAULT_SIZE = { width: 1280, height: 820 };
 const MIN_SIZE = { minWidth: 960, minHeight: 600 };
 const PINCH_LIMITS = { minimum: 1, maximum: 3 };
@@ -44,9 +44,7 @@ export const createMainWindow = (path = "/") => {
     paintWhenInitiallyHidden: true,
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 15 },
-    backgroundColor: nativeTheme.shouldUseDarkColors
-      ? BACKGROUND.dark
-      : BACKGROUND.light,
+    backgroundColor: windowBackground(),
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.js"),
       sandbox: true,

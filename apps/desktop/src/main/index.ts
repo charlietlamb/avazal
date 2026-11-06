@@ -29,6 +29,7 @@ import { createSlackView } from "./slack/view";
 import { openSlack } from "./slack-link";
 import { currentUpdate, installUpdate, startUpdates } from "./updater";
 import { createMainWindow } from "./window";
+import { setWindowTheme } from "./window-theme";
 
 const RENDERER_POLL_MS = 250;
 const DEV_APP_NAME = "Avazal Dev";
@@ -236,6 +237,7 @@ const start = async () => {
     link: async (link) => (await desktopAuth).requestLink(link),
     setMenu,
     setBadge: (count) => app.dock?.setBadge(count > 0 ? String(count) : ""),
+    setWindowTheme,
     notify: notices.deliver,
     requestUpdate: () => send("update", currentUpdate()),
     installUpdate: () => installUpdate(),

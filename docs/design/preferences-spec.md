@@ -40,7 +40,42 @@ Decisions the board carries:
 |---|---|
 | `GET /v1/chat/preferences` → `ChatPreferences`; browser `Notification.permission` | `PUT /v1/chat/preferences` with `desktopNotifications` or `reminderTime` |
 
-Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. Theme uses the shared theme provider and applies to every app.
+Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. Theme uses the shared theme provider and applies to every app; see Themes below.
+
+## Themes (130, 131, 132)
+
+Paper "Charlie 2", page "Avazal themes": T0 read me, T1 to T6 one board each for chat, mail and settings, T7 the picker.
+
+| Element | Value |
+|---|---|
+| Control | Settings, Appearance, Theme row: `ThemeSelect` on the shared `Select`, 208px popup, end aligned. |
+| Groups | System, Light, Dark, then a "Themes" label and Dracula, Nord, Tokyo Night, Aubergine, Solarized Light, Catppuccin Latte. |
+| Swatch | `ThemeSwatch`: 14px `rounded-xs`, `shadow-hairline`, left half the theme's ground, right half its brand. System is half light ground, half dark ground. Shown on each row and on the trigger. |
+| Preview | Hover or keyboard highlight paints the whole app. Nothing saves until a row is picked. Escape or clicking away restores the saved theme. |
+| Description | The Theme row shows the selected theme's credit, or "Applies everywhere in Avazal." for System, Light and Dark. |
+
+Toggle theme (rail button, `t`, command menu) moves between Light and Dark from any theme.
+
+| Part | File | Rule |
+|---|---|---|
+| Registry | `packages/ui/src/lib/themes.ts` | One entry per theme: id, label, mode, credit, swatch. |
+| Tokens | `packages/ui/src/styles/themes/<id>.css` | One `:root[data-theme]` block setting every token in `theme.css` except `--radius`. |
+| Selection | `next-themes`, `theme` in local storage | Same key as before. `value` maps each theme to the `dark` or `light` class, so `dark:` variants keep working. Read the mode with `themeMode`, never `resolvedTheme === "dark"`. |
+| First paint | `THEME_BOOT_SCRIPT` in the root head | Sets `data-theme` before the body parses. |
+| Desktop | `setWindowTheme`, `window-theme.ts` | Custom themes set the window background and `nativeTheme.themeSource`, saved in `window-theme.json` for the next launch. System, Light and Dark send `null` and follow the OS as before. |
+
+`themes.test.ts` fails if a theme misses a token or a colour falls below contrast: 4.5:1 for text, code, chips, mentions, avatars, the brand button and event text, 3:1 for unread, presence, status, labels and focus rings. Text is measured on `panel`, `background`, `raised` and `menu`.
+
+Credits. Colours are adjusted from the source palettes to reach AA.
+
+| Theme | Source | Licence |
+|---|---|---|
+| Dracula | Copyright (c) 2016 Dracula Theme | MIT |
+| Nord | Copyright (c) 2016-present Sven Greb | MIT |
+| Tokyo Night | Copyright (c) 2018-present Enkia | MIT |
+| Solarized Light | Copyright (c) 2011 Ethan Schoonover | MIT |
+| Catppuccin Latte | Copyright (c) 2021 Catppuccin | MIT |
+| Aubergine | Original values, Slack-style. No Slack logo or brand assets. | Not applicable |
 
 ## Implementation
 

@@ -10,12 +10,13 @@ import { useTheme } from "next-themes";
 import { memo } from "react";
 import "@avazal/ui/lib/css-variables";
 import { PANEL_TOASTER } from "@avazal/ui/lib/notify";
+import { themeMode } from "@avazal/ui/lib/themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 type ToasterTheme = NonNullable<ToasterProps["theme"]>;
 
-const isToasterTheme = (value: string | undefined): value is ToasterTheme =>
-  value === "dark" || value === "light" || value === "system";
+const toasterTheme = (theme: string | undefined): ToasterTheme =>
+  theme === undefined || theme === "system" ? "system" : themeMode(theme);
 
 const ICON = "size-4";
 
@@ -42,7 +43,7 @@ export function Toaster({ ...props }: ToasterProps) {
       offset={16}
       position="bottom-right"
       style={{ "--width": "320px" }}
-      theme={isToasterTheme(theme) ? theme : "system"}
+      theme={toasterTheme(theme)}
       toastOptions={{
         duration: 6000,
         unstyled: true,
@@ -75,7 +76,7 @@ export const PanelToaster = memo(function PanelToaster() {
       offset={12}
       position="bottom-center"
       style={{ position: "absolute", "--width": "480px" }}
-      theme={isToasterTheme(theme) ? theme : "system"}
+      theme={toasterTheme(theme)}
       toastOptions={{
         unstyled: true,
         classNames: {

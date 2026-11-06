@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@avazal/ui/styles/theme.css";
+@import "@avazal/ui/styles/themes.css";
 
 @source "../../../../packages/ui/src";
 

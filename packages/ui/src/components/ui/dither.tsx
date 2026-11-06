@@ -5,6 +5,7 @@ import {
   type DitherLayer,
   type DitherPreset,
 } from "@avazal/ui/lib/dither-presets";
+import { themeMode } from "@avazal/ui/lib/themes";
 import { cn } from "@avazal/ui/lib/utils";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import { useShaderPainted } from "@avazal/ui/hooks/use-shader-painted";
@@ -45,7 +46,7 @@ export function Dither({
   const { resolvedTheme } = useTheme();
   const still = useReducedMotion();
   const webGl = useWebGl();
-  const tint = preset.tints?.[resolvedTheme === "dark" ? "dark" : "light"];
+  const tint = preset.tints?.[themeMode(resolvedTheme)];
   const shaded = webGl && !still;
   const root = useRef<HTMLDivElement>(null);
   const painted = useShaderPainted(root, shaded);
