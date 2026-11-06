@@ -6,7 +6,7 @@ export function AudioPlayerScrub() {
   return (
     <MediaScrub
       actions={actions}
-      className="mr-1.5 flex-1"
+      className="h-3"
       data-audio-scrub=""
       look="audio"
       store={meta.store}

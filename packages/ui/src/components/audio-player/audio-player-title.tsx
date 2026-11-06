@@ -7,7 +7,7 @@ export function AudioPlayerTitle({
 }) {
   return (
     <span
-      className="truncate font-medium text-ink text-label"
+      className="min-w-0 truncate font-medium text-ink-menu text-xs"
       data-audio-title=""
     >
       {children}

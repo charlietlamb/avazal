@@ -7,7 +7,7 @@ export function AudioPlayerMeta({
 }) {
   return (
     <span
-      className="min-h-4 truncate text-ink-subtle text-xs tabular-nums"
+      className="shrink-0 text-ink-subtle text-xs tabular-nums"
       data-audio-meta=""
     >
       {children}

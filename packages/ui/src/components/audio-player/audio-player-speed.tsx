@@ -17,10 +17,11 @@ export function AudioPlayerSpeed() {
   return (
     <DropdownMenu>
       <AudioPlayerButton
-        className="w-9 font-medium text-ink-secondary text-xs tabular-nums"
+        className="w-8 font-medium text-xs tabular-nums"
         data-audio-speed=""
         label="Playback speed"
         render={<DropdownMenuTrigger />}
+        variant="quiet"
       >
         {rateLabel(rate)}
       </AudioPlayerButton>

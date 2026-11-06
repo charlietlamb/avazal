@@ -24,7 +24,7 @@ export function SharedMessageFiles({
       {media.length === 0 ? null : (
         <MediaGallery files={media} message={message} />
       )}
-      <AudioFiles files={files.filter(isAudioFile)} message={message} />
+      <AudioFiles files={files.filter(isAudioFile)} />
       <FileChips
         files={files.filter(
           (file) => !(isMediaFile(file) || isAudioFile(file))

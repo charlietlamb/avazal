@@ -8,9 +8,10 @@ import {
 } from "../audio";
 
 const RECORDING = "ScreenRecording_11-06-2026 1-51-38 pm_1.mp3";
-const RECORDING_META = /^0:09 · \d+(\.\d+)? KB$/;
+const SIZE = /^\d+(\.\d+)? KB$/;
 const DOWNLOAD = /download=1/;
-const ELAPSED = /^0:0[1-9]$/;
+const ELAPSED = /^0:0[1-9] \/ 0:09$/;
+const STARTED = /^0:0\d \/ 0:09$/;
 
 test.beforeEach(({ page }) => openAudioScene(page));
 
@@ -23,15 +24,17 @@ test("an mp3 renders as an inline player, not a file chip", async ({
     .first();
   const player = await playerIn(message);
   await expect(player.locator("[data-audio-title]")).toHaveText(RECORDING);
-  await expect(player.locator("[data-audio-meta]")).toHaveText(RECORDING_META);
-  await expect(player.locator("[data-audio-time]")).toHaveText("0:00");
+  await expect(player.locator("[data-audio-meta]")).toHaveText(SIZE);
+  await expect(player.locator("[data-audio-time]")).toHaveText("0:09");
   await expect(player.locator("[data-audio-speed]")).toHaveText("1×");
   await expect(message.getByText(RECORDING, { exact: true })).toHaveCount(1);
   await expect(player.locator("[data-audio-download]")).toHaveAttribute(
     "href",
     DOWNLOAD
   );
-  expect((await player.boundingBox())?.width).toBe(400);
+  const box = await player.boundingBox();
+  expect(box?.width).toBe(400);
+  expect(box?.height).toBe(48);
 });
 
 test("play, pause and the clock follow the audio element", async ({ page }) => {
@@ -97,17 +100,16 @@ test("files without a known duration or size still read cleanly", async ({
   await expect(player.locator("[data-audio-title]")).toHaveText(
     "standup-notes.m4a"
   );
-  await expect(player.locator("[data-audio-meta]")).toHaveText("");
+  await expect(player.locator("[data-audio-meta]")).toHaveCount(0);
+  await expect(player.locator("[data-audio-time]")).toHaveText("");
   await playAudio(player);
-  await expect(player.locator("[data-audio-meta]")).toHaveText("0:09");
+  await expect(player.locator("[data-audio-time]")).toHaveText(STARTED);
 });
 
 test("a file that won't load says so and disables play", async ({ page }) => {
   const player = await playerIn(audioMessage(page, "Slack is slow today"));
   await player.locator("[data-audio-play]").click();
-  await expect(player.locator("[data-audio-meta]")).toHaveText(
-    "Couldn't play this file"
-  );
+  await expect(player.locator("[data-audio-time]")).toHaveText("Unavailable");
   await expect(player).toHaveAttribute("data-failed", "");
   await expect(player.locator("[data-audio-play]")).toBeDisabled();
 });

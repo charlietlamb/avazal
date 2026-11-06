@@ -1,19 +1,14 @@
-import type { ChatFile, ChatMessage } from "@avazal/schema/chat-message";
+import { formatSize } from "@avazal/schema/attachment";
+import type { ChatFile } from "@avazal/schema/chat-message";
 import { AudioPlayer } from "@avazal/ui/components/audio-player";
 import { fileTitle } from "@/chat/file-kinds";
-import { AudioActions } from "@/components/chat/audio/audio-actions";
 import { AudioBehaviour } from "@/components/chat/audio/audio-behaviour";
-import { AudioMeta } from "@/components/chat/audio/audio-meta";
+import { AudioClock } from "@/components/chat/audio/audio-clock";
+import { AudioDownload } from "@/components/chat/audio/audio-download";
 import { SentFileChip } from "@/components/chat/sent-file-chip";
 import { useFileHref } from "@/components/chat/surfaces/file-image";
 
-export function AudioAttachment({
-  file,
-  message,
-}: {
-  readonly file: ChatFile;
-  readonly message: ChatMessage | null;
-}) {
+export function AudioAttachment({ file }: { readonly file: ChatFile }) {
   const href = useFileHref()(file, "full");
   if (href === null) {
     return <SentFileChip file={file} />;
@@ -22,19 +17,19 @@ export function AudioAttachment({
   return (
     <AudioPlayer label={title}>
       <AudioPlayer.Media preload="none" src={href} />
-      <AudioPlayer.Header>
-        <AudioPlayer.Play />
-        <AudioPlayer.Details>
+      <AudioPlayer.Play />
+      <AudioPlayer.Details>
+        <AudioPlayer.Line>
           <AudioPlayer.Title>{title}</AudioPlayer.Title>
-          <AudioMeta file={file} />
-        </AudioPlayer.Details>
-        <AudioActions file={file} href={href} message={message} />
-      </AudioPlayer.Header>
-      <AudioPlayer.Row>
+          {file.size === null ? null : (
+            <AudioPlayer.Meta>{formatSize(file.size)}</AudioPlayer.Meta>
+          )}
+          <AudioClock file={file} />
+        </AudioPlayer.Line>
         <AudioPlayer.Scrub />
-        <AudioPlayer.Time />
-        <AudioPlayer.Speed />
-      </AudioPlayer.Row>
+      </AudioPlayer.Details>
+      <AudioPlayer.Speed />
+      <AudioDownload file={file} href={href} />
       <AudioBehaviour />
     </AudioPlayer>
   );

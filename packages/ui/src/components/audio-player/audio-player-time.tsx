@@ -1,14 +1,16 @@
-import { useAudioMedia } from "@avazal/ui/lib/audio-player-context";
-import { mediaClock } from "@avazal/ui/lib/media-time";
+import type { ReactNode } from "react";
 
-export function AudioPlayerTime() {
-  const second = useAudioMedia((media) => Math.floor(media.currentTime));
+export function AudioPlayerTime({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   return (
     <span
-      className="min-w-8 shrink-0 text-right text-ink-subtle text-xs tabular-nums"
+      className="ml-auto shrink-0 pl-2 text-ink-subtle text-xs tabular-nums"
       data-audio-time=""
     >
-      {mediaClock(second)}
+      {children}
     </span>
   );
 }

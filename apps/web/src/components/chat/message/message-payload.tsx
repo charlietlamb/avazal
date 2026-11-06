@@ -124,7 +124,7 @@ export function MessagePayload({
         <LinkScreenshots attachments={attachments} content={content} />
       ) : null}
       <MessageMedia message={own} />
-      <AudioFiles files={own.files.filter(isAudioFile)} message={message} />
+      <AudioFiles files={own.files.filter(isAudioFile)} />
       {own.files.filter(isSnippetFile).map((file) => (
         <SnippetFile file={file} key={file.id} />
       ))}
