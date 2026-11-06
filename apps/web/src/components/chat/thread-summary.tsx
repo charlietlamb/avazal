@@ -4,6 +4,7 @@ import { plural } from "@avazal/ui/lib/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { memberSpeaker } from "@/chat/chat-directory";
 import { replyStamp } from "@/chat/chat-time";
+import { usePendingThread } from "@/chat/composer/use-pending-thread";
 import { ChatAvatar } from "@/components/chat/chat-avatar";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { ChevronRightIcon } from "@/components/chat/chat-icons";
@@ -15,7 +16,7 @@ const SLOT = "col-start-1 row-start-1 flex items-center gap-1";
 
 export function ThreadSummary({ message }: { readonly message: ChatMessage }) {
   const { members, now } = useChatDirectory();
-  const thread = message.thread;
+  const thread = usePendingThread(message);
   if (thread === null || thread.replyCount === 0) {
     return null;
   }
