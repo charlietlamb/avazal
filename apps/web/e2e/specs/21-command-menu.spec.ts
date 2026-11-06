@@ -136,6 +136,33 @@ test("chat: the menu searches messages for the typed query", async ({
   await expect(page).toHaveURL(QUERY_URL);
 });
 
+test("chat: the results stay at the top while typing", async ({ page }) => {
+  await openDevChat(page);
+  const menu = await openMenu(page);
+  const box = menu.getByRole("combobox");
+  const list = menu.locator("[cmdk-list]");
+  const scrollTop = () => list.evaluate((element) => element.scrollTop);
+  await box.pressSequentially("e");
+  await expect(list.locator("[cmdk-item]").nth(12)).toBeAttached();
+  await list.hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(scrollTop).toBeGreaterThan(0);
+  await box.pressSequentially("qzx");
+  await expect(option(menu, 'Search messages for "eqzx"')).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  for (const _ of "qzx") {
+    await box.press("Backspace");
+  }
+  await expect(box).toHaveValue("e");
+  await expect(list.locator("[cmdk-item]").first()).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await expect.poll(scrollTop).toBe(0);
+});
+
 test("chat: ⌘K works while typing in the composer", async ({ page }) => {
   await openDevChat(page);
   await page

@@ -5,6 +5,7 @@ import {
 } from "@avazal/ui/components/ui/command";
 import { PALETTE_GROUP } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
+import type { RefObject } from "react";
 import type {
   CommandMenuApp,
   CommandMenuItem,
@@ -16,6 +17,7 @@ import { commandMenuAppLabel } from "@/components/shell/command-menu-tabs";
 
 export interface CommandMenuResultsProps {
   readonly app: CommandMenuApp;
+  readonly listRef: RefObject<HTMLDivElement | null>;
   readonly query: string;
   readonly run: (item: CommandMenuItem) => void;
   readonly runSearch: () => void;
@@ -26,6 +28,7 @@ export interface CommandMenuResultsProps {
 export function CommandMenuResults({
   app,
   className,
+  listRef,
   query,
   run,
   runSearch,
@@ -33,7 +36,10 @@ export function CommandMenuResults({
   sections,
 }: CommandMenuResultsProps & { readonly className?: string }) {
   return (
-    <CommandList className={cn("max-h-97 scroll-py-1.5 p-1.5", className)}>
+    <CommandList
+      className={cn("max-h-97 scroll-py-1.5 p-1.5", className)}
+      ref={listRef}
+    >
       {sections.length === 0 ? (
         <p className="px-2.5 pt-2.5 pb-2 text-ink-muted text-label">
           {query.trim() === ""

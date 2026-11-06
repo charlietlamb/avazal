@@ -48,6 +48,7 @@ export function CommandMenu({
     contents,
     onAppChange,
     onClose: finish,
+    onQueryChange,
     query,
   });
   return (
@@ -79,7 +80,7 @@ export function CommandMenu({
           aria-label="Search commands"
           className="text-sm placeholder:text-ink-muted"
           icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
-          onValueChange={onQueryChange}
+          onValueChange={menu.changeQuery}
           placeholder={COMMAND_MENU_PLACEHOLDER}
           trailing={<Kbd className="text-ink-secondary">esc</Kbd>}
           value={query}

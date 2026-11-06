@@ -1,10 +1,11 @@
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import type {
   CommandMenuApp,
   CommandMenuContents,
   CommandMenuItem,
 } from "@/command-menu/command-menu-types";
 import { commandMenuView } from "@/command-menu/command-menu-view";
+import { SEARCH_ROW_VALUE } from "@/components/shell/command-menu-search-row";
 import { stepCommandMenuApp } from "@/components/shell/command-menu-tabs";
 import { isModKey } from "@/lib/modifier-keys";
 import { openInNewTab } from "@/tabs/tab-store";
@@ -26,24 +27,39 @@ const appStep = (event: KeyboardEvent<HTMLDivElement>, query: string) => {
   return query === "" ? APP_STEP[event.key] : undefined;
 };
 
+interface CommandMenuChoice {
+  readonly app: CommandMenuApp;
+  readonly key: string;
+  readonly query: string;
+}
+
 export function useCommandMenu({
   app,
   contents,
   onAppChange,
   onClose,
+  onQueryChange,
   query,
 }: {
   readonly app: CommandMenuApp;
   readonly contents: CommandMenuContents;
   readonly onAppChange: (app: CommandMenuApp) => void;
   readonly onClose: () => void;
+  readonly onQueryChange: (query: string) => void;
   readonly query: string;
 }) {
   const { sections, searchText } = commandMenuView(contents, query, app);
-  const [selected, setSelected] = useState("");
-  const switchApp = (next: CommandMenuApp) => {
-    setSelected("");
-    onAppChange(next);
+  const [choice, setChoice] = useState<CommandMenuChoice | null>(null);
+  const first =
+    sections[0]?.items[0]?.key ?? (searchText === null ? "" : SEARCH_ROW_VALUE);
+  const chosen = choice?.query === query && choice.app === app;
+  const selected = chosen ? choice.key : first;
+  const setSelected = (key: string) =>
+    setChoice(key === first ? null : { app, key, query });
+  const listRef = useRef<HTMLDivElement>(null);
+  const changeQuery = (next: string) => {
+    listRef.current?.scrollTo({ top: 0 });
+    onQueryChange(next);
   };
   const run = (item: CommandMenuItem) => {
     onClose();
@@ -80,7 +96,7 @@ export function useCommandMenu({
     const step = appStep(event, query);
     if (step !== undefined) {
       event.preventDefault();
-      switchApp(stepCommandMenuApp(app, step));
+      onAppChange(stepCommandMenuApp(app, step));
       return;
     }
     if (event.key === "Enter" && event.shiftKey && searchText !== null) {
@@ -93,10 +109,11 @@ export function useCommandMenu({
     }
   };
   return {
+    changeQuery,
     onKeyDown,
-    results: { app, query, run, runSearch, searchText, sections },
+    results: { app, listRef, query, run, runSearch, searchText, sections },
     selected,
     setSelected,
-    switchApp,
+    switchApp: onAppChange,
   };
 }

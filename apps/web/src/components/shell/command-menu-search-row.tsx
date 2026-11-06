@@ -5,7 +5,7 @@ import { CommandMenuEnterKey } from "@/components/shell/command-menu-enter-key";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuIcon } from "@/components/shell/command-menu-icon";
 
-const SEARCH_ROW_VALUE = "command-menu:search";
+export const SEARCH_ROW_VALUE = "command-menu:search";
 
 export function CommandMenuSearchRow({
   onSelect,

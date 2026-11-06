@@ -49,6 +49,10 @@ export function NewTabSearch() {
     contents: useCommandMenuContents(),
     onAppChange: setApp,
     onClose: close,
+    onQueryChange: (value) => {
+      setQuery(value);
+      setOpen(true);
+    },
     query,
   });
   useEffect(() => {
@@ -93,10 +97,7 @@ export function NewTabSearch() {
         className="text-sm"
         icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
         onPointerDown={() => setOpen(true)}
-        onValueChange={(value) => {
-          setQuery(value);
-          setOpen(true);
-        }}
+        onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}
         ref={input}
         trailing={<Kbd>{open ? "esc" : "⌘K"}</Kbd>}
