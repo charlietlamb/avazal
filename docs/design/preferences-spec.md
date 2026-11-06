@@ -42,14 +42,14 @@ Decisions the board carries:
 
 Not shown: `notifyAbout`, `keywords` (still applied by `notify-rules.ts` with their saved values), `vipsWhilePaused`, `dndWhileOpen` (unused), `threadReplies`, `showPreview` (fixed `true`). Appearance fields (`density`, `names`, `sort`, `dmsTab`, `dmAvatars`, `hideMuted`) are controlled in root Settings at `/settings/appearance`. Theme uses the shared theme provider and applies to every app; see Themes below.
 
-## Themes (130, 131, 132)
+## Themes (130 to 133)
 
-Paper "Charlie 2", page "Avazal themes": T0 read me, T1 to T6 one board each for chat, mail and settings, T7 the picker.
+Paper "Charlie 2", page "Avazal themes": T0 and C0 read me, T1 to T6 and C1 to C10 one board each for chat, mail and settings, T7 the picker.
 
 | Element | Value |
 |---|---|
 | Control | Settings, Appearance, Theme row: `ThemeSelect` on the shared `Select`, 208px popup, end aligned. |
-| Groups | System, Light, Dark, then a "Themes" label and Dracula, Nord, Tokyo Night, Aubergine, Solarized Light, Catppuccin Latte. |
+| Groups | System, Light, Dark, then "Dark themes" and "Light themes", each alphabetical. 19 rows fit a 900px window; shorter windows scroll with the shared `Select`. No search. |
 | Swatch | `ThemeSwatch`: 14px `rounded-xs`, `shadow-hairline`, left half the theme's ground, right half its brand. System is half light ground, half dark ground. Shown on each row and on the trigger. |
 | Preview | Hover or keyboard highlight paints the whole app. Nothing saves until a row is picked. Escape or clicking away restores the saved theme. |
 | Description | The Theme row shows the selected theme's credit, or "Applies everywhere in Avazal." for System, Light and Dark. |
@@ -58,7 +58,7 @@ Toggle theme (rail button, `t`, command menu) moves between Light and Dark from 
 
 | Part | File | Rule |
 |---|---|---|
-| Registry | `packages/ui/src/lib/themes.ts` | One entry per theme: id, label, mode, credit, swatch. |
+| Registry | `packages/ui/src/lib/theme-list.ts`, helpers in `themes.ts` | One entry per theme: id, label, mode, credit, swatch. |
 | Tokens | `packages/ui/src/styles/themes/<id>.css` | One `:root[data-theme]` block setting every token in `theme.css` except `--radius`. |
 | Selection | `next-themes`, `theme` in local storage | Same key as before. `value` maps each theme to the `dark` or `light` class, so `dark:` variants keep working. Read the mode with `themeMode`, never `resolvedTheme === "dark"`. |
 | First paint | `THEME_BOOT_SCRIPT` in the root head | Sets `data-theme` before the body parses. |
@@ -76,25 +76,16 @@ Credits. Colours are adjusted from the source palettes to reach AA.
 | Solarized Light | Copyright (c) 2011 Ethan Schoonover | MIT |
 | Catppuccin Latte | Copyright (c) 2021 Catppuccin | MIT |
 | Aubergine | Original values, Slack-style. No Slack logo or brand assets. | Not applicable |
+| Gruvbox Dark | Pavel Pertsev | MIT, stated in the README |
+| Monokai | Copy in VS Code, Copyright (c) Microsoft Corporation. Original by Wimer Hazenberg has no clear open licence | MIT for the VS Code copy |
+| GitHub Dark, GitHub Light | Copyright (c) 2020 Primer. GitHub name is a trademark | MIT |
+| Rosé Pine, Rosé Pine Dawn | Copyright (c) 2023 Rosé Pine | MIT |
+| Night Owl | Copyright (c) 2018 Sarah Drasner | MIT |
+| Kanagawa | Copyright (c) 2021 Tommaso Laurenzi | MIT |
+| Ayu Light | Copyright (c) 2016 Ike Kurghinyan | MIT |
+| Everforest Light | Copyright (c) 2019 sainnhe | MIT |
 
-### Candidates (133)
-
-Not in code. Paper page "Avazal themes", C0 read me and C1 to C10, one board each for chat, mail and settings. Each board is the running app with the theme's tokens injected. All ten define every token and pass the checks in `themes.test.ts`.
-
-| Theme | Mode | Source | Licence | Contrast |
-|---|---|---|---|---|
-| Gruvbox Dark | Dark | Pavel Pertsev | MIT, stated in the README | Error, keyword and comment lifted |
-| Monokai | Dark | Wimer Hazenberg | Unclear: VS Code ships a copy in its MIT repo, Monokai Pro is commercial. Confirm before shipping | Pink error lifted a lot and reads pale, comment lifted |
-| GitHub Dark | Dark | Primer | MIT, GitHub name is a trademark | Muted text and error lifted |
-| Rosé Pine | Dark | Rosé Pine | MIT | No true green, success uses foam. Comment and keyword lifted |
-| Night Owl | Dark | Sarah Drasner | MIT | Error and comment lifted |
-| Kanagawa | Dark | Tommaso Laurenzi | MIT | Comment, error and brand text lifted, event fills capped at 36% |
-| GitHub Light | Light | Primer | MIT, GitHub name is a trademark | Close to source |
-| Ayu Light | Light | Ike Kurghinyan | MIT | Every syntax accent failed AA and was darkened |
-| Everforest Light | Light | sainnhe | MIT | Accents darkened, no true violet |
-| Rosé Pine Dawn | Light | Rosé Pine | MIT | Accents darkened, no true green |
-
-Solarized Light is not repeated; it already ships. Once picked, each theme is built as one block in `styles/themes/` plus a registry entry.
+Palette limits: Ayu Light, Everforest Light and Rosé Pine Dawn needed most accents darkened to reach AA, so they look less like the source. Rosé Pine and Rosé Pine Dawn have no true green, so success uses foam. Everforest Light has no true violet.
 
 ## Implementation
 

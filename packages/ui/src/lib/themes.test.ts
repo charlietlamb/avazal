@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { CUSTOM_THEMES, THEME_BOOT_SCRIPT, themeMode } from "./themes";
+import { CUSTOM_THEMES } from "./theme-list";
+import { THEME_BOOT_SCRIPT, themeMode } from "./themes";
 
 type Rgba = readonly [number, number, number, number];
 

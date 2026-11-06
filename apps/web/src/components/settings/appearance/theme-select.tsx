@@ -7,7 +7,8 @@ import {
   SelectValue,
 } from "@avazal/ui/components/ui/select";
 import { SelectContent } from "@avazal/ui/components/ui/select-content";
-import { CUSTOM_THEMES, type ThemeChoice } from "@avazal/ui/lib/themes";
+import { CUSTOM_THEMES } from "@avazal/ui/lib/theme-list";
+import type { ThemeChoice } from "@avazal/ui/lib/themes";
 import { ThemeSwatch } from "@/components/settings/appearance/theme-swatch";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
 
@@ -17,10 +18,16 @@ const BASE_OPTIONS = [
   { label: "Dark", value: "dark" },
 ] as const satisfies readonly ThemeOption[];
 
-const CUSTOM_OPTIONS = CUSTOM_THEMES.map(({ id, label }) => ({
+const CUSTOM_OPTIONS = CUSTOM_THEMES.map(({ id, label, mode }) => ({
   label,
+  mode,
   value: id,
 }));
+
+const CUSTOM_GROUPS = [
+  { label: "Dark themes", mode: "dark" },
+  { label: "Light themes", mode: "light" },
+] as const;
 
 interface ThemeOption {
   readonly label: string;
@@ -75,12 +82,21 @@ export function ThemeSelect() {
             <ThemeItem key={option.value} onPreview={preview} {...option} />
           ))}
         </SelectGroup>
-        <SelectGroup>
-          <SelectLabel>Themes</SelectLabel>
-          {CUSTOM_OPTIONS.map((option) => (
-            <ThemeItem key={option.value} onPreview={preview} {...option} />
-          ))}
-        </SelectGroup>
+        {CUSTOM_GROUPS.map((group) => (
+          <SelectGroup key={group.mode}>
+            <SelectLabel>{group.label}</SelectLabel>
+            {CUSTOM_OPTIONS.filter(({ mode }) => mode === group.mode).map(
+              ({ label, value }) => (
+                <ThemeItem
+                  key={value}
+                  label={label}
+                  onPreview={preview}
+                  value={value}
+                />
+              )
+            )}
+          </SelectGroup>
+        ))}
       </SelectContent>
     </Select>
   );
