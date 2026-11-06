@@ -66,6 +66,7 @@ export function ThreadPane({
   const content = useRef<HTMLDivElement>(null);
   const search = useSearch({ strict: false });
   const replies = loading ? [] : thread.replies;
+  const replyCount = loading ? 0 : replies.length + pending.messages.length;
   const stream = useStreamVirtualizer({
     keys: [...replies, ...pending.messages].map((message) =>
       rowKey(message.id)
@@ -91,7 +92,7 @@ export function ThreadPane({
       ) : (
         <DeletedMessage className={THREAD_ROOT_INSET} message={thread.root} />
       )}
-      {replies.length === 0 ? null : <RepliesRule count={replies.length} />}
+      {replyCount === 0 ? null : <RepliesRule count={replyCount} />}
       {importing ? <RepliesImporting /> : null}
     </>
   );
