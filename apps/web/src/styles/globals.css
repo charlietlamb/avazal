@@ -29,6 +29,7 @@
 @custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
 @custom-variant data-vertical (&:where([data-orientation="vertical"]));
 @custom-variant desktop (&:where([data-desktop] *));
+@custom-variant tabs-hidden (&:where([data-tabs-hidden] *));
 
 @utility titlebar {
   &:where([data-desktop] *) {

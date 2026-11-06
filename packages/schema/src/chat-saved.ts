@@ -163,6 +163,7 @@ export const ChatPreferences = Schema.Struct({
   sidebarSort: Schema.optionalWith(SidebarSort, {
     default: () => "slack",
   }),
+  showTabs: Schema.optionalWith(Schema.Boolean, { default: () => true }),
 });
 export type ChatPreferences = typeof ChatPreferences.Type;
 
@@ -184,6 +185,7 @@ export const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
   sidebarShow: "all",
   sidebarFilter: "slack",
   sidebarSort: "slack",
+  showTabs: true,
 };
 
 export const ChatPreferencesPatch = Schema.partial(
@@ -191,6 +193,7 @@ export const ChatPreferencesPatch = Schema.partial(
     ...preferenceFields,
     sidebarFilter: SidebarFilter,
     sidebarSort: SidebarSort,
+    showTabs: Schema.Boolean,
   })
 );
 export type ChatPreferencesPatch = typeof ChatPreferencesPatch.Type;

@@ -20,6 +20,7 @@ const DEFAULTS: ChatPreferences = {
   sidebarShow: "all",
   sidebarFilter: "slack",
   sidebarSort: "slack",
+  showTabs: true,
 };
 
 describe("resolvePreferences", () => {
