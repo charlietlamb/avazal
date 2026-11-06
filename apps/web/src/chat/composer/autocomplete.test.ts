@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { chatBoard } from "@avazal/chat-fixtures/chat-boards";
+import type { Member } from "@avazal/schema/chat";
 import { ExternalId } from "@avazal/schema/chat-ids";
 import {
   broadcastSuggestions,
@@ -96,16 +97,88 @@ describe("suggestions", () => {
     expect(labels(memberSuggestions(members, "an")).at(0)).toBe("Ana Ruiz");
   });
 
-  test("members rank the conversation first, then the home org, then external people", () => {
-    const daniel = members.find((member) => member.name === "Daniel Ortiz");
-    if (daniel === undefined) {
-      throw new Error("no Daniel");
-    }
-    const priority = mentionPriority(new Set([daniel.externalId]), board.orgs);
-    const ranked = labels(memberSuggestions(members, "a", priority));
-    expect(ranked.at(0)).toBe("Daniel Ortiz");
-    expect(ranked.at(-1)).toBe("Ana Ruiz");
-    expect(labels(memberSuggestions(members, "a")).at(0)).toBe("Ana Ruiz");
+  test("members rank channel people, channel bots, org people, bots, then external people", () => {
+    const base = members[0] as Member;
+    const member = (
+      name: string,
+      kind: Member["kind"],
+      org: string
+    ): Member => ({
+      ...base,
+      externalId: ExternalId.make(`U0${name.toUpperCase().replace(/\W/g, "")}`),
+      orgExternalId: ExternalId.make(org),
+      name,
+      displayName: null,
+      kind,
+      deleted: false,
+    });
+    const directory = [
+      member("Ada External", "person", "E0NORTHWIND"),
+      member("Autumn", "bot", "E0AUTUMN"),
+      member("Amir Org", "person", "E0AUTUMN"),
+      member("atmn", "bot", "E0AUTUMN"),
+      member("Tanvir Ahmed", "person", "E0AUTUMN"),
+      member("Capy", "bot", "E0AUTUMN"),
+      member("Ayush", "person", "E0AUTUMN"),
+    ];
+    const inChannel = new Set(
+      directory
+        .filter((entry) =>
+          ["Ayush", "Tanvir Ahmed", "atmn"].includes(entry.name)
+        )
+        .map((entry) => entry.externalId)
+    );
+    const priority = mentionPriority(inChannel, board.orgs);
+    expect(labels(memberSuggestions(directory, "a", priority))).toEqual([
+      "Ayush",
+      "Tanvir Ahmed",
+      "atmn",
+      "Amir Org",
+      "Autumn",
+      "Ada External",
+      "Capy",
+    ]);
+    expect(labels(memberSuggestions(directory, "", priority))).toEqual([
+      "Tanvir Ahmed",
+      "Ayush",
+      "atmn",
+      "Amir Org",
+      "Autumn",
+      "Capy",
+      "Ada External",
+    ]);
+    expect(labels(memberSuggestions(directory, "autumn", priority)).at(0)).toBe(
+      "Autumn"
+    );
+  });
+
+  test("an exact name beats a closer tier", () => {
+    const base = members[0] as Member;
+    const sam = {
+      ...base,
+      externalId: ExternalId.make("U0SAM"),
+      name: "Sam",
+      displayName: null,
+      deleted: false,
+    };
+    const samantha = {
+      ...base,
+      externalId: ExternalId.make("U0SAMANTHA"),
+      name: "Samantha",
+      displayName: null,
+      deleted: false,
+    };
+    const priority = mentionPriority(
+      new Set([samantha.externalId]),
+      board.orgs
+    );
+    expect(labels(memberSuggestions([samantha, sam], "sam", priority))).toEqual(
+      ["Sam", "Samantha"]
+    );
+    expect(labels(memberSuggestions([samantha, sam], "sa", priority))).toEqual([
+      "Samantha",
+      "Sam",
+    ]);
   });
 
   test("broadcasts only show in channels", () => {
