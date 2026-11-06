@@ -9,15 +9,22 @@ export interface ResyncDraft extends SeedSection {
   readonly id: SidebarSectionId | null;
 }
 
-const sameIds = (left: readonly string[], right: readonly string[]) =>
-  left.length === right.length &&
-  left.every((id, index) => id === right[index]);
+/* Conversations imported since the last seed are known now but were skipped then, so the stored list may be a subsequence of the replayed plan. */
+const keptInOrder = (stored: readonly string[], seeded: readonly string[]) => {
+  let next = 0;
+  for (const id of seeded) {
+    if (stored[next] === id) {
+      next += 1;
+    }
+  }
+  return next === stored.length;
+};
 
 const untouched = (current: SidebarSection, seeded: SeedSection) =>
   current.type === seeded.type &&
   current.name === seeded.name &&
   current.emoji === seeded.emoji &&
-  sameIds(current.conversationIds, seeded.conversationIds);
+  keptInOrder(current.conversationIds, seeded.conversationIds);
 
 export const resyncDrafts = (
   current: readonly SidebarSection[],
