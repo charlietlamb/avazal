@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ThreadDetails } from "@avazal/schema/inbox-api";
+import { ThreadDetail } from "@avazal/schema/mail-ai";
 import { QueryClient } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { threadQuery } from "@/mail/mail-queries";
@@ -55,5 +56,34 @@ describe("warmThreads", () => {
     await warmThreads(queryClient, ["a"]);
 
     expect(asked).toEqual([["a"]]);
+  });
+
+  test("falls back to a few single thread requests when the API has no batch endpoint", async () => {
+    const asked: string[] = [];
+    globalThis.fetch = ((path: string) => {
+      asked.push(new URL(path, "http://avazal.test").pathname);
+      if (path.includes("thread-details")) {
+        return Promise.resolve(new Response("{}", { status: 404 }));
+      }
+      const id = decodeURIComponent(path.split("/").at(-1) ?? "");
+      return Promise.resolve(
+        Response.json(Schema.encodeSync(ThreadDetail)(detail(id)))
+      );
+    }) as unknown as typeof fetch;
+    const queryClient = new QueryClient();
+
+    await warmThreads(queryClient, ["c", "d", "e", "f"]);
+    await warmThreads(queryClient, ["g"]);
+
+    expect(asked).toEqual([
+      "/v1/mail/thread-details",
+      "/v1/mail/threads/c",
+      "/v1/mail/threads/d",
+      "/v1/mail/threads/e",
+      "/v1/mail/threads/g",
+    ]);
+    expect(queryClient.getQueryData(threadQuery("e").queryKey)?.thread.id).toBe(
+      "e"
+    );
   });
 });

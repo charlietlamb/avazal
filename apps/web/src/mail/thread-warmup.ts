@@ -1,14 +1,17 @@
 import { THREAD_DETAILS_LIMIT } from "@avazal/schema/inbox-api";
 import type { ThreadDetail } from "@avazal/schema/mail-ai";
 import type { QueryClient } from "@tanstack/react-query";
+import { hasStatus } from "@/lib/api";
 import { fetchThreadDetails } from "@/mail/mail-api";
 import { threadQuery } from "@/mail/mail-queries";
 
 const IMAGES_PER_THREAD = 6;
+const UNBATCHED_THREADS = 3;
 const SAME_ORIGIN_IMAGE = /\ssrc=["'](\/v1\/mail\/[^"']+)["']/g;
 
 const warming = new Set<string>();
 const warmedImages = new Set<string>();
+let batched = true;
 
 const imagesIn = (detail: ThreadDetail) =>
   detail.messages
@@ -40,6 +43,17 @@ const needsWarming = (queryClient: QueryClient, threadId: string) =>
   !warming.has(threadId) &&
   queryClient.getQueryState(threadQuery(threadId).queryKey)?.data === undefined;
 
+/* An API without the batch endpoint still gets the first few threads warmed, one request each. */
+const fetchOneByOne = (
+  queryClient: QueryClient,
+  threadIds: readonly string[]
+) =>
+  Promise.all(
+    threadIds
+      .slice(0, UNBATCHED_THREADS)
+      .map((threadId) => queryClient.fetchQuery(threadQuery(threadId)))
+  );
+
 /* Loads thread bodies a reader is likely to open next in one request, so opening them paints from cache. */
 export const warmThreads = async (
   queryClient: QueryClient,
@@ -55,7 +69,9 @@ export const warmThreads = async (
     warming.add(threadId);
   }
   try {
-    const details = await fetchThreadDetails(missing);
+    const details = await (batched
+      ? fetchThreadDetails(missing)
+      : fetchOneByOne(queryClient, missing));
     for (const detail of details) {
       const { queryKey } = threadQuery(detail.thread.id);
       if (queryClient.getQueryData(queryKey) === undefined) {
@@ -63,6 +79,12 @@ export const warmThreads = async (
       }
       warmImages(detail);
     }
+  } catch (error) {
+    if (!hasStatus(error, 404)) {
+      throw error;
+    }
+    batched = false;
+    await fetchOneByOne(queryClient, missing);
   } finally {
     for (const threadId of missing) {
       warming.delete(threadId);
