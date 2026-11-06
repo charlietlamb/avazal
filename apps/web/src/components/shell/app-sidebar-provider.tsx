@@ -5,6 +5,7 @@ import {
 } from "@avazal/ui/components/ui/sidebar-provider";
 import { useKeymap } from "@avazal/ui/hooks/use-keymap";
 import { type ComponentProps, useEffect, useEffectEvent } from "react";
+import { useChatPreferences } from "@/chat/use-chat-preferences";
 import { useCommandMenuOpen } from "@/command-menu/command-menu-state";
 import { desktop } from "@/lib/desktop";
 import { handledElsewhere } from "@/lib/owns-its-keys";
@@ -47,8 +48,9 @@ export function AppSidebarProvider({
   ...props
 }: ComponentProps<typeof SidebarProvider>) {
   const blank = useShownBlankTab();
+  const { showTabs } = useChatPreferences().preferences;
   return (
-    <SidebarProvider {...props}>
+    <SidebarProvider data-tabs-hidden={showTabs ? undefined : ""} {...props}>
       <SidebarShortcut />
       <SidebarItem.Selection value={blank === null}>
         {children}

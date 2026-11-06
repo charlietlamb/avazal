@@ -16,6 +16,7 @@ import {
   PANEL_JOINED,
   PANEL_SURFACE,
 } from "@/components/shell/app-sidebar-style";
+import { useTabBarHidden } from "@/tabs/use-tab-bar-hidden";
 
 function SettingsPanel({ children }: { readonly children: ReactNode }) {
   const { open, isMobile } = useSidebar();
@@ -28,6 +29,23 @@ function SettingsPanel({ children }: { readonly children: ReactNode }) {
     >
       {children}
     </main>
+  );
+}
+
+function SettingsColumn({ children }: { readonly children: ReactNode }) {
+  const barHidden = useTabBarHidden();
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 flex-col pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2",
+        barHidden ? "pt-2" : "desktop:pt-(--titlebar-height) pt-1"
+      )}
+    >
+      <SettingsTabBar />
+      <SettingsPanel>
+        <SettingsContent>{children}</SettingsContent>
+      </SettingsPanel>
+    </div>
   );
 }
 
@@ -50,12 +68,7 @@ export function SettingsFrame({
         >
           <SettingsCommands>
             <SettingsSidebar now={now} page={page} user={user} />
-            <div className="flex min-w-0 flex-1 flex-col desktop:pt-(--titlebar-height) pt-1 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
-              <SettingsTabBar />
-              <SettingsPanel>
-                <SettingsContent>{children}</SettingsContent>
-              </SettingsPanel>
-            </div>
+            <SettingsColumn>{children}</SettingsColumn>
           </SettingsCommands>
         </AppSidebarProvider>
       </MailUiProvider>

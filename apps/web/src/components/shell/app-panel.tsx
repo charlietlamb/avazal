@@ -11,6 +11,7 @@ import {
 } from "@/components/shell/app-sidebar-style";
 import { ObjectPane } from "@/objects/object-pane";
 import { useShownBlankTab } from "@/tabs/tab-store";
+import { useTabBarHidden } from "@/tabs/use-tab-bar-hidden";
 
 export function AppPanel({
   bar,
@@ -25,8 +26,14 @@ export function AppPanel({
   const joined = open && !isMobile;
   const blank = useShownBlankTab();
   const { pane } = useSearch({ strict: false });
+  const barHidden = useTabBarHidden();
   return (
-    <div className="flex min-w-0 flex-1 flex-col desktop:pt-(--titlebar-height) pt-2 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2">
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 flex-col pt-2 pr-2 pb-2 max-md:pl-2 md:peer-data-[state=collapsed]:pl-2",
+        !barHidden && "desktop:pt-(--titlebar-height)"
+      )}
+    >
       {bar}
       <main
         className={cn(
