@@ -172,7 +172,9 @@ export const unlanded = (
   entries.filter(
     (entry) =>
       !(
-        MAYBE_DELIVERED.has(entry.status._tag) && hasLanded(entry, messages, me)
+        (MAYBE_DELIVERED.has(entry.status._tag) ||
+          (entry.status._tag === "Sending" && entry.files.length > 0)) &&
+        hasLanded(entry, messages, me)
       )
   );
 

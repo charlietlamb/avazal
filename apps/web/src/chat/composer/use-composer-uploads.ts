@@ -13,6 +13,11 @@ import {
   withUpload,
 } from "@/chat/composer/composer-state";
 import { probePreview } from "@/chat/composer/probe-preview";
+import {
+  dropSentPreview,
+  isSentPreview,
+  keepSentPreview,
+} from "@/chat/composer/sent-previews";
 import { rejectionOf } from "@/chat/surface-errors";
 
 const PASTED_NAME = "Pasted image.png";
@@ -45,15 +50,24 @@ export function useComposerUploads(
         onProgress: (progress) => update(id, { _tag: "Uploading", progress }),
       })
       .then(
-        (file) => update(id, { _tag: "Uploaded", file }),
+        (file) => {
+          const current = store.get().find((known) => known.id === id);
+          if (current !== undefined) {
+            keepSentPreview(file.fileId, current.preview);
+          }
+          update(id, { _tag: "Uploaded", file });
+        },
         (error: unknown) =>
           update(id, { _tag: "Failed", reason: uploadReason(error) })
       );
   };
   const showPreview = (id: string, preview: AttachmentPreview) => {
     store.set((attachments) => withPreview(attachments, id, preview));
-    if (!store.get().some((attachment) => attachment.id === id)) {
+    const current = store.get().find((attachment) => attachment.id === id);
+    if (current === undefined) {
       revokePreview(preview);
+    } else if (current.state._tag === "Uploaded") {
+      keepSentPreview(current.state.file.fileId, preview);
     }
   };
   const probe = (attachment: ComposerAttachment, source: Blob) => {
@@ -88,13 +102,18 @@ export function useComposerUploads(
       store.set((current) =>
         current.filter((attachment) => attachment.id !== id)
       );
+      if (gone?.state._tag === "Uploaded") {
+        dropSentPreview(gone.state.file.fileId);
+      }
       if (gone !== undefined) {
         revokePreview(gone.preview);
       }
     },
     clear: () => {
       for (const attachment of store.get()) {
-        revokePreview(attachment.preview);
+        if (!isSentPreview(attachment.preview)) {
+          revokePreview(attachment.preview);
+        }
       }
       store.set(() => []);
     },

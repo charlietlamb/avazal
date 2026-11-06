@@ -147,6 +147,22 @@ describe("outbox", () => {
     ]);
   });
 
+  test("a file send still sending hides once its synced copy arrives", () => {
+    const file = {
+      fileId: ExternalId.make("F0SHOT"),
+      name: "shot.png",
+      mimeType: "image/png",
+      size: 10,
+    };
+    const sending = entry("look", { files: [file] });
+    const text = entry("look");
+    const copy = {
+      ...pendingMessage(sending, me),
+      id: ExternalId.make("1729500000.000400"),
+    };
+    expect(unlanded([sending, text], [copy], me)).toEqual([text]);
+  });
+
   test("an older or someone else's message with the same text is not the copy", () => {
     const unsure = entry("ok", { status: { _tag: "Unconfirmed" } });
     const copy = {

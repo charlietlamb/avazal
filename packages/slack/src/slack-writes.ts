@@ -34,8 +34,8 @@ import { REQUEST_TIMEOUT, type SessionCall } from "./wire";
 
 const decodeSent = Schema.decodeUnknownOption(SlackMessage);
 
-const SHARE_LOOKUPS = 6;
-const SHARE_DELAY = "400 millis";
+const SHARE_LOOKUPS = 24;
+const SHARE_DELAY = "100 millis";
 
 export interface WriteDeps {
   readonly call: SessionCall<ChatWriteError>;
@@ -124,7 +124,10 @@ export const makeWrites = (
           while: (error) => error._tag === "Transient",
         })
       );
-      const files = [located.file, ...(yield* Effect.forEach(rest, info))];
+      const files = [
+        located.file,
+        ...(yield* Effect.forEach(rest, info, { concurrency: "unbounded" })),
+      ];
       const { ts } = located;
       const message = localMessage({
         ts,
