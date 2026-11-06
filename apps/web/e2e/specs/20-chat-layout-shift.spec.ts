@@ -9,6 +9,7 @@ import {
   openChat,
   prepareChat,
   sidebarLink,
+  threadPane,
 } from "../chat";
 import {
   expectNoShift,
@@ -24,6 +25,9 @@ const PENDING_PNG = readFileSync(
   new URL("../fixtures/remote.png", import.meta.url)
 );
 const PRIYA_DM = /^P Priya Raman/;
+const ONE_REPLY = /\b1 reply\b/;
+const SEND_DELAY_MS = 1500;
+const OPEN_IMAGE = /^Open lightbox-/;
 const CLOCK_TIME = /\d{1,2}:\d{2} [AP]M$/;
 const VIEWS: readonly string[] = [
   "/chat",
@@ -196,6 +200,125 @@ test("a pending image shows at once and lands without moving", async ({
     `sending an image shifted layout:\n${shiftReport(shifts)}`
   ).toBe(0);
 });
+
+const slowSends = (page: Page) =>
+  page.route(
+    (url) => url.pathname.endsWith("/messages"),
+    async (route) => {
+      if (route.request().method() === "POST") {
+        await new Promise((resolve) => setTimeout(resolve, SEND_DELAY_MS));
+      }
+      await route.fallback();
+    }
+  );
+
+const sendAndLand = async (page: Page, box: Locator, text: string) => {
+  await box.click();
+  await page.keyboard.insertText(text);
+  await box.press("Enter");
+  await expect(message(page, text)).toBeVisible();
+  await expect(page.locator("[data-outbox]")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+};
+
+test("a first reply shows its summary under the root at once", async ({
+  page,
+}) => {
+  await openChat(page);
+  await sidebarLink(page, "eng").click();
+  const box = composer(page, "Message #eng");
+  const root = `Summary root ${Date.now()}`;
+  const below = `Summary below ${Date.now()}`;
+  await sendAndLand(page, box, root);
+  await sendAndLand(page, box, below);
+  const rootRow = page.getByRole("article").filter({ hasText: root }).first();
+  await rootRow.hover();
+  await rootRow.getByRole("link", { name: "Reply to thread" }).click();
+  const reply = composer(page, "Reply…");
+  await expect(reply).toBeVisible();
+  await slowSends(page);
+  await settle(page);
+  await takeShifts(page);
+  await reply.click();
+  await page.keyboard.insertText(`Summary reply ${Date.now()}`);
+  await reply.press("Enter");
+  const summary = rootRow.getByRole("link", { name: ONE_REPLY });
+  await expect(summary).toBeVisible();
+  await expect(threadPane(page).locator("[data-outbox]")).toHaveCount(1);
+  const pending = await message(page, below).boundingBox();
+  await expect(threadPane(page).locator("[data-outbox]")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await settle(page);
+  await expect(summary).toBeVisible();
+  expect(
+    await message(page, below).boundingBox(),
+    "the next message stays put when the reply lands"
+  ).toEqual(pending);
+  const shifts = await takeShifts(page);
+  expect(
+    layoutScore(shifts),
+    `a first reply shifted the channel:\n${shiftReport(shifts)}`
+  ).toBe(0);
+});
+
+const watchLightbox = (page: Page) =>
+  page.evaluate(() => {
+    const frames: boolean[] = [];
+    (window as { __lightbox?: boolean[] }).__lightbox = frames;
+    const tick = () => {
+      frames.push(document.querySelector("[data-lightbox]") !== null);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+for (const count of [1, 2]) {
+  test(`a lightbox opened on ${count} pending image${count === 1 ? "" : "s"} stays open when the send lands`, async ({
+    page,
+  }) => {
+    await openChat(page);
+    await sidebarLink(page, "eng").click();
+    const box = composer(page, "Message #eng");
+    await page.locator("input[type=file]").setInputFiles(
+      Array.from({ length: count }, (_, index) => ({
+        name: `lightbox-${index}.png`,
+        mimeType: "image/png",
+        buffer: PENDING_PNG,
+      }))
+    );
+    await expect(page.locator("[data-ready]")).toBeVisible({
+      timeout: 20_000,
+    });
+    const text = `Lightbox ${count} ${Date.now()}`;
+    await box.click();
+    await page.keyboard.insertText(text);
+    await slowSends(page);
+    await box.press("Enter");
+    const pending = page.locator("[data-outbox]").filter({ hasText: text });
+    await pending.getByRole("button", { name: OPEN_IMAGE }).last().focus();
+    await page.keyboard.press("Enter");
+    const lightbox = page.locator("[data-lightbox]");
+    await expect(lightbox).toBeVisible();
+    await watchLightbox(page);
+    await expect(page.locator("[data-outbox]")).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    await settle(page);
+    const frames = await page.evaluate(
+      () => (window as { __lightbox?: boolean[] }).__lightbox ?? []
+    );
+    expect(frames.length).toBeGreaterThan(0);
+    expect(frames.every(Boolean), "the lightbox never closed").toBe(true);
+    await expect(lightbox).toBeVisible();
+    if (count > 1) {
+      await expect(lightbox).toContainText(`${count} of ${count}`);
+    }
+    await page.keyboard.press("Escape");
+    await expect(lightbox).toHaveCount(0);
+  });
+}
 
 test("first load of a channel does not shift", async ({ page }) => {
   await openChat(page);

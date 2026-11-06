@@ -1,0 +1,123 @@
+import { describe, expect, test } from "bun:test";
+import {
+  ChatWorkspaceId,
+  ConversationId,
+  ExternalId,
+} from "@avazal/schema/chat-ids";
+import type { ChatMessage } from "@avazal/schema/chat-message";
+import type { MessagePage } from "@avazal/schema/chat-read-api";
+import { textSection } from "@avazal/schema/chat-rich-text";
+import { blankMessage } from "@/chat/blank-message";
+import { type OutboxEntry, pendingId } from "@/chat/composer/outbox";
+import {
+  withLandedReply,
+  withPendingReplies,
+} from "@/chat/composer/thread-summary";
+
+const conversationId = ConversationId.make("chcv_summary");
+const rootId = ExternalId.make("1762336800.000100");
+const me = ExternalId.make("U0ME");
+const them = ExternalId.make("U0THEM");
+const at = new Date("2026-11-05T10:00:00Z");
+const later = new Date("2026-11-05T10:01:00Z");
+
+type Thread = ChatMessage["thread"];
+
+const root = (thread: Thread = null): ChatMessage => ({
+  ...blankMessage({
+    conversationId,
+    id: rootId,
+    sentAt: at,
+    author: { _tag: "Member", memberId: them },
+    content: textSection("root"),
+  }),
+  thread,
+});
+
+const thread = (fields: Partial<NonNullable<Thread>> = {}): Thread => ({
+  rootId,
+  replyCount: 1,
+  replyMemberIds: [them],
+  latestReplyAt: at,
+  broadcast: false,
+  locked: false,
+  following: true,
+  rootPreview: null,
+  ...fields,
+});
+
+const reply = (id: string, fields: Partial<OutboxEntry> = {}): OutboxEntry => ({
+  id: pendingId(id),
+  conversationId,
+  workspaceId: ChatWorkspaceId.make("chws_summary"),
+  threadRootId: rootId,
+  broadcast: false,
+  content: textSection(id),
+  files: [],
+  createdAt: later,
+  status: { _tag: "Sending" },
+  ...fields,
+});
+
+describe("withPendingReplies", () => {
+  test("a first reply in flight gives the root a one-reply summary", () => {
+    expect(withPendingReplies(root(), [reply("a")], me)).toEqual({
+      rootId,
+      replyCount: 1,
+      replyMemberIds: [me],
+      latestReplyAt: later,
+      broadcast: false,
+      locked: false,
+      following: true,
+      rootPreview: null,
+    });
+  });
+
+  test("replies in flight add to the synced count and faces once", () => {
+    const summary = withPendingReplies(
+      root(thread()),
+      [reply("a"), reply("b"), reply("c", { threadRootId: null })],
+      me
+    );
+    expect(summary?.replyCount).toBe(3);
+    expect(summary?.replyMemberIds).toEqual([them, me]);
+  });
+
+  test("failed replies and replies the root already counts add nothing", () => {
+    const synced = thread({ latestReplyAt: later });
+    expect(
+      withPendingReplies(
+        root(synced),
+        [reply("a"), reply("b", { status: { _tag: "Failed", reason: "x" } })],
+        me
+      )
+    ).toBe(synced);
+    expect(withPendingReplies(root(), [], me)).toBeNull();
+  });
+});
+
+describe("withLandedReply", () => {
+  const landed = blankMessage({
+    conversationId,
+    id: ExternalId.make("1762336860.000200"),
+    sentAt: later,
+    author: { _tag: "Member", memberId: me },
+    content: textSection("a"),
+  });
+
+  test("a landed reply counts on its root until the sync does", () => {
+    const page = { messages: [root()] } as unknown as MessagePage;
+    const next = withLandedReply(page, rootId, landed);
+    expect(next.messages[0]?.thread).toMatchObject({
+      replyCount: 1,
+      replyMemberIds: [me],
+      latestReplyAt: later,
+    });
+    expect(withLandedReply(next, rootId, landed)).toBe(next);
+  });
+
+  test("a root missing from the page leaves the page alone", () => {
+    const page = { messages: [] } as unknown as MessagePage;
+    expect(withLandedReply(page, rootId, landed)).toBe(page);
+  });
+});

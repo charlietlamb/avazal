@@ -7,21 +7,26 @@ import {
   withReply,
   withStreamMessage,
 } from "@/chat/composer/outbox";
+import { withLandedReply } from "@/chat/composer/thread-summary";
 
 const land = (
   queryClient: QueryClient,
   entry: OutboxEntry,
   message: ChatMessage
 ) => {
-  if (entry.threadRootId === null || entry.broadcast) {
-    queryClient.setQueryData(
-      messagesQuery(entry.workspaceId, entry.conversationId).queryKey,
-      (page) => (page === undefined ? page : withStreamMessage(page, message))
+  const { threadRootId } = entry;
+  const stream = messagesQuery(entry.workspaceId, entry.conversationId);
+  if (threadRootId === null || entry.broadcast) {
+    queryClient.setQueryData(stream.queryKey, (page) =>
+      page === undefined ? page : withStreamMessage(page, message)
     );
   }
-  if (entry.threadRootId !== null) {
+  if (threadRootId !== null) {
+    queryClient.setQueryData(stream.queryKey, (page) =>
+      page === undefined ? page : withLandedReply(page, threadRootId, message)
+    );
     queryClient.setQueryData(
-      repliesQuery(entry.workspaceId, entry.conversationId, entry.threadRootId)
+      repliesQuery(entry.workspaceId, entry.conversationId, threadRootId)
         .queryKey,
       (page) => (page === undefined ? page : withReply(page, message))
     );
