@@ -63,10 +63,10 @@ const SETTLES: ReadonlySet<MediaEvent> = new Set([
   "emptied",
 ]);
 
-const bufferedEnd = (video: HTMLVideoElement) => {
-  const ranges = video.buffered;
+const bufferedEnd = (element: HTMLMediaElement) => {
+  const ranges = element.buffered;
   for (let index = ranges.length - 1; index >= 0; index--) {
-    if (ranges.start(index) <= video.currentTime + 0.5) {
+    if (ranges.start(index) <= element.currentTime + 0.5) {
       return ranges.end(index);
     }
   }
@@ -76,47 +76,47 @@ const bufferedEnd = (video: HTMLVideoElement) => {
 const finite = (value: number) => (Number.isFinite(value) ? value : 0);
 
 const read = (
-  video: HTMLVideoElement,
+  element: HTMLMediaElement,
   previous: MediaSnapshot,
   event: MediaEvent | null
 ): MediaSnapshot => {
   const waitsNow = event !== null && WAITS.has(event);
   const settlesNow = event !== null && SETTLES.has(event);
   const waiting = waitsNow
-    ? !video.paused && video.readyState < 3
+    ? !element.paused && element.readyState < 3
     : previous.waiting && !settlesNow;
   return {
-    bufferedEnd: bufferedEnd(video),
-    currentTime: finite(video.currentTime),
-    duration: finite(video.duration),
-    ended: video.ended,
-    errorCode: video.error?.code ?? null,
-    muted: video.muted,
-    paused: video.paused,
-    rate: video.playbackRate,
-    seeking: video.seeking,
+    bufferedEnd: bufferedEnd(element),
+    currentTime: finite(element.currentTime),
+    duration: finite(element.duration),
+    ended: element.ended,
+    errorCode: element.error?.code ?? null,
+    muted: element.muted,
+    paused: element.paused,
+    rate: element.playbackRate,
+    seeking: element.seeking,
     started:
       event === "emptied"
         ? false
-        : previous.started || event === "playing" || video.currentTime > 0,
-    volume: video.volume,
-    waiting: waiting && !video.paused,
+        : previous.started || event === "playing" || element.currentTime > 0,
+    volume: element.volume,
+    waiting: waiting && !element.paused,
   };
 };
 
 export interface MediaStore {
-  readonly attach: (video: HTMLVideoElement | null) => void;
+  readonly attach: (element: HTMLMediaElement | null) => void;
+  readonly element: () => HTMLMediaElement | null;
   readonly get: () => MediaSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
-  readonly video: () => HTMLVideoElement | null;
 }
 
 export const createMediaStore = (): MediaStore => {
-  let video: HTMLVideoElement | null = null;
+  let element: HTMLMediaElement | null = null;
   let snapshot = IDLE_MEDIA;
   const listeners = new Set<() => void>();
   const update = (event: MediaEvent | null) => {
-    snapshot = video === null ? IDLE_MEDIA : read(video, snapshot, event);
+    snapshot = element === null ? IDLE_MEDIA : read(element, snapshot, event);
     for (const listener of listeners) {
       listener();
     }
@@ -125,11 +125,11 @@ export const createMediaStore = (): MediaStore => {
   return {
     attach: (next) => {
       for (const [name, handler] of handlers) {
-        video?.removeEventListener(name, handler);
+        element?.removeEventListener(name, handler);
       }
-      video = next;
+      element = next;
       for (const [name, handler] of handlers) {
-        video?.addEventListener(name, handler);
+        element?.addEventListener(name, handler);
       }
       update(null);
     },
@@ -138,6 +138,6 @@ export const createMediaStore = (): MediaStore => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    video: () => video,
+    element: () => element,
   };
 };

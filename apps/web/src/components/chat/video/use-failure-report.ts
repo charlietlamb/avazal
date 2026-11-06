@@ -26,7 +26,7 @@ export function useFailureReport(
   useEffect(() => {
     let reported = false;
     const check = () => {
-      const video = store.video();
+      const video = store.element();
       const errorCode = video?.error?.code ?? null;
       if (errorCode === null || reported) {
         return;

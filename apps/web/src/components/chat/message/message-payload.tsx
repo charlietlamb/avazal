@@ -4,6 +4,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { coversText } from "@/chat/app-content/app-content";
 import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/chat-directory";
+import { isAudioFile } from "@/chat/file-kinds";
 import { shownAttachments } from "@/chat/link-unfurls";
 import {
   sharedFileIds,
@@ -11,6 +12,7 @@ import {
   sharedMessageUrl,
 } from "@/chat/shared-message-content";
 import { taskPreviewsOf } from "@/chat/task-preview";
+import { AudioFiles } from "@/components/chat/audio/audio-files";
 import { ChatAttachment } from "@/components/chat/chat-attachment";
 import { useChatDirectory } from "@/components/chat/chat-context";
 import { FileChips } from "@/components/chat/file-chips";
@@ -42,7 +44,7 @@ const isSnippetFile = (file: ChatFile) =>
   !isMediaFile(file) && file.mode === "snippet";
 
 const isChipFile = (file: ChatFile) =>
-  !(isMediaFile(file) || isSnippetFile(file));
+  !(isMediaFile(file) || isSnippetFile(file) || isAudioFile(file));
 
 const showsContent = (message: ChatMessage) =>
   sharedMessageContent(message).blocks.length > 0 &&
@@ -122,6 +124,7 @@ export function MessagePayload({
         <LinkScreenshots attachments={attachments} content={content} />
       ) : null}
       <MessageMedia message={own} />
+      <AudioFiles files={own.files.filter(isAudioFile)} message={message} />
       {own.files.filter(isSnippetFile).map((file) => (
         <SnippetFile file={file} key={file.id} />
       ))}

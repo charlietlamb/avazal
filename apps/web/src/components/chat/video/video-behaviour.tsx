@@ -1,3 +1,4 @@
+import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
 import type { VideoFailure } from "@/chat/video-failure";
 import { useFailureReport } from "@/components/chat/video/use-failure-report";
 import { useOnePlaying } from "@/components/chat/video/use-one-playing";
@@ -14,8 +15,9 @@ export function VideoBehaviour({
   readonly resumeAt: number;
   readonly src: string;
 }) {
+  const { actions, meta } = useVideoPlayer();
   useRememberedPreferences();
-  useOnePlaying();
+  useOnePlaying(meta.store, actions.pause);
   usePauseOffscreen();
   useResumeAt(resumeAt);
   useFailureReport(src, onFailure);

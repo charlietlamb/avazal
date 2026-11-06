@@ -1,21 +1,20 @@
-import { useVideoPlayer } from "@avazal/ui/lib/video-player-context";
+import type { MediaStore } from "@avazal/ui/lib/media-store";
 import { useEffect } from "react";
 import { claimPlayback, releasePlayback } from "@/chat/video-session";
 
-export function useOnePlaying() {
-  const { actions, meta } = useVideoPlayer();
+export function useOnePlaying(store: MediaStore, pause: () => void) {
   useEffect(() => {
-    const id = Symbol("video");
-    const stop = meta.store.subscribe(() => {
-      if (meta.store.get().paused) {
+    const id = Symbol("media");
+    const stop = store.subscribe(() => {
+      if (store.get().paused) {
         releasePlayback(id);
       } else {
-        claimPlayback(id, actions.pause);
+        claimPlayback(id, pause);
       }
     });
     return () => {
       stop();
       releasePlayback(id);
     };
-  }, [actions.pause, meta.store]);
+  }, [pause, store]);
 }
