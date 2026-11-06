@@ -12,6 +12,12 @@ export const SYNCING_STATUSES = [
   "Degraded",
 ] as const satisfies readonly StatusTag[];
 
+export const BACKFILLING_STATUSES = [
+  "Connecting",
+  "Backfilling",
+  "Degraded",
+] as const satisfies readonly StatusTag[];
+
 export const INACTIVE_STATUSES = [
   "ReauthRequired",
   "Disconnected",

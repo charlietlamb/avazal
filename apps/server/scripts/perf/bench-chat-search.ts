@@ -208,7 +208,6 @@ const seed = Effect.gen(function* () {
     authAccountId: null,
     memberExternalId: ME,
     scope: null,
-    status: "active",
   });
   const store = yield* ChatStore;
   yield* store.apply(

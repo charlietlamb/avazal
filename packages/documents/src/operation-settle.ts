@@ -6,7 +6,7 @@ import {
   fileNode,
 } from "@avazal/db/schema";
 import { and, eq, gt } from "drizzle-orm";
-import { activeStates } from "./operation-states";
+import { type SettleState, sourcesOf } from "./operation-states";
 import {
   type DocumentDatabase,
   type DocumentTransaction,
@@ -61,7 +61,7 @@ export const settleOperation = (
   op: OperationRow,
   revision: RevisionInsert,
   now: Date,
-  outcome: "verified" | "conflict" = "verified",
+  outcome: SettleState = "verified",
   { rebase = true, replaced }: FinishOptions = {}
 ) =>
   db.transaction(async (tx) => {
@@ -70,7 +70,7 @@ export const settleOperation = (
       .select()
       .from(documentSyncOperation)
       .where(matching(op));
-    if (!(current && activeStates.includes(current.state))) {
+    if (!(current && sourcesOf(outcome).includes(current.state))) {
       return;
     }
     const node = await requireNode(tx, op.organizationId, op.documentId);

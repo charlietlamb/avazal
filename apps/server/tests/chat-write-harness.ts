@@ -217,7 +217,6 @@ export const teammate = (
       authAccountId: null,
       memberExternalId: id(memberId),
       scope: null,
-      status: "active",
     });
     const at = new Date(yield* Clock.currentTimeMillis);
     yield* (yield* ChatStore).apply(

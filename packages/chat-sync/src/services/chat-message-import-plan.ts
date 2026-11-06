@@ -18,18 +18,6 @@ const forwardMark = (item: BackfillPlanItem) =>
     )
   );
 
-const backfillOf = (item: BackfillPlanItem) => {
-  if (item.completed) {
-    return "complete" as const;
-  }
-  if (item.claimed) {
-    return "claimed" as const;
-  }
-  return Option.isSome(item.progressAt)
-    ? ("partial" as const)
-    : ("fresh" as const);
-};
-
 export class ChatMessageImportPlan extends Context.Tag(
   "@avazal/chat-sync/ChatMessageImportPlan"
 )<
@@ -64,7 +52,7 @@ export const ChatMessageImportPlanLive = Layer.effect(
         conversations: items.map((item) => ({
           conversationId: item.conversation.externalId,
           direct: item.direct,
-          backfill: backfillOf(item),
+          backfill: item.phase,
           before: Option.getOrNull(item.before),
           latest: Option.getOrNull(forwardMark(item)),
         })),

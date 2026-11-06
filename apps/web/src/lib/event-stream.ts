@@ -38,10 +38,14 @@ export const connectEventStream = <Timer>({
 }: EventStreamOptions<Timer>) => {
   let attempt = 0;
   let timer: Timer | undefined;
+  let disposed = false;
   let source: EventStreamSource;
 
   const open = () => {
     timer = undefined;
+    if (disposed) {
+      return;
+    }
     source = create();
     source.onopen = () => {
       attempt = 0;
@@ -52,7 +56,7 @@ export const connectEventStream = <Timer>({
       source.addEventListener(type, (event) => listener(event.data));
     }
     source.onerror = () => {
-      if (source.readyState !== CLOSED) {
+      if (disposed || source.readyState !== CLOSED) {
         return;
       }
       source.close();
@@ -63,6 +67,7 @@ export const connectEventStream = <Timer>({
 
   open();
   return () => {
+    disposed = true;
     if (timer !== undefined) {
       clearTimer(timer);
     }

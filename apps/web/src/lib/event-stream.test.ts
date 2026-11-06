@@ -139,4 +139,13 @@ describe("connectEventStream", () => {
     expect(timers.map((timer) => timer.cleared)).toEqual([true]);
     expect(sources.map((source) => source.closed)).toEqual([true]);
   });
+
+  test("a closed stream never reconnects, even if an error arrives late", () => {
+    const { close, fail, sources, timers } = harness();
+    close();
+    fail(CLOSED);
+
+    expect(timers).toHaveLength(0);
+    expect(sources).toHaveLength(1);
+  });
 });

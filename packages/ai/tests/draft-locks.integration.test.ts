@@ -53,6 +53,15 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)(
             return yield* Effect.die("expected a Ready draft");
           }
           const store = yield* DraftStore;
+          const staleStatus = {
+            _tag: "Stale" as const,
+            draft: draft.status.draft,
+            before: {
+              messageId: draft.messageId,
+              from: "Maya",
+              at: new Date(),
+            },
+          };
           const outboxId = OutboxId.make("mout_locks");
           yield* insertOutbox(seeded, outboxId);
 
@@ -73,9 +82,8 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)(
                 [
                   store.writeStatus({
                     draft,
-                    from: ["Ready"],
                     now,
-                    status: draft.status,
+                    status: staleStatus,
                   }),
                   store.releaseOutbox({
                     accountId: draft.accountId,
@@ -86,7 +94,12 @@ it.live(pipelineHarness(ReadyMessagesNoop), 90_000)(
                 ],
                 { concurrency: "unbounded" }
               );
-              return attached && written;
+              const kept = yield* store.writeStatus({
+                draft,
+                now,
+                status: draft.status,
+              });
+              return attached && written && kept;
             })
           );
 

@@ -9,6 +9,7 @@ import {
 } from "@avazal/db/schema";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { ChatChangeOf } from "../domain/changes";
+import { workspaceSourcesOf } from "../domain/status-moves";
 import type { ApplyContext } from "./apply-context";
 import { notifyPresence } from "./presence";
 import {
@@ -233,7 +234,12 @@ export const revokeWorkspace = async (
       statusReason: change.reason,
       updatedAt: context.now,
     })
-    .where(eq(chatWorkspace.id, context.workspaceId));
+    .where(
+      and(
+        eq(chatWorkspace.id, context.workspaceId),
+        inArray(chatWorkspace.status, workspaceSourcesOf("disconnected"))
+      )
+    );
   context.emit({ _tag: "workspace.changed", status: "disconnected" });
 };
 

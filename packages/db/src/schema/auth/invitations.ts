@@ -1,7 +1,14 @@
 import { index, pgTable, text } from "drizzle-orm/pg-core";
-import { instant } from "../columns";
+import { instant, oneOf } from "../columns";
 import { organization } from "./organizations";
 import { user } from "./users";
+
+export const INVITATION_STATUSES = [
+  "pending",
+  "accepted",
+  "rejected",
+  "canceled",
+] as const;
 
 export const invitation = pgTable(
   "invitation",
@@ -22,5 +29,6 @@ export const invitation = pgTable(
   (table) => [
     index("invitation_email_idx").on(table.email),
     index("invitation_organization_id_idx").on(table.organizationId),
+    oneOf("invitation_status_check", table.status, INVITATION_STATUSES),
   ]
 );

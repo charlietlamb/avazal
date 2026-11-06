@@ -76,7 +76,6 @@ export const seedChatFor = (owner: Session, mode: ChatSeedMode) =>
       authAccountId: null,
       memberExternalId: BOARD_ME,
       scope: null,
-      status: "active",
     });
     if (mode === "empty") {
       return { owner, workspaceId, changes: 0 };

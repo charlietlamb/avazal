@@ -1,10 +1,6 @@
 import { documentDraft, documentSyncOperation } from "@avazal/db/schema";
 import type { DocumentBodyWrite } from "@avazal/schema/document-sync";
-import {
-  DocumentConflict,
-  DocumentNotFound,
-  type DocumentOperationState,
-} from "@avazal/schema/documents";
+import { DocumentConflict, DocumentNotFound } from "@avazal/schema/documents";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { idempotencyDigest } from "./operation-idempotency";
 import { unknownRetryAt } from "./operation-retry";
@@ -16,8 +12,10 @@ import {
 } from "./operation-settle";
 import {
   activeStates,
+  type MarkState,
   PUBLISH_LEASE_MS,
-  resumableStates,
+  type SettleState,
+  sourcesOf,
 } from "./operation-states";
 import {
   type DocumentDatabase,
@@ -150,11 +148,16 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           leaseUntil: new Date(now.getTime() + PUBLISH_LEASE_MS),
           updatedAt: now,
         })
-        .where(and(matching(op), eq(documentSyncOperation.state, "queued")))
+        .where(
+          and(
+            matching(op),
+            inArray(documentSyncOperation.state, sourcesOf("applying"))
+          )
+        )
         .returning();
       return claimed ?? null;
     }),
-  mark: (op: OperationRow, state: DocumentOperationState, now: Date) =>
+  mark: (op: OperationRow, state: MarkState, now: Date) =>
     db
       .update(documentSyncOperation)
       .set({
@@ -168,7 +171,10 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
         retryAt: state === "unknown" ? unknownRetryAt(op.attempts, now) : null,
       })
       .where(
-        and(matching(op), inArray(documentSyncOperation.state, resumableStates))
+        and(
+          matching(op),
+          inArray(documentSyncOperation.state, sourcesOf(state))
+        )
       ),
   plan: (op: OperationRow, planKey: string, now: Date) =>
     db
@@ -188,7 +194,7 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
     op: OperationRow,
     revision: RevisionInsert,
     now: Date,
-    outcome: "verified" | "conflict" = "verified",
+    outcome: SettleState = "verified",
     options: FinishOptions = {}
   ) => settleOperation(db, op, revision, now, outcome, options),
   due: (now: Date) => dueOperations(db, now),

@@ -1,8 +1,10 @@
 import { mailOutbox } from "@avazal/db/schema";
 import { type MailEvent, toMailAccountId } from "@avazal/schema/mail-events";
-import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
+import type { OutboxStatus } from "@avazal/schema/outbox";
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Effect, Option } from "effect";
+import { outboxSourcesOf } from "../domain/outbox-moves";
 import { appendEvents, type Tx } from "./events";
 import type { Lease, OutboxRepositoryShape } from "./outbox";
 import {
@@ -39,11 +41,7 @@ const recordUpdates = async (tx: Tx, rows: readonly OutboxRow[], now: Date) => {
 };
 
 const held = (lease: Lease) =>
-  and(
-    eq(mailOutbox.id, lease.id),
-    eq(mailOutbox.status, "sending"),
-    eq(mailOutbox.claimedAt, lease.claimedAt)
-  );
+  and(eq(mailOutbox.id, lease.id), eq(mailOutbox.claimedAt, lease.claimedAt));
 
 export const makeOutboxTransitions = Effect.gen(function* () {
   const { db, first, query, sealed } = yield* makeOutboxReader;
@@ -63,6 +61,20 @@ export const makeOutboxTransitions = Effect.gen(function* () {
           .returning();
         return recordUpdates(tx, updated, now);
       })
+    );
+
+  const move = (
+    name: string,
+    to: OutboxStatus,
+    where: SQL | undefined,
+    set: PgUpdateSetSource<typeof mailOutbox>,
+    now: Date
+  ) =>
+    transition(
+      name,
+      and(inArray(mailOutbox.status, outboxSourcesOf(to)), where),
+      { ...set, status: to },
+      now
     );
 
   return {
@@ -111,25 +123,22 @@ export const makeOutboxTransitions = Effect.gen(function* () {
           Effect.annotateLogs({ outboxId: entry.id })
         ),
     claim: (id, now, leaseExpiredBefore) =>
-      transition(
+      move(
         "claim",
+        "sending",
         and(eq(mailOutbox.id, id), claimable(now, leaseExpiredBefore)),
         {
-          status: "sending",
           attempts: sql`${mailOutbox.attempts} + 1`,
           claimedAt: now,
         },
         now
       ).pipe(Effect.annotateLogs({ outboxId: id })),
     cancel: (owner, id, now) =>
-      transition(
+      move(
         "cancel",
-        and(
-          eq(mailOutbox.id, id),
-          ownedBy(owner),
-          eq(mailOutbox.status, "scheduled")
-        ),
-        { status: "cancelled" },
+        "cancelled",
+        and(eq(mailOutbox.id, id), ownedBy(owner)),
+        {},
         now
       ).pipe(Effect.annotateLogs({ outboxId: id })),
     reschedule: (owner, id, sendAt, now) =>
@@ -144,11 +153,11 @@ export const makeOutboxTransitions = Effect.gen(function* () {
         now
       ).pipe(Effect.annotateLogs({ outboxId: id })),
     finish: (lease, sent, now) =>
-      transition(
+      move(
         "finish",
+        "sent",
         held(lease),
         {
-          status: "sent",
           claimedAt: null,
           providerMessageId: sent.providerMessageId,
           providerThreadId: sent.providerThreadId,
@@ -162,11 +171,11 @@ export const makeOutboxTransitions = Effect.gen(function* () {
         ])
         .pipe(
           Effect.flatMap(([row]) =>
-            transition(
+            move(
               "fail",
+              "failed",
               held(lease),
               {
-                status: "failed",
                 claimedAt: null,
                 lastError: row?.lastError,
               },
@@ -176,10 +185,11 @@ export const makeOutboxTransitions = Effect.gen(function* () {
           Effect.annotateLogs({ outboxId: lease.id })
         ),
     release: (lease, sendAt, now) =>
-      transition(
+      move(
         "release",
+        "scheduled",
         held(lease),
-        { status: "scheduled", claimedAt: null, sendAt },
+        { claimedAt: null, sendAt },
         now
       ).pipe(Effect.annotateLogs({ outboxId: lease.id })),
     markSettled: (id, now) =>

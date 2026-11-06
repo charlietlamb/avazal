@@ -5,16 +5,15 @@ import {
   toMailAccountId,
 } from "@avazal/schema/mail-events";
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
-import { SYNCING_STATUSES } from "../domain/account";
+import { BACKFILLING_STATUSES, SYNCING_STATUSES } from "../domain/account";
 import { SyncCursor } from "../domain/cursor";
 import { statusOf } from "./events";
 import type { MailStoreShape } from "./mail-store";
 
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
 export const encodeCursor = Schema.encodeSync(SyncCursor);
-
-const BACKFILLING_STATUSES = ["Connecting", "Backfilling", "Degraded"] as const;
 
 export const laterCursor = (stored: unknown, next: SyncCursor) => {
   if (stored === null || stored === undefined) {
@@ -41,7 +40,7 @@ export const makeSyncState = Effect.gen(function* () {
 
   const updateState = (
     accountId: MailAccountId,
-    values: Partial<typeof googleSyncState.$inferInsert>,
+    values: PgUpdateSetSource<typeof googleSyncState>,
     name: string
   ) =>
     Effect.promise(() =>
@@ -98,7 +97,11 @@ export const makeSyncState = Effect.gen(function* () {
         accountId,
         {
           backfillPageToken: progress.pageToken,
-          backfillCompletedAt: progress.completed ? now : null,
+          ...(progress.completed
+            ? {
+                backfillCompletedAt: sql`coalesce(${googleSyncState.backfillCompletedAt}, ${now})`,
+              }
+            : {}),
           backfillProgressAt: now,
           updatedAt: now,
         },

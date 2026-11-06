@@ -3,16 +3,13 @@ import {
   DocumentSnapshot,
   DocumentSourceStep,
 } from "@avazal/schema/document-sync";
-import {
-  DocumentId,
-  type DocumentOperationState,
-  DocumentStorageFailed,
-} from "@avazal/schema/documents";
+import { DocumentId, DocumentStorageFailed } from "@avazal/schema/documents";
 import type { Member } from "@avazal/schema/principal";
 import { DateTime, Effect, Schema } from "effect";
 import { documentContent } from "./document-content";
 import { DocumentProviders, DocumentWriteRejected } from "./document-providers";
 import { makeOperationRepository } from "./operation-repository";
+import type { MarkState, SettleState } from "./operation-states";
 import {
   DocumentContentStore,
   planObjectKey,
@@ -38,7 +35,7 @@ export const publishExecution = Effect.gen(function* () {
   const { prepare, revisionMarkdown } = yield* documentContent;
   const repo = makeDocumentRepository(db);
   const ops = makeOperationRepository(db);
-  const mark = (op: OperationRow, state: DocumentOperationState) =>
+  const mark = (op: OperationRow, state: MarkState) =>
     Effect.flatMap(DateTime.nowAsDate, (time) =>
       databaseCall(() => ops.mark(op, state, time))
     );
@@ -46,7 +43,7 @@ export const publishExecution = Effect.gen(function* () {
     actor: Member,
     op: OperationRow,
     snapshot: typeof DocumentSnapshot.Type,
-    outcome: "verified" | "conflict" = "verified",
+    outcome: SettleState = "verified",
     { merged = false, alternative }: Settled = {}
   ) =>
     Effect.gen(function* () {

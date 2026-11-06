@@ -4,13 +4,10 @@ import { mailDraft } from "@avazal/db/schema";
 import { lockAccount } from "@avazal/mail/event-log";
 import { MailDrafts } from "@avazal/mail/sealed-drafts";
 import type { Attachment } from "@avazal/schema/attachment";
-import type {
-  DraftRecipients,
-  DraftStatus,
-  DraftStatusTag,
-} from "@avazal/schema/mail-ai";
+import type { DraftRecipients, DraftStatus } from "@avazal/schema/mail-ai";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect } from "effect";
+import { draftSourcesOf, openDraftStates } from "../domain/draft-moves";
 import { appendDraftEvent, type DraftRef } from "./draft-events";
 import { sealOne } from "./seal-one";
 
@@ -19,7 +16,6 @@ type Db = typeof Database.Service;
 export interface StatusWrite {
   readonly draft: DraftRef;
   readonly editedBody?: string | null;
-  readonly from: readonly DraftStatusTag[];
   readonly messageId?: string;
   readonly now: Date;
   readonly status: DraftStatus;
@@ -56,7 +52,7 @@ export const writeStatus = (
           .where(
             and(
               eq(mailDraft.id, write.draft.id),
-              inArray(mailDraft.statusTag, [...write.from])
+              inArray(mailDraft.statusTag, draftSourcesOf(write.status._tag))
             )
           )
           .returning({ id: mailDraft.id });
@@ -105,7 +101,7 @@ export const saveDraftEdit = (
         .where(
           and(
             eq(mailDraft.id, draft.id),
-            inArray(mailDraft.statusTag, ["Ready", "Stale"])
+            inArray(mailDraft.statusTag, openDraftStates)
           )
         )
         .returning({ id: mailDraft.id })

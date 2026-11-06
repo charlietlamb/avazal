@@ -47,13 +47,19 @@ interface Request {
   readonly key: string;
 }
 
+type ActionPhase =
+  | { readonly _tag: "Idle" }
+  | { readonly _tag: "Asking"; readonly request: Request }
+  | { readonly _tag: "Pending"; readonly key: string }
+  | { readonly _tag: "Failed" };
+
+const IDLE: ActionPhase = { _tag: "Idle" };
+
 function useActionState() {
   const { capabilities, ownAppId, operations, provider } = useChatDirectory();
   const target = useMessageTarget();
   const value = useMessageActions();
-  const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [asking, setAsking] = useState<Request | null>(null);
+  const [phase, setPhase] = useState<ActionPhase>(IDLE);
   const message = target?.message ?? null;
   const mode = modeOf(
     message === null || value === null,
@@ -73,35 +79,34 @@ function useActionState() {
     if (mode !== "inline" || action === null) {
       return Promise.resolve();
     }
-    setPending(key);
-    setFailed(false);
-    return value.actions
-      .runAction(message, action)
-      .then(
-        () => undefined,
-        () => setFailed(true)
-      )
-      .finally(() => setPending(null));
+    setPhase({ _tag: "Pending", key });
+    return value.actions.runAction(message, action).then(
+      () => setPhase(IDLE),
+      () => setPhase({ _tag: "Failed" })
+    );
   };
   const scope: ActionScope = {
-    failed,
+    failed: phase._tag === "Failed",
     mode,
-    pending,
+    pending: phase._tag === "Pending" ? phase.key : null,
     run: (key, action, confirm) => {
       if (confirm === null || mode !== "inline") {
         perform(key, action);
         return;
       }
-      setAsking({ key, action, confirm });
+      setPhase({ _tag: "Asking", request: { key, action, confirm } });
     },
   };
+  const asking = phase._tag === "Asking" ? phase.request : null;
   const dialog =
     asking === null ? null : (
       <ConfirmDialog
         cancelLabel={asking.confirm.deny}
         confirmLabel={asking.confirm.confirm}
         description={asking.confirm.text}
-        onClose={() => setAsking(null)}
+        onClose={() =>
+          setPhase((current) => (current._tag === "Asking" ? IDLE : current))
+        }
         onConfirm={() => perform(asking.key, asking.action)}
         open
         title={asking.confirm.title}
