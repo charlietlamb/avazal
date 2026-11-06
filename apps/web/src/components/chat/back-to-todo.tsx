@@ -37,7 +37,7 @@ export function BackToTodo({
       size="compact-md"
       variant="soft"
     >
-      <ArrowLeftIcon className="size-3.5 text-icon" />
+      <ArrowLeftIcon className="size-3.5 shrink-0 text-icon" />
       <span className="truncate">{`Back to ${back.label}`}</span>
     </Button>,
     slot
