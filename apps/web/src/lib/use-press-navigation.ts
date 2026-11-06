@@ -14,6 +14,7 @@ export function usePressNavigation() {
           : null;
       pressed = found?.link ?? null;
       if (found !== null) {
+        event.preventDefault();
         router.navigate({ href: found.href }).catch(() => undefined);
       }
     };
