@@ -33,9 +33,9 @@ export function CommandMenuResults({
   sections,
 }: CommandMenuResultsProps & { readonly className?: string }) {
   return (
-    <CommandList className={cn("max-h-105 scroll-py-1.5 p-1.5", className)}>
+    <CommandList className={cn("max-h-109 scroll-py-1.5 p-1.5", className)}>
       {sections.length === 0 ? (
-        <p className="px-2.5 pt-2.5 pb-2 text-ink-faint text-label">
+        <p className="px-2.5 pt-2.5 pb-2 text-ink-muted text-label">
           {query.trim() === ""
             ? `Nothing in ${commandMenuAppLabel(app)} yet.`
             : "No conversation or command called that."}

@@ -4,7 +4,7 @@ import { CommandShortcut } from "@avazal/ui/components/ui/command";
 export function CommandMenuEnterKey() {
   return (
     <CommandShortcut className="ml-0 hidden group-data-[selected=true]/command-item:flex">
-      <Kbd>↵</Kbd>
+      <Kbd className="text-ink-secondary">↵</Kbd>
     </CommandShortcut>
   );
 }

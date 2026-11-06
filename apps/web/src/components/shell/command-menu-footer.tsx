@@ -1,11 +1,18 @@
+import { Kbd } from "@avazal/ui/components/kbd";
+import { PALETTE_BAND } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
-const OPEN_HINTS: readonly string[] = [
-  "↑↓ to move",
-  "←→ to switch app",
-  "↵ to open",
-  "⌘↵ in new tab",
+export interface CommandMenuHint {
+  readonly keys: string;
+  readonly label: string;
+}
+
+const OPEN_HINTS: readonly CommandMenuHint[] = [
+  { keys: "↑↓", label: "Move" },
+  { keys: "←→", label: "Switch app" },
+  { keys: "↵", label: "Open" },
+  { keys: "⌘↵", label: "New tab" },
 ];
 
 export function CommandMenuFooter({
@@ -13,17 +20,21 @@ export function CommandMenuFooter({
   hints = OPEN_HINTS,
 }: {
   readonly action?: ReactNode;
-  readonly hints?: readonly string[];
+  readonly hints?: readonly CommandMenuHint[];
 }) {
   return (
     <footer
       className={cn(
-        "flex h-9 shrink-0 items-center gap-4 border-border-subtle border-t px-4 text-ink-subtle text-xs leading-4",
+        "flex h-9 shrink-0 items-center gap-4 border-t px-4 text-ink-muted text-xs leading-4",
+        PALETTE_BAND,
         action !== undefined && "h-10 pr-2"
       )}
     >
       {hints.map((hint) => (
-        <span key={hint}>{hint}</span>
+        <span className="flex items-center gap-1.5" key={hint.label}>
+          <Kbd className="text-ink-secondary">{hint.keys}</Kbd>
+          {hint.label}
+        </span>
       ))}
       {action === undefined ? null : (
         <>

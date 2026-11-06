@@ -1,4 +1,5 @@
 import { Tabs } from "@avazal/ui/components/tabs";
+import { PALETTE_TAB_ACTIVE } from "@avazal/ui/lib/popup";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 
 const COMMAND_MENU_APPS: readonly CommandMenuApp[] = [
@@ -42,6 +43,7 @@ export function CommandMenuTabs({
       {COMMAND_MENU_APPS.map((candidate) => (
         <Tabs.Tab
           active={candidate === app}
+          className={candidate === app ? PALETTE_TAB_ACTIVE : undefined}
           key={candidate}
           onClick={() => onAppChange(candidate)}
           onMouseDown={(event) => event.preventDefault()}

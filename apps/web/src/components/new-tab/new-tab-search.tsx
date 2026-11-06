@@ -5,17 +5,20 @@ import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/command-sources";
 import { COMMAND_MENU_PLACEHOLDER } from "@/components/shell/command-menu";
-import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
+import {
+  CommandMenuFooter,
+  type CommandMenuHint,
+} from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 import { CommandMenuResults } from "@/components/shell/command-menu-results";
 import { CommandMenuTabs } from "@/components/shell/command-menu-tabs";
 import { useCommandMenu } from "@/components/shell/use-command-menu";
 
-const HINTS: readonly string[] = [
-  "↑↓ to move",
-  "Tab to switch app",
-  "↵ to open",
-  "⌘↵ in new tab",
+const HINTS: readonly CommandMenuHint[] = [
+  { keys: "↑↓", label: "Move" },
+  { keys: "⇥", label: "Switch app" },
+  { keys: "↵", label: "Open" },
+  { keys: "⌘↵", label: "New tab" },
 ];
 
 export function NewTabSearch() {

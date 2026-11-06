@@ -247,9 +247,9 @@ Owner: `apps/web/src/components/shell/command-menu.tsx`, `command-menu-row.tsx`,
 
 The esc and ↵ keys are `<Kbd>`, as drawn.
 
-## R08 finish · Tile picked
+## R08 finish · Tile built
 
-Source: Paper file "Charlie 2", page "Command menu" (Compare, F1 to F3, Tile states). Dark only so far. The R08 layout, behaviour and data sources stay as they are; only surface, borders, shadow, selection and keycaps change. Charlie picked Tile on 6 November 2026; it is not in code yet.
+Source: Paper file "Charlie 2", page "Command menu" (Compare, F1 to F3, Tile states). Dark only so far. The R08 layout, behaviour and data sources stay as they are; only surface, borders, shadow, selection and keycaps change. Charlie picked Tile on 6 November 2026 and it is built; where this section differs from R08 above, this section wins.
 
 | Finish | Surface and edge | Selected row | Keycaps and tabs |
 |---|---|---|---|
@@ -271,9 +271,8 @@ All finishes move group labels, row details and footer hints from `ink-subtle` t
 
 ### Gaps
 
-- Light and the themes are not drawn for any finish; the request narrowed to dark. Draw them for Tile. Contrast above was measured from `theme.css` and `styles/themes/*`; `ink-muted` passes on `menu` in every theme.
+- Light and the themes are not drawn in Paper; the code sets them through the `palette-*` tokens. Contrast above was measured from `theme.css` and `styles/themes/*`; `ink-muted` passes on `menu` in every theme.
 - Glass needs a new translucent menu token and a check on each theme; over the dark scrim it reads close to Today.
-- The Tile band and ring use black and white alphas that have no token yet; add them, with theme values, when it is built.
 - Parked: nested actions (⌘J). Motion is unchanged: the panel still opens with no animation.
 
 ## R09 · Toasts

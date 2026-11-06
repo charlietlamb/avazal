@@ -24,10 +24,17 @@ import { BrowseChannelRow } from "@/components/chat/channels/browse-channel-row"
 import { BrowseCreateChannelButton } from "@/components/chat/channels/browse-create-channel-button";
 import { useServiceName } from "@/components/chat/chat-context";
 import { useJoinChannel } from "@/components/chat/directory/use-join-channel";
-import { CommandMenuFooter } from "@/components/shell/command-menu-footer";
+import {
+  CommandMenuFooter,
+  type CommandMenuHint,
+} from "@/components/shell/command-menu-footer";
 import { MenuSearchGlyph } from "@/components/shell/command-menu-glyphs";
 
-const HINTS: readonly string[] = ["↑↓ to move", "↵ to open", "⌘↵ to join"];
+const HINTS: readonly CommandMenuHint[] = [
+  { keys: "↑↓", label: "Move" },
+  { keys: "↵", label: "Open" },
+  { keys: "⌘↵", label: "Join" },
+];
 
 interface ChannelGroup {
   readonly channels: readonly DirectoryChannel[];

@@ -1,7 +1,11 @@
 import { Kbd } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/command";
 import { CommandDialog } from "@avazal/ui/components/ui/command-dialog";
-import { PALETTE_PANEL, SCRIM_BACKDROP } from "@avazal/ui/lib/popup";
+import {
+  PALETTE_BAND,
+  PALETTE_PANEL,
+  SCRIM_BACKDROP,
+} from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import type {
@@ -73,11 +77,13 @@ export function CommandMenu({
       >
         <CommandInput
           aria-label="Search commands"
+          className="placeholder:text-ink-muted"
           icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-faint" />}
           onValueChange={onQueryChange}
           placeholder={COMMAND_MENU_PLACEHOLDER}
-          trailing={<Kbd>esc</Kbd>}
+          trailing={<Kbd className="text-ink-secondary">esc</Kbd>}
           value={query}
+          wrapperClassName={PALETTE_BAND}
         />
         <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
         <CommandMenuResults {...menu.results} />

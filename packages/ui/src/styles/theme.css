@@ -156,6 +156,9 @@
   --color-code-number: var(--code-number);
   --color-code-comment: var(--code-comment);
   --color-scrim: var(--scrim);
+  --color-palette-band: var(--palette-band);
+  --color-palette-band-edge: var(--palette-band-edge);
+  --color-palette-selected: var(--palette-selected);
   --color-brand-key: var(--brand-key);
   --color-brand-key-foreground: var(--brand-key-foreground);
   --color-caret: var(--ink-body);
@@ -165,7 +168,13 @@
   --shadow-card: var(--card-shadow);
   --shadow-menu: var(--menu-shadow);
   --shadow-dropdown: var(--dropdown-shadow);
-  --shadow-palette: var(--palette-shadow);
+  --shadow-palette:
+    inset 0 0 0 1px var(--line-strong), inset 0 1px 0 var(--palette-highlight),
+    0 0 0 1px var(--palette-edge), var(--palette-shadow);
+  --shadow-palette-row:
+    inset 0 0 0 1px var(--line-strong),
+    inset 0 1px 0 var(--palette-row-highlight),
+    0 1px 2px var(--palette-row-drop);
   --shadow-tooltip: inset 0 0 0 0.5px var(--edge), var(--tooltip-drop);
   --shadow-toast: inset 0 0 0 0.5px var(--edge), var(--toast-drop);
   --shadow-toast-edge: inset 0 0 0 0.5px var(--edge);
@@ -618,6 +627,13 @@
     0 8px 24px rgb(15 23 42 / 12%), 0 0 0 1px rgb(15 23 42 / 4%);
   --dropdown-shadow:
     inset 0 0 0 1px rgb(15 23 42 / 8%), 0 16px 40px -12px rgb(15 23 42 / 20%);
+  --palette-band: var(--alpha-4);
+  --palette-band-edge: var(--line-strong);
+  --palette-selected: var(--menu-selected);
+  --palette-highlight: rgb(255 255 255);
+  --palette-row-highlight: rgb(255 255 255);
+  --palette-edge: rgb(15 23 42 / 4%);
+  --palette-row-drop: rgb(15 23 42 / 6%);
   --palette-shadow:
     inset 0 0 0 1px rgb(15 23 42 / 8%), 0 24px 60px -16px rgb(15 23 42 / 24%);
   --tooltip-drop: 0 8px 24px -6px rgb(15 23 42 / 16%);
@@ -765,6 +781,13 @@
   --floating-shadow: 0 8px 24px rgb(0 0 0 / 40%), 0 0 0 1px rgb(0 0 0 / 25%);
   --dropdown-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 50%);
+  --palette-band: rgb(0 0 0 / 22%);
+  --palette-band-edge: rgb(0 0 0 / 40%);
+  --palette-selected: var(--alpha-8);
+  --palette-highlight: rgb(255 255 255 / 9%);
+  --palette-row-highlight: rgb(255 255 255 / 6%);
+  --palette-edge: rgb(0 0 0 / 55%);
+  --palette-row-drop: rgb(0 0 0 / 40%);
   --palette-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 8%), 0 24px 60px -16px rgb(0 0 0 / 63%);
   --tooltip-drop: 0 8px 24px -6px rgb(0 0 0 / 50%);
