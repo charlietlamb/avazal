@@ -1,8 +1,8 @@
 export const TAB_FOCUS_RING =
-  "focus-visible:ring-2 focus-visible:ring-ink-muted focus-visible:ring-inset";
+  "focus-visible:ring-1 focus-visible:ring-ink-muted focus-visible:ring-inset";
 
 const LINK_FOCUS_RING =
-  "has-[[data-tab-link]:focus-visible]:ring-2 has-[[data-tab-link]:focus-visible]:ring-ink-muted has-[[data-tab-link]:focus-visible]:ring-inset";
+  "has-[[data-tab-link]:focus-visible]:ring-1 has-[[data-tab-link]:focus-visible]:ring-ink-muted has-[[data-tab-link]:focus-visible]:ring-inset";
 
 export const TAB = `group/tab relative flex h-7 w-48 min-w-26 shrink items-center gap-2 rounded-md bg-tab pr-2 pl-2.5 font-medium text-ink-secondary text-label leading-5 outline-none transition-surface hover:bg-tab-hover ${TAB_FOCUS_RING} ${LINK_FOCUS_RING}`;
 
