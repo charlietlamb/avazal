@@ -26,6 +26,11 @@ const legacyFilterOf = (stored: object) =>
         onSome: ({ sidebarShow }) => ({ sidebarFilter: sidebarShow }),
       });
 
+const legacySortOf = (stored: object) =>
+  !("sidebarSort" in stored) && "sort" in stored && stored.sort === "recent"
+    ? { sidebarSort: "recent" as const }
+    : {};
+
 export const resolvePreferences = (
   stored: unknown,
   patch: ChatPreferencesPatch = {}
@@ -35,6 +40,7 @@ export const resolvePreferences = (
       ...DEFAULT_CHAT_PREFERENCES,
       ...fieldsOf(stored),
       ...legacyFilterOf(fieldsOf(stored)),
+      ...legacySortOf(fieldsOf(stored)),
       ...patch,
     }),
     () => ({ ...DEFAULT_CHAT_PREFERENCES, ...patch })

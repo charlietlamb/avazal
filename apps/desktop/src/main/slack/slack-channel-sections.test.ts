@@ -131,7 +131,7 @@ describe("slack channel sections", () => {
       },
     });
     expect([pushed[0]?.prefs, pushed[0]?.activity]).toEqual([
-      { filter: "active", hideMuted: true },
+      { filter: "active", hideMuted: true, boostMentions: true },
       [{ conversationId: "C1", latestAt: "2027-01-15T08:00:05.000Z" }],
     ]);
   });
@@ -148,11 +148,101 @@ describe("slack channel sections", () => {
         filterOf(),
       ])
     ).toEqual([
-      { filter: "all", hideMuted: false },
-      { filter: "unreads", hideMuted: false },
-      { filter: "mentions", hideMuted: false },
+      { filter: "all", hideMuted: false, boostMentions: true },
+      { filter: "unreads", hideMuted: false, boostMentions: true },
+      { filter: "mentions", hideMuted: false, boostMentions: true },
       undefined,
       undefined,
+    ]);
+  });
+
+  test("a section's own filter only counts once Slack switched to per-section filters", async () => {
+    const filtersOf = async (behavior: string) =>
+      (
+        await run([wire("S1", "channels", null)], {
+          prefs: {
+            sidebar_behavior: behavior,
+            channel_sections: JSON.stringify({ S1: { sidebar: "hid" } }),
+          },
+        })
+      ).pushed[0]?.sections.map((section) => section.filter);
+    expect(
+      await Promise.all([
+        filtersOf("hide_inactive_channels"),
+        filtersOf("hide_read_channels_unless_starred"),
+      ])
+    ).toEqual([[undefined], ["unreads"]]);
+  });
+
+  test("fills Starred from stars.list and carries each section's sort, filter and collapse", async () => {
+    const { pushed } = await run(
+      [
+        wire("S1", "stars", "S2"),
+        wire("S2", "standard", "S3", {
+          name: "Projects",
+          channel_ids_page: { channel_ids: ["C2", "C3"], count: 2 },
+        }),
+        wire("S3", "channels", "S4"),
+        wire("S4", "direct_messages", null),
+      ],
+      {
+        stars: ["C1", "D1"],
+        prefs: {
+          sidebar_behavior: "hide_read_channels_unless_starred",
+          boost_mentions: false,
+          channel_sections: JSON.stringify({
+            S2: { sidebar: "all", sort: "recent" },
+            S3: { sidebar: "hid", sort: "default" },
+            S4: { sidebar: "active", sort: "priority", c: "1" },
+            gone: { sidebar: "active" },
+          }),
+        },
+      }
+    );
+    expect(pushed[0]?.prefs).toEqual({
+      filter: "unreads",
+      hideMuted: false,
+      boostMentions: false,
+    });
+    expect(
+      pushed[0]?.sections.map(
+        ({ externalId, conversationIds, sort, filter, collapsed }) => ({
+          externalId,
+          conversationIds,
+          sort,
+          filter,
+          collapsed,
+        })
+      )
+    ).toEqual([
+      {
+        externalId: "S1",
+        conversationIds: ["C1", "D1"],
+        sort: undefined,
+        filter: undefined,
+        collapsed: undefined,
+      },
+      {
+        externalId: "S2",
+        conversationIds: ["C2", "C3"],
+        sort: "recent",
+        filter: "all",
+        collapsed: undefined,
+      },
+      {
+        externalId: "S3",
+        conversationIds: [],
+        sort: "alphabetical",
+        filter: "unreads",
+        collapsed: undefined,
+      },
+      {
+        externalId: "S4",
+        conversationIds: [],
+        sort: "priority",
+        filter: "active",
+        collapsed: true,
+      },
     ]);
   });
 });

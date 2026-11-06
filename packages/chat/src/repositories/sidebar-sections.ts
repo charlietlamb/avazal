@@ -16,7 +16,10 @@ const toSectionId = Schema.decodeUnknownSync(SidebarSectionId);
 export const sidebarSectionsOf = (
   db: Db | Tx,
   sealed: typeof SealedTables.Service,
-  accountId: ChatAccountId
+  accountId: ChatAccountId,
+  settingsOf: (
+    externalId: string | null
+  ) => Pick<SidebarSection, "filter" | "sort"> = () => ({})
 ): Effect.Effect<readonly SidebarSection[]> =>
   Effect.gen(function* () {
     const rows = yield* Effect.promise(() =>
@@ -54,5 +57,6 @@ export const sidebarSectionsOf = (
       conversationIds: (members.get(row.id) ?? []).map((item) =>
         toConversationId(item.conversationId)
       ),
+      ...settingsOf(row.externalId),
     }));
   });

@@ -8,6 +8,7 @@ import {
 } from "@avazal/schema/chat-sidebar-sections";
 
 export interface SeedSection {
+  readonly collapsed: boolean;
   readonly conversationIds: readonly ConversationId[];
   readonly emoji: string | null;
   readonly externalId: string | null;
@@ -54,6 +55,7 @@ export const seedPlan = (
       }
       return {
         type: section.type,
+        collapsed: section.collapsed ?? false,
         name: section.type === "standard" ? section.name : null,
         emoji: section.emoji,
         externalId: section.externalId,
@@ -65,6 +67,7 @@ export const seedPlan = (
   ).map(
     (section): SeedSection => ({
       type: section.type,
+      collapsed: false,
       name: null,
       emoji: null,
       externalId: null,
