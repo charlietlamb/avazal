@@ -11,6 +11,7 @@ import { CUSTOM_THEMES } from "@avazal/ui/lib/theme-list";
 import type { ThemeChoice } from "@avazal/ui/lib/themes";
 import { ThemeSwatch } from "@/components/settings/appearance/theme-swatch";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
+import { SETTINGS_SELECT_TRIGGER } from "@/components/settings/option-select";
 
 const BASE_OPTIONS = [
   { label: "System", value: "system" },
@@ -70,13 +71,13 @@ export function ThemeSelect() {
     >
       <SelectTrigger
         aria-label="Theme"
-        className="h-7.5 shrink-0 justify-between rounded-control px-2.5 font-normal text-ink text-label leading-5 tracking-normal [&_svg]:size-3 [&_svg]:text-ink-faint"
+        className={SETTINGS_SELECT_TRIGGER}
         size="sm"
       >
         <ThemeSwatch theme={choice} />
         <SelectValue />
       </SelectTrigger>
-      <SelectContent align="end" className="w-52">
+      <SelectContent align="end">
         <SelectGroup>
           {BASE_OPTIONS.map((option) => (
             <ThemeItem key={option.value} onPreview={preview} {...option} />

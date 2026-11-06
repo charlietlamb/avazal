@@ -8,10 +8,12 @@ import {
 import { SelectContent } from "@avazal/ui/components/ui/select-content";
 import { cn } from "@avazal/ui/lib/utils";
 
+export const SETTINGS_SELECT_TRIGGER =
+  "h-7.5 w-56 shrink-0 justify-between rounded-control px-2.5 font-normal text-ink text-label leading-5 tracking-normal [&_svg]:size-3 [&_svg]:text-ink-faint";
+
 const LOOK = {
   outline: {
-    className:
-      "h-7.5 shrink-0 justify-between rounded-control px-2.5 font-normal text-ink text-label leading-5 tracking-normal [&_svg]:size-3 [&_svg]:text-ink-faint",
+    className: SETTINGS_SELECT_TRIGGER,
     popup: "",
     variant: "default",
   },
