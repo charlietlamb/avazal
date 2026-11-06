@@ -166,7 +166,7 @@ export function MessageStream({
         />
       )}
       <div
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+        className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={() => {
           stick.onScroll();
           line.track();

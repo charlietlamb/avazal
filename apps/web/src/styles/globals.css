@@ -107,30 +107,34 @@
   @apply skeleton-paint;
 }
 
-/* Rows the virtualizer has not rendered yet: a 32px avatar, a name bar and a text bar per 56px row, at the message row's offsets. */
+/* Rows the virtualizer has not rendered yet: a 32px avatar, a name bar and a text bar per 56px row, at the message row's offsets. A held scrollbar also paints them behind the opaque rows, so tiles Chrome has not rastered yet during a fast drag show placeholders instead of the panel. */
 @utility skeleton-rows {
-  background: var(--alpha-4);
-  mask-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Crect x='24' y='7' width='32' height='32' rx='8'/%3E%3C/svg%3E"),
+  background-image:
+    linear-gradient(
+      to bottom,
+      transparent 7px,
+      var(--alpha-4) 7px 39px,
+      transparent 39px
+    ),
     linear-gradient(
       to bottom,
       transparent 11px,
-      #000 11px 21px,
+      var(--alpha-4) 11px 21px,
       transparent 21px
     ),
     linear-gradient(
       to bottom,
       transparent 31px,
-      #000 31px 41px,
+      var(--alpha-4) 31px 41px,
       transparent 41px
     );
-  mask-repeat: repeat-y;
-  mask-position:
-    0 0,
+  background-repeat: repeat-y;
+  background-position:
+    24px 0,
     64px 0,
     64px 0;
-  mask-size:
-    56px 56px,
+  background-size:
+    32px 56px,
     96px 56px,
     40% 56px;
 }
@@ -283,6 +287,6 @@
 }
 
 [data-linked-message] {
-  background: var(--color-alpha-4);
+  background-image: linear-gradient(var(--color-alpha-4), var(--color-alpha-4));
   box-shadow: inset 2px 0 var(--color-ink-muted);
 }

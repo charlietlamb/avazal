@@ -33,7 +33,7 @@ export function VirtualRows({
         >
           {rows.map((row) => (
             <div
-              className="flex flex-col"
+              className="flex flex-col bg-panel"
               data-index={row.index}
               data-linked-message={row.index === linked ? "" : undefined}
               key={row.key}

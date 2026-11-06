@@ -125,6 +125,7 @@ export function useStickToBottom({
     }
     return watchThumbDrag(element, (held) => {
       dragging.current = held;
+      element.toggleAttribute("data-thumb-held", held);
       if (!held) {
         virtualizer.scrollOffset = element.scrollTop;
         reachTop(element, nearTop.current);
