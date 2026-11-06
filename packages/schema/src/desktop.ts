@@ -86,6 +86,12 @@ export const SlackImportStatuses = Schema.Array(
 );
 export type SlackImportStatuses = typeof SlackImportStatuses.Type;
 
+export const WindowTheme = Schema.Struct({
+  background: Schema.String,
+  mode: Schema.Literal("dark", "light"),
+});
+export type WindowTheme = typeof WindowTheme.Type;
+
 export const DesktopInvoke = {
   cancelRead: Schema.String,
   openSlack: Schema.String,
@@ -101,6 +107,7 @@ export const DesktopInvoke = {
   link: LinkRequest,
   setMenu: Schema.Array(MenuCommand),
   setBadge: Schema.Number,
+  setWindowTheme: Schema.NullOr(WindowTheme),
   notify: Schema.typeSchema(Notice),
   requestUpdate: Schema.Null,
   installUpdate: Schema.Null,

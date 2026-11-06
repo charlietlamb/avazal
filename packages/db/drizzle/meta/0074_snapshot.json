@@ -1,5 +1,5 @@
 {
-  "id": "8b433c5e-76b1-4668-ba1d-d5e4d84c2b3f",
+  "id": "412cbfc9-f79e-4bbe-a5f2-0364e3d15466",
   "prevId": "5af78640-0863-4fc6-a090-e19aa3c3b601",
   "version": "7",
   "dialect": "postgresql",
@@ -584,12 +584,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "invitation_status_check": {
-          "name": "invitation_status_check",
-          "value": "\"invitation\".\"status\" in ('pending', 'accepted', 'rejected', 'canceled')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.member_departures": {
@@ -3928,6 +3923,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "organization_id": {
           "name": "organization_id",

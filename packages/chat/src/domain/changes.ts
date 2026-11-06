@@ -62,6 +62,7 @@ export const ReactionsReplaced = Schema.TaggedStruct("ReactionsReplaced", {
     Schema.Struct({
       emoji: Schema.String,
       memberIds: Schema.Array(ExternalId),
+      url: Schema.optional(Schema.String),
     })
   ),
 });

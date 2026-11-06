@@ -63,6 +63,19 @@ const linesAround = (page: Page) =>
     ];
   });
 
+const rowUnderTopEdge = (page: Page) =>
+  stream(page).evaluate((scroller) => {
+    const pane = scroller.parentElement?.getBoundingClientRect();
+    if (pane === undefined) {
+      return false;
+    }
+    const hit = scroller.ownerDocument.elementFromPoint(
+      pane.left + pane.width / 2,
+      pane.top + 4
+    );
+    return hit?.closest("[data-index]") != null;
+  });
+
 const scrollToBottom = (page: Page) =>
   stream(page).evaluate((scroller) => {
     scroller.scrollTop = scroller.scrollHeight;
@@ -109,7 +122,7 @@ test("the unread divider sits above the first unread and the jump pill takes you
       await expect(newLine(page)).toHaveCount(0);
       await expect.poll(() => sidebarUnread(link)).toBe(0);
     });
-    await expect(readLine(page)).toHaveCSS("opacity", "0");
+    await expect(readLine(page)).toBeVisible();
     await expect(jumpPill(page)).toBeHidden();
   });
 
@@ -136,6 +149,12 @@ test("Mark read on the pill clears the divider without scrolling", async ({
     await expect(jumpPill(page)).toBeHidden();
   });
   await expect(message(page, NEWEST)).toBeInViewport();
+  await expect
+    .poll(() => rowUnderTopEdge(page), {
+      message: "messages reach the top edge once the pill hides",
+    })
+    .toBe(true);
+  await page.screenshot({ path: test.info().outputPath("pill-hidden.png") });
   await expect.poll(() => sidebarUnread(sidebarLink(page, CHANNEL))).toBe(0);
   await page.reload();
   await expect(message(page, NEWEST)).toBeInViewport();

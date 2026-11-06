@@ -139,29 +139,22 @@ test("unread actions stay separate from message actions with a profile open", as
   await expect(unread).toBeVisible();
   const bar = page.locator("[data-hover-bar]").first();
   await expect(bar).toBeVisible();
-  const a = await unread
-    .locator("..")
-    .evaluate((e) => e.getBoundingClientRect().toJSON());
-  const b = await bar.evaluate((e) => {
-    const rect = e.getBoundingClientRect().toJSON();
-    for (let parent = e.parentElement; parent; parent = parent.parentElement) {
-      if (
-        ["auto", "scroll", "hidden"].includes(
-          getComputedStyle(parent).overflowY
-        )
-      ) {
-        const clip = parent.getBoundingClientRect();
-        rect.top = Math.max(rect.top, clip.top);
-        rect.bottom = Math.min(rect.bottom, clip.bottom);
-      }
-    }
-    return rect;
+  const covered = await unread.locator("..").evaluate((pill) => {
+    const rect = pill.getBoundingClientRect();
+    const middle = rect.top + rect.height / 2;
+    const points = [
+      [rect.left + rect.height / 2, middle],
+      [rect.left + rect.width / 2, middle],
+      [rect.right - rect.height / 2, middle],
+      [rect.left + rect.width / 2, rect.top + 2],
+      [rect.left + rect.width / 2, rect.bottom - 2],
+    ] as const;
+    return points.filter(([x, y]) => {
+      const hit = pill.ownerDocument.elementFromPoint(x, y);
+      return hit === null || !pill.contains(hit);
+    }).length;
   });
-  expect(a).toBeDefined();
-  expect(
-    Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
-      Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
-  ).toBe(0);
+  expect(covered, "points of the unread pill covered by other UI").toBe(0);
   await page.screenshot({ path: test.info().outputPath("unread-profile.png") });
   await unread.click();
   await expect(unread).toBeHidden();

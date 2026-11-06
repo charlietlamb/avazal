@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { SlackFile } from "./file";
 
 const NumberOrString = Schema.Union(Schema.Number, Schema.String);
 
@@ -41,6 +42,7 @@ export const SlackAttachment = Schema.Struct({
   channel_id: Schema.optional(Schema.String),
   message_blocks: Schema.optional(Schema.Array(Schema.Unknown)),
   file_id: Schema.optional(Schema.String),
+  files: Schema.optional(Schema.Array(SlackFile)),
   list_record: Schema.optional(Schema.Unknown),
   actions: Schema.optional(Schema.Array(Schema.Unknown)),
 });

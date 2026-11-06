@@ -63,26 +63,14 @@ export const MessageStreamRow = memo(function MessageStreamRow({
         </Divider>
       );
     case "new":
-      return item.read ? (
+      return (
         <Divider
-          aria-hidden
-          className="opacity-0 transition-opacity duration-300"
-          data-read-line=""
+          data-new-line={item.read ? undefined : ""}
+          data-read-line={item.read ? "" : undefined}
           variant="strong"
         >
           <Divider.Rule />
           <Divider.Label>New</Divider.Label>
-          <Divider.Rule />
-        </Divider>
-      ) : (
-        <Divider
-          className="transition-opacity duration-300"
-          data-new-line=""
-          variant="strong"
-        >
-          <Divider.Rule />
-          <Divider.Label>New</Divider.Label>
-          <Divider.Rule />
         </Divider>
       );
     case "members":

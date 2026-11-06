@@ -17,6 +17,7 @@ const LATER_ROW = /^Later/;
 const REPLIES_URL = /\/replies(\?|$)/;
 const REPLIES_DELAY_MS = 3000;
 const REPLY_COUNT = /\d+ replies/;
+const GENERAL_OPTION = /^general( |$)/;
 
 test.use({ storageState: CHAT_STATE });
 
@@ -32,6 +33,7 @@ test("the sidebar opens a channel with its messages", async ({ page }) => {
   ).toBeVisible();
   await sidebarLink(page, "design").click();
   await expect(page).toHaveURL(CONVERSATION_URL);
+  await expect(composer(page, "Message #design")).toBeFocused();
   await expect(
     message(page, "Export script for Harbor is up. Run it against the sandbox")
   ).toBeVisible();
@@ -123,6 +125,24 @@ test("a message sent offline waits and sends once the connection is back", async
   await expect(page.getByRole("article").filter({ hasText: text })).toHaveCount(
     1
   );
+});
+
+test("jumping to a channel with ⌘K focuses its composer", async ({ page }) => {
+  await openChat(page);
+  await sidebarLink(page, "design").click();
+  await expect(composer(page, "Message #design")).toBeFocused();
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(menu).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await menu.getByRole("combobox").fill("general");
+  await expect(
+    menu.getByRole("option", { name: GENERAL_OPTION }).first()
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(composer(page, "Message #general")).toBeFocused();
 });
 
 test("a sent message can be edited and deleted", async ({ page }) => {

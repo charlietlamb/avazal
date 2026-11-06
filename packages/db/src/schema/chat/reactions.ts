@@ -16,6 +16,7 @@ export const chatReaction = pgTable(
     messageId: text("message_id").notNull(),
     emoji: text("emoji").notNull(),
     memberExternalId: text("member_external_id").notNull(),
+    url: text("url"),
     organizationId: organizationId(),
     workspaceId: text("workspace_id").notNull(),
     messageAuthorExternalId: text("message_author_external_id"),

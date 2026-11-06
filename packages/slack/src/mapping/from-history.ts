@@ -2,6 +2,7 @@ import type { ChatChange, IncomingMessage } from "@avazal/chat/changes";
 import type { ExternalId } from "@avazal/schema/chat-ids";
 import type { SlackFile } from "../schemas/file";
 import type { SlackMessage } from "../schemas/message";
+import { sharedFiles } from "./attachments";
 import { messageAuthor } from "./author";
 import { fileUpserted } from "./files";
 import { toId, toIds } from "./ids";
@@ -70,7 +71,10 @@ export const messageChanges = (
     return [];
   }
   const sentAt = tsToDate(id);
-  const files = uniqueFiles(message.files);
+  const files = uniqueFiles([
+    ...message.files,
+    ...sharedFiles(message.attachments),
+  ]);
   return [
     ...files.map(([fileId, file]) => fileUpserted(fileId, file, sentAt)),
     {
@@ -90,6 +94,7 @@ export const messageChanges = (
       reactions: message.reactions.map((reaction) => ({
         emoji: reaction.name,
         memberIds: toIds(reaction.users),
+        ...(reaction.url === undefined ? {} : { url: reaction.url }),
       })),
     },
   ];

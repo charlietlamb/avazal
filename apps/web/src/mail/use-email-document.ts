@@ -1,3 +1,4 @@
+import { themeMode } from "@avazal/ui/lib/themes";
 import { useTheme } from "next-themes";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -25,7 +26,7 @@ export type EmailDocumentState = ReturnType<typeof useEmailDocument>;
 
 export function useEmailDocument(html: string | null) {
   const [view, setView] = useState(INITIAL_VIEW);
-  const dark = useTheme().resolvedTheme === "dark";
+  const { resolvedTheme } = useTheme();
   const hydrated = useSyncExternalStore(
     ignoreChanges,
     () => true,
@@ -35,8 +36,13 @@ export function useEmailDocument(html: string | null) {
     () =>
       html === null || !hydrated
         ? null
-        : emailDocument(html, view, currentTheme(), dark),
-    [html, view, dark, hydrated]
+        : emailDocument(
+            html,
+            view,
+            currentTheme(),
+            themeMode(resolvedTheme) === "dark"
+          ),
+    [html, view, resolvedTheme, hydrated]
   );
   return {
     email,

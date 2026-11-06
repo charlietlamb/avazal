@@ -248,6 +248,20 @@ describe("messageChanges on hand-made messages", () => {
     });
   });
 
+  test("a Slack Connect reaction keeps the image Slack attaches to it", () => {
+    const url = "https://emoji.slack-edge.com/T0PARTNER/autumn/b75a8fb6.png";
+    const all = mapOne({
+      ...human.root,
+      reactions: [{ name: "autumn", users: ["U0CBQ8M13UN"], count: 1, url }],
+    });
+    expect(all.find((change) => change._tag === "ReactionsReplaced")).toEqual({
+      _tag: "ReactionsReplaced",
+      conversationId: channel,
+      messageId: id("1792900000.000100"),
+      reactions: [{ emoji: "autumn", memberIds: [id("U0CBQ8M13UN")], url }],
+    });
+  });
+
   test("a human reply keeps its edit and points at the root", () => {
     const message = upserted(mapOne(human.editedReply), "1792900100.000200");
     expect(message.editedAt).toEqual(new Date(1_792_900_150_000));
@@ -408,6 +422,30 @@ describe("messageChanges on hand-made messages", () => {
           authorName: "Maya",
           authorIconUrl: null,
           text: "Deck is <final> & ready",
+        },
+      },
+    ]);
+  });
+
+  test("a shared message keeps its files inside the share and upserts them first", () => {
+    const all = mapOne(human.privateShare);
+    const file = all[0];
+    expect(file?._tag).toBe("FileUpserted");
+    expect(file?._tag === "FileUpserted" ? file.file.id : null).toBe(
+      id("F0CBSHARE01")
+    );
+    const message = upserted(all, "1792900550.000650");
+    expect(message.fileIds).toEqual([id("F0CBSHARE01")]);
+    expect(message.attachments).toEqual([
+      {
+        _tag: "MessageShare",
+        conversationExternalId: id("C0CBQDNEGDU"),
+        messageId: id("1792800100.000200"),
+        fileIds: [id("F0CBSHARE01")],
+        preview: {
+          authorName: "Parity Tester",
+          authorIconUrl: null,
+          text: "Messing around with this endpoint, seeing a 500",
         },
       },
     ]);

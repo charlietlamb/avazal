@@ -43,6 +43,7 @@ export const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
         string[]
       >`array_agg(${chatReaction.memberExternalId} order by ${chatReaction.createdAt}, ${chatReaction.memberExternalId})`,
       first: sql<Date>`min(${chatReaction.createdAt})`,
+      url: sql<string | null>`max(${chatReaction.url})`,
     })
     .from(chatReaction)
     .where(
@@ -64,7 +65,12 @@ export const loadReactions = async (db: Db, rows: readonly MessageRow[]) => {
           key,
           group.map((row): Reaction => {
             const memberIds = toExternalIds(row.memberIds);
-            return { emoji: row.emoji, count: memberIds.length, memberIds };
+            return {
+              emoji: row.emoji,
+              count: memberIds.length,
+              memberIds,
+              ...(row.url === null ? {} : { url: row.url }),
+            };
           }),
         ] as const
     )

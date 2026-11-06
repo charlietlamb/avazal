@@ -8,6 +8,7 @@ const SlackReaction = Schema.Struct({
   users: Schema.optionalWith(Schema.Array(Schema.String), {
     default: () => [],
   }),
+  url: Schema.optional(Schema.String),
 });
 
 const SlackBotProfile = Schema.Struct({

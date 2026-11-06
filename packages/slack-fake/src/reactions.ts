@@ -12,6 +12,7 @@ export interface FakeReactionInput {
   readonly channel: string;
   readonly name: string;
   readonly ts: string;
+  readonly url?: string;
   readonly user: string;
 }
 
@@ -30,7 +31,15 @@ const reactionsAfter = (
     throw new SlackError({ code: "no_reaction" });
   }
   if (existing === undefined) {
-    return [...reactions, { name: input.name, users: [input.user], count: 1 }];
+    return [
+      ...reactions,
+      {
+        name: input.name,
+        users: [input.user],
+        count: 1,
+        ...(input.url === undefined ? {} : { url: input.url }),
+      },
+    ];
   }
   const users = add
     ? [...existing.users, input.user]

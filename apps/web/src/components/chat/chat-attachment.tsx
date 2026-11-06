@@ -1,5 +1,4 @@
-import type { ConversationId } from "@avazal/schema/chat-ids";
-import type { Attachment } from "@avazal/schema/chat-message";
+import type { Attachment, ChatMessage } from "@avazal/schema/chat-message";
 import { FramedBlocks } from "@/components/chat/framed-blocks";
 import { LegacyCard } from "@/components/chat/legacy-card";
 import { MessageShare } from "@/components/chat/message-share";
@@ -8,24 +7,33 @@ import { UnfurlCard } from "@/components/chat/unfurl-card";
 
 export function ChatAttachment({
   attachment,
-  conversation,
+  message,
   sourceUrl,
 }: {
   readonly attachment: Attachment;
-  readonly conversation: ConversationId;
+  readonly message: ChatMessage;
   readonly sourceUrl?: string;
 }) {
   switch (attachment._tag) {
     case "TaskPreview":
       return (
-        <TaskPreviewCard conversation={conversation} preview={attachment} />
+        <TaskPreviewCard
+          conversation={message.conversationId}
+          preview={attachment}
+        />
       );
     case "Unfurl":
       return <UnfurlCard unfurl={attachment} />;
     case "Card":
       return <LegacyCard card={attachment} />;
     case "MessageShare":
-      return <MessageShare share={attachment} sourceUrl={sourceUrl} />;
+      return (
+        <MessageShare
+          message={message}
+          share={attachment}
+          sourceUrl={sourceUrl}
+        />
+      );
     default:
       return <FramedBlocks attachment={attachment} />;
   }

@@ -156,23 +156,23 @@ export function MessageStream({
   }, [backfilling]);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {jump === null ? null : (
-        <JumpToUnread
-          count={jump.count}
-          hidden={line.jumpable === null}
-          onJump={line.jump}
-          onMarkRead={line.markRead}
-          since={jump.since}
-        />
-      )}
       <div
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+        className="data-thumb-held:skeleton-rows flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
         onScroll={() => {
           stick.onScroll();
           line.track();
         }}
         ref={scroller}
       >
+        {jump === null ? null : (
+          <JumpToUnread
+            count={jump.count}
+            hidden={line.jumpable === null}
+            onJump={line.jump}
+            onMarkRead={line.markRead}
+            since={jump.since}
+          />
+        )}
         <div
           className={cn(
             "flex min-h-full shrink-0 flex-col justify-end",

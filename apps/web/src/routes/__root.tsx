@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { THEME_BOOT_SCRIPT } from "@avazal/ui/lib/themes";
 import { createRootRouteWithContext } from "@tanstack/react-router";
 import "@fontsource-variable/fraunces";
 import { RouteError } from "@/components/errors/route-error";
@@ -25,6 +26,7 @@ export const Route = createRootRouteWithContext<{
       ...FONT_PRELOADS,
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
     ],
+    scripts: [{ children: THEME_BOOT_SCRIPT }],
     styles: [{ children: FONT_FACES }],
   }),
   shellComponent: RootDocument,

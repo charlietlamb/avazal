@@ -1,7 +1,10 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { test } from "../design-test";
 
 const MESSAGE_PARAM = /message=/;
+
+const cursorAt = (locator: Locator) =>
+  locator.evaluate((node) => getComputedStyle(node).cursor);
 
 for (const theme of ["light", "dark"] as const) {
   test(`branded links and shared preview · ${theme}`, async ({
@@ -12,7 +15,16 @@ for (const theme of ["light", "dark"] as const) {
     const share = page
       .getByRole("article")
       .filter({ hasText: "Good talk on usage pricing" });
-    await expect(share).toBeVisible();
+    await expect(page.getByRole("article").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByRole("article").last().hover();
+    await expect(async () => {
+      if ((await share.count()) === 0) {
+        await page.mouse.wheel(0, -600);
+      }
+      await expect(share).toBeVisible({ timeout: 250 });
+    }).toPass({ timeout: 20_000 });
     await share.scrollIntoViewIfNeeded();
     await expect(share).not.toContainText("slack.com/archives");
     await expect(share).not.toContainText("<@U0CHARLIE>");
@@ -25,6 +37,11 @@ for (const theme of ["light", "dark"] as const) {
         .locator("svg")
     ).toHaveCount(1);
     await expect(share).toContainText("@Charlie");
+    expect(
+      await cursorAt(
+        share.locator("[data-message-share]").getByText("pricing page")
+      )
+    ).toBe("pointer");
     await page.screenshot({ path: info.outputPath(`share-${theme}.png`) });
     const avazal = page
       .locator('a[href^="/chat?"]')
@@ -107,5 +124,37 @@ for (const theme of ["light", "dark"] as const) {
     });
     await lists.first().click();
     await expect(page).toHaveURL(LIST_PANEL);
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`a share from a private conversation shows its file inside the card · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
+    const row = page
+      .getByRole("article")
+      .filter({ hasText: "Can you take a look at this one?" });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    const card = row.locator("[data-message-share]");
+    await expect(card).toContainText("Hyden Polikoff");
+    await expect(card).toContainText("From a private conversation");
+    await expect(card).toContainText("endpoint-500.png");
+    await expect(
+      row.getByRole("button", { name: "Open endpoint-500.png" })
+    ).toHaveCount(1);
+    await expect(
+      card.getByRole("button", { name: "Open endpoint-500.png" })
+    ).toHaveCount(1);
+    await expect(card).toContainText("2 replies");
+    expect(await cursorAt(card.getByText("Messing around"))).toBe("default");
+    await row.hover();
+    await card.screenshot({
+      path: info.outputPath(`private-share-${theme}.png`),
+    });
+    await page.screenshot({
+      path: info.outputPath(`private-share-page-${theme}.png`),
+    });
   });
 }

@@ -28,6 +28,7 @@ export const Unfurl = Schema.TaggedStruct("Unfurl", {
 export const MessageShare = Schema.TaggedStruct("MessageShare", {
   conversationExternalId: ExternalId,
   messageId: ExternalId,
+  fileIds: Schema.optional(Schema.Array(ExternalId)),
   preview: Schema.NullOr(
     Schema.Struct({
       authorName: Schema.NullOr(Schema.String),
@@ -122,6 +123,7 @@ export const Reaction = Schema.Struct({
   emoji: Schema.String,
   count: Schema.NonNegativeInt,
   memberIds: Schema.Array(ExternalId),
+  url: Schema.optional(Schema.String),
 });
 export type Reaction = typeof Reaction.Type;
 

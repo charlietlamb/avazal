@@ -1,6 +1,8 @@
 import {
   type FakeCdnFaults,
   type FakeListInput,
+  type FakePostInput,
+  type FakeReactionInput,
   makeSlackFake,
   SlackFake,
   type SlackFakeShape,
@@ -182,14 +184,7 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     return run(fake.surfaces.addList(input));
   },
   "POST /post": async ({ fake, request, run }) => {
-    const input = (await request.json()) as {
-      readonly blocks?: readonly unknown[];
-      readonly channel: string;
-      readonly text: string;
-      readonly threadTs?: string;
-      readonly ts?: string;
-      readonly user: string;
-    };
+    const input = (await request.json()) as FakePostInput;
     const backdated = input.ts !== undefined;
     const posted = await run(
       Effect.gen(function* () {
@@ -200,6 +195,11 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
       })
     );
     return { channel: posted.channel, ts: posted.ts };
+  },
+  "POST /react": async ({ fake, request, run }) => {
+    const input = (await request.json()) as FakeReactionInput;
+    await run(fake.react(input));
+    return "ok";
   },
 };
 

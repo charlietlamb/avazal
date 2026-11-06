@@ -180,6 +180,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "chat_reactions.message_id": ID,
   "chat_reactions.emoji": "emoji names stay readable by plan",
   "chat_reactions.member_external_id": "Slack member id",
+  "chat_reactions.url": "custom emoji image URL, emoji metadata",
   "chat_reactions.organization_id": ID,
   "chat_reactions.workspace_id": ID,
   "chat_reactions.message_author_external_id": "Slack member id",
