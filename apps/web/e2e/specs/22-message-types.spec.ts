@@ -108,9 +108,9 @@ test("a table under a page of rows shows them all without a pager", async ({
 
 test("code blocks are highlighted and copyable", async ({ page }) => {
   await openScene(page);
-  const block = (await reveal(page, "The retry was swallowing")).locator(
-    "[data-code-block]"
-  );
+  const block = (await reveal(page, "The retry was swallowing"))
+    .locator("[data-code-block]")
+    .first();
   await expect(block).toContainText("ts");
   await expect(block.locator("[data-tone=keyword]").first()).toHaveText(
     "const"
@@ -119,6 +119,17 @@ test("code blocks are highlighted and copyable", async ({ page }) => {
     '"200 millis"'
   );
   await expect(block.getByRole("button", { name: "Copy" })).toBeVisible();
+});
+
+test("unlabelled code blocks only highlight code", async ({ page }) => {
+  await openScene(page);
+  const blocks = (await reveal(page, "The retry was swallowing")).locator(
+    "[data-code-block]"
+  );
+  const prose = blocks.filter({ hasText: "Quick call on your Dec 3" });
+  const sql = blocks.filter({ hasText: "SELECT id, email FROM users" });
+  await expect(sql.locator("[data-tone=keyword]").first()).toHaveText("SELECT");
+  await expect(prose.locator("[data-tone]")).toHaveCount(0);
 });
 
 test("the overflow menu opens with its options", async ({ page }) => {

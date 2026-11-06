@@ -122,10 +122,18 @@ const CODE = [
   ")",
 ].join("\n");
 
+const PROSE_CODE =
+  "Quick call on your Dec 3 question: the attach preview is accurate, but the attach itself is wrong. Attach keeps the scheduled switch, so Pro comes back Nov 20 and switches to Growth on Dec 3 as planned.";
+
+const UNLABELLED_CODE =
+  "SELECT id, email FROM users WHERE created_at > now() - interval '1 day' ORDER BY id;";
+
 const code: RichText = {
   blocks: [
     { _tag: "Section", inlines: [t("The retry was swallowing the error:")] },
     { _tag: "Code", inlines: [t(CODE)], language: "ts" },
+    { _tag: "Code", inlines: [t(PROSE_CODE)] },
+    { _tag: "Code", inlines: [t(UNLABELLED_CODE)] },
   ],
 };
 

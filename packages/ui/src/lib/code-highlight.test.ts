@@ -22,6 +22,23 @@ const PYTHON = [
   "        return handle.read()",
 ].join("\n");
 
+const PROSE = [
+  "Quick call on your Dec 3 $370 question: the attach preview is accurate, but the attach itself is wrong. A revert-trial attach deletes the scheduled Pro → Growth switch and keeps Pro's Dec 3 end date, so Pro returns Nov 20 and then just ends on Dec 3, leaving only Credits Add-on ($370).",
+  "",
+  "Two options:",
+  "(a) Attach keeps the scheduled switch, so Pro comes back Nov 20 and switches to Growth on Dec 3 as planned",
+  "(b) Attach refuses a revert trial over a plan with a scheduled change, like set_plans does today",
+  "",
+  "Leaning (a). Any objection?",
+].join("\n");
+
+const UNLABELLED = [
+  "SELECT id, email FROM users WHERE created_at > now() - interval '1 day' ORDER BY id;",
+  "name: lint\non:\n  push:\n    branches: [main]\njobs:\n  check:\n    runs-on: ubuntu-latest",
+  '{\n  "name": "avazal",\n  "version": 1,\n  "private": true\n}',
+  '#!/usr/bin/env bash\nset -euo pipefail\nfor f in *.log; do\n  echo "$f"\ndone',
+];
+
 const toneOf = (lines: ReturnType<typeof highlightCode>, text: string) =>
   lines.flat().find((run) => run.text.trim() === text)?.tone;
 
@@ -70,6 +87,23 @@ describe("code highlighting", () => {
         .flat()
         .every((run) => run.tone === "plain")
     ).toBe(true);
+  });
+
+  test("leaves an unlabelled block of prose uncoloured", async () => {
+    expect(highlightCode(await loadHighlighter(), PROSE, null)).toEqual(
+      plainLines(PROSE)
+    );
+  });
+
+  test("still colours unlabelled code", async () => {
+    const highlighter = await loadHighlighter();
+    for (const source of UNLABELLED) {
+      expect(
+        highlightCode(highlighter, source, null)
+          .flat()
+          .some((run) => run.tone !== "plain")
+      ).toBe(true);
+    }
   });
 
   test("returns the same lines for the same code without re-highlighting", async () => {
