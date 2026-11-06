@@ -111,7 +111,6 @@ it.effect(
         authAccountId: null,
         memberExternalId: x("UCOLLEAGUE"),
         scope: null,
-        status: "active",
       });
       yield* first.apply([conversation(x("C1")), joined(x("C1"))]);
       const [channel] = yield* Effect.promise(() =>

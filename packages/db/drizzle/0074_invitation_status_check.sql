@@ -1,0 +1,1 @@
+ALTER TABLE "invitation" ADD CONSTRAINT "invitation_status_check" CHECK ("invitation"."status" in ('pending', 'accepted', 'rejected', 'canceled'));

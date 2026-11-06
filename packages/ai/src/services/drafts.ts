@@ -68,7 +68,6 @@ export const DraftsLive = Layer.effect(
           yield* ensure(
             yield* store.writeStatus({
               draft,
-              from: ["Ready", "Stale", "Failed"],
               status: { _tag: "Discarded" },
               now: yield* DateTime.nowAsDate,
             })
@@ -87,7 +86,6 @@ export const DraftsLive = Layer.effect(
           yield* ensure(
             yield* store.writeStatus({
               draft,
-              from: ["Stale"],
               status: { _tag: "Ready", draft: draft.status.draft },
               messageId: draft.status.before.messageId,
               now: yield* DateTime.nowAsDate,

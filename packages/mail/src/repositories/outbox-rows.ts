@@ -13,14 +13,17 @@ export type OutboxRow = typeof mailOutbox.$inferSelect;
 const decodeEntry = Schema.decodeUnknownSync(OutboxEntry);
 export const decodeOutboxId = Schema.decodeUnknownSync(OutboxId);
 
-export const claimable = (now: Date, leaseExpiredBefore: Date) =>
-  or(
-    and(eq(mailOutbox.status, "scheduled"), lte(mailOutbox.sendAt, now)),
-    and(
-      eq(mailOutbox.status, "sending"),
-      lt(mailOutbox.claimedAt, leaseExpiredBefore)
-    )
+const due = (now: Date) =>
+  and(eq(mailOutbox.status, "scheduled"), lte(mailOutbox.sendAt, now));
+
+const leaseExpired = (leaseExpiredBefore: Date) =>
+  and(
+    eq(mailOutbox.status, "sending"),
+    lt(mailOutbox.claimedAt, leaseExpiredBefore)
   );
+
+export const claimable = (now: Date, leaseExpiredBefore: Date) =>
+  or(due(now), leaseExpired(leaseExpiredBefore));
 
 export const ownedBy = (owner: Session) =>
   and(

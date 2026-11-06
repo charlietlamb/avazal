@@ -81,7 +81,6 @@ const teammateOf = (owner: Session, workspaceId: ChatWorkspaceId) =>
       authAccountId: null,
       memberExternalId: ExternalId.make("U0MAYA"),
       scope: null,
-      status: "active",
     });
     return teammate;
   });

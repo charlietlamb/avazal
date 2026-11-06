@@ -519,6 +519,13 @@
       "when": 1793906692910,
       "tag": "0073_chat_draft_files",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1793960673798,
+      "tag": "0074_invitation_status_check",
+      "breakpoints": true
     }
   ]
 }

@@ -84,7 +84,6 @@ export const DraftTriggerLive = Layer.effect(
         }
         yield* store.writeStatus({
           draft,
-          from: ["Ready", "Stale"],
           status: {
             _tag: "Stale",
             draft: draft.status.draft,
@@ -150,7 +149,6 @@ export const DraftTriggerLive = Layer.effect(
         }
         yield* store.writeStatus({
           draft,
-          from: ["Ready", "Stale"],
           status: { _tag: "Superseded" },
           now: yield* DateTime.nowAsDate,
         });

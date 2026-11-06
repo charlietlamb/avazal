@@ -170,7 +170,6 @@ const writeDraft = (
     if (draft._tag === "Stale" && status._tag === "Ready") {
       yield* drafts.writeStatus({
         draft: ref,
-        from: ["Ready"],
         status: {
           _tag: "Stale",
           draft: status.draft,

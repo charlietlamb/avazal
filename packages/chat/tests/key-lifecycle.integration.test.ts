@@ -247,7 +247,6 @@ it.layer(Live, 120_000)("chat key lifecycle", (it) => {
           authAccountId: null,
           memberExternalId: x("U0COLLEAGUE"),
           scope: null,
-          status: "active",
         });
         const keyring = yield* Keyring;
         const scope = chatScope(workspaceId);

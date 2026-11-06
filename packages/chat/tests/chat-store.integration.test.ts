@@ -113,7 +113,6 @@ const setUp = (slug: string) =>
       authAccountId: null,
       memberExternalId: ME,
       scope: null,
-      status: "active",
     });
     const store = yield* ChatStore;
     const apply = (changes: readonly ChatChange[]) =>

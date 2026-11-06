@@ -128,11 +128,6 @@ export interface SyncStoreShape {
     workspaceId: ChatWorkspaceId,
     historyDays: HistoryDays
   ) => Effect.Effect<Option.Option<HistoryDays>>;
-  readonly setStatus: (
-    workspaceId: ChatWorkspaceId,
-    status: WorkspaceStatus,
-    reason: string | null
-  ) => Effect.Effect<void>;
   readonly workspace: (
     workspaceId: ChatWorkspaceId
   ) => Effect.Effect<Option.Option<SyncWorkspace>>;
@@ -381,16 +376,6 @@ export const SyncStoreLive = Layer.effect(
           Effect.map((rows) => rows.map(toSyncConversation)),
           Effect.annotateLogs({ accountId })
         ),
-      setStatus: (workspaceId, status, reason) =>
-        Effect.gen(function* () {
-          const updatedAt = new Date(yield* Clock.currentTimeMillis);
-          yield* traced("setStatus")(() =>
-            db
-              .update(chatWorkspace)
-              .set({ status, statusReason: reason, updatedAt })
-              .where(eq(chatWorkspace.id, workspaceId))
-          );
-        }),
     });
   })
 );

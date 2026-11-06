@@ -6,11 +6,7 @@ import {
   type OrganizationRole,
   parseOrganizationRole,
 } from "@avazal/schema/access/org-permissions";
-import type {
-  ChatAccountStatus,
-  ImportMode,
-  WorkspaceStatus,
-} from "@avazal/schema/chat";
+import type { ImportMode, WorkspaceStatus } from "@avazal/schema/chat";
 import {
   ChatAccountId,
   type ChatProviderId,
@@ -19,8 +15,9 @@ import {
   toAccountId,
   toWorkspaceId,
 } from "@avazal/schema/chat-ids";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Option } from "effect";
+import { accountSourcesOf, workspaceSourcesOf } from "../domain/status-moves";
 import { ChatWorkspaces } from "./sealed-tables";
 
 export interface WorkspaceInput {
@@ -41,7 +38,6 @@ export interface AccountInput {
   readonly memberExternalId: ExternalId;
   readonly organizationId: string;
   readonly scope: string | null;
-  readonly status: ChatAccountStatus;
   readonly userId: string;
   readonly workspaceId: ChatWorkspaceId;
 }
@@ -106,6 +102,25 @@ export const ChatAccountsLive = Layer.effect(
         )
       );
 
+    const moveWorkspace = (id: ChatWorkspaceId, to: WorkspaceStatus) =>
+      Effect.gen(function* () {
+        const now = new Date(yield* Clock.currentTimeMillis);
+        yield* Effect.promise(() =>
+          db
+            .update(chatWorkspace)
+            .set({ status: to, statusReason: null, updatedAt: now })
+            .where(
+              and(
+                eq(chatWorkspace.id, id),
+                inArray(chatWorkspace.status, workspaceSourcesOf(to))
+              )
+            )
+        );
+      }).pipe(
+        Effect.withSpan("ChatAccounts.moveWorkspace"),
+        Effect.annotateLogs({ workspaceId: id, to })
+      );
+
     const writeWorkspace = (
       input: WorkspaceInput,
       existing: Option.Option<ChatWorkspaceId>
@@ -122,7 +137,6 @@ export const ChatAccountsLive = Layer.effect(
             domain: input.domain,
             iconUrl: input.iconUrl,
             plan: input.plan,
-            status: input.status,
             ownAppId: input.ownAppId,
             updatedAt: now,
           },
@@ -130,29 +144,38 @@ export const ChatAccountsLive = Layer.effect(
         if (columns === undefined) {
           return Option.none<ChatWorkspaceId>();
         }
-        const [row] = yield* Effect.promise(() =>
-          Option.isSome(existing)
-            ? db
-                .update(chatWorkspace)
-                .set(columns)
-                .where(eq(chatWorkspace.id, id))
-                .returning({ id: chatWorkspace.id })
-            : db
-                .insert(chatWorkspace)
-                .values({
-                  organizationId: input.organizationId,
-                  provider: input.provider,
-                  externalId: input.externalId,
-                  createdAt: now,
-                  ...(input.importMode === undefined
-                    ? {}
-                    : { importMode: input.importMode }),
-                  ...columns,
-                })
-                .onConflictDoNothing()
-                .returning({ id: chatWorkspace.id })
+        if (Option.isSome(existing)) {
+          const [updated] = yield* Effect.promise(() =>
+            db
+              .update(chatWorkspace)
+              .set(columns)
+              .where(eq(chatWorkspace.id, id))
+              .returning({ id: chatWorkspace.id })
+          );
+          if (updated === undefined) {
+            return Option.none<ChatWorkspaceId>();
+          }
+          yield* moveWorkspace(id, input.status);
+          return Option.some(id);
+        }
+        const [inserted] = yield* Effect.promise(() =>
+          db
+            .insert(chatWorkspace)
+            .values({
+              organizationId: input.organizationId,
+              provider: input.provider,
+              externalId: input.externalId,
+              createdAt: now,
+              status: input.status,
+              ...(input.importMode === undefined
+                ? {}
+                : { importMode: input.importMode }),
+              ...columns,
+            })
+            .onConflictDoNothing()
+            .returning({ id: chatWorkspace.id })
         );
-        return row === undefined
+        return inserted === undefined
           ? Option.none<ChatWorkspaceId>()
           : Option.some(id);
       });
@@ -188,7 +211,7 @@ export const ChatAccountsLive = Layer.effect(
           authAccountId: input.authAccountId,
           memberExternalId: input.memberExternalId,
           scope: input.scope,
-          status: input.status,
+          status: "active" as const,
           updatedAt: now,
         };
         const [row] = yield* Effect.promise(() =>
@@ -219,7 +242,7 @@ export const ChatAccountsLive = Layer.effect(
         Effect.flatMap(
           Option.match({
             onNone: () => upsertWorkspace(input),
-            onSome: Effect.succeed,
+            onSome: (id) => Effect.as(moveWorkspace(id, input.status), id),
           })
         ),
         Effect.withSpan("ChatAccounts.ensureWorkspace")
@@ -298,7 +321,7 @@ export const ChatAccountsLive = Layer.effect(
             .where(
               and(
                 eq(chatAccount.id, accountId),
-                eq(chatAccount.status, "active")
+                inArray(chatAccount.status, accountSourcesOf("reauth"))
               )
             )
             .returning({ id: chatAccount.id })

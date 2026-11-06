@@ -11,8 +11,10 @@ import {
   type ConversationId,
   ExternalId,
 } from "@avazal/schema/chat-ids";
+import type { ImportBackfill } from "@avazal/schema/chat-message-import";
 import { and, asc, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
+import { backfillPhaseOf } from "../domain/backfill-phase";
 import {
   activeMembership,
   importable,
@@ -34,12 +36,10 @@ export interface BackfillPage {
 
 export interface BackfillPlanItem {
   readonly before: Option.Option<ExternalId>;
-  readonly claimed: boolean;
-  readonly completed: boolean;
   readonly conversation: SyncConversation;
-  readonly cut: boolean;
   readonly direct: boolean;
   readonly latest: Option.Option<ExternalId>;
+  readonly phase: ImportBackfill;
   readonly progressAt: Option.Option<Date>;
 }
 
@@ -253,9 +253,11 @@ export const BackfillStoreLive = Layer.effect(
           conversation: toSyncConversation(row),
           direct: row.kindRank === 0,
           progressAt: Option.fromNullable(row.progressAt),
-          completed: row.completedAt !== null,
-          claimed: row.claimLive && row.claimedBy !== accountId,
-          cut: row.completedAt !== null && row.pageToken !== null,
+          phase: backfillPhaseOf({
+            claimedElsewhere: row.claimLive && row.claimedBy !== accountId,
+            completedAt: row.completedAt,
+            progressAt: row.progressAt,
+          }),
           before: Option.map(
             Option.fromNullable(row.pageToken),
             ExternalId.make

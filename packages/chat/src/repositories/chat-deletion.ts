@@ -28,6 +28,7 @@ import {
 } from "drizzle-orm";
 import { Clock, Context, Effect, Layer } from "effect";
 
+import { accountSourcesOf } from "../domain/status-moves";
 import type { Tx } from "./tx";
 
 export interface DeletionReport {
@@ -157,7 +158,12 @@ export const ChatDeletionLive = Layer.effect(
             const [account] = await tx
               .update(chatAccount)
               .set({ status: "revoked", updatedAt: now })
-              .where(eq(chatAccount.id, accountId))
+              .where(
+                and(
+                  eq(chatAccount.id, accountId),
+                  inArray(chatAccount.status, accountSourcesOf("revoked"))
+                )
+              )
               .returning({ workspaceId: chatAccount.workspaceId });
             if (account === undefined) {
               return { report: EMPTY, deletedWorkspace: undefined };

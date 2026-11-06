@@ -119,7 +119,6 @@ export const setUpWorkspace = (slug: string, name = slug) =>
       authAccountId: null,
       memberExternalId: ME,
       scope: null,
-      status: "active",
     });
     const store = yield* ChatStore;
     const apply = (changes: readonly ChatChange[]) =>

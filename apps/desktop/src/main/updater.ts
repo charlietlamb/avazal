@@ -1,13 +1,17 @@
 import type { UpdateState } from "@avazal/schema/desktop";
 import { config } from "./config";
+import { IDLE_UPDATE, nextUpdate, type UpdateEvent } from "./update-moves";
 
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
-const IDLE: UpdateState = { status: "idle" };
 
-let current: UpdateState = IDLE;
+let current: UpdateState = IDLE_UPDATE;
 let publish: (state: UpdateState) => void = () => undefined;
 
-const set = (next: UpdateState) => {
+const apply = (event: UpdateEvent) => {
+  const next = nextUpdate(current, event);
+  if (next === current) {
+    return;
+  }
   current = next;
   publish(next);
 };
@@ -24,21 +28,17 @@ export const startUpdates = async (onChange: (state: UpdateState) => void) => {
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowDowngrade = false;
   autoUpdater.on("update-available", (info) =>
-    set({ status: "downloading", version: info.version, percent: 0 })
+    apply({ _tag: "Available", version: info.version })
   );
-  autoUpdater.on("download-progress", (progress) => {
-    if (current.status === "downloading") {
-      set({ ...current, percent: Math.round(progress.percent) });
-    }
-  });
+  autoUpdater.on("download-progress", (progress) =>
+    apply({ _tag: "Progress", percent: progress.percent })
+  );
   autoUpdater.on("update-downloaded", (info) =>
-    set({ status: "ready", version: info.version })
+    apply({ _tag: "Downloaded", version: info.version })
   );
   autoUpdater.on("error", (error) => {
     console.error(`update failed: ${error.message}`);
-    if (current.status === "downloading") {
-      set(IDLE);
-    }
+    apply({ _tag: "Failed" });
   });
   const check = () =>
     autoUpdater.checkForUpdates().catch((error: unknown) => {

@@ -135,7 +135,6 @@ export const ConnectChatLive = Layer.effect(
           authAccountId: account.id,
           memberExternalId: identity.value.memberId,
           scope: account.scope ?? null,
-          status: "active",
         });
         yield* jobs
           .enqueue({
